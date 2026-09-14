@@ -1,5 +1,10 @@
 Instructions for installing the Surface Evolver on unix-style systems.
 
+Repository development note: the historical src/Makefile mentioned below is
+not included in this checkout. See AGENTS.md for current CMake build commands,
+Windows/WSL setup, and the scripted smoke check. Codex guidance is in AGENTS.md
+and the directory-specific AGENTS.md files; Claude guidance remains in CLAUDE.md.
+
 Quick start:
 1. Unpack the Evolver archive.
 2. In the src subdirectory, edit Makefile to uncomment the lines for
@@ -106,4 +111,3 @@ Detailed instructions:
     should be able to follow the tutorials in the HTML or printed manual.
 
 End of README
-

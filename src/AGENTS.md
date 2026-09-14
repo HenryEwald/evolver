@@ -1,0 +1,53 @@
+# C implementation guidance
+
+Read the relevant architecture section in `../CLAUDE.md` before changing an
+unfamiliar subsystem. The main routes are:
+
+| Behavior | Starting files |
+| --- | --- |
+| Startup, CLI, command loop | `tmain.c`, `command.c` |
+| Datafile loading and saving | `lexinit.c`, `lexinit2.c`, `dump.c` |
+| Language syntax and keywords | `command.yac`, `datafile.lex`, `yexparse.c` |
+| Expression execution and derivatives | `evaltree.c`, `evalmore.c`, `eval_all.c`, `eval_sec.c`, `exprint.c` |
+| Energies and quantities | `quantity.c`, `method*.c`, `calcforc.c` |
+| Iteration, constraints, Hessians | `iterate.c`, `cnstrnt.c`, `fixvol.c`, `hessian*.c` |
+| Element storage and connectivity | `storage.h`, `skeleton.h`, `web.h`, `storage.c` |
+| Graphics | `graphgen.c`, `glutgraph.c`, `geomgraph.c` |
+
+## Invariants
+
+- Follow existing `include.h` inclusion and `ARGS`/`ARGS1`-style function patterns.
+  Put shared declarations in `extern.h`, definitions in `variable.c`, and function
+  prototypes in `proto.h` as appropriate.
+- Use `REAL` for numerical values; preserve supported precision modes.
+- Element IDs are packed, oriented integers, not pointers. Use accessors and
+  `FOR_ALL_*` iteration macros. Storage can move and extra attributes have runtime
+  offsets; do not cache raw element pointers across allocations.
+- Account for `web.representation` (STRING/SOAPFILM/SIMPLEX) and `web.modeltype`
+  (LINEAR/QUADRATIC/LAGRANGE) in geometry changes.
+- Use the existing output and allocation wrappers. `kb_error` can `longjmp` on
+  recoverable errors, bypassing later cleanup; use temporary allocation facilities
+  for command-lifetime scratch storage.
+- Register new energy methods in `basic_gen_methods[]` in `quantity.c`, keeping
+  value, gradient, and Hessian implementations consistent.
+- Add new C files explicitly to `CMakeLists.txt`; the build does not glob sources.
+
+## Parser changes
+
+`datafile.lex` generates committed `lexyy.c`; `command.yac` generates committed
+`ytab.c` and `ytab.h`, with `tokname.c` appended to `ytab.c`. CMake compiles these
+outputs directly and does not regenerate them. The checked-in output uses old
+flex/Bison versions: inspect preambles before regeneration and avoid unrelated
+generator churn. Keep source and generated counterparts consistent.
+
+A language feature can also require node construction in `yexparse.c`, execution
+in `evaltree.c`/`evalmore.c`, printing in `exprint.c`, and first/second derivatives
+in `eval_all.c`/`eval_sec.c`. Datafile additions need dump/reload support. Update the
+relevant `../doc/*.htm` pages and verify both valid input and error handling.
+
+## Choose relevant validation
+
+Use `cube.fe`/`mound.fe` for soap films, `knotty.fe` for knots, `twointor.fe` for
+periodic surfaces, `simplex3.fe` for simplices, and `quad*.fe` for quadratic models
+in `../fe/`. Check gradients/Hessians and constraint preservation when those
+calculations change; a successful build alone cannot establish correctness.

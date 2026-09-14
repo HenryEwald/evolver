@@ -2,3 +2,6 @@ CMakeFiles*
 CMakeCache.txt
 Makefile
 bin/*
+/build/
+/compile_commands.json
+/cmake_install.cmake
