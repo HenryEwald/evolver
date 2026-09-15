@@ -1,0 +1,6 @@
+[ 11%] Building CXX object gui/CMakeFiles/evolver-gui.dir/main.cpp.obj
+[ 22%] Building CXX object gui/CMakeFiles/evolver-gui.dir/shell.cpp.obj
+[ 33%] Building CXX object gui/CMakeFiles/evolver-gui.dir/engine.cpp.obj
+[ 44%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_bridge.cpp.obj
+[ 55%] Linking CXX executable bin\evolver-gui.exe
+[100%] Built target evolver-gui

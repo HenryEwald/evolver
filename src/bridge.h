@@ -8,6 +8,16 @@ void bridge_model_reset(void);
 void bridge_error(int,const char *,int);
 int bridge_input(char *,int,const char *);
 void bridge_close(int);
+#ifdef WIN32
+FILE *bridge_fopen(const char *,const char *);
+#define fopen bridge_fopen
+struct bridge_finddata { char name[1040]; };
+intptr_t bridge_findfirst(const char *,struct bridge_finddata *);
+#undef _finddata_t
+#define _finddata_t bridge_finddata
+#undef _findfirst
+#define _findfirst bridge_findfirst
+#endif
 #else
 #define bridge_open(a,b) ((void)0)
 #define bridge_boundary(a) ((void)0)

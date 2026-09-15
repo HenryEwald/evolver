@@ -20,6 +20,15 @@ int crit_count; /* debugging */
 #endif
 #include "include.h"
 
+#if defined(__MINGW32__) && defined(_WIN64) && !defined(__cplusplus)
+/* TDM-GCC 10.3's SEH setjmp context crashes in RtlVirtualUnwind when
+   LOAD returns to main (also reproduced in the unbridged CLI). These
+   owner recovery targets cross C frames only; use the CRT's null-context
+   register restore, as provided by the kit's non-SEH setjmp variant. */
+#undef setjmp
+#define setjmp(buf) _setjmp((buf),NULL)
+#endif
+
 int just_lex_flag = 0;  /* for -l option */
 
 /***********************************************************************/

@@ -55,3 +55,29 @@ a new user decision.
   is phase 05, nested input/recovery/Stop phase 06, state payload phase 07 and
   primitive coordinate/layout fidelity phase 08. D-007 remains the dockable
   working assumption; accepted platform/framework/authoring decisions persist.
+
+## Phase-05 bridge implementation
+
+- D-019 (measured native repair): TDM-GCC Win64 LOAD crashes in Windows
+  `RtlVirtualUnwind` when longjmp returns to main; the same input crashes the
+  unbridged CLI with 0xC0000005. Main's MinGW Win64 C setjmp targets now use
+  `_setjmp(buf, NULL)`, the kit's register-restore variant. C++ is excluded and
+  all intervening interpreter/recovery frames remain C. Before/after diagnostics
+  and successful CLI/engine load are retained in phase-05 evidence.
+- D-020 (implementation detail within frozen v1): bridge input remains in the
+  legacy prompt/getstring/MOREIN/file-stack machinery. One assembled submission
+  retains its execution ID across source lines; only the outer stdin boundary
+  finishes it. Qt sends bounded UTF-8 chunks and rejects busy input visibly.
+  State invalidation is conservative; real values are demonstrated through
+  ordinary interpreter reports pending phase-07 property contracts.
+- D-021 (encoding scope): isolated Windows engine argv, fopen, wildcard search
+  and EVOLVERPATH use wide Windows APIs with UTF-8 bridge strings. Normalize GUI
+  search directories to native separators to avoid the legacy mixed-slash
+  basename lookup defect. CLI codepage semantics and other legacy OS APIs are
+  preserved. This is not a blanket Unicode port of shell/export APIs.
+- D-022 (lifecycle detail): drain structured control through EOF and separately
+  await QProcess exit before deciding clean shutdown. Owner-originated q exit
+  declares STOPPED; requested shutdown also acknowledges. Windows kill-on-close
+  job assignment is mandatory, with an actual parent-kill/child-exit check.
+  No reconnect/replay is implemented. Phase 06 retains the complete recovery UI
+  and cooperative Stop scope. D-007's dockable layout remains an assumption.

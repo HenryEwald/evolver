@@ -484,3 +484,165 @@ raw logs above include these cases. An additional native schema metaschema audit
 ```powershell
 python -c "import json; from jsonschema import Draft202012Validator; from pathlib import Path; Draft202012Validator.check_schema(json.loads(Path('gui/protocol/schema.json').read_text())); print('PASS JSON Schema draft 2020-12 metaschema')"
 ```
+
+## Phase-05 real command bridge (gate PASS)
+
+Native GUI acceptance is actual Qt Widgets/keyboard input against the real C
+process, with Intel hardware OpenGL fixture drawing; it is not the protocol mock.
+Three final runs exit 0: [supplied model checks](validation/05-native-console/checks.txt),
+[startup prompt checks](validation/05-native-startup/checks.txt), and
+[Unicode directory checks](validation/05-native-unicode/checks.txt).
+Each directory retains stdout.txt, stderr.txt, events.jsonl and window.png.
+The final captures were inspected. Updated labels distinguish the connected real
+console from the fixture tree/inspector/viewport. Each final window-close gate
+checks engine acknowledgment, normal child exit and the window closing afterward.
+
+### Native build and checks
+
+PowerShell from the repository, using existing TDM-GCC 10.3 C cache:
+
+```powershell
+cmake -S . -B build-native -G 'MinGW Makefiles' `
+  '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' '-DEVOLVER_HEADLESS=ON' `
+  '-DEVOLVER_BUILD_ENGINE=ON' '-DEVOLVER_BUILD_GUI=OFF'
+cmake --build build-native --parallel 2
+$env:EVOLVERPATH = "$PWD\fe;$PWD\doc"
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+python gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe
+& build-native/bin/evolver.exe -p1 -x -f planning/gui/fixtures/commands/cube.cmd fe/cube.fe
+ctest --test-dir build-protocol --output-on-failure
+python planning/gui/validation/03-check-evidence.py
+python planning/gui/validation/04-check-evidence.py
+```
+
+Configure/build, smoke, real harness, sample, CTest 2/2 and prerequisite audits
+exit 0. Retained final logs include
+[build](validation/05-native-final-build.txt),
+[full recovery rebuild](validation/05-native-recovery-build.txt),
+[real harness](validation/05-real-native.txt),
+[smoke](validation/05-smoke-native.txt),
+[cube](validation/05-native-cube.stdout.txt),
+[CTest](validation/05-protocol-native.txt), and 05-prerequisite-03/04.txt.
+The sample stderr file is empty. The real harness tests 20 KiB across protocol
+chunks/lexer MOREIN, multiline execution, actual Unicode paths, READ, `>>>`
+redirection, error followed by usable command, load, NO_MODEL startup, q/q and
+control disconnect (owner exits 3). No fake interpreter values are involved.
+
+The native CLI also reproduced LOAD's 0xC0000005 crash before the repair:
+[before](validation/05-native-cli-load-before.txt),
+[after](validation/05-native-cli-load-after.txt),
+[result](validation/05-native-cli-load-result.txt).
+Actual reproduction/after command in the Python log driver:
+
+```python
+subprocess.run(['build-native/bin/evolver.exe','-p1','fe/cube.fe'],
+               input=b'load "fe/cube.fe"\ng 10\nq\nq\n',
+               stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30)
+```
+
+Before: exit 3221225477. gdb placed the failure in Windows RtlVirtualUnwind during
+eval's longjmp to main. After the scoped MinGW Win64 C main null-context setjmp
+repair: exit 0; native real engine LOAD and all GUI load gates also pass. No jump
+crosses C++ frames. The installed kit's setjmp.h supplies the same null-context
+register restore for its non-SEH variant. CLI encoding behavior is unchanged.
+
+### Supported WSL executable checks
+
+Ubuntu bash at this checkout:
+
+```sh
+cmake -S . -B build-wsl -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DEVOLVER_BUILD_GUI=OFF \
+  -DEVOLVER_BUILD_ENGINE=ON -DEVOLVER_OUTPUT_DIRECTORY="$PWD/build-wsl/bin"
+cmake --build build-wsl --parallel 2
+python3 gui/protocol/test_real_engine.py build-wsl/bin/evolver-engine
+export EVOLVERPATH="$PWD/fe:$PWD/doc"
+cmake -DEVOLVER_EXECUTABLE="$PWD/build-wsl/bin/evolver" -P scripts/smoke.cmake
+build-wsl/bin/evolver -p1 -x -f planning/gui/fixtures/commands/cube.cmd fe/cube.fe
+```
+
+All exits 0; [final build](validation/05-wsl-final-build.txt),
+[real harness](validation/05-real-wsl.txt),
+[smoke](validation/05-smoke-wsl.txt),
+[cube](validation/05-wsl-cube.stdout.txt). Sample stderr is empty. WSL CLI retains
+GLUT/OpenGL, while the separate engine uses nulgraph without a GLUT loop.
+
+### Native Qt acceptance and lifecycle
+
+Build using the pinned Qt 6.8.3 / GCC 13.1 cache; deploy with windeployqt:
+
+```powershell
+$env:PATH = "C:/Qt/Tools/mingw1310_64/bin;C:/Qt/6.8.3/mingw_64/bin;$env:PATH"
+cmake -S . -B build-gui '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' `
+  '-DEVOLVER_BUILD_CLI=OFF' '-DEVOLVER_BUILD_GUI=ON' `
+  '-DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/mingw_64'
+cmake --build build-gui --parallel 2
+& C:/Qt/6.8.3/mingw_64/bin/windeployqt.exe --release build-gui/gui/bin/evolver-gui.exe
+$env:PATH = 'C:/Windows/system32;C:/Windows'
+```
+
+Build/deploy exit 0; [final build](validation/05-gui-final-build.txt),
+[deployment](validation/05-deploy.txt). The GUI launch driver uses subprocess.run
+with explicit argument lists, cwd and clean Windows PATH, a 55-second outer
+bound, and writes exact final commands/cwds/exits to
+[05-native-gui-commands.json](validation/05-native-gui-commands.json).
+The first is the absolute-path form of:
+
+```powershell
+& build-gui/gui/bin/evolver-gui.exe --engine build-native/bin/evolver-engine.exe `
+  --model fe/cube.fe --directory "$PWD" `
+  --verify-bridge planning/gui/validation/05-native-console
+```
+
+The second omits --model and answers the real filename prompt with console Enter.
+The third runs from the retained `05 Unicode` directory whose name includes
+Greek Omega and a CJK character, loading its copied fe/cube.fe and searching
+Unicode EVOLVERPATH with `load "cube"`. Qt launch, engine wide argv, wildcard/.fe
+lookup, file opens, real evolution and close all pass. This is separate from the
+phase-04 Unicode mock fixture. Final native GPU renderer: Intel(R) Graphics,
+GL 4.6.0 - Build 32.0.101.8724. The hardware scene remains an explicit fixture.
+
+[Windows job cleanup](validation/05-job-cleanup.txt) also passes: launch the actual
+GUI/engine, identify its engine child through Get-CimInstance ParentProcessId,
+open a SYNCHRONIZE child handle, forcibly terminate the GUI, then
+WaitForSingleObject(child,3000) observes engine exit. This tests orphan cleanup,
+not cooperative Stop. [Engine imports](validation/05-engine-imports.txt) contain
+Winsock/shell runtime libraries and no GLUT/OpenGL. Final executable hashes are
+in [05-binary-hashes.json](validation/05-binary-hashes.json).
+
+### Numerical comparison, audits and limits
+
+Identical p1 cube fixtures on native and WSL and actual GUI reports give:
+
+| Metric | Value | Retained baseline difference |
+| --- | --- | --- |
+| load energy | 6 | 0 |
+| first g 10 energy | 5.1124931277273973 | 0 |
+| r then g 10 energy | 4.9046537626615123 | 0 |
+| refined V/E/F/B/FE | 50/144/96/1/288 | 0 |
+| volume / target residual | 1.00000000429515 / 4.29515e-9 | 0 |
+| pressure | 3.27089373812904 | 0 |
+
+Energy/body tolerance remains max(1e-12 absolute, 1e-12 relative), not a new
+regression baseline. Every sample consistency check completes. Both legacy smoke
+runs pass positive decreasing energy 6 -> 4.90465376266204 with default threading.
+
+`python planning/gui/validation/05-check-evidence.py` and `git diff --check` pass;
+the former audits real gate records, baseline values, paths/links/whitespace,
+coverage, IDs, hashes and actual close evidence, and does not execute graphics.
+Failures repaired in this session are detailed in sessions/05.md: launch/rebuild
+driver timeouts, stdin tty shutdown loop, ack/process ordering, multiline loss,
+incorrect > test, PowerShell Unicode literals, native LOAD unwind crash, mixed
+path separators and temporary new macro/indentation warnings. Earlier build logs
+remain diagnostic history (some inherited warnings); final targeted builds have
+no new bridge/Qt warnings. PowerShell UTF-16 log captures were normalized to UTF-8
+without changing text. Initial WSL timestamp clock-skew warnings were observed;
+final incremental runs complete successfully.
+
+Phase 06 retains complex prompt labels, graphics/subshell boundaries, full error
+cleanup, usable fresh-session GUI recovery and real cooperative Stop. Phase 07
+owns authoritative state payloads; phase 08 owns real model geometry. No real
+GLUT interactive rendering, physical mixed-monitor DPI transition, human layout
+approval or blanket Unicode shell/export API pass is claimed. Actual native Qt
+hardware drawing and the real command bridge gates were run. Next is phase 06;
+no phase-05 continuation remains.

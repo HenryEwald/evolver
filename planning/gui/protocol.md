@@ -16,9 +16,10 @@ Phase 04 supplies a reusable C incremental frame decoder and cJSON encoding /
 strict JSON preflight in [gui/protocol](../../gui/protocol/README.md), a native C
 mock engine, and a development-only Python client/mock-output fixture. The mock
 selects a scenario at launch and echoes opaque input. It does not evaluate Evolver
-commands. There is currently no GUI QProcess/controller, real bridge or production
-snapshot assembler. Phase 05 must implement the owner/recovery hooks and lifecycle
-against this contract and validate with the real engine.
+commands. Phase 05 adds the real C owner adapter in `src/bridge.c` and the Qt
+QProcess/controller in `gui/engine.cpp`. Production state/geometry snapshot
+assemblers remain later phases. The main console route uses this frozen contract;
+phase 06 completes nested contexts and cooperative cancellation.
 
 Select **cJSON 1.7.19**, vendored unchanged with MIT license and hashes in
 [vendor manifest](../../gui/protocol/vendor/README.md). C remains C; Qt uses its own
@@ -296,3 +297,37 @@ request stop and terminate the child/job if it cannot reach a safe exit. Reconne
 means spawning a fresh engine/session and explicitly loading a known source or
 checkpoint, never replaying partially executed commands. External effects and
 partial mutation are not rolled back. Do not keep stale inspector controls active.
+
+## Phase-05 implementation boundary
+
+`exec_commands(NULL, ...)` publishes completion only at outer stdin input with
+subshell depth zero, after temporary/discard cleanup. `startup(NULL)` explicitly
+publishes the filename boundary. Included datafiles, READ scripts and recursive
+interpreter loops never finish an outer execution. Remaining lines in one assembled
+submission execute under the same ID; lexer continuation consumes MOREIN segments.
+`reset_web()` advances generation before replacement; `kb_error()` marks outcomes
+and emits diagnostics before C recovery. Failed commands are not rolled back.
+
+The receiver holds one bounded assembly, validates session/sequence/request,
+generation and prompt context, and hands bytes to the owner under a mutex.
+The sole writer drains 128 events / 4 MiB with the specified reserve for essential
+events. Absolute frame/input deadlines run on receiver timer ticks; writes have a
+two-second deadline. Transport failure closes control and wakes the owner; GUI
+job cleanup also covers owners stuck in operations without a safe exit. Startup
+and shutdown are bounded by five seconds in Qt. GUI drains protocol through EOF
+and waits for child exit before classifying shutdown; notification ordering is
+not assumed. Owner-initiated `q` exit publishes `command_finished(STOPPED)`;
+client-requested shutdown additionally sends `shutdown_ack`.
+
+Windows engine argv, fopen and wildcard lookup use wide APIs to retain UTF-8
+protocol/launch paths. This is scoped to the isolated engine; legacy CLI and
+other OS APIs retain their prior encoding behavior. UTF-8 is the current engine
+transcript convention. Native TDM-GCC main recovery targets use the CRT's null
+setjmp context after a measured RtlVirtualUnwind crash on CLI/engine LOAD;
+all such targets and intervening interpreter frames are C.
+
+No cancellation or geometry capability is advertised. Nested input uses provisional
+`other`/`continuation` contexts and requires phase-06 audit of prompt labels,
+subshell/graphics completion, break flags and callback recovery. State payloads
+and real geometry remain phases 07/08. Phase-05 evidence is recorded separately
+from the phase-04 mock in [bridge coverage](../../gui/bridge-coverage.csv).

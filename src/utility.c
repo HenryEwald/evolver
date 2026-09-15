@@ -3140,6 +3140,22 @@ WRAPTYPE *wraps;  /* NULL if not wanted */
 *  Purpose: Open file for reading on EVOLVERPATH
 */
 
+#if defined(EVOLVER_BRIDGE) && defined(WIN32)
+/* QProcess supplies a wide environment; preserve UTF-8 search directories
+   without changing the legacy CLI's CRT environment/codepage behavior. */
+static char *bridge_evolverpath(void)
+{
+  static char utf8[4*PATHSIZE];
+  wchar_t wide[PATHSIZE];
+  DWORD n=GetEnvironmentVariableW(L"EVOLVERPATH",wide,PATHSIZE);
+  if(!n || n>=PATHSIZE || !WideCharToMultiByte(CP_UTF8,0,wide,-1,
+      utf8,sizeof(utf8),NULL,NULL)) return NULL;
+  return utf8;
+}
+#else
+#define bridge_evolverpath() getenv("EVOLVERPATH")
+#endif
+
 #ifdef __WIN32__
 FILE *path_open(char *name,int mode)    /* else TC++ has conniptions */
 #else
@@ -3160,7 +3176,7 @@ int mode; /* NOTDATAFILENAME or SETDATAFILENAME */
   name = taskpath;
 #endif
 
-  env = getenv("EVOLVERPATH");
+  env = bridge_evolverpath();
 
 #if defined(WIN32) && !defined(__BORLANDC__)
   /* Using wildcards! */
@@ -3198,7 +3214,7 @@ int mode; /* NOTDATAFILENAME or SETDATAFILENAME */
   /* try .fe extension */
   if ( fd == NULL)
   {
-    env = getenv("EVOLVERPATH");
+    env = bridge_evolverpath();
     strncpy(path,name,sizeof(path));
     strcat(path,".fe");
     for ( ;; )
@@ -3265,7 +3281,7 @@ int mode; /* NOTDATAFILENAME or SETDATAFILENAME */
   /* try .fe extension */
   if ( fd == NULL)
   {
-    env = getenv("EVOLVERPATH");
+    env = bridge_evolverpath();
     strncpy(path,name,sizeof(path));
     strcat(path,".fe");
     for ( ;; )
@@ -3313,7 +3329,7 @@ int mode; /* NOTDATAFILENAME or SETDATAFILENAME */
   /* try .fe extension */
   if ( fd == NULL)
   {
-    env = getenv("EVOLVERPATH");
+    env = bridge_evolverpath();
     strncpy(path,name,sizeof(path));
     strcat(path,".fe");
     while ( (fd = fopen(path,"r")) == NULL)

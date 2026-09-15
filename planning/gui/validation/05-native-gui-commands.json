@@ -1,0 +1,45 @@
+[
+  [
+    [
+      "C:\\Users\\Henry\\Documents\\evolver\\build-gui\\gui\\bin\\evolver-gui.exe",
+      "--engine",
+      "C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver-engine.exe",
+      "--model",
+      "C:\\Users\\Henry\\Documents\\evolver\\fe\\cube.fe",
+      "--directory",
+      "C:\\Users\\Henry\\Documents\\evolver",
+      "--verify-bridge",
+      "C:\\Users\\Henry\\Documents\\evolver\\planning\\gui\\validation\\05-native-console"
+    ],
+    "C:\\Users\\Henry\\Documents\\evolver",
+    0
+  ],
+  [
+    [
+      "C:\\Users\\Henry\\Documents\\evolver\\build-gui\\gui\\bin\\evolver-gui.exe",
+      "--engine",
+      "C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver-engine.exe",
+      "--directory",
+      "C:\\Users\\Henry\\Documents\\evolver",
+      "--verify-bridge",
+      "C:\\Users\\Henry\\Documents\\evolver\\planning\\gui\\validation\\05-native-startup"
+    ],
+    "C:\\Users\\Henry\\Documents\\evolver",
+    0
+  ],
+  [
+    [
+      "C:\\Users\\Henry\\Documents\\evolver\\build-gui\\gui\\bin\\evolver-gui.exe",
+      "--engine",
+      "C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver-engine.exe",
+      "--model",
+      "C:\\Users\\Henry\\Documents\\evolver\\planning\\gui\\validation\\05 Unicode \u03a9 \u6f22\\fe\\cube.fe",
+      "--directory",
+      "C:\\Users\\Henry\\Documents\\evolver\\planning\\gui\\validation\\05 Unicode \u03a9 \u6f22",
+      "--verify-bridge",
+      "C:\\Users\\Henry\\Documents\\evolver\\planning\\gui\\validation\\05-native-unicode"
+    ],
+    "C:\\Users\\Henry\\Documents\\evolver\\planning\\gui\\validation\\05 Unicode \u03a9 \u6f22",
+    0
+  ]
+]

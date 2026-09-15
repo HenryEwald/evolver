@@ -1,0 +1,264 @@
+#include "engine.h"
+#include <QDir>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QRandomGenerator>
+#include <QElapsedTimer>
+#include <QJsonArray>
+#include <chrono>
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+static uint64_t milliseconds()
+{ return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+    std::chrono::steady_clock::now().time_since_epoch()).count()); }
+Engine::Engine(QObject *parent) : QObject(parent)
+{
+    evg_decoder_init(&decoder);
+    startup.setSingleShot(true); closing.setSingleShot(true);
+    connect(&startup,&QTimer::timeout,this,[this] { failure("Engine startup timed out"); });
+    connect(&closing,&QTimer::timeout,this,[this] {
+        failure("Engine did not shut down at a safe boundary within five seconds");
+    });
+    frameTimer.setInterval(100);
+    connect(&frameTimer,&QTimer::timeout,this,[this] {
+        if(!evg_tick(&decoder,milliseconds())) failure("Control frame deadline exceeded");
+    });
+    connect(&server,&QTcpServer::newConnection,this,[this] {
+        if(socket) { server.nextPendingConnection()->deleteLater(); return; }
+        socket=server.nextPendingConnection(); server.close();
+        connect(socket,&QTcpSocket::readyRead,this,[this] {
+            const auto bytes=socket->readAll();
+            if(!evg_tick(&decoder,milliseconds()) || !evg_feed(&decoder,bytes.constData(),
+                static_cast<size_t>(bytes.size()),receive,this)) failure("Invalid engine protocol");
+        });
+        connect(socket,&QTcpSocket::disconnected,this,[this] {
+            const auto remaining=socket->readAll();
+            if(!evg_feed(&decoder,remaining.constData(),static_cast<size_t>(remaining.size()),receive,this) ||
+                !evg_eof(&decoder)) failure("Engine closed a truncated control frame");
+            if(!ack && boundary!="STOPPED" && !finished && !failed) failure("Engine control connection lost; execution interrupted");
+            finalize();
+        });
+        send("hello",{{"role","client"},{"versions",QJsonArray{1}}}); frameTimer.start();
+    });
+    connect(&process,&QProcess::readyReadStandardOutput,this,[this] { drain(false); });
+    connect(&process,&QProcess::readyReadStandardError,this,[this] { drain(true); });
+    connect(&process,&QProcess::errorOccurred,this,[this](QProcess::ProcessError) {
+        if(!finished) failure(process.errorString());
+    });
+    connect(&process,&QProcess::started,this,[this] {
+        process.closeWriteChannel();
+#ifdef Q_OS_WIN
+        HANDLE child=OpenProcess(PROCESS_SET_QUOTA|PROCESS_TERMINATE,FALSE,
+                                 static_cast<DWORD>(process.processId()));
+        if(!child || !AssignProcessToJobObject(static_cast<HANDLE>(job),child)) {
+            if(child) CloseHandle(child);
+            failure("Cannot attach engine to kill-on-close Windows job"); return;
+        }
+        CloseHandle(child);
+#endif
+    });
+    connect(&process,qOverload<int,QProcess::ExitStatus>(&QProcess::finished),this,
+        [this](int code,QProcess::ExitStatus exitStatus) {
+            drain(false); drain(true);
+            childExited=true; childCode=code; childStatus=exitStatus;
+            finalize();
+        });
+}
+Engine::~Engine()
+{
+    process.disconnect(this);
+    if(process.state()!=QProcess::NotRunning) { process.kill(); process.waitForFinished(3000); }
+#ifdef Q_OS_WIN
+    if(job) CloseHandle(static_cast<HANDLE>(job));
+#endif
+    evg_decoder_free(&decoder);
+}
+void Engine::launch(const QString &executable,const QString &model,const QString &directory)
+{
+    if(!QFileInfo(executable).isAbsolute() || !QFileInfo(executable).isFile() ||
+        !QFileInfo(directory).isDir()) { failure("Invalid engine executable or working directory"); return; }
+#ifdef Q_OS_WIN
+    job=CreateJobObjectW(nullptr,nullptr);
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
+    limits.BasicLimitInformation.LimitFlags=JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    if(!job || !SetInformationJobObject(static_cast<HANDLE>(job),JobObjectExtendedLimitInformation,
+                                       &limits,sizeof(limits))) {
+        failure("Cannot create engine Windows job"); return;
+    }
+#endif
+    session=QString("%1%2").arg(QRandomGenerator::system()->generate64(),16,16,QChar('0'))
+                          .arg(QRandomGenerator::system()->generate64(),16,16,QChar('0'));
+    if(!server.listen(QHostAddress::LocalHost,0)) { failure(server.errorString()); return; }
+    auto env=QProcessEnvironment::systemEnvironment();
+#ifdef Q_OS_WIN
+    const auto separator=";";
+#else
+    const auto separator=":";
+#endif
+    env.insert("EVOLVERPATH",QDir::toNativeSeparators(QDir(directory).filePath("fe"))+separator+
+               QDir::toNativeSeparators(QDir(directory).filePath("doc")));
+    process.setProcessEnvironment(env); process.setWorkingDirectory(directory);
+    QStringList args{"--bridge",QString::number(server.serverPort()),session,"-p1"};
+    if(!model.isEmpty()) args<<QFileInfo(model).absoluteFilePath();
+    process.setProgram(executable); process.setArguments(args);
+    if(status) status("STARTING: isolated real C engine");
+    startup.start(5000); process.start();
+}
+void Engine::send(const QString &type,QJsonObject payload,QJsonObject fields)
+{
+    if(!socket || failed) return;
+    fields.insert("protocol_version",1); fields.insert("message_type",type);
+    fields.insert("session_id",session); fields.insert("sequence",QString::number(++sendSequence));
+    fields.insert("payload",payload);
+    const auto bytes=QJsonDocument(fields).toJson(QJsonDocument::Compact);
+    if(bytes.size()>EVG_CONTROL_MAX) { failure("Control event exceeds frame limit"); return; }
+    unsigned char header[EVG_HEADER]; evg_header(header,1,static_cast<uint32_t>(bytes.size()));
+    if(socket->bytesToWrite()+bytes.size()+EVG_HEADER>4*1024*1024) {
+        failure("Engine control write queue exceeded"); return;
+    }
+    socket->write(reinterpret_cast<const char *>(header),EVG_HEADER); socket->write(bytes);
+}
+bool Engine::submit(const QString &text)
+{
+    if(failed || finished || stopping || (!ready && context.isEmpty())) return false;
+    const auto bytes=text.toUtf8();
+    if(bytes.contains('\0') || bytes.size()>EVG_INPUT_MAX ||
+        (!context.isEmpty() && bytes.size()>EVG_TEXT_MAX)) {
+        if(output) output("[Input exceeds the engine input limit]\n");
+        return false;
+    }
+    if(!context.isEmpty()) {
+        send("prompt_reply",{{"input_context",context},{"text",text}},
+            {{"request_id",QString::number(request)},{"execution_id",QString::number(execution)},
+             {"model_generation",QString::number(generation)},{"prompt_id",QString::number(prompt)}});
+        context.clear();
+    } else {
+        QStringList parts;
+        qsizetype position=0,encodedTotal=0;
+        do {
+            auto n=qMin<qsizetype>(EVG_TEXT_MAX,bytes.size()-position);
+            QString part;
+            for(;;) {
+                while(position+n<bytes.size() && n>0 &&
+                      (static_cast<unsigned char>(bytes[position+n])&0xc0)==0x80) --n;
+                part=QString::fromUtf8(bytes.mid(position,n));
+                const auto size=QJsonDocument(QJsonObject{{"text",part}}).toJson(QJsonDocument::Compact).size();
+                if(size+512<=EVG_CONTROL_MAX) { encodedTotal+=size+512; break; }
+                n/=2;
+            }
+            parts.append(part); position+=n;
+        } while(position<bytes.size());
+        if(parts.size()>EVG_INPUT_CHUNKS || encodedTotal>4*1024*1024) {
+            if(output) output("[Input exceeds the chunk or encoded queue limit]\n");
+            return false;
+        }
+        ++request;
+        for(qsizetype i=0;i<parts.size();++i)
+            send("submit_input",{{"input_context","main"},{"text",parts[i]},
+                 {"chunk_index",QString::number(i)},{"final",i==parts.size()-1}},
+                 {{"request_id",QString::number(request)},{"model_generation",QString::number(generation)}});
+    }
+    ready=false; if(status) status("RUNNING: waiting for interpreter completion"); return true;
+}
+void Engine::stop()
+{
+    if(finished || stopping) return;
+    stopping=true; ready=false; context.clear();
+    if(status) status("SHUTTING_DOWN: awaiting C owner boundary");
+    send("shutdown",{}); closing.start(5000);
+}
+void Engine::failure(const QString &reason)
+{
+    if(failed) return;
+    failed=true; ready=false; context.clear(); startup.stop(); frameTimer.stop();
+    if(status) status("FAILED: "+reason);
+    if(output) output("[Session interrupted: "+reason+"]");
+    server.close(); if(socket) socket->abort();
+    if(process.state()!=QProcess::NotRunning) process.kill();
+    else if(exited) exited(3);
+}
+void Engine::drain(bool error)
+{
+    const auto bytes=error?process.readAllStandardError():process.readAllStandardOutput();
+    auto &retained=error?stderrBytes:stdoutBytes;
+    const auto keep=qMin(bytes.size(),2*1024*1024-retained.size());
+    retained.append(bytes.left(keep));
+    auto &dropped=error?stderrDropped:stdoutDropped;
+    if(bytes.size()>keep) {
+        dropped+=static_cast<quint64>(bytes.size()-keep);
+        if(output) output("[Raw transcript retention truncated; discarded bytes: "+QString::number(dropped)+"]\n");
+    }
+    if(output && !bytes.isEmpty()) output(error?errDecoder(bytes):outDecoder(bytes));
+}
+int Engine::receive(void *ctx,unsigned kind,const unsigned char *bytes,size_t n)
+{
+    auto self=static_cast<Engine *>(ctx);
+    cJSON *j=kind==1?evg_parse(bytes,n):nullptr;
+    const bool ok=j && self->event(j); cJSON_Delete(j); return ok;
+}
+bool Engine::event(const cJSON *j)
+{
+    auto str=[](const cJSON *o,const char *key) { const char *v=evg_string(o,key);
+        return v?QString::fromUtf8(v):QString(); };
+    auto id=[](const cJSON *o,const char *key) { uint64_t v=0;
+        evg_uint(cJSON_GetObjectItemCaseSensitive(o,key),&v); return static_cast<quint64>(v); };
+    if(str(j,"session_id")!=session || id(j,"sequence")!=++receiveSequence) return false;
+    const auto type=str(j,"message_type");
+    const cJSON *p=cJSON_GetObjectItemCaseSensitive(j,"payload");
+    if(records.size()>=10000) { failure("Session event retention limit reached"); return false; }
+    char *raw=cJSON_PrintUnformatted(j);
+    const auto record=QString::fromUtf8(raw); cJSON_free(raw);
+    recordBytes+=record.toUtf8().size();
+    if(recordBytes>4*1024*1024) { failure("Session event retention byte limit reached"); return false; }
+    records.append(record);
+    if(!negotiated) {
+        if(type!="capabilities" || str(p,"role")!="engine" ||
+            cJSON_GetObjectItemCaseSensitive(p,"selected_version")->valuedouble!=1) return false;
+        negotiated=true; startup.stop(); return true;
+    }
+    if(type=="state_invalidated") {
+        const auto g=id(j,"model_generation"); if(g<generation) return false;
+        generation=g; return true;
+    }
+    if(type=="command_started") {
+        if(active || id(j,"request_id")!=request || id(j,"model_generation")!=generation ||
+            id(j,"execution_id")<=execution) return false;
+        execution=id(j,"execution_id"); active=true; ready=false; return true;
+    }
+    if(type=="command_finished") {
+        if(!active || id(j,"request_id")!=request || id(j,"execution_id")!=execution ||
+            id(j,"model_generation")!=generation) return false;
+        active=false; boundary=str(p,"boundary"); ready=boundary=="READY_MAIN" && !stopping;
+        const auto result="[execution "+QString::number(execution)+" completed: "+
+            str(p,"outcome")+" at "+boundary+"]";
+        if(output) output(result+"\n");
+        if(status) status(result);
+        return true;
+    }
+    if(type=="input_needed") {
+        if(id(j,"request_id")!=request || id(j,"execution_id")!=execution ||
+            id(j,"model_generation")!=generation || id(j,"prompt_id")<=prompt) return false;
+        prompt=id(j,"prompt_id"); context=str(p,"input_context"); ready=false;
+        if(output) output(str(p,"text")+"\n");
+        if(status) status("Input needed: "+context);
+        return true;
+    }
+    if(type=="diagnostic") return id(j,"execution_id")==execution && id(j,"request_id")==request;
+    if(type=="shutdown_ack") { if(!stopping || active) return false; ack=true; return true; }
+    return false;
+}
+
+void Engine::finalize()
+{
+    // Socket and process notifications are independent. Consume the protocol
+    // through EOF before deciding whether the child's normal exit was clean.
+    if(finished || !childExited || (socket && socket->state()!=QTcpSocket::UnconnectedState && !failed)) return;
+    finished=true; ready=false;
+    startup.stop(); closing.stop(); frameTimer.stop();
+    if((!ack && boundary!="STOPPED") || childCode || childStatus!=QProcess::NormalExit) {
+        failed=true;
+        if(status) status("FAILED: engine exit "+QString::number(childCode)+"; unfinished requests abandoned");
+    } else if(status) status("STOPPED: engine shutdown acknowledged");
+    if(exited) exited(failed?3:childCode);
+}

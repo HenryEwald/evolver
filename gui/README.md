@@ -1,15 +1,52 @@
-# Provisional desktop shell (phase 03)
+# Native desktop console and fixture workspace
 
-This disposable Qt Widgets shell proves the native desktop layout and GPU
-boundary. The model categories, inspector and tetrahedron are fixtures. Console
-Enter echoes text locally; it does **not** execute Evolver. No engine process,
-protocol, numerical state, model builder or visual program editor is implemented
-in the shell. Their accepted scope remains in `../GUI_PLAN.md`.
+The Qt shell now launches the real isolated C engine and sends console input
+through frozen protocol v1. Completion comes from the outer interpreter boundary,
+with structured request/execution IDs; stdout and stderr remain transcripts.
+The model categories, inspector and tetrahedron are still fixtures. Model builder,
+visual programs, real model geometry and cooperative Stop remain later work.
 
-Phase 04 adds an independent [protocol v1 harness](protocol/README.md), including
-a reusable C codec and mock engine/client fixtures. The shell still has no real
-engine connection. Build the harness separately with the engine compiler; it
-does not change the Qt kit or turn local console echo into command execution.
+Build the native C engine separately with the selected TDM-GCC 10.3 kit:
+
+```powershell
+cmake -S . -B build-native -G 'MinGW Makefiles' `
+  '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' '-DCMAKE_BUILD_TYPE=Release' `
+  '-DEVOLVER_HEADLESS=ON' '-DEVOLVER_BUILD_ENGINE=ON' '-DEVOLVER_BUILD_GUI=OFF'
+cmake --build build-native --parallel 2
+```
+
+After building/deploying the Qt kit below, launch from the repository root:
+
+```powershell
+& build-gui/gui/bin/evolver-gui.exe `
+  --engine build-native/bin/evolver-engine.exe --model fe/cube.fe
+```
+
+Omit `--model` to answer the legacy startup filename prompt in the console.
+An empty answer continues to main input; `q` leaves a surface, then a second `q`
+at the filename prompt exits. File > Open sends an ordinary `load "path"` at
+READY_MAIN. Commands during execution are rejected visibly instead of queued.
+Use `--directory <path>` for an explicit working directory and search roots.
+Default engine location is `evolver-engine.exe` beside the GUI. Qt and the C
+engine have different kits; use deployed GUI DLLs and a clean Windows PATH at
+runtime to avoid mixing toolchain runtime DLLs.
+
+The launcher uses an absolute program, explicit arguments/environment, stdin EOF,
+a fresh random session token, a loopback listener and a Windows kill-on-close job.
+Receiver/writer threads never call the interpreter. Engine file opens/wildcard
+search and argv use UTF-8 through Windows wide APIs; legacy CLI codepage behavior
+is unchanged. Shell commands and other legacy OS APIs are not a general Unicode
+port. Disconnect abandons the session, never replays input, and releases the owner.
+The GUI retains 2 MiB raw bytes per stream, bounds visible console text and reports
+truncation; event audit retention is capped at 10,000 records / 4 MiB, failing the
+session visibly if exhausted. There is no silent completed-event drop.
+
+`--verify-bridge <directory>` runs the real native GUI acceptance demonstration
+with Qt keyboard Enter events, startup/load, `g 10`, `r`, `g 10`, printed numerical
+reports, hardware OpenGL fixture drawing, focus preservation and acknowledged
+shutdown. It records stdout/stderr, structured events, checks and a native capture.
+This does not claim real model rendering (phase 08) or real Stop (phase 06).
+[Bridge coverage](bridge-coverage.csv) distinguishes these from mock transport tests.
 
 ## Pinned Windows kit
 
@@ -65,7 +102,7 @@ no Qt search occurs in that configuration. Use the phase-02 engine commands in
 
 Drag a dock title to move it, double-click to float, close/reopen via Window,
 and use Window > Reset layout. Ctrl+L focuses console; Alt+E focuses its buddy
-input; Tab navigates widgets. Enter echoes locally. Drag the tetrahedron to
+input; Tab navigates widgets. In fixture verification mode, Enter echoes locally. Drag the tetrahedron to
 rotate the fixture. Output must preserve typing focus. There is no persistent
 workspace file yet. Qt supplies system font and per-monitor DPI scaling.
 

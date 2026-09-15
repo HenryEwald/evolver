@@ -4,19 +4,24 @@ Updated: 2026-09-15
 
 ## Current state
 
-Phase **04 — Protocol contract and harness** is **complete**; protocol **v1 is
-frozen**. Phases 01, 01a, 02 and 03 have passing prerequisite evidence, rechecked
-with the retained phase-03 evidence checker. The standalone C codec / mock engine
-and Python client fixtures pass two CTest gates on native Windows and WSL,
-including 22 adversarial test groups. Framing, schema, limits, IDs, generations,
-state transitions, out-of-queue cancellation and disconnect recovery are recorded
-in `protocol.md`; cJSON 1.7.19 is vendored with license/hashes.
+Phase **05 - Real command bridge** is **complete**. The native Qt console
+executes startup/load, `g 10`, `r`, `g 10` through the real isolated C interpreter,
+receives completion at verified owner boundaries and closes with acknowledged
+engine exit. Three real Windows/Intel hardware OpenGL runs pass: supplied model,
+NO_MODEL filename reply, and a Unicode working directory/model/search path.
+Protocol v1 remains frozen; phases 01 through 04 retain passing evidence.
 
-Native and supported WSL CLI build/smoke/cube checks pass without Qt; numerical
-values remain exact at printed precision. A fresh native Qt 6.8.3 / Intel
-hardware OpenGL shell verification passes. Console, inspector and scene remain
-fixtures; no real engine connection or cancellation safe-point validation is
-claimed. See sessions `03.md`, `04.md` and `validation.md` for evidence/limits.
+Native and supported WSL CLI build/smoke/cube checks pass without Qt. Energies,
+counts, body volume and pressure match the retained p1 baseline at printed
+precision. Real-engine harnesses pass multiline/chunk/MOREIN, READ, redirection,
+error recovery, load, q boundaries and disconnect checks. A native LOAD recovery
+crash was reproduced in the CLI and repaired within its pure C main boundary.
+Actual forced GUI-parent termination also passes Windows engine job cleanup.
+
+The model tree, inspector and scene remain labeled fixtures. Nested modes and
+cooperative Stop remain phase 06; authoritative properties and real model
+geometry remain phases 07/08. See [session 05](sessions/05.md),
+[validation](validation.md) and [coverage](../../gui/bridge-coverage.csv).
 
 Repository baseline: `fefab06e250a6cf7f359af7e47152dabb0f53368`
 (`fefab06`). Pre-existing untracked GUI planning files and Claude configuration
@@ -38,15 +43,18 @@ were preserved.
 | Phase-03 native shell | Pass; Qt 6.8.3, GCC 13.1.0, real Qt docks/input/focus and Intel hardware GL 4.6. |
 | Phase-03 DPI and capture | Pass; native 150%, controlled 100%/225%, whole-window work-area fitting. See `validation/03-native/`, `03-100percent/`, `03-scaled/`. Mixed-monitor transitions unavailable. |
 | Phase-04 native/WSL transport | Pass; direct C binary codec gate and 22 adversarial test groups on both platforms, no hangs. Raw CTest and fixture logs are under `validation/04-*`. |
+| Phase-05 real console | Pass; three actual native Qt/Intel GL console runs, real startup/load/evolve/refine, structured completion and clean window/child close. |
+| Phase-05 real interpreter semantics | Pass on native/WSL; multiline and 20 KiB MOREIN/chunks, READ, Unicode paths, redirection, syntax recovery, LOAD, two q boundaries, disconnect. |
+| Phase-05 child cleanup | Pass; real GUI parent force-kill terminates its engine via the Windows job. |
 | Protocol v1 contract | Frozen; schema and C required fields agree, bounded input/control/geometry, one owner, separate transcripts, cancellation mailbox and fresh-session recovery specified. |
 | Phase-04 CLI/GUI revalidation | Pass; native/WSL build/smoke/cube and native hardware OpenGL shell. Real bridge/Stop/graphgen remain future gates. |
 
 ## Exact next task
 
-Implement **phase 05 — Real command bridge** using frozen `protocol.md`, the C
-codec under `gui/protocol/`, and session `05.md`. Wire the real isolated engine
-and Qt lifecycle/dispatcher for startup/load/main input and explicit completion.
-Gate: GUI console executes `g 10`, `r`, `g 10` against the real engine and shuts
-down cleanly, with matching numerical/CLI checks. No required phase-04
-continuation remains. Do not confuse the mock safe point with completed real Stop
-(phase 06), or the opaque snapshot fixture with graphgen integration (phase 08).
+Implement **phase 06 - Input modes, errors, and Stop** using frozen `protocol.md`
+and [session 06](sessions/06.md). Audit every continuation/nested/value/file/help/
+graphics context and C recovery path; add an out-of-queue cancellation mailbox
+observed only by the engine owner at verified cooperative checks. Distinguish
+graphics q from surface q, test long-running Stop and usable GUI crash/startup
+failure recovery. No required phase-05 continuation remains. Do not claim the
+headless display adapter/GPU fixture implements model geometry (phase 08).

@@ -138,6 +138,8 @@ int max)
   /* from stdin */
 #ifdef EVOLVER_BRIDGE
   if ( bridge_input(inmsg,max+2,"continuation") == EOF ) my_exit(0);
+  if ( echo_flag ) { outstring(inmsg); outstring("\n"); }
+  if ( keylogfile_flag ) fprintf(keylogfilefd,"%s\n",inmsg);
   return;
 #endif
   broken_pipe_flag = 0; /* in case left over */
@@ -418,9 +420,8 @@ if ( threadflag )
   /* File/script branch above remains authoritative. Only interactive input
      enters the bridge; its boundary is set by exec_commands/startup. */
   if ( bridge_input(inmsg,max,"other") == EOF ) return EOF;
-  if ( logfile_flag ) fprintf(logfilefd,"%s\n",inmsg);
-  if ( keylogfile_flag ) fprintf(keylogfilefd,"%s\n",inmsg);
-  return 1;
+  if ( echo_flag ) { outstring(inmsg); outstring("\n"); }
+  goto bridge_input_done;
 #endif
   breakflag = 0;  /* back to user input */
 #ifdef USE_READLINE //CSL
@@ -463,6 +464,9 @@ if ( threadflag )
 #endif
 #endif
 
+#ifdef EVOLVER_BRIDGE
+bridge_input_done:
+#endif
   current_prompt = NULL;
   /* strip whitespace from start of inmsg */
   ptr = inmsg;
@@ -472,8 +476,10 @@ if ( threadflag )
      *c = 0;
   }
   /* strip nl from end */
-  c = inmsg + strlen(inmsg) - 1;
-  if ( *c == '\n' ) *c = 0;
+  if ( *inmsg )
+  { c = inmsg + strlen(inmsg) - 1;
+    if ( *c == '\n' ) *c = 0;
+  }
   if ( logfile_flag ) fprintf(logfilefd,"%s\n",inmsg);
   if ( keylogfile_flag ) fprintf(keylogfilefd,"%s\n",inmsg);
 

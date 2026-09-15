@@ -1,0 +1,7 @@
+{
+  "build-native/bin/evolver.exe": "4292818a7a58cc87fdd3887de5345a950b80e473e08faba468e1d087d8808e2d",
+  "build-native/bin/evolver-engine.exe": "e4a80229039763f530fc096d66a95b7162901d9c7b47f4cfe96829e2bc197e49",
+  "build-wsl/bin/evolver": "72e2ac90be74755b194e81634d8191c4bc2874713710dd5fdf6adec9c2ff016b",
+  "build-wsl/bin/evolver-engine": "760405b9846f07865a3df0f8386bc55d5d50c16e0b28b8d1b66a498df301e512",
+  "build-gui/gui/bin/evolver-gui.exe": "88653ef6933354ced8bffbfc9e1873e0f0773ad71574ae3f5ce64e7096fac85f"
+}

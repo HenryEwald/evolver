@@ -1,0 +1,9 @@
+requirement,implementation,evidence,scope
+real native GUI startup and load,gui/engine.cpp;src/tmain.c,planning/gui/validation/05-native-console/checks.txt;planning/gui/validation/05-native-console/events.jsonl,real isolated interpreter and Qt console
+real evolve refine completion,src/bridge.c;src/tmain.c;gui/verify_bridge.cpp,planning/gui/validation/05-native-console/stdout.txt;planning/gui/validation/05-native-console/events.jsonl,printed energies counts body values and verified boundaries
+script redirection recovery and MOREIN,src/userio.c;src/bridge.c,planning/gui/validation/05-real-native.txt;planning/gui/validation/05-real-wsl.txt,real engine harness no mock
+NO_MODEL and two q exit,src/tmain.c;src/bridge.c,planning/gui/validation/05-real-native.txt;planning/gui/validation/05-real-wsl.txt,filename input and STOPPED boundary
+native Unicode file paths,src/bridge.c;src/bridge.h,planning/gui/validation/05-real-native.txt,UTF-8 argv fopen wildcard search; other OS APIs excluded
+native child lifecycle,gui/engine.cpp,planning/gui/validation/05-native-console/checks.txt,loopback token Windows job EOF and acknowledged child exit
+legacy CLI compatibility,src/tmain.c,planning/gui/validation/05-smoke-native.txt;planning/gui/validation/05-smoke-wsl.txt;planning/gui/validation/05-native-cube.stdout.txt;planning/gui/validation/05-wsl-cube.stdout.txt,smoke and p1 cube baseline
+hardware GL console integration,gui/verify_bridge.cpp,planning/gui/validation/05-native-console/window.png;planning/gui/validation/05-native-console/checks.txt,real Windows GL fixture; model geometry remains phase 08

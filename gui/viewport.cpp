@@ -80,7 +80,7 @@ void Viewport::paintGL()
     QPainter painter(this);
     painter.setPen(Qt::white);
     painter.drawText(rect().adjusted(16,16,-16,-16), Qt::AlignTop | Qt::TextWordWrap,
-        failure.isEmpty() ? "PROVISIONAL GPU FIXTURE — drag to rotate\nNo engine connected" : failure);
+        failure.isEmpty() ? "PROVISIONAL GPU FIXTURE — drag to rotate\n" + notice : failure);
 }
 
 void Viewport::mousePressEvent(QMouseEvent *event)

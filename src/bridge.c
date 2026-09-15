@@ -4,6 +4,7 @@
 #define _WIN32_WINNT 0x0600
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include <shellapi.h>
 #endif
 #include "include.h"
 #include "../gui/protocol/protocol.h"
@@ -43,7 +44,7 @@ static struct {
   bridge_socket socket;
   char session[33];
   uint64_t in_seq,out_seq,request,execution,generation,revision,prompt;
-  int negotiated,failed,shutdown,active,error,ready,pending,assembling;
+  int negotiated,failed,shutdown,closing,active,error,ready,pending,assembling,model_initialized;
   const char *boundary,*context;
   char input[EVG_INPUT_MAX+1];
   size_t size,position;
@@ -65,7 +66,7 @@ static uint64_t now_ms(void)
 #endif
 }
 static void fail_locked(void)
-{ bridge.failed=1; WAKE(); }
+{ bridge.failed=1; shutdown(bridge.socket,2); WAKE(); }
 static cJSON *body(cJSON *j)
 { return cJSON_GetObjectItemCaseSensitive(j,"payload"); }
 /* Called with mutex held. All sequenced frames are drained by one writer.
@@ -74,9 +75,12 @@ static void emit_locked(cJSON *j)
 {
   char *s=cJSON_PrintUnformatted(j);
   size_t n=s?strlen(s):0;
+  const char *type=evg_string(j,"message_type");
+  int ordinary=type && !strcmp(type,"state_invalidated");
   cJSON_Delete(j);
   if(!s || n>EVG_CONTROL_MAX || bridge.count==128 ||
-      bridge.queued_bytes+n>4*1024*1024) {
+      bridge.queued_bytes+n>4*1024*1024 ||
+      (ordinary && (bridge.count>=112 || bridge.queued_bytes+n>4*1024*1024-65536))) {
     cJSON_free(s); fail_locked(); return;
   }
   bridge.queue[(bridge.head+bridge.count)%128]=s;
@@ -198,8 +202,8 @@ static THREAD_RESULT writer(void *unused)
   for(;;) {
     char *s; size_t n; unsigned char h[EVG_HEADER]; int ok;
     LOCK();
-    while(!bridge.count && !bridge.failed && !bridge.shutdown) WAIT();
-    if(bridge.failed || (!bridge.count && bridge.shutdown)) { UNLOCK(); break; }
+    while(!bridge.count && !bridge.failed && !bridge.closing) WAIT();
+    if(bridge.failed || (!bridge.count && bridge.closing)) { UNLOCK(); break; }
     s=bridge.queue[bridge.head]; bridge.head=(bridge.head+1)%128;
     bridge.count--; n=strlen(s); bridge.queued_bytes-=n;
     UNLOCK();
@@ -214,6 +218,20 @@ int bridge_open(int *argc,char ***argv)
   struct sockaddr_in address; uint64_t deadline; cJSON *j,*p;
 #ifdef WIN32
   WSADATA wsa; DWORD timeout=2000;
+  int wide_argc,i;
+  wchar_t **wide_argv=CommandLineToArgvW(GetCommandLineW(),&wide_argc);
+  char **utf8_argv;
+  if(!wide_argv) exit(2);
+  utf8_argv=calloc((size_t)wide_argc+1,sizeof(char *));
+  if(!utf8_argv) exit(2);
+  for(i=0;i<wide_argc;i++) {
+    int n=WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,wide_argv[i],-1,NULL,0,NULL,NULL);
+    utf8_argv[i]=malloc((size_t)n);
+    if(!n || !utf8_argv[i] || !WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,
+        wide_argv[i],-1,utf8_argv[i],n,NULL,NULL)) exit(2);
+  }
+  LocalFree(wide_argv); *argc=wide_argc; *argv=utf8_argv;
+  /* Argument storage has process lifetime, like the CRT argv it replaces. */
   InitializeCriticalSection(&mutex); InitializeConditionVariable(&changed);
   if(WSAStartup(MAKEWORD(2,2),&wsa)) exit(2);
 #else
@@ -264,6 +282,9 @@ void bridge_boundary(const char *boundary)
   LOCK();
   /* Called only by the outer stdin command loop or startup filename boundary.
      File READ/include and recursive interpreter loops cannot finish execution. */
+  if(!strcmp(boundary,"READY_MAIN") && bridge.pending && !bridge.error) {
+    UNLOCK(); return; /* more source lines in the same validated submission */
+  }
   bridge.boundary=boundary; bridge.context=NULL;
   bridge.size=bridge.position=0; bridge.pending=bridge.assembling=0; bridge.index=0;
   if(bridge.active) {
@@ -283,7 +304,13 @@ void bridge_boundary(const char *boundary)
 }
 void bridge_model_reset(void)
 {
-  cJSON *j; LOCK(); bridge.generation++; bridge.revision=0;
+  cJSON *j; LOCK();
+  /* main's empty initialization is not a model replacement. Generation stays
+     zero until startup first resets storage for a datafile. */
+  if(!bridge.model_initialized) {
+    bridge.model_initialized=1; UNLOCK(); return;
+  }
+  bridge.generation++; bridge.revision=0;
   j=event_locked("state_invalidated",0);
   evg_add_uint(j,"model_generation",bridge.generation);
   evg_add_uint(j,"state_revision",0);
@@ -316,7 +343,10 @@ int bridge_input(char *result,int max,const char *context)
   }
   while(!bridge.pending && !bridge.failed && !bridge.shutdown) WAIT();
   stop=bridge.failed || bridge.shutdown;
-  if(stop) { UNLOCK(); result[0]=0; return EOF; }
+  if(stop) {
+    int code=bridge.failed?3:0;
+    UNLOCK(); my_exit(code); return EOF;
+  }
   if(!bridge.active) start_locked();
   /* Preserve the lexer MOREIN route. Reserve both marker and terminating NUL.
      The next getstring consumes remaining bytes of this same submission. */
@@ -339,9 +369,10 @@ int bridge_input(char *result,int max,const char *context)
 void bridge_close(int code)
 {
   unsigned i;
+  if(!code) bridge_boundary("STOPPED");
   LOCK();
   if(bridge.shutdown && !bridge.failed && !code) emit_locked(event_locked("shutdown_ack",0));
-  bridge.shutdown=1; WAKE(); UNLOCK();
+  bridge.shutdown=bridge.closing=1; WAKE(); UNLOCK();
 #ifdef WIN32
   WaitForSingleObject(writer_handle,3000);
 #else
@@ -357,3 +388,43 @@ void bridge_close(int code)
   CLOSESOCKET(bridge.socket);
   for(i=0;i<bridge.count;i++) cJSON_free(bridge.queue[(bridge.head+i)%128]);
 }
+
+#ifdef WIN32
+/* Only the isolated engine uses UTF-8 filenames. Legacy CLI codepage behavior
+   and parser/source bytes are unchanged. Keep allocation/recovery local to C. */
+FILE *bridge_fopen(const char *name,const char *mode)
+{
+  wchar_t *wide_name,*wide_mode;
+  FILE *file=NULL;
+  int n=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,name,-1,NULL,0);
+  int m=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,mode,-1,NULL,0);
+  if(!n || !m) return NULL;
+  wide_name=malloc((size_t)n*sizeof(wchar_t));
+  wide_mode=malloc((size_t)m*sizeof(wchar_t));
+  if(wide_name && wide_mode &&
+      MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,name,-1,wide_name,n) &&
+      MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,mode,-1,wide_mode,m))
+    file=_wfopen(wide_name,wide_mode);
+  free(wide_name); free(wide_mode); return file;
+}
+#endif
+
+#ifdef WIN32
+intptr_t bridge_findfirst(const char *name,struct bridge_finddata *data)
+{
+  wchar_t *wide_name;
+  struct _wfinddata_t wide_data;
+  intptr_t result=-1;
+  int n=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,name,-1,NULL,0);
+  if(!n) return -1;
+  wide_name=malloc((size_t)n*sizeof(wchar_t));
+  if(!wide_name) return -1;
+  if(MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,name,-1,wide_name,n))
+    result=_wfindfirst(wide_name,&wide_data);
+  if(result!=-1 && !WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,wide_data.name,
+      -1,data->name,sizeof(data->name),NULL,NULL)) {
+    _findclose(result); result=-1;
+  }
+  free(wide_name); return result;
+}
+#endif

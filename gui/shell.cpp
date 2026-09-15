@@ -1,5 +1,10 @@
 #include "shell.h"
 #include "viewport.h"
+#include "engine.h"
+#include <QCloseEvent>
+#include <QFileDialog>
+#include <QDir>
+#include <QTextDocument>
 #include <QDockWidget>
 #include <QTreeWidget>
 #include <QFormLayout>
@@ -31,6 +36,7 @@ Shell::Shell()
         auto titleLayout = new QHBoxLayout(titleBar);
         titleLayout->setContentsMargins(6,2,2,2);
         auto caption = new QLabel(title);
+        caption->setObjectName(name+"Caption");
         caption->setAttribute(Qt::WA_TransparentForMouseEvents);
         titleLayout->addWidget(caption,1);
         auto floatButton = new QToolButton;
@@ -67,7 +73,9 @@ Shell::Shell()
     form->addRow(new QLabel("Fixture information; no editable engine state"));
     form->addRow("Selection:",new QLabel("GPU test tetrahedron"));
     form->addRow("Source:",new QLabel("Built-in provisional fixture"));
-    form->addRow("Engine:",new QLabel("Disconnected"));
+    auto engineLabel=new QLabel("Disconnected");
+    engineLabel->setObjectName("engineLabel");
+    form->addRow("Engine:",engineLabel);
     inspectorDock = dock("Inspector (fixture)","inspector",inspector,Qt::RightDockWidgetArea);
     auto console = new QWidget;
     auto layout = new QVBoxLayout(console);
@@ -81,6 +89,7 @@ Shell::Shell()
     input->setAccessibleName("Fixture console command input");
     input->setPlaceholderText("Type a command to test input — local echo only");
     auto label = new QLabel("&Enter command (fixture):");
+    label->setObjectName("commandLabel");
     label->setBuddy(input);
     layout->addWidget(transcript);
     layout->addWidget(label);
@@ -123,4 +132,65 @@ void Shell::resetLayout()
 {
     restoreState(initialLayout);
     for (auto dock : {modelDock,inspectorDock,consoleDock}) dock->show();
+}
+
+void Shell::attachEngine(Engine *controller)
+{
+    engine=controller;
+    findChild<QLabel *>("commandLabel")->setText("&Enter command:");
+    findChild<QLabel *>("engineLabel")->setText("Live console; inspectors unavailable");
+    setWindowTitle("Surface Evolver - real engine console");
+    consoleDock->setWindowTitle("Console");
+    findChild<QLabel *>("consoleCaption")->setText("Console - real engine");
+    findChild<QTreeWidget *>()->setHeaderLabel("Fixture categories - runtime tree unavailable");
+    menuBar()->actions().last()->menu()->actions().first()->setText(
+        "Model builder, program editor and model display are under development");
+    viewport->notice="Real console connected; model display unavailable";
+    transcript->clear();
+    transcript->setAccessibleName("Engine console transcript");
+    input->setAccessibleName("Engine console input");
+    input->setMaxLength(EVG_INPUT_MAX);
+    input->setPlaceholderText("Enter an Evolver command or the requested input");
+    disconnect(input,&QLineEdit::returnPressed,this,nullptr);
+    connect(input,&QLineEdit::returnPressed,this,[this] {
+        const auto text=input->text();
+        if(engine->submit(text)) {
+            transcript->appendPlainText("> "+text+"\n");
+            input->clear();
+        } else transcript->appendPlainText("[Input rejected: engine is busy or unavailable]");
+    });
+    engine->output=[this](const QString &text) {
+        auto cursor=transcript->textCursor(); cursor.movePosition(QTextCursor::End);
+        cursor.insertText(text);
+        const int excess=transcript->document()->characterCount()-2*1024*1024;
+        if(excess>0) {
+            cursor.setPosition(0); cursor.setPosition(excess,QTextCursor::KeepAnchor);
+            cursor.removeSelectedText();
+            cursor.insertText("[Earlier console text truncated]\n");
+            cursor.movePosition(QTextCursor::End);
+        }
+        transcript->setTextCursor(cursor);
+    };
+    engine->status=[this](const QString &text) {
+        statusBar()->showMessage(text);
+        if(engine->failed || engine->finished)
+            findChild<QLabel *>("engineLabel")->setText(text);
+    };
+    engine->exited=[this](int) { if(!isVisible()) return; if(closingEngine) close(); };
+    auto open=menuBar()->actions().first()->menu()->addAction("Open model...");
+    connect(open,&QAction::triggered,this,[this] {
+        const auto path=QFileDialog::getOpenFileName(this,"Load Evolver model",{},"Evolver (*.fe);;All files (*)");
+        if(path.isEmpty()) return;
+        auto source=QDir::fromNativeSeparators(path);
+        source.replace("\\","\\\\"); source.replace("\"","\\\"");
+        if(!engine->submit("load \""+source+"\""))
+            transcript->appendPlainText("[Open requires READY_MAIN; answer the startup filename prompt first]");
+    });
+}
+void Shell::closeEvent(QCloseEvent *event)
+{
+    if(engine && !engine->finished && !engine->failed) {
+        closingEngine=true; engine->stop(); event->ignore(); return;
+    }
+    QMainWindow::closeEvent(event);
 }
