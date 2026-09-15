@@ -1,0 +1,95 @@
+Surface Evolver Version 2.30c, January 15, 2008
+
+Created 1 worker threads.
+Enter command: // some initialization commands 
+Enter command: r 2     // refining twice produces 40 vertices
+Vertices: 20  Edges: 20  Facets: 0  Bodies: 0  Facetedges: 20
+Element memory: 7680
+Total data memory: 341105 bytes.
+Vertices: 40  Edges: 40  Facets: 0  Bodies: 0  Facetedges: 40
+Element memory: 15360
+Total data memory: 341225 bytes.
+Enter command: unset vertices boundary 1   // release from parametric curve
+Enter command: unset edges boundary 1 
+Enter command: set edge tension 0    // get rid of default tension energy
+Enter command: set edge color white where id <= edge_count/2  // dashed coloring
+Enter command: 
+Enter command: // Set all quantity moduli to zero
+Enter command: zero_moduli := {
+more>   bending_energy.modulus := 0;
+more>   conduct_energy.modulus := 0;
+more>   insul_energy.modulus := 0;
+more>   buck_energy.modulus := 0;
+more>   proj_energy.modulus := 0;
+more>   circle_energy.modulus := 0;
+more> }
+Enter command: 
+Enter command: // Set up individual types of energy
+Enter command: set_bending := { zero_moduli; bending_energy.modulus := 1; }
+Enter command: set_conduct := { zero_moduli; conduct_energy.modulus := 1; }
+Enter command: set_insul := { zero_moduli; insul_energy.modulus := 1; }
+Enter command: set_buck := { zero_moduli; buck_energy.modulus := 1; }
+Enter command: set_proj := { zero_moduli; proj_energy.modulus := 1; }
+Enter command: set_circle := { zero_moduli; circle_energy.modulus := 1; }
+Enter command: 
+Enter command: // Set up type of length constraint
+Enter command: hooke_length := total_length/edge_count;
+Enter command: set edge hooke_size total_length/edge_count;
+Enter command: set_length := { fix knot_length; hooke.modulus := 0; hooke2.modulus := 0; }
+Enter command: set_hooke := { unfix knot_length; hooke.modulus := 1000; hooke2.modulus := 0; }
+Enter command: set_hooke2 := { unfix knot_length; hooke.modulus := 0; hooke2.modulus := 1000; }
+Enter command: 
+Enter command: // Sample evolution
+Enter command: gogo := { g 50; U; g 50;  }
+Enter command: printf "BASELINE fixture=knotty stage=load energy=%.17g\n",total_energy
+BASELINE fixture=knotty stage=load energy=517.61987638437756
+Enter command: c
+Vertices: 40  Edges: 40  Facets: 0  Bodies: 0  Facetedges: 40
+Element memory: 15360
+Total data memory: 381436 bytes.
+Enter command: C
+Checks completed.
+Enter command: g 10
+ 10. length:  24.0001933592338 energy:  621.486863519343  scale: 0.0140152
+  9. length:  24.0008561342555 energy:  603.942712096039  scale: 0.00347776
+  8. length:  23.9999950961299 energy:  593.184239703442  scale: 0.00557416
+  7. length:  23.9999868783691 energy:  585.721435663721  scale: 0.00438835
+  6. length:  23.9999449582678 energy:  579.731678235792  scale: 0.00632641
+  5. length:  23.9999941102757 energy:  575.129946078627  scale: 0.00421947
+  4. length:  23.9999776147742 energy:  571.222718997210  scale: 0.00698891
+  3. length:  23.9999981165347 energy:  568.181320227588  scale: 0.00418891
+  2. length:  23.9999913909372 energy:  565.551910143457  scale: 0.00729915
+  1. length:  23.9999996129243 energy:  563.427438950106  scale: 0.00412117
+Enter command: printf "BASELINE fixture=knotty stage=g10 energy=%.17g\n",total_energy
+BASELINE fixture=knotty stage=g10 energy=563.42743895010585
+Enter command: c
+Vertices: 40  Edges: 40  Facets: 0  Bodies: 0  Facetedges: 40
+Element memory: 15680
+Total data memory: 422692 bytes.
+Enter command: C
+Checks completed.
+Enter command: r
+Vertices: 80  Edges: 80  Facets: 0  Bodies: 0  Facetedges: 80
+Element memory: 31360
+Total data memory: 434956 bytes.
+Enter command: g 10
+ 10. length:  24.0018681619211 energy:  3735.74567881995  scale: 0.000576696
+  9. length:  24.0000943128290 energy:  3732.52319718893  scale: 0.000265110
+  8. length:  24.0000091313567 energy:  3731.42213191931  scale: 0.000397604
+  7. length:  24.0000000007109 energy:  3730.54757710514  scale: 0.000314717
+  6. length:  23.9999999967525 energy:  3729.72361201253  scale: 0.000395230
+  5. length:  23.9999999981679 energy:  3728.93239529167  scale: 0.000311006
+  4. length:  23.9999999970961 energy:  3728.16923137370  scale: 0.000390544
+  3. length:  23.9999999987880 energy:  3727.42835270596  scale: 0.000308844
+  2. length:  23.9999999978901 energy:  3726.70840005505  scale: 0.000387881
+  1. length:  23.9999999991183 energy:  3726.00665125298  scale: 0.000307091
+Enter command: printf "BASELINE fixture=knotty stage=refine_g10 energy=%.17g\n",total_energy
+BASELINE fixture=knotty stage=refine_g10 energy=3726.0066512529834
+Enter command: c
+Vertices: 80  Edges: 80  Facets: 0  Bodies: 0  Facetedges: 80
+Element memory: 31360
+Total data memory: 436156 bytes.
+Enter command: C
+Checks completed.
+Enter command: q
+Enter new datafile name (none to continue, q to quit): q

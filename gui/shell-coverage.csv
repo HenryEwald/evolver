@@ -1,0 +1,10 @@
+id,behavior,status,evidence,scope
+shell.build,optional pinned Windows Qt build,pass,planning/gui/validation.md,phase03
+shell.docking,float drag redock relocate close reset,pass,planning/gui/validation/03-native/checks.txt,provisional real Qt docks
+shell.focus,viewport Ctrl+L Tab output focus,pass,planning/gui/validation/03-native/checks.txt,real keyboard and mouse events
+shell.input,Enter echoes locally,pass,planning/gui/validation/03-native/checks.txt,no engine execution
+shell.gpu,hardware context GPU draw rotation,pass,planning/gui/validation/03-native/gpu.png,fixture geometry only
+shell.dpi,100 150 225 percent work-area fitting,pass,planning/gui/validation/03-scaled/checks.txt,controlled scaling and native desktop DPI
+shell.layout,review screenshot captured,pass,planning/gui/validation/03-native/window.png,user layout approval pending
+shell.multimonitor,physical mixed-DPI transitions,unavailable,planning/gui/sessions/03.md,not established by controlled scaling
+shell.cli,CLI build and smoke without Qt,pass,planning/gui/validation.md,native headless and supported WSL CLI

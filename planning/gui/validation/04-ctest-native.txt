@@ -1,0 +1,9 @@
+Test project C:/Users/Henry/Documents/evolver/build-protocol
+    Start 1: protocol-c-codec
+1/2 Test #1: protocol-c-codec .................   Passed    0.10 sec
+    Start 2: protocol-v1-adversarial
+2/2 Test #2: protocol-v1-adversarial ..........   Passed    8.82 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   8.93 sec

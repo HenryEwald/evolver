@@ -131,6 +131,8 @@ int argc,
 char *argv[]) 
 { int pause_flag=0;  /* whether to pause after banner message */
 
+  bridge_open(&argc,&argv);
+
   msgmax = 2000; 
   if ( !msg ) msg = my_list_calloc(1,msgmax,ETERNAL_BLOCK); 
   set_ctypes();
@@ -567,6 +569,7 @@ void loadstub()
 void my_exit ARGS1((code),
 int code)
 {
+  bridge_close(code);
   if ( OOGL_flag ) End_OOGL();
 
 #ifdef SIGTERM
@@ -615,6 +618,8 @@ char *promptstring)  /* prompt to use */
       free_discards(DISCARDS_ALL); /* from previous cycle */
       memset(response,0,sizeof(response));
     }
+    if ( !basefd && !subshell_depth && commandfd == stdin )
+      bridge_boundary("READY_MAIN");
     if ( prompt(promptstring,response,sizeof(response)) == EOF ) 
       pop_commandfd();
     else 
@@ -776,8 +781,13 @@ file_retry:
     if ( this_task != MASTER_TASK )
        return; /* wait for master to get new name */
 #endif
+    bridge_boundary("NO_MODEL");
+#ifdef EVOLVER_BRIDGE
+    if ( bridge_input(response,sizeof(response),"file_name") == EOF ) my_exit(0);
+#else
     prompt("Enter new datafile name (none to continue, q to quit): ",
        response,sizeof(response));
+#endif
     c = strchr(response,'\n');
     if ( c ) *c = 0;
     c = strchr(response,' ');
@@ -823,7 +833,7 @@ if (memdebug) memory_report();
 
   push_commandfd(newfd,name); /* start #include stack */
 
-#ifdef __WIN32__
+#if defined(__WIN32__) && defined(__BORLANDC__)
 if ( heapcheck() < 0 )
   kb_error(1324,"Internal error: Corrupt heap.\n",UNRECOVERABLE);
 
@@ -1272,10 +1282,12 @@ void thread_stage_setup()
 
 void thread_launch(int task, int element_type)
 { int i,j,proc;
+#ifdef _MSC_VER
   __int32 now[2];
   
   PROF_NOW(now);
   thread_launch_start = *(__int64*)now;
+#endif
 
   global_id = web.skel[element_type].used;  /* in case no threads */
 
@@ -1302,6 +1314,7 @@ void thread_launch(int task, int element_type)
       break;
   }
 
+#ifdef _MSC_VER
   PROF_NOW(now);
   thread_launch_end = *(__int64*)now;
 
@@ -1321,6 +1334,7 @@ for ( j = 1; j < nprocs ; j++ )
 }
 printf("thread_launch_end     %12I64X\n",thread_launch_end-thread_launch_start);
 }
+#endif
 
 }
 #endif
@@ -1566,6 +1580,5 @@ void find_cpu_speed()
    cpu_speed = 3e9;  /* rough guess */
 #endif
 }
-
 
 

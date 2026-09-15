@@ -32,6 +32,7 @@ void reset_web()
   int bflag = web.torus_body_flag;
 
   
+  bridge_model_reset();
   unload_libraries(); /* unload dynamic libraries */
   clear_symtable();
   clear_globals();  /* need this to reset global name hash table */

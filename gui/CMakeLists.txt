@@ -1,0 +1,14 @@
+# This directory is intentionally independent of the engine's C flags and ABI.
+cmake_minimum_required(VERSION 3.21)
+find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Widgets OpenGLWidgets Test)
+if (WIN32 AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
+                  CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL "13.1.0"))
+  message(FATAL_ERROR "The phase-03 Windows GUI kit is Qt 6.8.3 / MinGW-w64 GCC 13.1.0")
+endif ()
+add_executable(evolver-gui WIN32 main.cpp shell.cpp viewport.cpp verify.cpp)
+target_compile_features(evolver-gui PRIVATE cxx_std_17)
+target_link_libraries(evolver-gui PRIVATE Qt6::Widgets Qt6::OpenGLWidgets Qt6::Test)
+set_target_properties(evolver-gui PROPERTIES
+  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/gui/bin")
+target_compile_options(evolver-gui PRIVATE
+  $<$<CXX_COMPILER_ID:GNU>:-Wall;-Wextra;-Wpedantic>)

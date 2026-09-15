@@ -1,0 +1,64 @@
+2026-09-15 13:37:11,603 - aqt.main - INFO - installer 41472 aqtinstall(aqt) v3.3.0 on Python 3.14.3 [CPython MSC v.1944 64 bit (AMD64)]
+2026-09-15 13:37:11,603 - aqt.helper - DEBUG - helper 41472 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/Updates.xml.sha256
+2026-09-15 13:37:13,540 - aqt.helper - DEBUG - helper 41472 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/extensions/qtwebengine/683/mingw/Updates.xml.sha256
+2026-09-15 13:37:14,466 - aqt.helper - DEBUG - helper 41472 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/extensions/qtwebengine/683/mingw/Updates.xml.sha256
+2026-09-15 13:37:15,378 - aqt.helper - DEBUG - helper 41472 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/extensions/qtwebengine/683/mingw/Updates.xml.sha256
+2026-09-15 13:37:16,171 - aqt.helper - DEBUG - helper 41472 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/extensions/qtwebengine/683/mingw/Updates.xml.sha256
+2026-09-15 13:37:16,963 - aqt.helper - DEBUG - helper 41472 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/extensions/qtwebengine/683/mingw/Updates.xml.sha256
+2026-09-15 13:37:17,846 - aqt.helper - DEBUG - helper 41472 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/extensions/qtpdf/683/mingw/Updates.xml.sha256
+2026-09-15 13:37:19,602 - aqt.archives - INFO - archives 41472 Found extension qtpdf
+2026-09-15 13:37:20,641 - aqt.helper - DEBUG - helper 45964 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/qt.qt6.683.win64_mingw/6.8.3-0-202503201308qtbase-Windows-Windows_10_22H2-Mingw-Windows-Windows_10_22H2-X86_64.7z.sha256
+2026-09-15 13:37:21,527 - aqt.helper - INFO - helper 45964 Downloading qtbase...
+2026-09-15 13:37:21,527 - aqt.installer - DEBUG - installer 45964 Download URL: https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/qt.qt6.683.win64_mingw/6.8.3-0-202503201308qtbase-Windows-Windows_10_22H2-Mingw-Windows-Windows_10_22H2-X86_64.7z
+2026-09-15 13:37:22,449 - aqt.helper - DEBUG - helper 45964 Asked to redirect(302) to: https://qt.mirror.constant.com/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/qt.qt6.683.win64_mingw/6.8.3-0-202503201308qtbase-Windows-Windows_10_22H2-Mingw-Windows-Windows_10_22H2-X86_64.7z
+2026-09-15 13:37:22,449 - aqt.helper - INFO - helper 45964 Redirected: qt.mirror.constant.com
+2026-09-15 13:37:37,534 - aqt.installer - INFO - installer 45964 Finished installation of qtbase-Windows-Windows_10_22H2-Mingw-Windows-Windows_10_22H2-X86_64.7z in 16.89557620
+2026-09-15 13:37:37,908 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\pkgconfig\Qt6Concurrent.pc
+2026-09-15 13:37:37,918 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\pkgconfig\Qt6Core.pc
+2026-09-15 13:37:37,923 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\pkgconfig\Qt6DBus.pc
+2026-09-15 13:37:37,931 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\pkgconfig\Qt6Gui.pc
+2026-09-15 13:37:37,939 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\pkgconfig\Qt6Network.pc
+2026-09-15 13:37:37,945 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\pkgconfig\Qt6OpenGL.pc
+2026-09-15 13:37:37,953 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\pkgconfig\Qt6OpenGLWidgets.pc
+2026-09-15 13:37:37,959 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\pkgconfig\Qt6Platform.pc
+2026-09-15 13:37:37,967 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\pkgconfig\Qt6PrintSupport.pc
+2026-09-15 13:37:37,972 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\pkgconfig\Qt6Sql.pc
+2026-09-15 13:37:37,977 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\pkgconfig\Qt6Test.pc
+2026-09-15 13:37:37,984 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\pkgconfig\Qt6Widgets.pc
+2026-09-15 13:37:37,990 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\pkgconfig\Qt6Xml.pc
+2026-09-15 13:37:37,995 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\Qt6Concurrent.prl
+2026-09-15 13:37:38,004 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\Qt6Core.prl
+2026-09-15 13:37:38,009 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\Qt6DBus.prl
+2026-09-15 13:37:38,016 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\Qt6DeviceDiscoverySupport.prl
+2026-09-15 13:37:38,022 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\Qt6EntryPoint.prl
+2026-09-15 13:37:38,028 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\Qt6ExampleIcons.prl
+2026-09-15 13:37:38,035 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\Qt6ExamplesAssetDownloader.prl
+2026-09-15 13:37:38,041 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\Qt6FbSupport.prl
+2026-09-15 13:37:38,050 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\Qt6Gui.prl
+2026-09-15 13:37:38,056 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\Qt6Network.prl
+2026-09-15 13:37:38,060 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\Qt6OpenGL.prl
+2026-09-15 13:37:38,066 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\Qt6OpenGLWidgets.prl
+2026-09-15 13:37:38,074 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\Qt6PrintSupport.prl
+2026-09-15 13:37:38,079 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\Qt6Sql.prl
+2026-09-15 13:37:38,085 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\Qt6Test.prl
+2026-09-15 13:37:38,090 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\Qt6Widgets.prl
+2026-09-15 13:37:38,095 - aqt.updater - INFO - updater 41472 Patching C:\Qt\6.8.3\mingw_64\lib\Qt6Xml.prl
+2026-09-15 13:37:38,101 - aqt.main - INFO - installer 41472 Finished installation
+2026-09-15 13:37:38,101 - aqt.main - INFO - installer 41472 Time elapsed: 26.49865770 second
+2026-09-15 13:37:38,609 - aqt.main - INFO - installer 50444 aqtinstall(aqt) v3.3.0 on Python 3.14.3 [CPython MSC v.1944 64 bit (AMD64)]
+2026-09-15 13:37:38,610 - aqt.helper - DEBUG - helper 50444 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/tools_mingw/Updates.xml.sha256
+2026-09-15 13:37:40,284 - aqt.main - ERROR - installer 50444 The package 'qt.tools.win64_mingw1310' was not found while parsing XML of package information!
+==============================Suggested follow-up:==============================
+* Please use 'aqt list-tool windows desktop tools_mingw' to show tool variants available.
+2026-09-15 13:39:11,196 - aqt.helper - DEBUG - helper 33100 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/tools_mingw/Updates.xml.sha256
+2026-09-15 13:39:30,186 - aqt.main - INFO - installer 61196 aqtinstall(aqt) v3.3.0 on Python 3.14.3 [CPython MSC v.1944 64 bit (AMD64)]
+2026-09-15 13:39:30,186 - aqt.helper - DEBUG - helper 61196 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/tools_mingw1310/Updates.xml.sha256
+2026-09-15 13:39:31,786 - aqt.helper - DEBUG - helper 61196 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/tools_mingw1310/Updates.xml.sha256
+2026-09-15 13:39:34,233 - aqt.helper - DEBUG - helper 60368 Attempt to download checksum at https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/tools_mingw1310/qt.tools.win64_mingw1310/13.1.0-202407240918mingw1310.7z.sha256
+2026-09-15 13:39:35,024 - aqt.helper - INFO - helper 60368 Downloading qt.tools.win64_mingw1310...
+2026-09-15 13:39:35,025 - aqt.installer - DEBUG - installer 60368 Download URL: https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/tools_mingw1310/qt.tools.win64_mingw1310/13.1.0-202407240918mingw1310.7z
+2026-09-15 13:39:35,798 - aqt.helper - DEBUG - helper 60368 Asked to redirect(302) to: https://qt.mirror.constant.com/online/qtsdkrepository/windows_x86/desktop/tools_mingw1310/qt.tools.win64_mingw1310/13.1.0-202407240918mingw1310.7z
+2026-09-15 13:39:35,798 - aqt.helper - INFO - helper 60368 Redirected: qt.mirror.constant.com
+2026-09-15 13:40:26,192 - aqt.installer - INFO - installer 60368 Finished installation of mingw1310.7z in 51.96137390
+2026-09-15 13:40:26,349 - aqt.main - INFO - installer 61196 Finished installation
+2026-09-15 13:40:26,349 - aqt.main - INFO - installer 61196 Time elapsed: 56.16368740 second

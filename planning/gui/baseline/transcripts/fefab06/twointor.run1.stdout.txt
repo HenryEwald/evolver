@@ -1,0 +1,71 @@
+Surface Evolver Version 2.30c, January 15, 2008
+
+Created 1 worker threads.
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: printf "BASELINE fixture=twointor stage=load energy=%.17g\n",total_energy
+BASELINE fixture=twointor stage=load energy=3.3480762113533178
+Enter command: c
+Vertices: 26  Edges: 96  Facets: 72  Bodies: 2  Facetedges: 216
+Element memory: 35776
+Total data memory: 320252 bytes.
+Enter command: v
+Body             target volume        actual volume        pressure
+  1                       0.5                    0.5                    0
+  2                       0.5                    0.5                    0
+Enter command: C
+Checks completed.
+Enter command: g 10
+ 10. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+  9. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+  8. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+  7. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+  6. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+  5. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+  4. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+  3. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+  2. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+  1. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+Enter command: printf "BASELINE fixture=twointor stage=g10 energy=%.17g\n",total_energy
+BASELINE fixture=twointor stage=g10 energy=3.3480762113533178
+Enter command: c
+Vertices: 26  Edges: 96  Facets: 72  Bodies: 2  Facetedges: 216
+Element memory: 35984
+Total data memory: 321676 bytes.
+Enter command: v
+Body             target volume        actual volume        pressure
+  1                       0.5                    0.5                    0
+  2                       0.5                    0.5    -4.24497038827266e-17
+Enter command: C
+Checks completed.
+Enter command: r
+Vertices: 122  Edges: 408  Facets: 288  Bodies: 2  Facetedges: 864
+Element memory: 147920
+Total data memory: 442724 bytes.
+Enter command: g 10
+ 10. area:  3.34429967938065 energy:  3.34429967938065  scale: 0.408037
+  9. area:  3.34429849809421 energy:  3.34429849809421  scale: 0.399723
+  8. area:  3.34429849044496 energy:  3.34429849044496  scale: 1.00000
+  7. area:  3.34429848285165 energy:  3.34429848285165  scale: 1.00000
+  6. area:  3.34429847531660 energy:  3.34429847531660  scale: 1.00000
+  5. area:  3.34429846784564 energy:  3.34429846784564  scale: 1.00000
+  4. area:  3.34429846045248 energy:  3.34429846045248  scale: 1.00000
+  3. area:  3.34429845316869 energy:  3.34429845316869  scale: 1.00000
+  2. area:  3.34429844606634 energy:  3.34429844606634  scale: 1.00000
+  1. area:  3.34429843930940 energy:  3.34429843930940  scale: 1.00000
+Enter command: printf "BASELINE fixture=twointor stage=refine_g10 energy=%.17g\n",total_energy
+BASELINE fixture=twointor stage=refine_g10 energy=3.3442984393093997
+Enter command: c
+Vertices: 122  Edges: 408  Facets: 288  Bodies: 2  Facetedges: 864
+Element memory: 147920
+Total data memory: 449508 bytes.
+Enter command: v
+Body             target volume        actual volume        pressure
+  1                       0.5                    0.5                    0
+  2                       0.5                    0.5    -6.50644555329011e-13
+Enter command: C
+Checks completed.
+Enter command: q
+Enter new datafile name (none to continue, q to quit): q

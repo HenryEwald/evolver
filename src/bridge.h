@@ -1,0 +1,18 @@
+/* Real engine hooks; CLI builds compile them away. */
+#ifndef EVOLVER_BRIDGE_H
+#define EVOLVER_BRIDGE_H
+#ifdef EVOLVER_BRIDGE
+int bridge_open(int *,char ***);
+void bridge_boundary(const char *);
+void bridge_model_reset(void);
+void bridge_error(int,const char *,int);
+int bridge_input(char *,int,const char *);
+void bridge_close(int);
+#else
+#define bridge_open(a,b) ((void)0)
+#define bridge_boundary(a) ((void)0)
+#define bridge_model_reset() ((void)0)
+#define bridge_error(a,b,c) ((void)0)
+#define bridge_close(a) ((void)0)
+#endif
+#endif

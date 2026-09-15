@@ -1532,7 +1532,7 @@ int inx;
     case LONG_TYPE: 
       return (REAL)(((long int*)get_extra_ptr(id,ext))[inx]);
     case PTR_TYPE: 
-      return (REAL)(unsigned long int)(((char**)get_extra_ptr(id,ext))[inx]);
+      return (REAL)(size_t)(((char**)get_extra_ptr(id,ext))[inx]);
     default: kb_error(3101,
       "get_extra_attribute_value() trying to get nonumeric type.\n",
            RECOVERABLE);
@@ -1963,4 +1963,3 @@ REAL term;
   }
   addends[i] = term;
 }
-

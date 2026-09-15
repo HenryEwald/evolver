@@ -447,23 +447,25 @@ char *getenv();
 #define PARALLEL_MACHINE
 #endif
 
-#if defined(__WIN32__) && !defined(__CYGWIN__) 
+#if defined(_WIN32) && !defined(_MSC_VER) && !defined(__CYGWIN__)
 #include <windows.h>
-#include <string.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include <mem.h>
-#include <alloc.h>
-#include <malloc.h>
 #include <ctype.h>
 #include <errno.h>
 #include <math.h>
+#include <float.h>
 #include <fcntl.h>
-#include <conio.h>
+#include <io.h>
+#include <malloc.h>
+#include <string.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <memory.h>
 #include <setjmp.h>
 #include <signal.h>
-#include <values.h>
+#include <limits.h>
+#include <direct.h>
 #include <process.h>
+#include <sys/types.h>
 #define is_finite(x) (((x)>(-1e300))&&((x)<1e300)) 
 #define    MAXALLOC 0x7FFFFFFFL
 #define PATHCHAR '\\'
@@ -474,6 +476,8 @@ char *getenv();
 #define FCAST (int(*)(const void*,const void *))
 #define drand48()    ((REAL)rand()/RAND_MAX)
 #define srand48(seed)    srand(seed)
+#define __int32 int
+#define __int64 long long
 #else
 #define __int32 int
 #endif
@@ -689,3 +693,5 @@ long double strtold(const char *, char **);
 #ifdef MPI_EVOLVER
 #include "mpi_evolver.h"
 #endif
+
+#include "bridge.h"

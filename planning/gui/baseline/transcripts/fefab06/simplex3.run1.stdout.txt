@@ -1,0 +1,15 @@
+Surface Evolver Version 2.30c, January 15, 2008
+
+Created 1 worker threads.
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { r; g 5; U; g 10; r; g 10; r; g 20; r; g 20; }
+Enter command: printf "BASELINE fixture=simplex3 stage=load energy=%.17g\n",total_energy
+BASELINE fixture=simplex3 stage=load energy=0.99999999999999989
+Enter command: c
+Vertices: 5  Edges: 0  Facets: 5  Bodies: 1  Facetedges: 0
+Element memory: 2088
+Total data memory: 263660 bytes.
+Enter command: C
+Checks completed.
+Enter command: g 10

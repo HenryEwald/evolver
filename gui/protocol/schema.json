@@ -1,0 +1,838 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:surface-evolver:gui-protocol:1",
+  "title": "Surface Evolver GUI protocol v1 control envelope",
+  "type": "object",
+  "required": [
+    "protocol_version",
+    "message_type",
+    "session_id",
+    "sequence",
+    "payload"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": 1
+    },
+    "message_type": {
+      "type": "string"
+    },
+    "session_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "sequence": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,19}$"
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "message_type": {
+          "const": "hello"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "role",
+            "versions"
+          ],
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "client"
+            },
+            "versions": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "type": "number",
+                "const": 1
+              }
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "message_type": {
+          "const": "capabilities"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "selected_version",
+            "role",
+            "state",
+            "build",
+            "features"
+          ],
+          "properties": {
+            "selected_version": {
+              "type": "number",
+              "const": 1
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "engine",
+                "mock_engine"
+              ]
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "NO_MODEL",
+                "READY_MAIN"
+              ]
+            },
+            "build": {
+              "type": "string"
+            },
+            "features": {
+              "type": "array"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "message_type": {
+          "const": "protocol_error"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "code",
+            "fatal"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "fatal": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "request_id",
+        "model_generation",
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "model_generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "message_type": {
+          "const": "submit_input"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "input_context",
+            "text",
+            "chunk_index",
+            "final"
+          ],
+          "properties": {
+            "input_context": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "chunk_index": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,19})$"
+            },
+            "final": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "request_id",
+        "execution_id",
+        "model_generation",
+        "prompt_id",
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "execution_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "model_generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "prompt_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "message_type": {
+          "const": "prompt_reply"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "input_context",
+            "text"
+          ],
+          "properties": {
+            "input_context": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "request_id",
+        "execution_id",
+        "model_generation",
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "execution_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "model_generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "message_type": {
+          "const": "command_started"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": [
+                "RUNNING",
+                "RUNNING_GRAPHICS"
+              ]
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "request_id",
+        "execution_id",
+        "model_generation",
+        "prompt_id",
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "execution_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "model_generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "prompt_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "message_type": {
+          "const": "input_needed"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "input_context",
+            "state",
+            "text"
+          ],
+          "properties": {
+            "input_context": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "WAITING_CONTINUATION",
+                "WAITING_PROMPT",
+                "NO_MODEL",
+                "READY_GRAPHICS"
+              ]
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "request_id",
+        "execution_id",
+        "model_generation",
+        "state_revision",
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "execution_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "model_generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "state_revision": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "message_type": {
+          "const": "command_finished"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "outcome",
+            "boundary"
+          ],
+          "properties": {
+            "outcome": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "error",
+                "cancelled"
+              ]
+            },
+            "boundary": {
+              "type": "string",
+              "enum": [
+                "READY_MAIN",
+                "NO_MODEL",
+                "READY_GRAPHICS",
+                "STOPPED"
+              ]
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "request_id",
+        "execution_id",
+        "model_generation",
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "execution_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "model_generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "message_type": {
+          "const": "diagnostic"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "severity",
+            "code",
+            "text"
+          ],
+          "properties": {
+            "severity": {
+              "type": "string",
+              "enum": [
+                "info",
+                "warning",
+                "error"
+              ]
+            },
+            "code": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "model_generation",
+        "state_revision",
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "model_generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "state_revision": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "message_type": {
+          "const": "state_invalidated"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "model_generation",
+        "state_revision",
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "model_generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "state_revision": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "message_type": {
+          "const": "state_snapshot"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "state",
+            "values",
+            "real_format"
+          ],
+          "properties": {
+            "state": {
+              "type": "string"
+            },
+            "values": {
+              "type": "object"
+            },
+            "real_format": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "model_generation",
+        "state_revision",
+        "geometry_revision",
+        "snapshot_id",
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "model_generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "state_revision": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "geometry_revision": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "snapshot_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "message_type": {
+          "const": "geometry_begin"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "chunk_count",
+            "byte_count",
+            "encoding"
+          ],
+          "properties": {
+            "chunk_count": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,19})$"
+            },
+            "byte_count": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,19})$"
+            },
+            "encoding": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "model_generation",
+        "state_revision",
+        "geometry_revision",
+        "snapshot_id",
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "model_generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "state_revision": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "geometry_revision": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "snapshot_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "message_type": {
+          "const": "geometry_end"
+        },
+        "payload": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "request_id",
+        "model_generation",
+        "state_revision",
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "model_generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "state_revision": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "message_type": {
+          "const": "query_selection"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "elements"
+          ],
+          "properties": {
+            "elements": {
+              "type": "array"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "request_id",
+        "model_generation",
+        "state_revision",
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "model_generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "state_revision": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "message_type": {
+          "const": "selection_snapshot"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "elements"
+          ],
+          "properties": {
+            "elements": {
+              "type": "array"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "request_id",
+        "model_generation",
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "model_generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "message_type": {
+          "const": "query_state"
+        },
+        "payload": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "request_id",
+        "execution_id",
+        "model_generation",
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "execution_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "model_generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "message_type": {
+          "const": "cancel_request"
+        },
+        "payload": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "request_id",
+        "execution_id",
+        "model_generation",
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "execution_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "model_generation": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "message_type": {
+          "const": "cancel_ack"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "observed"
+            }
+          },
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "message_type": {
+          "const": "shutdown"
+        },
+        "payload": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "message_type",
+        "payload"
+      ],
+      "properties": {
+        "message_type": {
+          "const": "shutdown_ack"
+        },
+        "payload": {
+          "type": "object",
+          "required": [],
+          "properties": {},
+          "additionalProperties": true
+        }
+      }
+    }
+  ],
+  "additionalProperties": true,
+  "$comment": "Normative byte, uint64, UTF-8/NUL, depth, token, direction and state constraints are in planning/gui/protocol.md; JSON Schema alone cannot express them."
+}

@@ -4411,7 +4411,7 @@ if ( ex->start[1].type != SETUP_FRAME_ )
           case ULONG_TYPE: value = *(unsigned long int*)(lvalue); break;
           case CHAR_TYPE: value = *(char*)(lvalue); break;
           case UCHAR_TYPE: value = *(unsigned char*)(lvalue); break;
-          case PTR_TYPE: value = (unsigned long int)*(char**)(lvalue); break;
+          case PTR_TYPE: value = (size_t)*(char**)(lvalue); break;
           case VERTEX_TYPE:
           case EDGE_TYPE:
           case FACET_TYPE:
@@ -4506,7 +4506,7 @@ if ( ex->start[1].type != SETUP_FRAME_ )
           case USHORT_TYPE: value = *(unsigned short int*)(lvalue);    break;
           case LONG_TYPE: value = *(long*)(lvalue);    break;
           case ULONG_TYPE: value = *(unsigned long*)(lvalue);    break;
-          case PTR_TYPE: value = (unsigned long)*(char**)(lvalue);    break;
+          case PTR_TYPE: value = (size_t)*(char**)(lvalue);    break;
           case VERTEX_TYPE:
           case EDGE_TYPE:
           case FACET_TYPE:
@@ -4661,7 +4661,7 @@ if ( ex->start[1].type != SETUP_FRAME_ )
           case ULONG_TYPE: value = *(unsigned long int*)(lvalue); break;
           case CHAR_TYPE: value = *(char*)(lvalue); break;
           case UCHAR_TYPE: value = *(unsigned char*)(lvalue); break;
-          case PTR_TYPE: value = (unsigned long int)*(char**)(lvalue); break;
+          case PTR_TYPE: value = (size_t)*(char**)(lvalue); break;
           case VERTEX_TYPE:
           case EDGE_TYPE:
           case FACET_TYPE:
@@ -4723,7 +4723,7 @@ if ( ex->start[1].type != SETUP_FRAME_ )
           case ULONG_TYPE: value = *(unsigned long int*)(lvalue); break;
           case CHAR_TYPE: value = *(char*)(lvalue); break;
           case UCHAR_TYPE: value = *(unsigned char*)(lvalue); break;
-          case PTR_TYPE: value = (unsigned long int)*(char**)(lvalue); break;
+          case PTR_TYPE: value = (size_t)*(char**)(lvalue); break;
           case VERTEX_TYPE:
           case EDGE_TYPE:
           case FACET_TYPE:
@@ -5823,4 +5823,3 @@ void reset_counts()
    }
 #endif
 }
-

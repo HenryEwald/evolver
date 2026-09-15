@@ -928,7 +928,7 @@ extern int spherical_arc_flag; /* whether to draw edges as spherical arcs */
 extern int self_similar_flag;
 
 #define STR_CUR_TOL_NAME "string_curve_tolerance"
-REAL string_curve_tolerance; /* quadratic string model smoothness, deg */
+extern REAL string_curve_tolerance; /* quadratic string model smoothness, deg */
 
 /* for restricting motion to be along normals */
 extern int normal_motion_flag;
@@ -2367,4 +2367,3 @@ extern int q_facet_setup_elapsed_time[2];
 #ifdef  __cplusplus
 }
 #endif
-

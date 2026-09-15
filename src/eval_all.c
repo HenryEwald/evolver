@@ -128,7 +128,7 @@ element_id q_id; /* reference element, if any */
           case USHORT_TYPE: value = *(unsigned short int*)(lvalue);    break;
           case LONG_TYPE: value = *(long*)(lvalue);    break;
           case ULONG_TYPE: value = *(unsigned long*)(lvalue);    break;
-          case PTR_TYPE: value = (unsigned long)*(char**)(lvalue);    break;
+          case PTR_TYPE: value = (size_t)*(char**)(lvalue);    break;
           case VERTEX_TYPE:
           case EDGE_TYPE:
           case FACET_TYPE:
@@ -1208,7 +1208,7 @@ element_id q_id; /* reference element, if any */
             (++stacktop)->value = (REAL)((char*)get_extra(id,n))[spot];
               break;
            case PTR_TYPE: 
-            (++stacktop)->value = (REAL)(unsigned long int)((char**)get_extra(id,n))[spot];
+            (++stacktop)->value = (REAL)(size_t)((char**)get_extra(id,n))[spot];
               break;
            case ELEMENTID_TYPE: 
            case VERTEX_TYPE: 
@@ -1413,7 +1413,7 @@ element_id q_id; /* reference element, if any */
           case ULONG_TYPE: value = *(unsigned long int*)(lvalue); break;
           case CHAR_TYPE: value = *(char*)(lvalue); break;
           case UCHAR_TYPE: value = *(unsigned char*)(lvalue); break;
-          case PTR_TYPE: value = (unsigned long int)*(char**)(lvalue); break;
+          case PTR_TYPE: value = (size_t)*(char**)(lvalue); break;
           case VERTEX_TYPE:
           case EDGE_TYPE:
           case FACET_TYPE:
@@ -1448,7 +1448,6 @@ element_id q_id; /* reference element, if any */
   partials[i] = stacktop->deriv[i]; 
   return;
 } /* end eval_all() */
-
 
 
 

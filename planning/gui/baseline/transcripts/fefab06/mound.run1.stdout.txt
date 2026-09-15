@@ -1,0 +1,82 @@
+Surface Evolver Version 2.30c, January 15, 2008
+
+Created 1 worker threads.
+Enter command: re := {refine edges where on_constraint 1 }
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: 
+Enter command: // Evolution with 45 degree contact angle
+Enter command: gogo2 := { angle := 45; re; g 5; V;V; r; g 5; V;V; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and high gravity
+Enter command: gogo3 := { angle := 90; G 5; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and negative gravity, i.e. pendant drop
+Enter command: gogo4 := { angle := 90; G -2; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Pendant drop falling off ceiling
+Enter command: gogo5 := { angle := 90; G -5; re; g 10; t .1; unset vertex constraint 1; g 3; }
+Enter command: 
+Enter command: printf "BASELINE fixture=mound stage=load energy=%.17g\n",total_energy
+BASELINE fixture=mound stage=load energy=5
+Enter command: c
+Vertices: 18  Edges: 40  Facets: 24  Bodies: 1  Facetedges: 72
+Element memory: 15576
+Total data memory: 348917 bytes.
+Enter command: v
+Body             target volume        actual volume        pressure
+  1                         1                      1                    0
+Enter command: C
+Checks completed.
+Enter command: g 10
+ 10. area:  13.3409491448908 energy:  4.34094914489077  scale: 0.204541
+  9. area:  13.1867167504485 energy:  4.18671675044850  scale: 0.478800
+  8. area:  13.1146791961608 energy:  4.11467919616078  scale: 0.260975
+  7. area:  13.0756215293436 energy:  4.07562152934363  scale: 0.382299
+  6. area:  13.0571327823714 energy:  4.05713278237139  scale: 0.254160
+  5. area:  13.0474118165087 energy:  4.04741181650874  scale: 0.351466
+  4. area:  13.0426347605113 energy:  4.04263476051133  scale: 0.250351
+  3. area:  13.0400815371442 energy:  4.04008153714417  scale: 0.343431
+  2. area:  13.0387285275068 energy:  4.03872852750684  scale: 0.251103
+  1. area:  13.0379363098257 energy:  4.03793630982574  scale: 0.349377
+Enter command: printf "BASELINE fixture=mound stage=g10 energy=%.17g\n",total_energy
+BASELINE fixture=mound stage=g10 energy=4.0379363098257377
+Enter command: c
+Vertices: 18  Edges: 40  Facets: 24  Bodies: 1  Facetedges: 72
+Element memory: 15720
+Total data memory: 350341 bytes.
+Enter command: v
+Body             target volume        actual volume        pressure
+  1                         1      0.999999974893183     2.68798100125868
+Enter command: C
+Checks completed.
+Enter command: r
+Vertices: 50  Edges: 132  Facets: 84  Bodies: 1  Facetedges: 252
+Element memory: 50024
+Total data memory: 386117 bytes.
+Enter command: g 10
+ 10. area:  12.9513747648829 energy:  3.95137476488293  scale: 0.243592
+  9. area:  12.9232390662807 energy:  3.92323906628071  scale: 0.263674
+  8. area:  12.9109297664898 energy:  3.91092976648980  scale: 0.221409
+  7. area:  12.9049543561965 energy:  3.90495435619646  scale: 0.284049
+  6. area:  12.9014223685705 energy:  3.90142236857048  scale: 0.246501
+  5. area:  12.8987965681878 energy:  3.89879656818779  scale: 0.318481
+  4. area:  12.8965984258883 energy:  3.89659842588833  scale: 0.262777
+  3. area:  12.8946873018168 energy:  3.89468730181679  scale: 0.326686
+  2. area:  12.8929936412965 energy:  3.89299364129650  scale: 0.267575
+  1. area:  12.8915064799380 energy:  3.89150647993796  scale: 0.329701
+Enter command: printf "BASELINE fixture=mound stage=refine_g10 energy=%.17g\n",total_energy
+BASELINE fixture=mound stage=refine_g10 energy=3.8915064799379633
+Enter command: c
+Vertices: 50  Edges: 132  Facets: 84  Bodies: 1  Facetedges: 252
+Element memory: 50024
+Total data memory: 387061 bytes.
+Enter command: v
+Body             target volume        actual volume        pressure
+  1                         1      0.999999999165797     2.59434778249885
+Enter command: C
+Checks completed.
+Enter command: q
+Enter new datafile name (none to continue, q to quit): q

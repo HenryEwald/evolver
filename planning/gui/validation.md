@@ -1,0 +1,486 @@
+# GUI validation evidence
+
+Updated: 2026-09-15. Values below are measured unless explicitly labeled as a
+target. Raw stdout and stderr are retained; no mock substitutes for engine or
+graphics results.
+
+## Host and toolchains
+
+| Item | Observation |
+| --- | --- |
+| Repository baseline | `fefab06e250a6cf7f359af7e47152dabb0f53368` |
+| Windows | Windows 10 Home build 26200, 64-bit |
+| Native tools | CMake 4.3.1; TDM-GCC 10.3.0, target `x86_64-w64-mingw32`; MinGW Makefiles |
+| WSL tools | Ubuntu 24.04 WSL2; CMake 3.28.3; GCC 13.3.0, target `x86_64-linux-gnu` |
+| Native engine layout | default `REAL=double` (8 bytes), default 32-bit packed element IDs, Win32 worker threads, headless null screen backend |
+| Optional libraries | METIS not found on either build |
+
+WSL packages were installed with:
+
+```sh
+apt-get update
+DEBIAN_FRONTEND=noninteractive apt-get install -y \
+  build-essential cmake freeglut3-dev libgl1-mesa-dev libglu1-mesa-dev
+```
+
+## Phase-01 baseline completion
+
+The first source-unchanged GCC 13 build compiled but failed to link because
+`extern.h` emitted a common `string_curve_tolerance` definition in every object
+and `libm` was absent. The preserved baseline used the same source with explicit
+compatibility flags:
+
+```sh
+cmake -S . -B build-wsl-baseline \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+  -DCMAKE_C_FLAGS=-fcommon \
+  -DCMAKE_C_STANDARD_LIBRARIES=-lm
+cmake --build build-wsl-baseline --clean-first --parallel 2
+export EVOLVERPATH="$PWD/fe:$PWD/doc"
+cmake -P scripts/smoke.cmake
+```
+
+The smoke check passed. The preserved binary is
+`baseline/bin/fefab06-wsl-x86_64/evolver`, SHA-256
+`e1b1e1cb4c6fbe9c67b884689e164414b9630366c5bbafa8ec4f8ef6070814d4`.
+Each fixture was run twice with `-p1 -x -f`; raw captures are in
+`baseline/transcripts/fefab06/`.
+
+| Fixture | Load energy | `g 10` | refine + `g 10` | Both exits |
+| --- | ---: | ---: | ---: | --- |
+| cube | 6 | 5.1124931277273973 | 4.9046537626615123 | 0 |
+| mound | 5 | 4.0379363098257377 | 3.8915064799379633 | 0 |
+| knotty | 517.61987638437756 | 563.42743895010585 | 3726.0066512529834 | 0 |
+| twointor | 3.3480762113533178 | 3.3480762113533178 | 3.3442984393093997 | 0 |
+| quad | 4.4721359549995796 | 4.4721359549995796 | 4.3526132947286058 | 0 |
+| simplex3 | 0.99999999999999989 | not observed | not observed | 139 |
+| 100grain | 19.783469931165158 | not requested | not requested | 0 |
+
+The six successful fixtures repeated exactly at printed precision, so their
+deterministic same-binary baseline tolerance is zero. `simplex3` reproducibly
+loaded and reported counts 5/0/5/1/0, then segfaulted during its fixture commands;
+both stderr streams were empty. This is retained as explicit pre-change evidence.
+
+## Phase-02 pre-change native diagnostics
+
+Before source changes:
+
+```powershell
+cmake -S . -B build-native-pre -G "MinGW Makefiles" `
+  "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" "-DCMAKE_BUILD_TYPE=Release"
+cmake --build build-native-pre --parallel 2
+```
+
+CMake found GCC 10.3, OpenGL and Win32 threads but not GLUT or METIS. Generation
+reported `GLUT_INCLUDE_DIR-NOTFOUND`; compilation reported
+`src/include.h:456:10: fatal error: alloc.h: No such file or directory`.
+After conditional graphics/header changes, the next compiler diagnostic showed
+the custom `alloca.c` colliding with MinGW's `alloca` macro. Later diagnostics
+identified old Borland `heapcheck`, MSVC-only cycle profiling, and pointer casts
+through Win64's 32-bit `unsigned long`. Each was isolated narrowly.
+
+The GLUT boundary audit used `nm -g --defined-only` on `glutgraph.c.o`, then
+intersected those definitions with undefined symbols in every other object.
+Only `display` and `graph_new_surface` were externally consumed; `nulgraph.c`
+provides both.
+
+## Phase-02 final native gate
+
+```powershell
+cmake -S . -B build-native -G "MinGW Makefiles" `
+  "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" `
+  "-DCMAKE_BUILD_TYPE=Release" "-DEVOLVER_HEADLESS=ON" `
+  "-DEVOLVER_OUTPUT_DIRECTORY=C:/Users/Henry/Documents/evolver/build-native/bin"
+cmake --build build-native --parallel 2
+$env:EVOLVERPATH = "$PWD\fe;$PWD\doc"
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" `
+  -P scripts/smoke.cmake
+build-native/bin/evolver.exe -p1 -x `
+  -f planning/gui/fixtures/commands/native_cube_dump.cmd fe/cube.fe
+build-native/bin/evolver.exe -p1 -x `
+  -f planning/gui/fixtures/commands/native_cube_reload.cmd `
+  planning/gui/validation/native-cube.dmp
+```
+
+Build, smoke, dump run and reload run passed; both gate sessions exited 0 with
+empty stderr. Final executable SHA-256:
+`80862c794f81b388da6a6f0dc9a78e2c6e28c101d82e6225ef1350d7aec09254`.
+
+| Stage | Baseline | Native | Difference |
+| --- | ---: | ---: | ---: |
+| load energy | 6 | 6 | 0 |
+| `g 10` energy | 5.1124931277273973 | 5.1124931277273973 | 0 |
+| refine + `g 10` energy | 4.9046537626615123 | 4.9046537626615123 | 0 |
+| dump reload energy | n/a | 4.9046537626615176 | `5.3e-15` from pre-dump |
+
+Acceptance tolerance was `max(1e-12 absolute, 1e-12 relative)` independently for
+energy and body values. Counts matched at load (14 vertices, 36 edges, 24 facets,
+1 body, 72 facetedges) and after refine (50/144/96/1/288). All consistency checks
+completed. Final target volume was 1, actual volume `1.00000000429515` (residual
+`4.29515e-9`), and pressure `3.27089373812904` on both platforms and after reload.
+
+A native `-p2` fixture created two Win32 workers and exited 0. Its refined energy
+was `4.9046537626644362`, an absolute difference of `2.9e-12` from `-p1`, below
+the stated informational threaded tolerance of `1e-11`.
+
+`objdump -p build-native/bin/evolver.exe` listed only `KERNEL32.dll`,
+`msvcrt.dll`, and `USER32.dll`. There is no GLUT/OpenGL/pthread import and no
+graphics window was needed. Real legacy GLUT graphics were not invoked in this
+headless native gate; the supported WSL GLUT build remains covered by CLI smoke,
+not by a real interactive graphics validation.
+
+## Supported CLI preservation
+
+The post-change Unix build used a separate cache and output location, with no
+baseline compatibility flags:
+
+```sh
+cmake -S . -B build-wsl \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+  -DEVOLVER_OUTPUT_DIRECTORY="$PWD/build-wsl/bin"
+cmake --build build-wsl --parallel 2
+export EVOLVERPATH="$PWD/fe:$PWD/doc"
+cmake -DEVOLVER_EXECUTABLE="$PWD/build-wsl/bin/evolver" -P scripts/smoke.cmake
+build-wsl/bin/evolver -p1 -x \
+  -f planning/gui/fixtures/commands/cube.cmd fe/cube.fe
+```
+
+Build, smoke and sample passed. Current Unix executable SHA-256:
+`b4db481dff81455e2dfabfd6cc19bc45d34746b053752925a6eb858b1bd9a349`.
+The cube sample remains exact against the preserved baseline.
+
+## Final checks and artifacts
+
+`git diff --check` passed. Targeted trailing-whitespace, path and fixture checks
+passed for the new planning/evidence files. Build warnings inherited from the
+legacy code remain (primarily format strings and generated parser warnings); the
+Win64 pointer-truncation warnings introduced by LLP64 were resolved.
+
+Added evidence includes the preserved baseline executable, fourteen raw baseline
+stdout/stderr pairs, native dump/reload/p2/current-WSL transcripts, the native dump
+file, two native command fixtures, and the updated phase/session records. Qt,
+protocol transport, GUI GPU context, DPI and focus checks remain not applicable
+until their owning phases.
+
+Changed tracked implementation files are `.gitignore`, `CMakeLists.txt`,
+`src/CMakeLists.txt`, `src/include.h`, `src/extern.h`, `src/tmain.c`,
+`src/variable.c`, `src/eval_all.c`, `src/eval_sec.c`, `src/evaltree.c`, and
+`src/storage.c`. Updated or added planning files are `STATUS.md`, `DECISIONS.md`,
+`validation.md`, sessions `01.md`, `01a.md`, and `02.md`, `fixtures/README.md`,
+the two native cube commands, the baseline manifest/binary/transcripts, and the
+files under `planning/gui/validation/`.
+
+## Phase-03 desktop feasibility (gate PASS)
+
+Qt **6.8.3 win64_mingw qtbase**, Qt MinGW-w64 **GCC 13.1.0**, CMake 4.3.1,
+C++17, separate `build-gui` cache/output. Exact install/configure/build/run and
+development deployment commands are in [gui/README.md](../../gui/README.md).
+Installation log: `validation/03-aqtinstall.log`. GUI configure/build exit 0;
+no legacy C source was edited in this phase. Default CLI-on/GUI-off configuration
+does not call find_package(Qt6); GUI-only native configuration disables CLI.
+
+Final GUI SHA-256:
+`412396b16bef7c65c22eb58841517a9e391d2256a5e00fe59067a1cc01bf5325`.
+Qt's [Windows matrix](https://doc.qt.io/qt-6.8/windows.html) supports the selected
+compiler pairing. This does not change phase-02's TDM-GCC engine ABI.
+
+Final native launches used deployed DLLs with PATH containing only Windows
+directories, demonstrating that launch does not depend on the Qt/compiler PATH:
+
+```powershell
+$env:PATH = 'C:/Windows/system32;C:/Windows'
+foreach ($case in @(@('03-native','1'), @('03-100percent','0.6666666667'), @('03-scaled','1.5'))) {
+  $env:QT_SCALE_FACTOR = $case[1]
+  $p = Start-Process build-gui/gui/bin/evolver-gui.exe `
+    -ArgumentList "--verify planning/gui/validation/$($case[0])" -PassThru
+  $p.WaitForExit()
+  Write-Output "$($case[0]): exit $($p.ExitCode)"
+  if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+}
+```
+
+Each launch exited **0**. Each `checks.txt` reports `RESULT PASS`, Windows
+platform, exposed real window, whole frame within desktop work area, valid
+OpenGL context, `Intel(R) Graphics` renderer and GL
+`4.6.0 - Build 32.0.101.8724`, GPU drawing without error and mouse rotation.
+All mouse/key event checks pass: title float/drag/redock, viewport focus, Ctrl+L,
+Enter local echo, typing-focus preservation during output and Tab. Actual
+QMainWindow docking API relocation/reset and dock visibility/size checks pass.
+These are real Qt docks/windows and hardware drawing, not mock/headless tests.
+
+| Capture directory | Measured DPR | Logical client | Screen work area |
+| --- | ---: | --- | --- |
+| `validation/03-native/` | 1.5 | 1280x800 | 1707x1019 |
+| `validation/03-100percent/` | 1 | 1280x800 | 2560x1528 |
+| `validation/03-scaled/` | 2.25 | 1098x619 | 1138x679 |
+
+Each set contains `checks.txt`, actual native `window.png`, QWidget `layout.png`,
+`floating.png` (parent with inspector detached) and GPU framebuffer `gpu.png`.
+Inspected native-window screenshots at all three scales and GPU/floating-layout
+captures. The fixture labels, dock layout and input/status are readable.
+QWidget grab can omit the OpenGL painter overlay; prefer native `window.png`
+for review. Physical monitor-to-monitor DPI transitions and human layout
+approval were not checked. The layout remains D-007's working assumption.
+225% and 100% are controlled scale tests on this real 150% Windows desktop.
+
+Failures resolved: wrong aqt tool group, configure before compiler extraction,
+PowerShell splitting unquoted policy version, floating native title event
+mismatch (retained `validation/03-native-title-test-failed.txt`), GPU depth state
+after Qt painting, 225% work-area clipping found by screenshot review, and dark
+title icon contrast. A stray initial reporting command also failed; final
+explicit exit-code launches contain no such command. See session `03.md`.
+Qt configuration lacked optional Vulkan headers; deployment warned about missing
+translation catalog/DX shader compiler and runtime DLL PATH search fallback.
+Hardware desktop OpenGL launches pass despite those optional warnings; no final
+installer/translation gate is claimed.
+
+### CLI-without-Qt revalidation
+
+Native configure/build/smoke exited 0 with the existing engine compiler:
+
+```powershell
+cmake -S . -B build-native -G 'MinGW Makefiles' `
+  '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' '-DCMAKE_BUILD_TYPE=Release' `
+  '-DEVOLVER_HEADLESS=ON' '-DEVOLVER_BUILD_GUI=OFF' `
+  '-DEVOLVER_OUTPUT_DIRECTORY=C:/Users/Henry/Documents/evolver/build-native/bin'
+cmake --build build-native --parallel 2
+$env:EVOLVERPATH = "$PWD/fe;$PWD/doc"
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+& build-native/bin/evolver.exe -p1 -x `
+  -f planning/gui/fixtures/commands/cube.cmd fe/cube.fe `
+  > planning/gui/validation/03-native-cube.stdout.txt `
+  2> planning/gui/validation/03-native-cube.stderr.txt
+```
+
+Supported WSL commands also exited 0 (run inside Ubuntu from the checkout):
+
+```sh
+cmake -S . -B build-wsl -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DEVOLVER_BUILD_GUI=OFF \
+  -DEVOLVER_OUTPUT_DIRECTORY="$PWD/build-wsl/bin"
+cmake --build build-wsl --parallel 2
+export EVOLVERPATH="$PWD/fe:$PWD/doc"
+cmake -DEVOLVER_EXECUTABLE="$PWD/build-wsl/bin/evolver" -P scripts/smoke.cmake
+build-wsl/bin/evolver -p1 -x -f planning/gui/fixtures/commands/cube.cmd fe/cube.fe \
+  > planning/gui/validation/03-wsl-cube.stdout.txt \
+  2> planning/gui/validation/03-wsl-cube.stderr.txt
+```
+
+Both samples exit 0 with empty stderr. Native PowerShell captures were converted
+from UTF-16 to UTF-8 without changing the transcript text. Energies remain
+6 -> 5.1124931277273973 -> 4.9046537626615123, counts 50/144/96/1/288,
+volume 1.00000000429515, residual 4.29515e-9 and pressure 3.27089373812904;
+consistency checks completed. Baseline numerical differences are zero at printed
+precision, below retained max(1e-12 absolute, 1e-12 relative) tolerances.
+Both smoke checks report 6 -> 4.90465376266204 and pass. Native executable hash
+is unchanged from phase 02. No numerical changes or new tolerances introduced.
+
+Final `git diff --check` and new implementation/planning text whitespace,
+local link/path, coverage evidence and native check-result checks pass.
+The retained artifact checker ran as
+`python planning/gui/validation/03-check-evidence.py` and exited 0. Its initial
+ad hoc version incorrectly checked inherited root whitespace and parsed C++
+lambda syntax as Markdown links; the final checker restricts links to Markdown
+and leaves inherited root formatting to `git diff --check`. This checker only
+audits existing evidence and is not a substitute for native graphics runs.
+Changed files for this phase are root CMake, the new `gui/` shell CMake/C++/
+README/coverage files, STATUS/DECISIONS/validation/session 03 and the named
+phase-03 validation artifacts. Prior C/build/planning/Claude work is preserved.
+Exact next task: **phase 04 — Protocol and state machine**; no required
+phase-03 continuation remains.
+
+## Phase-04 protocol v1 (gate PASS)
+
+Protocol v1 is frozen in [protocol.md](protocol.md); control shape is
+[schema.json](../../gui/protocol/schema.json). Added a standalone C99 transport
+library using unchanged cJSON 1.7.19 (MIT), native C mock engine/direct codec check,
+Python standard-library client/mock-output fixtures and
+[23-row coverage](../../gui/protocol/coverage.csv). The Qt shell and legacy C
+engine implementation are unchanged. Mock inputs are opaque; no interpreter or
+production process bridge is implemented.
+
+### Standalone transport commands
+
+Native PowerShell at repository root, using the existing TDM-GCC 10.3.0 PATH:
+
+```powershell
+cmake -S gui/protocol -B build-protocol -G 'MinGW Makefiles' '-DCMAKE_BUILD_TYPE=Release'
+cmake --build build-protocol --parallel 2
+ctest --test-dir build-protocol --output-on-failure
+python gui/protocol/test_protocol.py build-protocol/bin/protocol-mock-engine.exe
+```
+
+WSL Ubuntu from this checkout (GCC 13.3.0, Python 3.12.3):
+
+```sh
+cmake -S gui/protocol -B build-wsl-protocol -DCMAKE_BUILD_TYPE=Release
+cmake --build build-wsl-protocol --parallel 2
+ctest --test-dir build-wsl-protocol --output-on-failure
+python3 gui/protocol/test_protocol.py build-wsl-protocol/bin/protocol-mock-engine
+```
+
+All configure/build/run exits were 0. Native Python was 3.14.3. Final CTest runs
+pass **2/2** (`protocol-c-codec`, `protocol-v1-adversarial`), native **8.93 s**,
+WSL **9.49 s**. Direct runs pass **22 test groups**, native **8.653 s**,
+WSL **8.982 s**, no hang. Raw evidence:
+[04-ctest-native.txt](validation/04-ctest-native.txt),
+[04-ctest-wsl.txt](validation/04-ctest-wsl.txt),
+[04-protocol-native.txt](validation/04-protocol-native.txt),
+[04-protocol-wsl.txt](validation/04-protocol-wsl.txt).
+
+To retain native logs without PowerShell stderr formatting/UTF-16, the final
+run used this exact Python driver, passed on stdin with a PowerShell literal
+here-string (`@' ... '@ | python -`):
+
+```python
+from pathlib import Path
+import subprocess
+import sys
+runs=[(['ctest','--test-dir','build-protocol','--output-on-failure'],
+       'planning/gui/validation/04-ctest-native.txt'),
+      ([sys.executable,'gui/protocol/test_protocol.py','build-protocol/bin/protocol-mock-engine.exe'],
+       'planning/gui/validation/04-protocol-native.txt')]
+for command,path in runs:
+    p=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60)
+    Path(path).write_bytes(p.stdout)
+    print(path, 'exit',p.returncode)
+    if p.returncode: sys.exit(p.returncode)
+```
+
+The WSL final runs redirected `> planning/gui/validation/04-ctest-wsl.txt 2>&1`
+and `> planning/gui/validation/04-protocol-wsl.txt 2>&1` respectively.
+
+Adversarial coverage includes real loopback fragmented/coalesced C decode/encode,
+Unicode/supplementary escaped round trips, exact 65,536-byte control, exact 1 MiB
+input / 64 chunks, oversize/invalid/duplicate/trailing JSON, UTF-8 and surrogate
+failures, versions/session/sequence/request/prompt IDs, busy rejection, cancellation
+while running/waiting, representative native EOF offsets and every client frame
+truncation, fresh session recovery, 2-second fixture idle and absolute 5-second
+slow-drip deadline, and concurrent stdout/stderr output above each pipe buffer.
+Client mock-engine-output tests cover every geometry stream split plus 20 seeded
+fragmentation patterns, control interleaving, no partial publication, duplicate /
+out-of-order / stale-generation / wrong revision chunks, 10-second transaction
+deadline and the full 16 MiB / 256-chunk limit. Both codecs enforce 16 containers
+and 2,048 syntax tokens. Direct C checks also test binary framing all splits,
+exact maximum chunk, terminal failure and uint64 encoding.
+
+### Native and supported legacy executable checks
+
+The phase-04 real native CLI revalidation used:
+
+```powershell
+cmake -S . -B build-native -G 'MinGW Makefiles' `
+  '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' '-DCMAKE_BUILD_TYPE=Release' `
+  '-DEVOLVER_HEADLESS=ON' '-DEVOLVER_BUILD_GUI=OFF' `
+  '-DEVOLVER_OUTPUT_DIRECTORY=C:/Users/Henry/Documents/evolver/build-native/bin'
+cmake --build build-native --parallel 2
+$env:EVOLVERPATH = "$PWD\fe;$PWD\doc"
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+& build-native/bin/evolver.exe -p1 -x `
+  -f planning/gui/fixtures/commands/cube.cmd fe/cube.fe `
+  > planning/gui/validation/04-native-cube.stdout.txt `
+  2> planning/gui/validation/04-native-cube.stderr.txt
+```
+
+Supported Unix/WSL GLUT CLI checks used the separate existing cache:
+
+```sh
+cmake -S . -B build-wsl -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DEVOLVER_BUILD_GUI=OFF \
+  -DEVOLVER_OUTPUT_DIRECTORY="$PWD/build-wsl/bin"
+cmake --build build-wsl --parallel 2
+export EVOLVERPATH="$PWD/fe:$PWD/doc"
+cmake -DEVOLVER_EXECUTABLE="$PWD/build-wsl/bin/evolver" -P scripts/smoke.cmake
+build-wsl/bin/evolver -p1 -x -f planning/gui/fixtures/commands/cube.cmd fe/cube.fe \
+  > planning/gui/validation/04-wsl-cube.stdout.txt \
+  2> planning/gui/validation/04-wsl-cube.stderr.txt
+```
+
+Every configure/build/smoke/sample exited **0**, both sample stderr files are
+empty. Native captures were converted from UTF-16 to UTF-8 preserving text.
+Both smokes pass **6 ? 4.90465376266204**. Both samples match the preserved
+baseline at printed precision:
+
+| Metric | Native and WSL value | Baseline difference |
+| --- | --- | --- |
+| load energy | 6 | 0 |
+| g 10 energy | 5.1124931277273973 | 0 |
+| refine + g 10 energy | 4.9046537626615123 | 0 |
+| refined counts V/E/F/B/FE | 50/144/96/1/288 | 0 |
+| volume / residual from target 1 | 1.00000000429515 / 4.29515e-9 | 0 |
+| pressure | 3.27089373812904 | 0 |
+
+All three consistency checks in each fixture complete. Retained numerical
+tolerance is max(1e-12 absolute, 1e-12 relative) independently for energy/body
+values. No numerical changes or new tolerances. Native CLI SHA-256 remains
+`80862c794f81b388da6a6f0dc9a78e2c6e28c101d82e6225ef1350d7aec09254`;
+WSL CLI remains `b4db481dff81455e2dfabfd6cc19bc45d34746b053752925a6eb858b1bd9a349`.
+
+### Actual native GUI / GPU revalidation
+
+Using the deployed phase-03 shell, ran:
+
+```powershell
+cmake --build build-gui --parallel 2
+$env:PATH = 'C:/Windows/system32;C:/Windows'
+$p = Start-Process build-gui/gui/bin/evolver-gui.exe `
+  -ArgumentList '--verify planning/gui/validation/04-native-shell' -PassThru
+$p.WaitForExit()
+$p.ExitCode
+```
+
+Build/launch exit **0**. Fresh
+[checks.txt](validation/04-native-shell/checks.txt) reports RESULT PASS, actual
+Windows native exposed window, fit within desktop work area, valid Intel(R)
+Graphics OpenGL 4.6.0 / driver 32.0.101.8724 hardware context and drawing,
+mouse rotation/focus, Ctrl+L, Enter fixture echo, output-focus preservation,
+Tab, title float/drag/redock, dock reset and captures. Logical client 1280x800,
+DPR 1.5; screen work area 1707x1019. Retained
+[window.png](validation/04-native-shell/window.png),
+[layout.png](validation/04-native-shell/layout.png),
+[floating.png](validation/04-native-shell/floating.png),
+[gpu.png](validation/04-native-shell/gpu.png). Inspected the fresh native window
+capture; fixture labels/input/docks remain readable. Qt executable SHA-256 remains
+`412396b16bef7c65c22eb58841517a9e391d2256a5e00fe59067a1cc01bf5325`.
+
+### Failures, checks and boundaries
+
+The first native test run had 13 successful groups and one client helper error
+(duplicate session keyword). Fixed it and reran. The next boundary pass exposed
+GetTickCount64's missing declaration with the old Windows default target; setting
+harness-only `_WIN32_WINNT=0x0600` resolved the warning. Final native/WSL protocol
+builds have no new compiler warnings. Patch retries for duplicate target/stale
+context made no partial changes. Initial legacy WSL reconfigure/build reported
+checkout timestamp clock-skew warnings (also briefly seen in the protocol build);
+later incremental legacy/protocol builds completed with none.
+Inherited CMake deprecation, METIS package-name and Unix OpenGL policy warnings
+remain. No build-system modernization or Claude/source edits were performed.
+
+`python planning/gui/validation/03-check-evidence.py` and
+`python planning/gui/validation/04-check-evidence.py` exit 0: retained prerequisite
+artifacts, fresh numerical/GUI evidence, coverage paths, strict schema/C field
+agreement, vendor hashes, local Markdown links and implementation whitespace.
+`git diff --check` passes; Git's inherited LF?CRLF notices are not whitespace
+failures. The new evidence checker is an artifact audit, not an engine/GPU run.
+
+Real cooperative Stop, longjmp/prompt cleanup, Unicode engine file APIs, production
+Qt routing and real graphgen geometry were **not** validated by the mock. They
+are explicitly deferred to their owning phases. Native hardware Qt drawing was
+actually rerun; legacy interactive GLUT drawing and physical monitor-to-monitor
+DPI transitions were not run, and no such pass is claimed. `opaque-v1` geometry
+is fixture-only, not an accepted renderer layout. Phase-04 transport gate is
+complete without substituting mock results for those future real-engine gates.
+Changed files are listed in [session 04](sessions/04.md).
+Exact next task: **phase 05 ? Real command bridge**; no required continuation.
+
+Final compatibility review also tested client rejection of a mismatched selected
+version, wrong-direction requests and a premature cancel acknowledgment. Startup
+NO_MODEL prompt IDs are explicitly distinguished from client requests. Final
+raw logs above include these cases. An additional native schema metaschema audit
+(using already installed jsonschema 4.26.0; not a harness dependency) exited 0:
+
+```powershell
+python -c "import json; from jsonschema import Draft202012Validator; from pathlib import Path; Draft202012Validator.check_schema(json.loads(Path('gui/protocol/schema.json').read_text())); print('PASS JSON Schema draft 2020-12 metaschema')"
+```

@@ -136,6 +136,10 @@ int max)
   }
 
   /* from stdin */
+#ifdef EVOLVER_BRIDGE
+  if ( bridge_input(inmsg,max+2,"continuation") == EOF ) my_exit(0);
+  return;
+#endif
   broken_pipe_flag = 0; /* in case left over */
 
 #if defined(MAC_APP) || defined(WIN32S) || defined(MAC_CW)
@@ -410,6 +414,14 @@ if ( threadflag )
     }
   }
 
+#ifdef EVOLVER_BRIDGE
+  /* File/script branch above remains authoritative. Only interactive input
+     enters the bridge; its boundary is set by exec_commands/startup. */
+  if ( bridge_input(inmsg,max,"other") == EOF ) return EOF;
+  if ( logfile_flag ) fprintf(logfilefd,"%s\n",inmsg);
+  if ( keylogfile_flag ) fprintf(keylogfilefd,"%s\n",inmsg);
+  return 1;
+#endif
   breakflag = 0;  /* back to user input */
 #ifdef USE_READLINE //CSL
    current_prompt = promptmsg==MOREPROMPT || promptmsg==CONTPROMPT ? "more> " : promptmsg;
@@ -715,6 +727,7 @@ int mode)
   if ( emsg == errmsg ) { fullmsg = msg; size = msgmax; }
   else { fullmsg = errmsg; size = sizeof(errmsg); }
 
+  bridge_error(errnum,emsg,mode);
   last_error = errnum;
 
   if ( read_depth > 1 ) 

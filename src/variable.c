@@ -27,10 +27,18 @@ char *version = "version 2.30c, January 15, 2008; compiled for mpi.";
 char *VERSION = "Version 2.30c, January 15, 2008; SGI multiprocessing"; 
 #else
 #ifdef _WIN64
+#ifdef EVOLVER_HEADLESS
+char *VERSION = "Version 2.30c, January 15, 2008; Windows 64-bit, headless";
+#else
 char *VERSION = "Version 2.30c, January 15, 2008 Windows 64-bit, OpenGL";
+#endif
 #else
 #ifdef WIN32
+#ifdef EVOLVER_HEADLESS
+char *VERSION = "Version 2.30c, January 15, 2008; Windows 32-bit, headless";
+#else
 char *VERSION = "Version 2.30c, January 15, 2008; Windows 32-bit, OpenGL";
+#endif
 #else
 char *VERSION = "Version 2.30c, January 15, 2008";
 #endif

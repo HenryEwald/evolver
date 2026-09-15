@@ -5,6 +5,16 @@ set (CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake"
 
 project(evolver)
 
-set (CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
+set (EVOLVER_OUTPUT_DIRECTORY "${PROJECT_SOURCE_DIR}/bin" CACHE PATH
+  "Directory for Evolver executables")
+set (CMAKE_RUNTIME_OUTPUT_DIRECTORY "${EVOLVER_OUTPUT_DIRECTORY}")
 
-add_subdirectory(src)
+option(EVOLVER_BUILD_CLI "Build the legacy C executable" ON)
+option(EVOLVER_BUILD_GUI "Build the provisional Qt desktop shell" OFF)
+
+if (EVOLVER_BUILD_CLI)
+  add_subdirectory(src)
+endif ()
+if (EVOLVER_BUILD_GUI)
+  add_subdirectory(gui)
+endif ()

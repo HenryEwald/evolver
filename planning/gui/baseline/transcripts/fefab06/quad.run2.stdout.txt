@@ -1,0 +1,66 @@
+Surface Evolver Version 2.30c, January 15, 2008
+
+Created 1 worker threads.
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { r; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: 
+Enter command: printf "BASELINE fixture=quad stage=load energy=%.17g\n",total_energy
+BASELINE fixture=quad stage=load energy=4.4721359549995796
+Enter command: c
+Vertices: 5  Edges: 8  Facets: 4  Bodies: 0  Facetedges: 12
+Element memory: 2664
+Total data memory: 213734 bytes.
+Enter command: v
+No bodies or quantities.
+Enter command: C
+Checks completed.
+Enter command: g 10
+ 10. area:  4.47213595499958 energy:  4.47213595499958  scale: 0.00000
+  9. area:  4.47213595499958 energy:  4.47213595499958  scale: 0.00000
+  8. area:  4.47213595499958 energy:  4.47213595499958  scale: 0.00000
+  7. area:  4.47213595499958 energy:  4.47213595499958  scale: 0.00000
+  6. area:  4.47213595499958 energy:  4.47213595499958  scale: 0.00000
+  5. area:  4.47213595499958 energy:  4.47213595499958  scale: 0.00000
+  4. area:  4.47213595499958 energy:  4.47213595499958  scale: 0.00000
+  3. area:  4.47213595499958 energy:  4.47213595499958  scale: 0.00000
+  2. area:  4.47213595499958 energy:  4.47213595499958  scale: 0.00000
+  1. area:  4.47213595499958 energy:  4.47213595499958  scale: 0.00000
+Enter command: printf "BASELINE fixture=quad stage=g10 energy=%.17g\n",total_energy
+BASELINE fixture=quad stage=g10 energy=4.4721359549995796
+Enter command: c
+Vertices: 5  Edges: 8  Facets: 4  Bodies: 0  Facetedges: 12
+Element memory: 2664
+Total data memory: 213734 bytes.
+Enter command: v
+No bodies or quantities.
+Enter command: C
+Checks completed.
+Enter command: r
+Vertices: 13  Edges: 28  Facets: 16  Bodies: 0  Facetedges: 48
+Element memory: 8872
+Total data memory: 216478 bytes.
+Enter command: g 10
+ 10. area:  4.35291740555167 energy:  4.35291740555167  scale: 0.261370
+  9. area:  4.35283354185447 energy:  4.35283354185447  scale: 1.00000
+  8. area:  4.35276697762108 energy:  4.35276697762108  scale: 1.00000
+  7. area:  4.35271761133952 energy:  4.35271761133952  scale: 1.00000
+  6. area:  4.35269514251147 energy:  4.35269514251147  scale: 0.542354
+  5. area:  4.35267499225750 energy:  4.35267499225750  scale: 0.457935
+  4. area:  4.35265694902852 energy:  4.35265694902852  scale: 0.540008
+  3. area:  4.35264076984548 energy:  4.35264076984548  scale: 0.459720
+  2. area:  4.35262628278112 energy:  4.35262628278112  scale: 0.538007
+  1. area:  4.35261329472861 energy:  4.35261329472861  scale: 0.461317
+Enter command: printf "BASELINE fixture=quad stage=refine_g10 energy=%.17g\n",total_energy
+BASELINE fixture=quad stage=refine_g10 energy=4.3526132947286058
+Enter command: c
+Vertices: 13  Edges: 28  Facets: 16  Bodies: 0  Facetedges: 48
+Element memory: 8872
+Total data memory: 216734 bytes.
+Enter command: v
+No bodies or quantities.
+Enter command: C
+Checks completed.
+Enter command: q
+Enter new datafile name (none to continue, q to quit): q

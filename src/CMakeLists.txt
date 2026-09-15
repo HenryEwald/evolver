@@ -1,15 +1,33 @@
-find_package (OpenGL)
-find_package (GLUT)
 find_package (Threads)
 find_package (Metis)
+
+option(EVOLVER_HEADLESS "Build without the GLUT screen graphics backend" OFF)
+
+if (NOT EVOLVER_HEADLESS)
+  find_package (OpenGL REQUIRED)
+  find_package (GLUT REQUIRED)
+  set (screenGraphicsSource glutgraph.c)
+else ()
+  set (screenGraphicsSource nulgraph.c)
+  add_definitions(-DEVOLVER_HEADLESS)
+endif ()
+
+if (NOT WIN32 OR CYGWIN)
+  set (allocaSource alloca.c)
+endif ()
 
 set (targetName evolver)
 
 include_directories (
   ${CMAKE_CURRENT_SOURCE_DIR}
-  ${GLUT_INCLUDE_DIR}
-  ${OPENGL_INCLUDE_DIR}
 )
+
+if (NOT EVOLVER_HEADLESS)
+  include_directories (
+    ${GLUT_INCLUDE_DIR}
+    ${OPENGL_INCLUDE_DIR}
+  )
+endif ()
 
 if (APPLE)
   add_definitions(-DLINUX -DPTHREADS -DOOGL -DMAC_OS_X)
@@ -19,13 +37,17 @@ if (CYGWIN)
   add_definitions(-DLINUX -DOOGL -DPTHREADS)
 endif(CYGWIN)
 
-if (UNIX)
+if (UNIX AND NOT CYGWIN)
   add_definitions(-DLINUX -DOOGL -DPTHREADS)
-endif (UNIX)
+endif ()
+
+if (WIN32 AND NOT CYGWIN)
+  add_definitions(-DWIN32 -DWINTHREADS)
+endif ()
 
 add_executable (evolver
   alice.c
-  alloca.c
+  ${allocaSource}
   bk.c
   boundary.c
   calcforc.c
@@ -48,7 +70,7 @@ add_executable (evolver
   fixvol.c
   gauss.c
   geomgraph.c
-  glutgraph.c
+  ${screenGraphicsSource}
   grapher.c
   graphgen.c
   help.c
@@ -129,6 +151,32 @@ endif (METIS_FOUND)
 target_link_libraries (evolver
   ${CMAKE_THREAD_LIBS_INIT}
   ${METIS_LIBRARIES}
-  ${GLUT_LIBRARIES}
-  ${OPENGL_LIBRARIES}
 )
+
+if (NOT EVOLVER_HEADLESS)
+  target_link_libraries (evolver
+    ${GLUT_LIBRARIES}
+    ${OPENGL_LIBRARIES}
+  )
+endif ()
+
+if (UNIX)
+  target_link_libraries (evolver m)
+endif ()
+
+# Reuse the exact C source inventory in a separate headless process target.
+option(EVOLVER_BUILD_ENGINE "Build the real protocol engine" OFF)
+if (EVOLVER_BUILD_ENGINE)
+  get_target_property(engineSources evolver SOURCES)
+  list(REMOVE_ITEM engineSources ${screenGraphicsSource})
+  add_executable(evolver-engine ${engineSources} nulgraph.c bridge.c
+    ../gui/protocol/protocol.c ../gui/protocol/vendor/cJSON.c)
+  target_compile_definitions(evolver-engine PRIVATE EVOLVER_BRIDGE EVOLVER_HEADLESS
+    CJSON_NESTING_LIMIT=16)
+  target_link_libraries(evolver-engine ${CMAKE_THREAD_LIBS_INIT} ${METIS_LIBRARIES})
+  if (WIN32 AND NOT CYGWIN)
+    target_link_libraries(evolver-engine ws2_32)
+  elseif (UNIX)
+    target_link_libraries(evolver-engine m)
+  endif ()
+endif ()
