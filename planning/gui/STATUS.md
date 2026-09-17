@@ -1,8 +1,14 @@
 # Integrated GUI implementation status
 
-Updated: 2026-09-15
+Updated: 2026-09-17
 
 ## Current state
+
+Phase **06 - Input modes, errors, and Stop** is **complete**. Real native Qt
+and native/WSL engine checks cover continuation, value, graphics and nested
+subshell prompts, nested READ, recoverable errors, Stop during a long run or
+pending prompt, crash restart, and startup failure. Stop acknowledgment and
+cancelled completion are distinct. See [session 06](sessions/06.md).
 
 Phase **05 - Real command bridge** is **complete**. The native Qt console
 executes startup/load, `g 10`, `r`, `g 10` through the real isolated C interpreter,
@@ -18,8 +24,8 @@ error recovery, load, q boundaries and disconnect checks. A native LOAD recovery
 crash was reproduced in the CLI and repaired within its pure C main boundary.
 Actual forced GUI-parent termination also passes Windows engine job cleanup.
 
-The model tree, inspector and scene remain labeled fixtures. Nested modes and
-cooperative Stop remain phase 06; authoritative properties and real model
+The model tree, inspector and scene remain labeled fixtures. Authoritative
+properties and real model
 geometry remain phases 07/08. See [session 05](sessions/05.md),
 [validation](validation.md) and [coverage](../../gui/bridge-coverage.csv).
 
@@ -46,15 +52,14 @@ were preserved.
 | Phase-05 real console | Pass; three actual native Qt/Intel GL console runs, real startup/load/evolve/refine, structured completion and clean window/child close. |
 | Phase-05 real interpreter semantics | Pass on native/WSL; multiline and 20 KiB MOREIN/chunks, READ, Unicode paths, redirection, syntax recovery, LOAD, two q boundaries, disconnect. |
 | Phase-05 child cleanup | Pass; real GUI parent force-kill terminates its engine via the Windows job. |
+| Phase-06 native/WSL input and Stop | Pass; real interpreter harnesses cover exact prompt contexts, nested error recovery, old-reply invalidation, safe Stop, source-tail discard, EOF/disconnect and a later valid command. |
+| Phase-06 native GUI | Pass; actual Qt/Intel OpenGL console checks cover syntax recovery, prompt-looking output, graphics/subshell q, Stop/ack/completion, and command afterward. Separate forced worker crash/restart and startup-failure windows pass. |
 | Protocol v1 contract | Frozen; schema and C required fields agree, bounded input/control/geometry, one owner, separate transcripts, cancellation mailbox and fresh-session recovery specified. |
 | Phase-04 CLI/GUI revalidation | Pass; native/WSL build/smoke/cube and native hardware OpenGL shell. Real bridge/Stop/graphgen remain future gates. |
 
 ## Exact next task
 
-Implement **phase 06 - Input modes, errors, and Stop** using frozen `protocol.md`
-and [session 06](sessions/06.md). Audit every continuation/nested/value/file/help/
-graphics context and C recovery path; add an out-of-queue cancellation mailbox
-observed only by the engine owner at verified cooperative checks. Distinguish
-graphics q from surface q, test long-running Stop and usable GUI crash/startup
-failure recovery. No required phase-05 continuation remains. Do not claim the
-headless display adapter/GPU fixture implements model geometry (phase 08).
+Implement **phase 07 - Authoritative state** using frozen `protocol.md`
+and [session 06](sessions/06.md). Publish coherent model properties at safe
+boundaries; phase 08 owns real model geometry. The present GPU scene is a
+labeled fixture.

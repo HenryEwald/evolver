@@ -75,10 +75,20 @@ try:
     assert p.submit('printf "'+('x'*20000)+'"')['payload']['outcome']=='ok'
     assert p.submit('this_is_not_a_command')['payload']['outcome']=='error'
     assert p.submit('print 12345')['payload']['outcome']=='ok'
+    assert p.submit('printf "Enter command: \\nGraphics command: \\nmore> \\n"')['payload']['outcome']=='ok'
+    finished=p.submit('print 54321')
+    assert finished['payload']['outcome']=='ok'
+    p.send('cancel_request',{},request_id=str(p.request),
+           execution_id=finished['execution_id'],
+           model_generation=str(p.generation))
     with tempfile.TemporaryDirectory(prefix='evolver bridge ') as directory:
-        path=Path(directory)/'input \u03a9 \u6f22.cmd'; path.write_text('print 24680\nprint 13579\n')
+        nested=Path(directory)/'nested.cmd'; nested.write_text('print 13579\n')
+        path=Path(directory)/'input \u03a9 \u6f22.cmd'
+        path.write_text('print 24680\nread "'+nested.as_posix()+'"\n')
         out=Path(directory)/'output \u03a9 \u6f22.txt'
         assert p.submit('read "'+path.as_posix()+'"')['payload']['outcome']=='ok'
+        assert p.submit('read "'+(Path(directory)/'missing.cmd').as_posix()+'"')['payload']['outcome']=='error'
+        assert p.submit('print 11224')['payload']['outcome']=='ok'
         assert p.submit('print 98765 >>> "'+out.as_posix()+'"')['payload']['outcome']=='ok'
         assert '98765' in out.read_text()
         assert p.submit('load "'+(root/'fe/cube.fe').as_posix()+'"')['payload']['outcome']=='ok'
@@ -88,6 +98,87 @@ try:
     assert b'x'*20000 in text
     assert b'24680' in text and b'13579' in text and b'12345' in text
     print('PASS real cube multiline, MOREIN/chunk assembly, parser error recovery, READ, redirection, load, clean shutdown')
+    p=Peer()
+    p.request+=1
+    p.send('submit_input',dict(input_context='main',text='g 1000000\nprint 99999',chunk_index='0',final=True),
+           request_id=str(p.request),model_generation=str(p.generation))
+    started=p.until('command_started')
+    p.send('cancel_request',{},request_id=str(p.request),
+           execution_id=started['execution_id'],model_generation=str(p.generation))
+    assert p.until('cancel_ack')['payload']['status']=='observed'
+    assert p.until('command_finished')['payload']['outcome']=='cancelled'
+    assert p.submit('print 67890')['payload']['outcome']=='ok'
+    p.shutdown()
+    assert b'67890' in bytes(p.output[0])
+    assert b'Enter command: print 99999' not in bytes(p.output[0])
+    print('PASS cooperative iteration Stop acknowledges and later valid command runs')
+    p=Peer()
+    p.request+=1
+    p.send('submit_input',dict(input_context='main',text='s',chunk_index='0',final=True),
+           request_id=str(p.request),model_generation=str(p.generation))
+    graphics=p.until('input_needed')
+    assert graphics['payload']['input_context']=='graphics'
+    assert graphics['payload']['text']=='Graphics command: '
+    fields={key:graphics[key] for key in ('request_id','execution_id','model_generation','prompt_id')}
+    p.send('prompt_reply',dict(input_context='graphics',text='q'),**fields)
+    assert p.until('command_finished')['payload']['boundary']=='READY_MAIN'
+    assert p.submit('print 56789')['payload']['outcome']=='ok'
+    p.shutdown();print('PASS graphics q returns to the surface and later command works')
+    p=Peer()
+    p.request+=1
+    p.send('submit_input',dict(input_context='main',text='s',chunk_index='0',final=True),
+           request_id=str(p.request),model_generation=str(p.generation))
+    graphics=p.until('input_needed')
+    p.send('cancel_request',{},request_id=graphics['request_id'],
+           execution_id=graphics['execution_id'],model_generation=graphics['model_generation'])
+    assert p.until('cancel_ack')['payload']['status']=='observed'
+    assert p.until('command_finished')['payload']['outcome']=='cancelled'
+    assert p.submit('print 24681')['payload']['outcome']=='ok'
+    p.shutdown();print('PASS Stop unwinds pending graphics prompt within C and recovers')
+    p=Peer()
+    p.request+=1
+    p.send('submit_input',dict(input_context='main',text='subcommand',chunk_index='0',final=True),
+           request_id=str(p.request),model_generation=str(p.generation))
+    sub=p.until('input_needed')
+    assert sub['payload']['input_context']=='subshell'
+    fields={key:sub[key] for key in ('request_id','execution_id','model_generation','prompt_id')}
+    p.send('prompt_reply',dict(input_context='subshell',text='q'),**fields)
+    assert p.until('command_finished')['payload']['boundary']=='READY_MAIN'
+    assert p.submit('print 76543')['payload']['outcome']=='ok'
+    p.shutdown();print('PASS subshell q returns to surface and later command works')
+    p=Peer()
+    p.request+=1
+    p.send('submit_input',dict(input_context='main',text='j',chunk_index='0',final=True),
+           request_id=str(p.request),model_generation=str(p.generation))
+    value=p.until('input_needed')
+    assert value['payload']['input_context']=='other'
+    assert value['payload']['text'].startswith('Enter temperature for jiggling')
+    fields={key:value[key] for key in ('request_id','execution_id','model_generation','prompt_id')}
+    p.send('prompt_reply',dict(input_context='other',text='0'),**fields)
+    assert p.until('command_finished')['payload']['outcome']=='ok'
+    assert p.submit('print 65432')['payload']['outcome']=='ok'
+    p.shutdown();print('PASS value prompt carries exact text and later command works')
+    p=Peer()
+    p.request+=1
+    p.send('submit_input',dict(input_context='main',text='printf "first ',chunk_index='0',final=True),
+           request_id=str(p.request),model_generation=str(p.generation))
+    more=p.until('input_needed')
+    assert more['payload']['input_context']=='continuation'
+    fields={key:more[key] for key in ('request_id','execution_id','model_generation','prompt_id')}
+    p.send('prompt_reply',dict(input_context='continuation',text='second"'),**fields)
+    assert p.until('command_finished')['payload']['outcome']=='ok'
+    assert p.submit('print 54320')['payload']['outcome']=='ok'
+    p.shutdown();print('PASS continuation prompt and later command work')
+    p=Peer()
+    p.request+=1
+    p.send('submit_input',dict(input_context='main',text='subcommand',chunk_index='0',final=True),
+           request_id=str(p.request),model_generation=str(p.generation))
+    sub=p.until('input_needed')
+    fields={key:sub[key] for key in ('request_id','execution_id','model_generation','prompt_id')}
+    p.send('prompt_reply',dict(input_context='subshell',text='this_is_not_a_command'),**fields)
+    assert p.until('command_finished')['payload']['outcome']=='error'
+    assert p.submit('print 43210')['payload']['outcome']=='ok'
+    p.shutdown();print('PASS nested recoverable error ends execution and later command works')
     p=Peer(False)
     prompt=p.until('input_needed')
     fields={key:prompt[key] for key in ('request_id','execution_id','model_generation','prompt_id')}

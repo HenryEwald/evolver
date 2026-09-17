@@ -1,0 +1,2 @@
+PASS startup failure leaves visible GUI and recovery controls
+RESULT PASS

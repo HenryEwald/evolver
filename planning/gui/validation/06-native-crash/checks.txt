@@ -1,0 +1,8 @@
+PASS real worker starts
+PASS worker forcibly crashes in native Windows process
+PASS crash marks old session failed and leaves GUI visible
+PASS fresh-session restart action present
+PASS fresh isolated worker reaches READY_MAIN
+PASS valid command works in new session
+PASS new worker closes cleanly
+RESULT PASS

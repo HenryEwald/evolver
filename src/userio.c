@@ -137,7 +137,7 @@ int max)
 
   /* from stdin */
 #ifdef EVOLVER_BRIDGE
-  if ( bridge_input(inmsg,max+2,"continuation") == EOF ) my_exit(0);
+  if ( bridge_input(inmsg,max+2,"continuation","more> ") == EOF ) my_exit(0);
   if ( echo_flag ) { outstring(inmsg); outstring("\n"); }
   if ( keylogfile_flag ) fprintf(keylogfilefd,"%s\n",inmsg);
   return;
@@ -419,7 +419,14 @@ if ( threadflag )
 #ifdef EVOLVER_BRIDGE
   /* File/script branch above remains authoritative. Only interactive input
      enters the bridge; its boundary is set by exec_commands/startup. */
-  if ( bridge_input(inmsg,max,"other") == EOF ) return EOF;
+#ifdef USE_READLINE
+  if ( promptmsg == MOREPROMPT || promptmsg == CONTPROMPT ) promptmsg = "more> ";
+#endif
+  if ( bridge_input(inmsg,max,
+      !strcmp(promptmsg,"more> ") ? "continuation" :
+      !strcmp(promptmsg,"Graphics command: ") ? "graphics" :
+      subshell_depth ? "subshell" : "other",
+      promptmsg) == EOF ) return EOF;
   if ( echo_flag ) { outstring(inmsg); outstring("\n"); }
   goto bridge_input_done;
 #endif
@@ -981,9 +988,26 @@ bailout:
   
   if ( mode == RECOVERABLE_ABORT )
   {
+#ifdef EVOLVER_BRIDGE
+    if ( subshell_depth )
+    { debugging_flag = 0; single_step_debugging = 0; exit_flag = 0; }
+#endif
     subshell_depth = 0;
     hessian_subshell_flag = 0;
   }
+#ifdef EVOLVER_BRIDGE
+  /* The legacy bailout resets the evaluation frame. Returning to a nested
+     subcommand frame after that reset dereferences stale stack state. End the
+     whole bridge execution at the outer C recovery target instead. */
+  if ( subshell_depth )
+  {
+    subshell_depth = 0;
+    hessian_subshell_flag = 0;
+    debugging_flag = 0;
+    single_step_debugging = 0;
+    exit_flag = 0;
+  }
+#endif
   
   if ( saved.coord ) 
   { restore_coords(&saved,SAVE_IN_ATTR); 

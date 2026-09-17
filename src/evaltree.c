@@ -14,7 +14,14 @@
 *    
 */
 
-#include "include.h" 
+#include "include.h"
+
+#if defined(__MINGW32__) && defined(_WIN64) && !defined(__cplusplus)
+/* Nested interpreter recovery has the same C-only unwind target as main.
+   Match its null-context MinGW setjmp so a subshell syntax error can return. */
+#undef setjmp
+#define setjmp(buf) _setjmp((buf),NULL)
+#endif
 #include "ytab.h"
 
 /* for breakpoints */

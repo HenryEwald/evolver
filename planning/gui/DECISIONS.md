@@ -81,3 +81,18 @@ a new user decision.
   job assignment is mandatory, with an actual parent-kill/child-exit check.
   No reconnect/replay is implemented. Phase 06 retains the complete recovery UI
   and cooperative Stop scope. D-007's dockable layout remains an assumption.
+
+## Phase-06 implementation decisions
+
+- D-023 (recovery): a recoverable error inside a nested interpreter prompt
+  aborts the active bridge execution to the outer C recovery target. The legacy
+  error cleanup resets its evaluation frame, so resuming the nested frame is
+  invalid; a native syntax-error reproduction crashed before this repair.
+  Unconsumed source/prompt replies are discarded. The next command is accepted
+  after the structured error completion. Existing CLI behavior is preserved.
+- D-024 (Stop): cancellation is a synchronized receiver-to-owner mailbox.
+  The owner observes it before the next complete iteration or while waiting
+  for prompt input, acknowledges observation, then publishes cancelled
+  completion. A command without such a safe check can be explicitly force
+  terminated after 10 seconds. Force termination marks the session failed;
+  restart launches a fresh isolated worker without replaying partial work.

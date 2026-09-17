@@ -4,6 +4,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTimer>
+#include <QElapsedTimer>
 #include <QStringDecoder>
 #include <QJsonObject>
 #include <functional>
@@ -17,6 +18,9 @@ public:
     ~Engine();
     void launch(const QString &executable,const QString &model,const QString &directory);
     bool submit(const QString &text);
+    bool cancel();
+    bool forceTerminate();
+    qint64 childProcessId() const { return process.processId(); }
     void stop();
     bool ready=false, finished=false, failed=false;
     QString boundary,session;
@@ -35,6 +39,8 @@ private:
     quint64 sendSequence=0,receiveSequence=0,request=0,execution=0,generation=0,prompt=0;
     QString context;
     bool negotiated=false,active=false,stopping=false,ack=false;
+    bool cancelRequested=false,cancelObserved=false;
+    QElapsedTimer cancelTimer;
     QStringDecoder outDecoder{QStringDecoder::Utf8},errDecoder{QStringDecoder::Utf8};
     void *job=nullptr;
     void send(const QString &type,QJsonObject payload,QJsonObject fields={});

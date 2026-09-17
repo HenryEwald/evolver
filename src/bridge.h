@@ -6,7 +6,8 @@ int bridge_open(int *,char ***);
 void bridge_boundary(const char *);
 void bridge_model_reset(void);
 void bridge_error(int,const char *,int);
-int bridge_input(char *,int,const char *);
+int bridge_input(char *,int,const char *,const char *);
+int bridge_cancel_point(void);
 void bridge_close(int);
 #ifdef WIN32
 FILE *bridge_fopen(const char *,const char *);

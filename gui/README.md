@@ -4,7 +4,8 @@ The Qt shell now launches the real isolated C engine and sends console input
 through frozen protocol v1. Completion comes from the outer interpreter boundary,
 with structured request/execution IDs; stdout and stderr remain transcripts.
 The model categories, inspector and tetrahedron are still fixtures. Model builder,
-visual programs, real model geometry and cooperative Stop remain later work.
+visual programs and real model geometry remain later work. Phase 06 adds prompt
+contexts, safe Stop, explicit force termination and fresh worker restart.
 
 Build the native C engine separately with the selected TDM-GCC 10.3 kit:
 
@@ -41,11 +42,22 @@ The GUI retains 2 MiB raw bytes per stream, bounds visible console text and repo
 truncation; event audit retention is capped at 10,000 records / 4 MiB, failing the
 session visibly if exhausted. There is no silent completed-event drop.
 
+Stop requests a cooperative check in the C owner, with separate observation and
+completion events. It works between iterations and while waiting for input.
+Force terminate is available after a pending Stop has not completed for 10
+seconds; it ends the worker and marks the session failed. Restart engine creates
+a fresh session without replaying an interrupted command. If the engine file is
+missing, Restart engine prompts for a valid executable. The transcript remains
+visible across restart.
+
 `--verify-bridge <directory>` runs the real native GUI acceptance demonstration
 with Qt keyboard Enter events, startup/load, `g 10`, `r`, `g 10`, printed numerical
 reports, hardware OpenGL fixture drawing, focus preservation and acknowledged
-shutdown. It records stdout/stderr, structured events, checks and a native capture.
-This does not claim real model rendering (phase 08) or real Stop (phase 06).
+shutdown, syntax recovery, graphics/subshell prompts and safe Stop. It records
+stdout/stderr, structured events, checks and a native capture. Separate
+`--verify-worker-crash` and `--verify-startup-failure` modes exercise native
+worker failure and visible GUI recovery. This does not claim real model rendering
+(phase 08).
 [Bridge coverage](bridge-coverage.csv) distinguishes these from mock transport tests.
 
 ## Pinned Windows kit

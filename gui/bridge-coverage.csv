@@ -7,3 +7,5 @@ native Unicode file paths,src/bridge.c;src/bridge.h,planning/gui/validation/05-r
 native child lifecycle,gui/engine.cpp,planning/gui/validation/05-native-console/checks.txt,loopback token Windows job EOF and acknowledged child exit
 legacy CLI compatibility,src/tmain.c,planning/gui/validation/05-smoke-native.txt;planning/gui/validation/05-smoke-wsl.txt;planning/gui/validation/05-native-cube.stdout.txt;planning/gui/validation/05-wsl-cube.stdout.txt,smoke and p1 cube baseline
 hardware GL console integration,gui/verify_bridge.cpp,planning/gui/validation/05-native-console/window.png;planning/gui/validation/05-native-console/checks.txt,real Windows GL fixture; model geometry remains phase 08
+phase 06 prompts and nested recovery,src/bridge.c;src/userio.c;src/evaltree.c;gui/protocol/test_real_engine.py,planning/gui/validation/06-real-native.txt;planning/gui/validation/06-real-wsl.txt,real interpreter prompt context and C recovery
+phase 06 Stop and fresh session,src/iterate.c;gui/engine.cpp;gui/shell.cpp,planning/gui/validation/06-native-console/checks.txt;planning/gui/validation/06-native-crash/checks.txt,real Qt and worker; force termination remains explicit

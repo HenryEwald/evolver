@@ -326,8 +326,20 @@ transcript convention. Native TDM-GCC main recovery targets use the CRT's null
 setjmp context after a measured RtlVirtualUnwind crash on CLI/engine LOAD;
 all such targets and intervening interpreter frames are C.
 
-No cancellation or geometry capability is advertised. Nested input uses provisional
-`other`/`continuation` contexts and requires phase-06 audit of prompt labels,
-subshell/graphics completion, break flags and callback recovery. State payloads
-and real geometry remain phases 07/08. Phase-05 evidence is recorded separately
-from the phase-04 mock in [bridge coverage](../../gui/bridge-coverage.csv).
+Phase 06 uses the existing v1 `cancel_request`/`cancel_ack` messages. The receiver
+sets a synchronized mailbox; only the C interpreter owner observes it between
+complete `iterate()` calls or while waiting for a prompt reply. It emits
+`cancel_ack(observed)` separately from `command_finished(cancelled)`. Cancellation
+discards unconsumed lines in an assembled submission. The GUI offers explicit
+force termination after 10 seconds without completion. A fresh process/session,
+not replay, is the recovery path after a worker crash.
+
+`input_needed` carries the exact engine prompt text and a declared context:
+`continuation`, `graphics`, `subshell`, `file_name`, or `other` (value/help prompts).
+The graphics prompt has state `READY_GRAPHICS`; `q` there returns to the loaded
+surface. A nested recoverable error ends the whole active bridge execution at
+the outer C target because legacy bailout clears the evaluation frame. It clears
+pending replies and resumes at `READY_MAIN`; no partial command rollback is
+claimed. The outer boundary still publishes completion after cleanup. The
+native MinGW nested setjmp target uses the same null-context C recovery as main.
+Geometry and authoritative state payloads remain phases 08 and 07 respectively.

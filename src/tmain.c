@@ -792,7 +792,8 @@ file_retry:
 #endif
     bridge_boundary("NO_MODEL");
 #ifdef EVOLVER_BRIDGE
-    if ( bridge_input(response,sizeof(response),"file_name") == EOF ) my_exit(0);
+    if ( bridge_input(response,sizeof(response),"file_name",
+        "Enter new datafile name (none to continue, q to quit): ") == EOF ) my_exit(0);
 #else
     prompt("Enter new datafile name (none to continue, q to quit): ",
        response,sizeof(response));

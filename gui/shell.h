@@ -1,5 +1,6 @@
 #pragma once
 #include <QMainWindow>
+#include <functional>
 class QDockWidget;
 class QLineEdit;
 class QPlainTextEdit;
@@ -14,6 +15,7 @@ public:
     void resetLayout();
     void attachEngine(Engine *);
     Engine *engine=nullptr;
+    std::function<void()> restartRequested;
 protected:
     void closeEvent(QCloseEvent *) override;
 public:
@@ -28,3 +30,5 @@ private:
 int verifyShell(Shell &shell, const QString &directory);
 
 int verifyBridge(Shell &,Engine &,const QString &);
+int verifyWorkerCrash(Shell &,Engine &,const QString &);
+int verifyStartupFailure(Shell &,Engine &,const QString &);

@@ -646,3 +646,67 @@ GLUT interactive rendering, physical mixed-monitor DPI transition, human layout
 approval or blanket Unicode shell/export API pass is claimed. Actual native Qt
 hardware drawing and the real command bridge gates were run. Next is phase 06;
 no phase-05 continuation remains.
+
+## Phase-06 input, recovery and Stop (gate PASS, 2026-09-17)
+
+Phase-05 prerequisite records were inspected. Initial worktree was clean.
+Actual final commands at the repository root:
+
+```powershell
+cmake --build build-native --parallel 2
+$env:PATH='C:/Qt/Tools/mingw1310_64/bin;C:/Qt/6.8.3/mingw_64/bin;'+$env:PATH
+cmake --build build-gui --parallel 2
+python gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe
+$env:EVOLVERPATH="$PWD\fe;$PWD\doc"
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+& build-native/bin/evolver.exe -p1 -x -f planning/gui/fixtures/commands/cube.cmd fe/cube.fe
+ctest --test-dir build-protocol --output-on-failure
+```
+
+```powershell
+wsl -d Ubuntu -- bash -lc 'cd /mnt/c/Users/Henry/Documents/evolver && cmake --build build-wsl --parallel 2'
+wsl -d Ubuntu -- bash -lc 'cd /mnt/c/Users/Henry/Documents/evolver && python3 gui/protocol/test_real_engine.py build-wsl/bin/evolver-engine'
+wsl -d Ubuntu -- bash -lc 'cd /mnt/c/Users/Henry/Documents/evolver && EVOLVERPATH=$PWD/fe:$PWD/doc cmake -DEVOLVER_EXECUTABLE=$PWD/build-wsl/bin/evolver -P scripts/smoke.cmake'
+wsl -d Ubuntu -- bash -lc 'cd /mnt/c/Users/Henry/Documents/evolver && EVOLVERPATH=$PWD/fe:$PWD/doc build-wsl/bin/evolver -p1 -x -f planning/gui/fixtures/commands/cube.cmd fe/cube.fe'
+```
+
+All final builds, smoke, sample, harness and CTest commands exit 0. The
+native final sample was also rerun by `C:/Python314/python.exe` using
+`subprocess.run([...], env=EVOLVERPATH, stdout=PIPE, stderr=PIPE, timeout=30)`;
+it exited 0 and wrote the raw captures linked below.
+[native](validation/06-real-native.txt) and [WSL](validation/06-real-wsl.txt)
+real-engine harness logs record 11 passing groups. The WSL
+[sample](validation/06-wsl-cube.stdout.txt) and native
+[sample](validation/06-native-cube.stdout.txt) have empty
+[WSL stderr](validation/06-wsl-cube.stderr.txt) and
+[native stderr](validation/06-native-cube.stderr.txt). Legacy smoke energy falls from 6
+to 4.90465376266204. The p1 cube energy, refined counts, volume and pressure
+match the phase-05 retained baseline at printed precision; energy/body tolerance
+is max(1e-12 absolute, 1e-12 relative), with zero observed difference. The
+constraint target residual is 4.29515e-9. No tolerance changed.
+
+With clean Windows PATH (`C:/Windows/system32;C:/Windows`), the actual native
+Qt executable ran three times, sequentially, via `C:/Python314/python.exe`
+`subprocess.run([...], cwd=os.getcwd(), timeout=60)` with resolved
+engine/model/directory paths and these exact argument lists:
+
+```text
+['build-gui/gui/bin/evolver-gui.exe','--engine','build-native/bin/evolver-engine.exe','--model','fe/cube.fe','--directory',os.getcwd(),'--verify-bridge','planning/gui/validation/06-native-console']
+['build-gui/gui/bin/evolver-gui.exe','--directory',os.getcwd(),'--engine','build-native/bin/evolver-engine.exe','--model','fe/cube.fe','--verify-worker-crash','planning/gui/validation/06-native-crash']
+['build-gui/gui/bin/evolver-gui.exe','--directory',os.getcwd(),'--engine','build-native/bin/does-not-exist.exe','--verify-startup-failure','planning/gui/validation/06-native-startup']
+```
+
+Each exits 0 and reports RESULT PASS in its
+[console](validation/06-native-console/checks.txt),
+[crash](validation/06-native-crash/checks.txt), and
+[startup](validation/06-native-startup/checks.txt) checks. The console capture
+was inspected: transcript, Stop controls and labeled fixture are readable.
+Intel(R) Graphics OpenGL 4.6.0 draws the native Qt scene. The engine is still
+headless; no real model geometry is claimed. The crash check terminates the
+real Windows child with `TerminateProcess`, then verifies a fresh worker and
+valid command. Startup failure leaves a visible window with recovery controls.
+Interactive legacy GLUT and the external OS `shell` command were not exercised.
+
+`git diff --check` and native protocol CTest (2/2) pass. These are real C/Qt
+runs, not mock substitutions. Early failed attempts and repairs are recorded
+in [session 06](sessions/06.md).

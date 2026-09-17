@@ -45,6 +45,7 @@ static struct {
   char session[33];
   uint64_t in_seq,out_seq,request,execution,generation,revision,prompt;
   int negotiated,failed,shutdown,closing,active,error,ready,pending,assembling,model_initialized;
+  int cancel_pending,cancelled;
   const char *boundary,*context;
   char input[EVG_INPUT_MAX+1];
   size_t size,position;
@@ -99,7 +100,8 @@ static cJSON *event_locked(const char *type,int execution)
 static void start_locked(void)
 {
   cJSON *j;
-  bridge.active=1; bridge.ready=0; bridge.error=0; bridge.execution++;
+  bridge.active=1; bridge.ready=0; bridge.error=0;
+  bridge.cancel_pending=bridge.cancelled=0; bridge.execution++;
   j=event_locked("command_started",1);
   cJSON_AddStringToObject(body(j),"state","RUNNING"); emit_locked(j);
 }
@@ -125,6 +127,14 @@ static int receive_frame(void *unused,unsigned kind,const unsigned char *bytes,s
       else { bridge.negotiated=1; WAKE(); }
     } else if(!strcmp(type,"shutdown")) {
       bridge.shutdown=1; WAKE();
+    } else if(!strcmp(type,"cancel_request")) {
+      if(!number(j,"request_id",&r) || !number(j,"execution_id",&e) ||
+          !number(j,"model_generation",&g) || g!=bridge.generation ||
+          r>bridge.request || e>bridge.execution) ok=0;
+      else if(bridge.active && r==bridge.request && e==bridge.execution &&
+          !bridge.cancel_pending && !bridge.cancelled) {
+        bridge.cancel_pending=1; WAKE();
+      } /* A late request is inert; it cannot stop a later execution. */
     } else if(!strcmp(type,"submit_input")) {
       cJSON *final=cJSON_GetObjectItemCaseSensitive(p,"final");
       text=evg_string(p,"text"); context=evg_string(p,"input_context");
@@ -159,7 +169,7 @@ static int receive_frame(void *unused,unsigned kind,const unsigned char *bytes,s
         strcpy(bridge.input,text); bridge.size=strlen(text);
         bridge.position=0; bridge.pending=1; bridge.context=NULL; WAKE();
       }
-    } else ok=0; /* Stop/graphics/query capability is not advertised in phase 05. */
+    } else ok=0;
   }
   if(!ok) fail_locked();
   UNLOCK(); cJSON_Delete(j); return ok;
@@ -282,7 +292,8 @@ void bridge_boundary(const char *boundary)
   LOCK();
   /* Called only by the outer stdin command loop or startup filename boundary.
      File READ/include and recursive interpreter loops cannot finish execution. */
-  if(!strcmp(boundary,"READY_MAIN") && bridge.pending && !bridge.error) {
+  if(!strcmp(boundary,"READY_MAIN") && bridge.pending &&
+      !bridge.error && !bridge.cancelled) {
     UNLOCK(); return; /* more source lines in the same validated submission */
   }
   bridge.boundary=boundary; bridge.context=NULL;
@@ -295,9 +306,10 @@ void bridge_boundary(const char *boundary)
     cJSON_AddStringToObject(body(j),"reason","execution_boundary"); emit_locked(j);
     j=event_locked("command_finished",1);
     evg_add_uint(j,"state_revision",bridge.revision);
-    cJSON_AddStringToObject(body(j),"outcome",bridge.error?"error":"ok");
+    cJSON_AddStringToObject(body(j),"outcome",bridge.cancelled?"cancelled":
+        bridge.error?"error":"ok");
     cJSON_AddStringToObject(body(j),"boundary",boundary); emit_locked(j);
-    bridge.active=0;
+    bridge.active=0; bridge.cancel_pending=bridge.cancelled=0;
   }
   bridge.ready=!strcmp(boundary,"READY_MAIN");
   UNLOCK();
@@ -326,7 +338,21 @@ void bridge_error(int code,const char *text,int mode)
   /* Legacy message buffers are bounded well below one control frame. */
   cJSON_AddStringToObject(body(j),"text",text); emit_locked(j); UNLOCK();
 }
-int bridge_input(char *result,int max,const char *context)
+/* Called only by the interpreter owner between complete iterations. The
+   receiver only writes the mailbox; no C state or recovery path crosses it. */
+int bridge_cancel_point(void)
+{
+  int observed=0; cJSON *j;
+  LOCK();
+  if(bridge.active && bridge.cancel_pending) {
+    bridge.cancel_pending=0; bridge.cancelled=observed=1;
+    j=event_locked("cancel_ack",1);
+    cJSON_AddStringToObject(body(j),"status","observed"); emit_locked(j);
+  }
+  UNLOCK();
+  return observed;
+}
+int bridge_input(char *result,int max,const char *context,const char *prompt_text)
 {
   int stop; size_t n=0;
   LOCK();
@@ -335,17 +361,24 @@ int bridge_input(char *result,int max,const char *context)
     bridge.context=context; bridge.prompt++;
     evg_add_uint(j,"prompt_id",bridge.prompt);
     cJSON_AddStringToObject(body(j),"state",!strcmp(context,"file_name")?"NO_MODEL":
+        !strcmp(context,"graphics")?"READY_GRAPHICS":
         !strcmp(context,"continuation")?"WAITING_CONTINUATION":"WAITING_PROMPT");
     cJSON_AddStringToObject(body(j),"input_context",context);
-    cJSON_AddStringToObject(body(j),"text",!strcmp(context,"file_name")?
-        "Enter new datafile name (none to continue, q to quit): ":"Engine input needed");
+    cJSON_AddStringToObject(body(j),"text",prompt_text);
     emit_locked(j);
   }
-  while(!bridge.pending && !bridge.failed && !bridge.shutdown) WAIT();
+  while(!bridge.pending && !bridge.cancel_pending &&
+      !bridge.failed && !bridge.shutdown) WAIT();
   stop=bridge.failed || bridge.shutdown;
   if(stop) {
     int code=bridge.failed?3:0;
     UNLOCK(); my_exit(code); return EOF;
+  }
+  if(bridge.cancel_pending) {
+    UNLOCK();
+    bridge_cancel_point();
+    kb_error(4901,"Command stopped by user.\n",RECOVERABLE_ABORT);
+    return EOF;
   }
   if(!bridge.active) start_locked();
   /* Preserve the lexer MOREIN route. Reserve both marker and terminating NUL.

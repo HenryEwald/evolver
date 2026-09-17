@@ -757,6 +757,7 @@ extern int help_flag; /* avoid error message while doing help */
 extern int memdebug;  /* flag for memory debugging in run_checks() */
 extern int itdebug;  /* flag for iteration debugginng */
 extern int single_step_debugging; /* flag for debug stop at next line */
+extern int debugging_flag; /* active nested debugger command prompt */
 #if defined(WIN32) && defined(_DEBUG)
 extern int _CrtCheckMemory(void);
 #define HEAPCHECK { if ( (_heapchk() != _HEAPOK )    \

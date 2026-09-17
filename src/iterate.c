@@ -30,6 +30,11 @@ void iterate()
   int old_flag = iterate_flag;
   REAL old_energy = web.total_energy; /* for estimate */
 
+#ifdef EVOLVER_BRIDGE
+  if ( bridge_cancel_point() )
+  { breakflag = BREAKREPEAT; return; }
+#endif
+
 #ifndef MPI_EVOLVER
   if ( web.skel[VERTEX].count == 0 )
   { kb_error(1051,"No vertices. Did you forget to load a surface?\n",WARNING);
@@ -2275,4 +2280,3 @@ void check_pinning()
          set_attr(v_id,PINNED_V);
     }
 } /* end check_pinning() */
-

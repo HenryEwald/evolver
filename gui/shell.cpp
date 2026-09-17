@@ -136,6 +136,11 @@ void Shell::resetLayout()
 
 void Shell::attachEngine(Engine *controller)
 {
+    if(engine) {
+        engine->output=nullptr;
+        engine->status=nullptr;
+        engine->exited=nullptr;
+    }
     engine=controller;
     findChild<QLabel *>("commandLabel")->setText("&Enter command:");
     findChild<QLabel *>("engineLabel")->setText("Live console; inspectors unavailable");
@@ -146,7 +151,7 @@ void Shell::attachEngine(Engine *controller)
     menuBar()->actions().last()->menu()->actions().first()->setText(
         "Model builder, program editor and model display are under development");
     viewport->notice="Real console connected; model display unavailable";
-    transcript->clear();
+    if(transcript->toPlainText().contains("Desktop feasibility shell.")) transcript->clear();
     transcript->setAccessibleName("Engine console transcript");
     input->setAccessibleName("Engine console input");
     input->setMaxLength(EVG_INPUT_MAX);
@@ -177,15 +182,35 @@ void Shell::attachEngine(Engine *controller)
             findChild<QLabel *>("engineLabel")->setText(text);
     };
     engine->exited=[this](int) { if(!isVisible()) return; if(closingEngine) close(); };
-    auto open=menuBar()->actions().first()->menu()->addAction("Open model...");
-    connect(open,&QAction::triggered,this,[this] {
-        const auto path=QFileDialog::getOpenFileName(this,"Load Evolver model",{},"Evolver (*.fe);;All files (*)");
-        if(path.isEmpty()) return;
-        auto source=QDir::fromNativeSeparators(path);
-        source.replace("\\","\\\\"); source.replace("\"","\\\"");
-        if(!engine->submit("load \""+source+"\""))
-            transcript->appendPlainText("[Open requires READY_MAIN; answer the startup filename prompt first]");
-    });
+    if(!findChild<QAction *>("stopAction")) {
+        auto open=menuBar()->actions().first()->menu()->addAction("Open model...");
+        connect(open,&QAction::triggered,this,[this] {
+            const auto path=QFileDialog::getOpenFileName(this,"Load Evolver model",{},"Evolver (*.fe);;All files (*)");
+            if(path.isEmpty()) return;
+            auto source=QDir::fromNativeSeparators(path);
+            source.replace("\\","\\\\"); source.replace("\"","\\\"");
+            if(!engine->submit("load \""+source+"\""))
+                transcript->appendPlainText("[Open requires READY_MAIN; answer the startup filename prompt first]");
+        });
+        auto stopAction=findChild<QToolBar *>("workspace")->addAction("Stop");
+        stopAction->setObjectName("stopAction");
+        stopAction->setToolTip("Request a safe stop of the current engine command");
+        connect(stopAction,&QAction::triggered,this,[this] {
+            if(!engine->cancel()) transcript->appendPlainText("[No running command to stop]");
+        });
+        auto force=findChild<QToolBar *>("workspace")->addAction("Force terminate");
+        force->setObjectName("forceTerminateAction");
+        connect(force,&QAction::triggered,this,[this] {
+            if(!engine->forceTerminate()) transcript->appendPlainText(
+                "[Force terminate is available 10 seconds after a pending Stop]");
+        });
+        auto restart=findChild<QToolBar *>("workspace")->addAction("Restart engine");
+        restart->setObjectName("restartEngineAction");
+        connect(restart,&QAction::triggered,this,[this] {
+            if((engine->failed || engine->finished) && restartRequested) restartRequested();
+            else transcript->appendPlainText("[Stop or close the current engine before restarting]");
+        });
+    }
 }
 void Shell::closeEvent(QCloseEvent *event)
 {

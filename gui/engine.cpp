@@ -121,7 +121,7 @@ void Engine::send(const QString &type,QJsonObject payload,QJsonObject fields)
 }
 bool Engine::submit(const QString &text)
 {
-    if(failed || finished || stopping || (!ready && context.isEmpty())) return false;
+    if(failed || finished || stopping || cancelRequested || (!ready && context.isEmpty())) return false;
     const auto bytes=text.toUtf8();
     if(bytes.contains('\0') || bytes.size()>EVG_INPUT_MAX ||
         (!context.isEmpty() && bytes.size()>EVG_TEXT_MAX)) {
@@ -160,6 +160,23 @@ bool Engine::submit(const QString &text)
                  {{"request_id",QString::number(request)},{"model_generation",QString::number(generation)}});
     }
     ready=false; if(status) status("RUNNING: waiting for interpreter completion"); return true;
+}
+bool Engine::cancel()
+{
+    if(failed || finished || stopping || !active || cancelRequested) return false;
+    cancelRequested=true; cancelObserved=false;
+    cancelTimer.start();
+    send("cancel_request",{},{{"request_id",QString::number(request)},
+        {"execution_id",QString::number(execution)},
+        {"model_generation",QString::number(generation)}});
+    if(status) status("STOPPING: waiting for engine safe point");
+    return true;
+}
+bool Engine::forceTerminate()
+{
+    if(!cancelRequested || !active || cancelTimer.elapsed()<10000) return false;
+    failure("Engine force terminated after Stop did not complete");
+    return true;
 }
 void Engine::stop()
 {
@@ -229,7 +246,9 @@ bool Engine::event(const cJSON *j)
     if(type=="command_finished") {
         if(!active || id(j,"request_id")!=request || id(j,"execution_id")!=execution ||
             id(j,"model_generation")!=generation) return false;
-        active=false; boundary=str(p,"boundary"); ready=boundary=="READY_MAIN" && !stopping;
+        if(cancelObserved && str(p,"outcome")!="cancelled") return false;
+        active=false; cancelRequested=cancelObserved=false;
+        context.clear(); boundary=str(p,"boundary"); ready=boundary=="READY_MAIN" && !stopping;
         const auto result="[execution "+QString::number(execution)+" completed: "+
             str(p,"outcome")+" at "+boundary+"]";
         if(output) output(result+"\n");
@@ -245,6 +264,14 @@ bool Engine::event(const cJSON *j)
         return true;
     }
     if(type=="diagnostic") return id(j,"execution_id")==execution && id(j,"request_id")==request;
+    if(type=="cancel_ack") {
+        if(!active || !cancelRequested || cancelObserved ||
+            id(j,"request_id")!=request || id(j,"execution_id")!=execution ||
+            id(j,"model_generation")!=generation || str(p,"status")!="observed") return false;
+        cancelObserved=true;
+        if(status) status("STOPPING: engine reached a safe point");
+        return true;
+    }
     if(type=="shutdown_ack") { if(!stopping || active) return false; ack=true; return true; }
     return false;
 }
