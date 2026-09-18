@@ -1,0 +1,7 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 20 processor machine.
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { r; g 5; U; g 10; r; g 10; r; g 20; r; g 20; }
+Enter command: more> CLI simplex3 0.99999999999999989 5 0 5 1 0.041666666666666664Enter command: Enter new datafile name (none to continue, q to quit): 

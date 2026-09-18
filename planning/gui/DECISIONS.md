@@ -90,9 +90,62 @@ a new user decision.
   invalid; a native syntax-error reproduction crashed before this repair.
   Unconsumed source/prompt replies are discarded. The next command is accepted
   after the structured error completion. Existing CLI behavior is preserved.
+- D-025 (phase-07 state payload): `state_snapshot` is published only at the
+  `READY_MAIN`/`NO_MODEL` owner boundaries and in answer to a `query_state`
+  while the owner already waits at `READY_MAIN`. Its payload contents are frozen
+  by [protocol.md](protocol.md) and
+  [schema.json](../../gui/protocol/schema.json); the v1 envelope is unchanged.
+  Authoritative REALs are decimal strings with `real_format` metadata and the
+  explicit spellings `nan`/`+inf`/`-inf`; counts, ordinals and packed IDs are
+  canonical decimal strings. Snapshots read `web` through the ordinary
+  accessors and never call `recalc()`/`calc_content()`, so staleness is
+  reported (`values_stale`, `volumes_current`) rather than repaired. Capability
+  enablement is derived from `web` and the compiled options, each entry citing
+  the source guard. A well formed query the owner cannot serve is refused with a
+  non-fatal `protocol_error` (`query_state_not_at_safe_boundary`,
+  `query_state_stale_request`) instead of failing the session; only malformed or
+  wrong-direction frames stay terminal. The GUI ignores a snapshot from another
+  generation or an older revision, and keeps unapplied edits visibly pending.
 - D-024 (Stop): cancellation is a synchronized receiver-to-owner mailbox.
   The owner observes it before the next complete iteration or while waiting
   for prompt input, acknowledges observation, then publishes cancelled
   completion. A command without such a safe check can be explicitly force
   terminated after 10 seconds. Force termination marks the session failed;
   restart launches a fresh isolated worker without replaying partial work.
+
+
+## Phase-08 geometry decisions
+
+- D-026 (phase-08 geometry payload): the named primitive encoding is
+  **`evolver-primitives-v1`**, frozen by [protocol.md](protocol.md) and
+  [schema.json](../../gui/protocol/schema.json); the v1 envelope is unchanged
+  and `opaque-v1` stays fixture-only. Snapshots are big-endian records of IEEE
+  binary64 coordinates in **model display space**: after every model-dependent
+  step `graphgen()` performs and before the interactive camera, which the
+  device backends apply themselves. `manifest.transforms_applied` names what
+  graphgen already did, so the GUI applies only its camera and repeats no
+  transformation. They are declared `approximate`: tessellated, clipped,
+  duplicated and narrowed to three components, never authoritative numbers.
+  Authoritative values stay on the phase-07 state route (D-025). Every
+  primitive keeps its packed oriented source element ID, its corners' packed
+  vertex IDs and the `view_transforms[]` copy index (`-1` untransformed); a
+  non-finite coordinate drops the primitive and increments
+  `dropped_nonfinite` rather than publishing a NaN.
+- D-027 (capture boundary and cleanup): capture runs on the interpreter owner
+  inside the ordinary `graphgen()` pipeline through the engine's own
+  `display()` hook, so there is no second display route. Publication waits for
+  the `READY_MAIN`/`NO_MODEL` owner boundary and follows the state snapshot, so
+  geometry and state describe the same boundary; an execution that ended in
+  error or cancellation drops its capture. `graphgen()`'s device callbacks are
+  now saved on a shared balanced stack (`graph_callbacks_push`/`_pop`) that
+  `kb_error`'s recovery targets unwind (`graph_callbacks_unwind`). The
+  exporters in `display.c` previously restored their callbacks with locals that
+  a recoverable error inside `graphgen()` jumped past, leaving an exporter
+  installed as the screen device; they use the shared stack now. This also
+  makes a partial capture unpublishable: the longjmp skips the completion flag.
+- D-028 (client receipt, not rendering): the Qt `Engine` validates and retains
+  the geometry transaction — one pending snapshot, ordered chunks in the shared
+  sequence space, exact byte and chunk accounting, generation and revision
+  checks, discard on invalidation — and exposes the committed bytes and
+  manifest. It renders and selects nothing; the viewport and selection are
+  later phases and the central scene stays its labeled fixture.

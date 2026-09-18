@@ -626,6 +626,10 @@ REAL  overall_size;  /* for anybody who wants to know how big */
 /* bounding box, for PostScript */
 REAL bbox_minx,bbox_miny,bbox_maxx,bbox_maxy;
 int need_bounding_box;  /* flag to tell painter.c to calculate */
+/* Balanced graphics callback saves; see extern.h. */
+struct graph_callbacks graph_saved[GRAPH_SAVE_MAX];
+int graph_save_depth;
+int graph_transform_index = -1; /* view_transforms[] copy, -1 if untransformed */
 /* clip window for PostScript and painter algorithms */
 REAL minclipx=-1.5,maxclipx=1.5,minclipy=-1.5,maxclipy=1.5;
  

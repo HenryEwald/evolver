@@ -1,0 +1,78 @@
+{
+    "ambient_pressure": "0",
+    "bodies": [
+        {
+            "fixed_volume": true,
+            "id": "1879048192",
+            "ordinal": "1",
+            "prescribed_pressure": false,
+            "pressure": "3.2679704889020877",
+            "target_volume": "1",
+            "volconst": "0",
+            "volume": "1"
+        }
+    ],
+    "bodies_listed": "1",
+    "capabilities": {
+        "areaweed": true,
+        "body_volumes": true,
+        "edge_divide": true,
+        "edge_popping": true,
+        "element_id_bits": "32",
+        "gravity": true,
+        "max_coordinates": "4",
+        "metis_partitioning": false,
+        "model_loaded": true,
+        "model_order_change": true,
+        "named_quantities": false,
+        "notching": true,
+        "real_kind": "double",
+        "rebody": true,
+        "screen_graphics": false,
+        "skinny_subdivide": true,
+        "symmetry_group": false,
+        "thread_count": "1",
+        "threads": true,
+        "torus": false,
+        "torus_duplication": false,
+        "triangle_weeding": true,
+        "vertex_averaging": true,
+        "vertex_popping": true
+    },
+    "constraint_tolerance": "9.9999999999999998e-13",
+    "counts": {
+        "bodies": "1",
+        "edges": "144",
+        "facetedges": "288",
+        "facets": "96",
+        "parameters": "1",
+        "quantities": "0",
+        "vertices": "50"
+    },
+    "detail_truncated": false,
+    "lagrange_order": "1",
+    "model_present": true,
+    "model_type": "linear",
+    "parameters": [
+        {
+            "forces_recalc": false,
+            "name": "ideal_rad",
+            "optimizing": false,
+            "read_only": false,
+            "type": "real",
+            "value": "0.5"
+        }
+    ],
+    "parameters_listed": "1",
+    "quantities": [
+    ],
+    "quantities_listed": "0",
+    "representation": "soapfilm",
+    "scale": "5.6294995342131196e-10",
+    "space_dimension": "3",
+    "surface_dimension": "2",
+    "total_area": "4.9019557235943854",
+    "total_energy": "4.9019557235943854",
+    "values_stale": true,
+    "volumes_current": true
+}

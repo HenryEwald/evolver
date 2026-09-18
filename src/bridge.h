@@ -8,6 +8,7 @@ void bridge_model_reset(void);
 void bridge_error(int,const char *,int);
 int bridge_input(char *,int,const char *,const char *);
 int bridge_cancel_point(void);
+void bridge_geometry(void);
 void bridge_close(int);
 #ifdef WIN32
 FILE *bridge_fopen(const char *,const char *);
@@ -25,5 +26,6 @@ intptr_t bridge_findfirst(const char *,struct bridge_finddata *);
 #define bridge_model_reset() ((void)0)
 #define bridge_error(a,b,c) ((void)0)
 #define bridge_close(a) ((void)0)
+#define bridge_geometry() ((void)0)
 #endif
 #endif

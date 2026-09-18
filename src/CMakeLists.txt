@@ -169,7 +169,7 @@ option(EVOLVER_BUILD_ENGINE "Build the real protocol engine" OFF)
 if (EVOLVER_BUILD_ENGINE)
   get_target_property(engineSources evolver SOURCES)
   list(REMOVE_ITEM engineSources ${screenGraphicsSource})
-  add_executable(evolver-engine ${engineSources} nulgraph.c bridge.c
+  add_executable(evolver-engine ${engineSources} nulgraph.c bridge.c geomsnap.c
     ../gui/protocol/protocol.c ../gui/protocol/vendor/cJSON.c)
   target_compile_definitions(evolver-engine PRIVATE EVOLVER_BRIDGE EVOLVER_HEADLESS
     CJSON_NESTING_LIMIT=16)

@@ -252,6 +252,36 @@ static int schema(const cJSON *j)
     const cJSON *v=cJSON_GetObjectItemCaseSensitive(p,"text");
     if(v && (!cJSON_IsString(v) || strlen(v->valuestring)>EVG_TEXT_MAX)) return 0;
   }
+  if(!strcmp(type,"state_snapshot")) {
+    /* Phase-07 state payload freeze; schema.json carries the full shape. */
+    const cJSON *values=cJSON_GetObjectItemCaseSensitive(p,"values");
+    const cJSON *format=cJSON_GetObjectItemCaseSensitive(p,"real_format");
+    if(!required(values,"model_present:b representation:s model_type:s counts:o "
+                        "capabilities:o detail_truncated:b") ||
+       !required(cJSON_GetObjectItemCaseSensitive(values,"counts"),
+                 "vertices:d edges:d facets:d bodies:d facetedges:d "
+                 "quantities:d parameters:d") ||
+       !required(cJSON_GetObjectItemCaseSensitive(values,"capabilities"),
+                 "model_loaded:b thread_count:d real_kind:s max_coordinates:d "
+                 "element_id_bits:d") ||
+       !required(format,"kind:s bytes:d decimal_digits:d radix:d nan:s "
+                        "positive_infinity:s negative_infinity:s")) return 0;
+  }
+  if(!strcmp(type,"geometry_begin")) {
+    /* Phase-08 primitive encoding freeze (D-026).  The named encoding must
+       carry the manifest that declares its coordinate space and the
+       transformations graphgen already applied; the fixture-only opaque
+       stream carries no geometry and needs none. */
+    const char *encoding=evg_string(p,"encoding");
+    if(encoding && !strcmp(encoding,"evolver-primitives-v1") &&
+       !required(cJSON_GetObjectItemCaseSensitive(p,"manifest"),
+           "coordinate_space:s axis_order:s coordinate_type:s approximate:b "
+           "representation:s model_type:s torus_display_mode:s "
+           "space_dimension:d coordinates_emitted:d transform_count:d "
+           "transforms_shown:b header_bytes:d edge_record_bytes:d "
+           "facet_record_bytes:d edge_count:d facet_count:d "
+           "dropped_nonfinite:d truncated:b transforms_applied:a")) return 0;
+  }
   for(i=0;i<sizeof(contract)/sizeof(contract[0]);i++)
     if(!strcmp(type,contract[i].type))
       return required(j,contract[i].envelope) && required(p,contract[i].payload);

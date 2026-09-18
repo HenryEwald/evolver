@@ -3,6 +3,9 @@
 #include "viewport.h"
 #include <QApplication>
 #include <QLineEdit>
+#include <QLabel>
+#include <QPlainTextEdit>
+#include <QStatusBar>
 #include <QFile>
 #include <QFileInfo>
 #include <QDir>
@@ -64,14 +67,19 @@ int verifyBridge(Shell &shell,Engine &engine,const QString &directory)
               QString("verified completion ")+command);
         check(shell.input->hasFocus(),"output preserves input focus");
     }
-    QTest::qWait(200); // transcript arrival is not a completion authority
-    check(engine.stdoutBytes.contains("BRIDGE load 6") &&
-          engine.stdoutBytes.contains("BRIDGE g10 5.1124931277273973"),"real load and first evolution energies");
-    check(engine.stdoutBytes.contains("BRIDGE energy 4.9046537626615123 counts 50 144 96 1"),
+    // Completion is the structured boundary; the transcript is drained
+    // independently (D-009), so wait for the bytes rather than pausing.
+    check(wait([&] { return engine.stdoutBytes.contains("BRIDGE load 6") &&
+          engine.stdoutBytes.contains("BRIDGE g10 5.1124931277273973"); }),
+          "real load and first evolution energies");
+    check(wait([&] { return engine.stdoutBytes.contains(
+              "BRIDGE energy 4.9046537626615123 counts 50 144 96 1"); }),
           "real printed refined energy/counts match p1 baseline (energy tolerance 1e-12)");
-    check(engine.stdoutBytes.contains("1.00000000429515") &&
-          engine.stdoutBytes.contains("3.27089373812904"),"body volume and pressure match baseline");
-    check(engine.stdoutBytes.contains("Checks completed."),"real consistency check");
+    check(wait([&] { return engine.stdoutBytes.contains("1.00000000429515") &&
+          engine.stdoutBytes.contains("3.27089373812904"); }),
+          "body volume and pressure match baseline");
+    check(wait([&] { return engine.stdoutBytes.contains("Checks completed."); }),
+          "real consistency check");
     shell.input->setText("this_is_not_a_command");
     QTest::keyClick(shell.input,Qt::Key_Return);
     check(wait([&] { return engine.ready; }),"syntax error returns to READY_MAIN");
@@ -106,19 +114,303 @@ int verifyBridge(Shell &shell,Engine &engine,const QString &directory)
           "Stop acknowledgment and cancelled completion distinct");
     shell.input->setText("print 67890");
     QTest::keyClick(shell.input,Qt::Key_Return);
-    check(wait([&] { return engine.ready; }) && engine.stdoutBytes.contains("67890"),
+    check(wait([&] { return engine.ready && engine.stdoutBytes.contains("67890"); }),
           "valid command works after error and Stop");
     shell.screen()->grabWindow(shell.winId()).save(directory+"/window.png");
     check(!engine.records.isEmpty(),"structured event evidence retained");
     shell.close(); check(wait([&] { return engine.finished; }),"clean shutdown acknowledgment and child exit");
     check(!shell.isVisible(),"window close waits for engine exit");
-    check(engine.stderrBytes.contains("this_is_not_a_command"),
+    check(wait([&] { return engine.stderrBytes.contains("this_is_not_a_command"); }),
           "syntax diagnostic preserved on stderr");
     for(const auto &pair : {qMakePair("stdout.txt",engine.stdoutBytes),qMakePair("stderr.txt",engine.stderrBytes)}) {
         QFile file(directory+"/"+pair.first); if(file.open(QIODevice::WriteOnly)) file.write(pair.second);
     }
     QFile events(directory+"/events.jsonl");
     if(events.open(QIODevice::WriteOnly)) events.write((engine.records.join('\n')+"\n").toUtf8());
+    log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n'; return passed?0:1;
+}
+int verifyState(Shell &shell,Engine &engine,const QString &directory)
+{
+    QDir().mkpath(directory); QFile checks(directory+"/checks.txt");
+    if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) return 2;
+    QTextStream log(&checks); bool passed=true;
+    auto check=[&](bool ok,const QString &name) {
+        log<<(ok?"PASS ":"FAIL ")<<name<<'\n'; log.flush(); passed&=ok;
+    };
+    auto wait=[&](auto condition) {
+        QElapsedTimer timer; timer.start();
+        while(!condition() && !engine.failed && timer.elapsed()<20000) QTest::qWait(20);
+        return condition() && !engine.failed;
+    };
+    auto run=[&](const QString &command) {
+        const auto revision=engine.stateRevision;
+        shell.input->setFocus(); shell.input->setText(command);
+        QTest::keyClick(shell.input,Qt::Key_Return);
+        return wait([&] { return engine.ready && engine.stateRevision>revision; });
+    };
+    auto label=[&](const char *name) {
+        auto found=shell.findChild<QLabel *>(name);
+        return found?found->text():QString("<missing ")+name+">";
+    };
+    auto counts=[&] { return engine.stateValues.value("counts").toObject(); };
+    auto capability=[&](const char *key) {
+        return engine.stateValues.value("capabilities").toObject().value(key).toBool();
+    };
+    check(QGuiApplication::platformName()=="windows" && shell.windowHandle()->isExposed(),
+          "real native Windows window exposed");
+    check(shell.viewport->isValid() && shell.viewport->context()->isValid() &&
+          shell.viewport->frames>0 && shell.viewport->failure.isEmpty(),
+          "actual OpenGL widget drawing");
+    log<<"GL renderer "<<shell.viewport->renderer<<" version "<<shell.viewport->version<<'\n';
+    check(!shell.viewport->renderer.toLower().contains("software") &&
+          !shell.viewport->renderer.toLower().contains("llvmpipe"),
+          "hardware GL context (model geometry remains phase 08)");
+    if(!engine.ready && engine.boundary=="NO_MODEL") {
+        shell.input->setText(QFileInfo("fe/cube.fe").absoluteFilePath());
+        QTest::keyClick(shell.input,Qt::Key_Return);
+    }
+    check(wait([&] { return engine.ready && engine.haveState; }),
+          "real engine publishes a snapshot at its startup boundary");
+    if(!engine.haveState) { log<<"RESULT FAIL\n"; return 1; }
+    check(engine.stateName=="READY_MAIN" &&
+          engine.stateValues.value("model_present").toBool(),
+          "startup snapshot declares the loaded READY_MAIN boundary");
+    check(engine.stateFormat.value("kind").toString()=="double" &&
+          engine.stateFormat.value("decimal_digits").toString()=="17" &&
+          engine.stateFormat.value("radix").toString()=="2",
+          "real_format declares this build's round-trip precision");
+    check(counts().value("vertices").toString()=="14" &&
+          counts().value("edges").toString()=="36" &&
+          counts().value("facets").toString()=="24" &&
+          counts().value("bodies").toString()=="1",
+          "loaded cube counts match the CLI datafile counts");
+    check(label("stateVertices")=="14" && label("stateFacets")=="24" &&
+          label("stateEnergy")==engine.stateValues.value("total_energy").toString(),
+          "inspector shows the published values, not a fixture");
+    check(engine.stateValues.value("representation").toString()=="soapfilm" &&
+          engine.stateValues.value("model_type").toString()=="linear",
+          "representation and model type are published from web");
+    check(capability("body_volumes") && capability("gravity") &&
+          !capability("torus_duplication") && !capability("metis_partitioning"),
+          "capability enablement follows the model and the compiled options");
+    check(shell.findChild<QAction *>("capBodyVolumes") &&
+          shell.findChild<QAction *>("capBodyVolumes")->isEnabled() &&
+          shell.findChild<QAction *>("capTorusDuplication") &&
+          !shell.findChild<QAction *>("capTorusDuplication")->isEnabled(),
+          "menu actions are enabled exactly by published capabilities");
+    check(run("g 10"),"g 10 completes and raises the state revision");
+    check(engine.stateValues.value("total_energy").toString()=="5.1124931277273973" &&
+          label("stateEnergy")=="5.1124931277273973",
+          "published energy after g 10 matches the p1 CLI baseline exactly");
+    check(run("r") && run("g 10"),"refine and second evolution complete");
+    check(counts().value("vertices").toString()=="50" &&
+          counts().value("edges").toString()=="144" &&
+          counts().value("facets").toString()=="96" &&
+          engine.stateValues.value("total_energy").toString()=="4.9046537626615123",
+          "refined counts and energy match the p1 CLI baseline exactly");
+    const auto bodies=engine.stateValues.value("bodies").toArray();
+    // The retained CLI baseline prints 15 significant digits; the published
+    // strings carry the full 17, so compare numerically at 1e-12 relative.
+    check(bodies.size()==1 &&
+          std::fabs(bodies.at(0).toObject().value("volume").toString().toDouble()
+              -1.00000000429515)<=1e-12 &&
+          std::fabs(bodies.at(0).toObject().value("pressure").toString().toDouble()
+              -3.27089373812904)<=1e-12*3.3,
+          "published body volume and pressure match the baseline (1e-12 relative)");
+    // A stale reply must be ignored rather than guessed at. This exercises the
+    // filter the snapshot path uses; the engine's own refusal of a stale-
+    // generation query is covered by the real-engine protocol harness.
+    check(Engine::staleSnapshot(engine.stateGeneration-1,engine.stateRevision,
+              engine.stateGeneration,engine.stateRevision,true) &&
+          Engine::staleSnapshot(engine.stateGeneration,engine.stateRevision-1,
+              engine.stateGeneration,engine.stateRevision,true) &&
+          !Engine::staleSnapshot(engine.stateGeneration,engine.stateRevision,
+              engine.stateGeneration,engine.stateRevision,true),
+          "stale generation and stale revision snapshots are filtered out");
+    const auto energyBefore=engine.stateValues.value("total_energy").toString();
+    const auto revisionBefore=engine.stateRevision;
+    const auto countsBefore=QJsonDocument(counts()).toJson(QJsonDocument::Compact);
+    const auto staleBefore=engine.staleStates;
+    check(engine.queryState(),"state query accepted at the ready boundary");
+    check(wait([&] { return engine.records.last().contains("\"message_type\":\"state_snapshot\""); }),
+          "query answered with a snapshot");
+    check(engine.stateValues.value("total_energy").toString()==energyBefore &&
+          QJsonDocument(counts()).toJson(QJsonDocument::Compact)==countsBefore &&
+          engine.stateRevision==revisionBefore && engine.staleStates==staleBefore,
+          "query changes no energy, no count and no revision");
+    check(run("this_is_not_a_command"),"error command still completes at a boundary");
+    check(engine.stateValues.value("total_energy").toString()==energyBefore &&
+          QJsonDocument(counts()).toJson(QJsonDocument::Compact)==countsBefore,
+          "counts and values stay coherent across a recoverable error");
+    check(!engine.records.join('\n').contains("\"detail_truncated\":true"),
+          "no snapshot needed detail truncation for this model");
+    // Numeric no-op: submit the engine's own published decimal string back.
+    check(run("ideal_rad := 1/3"),"parameter assignment applied by the engine");
+    auto field=shell.findChild<QLineEdit *>("parameter_ideal_rad");
+    check(field!=nullptr,"published parameter appears as an editable field");
+    if(field) {
+        const auto published=field->text();
+        log<<"published ideal_rad "<<published<<'\n';
+        check(published.size()>=17,"parameter published at full REAL precision");
+        const auto transcriptBefore=shell.transcript->toPlainText().size();
+        const auto revisionAtNoop=engine.stateRevision;
+        field->setFocus(); QTest::keyClick(field,Qt::Key_Return);
+        QTest::qWait(200);
+        check(shell.transcript->toPlainText().mid(transcriptBefore)
+                  .contains("[No change: ideal_rad is already "+published),
+              "committing the unedited published value sends no command");
+        check(engine.stateRevision==revisionAtNoop &&
+              shell.findChild<QLineEdit *>("parameter_ideal_rad") &&
+              shell.findChild<QLineEdit *>("parameter_ideal_rad")->text()==published,
+              "no-op edit runs no execution and preserves the value exactly");
+        auto pending=shell.findChild<QLineEdit *>("parameter_ideal_rad");
+        pending->setText("0.5");
+        QTest::keyClick(pending,Qt::Key_Return);
+        check(!engine.ready,"a real edit is dispatched as an engine command");
+        check(wait([&] { return engine.ready &&
+                  shell.findChild<QLineEdit *>("parameter_ideal_rad") &&
+                  shell.findChild<QLineEdit *>("parameter_ideal_rad")->text()=="0.5"; }),
+              "applied edit replaces the pending value with the engine value");
+        auto again=shell.findChild<QLineEdit *>("parameter_ideal_rad");
+        const auto appliedValue=again->text();
+        again->setFocus(); QTest::keyClick(again,Qt::Key_Return);
+        QTest::qWait(200);
+        check(shell.findChild<QLineEdit *>("parameter_ideal_rad")->text()==appliedValue,
+              "second no-op commit is still exact");
+    }
+    shell.input->setText("g 1000000"); QTest::keyClick(shell.input,Qt::Key_Return);
+    check(wait([&] { return engine.records.last().contains("command_started"); }),
+          "long run starts");
+    check(!engine.queryState(),"state query is refused while a command is executing");
+    auto stop=shell.findChild<QAction *>("stopAction");
+    if(stop) stop->trigger();
+    check(wait([&] { return engine.ready; }),"cooperative Stop reaches READY_MAIN");
+    check(engine.haveState && engine.stateName=="READY_MAIN",
+          "a cancelled command still publishes a coherent boundary snapshot");
+    QTest::qWait(400); // let the final boundary repaint before the capture
+    shell.screen()->grabWindow(shell.winId()).save(directory+"/window.png");
+    for(const auto &pair : {qMakePair("stdout.txt",engine.stdoutBytes),
+                            qMakePair("stderr.txt",engine.stderrBytes)}) {
+        QFile file(directory+"/"+pair.first);
+        if(file.open(QIODevice::WriteOnly)) file.write(pair.second);
+    }
+    QFile events(directory+"/events.jsonl");
+    if(events.open(QIODevice::WriteOnly)) events.write((engine.records.join('\n')+"\n").toUtf8());
+    QFile state(directory+"/state.json");
+    if(state.open(QIODevice::WriteOnly))
+        state.write(QJsonDocument(engine.stateValues).toJson());
+    shell.close();
+    check(wait([&] { return engine.finished; }),"clean shutdown and child exit");
+    log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n'; return passed?0:1;
+}
+int verifyGeometry(Shell &shell,Engine &engine,const QString &directory)
+{
+    // Phase 08: the real GUI receives real captured geometry over the real
+    // socket. Receipt and transaction validation only; nothing is rendered or
+    // selected here, and the central scene stays its labeled fixture.
+    QDir().mkpath(directory); QFile checks(directory+"/checks.txt");
+    if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) return 2;
+    QTextStream log(&checks); bool passed=true;
+    auto check=[&](bool ok,const QString &name) {
+        log<<(ok?"PASS ":"FAIL ")<<name<<'\n'; log.flush(); passed&=ok;
+    };
+    auto wait=[&](auto condition) {
+        QElapsedTimer timer; timer.start();
+        while(!condition() && !engine.failed && timer.elapsed()<20000) QTest::qWait(20);
+        return condition() && !engine.failed;
+    };
+    auto run=[&](const QString &command) {
+        shell.input->setFocus(); shell.input->setText(command);
+        QTest::keyClick(shell.input,Qt::Key_Return);
+        return wait([&] { return engine.ready; });
+    };
+    auto manifest=[&](const char *key) {
+        return engine.geometryManifest.value(QLatin1String(key)).toString();
+    };
+    auto count=[&](const char *key) {
+        return manifest(key).toULongLong();
+    };
+    check(QGuiApplication::platformName()=="windows" && shell.windowHandle()->isExposed(),
+          "real native Windows window exposed");
+    check(shell.viewport->isValid() && shell.viewport->context()->isValid() &&
+          shell.viewport->frames>0,"actual OpenGL widget drawing");
+    log<<"GL renderer "<<shell.viewport->renderer<<" version "<<shell.viewport->version<<'\n';
+    check(!shell.viewport->renderer.toLower().contains("software") &&
+          !shell.viewport->renderer.toLower().contains("llvmpipe"),
+          "hardware GL context");
+    check(wait([&] { return engine.ready; }),"real engine startup at READY_MAIN");
+    check(!engine.haveGeometry,"no geometry is published before a display");
+    check(run("autodisplay on"),"autodisplay command completes");
+    check(wait([&] { return engine.haveGeometry; }),
+          "the real engine publishes a committed geometry snapshot");
+    check(engine.geometryEncoding=="evolver-primitives-v1",
+          "the snapshot declares the frozen primitive encoding");
+    check(manifest("coordinate_space")=="model_display" &&
+          manifest("axis_order")=="model" && manifest("coordinate_type")=="float64_be",
+          "the manifest declares the coordinate space and element type");
+    check(engine.geometryManifest.value("approximate").toBool(),
+          "the manifest declares the primitives a rendering approximation");
+    check(manifest("representation")=="soapfilm" && manifest("model_type")=="linear",
+          "the manifest reports the engine's representation and model type");
+    const auto header=count("header_bytes"),edges=count("edge_count");
+    const auto facets=count("facet_count");
+    const auto expected=header+edges*count("edge_record_bytes")+
+        facets*count("facet_record_bytes");
+    check(static_cast<quint64>(engine.geometryBytes.size())==expected && expected>0,
+          "the joined snapshot size matches the manifest counts exactly");
+    check(engine.geometryBytes.startsWith("EVGEOMS1"),
+          "the snapshot carries its encoding magic");
+    check(count("dropped_nonfinite")==0 &&
+          !engine.geometryManifest.value("truncated").toBool(),
+          "no primitive was dropped or truncated");
+    check(engine.haveState && engine.geometryGeneration==engine.stateGeneration,
+          "the snapshot belongs to the published state's generation");
+    check(facets==engine.stateValues.value("counts").toObject()
+              .value("facets").toString().toULongLong(),
+          "the linear soapfilm capture emits one primitive per engine facet");
+    const auto firstRevision=engine.geometryRevision;
+    const auto firstFacets=facets;
+    check(run("r"),"refine completes");
+    check(wait([&] { return engine.geometryRevision>firstRevision; }),
+          "a mesh change publishes a new snapshot with a higher revision");
+    check(count("facet_count")==4*firstFacets,
+          "the refined capture has four primitives per original facet");
+    check(static_cast<quint64>(engine.geometryBytes.size())==
+              header+count("edge_count")*count("edge_record_bytes")+
+              count("facet_count")*count("facet_record_bytes"),
+          "the multi-chunk transaction joins to exactly its declared bytes");
+    const auto beforeFailure=engine.geometryRevision;
+    const auto snapshots=engine.geometrySnapshots;
+    // A show expression that divides by zero on facet 3 raises a recoverable
+    // error inside graphgen with the capture backend installed.
+    shell.input->setFocus(); shell.input->setText("show facets where 1/(id-3) > 0");
+    QTest::keyClick(shell.input,Qt::Key_Return);
+    check(wait([&] { return engine.ready; }),"the induced capture failure recovers");
+    check(engine.geometrySnapshots==snapshots && engine.geometryRevision==beforeFailure,
+          "a failed capture publishes no snapshot at all");
+    check(engine.stderrBytes.contains("Division by zero"),
+          "the recoverable error reached the transcript");
+    check(run("show facets where 1"),"a valid show expression completes");
+    check(run("print 31416"),"a later command still works");
+    check(engine.stdoutBytes.contains("31416"),"its output reached the transcript");
+    check(wait([&] { return engine.geometryRevision>beforeFailure; }),
+          "capture resumes after the failure");
+    QTest::qWait(400);
+    shell.screen()->grabWindow(shell.winId()).save(directory+"/window.png");
+    for(const auto &pair : {qMakePair("stdout.txt",engine.stdoutBytes),
+                            qMakePair("stderr.txt",engine.stderrBytes)}) {
+        QFile file(directory+"/"+pair.first);
+        if(file.open(QIODevice::WriteOnly)) file.write(pair.second);
+    }
+    QFile events(directory+"/events.jsonl");
+    if(events.open(QIODevice::WriteOnly)) events.write((engine.records.join('\n')+"\n").toUtf8());
+    QFile snapshot(directory+"/geometry.bin");
+    if(snapshot.open(QIODevice::WriteOnly)) snapshot.write(engine.geometryBytes);
+    QFile manifestFile(directory+"/geometry-manifest.json");
+    if(manifestFile.open(QIODevice::WriteOnly))
+        manifestFile.write(QJsonDocument(engine.geometryManifest).toJson());
+    shell.close();
+    check(wait([&] { return engine.finished; }),"clean shutdown and child exit");
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n'; return passed?0:1;
 }
 int verifyStartupFailure(Shell &shell,Engine &engine,const QString &directory)

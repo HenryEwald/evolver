@@ -710,3 +710,347 @@ Interactive legacy GLUT and the external OS `shell` command were not exercised.
 `git diff --check` and native protocol CTest (2/2) pass. These are real C/Qt
 runs, not mock substitutions. Early failed attempts and repairs are recorded
 in [session 06](sessions/06.md).
+
+
+## Phase 07 - Authoritative state
+
+Result: **pass**. The engine publishes a complete `state_snapshot` at its
+`READY_MAIN`/`NO_MODEL` owner boundaries and in answer to a safe-boundary
+`query_state`. Payload contents are frozen in
+[protocol.md](protocol.md) (D-025) and
+[schema.json](../../gui/protocol/schema.json); the v1 envelope is unchanged.
+
+Changed files: `src/bridge.c`, `gui/protocol/protocol.c`,
+`gui/protocol/schema.json`, `gui/protocol/test_real_engine.py`,
+`gui/engine.h`, `gui/engine.cpp`, `gui/shell.h`, `gui/shell.cpp`,
+`gui/main.cpp`, `gui/verify_bridge.cpp`, `gui/bridge-coverage.csv`,
+`planning/gui/protocol.md`, `planning/gui/DECISIONS.md`,
+`planning/gui/validation.md`, `planning/gui/STATUS.md`,
+`planning/gui/sessions/07.md`, `planning/gui/sessions/08.md`.
+
+### Commands actually run
+
+Native, PowerShell/Git Bash at the repository root on the existing TDM-GCC 10.3
+cache; the Qt kit is unchanged Qt 6.8.3 / GCC 13.1.0:
+
+```sh
+cmake --build build-native --parallel 2
+cmake --build build-protocol
+cmake --build build-gui
+export EVOLVERPATH="$PWD/fe;$PWD/doc"
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+build-native/bin/evolver.exe -p1 -x -f planning/gui/fixtures/commands/cube.cmd fe/cube.fe
+python gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+git diff --check
+```
+
+WSL Ubuntu GCC 13.3.0 at the same checkout:
+
+```sh
+cmake --build build-wsl --parallel 2
+python3 gui/protocol/test_real_engine.py build-wsl/bin/evolver-engine
+export EVOLVERPATH="$PWD/fe:$PWD/doc"
+cmake -DEVOLVER_EXECUTABLE="$PWD/build-wsl/bin/evolver" -P scripts/smoke.cmake
+build-wsl/bin/evolver -p1 -x -f planning/gui/fixtures/commands/cube.cmd fe/cube.fe
+ctest --test-dir build-wsl-protocol --output-on-failure
+```
+
+Every command above exits 0. Logs:
+[native harness](validation/07-real-native.txt),
+[WSL harness](validation/07-real-wsl.txt),
+[native smoke](validation/07-smoke-native.txt),
+[WSL smoke](validation/07-smoke-wsl.txt),
+[native sample](validation/07-native-cube.stdout.txt),
+[WSL sample](validation/07-wsl-cube.stdout.txt),
+[native CTest](validation/07-protocol-native.txt),
+[WSL CTest](validation/07-protocol-wsl.txt),
+[GUI build](validation/07-gui-build.txt).
+Both sample stderr files are empty. `git diff --check` reports nothing; it only
+prints the repository's existing CRLF normalization warnings.
+
+The real-engine harness now records **19 passing groups** on native and WSL,
+eight of them new in this phase. Every snapshot the harness receives is also
+checked against `schema.json` by the fixture decoder, so the frozen payload
+shape is enforced on real engine output, not only on documentation.
+
+### CLI reconciliation of published values
+
+The same commands were run in the CLI and compared with the published strings.
+Raw CLI captures are under [validation/07-native/](validation/07-native/).
+
+| Fixture | CLI (`printf "%.17g"`) | Published snapshot | Difference |
+| --- | --- | --- | --- |
+| cube load | `6` `14 36 24 1 72` | `6`, same counts | exact |
+| cube `g 10` | `5.1124931277273973` | `5.1124931277273973` | exact |
+| cube `r; g 10` | `4.9046537626615123` `50 144 96` | identical | exact |
+| cube body 1 | volume `1.0000000042951509`, pressure `3.2708937381290375`, target `1` | identical | exact |
+| cube `ideal_rad := 1/3` | `0.33333333333333331` | `0.33333333333333331` | exact |
+| mound load | `5` `18 40 24`, `angle` `90` | identical | exact |
+| mound `angle := 60` | `60` | `60` | exact |
+| twointor load | `3.3480762113533178` `26 96 72 2` | identical | exact |
+| simplex3 load | `0.99999999999999989` `5 0 5 1`, volume `0.041666666666666664` | identical | exact |
+| slidestr load | `6.9710537227038802` `7 5` | identical | exact |
+| cube `quadratic` | `6` `50 36 24` | identical | exact |
+
+Comparison is on the decimal strings, so the observed difference is zero, not a
+tolerance. The retained phase-01/02 baselines print 15 significant digits, so
+the two checks that compare against those baseline numbers (`cube` body volume
+and pressure) use max(1e-12 absolute, 1e-12 relative); the observed difference
+against the 15-digit baseline is below that bound. Smoke energy still falls from
+6 to 4.90465376266204, and the p1 cube sample still prints
+`BASELINE fixture=cube stage=refine_g10 energy=4.9046537626615123` on both
+platforms. No tolerance changed and no numerical behavior changed.
+
+### Query inertness and refusal
+
+`query_state` is answered by the owner only while it already waits at
+`READY_MAIN`; the receiver merely records the request. The harness checks that a
+query reply repeats the same energy and counts, leaves `state_revision`
+unchanged, and that a following `printf "%.17g",total_energy` prints the same
+value; the harness asserts `AFTERQUERY 4.9046537626615123 96` against the
+engine's own stdout. Nothing in
+the snapshot path calls `recalc()` or `calc_content()`; stale stored values are
+reported through `values_stale`/`volumes_current` instead.
+
+A well formed query the owner cannot serve is refused with a non-fatal
+`protocol_error` and the session keeps working. Verified refusals:
+`query_state_not_at_safe_boundary` while `g 1000000` is executing and at a
+pending `NO_MODEL` filename prompt, and `query_state_stale_request` for a
+non-increasing request ID and for a stale `model_generation`.
+
+### Stale replies
+
+Engine side, a stale-generation or non-increasing-request query is refused
+rather than guessed. GUI side, `Engine::staleSnapshot` drops a snapshot from
+another generation or below the applied revision and counts it in
+`staleStates`; the phase-07 GUI gate exercises that predicate directly with
+stale-generation, stale-revision and current triples. This is a unit check of
+the filter, not a forged wire frame: the real engine never emits a stale
+snapshot, so no wire-level stale snapshot could be produced honestly.
+
+### Numeric no-op precision
+
+`real_format` publishes `kind double`, `bytes 8`, `decimal_digits 17`,
+`radix 2`, and the exact non-finite spellings `nan`/`+inf`/`-inf`. The decimal
+digit count is `(int)(mantissa_bits*0.30103)+2`, which is 17 for IEEE double and
+21 for the x87 80-bit `long double`, so a `LONGDOUBLE` build stays
+round-trippable without a separate code path.
+
+The inspector shows each parameter in a field holding exactly the published
+string. Committing it unedited sends no command at all: the GUI gate asserts the
+transcript line `[No change: ideal_rad is already <published string> at
+published precision; no command sent]`, an unchanged `state_revision` and an
+unchanged field, and records the published string
+(`published ideal_rad 0.33333333333333331`) in its checks log. The
+harness also performs the wire round trip - read the published string, submit
+`ideal_rad := <that string>`, and the next snapshot publishes the identical
+string. A real edit is dispatched as an engine command and stays marked pending
+until the engine publishes the applied value.
+
+### Capability enablement
+
+`capabilities` is derived, never hard-coded. Build entries come from the
+compiled options and model entries from `web`; each model entry cites the source
+guard that makes the operation unavailable (`command.c` single letters `G`, `M`,
+`O`, `o`, `w`, `K`, `n`, `y`; `veravg.c:114`; `trirevis.c:595`;
+`modify.c:597`; `modify.c:1385`). Exercised on the real engine:
+
+| Fixture | Published capability enablement |
+| --- | --- |
+| `cube.fe` (soapfilm, linear) | `body_volumes`, `gravity`, `edge_divide` on; `torus`, `torus_duplication`, `metis_partitioning` off |
+| `twointor.fe` (periodic) | `torus` and `torus_duplication` on |
+| `slidestr.fe` | `representation string`, `vertex_averaging` on |
+| `simplex3.fe` | `representation simplex`, `space_dimension 4`; all eleven simplex-unsupported operations off, `body_volumes` on |
+| `cube.fe` + `quadratic` | `model_type quadratic`; `linear` restores it |
+
+`metis_partitioning` is off because this engine is built without METIS, and
+`screen_graphics` is off because it is built `EVOLVER_HEADLESS`. `CLAUDE.md` and
+the phase-07 card describe `quad.fe` as the quadratic-model sample; it is not -
+`fe/quad.fe` is a linear skew quadrilateral, and only `fe/mylarcube.fe` mentions
+the quadratic model in a comment. The quadratic model is therefore exercised by
+switching `cube.fe` with the `quadratic` command, which is a stronger check of
+capability change anyway. Four menu actions in the GUI are enabled strictly from
+the published map, checked in the GUI gate.
+
+`fe/simplex3.fe` loaded and evolved cleanly here on both the native CLI and the
+native engine, so the phase-01 "reproducibly exits 139" note did not reproduce
+in this phase's runs. That baseline entry is left as recorded; it was not
+re-audited.
+
+### Real native Qt and hardware OpenGL
+
+With clean Windows PATH (`C:/Windows/system32;C:/Windows`), the actual native Qt
+executable ran via `C:/Python314/python.exe`
+`subprocess.run([...], cwd=os.getcwd(), timeout=180)` with this argument list:
+
+```text
+[abspath('build-gui/gui/bin/evolver-gui.exe'),'--engine','build-native/bin/evolver-engine.exe','--model','fe/cube.fe','--directory',os.getcwd(),'--verify-state','planning/gui/validation/07-native-gui']
+```
+
+It exits 0 with **37 PASS lines and RESULT PASS** in
+[checks](validation/07-native-gui/checks.txt), alongside retained
+[events](validation/07-native-gui/events.jsonl),
+[state](validation/07-native-gui/state.json),
+[stdout](validation/07-native-gui/stdout.txt),
+[stderr](validation/07-native-gui/stderr.txt) and
+[window capture](validation/07-native-gui/window.png).
+`Intel(R) Graphics` OpenGL `4.6.0 - Build 32.0.101.8724` draws the real scene;
+no software rasterizer. The capture was inspected: the inspector shows the
+published state, generation/revision, real format, representation, model type,
+counts, energy, area, scale, the recalculation flag, the editable `ideal_rad`
+field and the body volume/pressure - not the former fixture rows.
+
+No mock or headless run substitutes for these. The engine remains headless and
+the central scene is still the labeled GPU fixture; the model tree also remains
+a fixture. Real model geometry was still phase 08 at that point.
+
+## Phase 08 - Geometry capture
+
+Engine `src/geomsnap.c` captures one complete display snapshot through the
+existing `graphgen()` pipeline; `src/bridge.c` publishes it as
+`evolver-primitives-v1` at the owner boundary. `src/graphgen.c` gains the
+shared balanced callback stack, `src/display.c`'s exporters use it, and
+`kb_error`'s recovery targets in `src/userio.c` unwind it. The contract is
+frozen in [protocol.md](protocol.md) and
+[schema.json](../../gui/protocol/schema.json) as D-026 to D-028.
+
+### Commands
+
+Native PowerShell at the repository root (TDM-GCC 10.3.0, CMake 4.3.1,
+Python 3.14.3):
+
+```powershell
+cmake -S . -B build-native -G 'MinGW Makefiles' `
+  '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' '-DCMAKE_BUILD_TYPE=Release' `
+  '-DEVOLVER_HEADLESS=ON' '-DEVOLVER_BUILD_GUI=OFF' '-DEVOLVER_BUILD_ENGINE=ON' `
+  '-DEVOLVER_OUTPUT_DIRECTORY=C:/Users/Henry/Documents/evolver/build-native/bin'
+cmake --build build-native --parallel 2
+cmake -S gui/protocol -B build-protocol -G 'MinGW Makefiles' '-DCMAKE_BUILD_TYPE=Release'
+cmake --build build-protocol --parallel 2
+$env:EVOLVERPATH = "$PWD\fe;$PWD\doc"
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+build-native/bin/evolver.exe -p1 -x -f planning/gui/fixtures/commands/cube.cmd fe/cube.fe
+ctest --test-dir build-protocol --output-on-failure
+python gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe
+python gui/protocol/test_protocol.py build-protocol/bin/protocol-mock-engine.exe
+```
+
+WSL Ubuntu (GCC 13.3.0, CMake 3.28.3, Python 3.12.3) from the same checkout,
+using its own caches `build-wsl` and `build-wsl-protocol` with
+`-DEVOLVER_BUILD_ENGINE=ON`, and the same smoke, cube, `ctest`, real-engine and
+adversarial commands.
+
+Raw logs: native
+[smoke](validation/08-smoke-native.txt),
+[cube](validation/08-native-cube.txt),
+[ctest](validation/08-ctest-native.txt),
+[real engine](validation/08-real-native.txt),
+[adversarial](validation/08-protocol-native.txt); WSL
+[smoke](validation/08-smoke-wsl.txt),
+[cube](validation/08-wsl-cube.txt),
+[ctest](validation/08-ctest-wsl.txt),
+[real engine](validation/08-real-wsl.txt),
+[adversarial](validation/08-protocol-wsl.txt).
+
+Every configure, build, smoke, sample, CTest and harness command exited **0**.
+CTest passes **2/2** on both platforms and the adversarial suite passes its
+**22 groups**. The real-engine harness passes **28 groups on both platforms**,
+nine of them new in this phase. The cube sample reproduces the retained
+baseline exactly - `6`, `5.1124931277273973`, `4.9046537626615123` - so the
+difference on the printed decimal strings is zero, not a tolerance; the
+retained tolerance of max(1e-12 absolute, 1e-12 relative) is unchanged and
+unused here. Both smokes report `6 -> 4.90465376266204`.
+
+### Acceptance gate
+
+| Gate item | Evidence | Result |
+| --- | --- | --- |
+| Cube soapfilm primitives are finite and correctly mapped | 08-real-*.txt group 20 | Pass: 24 facet primitives, 24 distinct packed facet IDs, non-zero vertex IDs on every corner, every coordinate finite and inside the unit cube to 1e-12, and one corner matching `vertex[1]`'s authoritative `%.17g` coordinates to 1e-12 |
+| String model | 08-real-*.txt group 21 | Pass: `slidestr.fe` emits mapped edge primitives with both vertex IDs, `space_dimension` 2 and `coordinates_emitted` 2 |
+| Periodic model | 08-real-*.txt group 22 | Pass: `twointor.fe` sets the torus flag and lists `torus_wrap` in `transforms_applied`, so the client does not wrap again |
+| Curved model | 08-real-*.txt group 23 | Pass: `cube.fe` + `quadratic` tessellates to more primitives than the linear capture, all finite and inside the unit cube |
+| Higher-dimensional model | 08-real-*.txt group 24 | Pass: `simplex3.fe` declares `space_dimension` 4 with `coordinates_emitted` 3, so the dropped component is stated rather than hidden |
+| Transformed copies | 08-real-*.txt group 25 | Pass: `phelanc.fe` with `transform_depth 2; transforms on` emits more primitives, every copy index in `[0, transform_count)`, and each copy keeps its source facet ID |
+| Chunking and byte accounting | 08-real-*.txt group 26 | Pass: `r; r; r` streams a multi-chunk transaction whose joined size is exactly `64 + 216*facets + 88*edges` and whose chunk count is exactly `ceil(bytes/65536)` |
+| Induced capture failure publishes nothing | 08-real-*.txt group 27; 08-native-geometry/checks.txt | Pass: a show expression dividing by zero on facet 3 raises a recoverable error inside `graphgen()` after two facets are buffered; no `geometry_begin` is emitted, no transaction is left pending, the diagnostic arrives and the session keeps working |
+| Export callbacks and state recover | 08-native-export.txt; 08-wsl-export.txt; 08-real-*.txt group 27 | Pass: after the same induced failure, `postscript` writes a real `%!PS` file, the engine publishes no geometry for it, and the next capture succeeds with a higher `geometry_revision` |
+| Incomplete snapshots are never published | client fixture and Qt `Engine` | Pass: only a matching `geometry_end` after the exact byte and chunk count commits a snapshot; the fixture decoder and the Qt client both reject stale, duplicate, out-of-order and overflowing chunks |
+| Model replacement | 08-real-*.txt group 28 | Pass: a `load` retargets geometry to the new generation and restarts `geometry_revision` at 1; stale-generation geometry is rejected by the decoder |
+
+### CLI exporter regression
+
+`src/display.c` previously saved its callbacks in locals, so a recoverable
+error inside `graphgen()` left an exporter installed as the screen device. The
+shared stack fixes that. The check drives the legacy CLI on stdin (a command
+file is popped by the error, stdin is not):
+
+```text
+postscript / ooglfile / binary_off_file, then "show facets where 1/(id-3) > 0",
+then a valid show expression, then postscript again
+```
+
+Both platforms exit 0 and report `RESULT PASS`: all three exporters write
+non-empty files, the `Division by zero` error is raised and recovered, and the
+second PostScript export after the error still starts with `%!PS`.
+See [native](validation/08-native-export.txt) and
+[WSL](validation/08-wsl-export.txt).
+
+### Native Qt runs
+
+Built with the pinned Qt 6.8.3 / GCC 13.1 `build-gui` cache and run three
+times sequentially with a clean Windows PATH (`C:/Windows/system32;C:/Windows`)
+against the phase-08 engine; the exact argument lists, cwd and exits are in
+[08-native-gui-commands.json](validation/08-native-gui-commands.json).
+
+| Run | Checks | Result |
+| --- | --- | --- |
+| `--verify-bridge` (phase-06 acceptance, regression) | 48 | [PASS](validation/08-native-gui/checks.txt) |
+| `--verify-state` (phase-07 acceptance, regression) | 36 | [PASS](validation/08-native-state/checks.txt) |
+| `--verify-geometry` (phase-08 acceptance) | 28 | [PASS](validation/08-native-geometry/checks.txt) |
+
+`Intel(R) Graphics` OpenGL `4.6.0 - Build 32.0.101.8724` draws the real scene in
+each run; no software rasterizer. The geometry run asserts on the real socket:
+no geometry before a display, a committed snapshot after `autodisplay on`, the
+frozen encoding name and magic, the declared coordinate space and axis order,
+`approximate` true, a joined size matching the manifest counts exactly, one
+primitive per engine facet, four per original facet after `r`, and a failed
+capture that publishes nothing before capture resumes. Retained alongside it:
+[events](validation/08-native-geometry/events.jsonl), the committed
+[snapshot bytes](validation/08-native-geometry/geometry.bin), its
+[manifest](validation/08-native-geometry/geometry-manifest.json),
+[stdout](validation/08-native-geometry/stdout.txt),
+[stderr](validation/08-native-geometry/stderr.txt) and the
+[window capture](validation/08-native-geometry/window.png).
+
+The phase-06 `--verify-bridge` regression also failed intermittently, about one
+run in four, because it asserted on transcript bytes immediately after the
+structured completion; stdout is drained independently of the control stream
+(D-009), and the extra phase-08 control traffic widened the window. Those
+checks now wait for the bytes rather than pausing, and four consecutive runs
+pass. That race was in the check, not in the engine.
+
+The first phase-08 Qt run **failed** and found a real defect: the phase-07 Qt
+client treated a binary geometry frame and the `geometry_begin`/`geometry_end`
+families as terminal protocol failures, so the session died the moment the
+engine published geometry. The client now validates and retains the
+transaction (D-028). The failure and its repair are why this run is recorded as
+a gate item rather than a formality.
+
+### Not exercised in phase 08
+
+No geometry rendering, picking, selection or viewport use of the captured
+snapshot: the central scene remains the labeled GPU fixture and the model tree
+remains a fixture. Vertex-only primitives are not emitted (graphgen produces
+none). The 16 MiB truncation ceiling and `dropped_nonfinite` are implemented
+and declared but were not driven to fire by a real model. `LONGDOUBLE`,
+`LONG_ID`, `FLOAT` and METIS engine builds were not built; interactive legacy
+GLUT and the external OS `shell` command were not exercised.
+
+### Not exercised
+
+Selection payload freezing (phase 09/12), selective invalidation,
+`LONGDOUBLE`/`LONG_ID`/METIS engine builds (the
+`real_format` and capability derivation is compile-time, and only the default
+`double`/32-bit/no-METIS build was run), interactive legacy GLUT, and the
+external OS `shell` command.

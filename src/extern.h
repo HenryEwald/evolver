@@ -1228,6 +1228,33 @@ extern void (*init_graphics) ARGS((void));  /* hardware initialization */
 extern void (*finish_graphics) ARGS((void));  /* hardware end of picture */
 extern void (*close_graphics) ARGS((void));  /* close graphics window */
 
+/* Saved graphics callback set.  do_gfile() and the snapshot capture swap the
+   callbacks above for the duration of one graphgen() pass; a recoverable error
+   inside that pass longjmps past their restore code, leaving an exporter or a
+   capture backend installed as the screen device.  Pushes are balanced by
+   graph_callbacks_pop(), and graph_callbacks_unwind() restores the base set at
+   the recovery target. */
+struct graph_callbacks {
+  void (*graph_start) ARGS((void));
+  void (*graph_edge) ARGS((struct graphdata *,edge_id));
+  void (*graph_facet) ARGS((struct graphdata *,facet_id));
+  void (*graph_end) ARGS((void));
+  void (*display_edge) ARGS((struct tsort *));
+  void (*display_facet) ARGS((struct tsort *));
+  void (*init_graphics) ARGS((void));
+  void (*finish_graphics) ARGS((void));
+  REAL *edgewidths;
+  int need_bounding_box;
+  int graph_capabilities;
+  int lazy_transforms_flag;
+};
+#define GRAPH_SAVE_MAX 8
+extern struct graph_callbacks graph_saved[GRAPH_SAVE_MAX];
+extern int graph_save_depth;
+/* Index of the view_transforms[] copy currently being emitted, or -1 for the
+   untransformed primitive.  Set only by graphgen's transform expansion. */
+extern int graph_transform_index;
+
 /* edge thicknesses for painter algorithm */
 /* in order BARE_EDGE, FIXED_EDGE, CONSTRAINT_EDGE, BOUNDARY_EDGE,
    SINGLE_EDGE, TRIPLE_EDGE, and  other */

@@ -6,19 +6,33 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Ken Brakke's **Surface Evolver** 2.30c: an interactive program that minimizes the energy of surfaces (soap films, strings, higher-dimensional simplices) under constraints. It is roughly 180k lines of pre-ANSI-era C in `src/`. Users load a datafile (`fe/*.fe`) that describes the geometry, then drive it with a small command language at the `Enter command:` prompt.
 
-- `src/`: all source code, flat layout, single executable
+- `src/`: all legacy C source, flat layout. Builds the CLI `bin/evolver` and, optionally, the headless `evolver-engine` process.
 - `fe/`: sample datafiles (`*.fe`) and user command scripts (`*.cmd`; see `fe/README-cmd.txt`)
 - `doc/`: the HTML manual (`syntax.htm`, `commands.htm`, `datafile.htm`, `quants.htm`, `model.htm`, …) plus `manual230.pdf`. The in-program `help` command reads these files at runtime.
 - `man/man1/evolver.1`: man page (`doc/evolver.1` is a duplicate)
+- `gui/`: the in-progress native Windows Qt 6 Widgets desktop application plus the `gui/protocol/` transport, schema and test fixtures. Not part of a CLI build.
+- `planning/gui/`: the GUI work's plan state — `STATUS.md`, `DECISIONS.md`, `protocol.md`, `validation.md`, `sessions/`, baseline transcripts and per-phase evidence under `validation/`.
+- `scripts/`: `smoke.cmake` (the CMake smoke check) and `smoke.cmd`.
+
+`AGENTS.md` at the root and in `src/`, `fe/` and `doc/` holds the working rules;
+read the directory's file before editing it. This file stays the architecture
+reference. GUI/engine work additionally follows `planning/gui/` — the plan in
+`GUI_PLAN.md`, the accepted decisions in `planning/gui/DECISIONS.md` and the
+frozen protocol v1 in `planning/gui/protocol.md`.
 
 ## Build
 
-CMake only handles Unix, macOS, and Cygwin. On those platforms it passes `-DLINUX -DOOGL -DPTHREADS`, and on Apple it also passes `-DMAC_OS_X`. Native Windows/MSVC builds need `WIN32`/`MSC` defines that CMake never sets. Use WSL or Cygwin on Windows.
+On Unix, macOS, and Cygwin CMake passes `-DLINUX -DOOGL -DPTHREADS`, and on Apple it also passes `-DMAC_OS_X`. `WIN32 AND NOT CYGWIN` now passes `-DWIN32 -DWINTHREADS` and drops `alloca.c`, so a native MinGW build works; MSVC is still not configured.
 
 ```sh
-cmake . && make            # in-source build; .gitignore expects this (CMakeFiles*, CMakeCache.txt, Makefile, bin/*)
+cmake -S . -B build -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+cmake --build build --parallel 2
+export EVOLVERPATH="$PWD/fe:$PWD/doc"
+cmake -P scripts/smoke.cmake
 # output: bin/evolver  (CMAKE_RUNTIME_OUTPUT_DIRECTORY is <repo>/bin no matter where you build)
 ```
+
+Root options: `EVOLVER_BUILD_CLI` (default ON) adds `src/`, `EVOLVER_BUILD_GUI` (default OFF) adds `gui/`. In `src/`: `EVOLVER_HEADLESS=ON` swaps `glutgraph.c` for `nulgraph.c`, defines `EVOLVER_HEADLESS` and needs neither OpenGL nor GLUT; `EVOLVER_BUILD_ENGINE=ON` adds a second `evolver-engine` target that reuses the exact `evolver` source list minus the screen backend, plus `nulgraph.c`, `bridge.c` and `gui/protocol/`, compiled with `-DEVOLVER_BRIDGE -DEVOLVER_HEADLESS`.
 
 Dependencies: OpenGL and GLUT (the screen graphics are `glutgraph.c`) and pthreads. METIS is optional. `cmake/FindMetis.cmake` searches `/opt/local`, `/usr/local`, and `/usr`, and adds `-DMETIS` if it finds METIS. METIS enables the `metis`, `kmetis`, `body_metis`, and `metis_factor` commands.
 
@@ -35,7 +49,7 @@ The README describes a hand-edited `src/Makefile`. That file is **not shipped**,
 | `-DUSE_READLINE` | GNU readline at the prompt |
 | `-DLONG_ID` | 64-bit element IDs (see Element IDs below) |
 
-Sources that exist but are **not** in `src/CMakeLists.txt`: `oglgraph.c`, `xgraph.c`, `nulgraph.c`, `gnugraph.c` (other graphics backends), `symmetry.c` (legacy; `registry.c` now registers symmetry groups), and `tokname.c` (already appended into `ytab.c`). If you add a new `.c` file, you must list it in `src/CMakeLists.txt` yourself because the build does not glob.
+Sources that exist but are **not** in `src/CMakeLists.txt`: `oglgraph.c`, `xgraph.c`, `gnugraph.c` (other graphics backends), `symmetry.c` (legacy; `registry.c` now registers symmetry groups), and `tokname.c` (already appended into `ytab.c`). `nulgraph.c`, `bridge.c` and `geomsnap.c` are conditional, not unused: `nulgraph.c` replaces `glutgraph.c` under `EVOLVER_HEADLESS`, and all three are compiled into `evolver-engine`. If you add a new `.c` file, you must list it in `src/CMakeLists.txt` yourself because the build does not glob.
 
 ## Running and verifying changes
 
@@ -45,7 +59,7 @@ bin/evolver fe/cube.fe                  # interactive
 bin/evolver -h                          # list options
 ```
 
-There is **no test suite**. To verify a change, run a sample datafile through a scripted session and compare the printed energy before and after the change. `q` returns to the "Enter new datafile name" prompt, so send it twice to exit:
+There is **no test suite for the legacy C engine**; `gui/protocol/` does have CTest tests (`protocol-c-codec` and the Python `protocol-v1-adversarial`/real-engine harnesses). To verify an engine change, run the smoke check (`cmake -P scripts/smoke.cmake`), then run a sample datafile through a scripted session and compare the printed energy before and after the change. `q` returns to the "Enter new datafile name" prompt, so send it twice to exit:
 
 ```sh
 printf 'g 10\nr\ng 10\nq\nq\n' | bin/evolver -x fe/cube.fe
@@ -104,3 +118,13 @@ Periodic ("torus") models use `torus.c`, `torvol.c` (volumes), and `tordup.c` (d
 
 ### Graphics
 Graphics use a pluggable function-pointer interface declared in `extern.h`: `init_graphics`, `graph_start`, `graph_facet`, `graph_edge`, and `finish_graphics`. `graphgen.c` walks the surface (applying clipping, torus wrapping, and symmetry transforms) and calls whichever backend is active. The backends are `glutgraph.c` (the default screen display, which runs in a separate thread), `geomgraph.c` (geomview), `psgraph.c` (PostScript), `painter.c` (hidden-surface sorting for the painter's algorithm), and other file exporters.
+
+### Desktop GUI and the engine bridge (in progress)
+The native Windows GUI is a separate Qt 6 Widgets/C++ application in `gui/`. It never links the engine: the legacy C runs as an isolated `evolver-engine` process (decision D-003), because recoverable errors `longjmp` and must not cross C++ lifetimes.
+
+- **Transport.** `gui/protocol/` holds frozen protocol v1: a 12-byte big-endian header, strict UTF-8 JSON control messages and bounded binary snapshot chunks over a private loopback TCP socket, with vendored cJSON 1.7.19. `gui/protocol/schema.json` is the machine-readable shape; `planning/gui/protocol.md` carries direction, IDs, limits, states and the cancellation route. stdout and stderr stay separate transcript channels. An incompatible change needs a new negotiated major version.
+- **Engine side.** `src/bridge.c` (compiled only with `EVOLVER_BRIDGE`) implements the hooks; `src/bridge.h` compiles them away for CLI builds. The call sites are deliberately few: `bridge_open`/`bridge_close` in `tmain.c`, `bridge_boundary` at the `READY_MAIN` and `NO_MODEL` boundaries, `bridge_input` in `userio.c` (and the `tmain.c` file-name prompt), `bridge_error` in `userio.c`, `bridge_model_reset` in `lexinit.c`, `bridge_cancel_point` in `iterate.c`, and `bridge_geometry` in the headless `display()` in `nulgraph.c`. Input still flows through the legacy prompt/`getstring`/MOREIN/file-stack machinery — do not add a second parser or input path.
+- **Geometry.** `src/geomsnap.c` (also `EVOLVER_BRIDGE` only) captures one complete display snapshot through the ordinary `graphgen()` pipeline and `bridge.c` publishes it as the frozen `evolver-primitives-v1` encoding at the same owner boundary as the state snapshot. Coordinates are model display space: after everything `graphgen` does (torus wrapping/clipping, symmetry copy expansion, slice and clip planes, tessellation, homogeneous normalization) and before the interactive camera each backend applies itself. They are a declared rendering approximation; authoritative numbers stay on the state route. `graphgen.c` now owns a shared balanced device-callback stack (`graph_callbacks_push`/`_pop`, unwound by `graph_callbacks_unwind` at `kb_error`'s recovery targets) that `display.c`'s exporters use too, so a recoverable error inside `graphgen()` cannot leave an exporter or a capture installed as the screen device.
+- **Ownership.** The engine owns runtime truth. Only complete, immutable state and geometry snapshots are published, generated at interpreter-safe boundaries; partial or recovered captures are discarded. Selections use typed, oriented packed IDs plus `model_generation` and `state_revision` so a reload cannot silently retarget them. Never poll with state-changing commands such as `recalc`.
+- **Windows encoding.** With `EVOLVER_BRIDGE` on Windows, `bridge_fopen`/`bridge_findfirst` macro over `fopen`/`_findfirst` and `utility.c` reads EVOLVERPATH through wide APIs, so engine paths are UTF-8. CLI codepage behavior is unchanged; this is not a general Unicode port.
+- **State of the work.** `planning/gui/STATUS.md` is authoritative for which phase is done and what the next task is. Phases have gates with recorded evidence under `planning/gui/validation/`; do not skip a gate or substitute a mock/headless run for a required real-engine or real-graphics check.

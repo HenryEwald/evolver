@@ -1,0 +1,38 @@
+# Phase-08 prerequisite check: phase 07 (Authoritative state)
+
+Date: 2026-09-17
+Repository: c5618c8. The working tree was clean before this session; the only
+changes are this session's documentation edits (CLAUDE.md refresh, planning files).
+
+## Commands
+
+$ git status --short
+ M CLAUDE.md
+?? planning/gui/validation/08-prerequisite-07.txt
+(only this session's own documentation edits; no pre-existing uncommitted work,
+and no Claude configuration was touched)
+
+$ git log --oneline -5
+c5618c8 Add validation files and enhance bridge functionality for cancellation
+b99877e Enhance Windows compatibility and UTF-8 support in the bridge
+608a452 Enhance headless mode support and bridge functionality
+fefab06 Update documentation and build scripts for Surface Evolver
+eb23492 Initial import of Surface Evolver 2.30c with CLAUDE.md
+
+$ grep -rn "state_snapshot\|query_state" src/ gui/*.cpp gui/*.h
+(no output: neither message family is implemented in the engine or the GUI)
+
+$ grep -rn "state_invalidated" src/bridge.c gui/engine.cpp
+src/bridge.c:80:  int ordinary=type && !strcmp(type,"state_invalidated");
+src/bridge.c:303:    j=event_locked("state_invalidated",0);
+src/bridge.c:326:  j=event_locked("state_invalidated",0);
+gui/engine.cpp:237:    if(type=="state_invalidated") {
+
+$ grep -rn "geometry_begin\|geometry_end" src/ gui/*.cpp
+(no output: phase-08 geometry transport is also unimplemented outside the Python fixture)
+
+$ ls planning/gui/validation/ | grep "^07"
+(no output: no phase-07 evidence exists)
+
+$ wc -l planning/gui/sessions/07.md
+10 planning/gui/sessions/07.md

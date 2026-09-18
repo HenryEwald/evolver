@@ -29,6 +29,13 @@ void display()
   graph_end = null_function;
   display_facet = display_null;
   
+#ifdef EVOLVER_BRIDGE
+  /* The isolated GUI engine has no screen device: one display() is one
+     geometry snapshot capture, which installs its own callbacks around its
+     own graphgen() pass.  Publication waits for the owner boundary. */
+  bridge_geometry();
+#else
   graphgen();
+#endif
   LEAVE_GRAPH_MUTEX
 }

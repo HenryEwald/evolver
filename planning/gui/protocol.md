@@ -17,8 +17,8 @@ strict JSON preflight in [gui/protocol](../../gui/protocol/README.md), a native 
 mock engine, and a development-only Python client/mock-output fixture. The mock
 selects a scenario at launch and echoes opaque input. It does not evaluate Evolver
 commands. Phase 05 adds the real C owner adapter in `src/bridge.c` and the Qt
-QProcess/controller in `gui/engine.cpp`. Production state/geometry snapshot
-assemblers remain later phases. The main console route uses this frozen contract;
+QProcess/controller in `gui/engine.cpp`. Phase 07 adds the authoritative state
+assembler and freezes its payload; the geometry assembler remains phase 08. The main console route uses this frozen contract;
 phase 06 completes nested contexts and cooperative cancellation.
 
 Select **cJSON 1.7.19**, vendored unchanged with MIT license and hashes in
@@ -94,8 +94,8 @@ stdout/stderr remain streaming transcripts. Authoritative REALs never use JSON
 numbers: use decimal strings with `real_format` metadata (`kind`, `bytes`,
 `decimal_digits`, `radix`). Finite values use enough significant digits for that
 build's round trip (double: 17); special values are exactly `nan`, `+inf`, `-inf`.
-Metadata and value entries are capability-specific state payloads; phase 07 must
-measure REAL/ID preservation rather than converting through GUI doubles.
+Metadata and value entries are capability-specific state payloads; phase 07
+measures REAL/ID preservation rather than converting through GUI doubles.
 
 ### Envelope and IDs
 
@@ -174,8 +174,56 @@ revision/prompt ID/snapshot ID in the envelope; all are decimal strings.
 Selection entries are capability-specific objects retaining element type, packed
 oriented ID as a decimal string, generation and copy identity. Queries never
 mutate state and are rejected while executing or waiting. State snapshots may
-include their query's R to correlate an optional response. Phase 07/09 must freeze
-and test state/selection payload contents; these do not change the v1 envelope.
+include their query's R to correlate an optional response. Phase 09 must still
+freeze and test the selection payload; that does not change the v1 envelope.
+
+### State payload, frozen in phase 07
+
+`state_snapshot.payload` carries `state`, `values` and `real_format`. `state` is
+`NO_MODEL`, `READY_MAIN` or `READY_GRAPHICS`; a snapshot is published only at
+those owner boundaries and, for a `query_state`, only while the owner already
+waits at `READY_MAIN`. The machine-readable shape is in
+[schema.json](../../gui/protocol/schema.json); `protocol.c` mirrors the required
+keys so C and schema agree.
+
+`real_format` declares this build's REAL: `kind`, `bytes`, `decimal_digits`
+(round-trip significant digits, `(int)(mantissa_bits*0.30103)+2`), `radix`, and
+the exact non-finite spellings `nan`, `+inf`, `-inf`. Every authoritative REAL in
+`values` is a decimal string in that format; every count, ordinal and packed
+element ID is a canonical decimal string. The GUI must round-trip those strings
+without converting through a display float, so an unedited field committed back
+sends no command and cannot change a value.
+
+`values` always carries `model_present`, `representation`
+(`none`/`string`/`soapfilm`/`simplex`), `model_type`
+(`none`/`linear`/`quadratic`/`lagrange`), `counts` (`vertices`, `edges`,
+`facets`, `bodies`, `facetedges`, `quantities`, `parameters`),
+`detail_truncated`, and `capabilities`. With a model present it also carries
+`lagrange_order`, `space_dimension`, `surface_dimension`, `total_energy`,
+`total_area`, `scale`, `ambient_pressure`, `constraint_tolerance`,
+`volumes_current`, `values_stale`, and the `bodies`, `parameters` and
+`quantities` lists with their `*_listed` counts.
+
+Values are read straight from `web` through the ordinary accessors. A snapshot
+never calls `recalc()`, `calc_content()` or anything else that advances the
+solver, so `values_stale` (the same timestamp test `show_volumes()` uses) and
+`volumes_current` report that stored values predate the last mutation instead of
+silently recomputing them; refreshing them stays an explicit user command.
+
+`capabilities` is a flat boolean map plus `thread_count`, `real_kind`,
+`max_coordinates` and `element_id_bits`. It is derived, never hard-coded: build
+entries come from the compiled options (`METIS`, threads, `EVOLVER_HEADLESS`,
+precision, ID width) and model entries from `web.representation`,
+`web.modeltype`, `web.torus_flag`, `web.symmetry_flag`, `web.bodycount` and
+`gen_quant_count`. Each model entry names the source guard that makes the
+operation unavailable, so an operation the engine would refuse is reported
+unavailable instead of offered.
+
+Detail lists are bounded so one snapshot always fits the 65,536-byte control
+frame and the 2,048-value syntax budget: entries are added against a token and
+byte budget and `detail_truncated` is set when a list stops early. The GUI also
+distinguishes an unapplied edit from an applied engine value; the engine
+publishes applied values only.
 
 ### Input chunks and geometry transactions
 
@@ -204,12 +252,90 @@ timeout and disconnect discard pending snapshots and stale editable selections.
 One pending snapshot plus one visible snapshot is allowed; account for the
 16 MiB join copy (maximum 48 MiB geometry storage in the Python fixture).
 
-`opaque-v1` is **fixture-only**, never a renderer geometry capability. Phase 08
-will negotiate a named primitive encoding and freeze coordinate-space/layout
-rules. The engine's graphgen clipping, wrapping, symmetry and projection must
-have exactly one audited boundary; the GUI must not repeat transformations.
-Synthetic primitives have no editable element identity. Numerical coordinates
-come from authoritative queried REAL strings, not display floats.
+`opaque-v1` is **fixture-only**, never a renderer geometry capability. The named
+primitive encoding is `evolver-primitives-v1`, frozen in phase 08 below. The
+engine's graphgen clipping, wrapping, symmetry and projection have exactly one
+audited boundary; the GUI must not repeat those transformations. Synthetic
+primitives have no editable element identity. Numerical coordinates come from
+authoritative queried REAL strings, not display floats.
+
+### Geometry payload, frozen in phase 08
+
+`geometry_begin.encoding` is `evolver-primitives-v1` and its payload carries a
+`manifest`; the machine-readable shape is in
+[schema.json](../../gui/protocol/schema.json), and `protocol.c` requires the
+manifest keys for that encoding so C and schema agree. `opaque-v1` carries no
+geometry and no manifest.
+
+**Coordinate space.** Snapshots are in **model display space**: after every
+model-dependent step `graphgen()` performs (torus wrapping or clipping,
+symmetry/`view_transforms` copy expansion, slice and clip planes, arc and
+curved-element tessellation, and the homogeneous normalization that divides by
+`x[SDIM]`) and **before** the interactive camera, which each device backend
+applies itself. The client applies only its own camera matrix. `axis_order` is
+`model`: components are `x[0]`, `x[1]`, `x[2]` in model order, not a renderer's
+swizzle. `manifest.transforms_applied` names what graphgen already did, so no
+transformation is applied twice and none is silently omitted.
+
+**Approximation.** These are rendering primitives, not authoritative geometry:
+tessellated, clipped, duplicated, narrowed to three components, and emitted as
+IEEE binary64 whatever the build's REAL. `manifest.approximate` is always true.
+Every number the GUI displays or edits comes from the phase-07 state route
+(D-025) instead, where REALs are round-trippable decimal strings. A primitive
+with a non-finite coordinate is dropped and counted in
+`manifest.dropped_nonfinite`, so a published coordinate is always finite.
+`manifest.truncated` is set if the snapshot stopped at the 16 MiB ceiling.
+
+**Identity.** Every primitive carries the packed, oriented source element ID it
+came from, the packed vertex ID of each corner, and the zero-based index of the
+`view_transforms[]` copy that produced it (`-1` for the untransformed
+primitive), so a transformed copy is distinguishable from its original and from
+the other copies while keeping its source element. A synthetic primitive with
+no source element carries `NULLID` and is not an editable identity.
+
+**Layout.** All integers and floats are big-endian, matching the frame header;
+floats are IEEE binary64. Sizes are in the manifest, so a reader validates
+against declared values rather than hard-coded ones.
+
+```text
+header, 64 bytes
+   0  char[8]  "EVGEOMS1"          40  u32  edge_section_offset
+   8  u32  header_bytes (64)       44  u32  facet_section_offset
+  12  u32  space_dimension         48  u32  dropped_nonfinite
+  16  u32  coordinates_emitted     52  u32  reserved
+  20  u32  flags                   56  u64  reserved
+  24  u32  edge_record_bytes (88)
+  28  u32  facet_record_bytes (216)
+  32  u32  edge_count
+  36  u32  facet_count
+
+edge record, 88 bytes
+  2 x [ 3 x f64 point, u64 vertex_id ],
+  u64 edge_id, u32 ecolor, u32 etype, u32 flags, i32 transform_index
+
+facet record, 216 bytes
+  3 x [ 3 x f64 point, 3 x f64 normal, u64 vertex_id, u32 ecolor, u32 etype ],
+  u64 facet_id, u32 color, u32 backcolor, u32 flags, i32 transform_index
+```
+
+Header `flags` are `0x1` truncated, `0x2` transform copies expanded, `0x4`
+torus wrapping or clipping applied, `0x8` clip view, `0x10` slice view; they
+repeat what the manifest says so a reader holding only the bytes still knows.
+`space_dimension` is the model's `SDIM` and `coordinates_emitted` is
+`min(SDIM,3)`: a point record always holds three coordinates, the rest
+zero-filled, and components past the third are dropped. A corner's `ecolor` and
+`etype` describe the facet edge leaving it, which is how the soapfilm model's
+visible wireframe travels with the facet record.
+
+**When it is published.** Capture runs on the interpreter owner inside the
+ordinary `graphgen()` pipeline, driven by the engine's own `display()`, so it
+is the existing Evolver display route and not a second one. Publication waits
+for the same `READY_MAIN`/`NO_MODEL` owner boundary the state snapshot uses and
+follows that snapshot, so geometry and state always describe the same boundary.
+A capture unwound by a recoverable error is never completed and therefore never
+begun on the wire; an execution that ends in error or cancellation drops its
+capture rather than publishing it against a boundary it may not match. A model
+replacement discards any staged capture and restarts `geometry_revision`.
 
 ## States, ownership, queues and cancellation
 
@@ -342,4 +468,5 @@ the outer C target because legacy bailout clears the evaluation frame. It clears
 pending replies and resumes at `READY_MAIN`; no partial command rollback is
 claimed. The outer boundary still publishes completion after cleanup. The
 native MinGW nested setjmp target uses the same null-context C recovery as main.
-Geometry and authoritative state payloads remain phases 08 and 07 respectively.
+Phase 07 freezes the authoritative state payload above and phase 08 freezes the
+geometry payload; both leave the v1 envelope unchanged.

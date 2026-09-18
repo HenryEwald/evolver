@@ -161,6 +161,25 @@ bool Engine::submit(const QString &text)
     }
     ready=false; if(status) status("RUNNING: waiting for interpreter completion"); return true;
 }
+// Queries use the owner at a ready boundary and never carry Evolver source,
+// so state inspection cannot advance the solver. A query consumes its own
+// request ID, as protocol v1 requires.
+bool Engine::queryState()
+{
+    if(failed || finished || stopping || active || cancelRequested ||
+        !ready || !context.isEmpty()) return false;
+    ++request;
+    send("query_state",{},{{"request_id",QString::number(request)},
+        {"model_generation",QString::number(generation)}});
+    return true;
+}
+bool Engine::staleSnapshot(quint64 g,quint64 revision,quint64 currentGeneration,
+                           quint64 currentRevision,bool haveCurrent)
+{
+    // A snapshot from another generation, or older than the applied revision,
+    // is ignored rather than guessed at.
+    return g!=currentGeneration || (haveCurrent && revision<currentRevision);
+}
 bool Engine::cancel()
 {
     if(failed || finished || stopping || !active || cancelRequested) return false;
@@ -211,6 +230,7 @@ void Engine::drain(bool error)
 int Engine::receive(void *ctx,unsigned kind,const unsigned char *bytes,size_t n)
 {
     auto self=static_cast<Engine *>(ctx);
+    if(kind==2) return self->geometryChunk(bytes,n);
     cJSON *j=kind==1?evg_parse(bytes,n):nullptr;
     const bool ok=j && self->event(j); cJSON_Delete(j); return ok;
 }
@@ -236,7 +256,40 @@ bool Engine::event(const cJSON *j)
     }
     if(type=="state_invalidated") {
         const auto g=id(j,"model_generation"); if(g<generation) return false;
+        if(g>generation) {
+            stateRevision=0; haveState=false; stateValues={};
+            // A replaced model invalidates its geometry and its revisions too.
+            discardGeometry(); haveGeometry=false; geometryBytes.clear();
+            geometryBytes.squeeze(); geometryManifest={}; geometryRevision=0;
+            geometryGeneration=g;
+            if(geometryChanged) geometryChanged();
+        }
         generation=g; return true;
+    }
+    if(type=="state_snapshot") {
+        const auto g=id(j,"model_generation"),revision=id(j,"state_revision");
+        if(staleSnapshot(g,revision,generation,stateRevision,haveState)) {
+            ++staleStates; return true;
+        }
+        const auto payload=QJsonDocument::fromJson(record.toUtf8())
+            .object().value("payload").toObject();
+        stateName=payload.value("state").toString();
+        stateValues=payload.value("values").toObject();
+        stateFormat=payload.value("real_format").toObject();
+        stateGeneration=g; stateRevision=revision; haveState=true;
+        if(stateChanged) stateChanged();
+        return true;
+    }
+    if(type=="protocol_error") {
+        lastProtocolError=str(p,"code");
+        const bool fatal=cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(p,"fatal"));
+        if(fatal) {
+            failure("Engine reported a fatal protocol error: "+lastProtocolError);
+            return true;
+        }
+        if(output) output("[Engine refused a request: "+lastProtocolError+"]\n");
+        if(status) status("Request refused: "+lastProtocolError);
+        return true;
     }
     if(type=="command_started") {
         if(active || id(j,"request_id")!=request || id(j,"model_generation")!=generation ||
@@ -273,7 +326,80 @@ bool Engine::event(const cJSON *j)
         return true;
     }
     if(type=="shutdown_ack") { if(!stopping || active) return false; ack=true; return true; }
+    if(type=="geometry_begin") {
+        // A snapshot belongs to one generation and to a state revision that is
+        // not behind the applied one; anything else is discarded rather than
+        // guessed at, and only geometry_end publishes it.
+        const auto g=id(j,"model_generation"),revision=id(j,"state_revision");
+        const auto view=id(j,"geometry_revision"),snapshot=id(j,"snapshot_id");
+        const auto chunks=str(p,"chunk_count").toULongLong();
+        const auto size=str(p,"byte_count").toULongLong();
+        if(pending) return false; // overlapping transactions are terminal
+        if(!chunks || chunks>EVG_CHUNKS_MAX || size<chunks ||
+            size>EVG_GEOMETRY_MAX || size>chunks*EVG_CHUNK_MAX) return false;
+        if(g!=generation || (haveGeometry && g==geometryGeneration &&
+                view<=geometryRevision)) {
+            ++staleGeometry; return true;
+        }
+        if(haveState && (g!=stateGeneration || revision<stateRevision)) {
+            ++staleGeometry; return true;
+        }
+        pending=true; pendingSnapshot=snapshot; pendingChunks=chunks;
+        pendingBytes=size; pendingIndex=0; pendingGeneration=g;
+        pendingState=revision; pendingRevision=view;
+        pendingEncoding=str(p,"encoding");
+        pendingManifest=QJsonDocument::fromJson(record.toUtf8())
+            .object().value("payload").toObject().value("manifest").toObject();
+        pendingGeometry.clear(); pendingGeometry.reserve(static_cast<qsizetype>(size));
+        return true;
+    }
+    if(type=="geometry_end") {
+        if(!pending || id(j,"snapshot_id")!=pendingSnapshot ||
+            id(j,"model_generation")!=pendingGeneration ||
+            id(j,"state_revision")!=pendingState ||
+            id(j,"geometry_revision")!=pendingRevision ||
+            pendingIndex!=pendingChunks ||
+            static_cast<quint64>(pendingGeometry.size())!=pendingBytes) {
+            discardGeometry(); return false;
+        }
+        geometryBytes=pendingGeometry; geometryManifest=pendingManifest;
+        geometryEncoding=pendingEncoding; geometryGeneration=pendingGeneration;
+        geometryRevision=pendingRevision; geometrySnapshot=pendingSnapshot;
+        haveGeometry=true; ++geometrySnapshots;
+        discardGeometry();
+        if(geometryChanged) geometryChanged();
+        return true;
+    }
     return false;
+}
+void Engine::discardGeometry()
+{
+    pending=false; pendingGeometry.clear(); pendingGeometry.squeeze();
+    pendingManifest={}; pendingEncoding.clear();
+    pendingSnapshot=pendingChunks=pendingBytes=pendingIndex=0;
+    pendingGeneration=pendingState=pendingRevision=0;
+}
+bool Engine::geometryChunk(const unsigned char *bytes,size_t n)
+{
+    // 32-byte prefix: sequence, generation, snapshot id, chunk index, count.
+    if(n<=32) return false;
+    auto be64=[bytes](int at) { quint64 v=0;
+        for(int i=0;i<8;i++) v=(v<<8)|bytes[at+i]; return v; };
+    auto be32=[bytes](int at) { quint32 v=0;
+        for(int i=0;i<4;i++) v=(v<<8)|bytes[at+i]; return v; };
+    const quint64 sequence=be64(0),g=be64(8),snapshot=be64(16);
+    const quint32 index=be32(24),count=be32(28);
+    // Chunks share the control sequence space, so a gap is still terminal.
+    if(sequence!=++receiveSequence) return false;
+    if(!pending || g!=pendingGeneration || snapshot!=pendingSnapshot ||
+        count!=pendingChunks || index!=pendingIndex) { discardGeometry(); return false; }
+    if(static_cast<quint64>(pendingGeometry.size())+(n-32)>pendingBytes) {
+        discardGeometry(); return false;
+    }
+    pendingGeometry.append(reinterpret_cast<const char *>(bytes+32),
+        static_cast<qsizetype>(n-32));
+    ++pendingIndex;
+    return true;
 }
 
 void Engine::finalize()

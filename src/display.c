@@ -78,15 +78,9 @@ void do_gfile(choice,fname)
 int choice;
 char *fname;
 {
-  /* for saving old graphics state */
-  void (*old_edge)ARGS((struct tsort *)); 
-  void (*old_facet)ARGS((struct tsort *));
-  void (*old_gfacet)ARGS((struct graphdata *,facet_id)); 
-  void (*old_gedge)ARGS((struct graphdata *,edge_id));
-  void (*old_init)ARGS((void));
-  void (*old_finish)ARGS((void));
-  void (*old_start)ARGS((void));
-  void (*old_end)ARGS((void));  
+  /* The whole callback set is saved on the shared stack instead of in locals:
+     a recoverable error inside graphgen() longjmps past the restore code
+     below, and graph_callbacks_unwind() puts the screen device back. */
 
   ENTER_GRAPH_MUTEX      
   if ( torus_display_mode == TORUS_DEFAULT_MODE ) ask_wrap_display();
@@ -94,14 +88,7 @@ char *fname;
   {
     case 0: /* null file with painter, for bounding box */
        /* save old graphics functions */
-       old_init = init_graphics;
-       old_finish = finish_graphics;
-       old_edge = display_edge;
-       old_facet = display_facet;
-       old_start = graph_start;
-       old_end    = graph_end;
-       old_gfacet = graph_facet;
-       old_gedge  = graph_edge;
+       graph_callbacks_push();
 
        /* set null graphics functions */
        init_graphics = null_function;
@@ -119,15 +106,7 @@ char *fname;
        graphgen();
 
        /* restore old graphics */
-       init_graphics = old_init;
-       finish_graphics = old_finish;
-       display_edge = old_edge;
-       display_facet = old_facet;
-       graph_start = old_start;
-       graph_end    = old_end;
-       graph_facet = old_gfacet;
-       graph_edge  = old_gedge;
-       need_bounding_box = 0;
+       graph_callbacks_pop();
 
        break;
  
@@ -142,9 +121,7 @@ char *fname;
        if ( web.representation != SOAPFILM )
           kb_error(1002,"Will do OOGL file only for SOAPFILM model.\n",
                 RECOVERABLE);
-       old_start = graph_start;
-       old_end    = graph_end;
-       old_gfacet = graph_facet;
+       graph_callbacks_push();
        graph_start = pix_start;
        graph_facet = pix_facet;
        graph_end    = pix_end;
@@ -153,22 +130,13 @@ char *fname;
        graphgen();
 
        /* restore old graphics */
-       graph_start = old_start;
-       graph_end    = old_end;
-       graph_facet = old_gfacet;
+       graph_callbacks_pop();
        break;
  
   case '3':
   case 'S': /* PostScript */
        /* save old graphics functions */
-       old_init = init_graphics;
-       old_finish = finish_graphics;
-       old_edge = display_edge;
-       old_facet = display_facet;
-       old_start = graph_start;
-       old_end    = graph_end;
-       old_gfacet = graph_facet;
-       old_gedge  = graph_edge;
+       graph_callbacks_push();
 
        /* set PostScript functions */
        init_graphics = ps_init;
@@ -187,30 +155,14 @@ char *fname;
        graphgen();
 
        /* restore old graphics */
-       init_graphics = old_init;
-       finish_graphics = old_finish;
-       display_edge = old_edge;
-       display_facet = old_facet;
-       graph_start = old_start;
-       graph_end    = old_end;
-       graph_facet = old_gfacet;
-       graph_edge  = old_gedge;
-       need_bounding_box = 0;
-       graph_capabilities = 0;
+       graph_callbacks_pop();
 
        break;
  
   case '4':
   case 'F': /* triangle file output */
        /* save old graphics functions */
-       old_init = init_graphics;
-       old_finish = finish_graphics;
-       old_edge = display_edge;
-       old_facet = display_facet;
-       old_start = graph_start;
-       old_end    = graph_end;
-       old_gfacet = graph_facet;
-       old_gedge  = graph_edge;
+       graph_callbacks_push();
 
        /* set functions */
        init_graphics = fil_init;
@@ -235,14 +187,7 @@ char *fname;
        graphgen();
 
        /* restore old graphics */
-       init_graphics = old_init;
-       finish_graphics = old_finish;
-       display_edge = old_edge;
-       display_facet = old_facet;
-       graph_start = old_start;
-       graph_end    = old_end;
-       graph_facet = old_gfacet;
-       graph_edge  = old_gedge;
+       graph_callbacks_pop();
        break;
 
     case '5': /* Softimage file */
@@ -250,10 +195,7 @@ char *fname;
        break;
 
     case '6': /* OFF format file */
-       old_start = graph_start;
-       old_end    = graph_end;
-       old_gfacet = graph_facet;
-       old_gedge = graph_edge;
+       graph_callbacks_push();
        graph_start = OFF_start;
        graph_edge = OFF_edge;
        graph_facet = OFF_facet;
@@ -263,18 +205,12 @@ char *fname;
        graphgen();
 
        /* restore old graphics */
-       graph_start = old_start;
-       graph_end    = old_end;
-       graph_facet = old_gfacet;
-       graph_edge = old_gedge;
+       graph_callbacks_pop();
        break;
  
     case '7': /* binary OFF format file, for evmovie*/
        binary_off_filename = fname;
-       old_start = graph_start;
-       old_end    = graph_end;
-       old_gfacet = graph_facet;
-       old_gedge = graph_edge;
+       graph_callbacks_push();
        graph_start = binary_OFF_start;
        graph_edge = binary_OFF_edge;
        graph_facet = binary_OFF_facet;
@@ -284,10 +220,7 @@ char *fname;
        graphgen();
 
        /* restore old graphics */
-       graph_start = old_start;
-       graph_end    = old_end;
-       graph_facet = old_gfacet;
-       graph_edge = old_gedge;
+       graph_callbacks_pop();
        break;
 
     case '8': /* interactive geomview */

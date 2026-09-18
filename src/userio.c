@@ -911,6 +911,9 @@ int mode)
         {  ABORT_GRAPH_MUTEX
         }
         #endif
+        /* An exporter or snapshot capture unwound by this error still has
+           its callbacks installed; put the screen device back. */
+        graph_callbacks_unwind();
         if ( subshell_depth == 0 )
           temp_free_all();
         if ( exit_after_error ) my_exit(errnum);
@@ -1009,6 +1012,11 @@ bailout:
   }
 #endif
   
+  /* Before restore_coords()/recalc() below, which can redisplay: an exporter
+     or snapshot capture unwound by this error still has its callbacks
+     installed. */
+  graph_callbacks_unwind();
+
   if ( saved.coord ) 
   { restore_coords(&saved,SAVE_IN_ATTR); 
     unsave_coords(&saved,SAVE_IN_ATTR); 

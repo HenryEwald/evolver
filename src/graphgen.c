@@ -91,6 +91,72 @@ facet_id f_id;
 
 /*****************************************************************************
 *
+*  Functions: graph_callbacks_push(), graph_callbacks_pop(),
+*             graph_callbacks_unwind()
+*
+*  purpose:  Save and restore the device callback set around one graphgen()
+*            pass.  A recoverable error raised inside graphgen() longjmps past
+*            the restore code an exporter or a snapshot backend writes after
+*            its graphgen() call, so without this the screen device would stay
+*            replaced by the exporter for the rest of the session.
+*            graph_callbacks_unwind() is called from the recovery target in
+*            kb_error() and restores the outermost saved set.
+*
+*/
+
+void graph_callbacks_push()
+{
+  struct graph_callbacks *g;
+  if ( graph_save_depth >= GRAPH_SAVE_MAX )
+    kb_error(4910,"Graphics output nested too deeply.\n",RECOVERABLE);
+  g = graph_saved + graph_save_depth++;
+  g->graph_start = graph_start;
+  g->graph_edge = graph_edge;
+  g->graph_facet = graph_facet;
+  g->graph_end = graph_end;
+  g->display_edge = display_edge;
+  g->display_facet = display_facet;
+  g->init_graphics = init_graphics;
+  g->finish_graphics = finish_graphics;
+  g->edgewidths = edgewidths;
+  g->need_bounding_box = need_bounding_box;
+  g->graph_capabilities = graph_capabilities;
+  g->lazy_transforms_flag = lazy_transforms_flag;
+}
+
+static void graph_callbacks_restore(g)
+struct graph_callbacks *g;
+{
+  graph_start = g->graph_start;
+  graph_edge = g->graph_edge;
+  graph_facet = g->graph_facet;
+  graph_end = g->graph_end;
+  display_edge = g->display_edge;
+  display_facet = g->display_facet;
+  init_graphics = g->init_graphics;
+  finish_graphics = g->finish_graphics;
+  edgewidths = g->edgewidths;
+  need_bounding_box = g->need_bounding_box;
+  graph_capabilities = g->graph_capabilities;
+  lazy_transforms_flag = g->lazy_transforms_flag;
+}
+
+void graph_callbacks_pop()
+{
+  if ( graph_save_depth <= 0 ) return;
+  graph_callbacks_restore(graph_saved + --graph_save_depth);
+}
+
+void graph_callbacks_unwind()
+{
+  if ( graph_save_depth <= 0 ) return;
+  graph_save_depth = 0;
+  graph_callbacks_restore(graph_saved);
+  graph_transform_index = -1;
+}
+
+/*****************************************************************************
+*
 *  Function: graphgen()
 *
 *  purpose:  Generates data for each triangle and calls the display
@@ -159,6 +225,7 @@ int graphgen()
   }
 
   iterate_flag = 2;
+  graph_transform_index = -1;
   if ( box_flag )
     for ( i = 0 ; i < SDIM ; i++ ) 
       bounding_box[i][0] = bounding_box[i][1] = 0.0;
@@ -928,8 +995,9 @@ edge_id e_id;
 
   if ( transforms_flag && !lazy_transforms_flag && view_transforms &&
              (transform_colors_flag || (graph_facet != geomview_facet) )  )
-    for ( i = 0 ;  i < transform_count ; i++ )
+  { for ( i = 0 ;  i < transform_count ; i++ )
     { gt[0] = gdata[0];
+      graph_transform_index = i;
       gt[1].v_id = gdata[1].v_id;
       for ( j = 0 ; j < ctrl_pts ; j++ )
         { matvec_mul(view_transforms[i],gdata[j].x,gt[j].x,
@@ -952,6 +1020,8 @@ edge_id e_id;
         else 
         graph_edge_clip(gt,e_id);
      }
+    graph_transform_index = -1;
+  }
   else
   { if ( (torus_display_mode == TORUS_CLIPPED_MODE) &&
        web.torus_display_period && !web.torus_flag )
@@ -991,7 +1061,8 @@ facet_id f_id;
              (transform_colors_flag || (graph_facet != geomview_facet) )  )
   {
     for ( i = 0 ;  i < transform_count ; i++ )
-    { if ( view_transform_det[i] > 0 )
+    { graph_transform_index = i;
+      if ( view_transform_det[i] > 0 )
       { for ( j = 0 ; j < FACET_VERTS ; j++ )
         { gt[j] = gdata[j];
           matvec_mul(view_transforms[i],gdata[j].x,gt[j].x,SDIM+1,SDIM+1); 
@@ -1044,6 +1115,7 @@ facet_id f_id;
       else
         (*graph_facet)(gt,f_id);
     }
+    graph_transform_index = -1;
   }
   else 
   { if ( (torus_display_mode == TORUS_CLIPPED_MODE) &&

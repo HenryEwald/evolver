@@ -1,0 +1,19 @@
+PASS real cube multiline, MOREIN/chunk assembly, parser error recovery, READ, redirection, load, clean shutdown
+PASS cooperative iteration Stop acknowledges and later valid command runs
+PASS graphics q returns to the surface and later command works
+PASS Stop unwinds pending graphics prompt within C and recovers
+PASS subshell q returns to surface and later command works
+PASS value prompt carries exact text and later command works
+PASS continuation prompt and later command work
+PASS nested recoverable error ends execution and later command works
+PASS NO_MODEL filename reply and real startup completion
+PASS q leaves surface and second q completes at STOPPED
+PASS boundary snapshots reconcile counts/values/capabilities, query is inert, error stays coherent and a numeric no-op is exact
+PASS query is refused while executing and for stale request/generation, and the session keeps working
+PASS mound.fe publishes its declared parameter and edits apply
+PASS twointor.fe publishes torus capability enablement and bodies
+PASS simplex representation disables the operations the engine refuses
+PASS string representation is published from web
+PASS model type follows the engine model order
+PASS query is refused at a pending NO_MODEL prompt and works after load
+PASS disconnect releases waiting owner and invalidates session

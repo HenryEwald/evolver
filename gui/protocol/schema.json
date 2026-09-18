@@ -512,16 +512,425 @@
           ],
           "properties": {
             "state": {
-              "type": "string"
+              "enum": [
+                "NO_MODEL",
+                "READY_MAIN",
+                "READY_GRAPHICS"
+              ]
             },
             "values": {
-              "type": "object"
+              "type": "object",
+              "required": [
+                "model_present",
+                "representation",
+                "model_type",
+                "counts",
+                "capabilities",
+                "detail_truncated"
+              ],
+              "properties": {
+                "model_present": {
+                  "type": "boolean"
+                },
+                "representation": {
+                  "enum": [
+                    "none",
+                    "string",
+                    "soapfilm",
+                    "simplex",
+                    "unknown"
+                  ]
+                },
+                "model_type": {
+                  "enum": [
+                    "none",
+                    "linear",
+                    "quadratic",
+                    "lagrange",
+                    "unknown"
+                  ]
+                },
+                "counts": {
+                  "type": "object",
+                  "required": [
+                    "vertices",
+                    "edges",
+                    "facets",
+                    "bodies",
+                    "facetedges",
+                    "quantities",
+                    "parameters"
+                  ],
+                  "properties": {
+                    "vertices": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "edges": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "facets": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "bodies": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "facetedges": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "quantities": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "parameters": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "lagrange_order": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "space_dimension": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "surface_dimension": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "total_energy": {
+                  "type": "string",
+                  "pattern": "^(nan|\\+inf|-inf|-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-][0-9]+)?)$"
+                },
+                "total_area": {
+                  "type": "string",
+                  "pattern": "^(nan|\\+inf|-inf|-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-][0-9]+)?)$"
+                },
+                "scale": {
+                  "type": "string",
+                  "pattern": "^(nan|\\+inf|-inf|-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-][0-9]+)?)$"
+                },
+                "ambient_pressure": {
+                  "type": "string",
+                  "pattern": "^(nan|\\+inf|-inf|-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-][0-9]+)?)$"
+                },
+                "constraint_tolerance": {
+                  "type": "string",
+                  "pattern": "^(nan|\\+inf|-inf|-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-][0-9]+)?)$"
+                },
+                "volumes_current": {
+                  "type": "boolean"
+                },
+                "values_stale": {
+                  "type": "boolean"
+                },
+                "bodies": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "ordinal",
+                      "volume",
+                      "pressure",
+                      "target_volume",
+                      "volconst",
+                      "fixed_volume",
+                      "prescribed_pressure"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,19})$"
+                      },
+                      "ordinal": {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,19})$"
+                      },
+                      "volume": {
+                        "type": "string",
+                        "pattern": "^(nan|\\+inf|-inf|-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-][0-9]+)?)$"
+                      },
+                      "pressure": {
+                        "type": "string",
+                        "pattern": "^(nan|\\+inf|-inf|-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-][0-9]+)?)$"
+                      },
+                      "target_volume": {
+                        "type": "string",
+                        "pattern": "^(nan|\\+inf|-inf|-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-][0-9]+)?)$"
+                      },
+                      "volconst": {
+                        "type": "string",
+                        "pattern": "^(nan|\\+inf|-inf|-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-][0-9]+)?)$"
+                      },
+                      "fixed_volume": {
+                        "type": "boolean"
+                      },
+                      "prescribed_pressure": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "bodies_listed": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "parameters": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "type",
+                      "optimizing",
+                      "read_only",
+                      "forces_recalc"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "enum": [
+                          "real",
+                          "integer",
+                          "string"
+                        ]
+                      },
+                      "value": {
+                        "type": "string",
+                        "pattern": "^(nan|\\+inf|-inf|-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-][0-9]+)?)$"
+                      },
+                      "text": {
+                        "type": "string"
+                      },
+                      "optimizing": {
+                        "type": "boolean"
+                      },
+                      "read_only": {
+                        "type": "boolean"
+                      },
+                      "forces_recalc": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "parameters_listed": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "quantities": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "index",
+                      "kind",
+                      "value",
+                      "target",
+                      "modulus",
+                      "pressure",
+                      "default_quantity",
+                      "stale"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "index": {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,19})$"
+                      },
+                      "kind": {
+                        "enum": [
+                          "energy",
+                          "fixed",
+                          "conserved",
+                          "info",
+                          "other"
+                        ]
+                      },
+                      "value": {
+                        "type": "string",
+                        "pattern": "^(nan|\\+inf|-inf|-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-][0-9]+)?)$"
+                      },
+                      "target": {
+                        "type": "string",
+                        "pattern": "^(nan|\\+inf|-inf|-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-][0-9]+)?)$"
+                      },
+                      "modulus": {
+                        "type": "string",
+                        "pattern": "^(nan|\\+inf|-inf|-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-][0-9]+)?)$"
+                      },
+                      "pressure": {
+                        "type": "string",
+                        "pattern": "^(nan|\\+inf|-inf|-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-][0-9]+)?)$"
+                      },
+                      "default_quantity": {
+                        "type": "boolean"
+                      },
+                      "stale": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "quantities_listed": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "detail_truncated": {
+                  "type": "boolean"
+                },
+                "capabilities": {
+                  "type": "object",
+                  "required": [
+                    "model_loaded",
+                    "thread_count",
+                    "real_kind",
+                    "max_coordinates",
+                    "element_id_bits"
+                  ],
+                  "properties": {
+                    "model_loaded": {
+                      "type": "boolean"
+                    },
+                    "metis_partitioning": {
+                      "type": "boolean"
+                    },
+                    "threads": {
+                      "type": "boolean"
+                    },
+                    "thread_count": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "screen_graphics": {
+                      "type": "boolean"
+                    },
+                    "max_coordinates": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "real_kind": {
+                      "type": "string"
+                    },
+                    "element_id_bits": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "named_quantities": {
+                      "type": "boolean"
+                    },
+                    "body_volumes": {
+                      "type": "boolean"
+                    },
+                    "torus": {
+                      "type": "boolean"
+                    },
+                    "symmetry_group": {
+                      "type": "boolean"
+                    },
+                    "gravity": {
+                      "type": "boolean"
+                    },
+                    "model_order_change": {
+                      "type": "boolean"
+                    },
+                    "edge_popping": {
+                      "type": "boolean"
+                    },
+                    "vertex_popping": {
+                      "type": "boolean"
+                    },
+                    "triangle_weeding": {
+                      "type": "boolean"
+                    },
+                    "skinny_subdivide": {
+                      "type": "boolean"
+                    },
+                    "notching": {
+                      "type": "boolean"
+                    },
+                    "torus_duplication": {
+                      "type": "boolean"
+                    },
+                    "vertex_averaging": {
+                      "type": "boolean"
+                    },
+                    "areaweed": {
+                      "type": "boolean"
+                    },
+                    "edge_divide": {
+                      "type": "boolean"
+                    },
+                    "rebody": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
             },
             "real_format": {
-              "type": "object"
+              "type": "object",
+              "required": [
+                "kind",
+                "bytes",
+                "decimal_digits",
+                "radix",
+                "nan",
+                "positive_infinity",
+                "negative_infinity"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "bytes": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "decimal_digits": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "radix": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "nan": {
+                  "const": "nan"
+                },
+                "positive_infinity": {
+                  "const": "+inf"
+                },
+                "negative_infinity": {
+                  "const": "-inf"
+                }
+              },
+              "additionalProperties": true
             }
           },
           "additionalProperties": true
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
         }
       }
     },
@@ -572,7 +981,136 @@
               "pattern": "^(0|[1-9][0-9]{0,19})$"
             },
             "encoding": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "opaque-v1",
+                "evolver-primitives-v1"
+              ]
+            },
+            "$comment": "manifest is frozen in phase 08 for encoding evolver-primitives-v1 (D-026): it names the coordinate space and every transformation graphgen already applied, so the client repeats none of them. protocol.c requires it for that encoding.",
+            "manifest": {
+              "type": "object",
+              "required": [
+                "coordinate_space",
+                "axis_order",
+                "coordinate_type",
+                "approximate",
+                "representation",
+                "model_type",
+                "torus_display_mode",
+                "space_dimension",
+                "coordinates_emitted",
+                "transform_count",
+                "transforms_shown",
+                "header_bytes",
+                "edge_record_bytes",
+                "facet_record_bytes",
+                "edge_count",
+                "facet_count",
+                "dropped_nonfinite",
+                "truncated",
+                "transforms_applied"
+              ],
+              "properties": {
+                "coordinate_space": {
+                  "type": "string",
+                  "enum": [
+                    "model_display"
+                  ]
+                },
+                "axis_order": {
+                  "type": "string",
+                  "enum": [
+                    "model"
+                  ]
+                },
+                "coordinate_type": {
+                  "type": "string",
+                  "enum": [
+                    "float64_be"
+                  ]
+                },
+                "approximate": {
+                  "type": "boolean"
+                },
+                "representation": {
+                  "type": "string",
+                  "enum": [
+                    "string",
+                    "soapfilm",
+                    "simplex",
+                    "unknown"
+                  ]
+                },
+                "model_type": {
+                  "type": "string",
+                  "enum": [
+                    "linear",
+                    "quadratic",
+                    "lagrange",
+                    "unknown"
+                  ]
+                },
+                "torus_display_mode": {
+                  "type": "string",
+                  "enum": [
+                    "default",
+                    "raw",
+                    "connected",
+                    "clipped"
+                  ]
+                },
+                "space_dimension": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "coordinates_emitted": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "transform_count": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "transforms_shown": {
+                  "type": "boolean"
+                },
+                "header_bytes": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "edge_record_bytes": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "facet_record_bytes": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "edge_count": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "facet_count": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "dropped_nonfinite": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "truncated": {
+                  "type": "boolean"
+                },
+                "transforms_applied": {
+                  "type": "array",
+                  "maxItems": 16,
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "additionalProperties": true
             }
           },
           "additionalProperties": true
@@ -834,5 +1372,5 @@
     }
   ],
   "additionalProperties": true,
-  "$comment": "Normative byte, uint64, UTF-8/NUL, depth, token, direction and state constraints are in planning/gui/protocol.md; JSON Schema alone cannot express them."
+  "$comment": "Normative byte, uint64, UTF-8/NUL, depth, token, direction and state constraints are in planning/gui/protocol.md; JSON Schema alone cannot express them. Phase 07 freezes the state_snapshot payload: every REAL is a decimal string with real_format metadata and explicit non-finite spellings, every count and ID is a canonical decimal string, and capability enablement is a flat boolean map. The v1 envelope is unchanged."
 }

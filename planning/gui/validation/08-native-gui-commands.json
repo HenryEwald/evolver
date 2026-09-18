@@ -1,0 +1,50 @@
+[
+  {
+    "command": [
+      "C:\\Users\\Henry\\Documents\\evolver\\build-gui\\gui\\bin\\evolver-gui.exe",
+      "--engine",
+      "C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver-engine.exe",
+      "--model",
+      "C:\\Users\\Henry\\Documents\\evolver\\fe\\cube.fe",
+      "--directory",
+      "C:\\Users\\Henry\\Documents\\evolver",
+      "--verify-bridge",
+      "C:\\Users\\Henry\\Documents\\evolver\\planning\\gui\\validation\\08-native-gui"
+    ],
+    "cwd": "C:\\Users\\Henry\\Documents\\evolver",
+    "PATH": "C:/Windows/system32;C:/Windows",
+    "exit": 0
+  },
+  {
+    "command": [
+      "C:\\Users\\Henry\\Documents\\evolver\\build-gui\\gui\\bin\\evolver-gui.exe",
+      "--engine",
+      "C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver-engine.exe",
+      "--model",
+      "C:\\Users\\Henry\\Documents\\evolver\\fe\\cube.fe",
+      "--directory",
+      "C:\\Users\\Henry\\Documents\\evolver",
+      "--verify-state",
+      "C:\\Users\\Henry\\Documents\\evolver\\planning\\gui\\validation\\08-native-state"
+    ],
+    "cwd": "C:\\Users\\Henry\\Documents\\evolver",
+    "PATH": "C:/Windows/system32;C:/Windows",
+    "exit": 0
+  },
+  {
+    "command": [
+      "C:\\Users\\Henry\\Documents\\evolver\\build-gui\\gui\\bin\\evolver-gui.exe",
+      "--engine",
+      "C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver-engine.exe",
+      "--model",
+      "C:\\Users\\Henry\\Documents\\evolver\\fe\\cube.fe",
+      "--directory",
+      "C:\\Users\\Henry\\Documents\\evolver",
+      "--verify-geometry",
+      "C:\\Users\\Henry\\Documents\\evolver\\planning\\gui\\validation\\08-native-geometry"
+    ],
+    "cwd": "C:\\Users\\Henry\\Documents\\evolver",
+    "PATH": "C:/Windows/system32;C:/Windows",
+    "exit": 0
+  }
+]
