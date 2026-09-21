@@ -4,6 +4,174 @@ Updated: 2026-09-20. Values below are measured unless explicitly labeled as a
 target. Raw stdout and stderr are retained; no mock substitutes for engine or
 graphics results.
 
+## Phase V03 - Source import foundation
+
+The native acceptance route remains `evolver-gui --verify-authoring`; it first
+reruns all V02 document/emitter checks, then imports the lossless V03 fixture,
+patches one coordinate, validates the byte-preserved result in a fresh real
+engine, and exercises invalid-source retention. Raw edited/invalid source and the
+**59-check** transcript are in [`V03-native`](validation/V03-native/checks.txt).
+
+Commands run from the repository root:
+
+```powershell
+py -3 planning/gui/validation/V01-check-contracts.py
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+cmake --build build-gui --parallel 2
+cmake --build build-native --parallel 2
+$p=Start-Process build-gui/gui/bin/evolver-gui.exe -ArgumentList @(
+  '--engine', (Resolve-Path build-native/bin/evolver-engine.exe),
+  '--model', (Resolve-Path fe/cube.fe), '--verify-authoring',
+  (Join-Path (Get-Location) 'planning/gui/validation/V03-native')) `
+  -WorkingDirectory (Get-Location) -WindowStyle Hidden -PassThru -Wait
+Get-Content planning/gui/fixtures/authoring/v02-cube-check.cmd |
+  build-native/bin/evolver.exe -p1 -x `
+  planning/gui/validation/V03-native/lossless-edited.fe
+cmake -DEVOLVER_EXECUTABLE:FILEPATH="$((Resolve-Path `
+  'build-native/bin/evolver.exe').Path)" -P scripts/smoke.cmake
+```
+
+The equivalent cached WSL smoke and original-CLI fixture load were also run with
+`EVOLVERPATH="$PWD/fe:$PWD/doc"`; commands and measured results are recorded in the
+session evidence below after the final validation run.
+
+Results:
+
+| Check | Result |
+| --- | --- |
+| V01 prerequisite | **661/661**, exit 0; 78 coverage rows and 25 grammar families |
+| native combined V02/V03 gate | **59/59**, exit 0; real native `evolver-engine.exe` |
+| preserving edit | exactly one coordinate token changed; all comments, spacing, include spelling and opaque read bytes identical |
+| invalid transition | invalid bytes saved identically; complete eight-vertex last-valid IR retained; visual patch refused |
+| real-engine imported fixture | accepted without diagnostics in a disposable worker |
+| active simulation isolation | PID, session ID, model generation and state revision unchanged |
+| native GUI build | pass, Qt 6.8.3 / MinGW-w64 GCC 13.1.0 |
+| native engine/CLI build | pass; both `evolver.exe` and `evolver-engine.exe` relinked |
+| native and cached-WSL original CLI | edited fixture exit 0; energy **5.8808348113526536**, V/E/F/B **14/36/24/1** on both; exact printed agreement |
+| native and cached-WSL smoke | pass; energy **6 -> 4.90465376266204** on both |
+| clean WSL build | not repeated: no C engine source changed; V02's retained GCC 15.2 incompatibility remains the recorded unavailable check |
+| graphics | no viewport/rendering code changed; existing real-window gates remain the prerequisite, not replaced by this hidden authoring run |
+| paths/whitespace/diff | all V03 fixture/evidence links exist; no trailing whitespace in changed V03 sources/docs; `git diff --check` exit 0 with only existing LF/CRLF advisories |
+
+## Phase V02 - Model document and serialization
+
+The native acceptance route is `evolver-gui --verify-authoring`. It constructs a
+typed cube with fixed AuthorIds, checks invalid incidence locally, round-trips the
+versioned author JSON, and starts separate real engine workers for generated,
+handwritten, basic-declaration and engine-invalid candidates. Raw generated
+source, JSON and the 33-check transcript are in
+[`V02-native`](validation/V02-native/checks.txt).
+
+Commands run from the repository root:
+
+```powershell
+py -3 planning/gui/validation/V01-check-contracts.py
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+cmake --build build-gui --parallel 2
+cmake --build build-native --parallel 2
+$p=Start-Process build-gui/gui/bin/evolver-gui.exe -ArgumentList @(
+  '--engine', (Resolve-Path build-native/bin/evolver-engine.exe),
+  '--model', (Resolve-Path fe/cube.fe), '--verify-authoring',
+  (Join-Path (Get-Location) 'planning/gui/validation/V02-native')) `
+  -WorkingDirectory (Get-Location) -WindowStyle Hidden -PassThru -Wait
+Get-Content planning/gui/fixtures/authoring/v02-cube-check.cmd |
+  build-native/bin/evolver.exe -p1 -x `
+  planning/gui/validation/V02-native/cube-generated.fe
+cmake -DEVOLVER_EXECUTABLE:FILEPATH="$((Resolve-Path `
+  'build-native/bin/evolver.exe').Path)" -P scripts/smoke.cmake
+```
+
+```sh
+# The first configured build-wsl cache has a deliberately redirected output;
+# point smoke at that existing executable.
+cmake -DEVOLVER_EXECUTABLE="$PWD/build-wsl/bin/evolver" -P scripts/smoke.cmake
+build-wsl/bin/evolver -p1 -x \
+  planning/gui/validation/V02-native/cube-generated.fe \
+  < planning/gui/fixtures/authoring/v02-cube-check.cmd
+
+# Clean GCC 15.2 diagnostic run (failed in legacy code as recorded below).
+cmake -S . -B build-wsl-v02 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+cmake --build build-wsl-v02 --parallel 2
+```
+
+Results:
+
+| Check | Result |
+| --- | --- |
+| V01 prerequisite | **654/654**, exit 0 |
+| native V02 gate | **33/33**, exit 0 |
+| generated/handwritten state | V/E/F/B **14/36/24/1**; energy **6/6**, absolute tolerance **1e-15**; identical body state |
+| isolation | active PID/session/model generation/state revision unchanged |
+| native GUI build | pass with pinned Qt 6.8.3 / MinGW GCC 13.1.0 |
+| native engine build | pass; CLI and bridge engine relinked |
+| native and WSL original CLI | generated cube exit 0; `V02 GENERATED 6 14 36 24 1` |
+| native and cached WSL smoke | pass; energy **6 -> 4.90465376266204** on both |
+| clean WSL build | failed under GCC 15.2: first `wait()` had no declaration in `evalmore.c`; enabling its already-present system include exposed conflicting `knot_thickness_id` declarations in `knot1.c`; diagnostic edit reverted |
+| graphics | no viewport/rendering code changed; existing real-window gates remain the prerequisite, not replaced by this hidden authoring run |
+
+The clean WSL failure is retained as unavailable validation, not called a pass.
+It is a legacy GCC-15 compatibility batch beyond V02; the cached WSL and freshly
+rebuilt native executables both pass the phase's runtime sample.
+
+## Phase V01 - Authoring contracts
+
+V01 is a documentation/contract phase and changes no C/C++ executable, protocol
+schema or action registry. Its prerequisite is the complete phase-20 gate directly
+below: 113 native checkpoint checks, all earlier real Qt/engine/graphics journeys,
+both 41-group real-engine harnesses and protocol suites, and native/WSL legacy
+smoke. Those results were inspected before V01 work started.
+
+The phase gate is the committed static audit
+[`V01-check-contracts.py`](validation/V01-check-contracts.py). It reads the real
+lexer/grammar and both coverage inventories rather than a copied keyword list.
+
+Commands run from the repository root:
+
+```powershell
+# `python` is the disabled Microsoft Store alias on this machine; the installed
+# Python launcher is the working command.
+python planning/gui/validation/V01-check-contracts.py
+py -3 planning/gui/validation/V01-check-contracts.py
+
+# documentation/path/whitespace checks
+py -3 planning/gui/validation/V01-check-contracts.py
+$files = @('gui/authoring/README.md', 'planning/gui/sessions/V01.md',
+  'planning/gui/sessions/V06a.md', 'planning/gui/sessions/V08a.md',
+  'planning/gui/sessions/V08b.md', 'planning/gui/sessions/V08c.md',
+  'planning/gui/sessions/V10a.md', 'planning/gui/sessions/V11a.md',
+  'planning/gui/sessions/V12a.md', 'gui/authoring/fixtures.csv',
+  'gui/authoring/grammar-families.csv',
+  'planning/gui/validation/V01-check-contracts.py')
+Select-String -Path $files -Pattern '[ \t]+$'
+Test-Path gui/authoring/README.md,planning/gui/sessions/V01.md,
+  planning/gui/validation/V01-check-contracts.py,
+  planning/gui/validation/V01-contracts.txt
+git diff --check
+git status --short
+```
+
+Results:
+
+| Check | Result |
+| --- | --- |
+| `python ...` | unavailable: Microsoft Store alias reported Python was not found |
+| `py -3 ...` | **654/654 checks, exit 0** |
+| inventory | 77 authoring rows; 25 grammar families; accepted action inventory 200 unique rows |
+| live lexer audit | datafile 179; command 270; toggles 115; internal variables 104; unary/binary math 22/7; colors 22 |
+| grammar audit | 76 nonterminals; required sequence/expression/array/selector/set/unset families present |
+| continuation audit | V06a, V08a, V08b, V08c, V10a, V11a and V12a all have bounded scope, gate and copy/paste prompt |
+| link/path check | all four new Markdown link targets and all fixture/source paths exist |
+| whitespace check | no trailing whitespace in new V01 files; `git diff --check` exit 0 with only pre-existing LF/CRLF advisories |
+| executable validation | not applicable: no executable or protocol source changed; phase-20 real-engine/graphics/smoke evidence remains the prerequisite |
+
+The gate also checks that every coverage row has exactly one concrete fixture
+mapping, every mapped path exists, every family points to known coverage and
+fixture IDs, and the required model/program IR, identity, runtime binding, source
+map, lossless source, transition, undo, engine-authority and action-registry
+contracts exist. Raw output is retained in
+[`V01-contracts.txt`](validation/V01-contracts.txt).
+
 ## Phase 20 - Checkpoints and recovery
 
 The native `--verify-checkpoints` real-window gate passes **113 checks,

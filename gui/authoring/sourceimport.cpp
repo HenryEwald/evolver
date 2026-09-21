@@ -1,0 +1,655 @@
+#include "sourceimport.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QRegularExpression>
+#include <QSet>
+#include <QStringDecoder>
+#include <limits>
+
+namespace Authoring {
+namespace {
+
+struct Line {
+    qsizetype begin=0;
+    qsizetype end=0;
+    qsizetype contentEnd=0;
+    QByteArray code;
+};
+
+struct ParseResult {
+    ModelDocument document;
+    QHash<AuthorId,QVector<SourceLink>> links;
+    QVector<IncludeReference> includes;
+    QVector<OpaqueRegion> opaque;
+    QList<SourceDiagnostic> diagnostics;
+};
+
+bool isSpace(char ch)
+{
+    return ch==' ' || ch=='\t' || ch=='\r' || ch=='\n' || ch=='\f';
+}
+
+QVector<SourceToken> tokenize(const QByteArray &bytes)
+{
+    QVector<SourceToken> result;
+    qsizetype at=0;
+    auto add=[&](SourceToken::Kind kind,qsizetype begin,qsizetype end) {
+        result.append({kind,begin,end});
+    };
+    while(at<bytes.size()) {
+        const auto begin=at;
+        const unsigned char ch=static_cast<unsigned char>(bytes[at]);
+        if(isSpace(bytes[at])) {
+            while(at<bytes.size() && isSpace(bytes[at])) ++at;
+            add(SourceToken::Whitespace,begin,at);
+        } else if(bytes[at]=='/' && at+1<bytes.size() && bytes[at+1]=='/') {
+            at+=2; while(at<bytes.size() && bytes[at]!='\n') ++at;
+            add(SourceToken::Comment,begin,at);
+        } else if(bytes[at]=='/' && at+1<bytes.size() && bytes[at+1]=='*') {
+            at+=2;
+            while(at+1<bytes.size() && !(bytes[at]=='*' && bytes[at+1]=='/')) ++at;
+            if(at+1<bytes.size()) at+=2;
+            add(SourceToken::Comment,begin,at);
+        } else if(bytes[at]=='"') {
+            ++at;
+            while(at<bytes.size()) {
+                if(bytes[at]=='\\' && at+1<bytes.size()) { at+=2; continue; }
+                if(bytes[at++]=='"') break;
+            }
+            add(SourceToken::String,begin,at);
+        } else if((ch>='A' && ch<='Z') || (ch>='a' && ch<='z') || ch=='_') {
+            while(at<bytes.size()) {
+                const unsigned char value=static_cast<unsigned char>(bytes[at]);
+                if(!((value>='A'&&value<='Z') || (value>='a'&&value<='z') ||
+                     (value>='0'&&value<='9') || value=='_')) break;
+                ++at;
+            }
+            add(SourceToken::Identifier,begin,at);
+        } else if(ch>='0' && ch<='9') {
+            while(at<bytes.size()) {
+                const unsigned char value=static_cast<unsigned char>(bytes[at]);
+                if(!((value>='A'&&value<='Z') || (value>='a'&&value<='z') ||
+                     (value>='0'&&value<='9') || value=='.' || value=='_')) break;
+                ++at;
+            }
+            add(SourceToken::Number,begin,at);
+        } else {
+            ++at; add(SourceToken::Punctuation,begin,at);
+        }
+    }
+    return result;
+}
+
+QVector<Line> lines(const QByteArray &bytes, QList<SourceDiagnostic> &diagnostics,
+                    const AuthorId &fileId)
+{
+    QVector<Line> result;
+    bool block=false,quote=false,escape=false;
+    qsizetype begin=0;
+    int lineNumber=1;
+    while(begin<bytes.size() || (begin==0 && bytes.isEmpty())) {
+        qsizetype end=bytes.indexOf('\n',begin);
+        if(end<0) end=bytes.size(); else ++end;
+        qsizetype contentEnd=end;
+        if(contentEnd>begin && bytes[contentEnd-1]=='\n') --contentEnd;
+        if(contentEnd>begin && bytes[contentEnd-1]=='\r') --contentEnd;
+        QByteArray code=bytes.mid(begin,contentEnd-begin);
+        for(qsizetype n=0;n<code.size();++n) {
+            const char ch=code[n];
+            const char next=n+1<code.size()?code[n+1]:'\0';
+            if(block) {
+                code[n]=' ';
+                if(ch=='*' && next=='/') { code[n+1]=' '; ++n; block=false; }
+                continue;
+            }
+            if(quote) {
+                if(escape) escape=false;
+                else if(ch=='\\') escape=true;
+                else if(ch=='"') quote=false;
+                continue;
+            }
+            if(ch=='"') { quote=true; continue; }
+            if(ch=='/' && next=='/') {
+                for(qsizetype k=n;k<code.size();++k) code[k]=' ';
+                break;
+            }
+            if(ch=='/' && next=='*') {
+                code[n]=code[n+1]=' '; ++n; block=true;
+            }
+        }
+        result.append({begin,end,contentEnd,code});
+        if(end==bytes.size()) break;
+        begin=end; ++lineNumber;
+    }
+    if(block) diagnostics.append({Diagnostic::Error,"unterminated_comment",
+        "Unterminated block comment",fileId,{},bytes.size(),lineNumber,1,false});
+    if(quote) diagnostics.append({Diagnostic::Error,"unterminated_string",
+        "Unterminated string literal",fileId,{},bytes.size(),lineNumber,1,false});
+    return result;
+}
+
+int tokenAtOrAfter(const QVector<SourceToken> &tokens, qsizetype byte)
+{
+    for(int n=0;n<tokens.size();++n) if(tokens[n].byteEnd>byte) return n;
+    return tokens.size();
+}
+
+SourceLink link(const SourceFile &file, qsizetype begin, qsizetype end,
+                const QString &role)
+{
+    return {file.authorId,begin,end,tokenAtOrAfter(file.tokens,begin),
+        tokenAtOrAfter(file.tokens,end),role,file.generation};
+}
+
+void addLink(ParseResult &result, const SourceFile &file, const AuthorId &id,
+             qsizetype begin, qsizetype end, const QString &role)
+{
+    result.links[id].append(link(file,begin,end,role));
+}
+
+QPair<int,int> lineColumn(const QByteArray &bytes, qsizetype offset)
+{
+    offset=qBound<qsizetype>(0,offset,bytes.size());
+    int line=1,column=1;
+    for(qsizetype n=0;n<offset;++n) {
+        if(bytes[n]=='\n') { ++line; column=1; } else ++column;
+    }
+    return {line,column};
+}
+
+void issue(ParseResult &result, const SourceFile &file, const QString &code,
+           const QString &message, qsizetype offset, const AuthorId &authorId={})
+{
+    const auto position=lineColumn(file.bytes,offset);
+    result.diagnostics.append({Diagnostic::Error,code,message,file.authorId,authorId,
+                               offset,position.first,position.second,false});
+}
+
+AuthorId retainedId(const ModelDocument *previous, const QString &kind,
+                    const QString &label)
+{
+    if(!previous) return newAuthorId();
+    if(kind=="parameter") for(const auto &item:previous->parameters)
+        if(item.name==label) return item.authorId;
+    if(kind=="constraint") for(const auto &item:previous->constraints)
+        if(item.sourceLabel==label) return item.authorId;
+    if(kind=="vertex") for(const auto &item:previous->vertices)
+        if(item.sourceLabel==label) return item.authorId;
+    if(kind=="edge") for(const auto &item:previous->edges)
+        if(item.sourceLabel==label) return item.authorId;
+    if(kind=="facet") for(const auto &item:previous->facets)
+        if(item.sourceLabel==label) return item.authorId;
+    if(kind=="body") for(const auto &item:previous->bodies)
+        if(item.sourceLabel==label) return item.authorId;
+    return newAuthorId();
+}
+
+QVector<QPair<QByteArray,QPair<qsizetype,qsizetype>>> words(const Line &line)
+{
+    QVector<QPair<QByteArray,QPair<qsizetype,qsizetype>>> result;
+    qsizetype at=0;
+    while(at<line.code.size()) {
+        while(at<line.code.size() && isSpace(line.code[at])) ++at;
+        if(at==line.code.size()) break;
+        const auto begin=at;
+        if(line.code[at]=='"') {
+            ++at;
+            while(at<line.code.size()) {
+                if(line.code[at]=='\\' && at+1<line.code.size()) { at+=2; continue; }
+                if(line.code[at++]=='"') break;
+            }
+        } else while(at<line.code.size() && !isSpace(line.code[at])) ++at;
+        result.append({line.code.mid(begin,at-begin),{line.begin+begin,line.begin+at}});
+    }
+    return result;
+}
+
+bool positiveLabel(const QByteArray &value)
+{
+    static const QRegularExpression pattern("^[1-9][0-9]*$");
+    return pattern.match(QString::fromLatin1(value)).hasMatch();
+}
+
+bool signedLabel(const QByteArray &value)
+{
+    static const QRegularExpression pattern("^-?[1-9][0-9]*$");
+    return pattern.match(QString::fromLatin1(value)).hasMatch();
+}
+
+void opaque(ParseResult &result, const SourceFile &file, qsizetype begin, qsizetype end,
+            const QString &label, const QString &coverage)
+{
+    if(end<=begin) return;
+    OpaqueRegion region{newAuthorId(),label,coverage,link(file,begin,end,"primary")};
+    result.opaque.append(region);
+    result.links[region.authorId].append(region.source);
+}
+
+bool balancedExpression(const QByteArray &value)
+{
+    int parentheses=0,braces=0,brackets=0;
+    bool quote=false,escape=false;
+    for(const char ch:value) {
+        if(quote) {
+            if(escape) escape=false;
+            else if(ch=='\\') escape=true;
+            else if(ch=='"') quote=false;
+            continue;
+        }
+        if(ch=='"') quote=true;
+        else if(ch=='(') ++parentheses;
+        else if(ch==')' && --parentheses<0) return false;
+        else if(ch=='{') ++braces;
+        else if(ch=='}' && --braces<0) return false;
+        else if(ch=='[') ++brackets;
+        else if(ch==']' && --brackets<0) return false;
+    }
+    return !quote && !parentheses && !braces && !brackets;
+}
+
+ParseResult parse(const SourceFile &file, const ModelDocument *previous,
+                  const QVector<IncludeReference> *previousIncludes=nullptr,
+                  const QVector<OpaqueRegion> *previousOpaque=nullptr)
+{
+    ParseResult result;
+    result.document=ModelDocument::linearSoapFilm();
+    if(previous) result.document.authorId=previous->authorId;
+    result.document.settings={3,"soapfilm","linear"};
+    addLink(result,file,result.document.authorId,0,file.bytes.size(),"primary");
+    auto sourceLines=lines(file.bytes,result.diagnostics,file.authorId);
+    enum Section { Header, Vertices, Edges, Facets, Bodies, Read } section=Header;
+    QHash<QString,AuthorId> vertexIds,edgeIds,facetIds,constraintIds;
+    struct PendingEdge { int index; QString tail; QString head; qsizetype offset; };
+    struct PendingFacet { int index; QVector<QPair<QString,bool>> refs; qsizetype offset; };
+    struct PendingBody { int index; QVector<QPair<QString,bool>> refs; qsizetype offset; };
+    QVector<PendingEdge> pendingEdges;
+    QVector<PendingFacet> pendingFacets;
+    QVector<PendingBody> pendingBodies;
+
+    for(int lineIndex=0;lineIndex<sourceLines.size();++lineIndex) {
+        const auto &line=sourceLines[lineIndex];
+        const auto fields=words(line);
+        if(fields.isEmpty()) continue;
+        const auto first=fields[0].first.toLower();
+        if(section==Read) continue;
+        if(first=="read") {
+            section=Read;
+            opaque(result,file,line.begin,file.bytes.size(),"Startup/read program (not visually editable)",
+                   "data.startup_program");
+            continue;
+        }
+        if(first=="vertices" || first=="edges" || first=="faces" || first=="facets" ||
+           first=="bodies") {
+            section=first=="vertices"?Vertices:first=="edges"?Edges:
+                    (first=="faces"||first=="facets")?Facets:Bodies;
+            continue;
+        }
+        if(first=="#include" || (first=="#" && fields.size()>1 &&
+                                 fields[1].first.toLower()=="include")) {
+            int value=first=="#include"?1:2;
+            if(value>=fields.size() || fields[value].first.size()<2 ||
+               !fields[value].first.startsWith('"') || !fields[value].first.endsWith('"')) {
+                issue(result,file,"invalid_include","Include needs a double-quoted file name",
+                      fields[0].second.first);
+                continue;
+            }
+            const auto spelling=QString::fromUtf8(fields[value].first.mid(1,
+                fields[value].first.size()-2));
+            const auto base=file.path.isEmpty()?QDir::currentPath():QFileInfo(file.path).absolutePath();
+            const auto beside=QFileInfo(QDir(base).filePath(spelling)).absoluteFilePath();
+            const auto working=QFileInfo(QDir::current().filePath(spelling)).absoluteFilePath();
+            IncludeReference reference;
+            if(previousIncludes) for(const auto &old:*previousIncludes)
+                if(old.spelling==spelling) { reference=old; break; }
+            if(reference.authorId.isEmpty()) reference.authorId=newAuthorId();
+            if(reference.referencedFileId.isEmpty()) reference.referencedFileId=newAuthorId();
+            reference.sourceFileId=file.authorId; reference.spelling=spelling;
+            reference.resolvedPath=QFileInfo::exists(beside)?beside:working;
+            reference.source=link(file,fields[0].second.first,fields[value].second.second,"primary");
+            result.includes.append(reference); result.links[reference.authorId].append(reference.source);
+            continue;
+        }
+        if(section==Header) {
+            if(first=="soapfilm") { result.document.settings.representation="soapfilm"; continue; }
+            if(first=="linear") { result.document.settings.order="linear"; continue; }
+            if(first=="space_dimension" && fields.size()==2) {
+                bool ok=false; const int dimension=fields[1].first.toInt(&ok);
+                if(ok) result.document.settings.spaceDimension=dimension;
+                else issue(result,file,"invalid_dimension","Space dimension must be an integer",
+                           fields[1].second.first);
+                continue;
+            }
+            if((first=="parameter" || first=="optimizing_parameter") && fields.size()>=4 &&
+               fields[2].first=="=") {
+                Parameter item;
+                item.name=QString::fromUtf8(fields[1].first);
+                item.authorId=retainedId(previous,"parameter",item.name);
+                item.optimizing=first=="optimizing_parameter";
+                int end=fields.size(),delta=-1,scale=-1;
+                for(int n=3;n<fields.size();++n) {
+                    const auto word=fields[n].first.toLower();
+                    if(word=="pdelta" && n+2<fields.size() && fields[n+1].first=="=") delta=n;
+                    if(word=="pscale" && n+2<fields.size() && fields[n+1].first=="=") scale=n;
+                }
+                end=qMin(delta<0?end:delta,scale<0?end:scale);
+                item.value=QString::fromUtf8(file.bytes.mid(fields[3].second.first,
+                    fields[end-1].second.second-fields[3].second.first)).trimmed();
+                if(delta>=0) item.delta=QString::fromUtf8(fields[delta+2].first);
+                if(scale>=0) item.scale=QString::fromUtf8(fields[scale+2].first);
+                result.document.parameters.append(item);
+                addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+                addLink(result,file,item.authorId,fields[3].second.first,fields[end-1].second.second,"value");
+                continue;
+            }
+            if(first=="constraint" && fields.size()>=4) {
+                int formula=-1;
+                for(int n=2;n<fields.size();++n)
+                    if(fields[n].first.toLower()=="formula:" || fields[n].first.toLower()=="formula") {
+                        formula=n; break;
+                    }
+                if(formula>=0 && formula+1<fields.size()) {
+                    Constraint item;
+                    item.sourceLabel=QString::fromUtf8(fields[1].first);
+                    item.authorId=retainedId(previous,"constraint",item.sourceLabel);
+                    for(int n=2;n<formula;++n) {
+                        const auto flag=fields[n].first.toLower();
+                        item.convex|=flag=="convex"; item.nonnegative|=flag=="nonnegative";
+                        item.nonpositive|=flag=="nonpositive"; item.nonwall|=flag=="nonwall";
+                    }
+                    const auto begin=fields[formula+1].second.first;
+                    item.formula=QString::fromUtf8(file.bytes.mid(begin,line.contentEnd-begin)).trimmed();
+                    result.document.constraints.append(item); constraintIds.insert(item.sourceLabel,item.authorId);
+                    addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+                    addLink(result,file,item.authorId,begin,line.contentEnd,"formula");
+                    continue;
+                }
+            }
+            opaque(result,file,line.begin,line.end,"Unsupported datafile header syntax",
+                   "data.unsupported_header");
+            continue;
+        }
+
+        if(!positiveLabel(fields[0].first)) {
+            issue(result,file,"invalid_element","Expected a positive element label",
+                  fields[0].second.first);
+            continue;
+        }
+        const QString label=QString::fromLatin1(fields[0].first);
+        if(section==Vertices) {
+            const int needed=1+result.document.settings.spaceDimension;
+            if(fields.size()<needed) {
+                issue(result,file,"invalid_vertex","Vertex "+label+" needs "+
+                      QString::number(result.document.settings.spaceDimension)+" coordinates",line.begin);
+                continue;
+            }
+            Vertex item; item.authorId=retainedId(previous,"vertex",label); item.sourceLabel=label;
+            for(int n=1;n<needed;++n) {
+                item.coordinates.append(QString::fromUtf8(fields[n].first));
+                addLink(result,file,item.authorId,fields[n].second.first,fields[n].second.second,
+                        "coordinate:"+QString::number(n-1));
+            }
+            bool supported=true;
+            for(int n=needed;n<fields.size();++n) {
+                const auto property=fields[n].first.toLower();
+                if(property=="fixed") item.properties.fixed=true;
+                else if(property=="no_refine") item.properties.noRefine=true;
+                else if(property=="constraint" && n+1<fields.size()) {
+                    const auto id=constraintIds.value(QString::fromUtf8(fields[++n].first));
+                    if(id.isEmpty()) issue(result,file,"missing_reference","Vertex "+label+
+                        " references an unknown constraint",fields[n].second.first,item.authorId);
+                    else item.properties.constraints.append(id);
+                } else supported=false;
+            }
+            result.document.vertices.append(item); vertexIds.insert(label,item.authorId);
+            addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+            if(!supported) opaque(result,file,fields[needed].second.first,line.end,
+                "Unsupported vertex properties (not visually editable)","data.element_qualifiers");
+        } else if(section==Edges) {
+            if(fields.size()<3 || !positiveLabel(fields[1].first) || !positiveLabel(fields[2].first)) {
+                issue(result,file,"invalid_edge","Edge "+label+" needs two positive vertex labels",line.begin);
+                continue;
+            }
+            Edge item; item.authorId=retainedId(previous,"edge",label); item.sourceLabel=label;
+            bool supported=true;
+            for(int n=3;n<fields.size();++n) {
+                const auto property=fields[n].first.toLower();
+                if(property=="fixed") item.properties.fixed=true;
+                else if(property=="no_refine") item.properties.noRefine=true;
+                else if(property=="constraint" && n+1<fields.size()) {
+                    const auto id=constraintIds.value(QString::fromUtf8(fields[++n].first));
+                    if(id.isEmpty()) issue(result,file,"missing_reference","Edge "+label+
+                        " references an unknown constraint",fields[n].second.first,item.authorId);
+                    else item.properties.constraints.append(id);
+                } else supported=false;
+            }
+            result.document.edges.append(item); edgeIds.insert(label,item.authorId);
+            pendingEdges.append({int(result.document.edges.size()-1),QString::fromLatin1(fields[1].first),
+                QString::fromLatin1(fields[2].first),line.begin});
+            addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+            if(!supported) opaque(result,file,fields[3].second.first,line.end,
+                "Unsupported edge properties (not visually editable)",
+                "data.element_qualifiers");
+        } else if(section==Facets) {
+            PendingFacet pending{int(result.document.facets.size()),{},line.begin};
+            int n=1;
+            while(n<fields.size() && signedLabel(fields[n].first)) {
+                const auto text=QString::fromLatin1(fields[n].first);
+                pending.refs.append({text.startsWith('-')?text.mid(1):text,text.startsWith('-')}); ++n;
+            }
+            if(pending.refs.size()<3) {
+                issue(result,file,"invalid_facet","Facet "+label+" needs at least three edge labels",line.begin);
+                continue;
+            }
+            Facet item; item.authorId=retainedId(previous,"facet",label); item.sourceLabel=label;
+            bool supported=true;
+            for(int property=n;property<fields.size();++property) {
+                const auto word=fields[property].first.toLower();
+                if(word=="fixed") item.properties.fixed=true;
+                else if(word=="no_refine") item.properties.noRefine=true;
+                else if(word=="constraint" && property+1<fields.size()) {
+                    const auto id=constraintIds.value(QString::fromUtf8(fields[++property].first));
+                    if(id.isEmpty()) issue(result,file,"missing_reference","Facet "+label+
+                        " references an unknown constraint",fields[property].second.first,item.authorId);
+                    else item.properties.constraints.append(id);
+                } else supported=false;
+            }
+            result.document.facets.append(item); facetIds.insert(label,item.authorId); pendingFacets.append(pending);
+            addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+            if(!supported) opaque(result,file,fields[n].second.first,line.end,
+                "Unsupported facet properties (not visually editable)",
+                "data.element_qualifiers");
+        } else if(section==Bodies) {
+            PendingBody pending{int(result.document.bodies.size()),{},line.begin};
+            int n=1;
+            while(n<fields.size() && signedLabel(fields[n].first)) {
+                const auto text=QString::fromLatin1(fields[n].first);
+                pending.refs.append({text.startsWith('-')?text.mid(1):text,text.startsWith('-')}); ++n;
+            }
+            if(pending.refs.size()<4) {
+                issue(result,file,"invalid_body","Body "+label+" needs at least four facet labels",line.begin);
+                continue;
+            }
+            Body item; item.authorId=retainedId(previous,"body",label); item.sourceLabel=label;
+            while(n<fields.size()) {
+                const auto property=fields[n].first.toLower();
+                if((property=="volume" || property=="density") && n+1<fields.size()) {
+                    if(property=="volume") item.targetVolume=QString::fromUtf8(fields[n+1].first);
+                    else item.density=QString::fromUtf8(fields[n+1].first);
+                    n+=2;
+                } else {
+                    opaque(result,file,fields[n].second.first,line.end,
+                        "Unsupported body properties (not visually editable)","data.element_qualifiers");
+                    break;
+                }
+            }
+            result.document.bodies.append(item); pendingBodies.append(pending);
+            addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+        }
+    }
+
+    for(const auto &pending:pendingEdges) {
+        auto &edge=result.document.edges[pending.index];
+        edge.tail=vertexIds.value(pending.tail); edge.head=vertexIds.value(pending.head);
+        if(edge.tail.isEmpty() || edge.head.isEmpty()) issue(result,file,"missing_reference",
+            "Edge "+edge.sourceLabel+" references a missing vertex",pending.offset,edge.authorId);
+    }
+    for(const auto &pending:pendingFacets) {
+        auto &facet=result.document.facets[pending.index];
+        for(const auto &reference:pending.refs) {
+            const auto id=edgeIds.value(reference.first);
+            if(id.isEmpty()) issue(result,file,"missing_reference","Facet "+facet.sourceLabel+
+                " references missing edge "+reference.first,pending.offset,facet.authorId);
+            else facet.boundary.append({id,reference.second});
+        }
+    }
+    for(const auto &pending:pendingBodies) {
+        auto &body=result.document.bodies[pending.index];
+        for(const auto &reference:pending.refs) {
+            const auto id=facetIds.value(reference.first);
+            if(id.isEmpty()) issue(result,file,"missing_reference","Body "+body.sourceLabel+
+                " references missing facet "+reference.first,pending.offset,body.authorId);
+            else body.boundary.append({id,reference.second});
+        }
+    }
+    if(previousOpaque) {
+        QSet<AuthorId> retained;
+        for(auto &region:result.opaque) for(const auto &old:*previousOpaque)
+            if(!retained.contains(old.authorId) && old.coverageId==region.coverageId &&
+               old.label==region.label) {
+                result.links.remove(region.authorId);
+                region.authorId=old.authorId;
+                result.links[region.authorId].append(region.source);
+                retained.insert(old.authorId);
+                break;
+            }
+    }
+    QByteArray syntaxOnly;
+    for(const auto &sourceLine:sourceLines) { syntaxOnly.append(sourceLine.code); syntaxOnly.append('\n'); }
+    if(!balancedExpression(syntaxOnly)) issue(result,file,"unbalanced_source",
+        "Source has an unbalanced quote, brace, bracket, or parenthesis",file.bytes.size());
+    for(const auto &diagnostic:result.document.validate()) {
+        qsizetype offset=0;
+        const auto spans=result.links.value(diagnostic.authorId);
+        if(!spans.isEmpty()) offset=spans[0].byteBegin;
+        issue(result,file,diagnostic.code,diagnostic.message,offset,diagnostic.authorId);
+    }
+    return result;
+}
+
+} // namespace
+
+SourceDocument SourceDocument::importRoot(const QByteArray &bytes, const QString &path)
+{
+    SourceDocument result;
+    result.root.authorId=newAuthorId();
+    result.root.path=path.isEmpty()?QString():QFileInfo(path).absoluteFilePath();
+    result.root.generation=1;
+    result.replaceText(bytes);
+    return result;
+}
+
+bool SourceDocument::replaceText(const QByteArray &bytes)
+{
+    root.bytes=bytes;
+    ++root.generation;
+    root.newline=bytes.contains("\r\n")?"\r\n":"\n";
+    root.tokens=tokenize(bytes);
+    QStringDecoder decoder(QStringDecoder::Utf8);
+    root.text=decoder(bytes);
+    root.encoding=decoder.hasError()?"invalid UTF-8":"UTF-8";
+    const auto parsed=parse(root,haveValid?&lastValid:nullptr,&includeRecords,&opaqueRecords);
+    currentDiagnostics=parsed.diagnostics;
+    currentValid=currentDiagnostics.isEmpty();
+    includeRecords=parsed.includes;
+    opaqueRecords=parsed.opaque;
+    if(currentValid) {
+        lastValid=parsed.document;
+        validLinks=parsed.links;
+        projectionGeneration=root.generation;
+        haveValid=true;
+    }
+    return currentValid;
+}
+
+bool SourceDocument::editVertexCoordinate(const AuthorId &vertexId, int coordinate,
+                                          const QByteArray &replacement)
+{
+    if(!currentValid || projectionGeneration!=root.generation || replacement.isEmpty() ||
+       replacement.contains('\n') || replacement.contains('\r')) return false;
+    const auto role="coordinate:"+QString::number(coordinate);
+    QVector<SourceLink> matches;
+    for(const auto &candidate:validLinks.value(vertexId)) if(candidate.role==role) matches.append(candidate);
+    if(matches.size()!=1 || matches[0].generation!=root.generation) return false;
+    QByteArray candidate=root.bytes;
+    candidate.replace(matches[0].byteBegin,matches[0].byteEnd-matches[0].byteBegin,replacement);
+    SourceFile trial=root; trial.bytes=candidate; ++trial.generation; trial.tokens=tokenize(candidate);
+    QStringDecoder decoder(QStringDecoder::Utf8);
+    trial.text=decoder(candidate);
+    trial.encoding=decoder.hasError()?"invalid UTF-8":"UTF-8";
+    const auto parsed=parse(trial,&lastValid,&includeRecords,&opaqueRecords);
+    if(!parsed.diagnostics.isEmpty()) return false;
+    root=trial; lastValid=parsed.document; validLinks=parsed.links;
+    includeRecords=parsed.includes; opaqueRecords=parsed.opaque;
+    currentDiagnostics.clear(); currentValid=true; haveValid=true;
+    projectionGeneration=root.generation;
+    return true;
+}
+
+bool SourceDocument::writeCurrent(const QString &path, QString *error) const
+{
+    QFile file(path);
+    if(!file.open(QIODevice::WriteOnly|QIODevice::Truncate)) {
+        if(error) *error=file.errorString();
+        return false;
+    }
+    if(file.write(root.bytes)!=root.bytes.size()) {
+        if(error) *error=file.errorString();
+        return false;
+    }
+    return true;
+}
+
+MappedDiagnostic SourceDocument::mapDiagnostic(const QString &sourceFile, int line,
+                                               int column) const
+{
+    MappedDiagnostic result;
+    if(!sourceFile.isEmpty() && !root.path.isEmpty() &&
+       QFileInfo(sourceFile).absoluteFilePath()!=QFileInfo(root.path).absoluteFilePath()) {
+        for(const auto &include:includeRecords)
+            if(QFileInfo(include.resolvedPath).absoluteFilePath()==QFileInfo(sourceFile).absoluteFilePath()) {
+                result.fileId=include.referencedFileId; result.line=line; result.column=column;
+                return result;
+            }
+        return result;
+    }
+    result.fileId=root.authorId; result.line=qMax(1,line); result.column=qMax(1,column);
+    qsizetype offset=0; int current=1;
+    while(offset<root.bytes.size() && current<result.line)
+        if(root.bytes[offset++]=='\n') ++current;
+    offset=qMin(root.bytes.size(),offset+result.column-1); result.byteOffset=offset;
+    if(!currentValid || projectionGeneration!=root.generation) return result;
+    qsizetype bestSize=std::numeric_limits<qsizetype>::max();
+    for(auto it=validLinks.cbegin();it!=validLinks.cend();++it)
+        for(const auto &candidate:it.value()) {
+            if(candidate.generation!=root.generation || candidate.role!="primary") continue;
+            if(offset>=candidate.byteBegin && offset<candidate.byteEnd &&
+               candidate.byteEnd-candidate.byteBegin<bestSize) {
+                result.authorId=it.key(); bestSize=candidate.byteEnd-candidate.byteBegin;
+            }
+        }
+    if(result.authorId.isEmpty()) {
+        qsizetype distance=std::numeric_limits<qsizetype>::max();
+        for(auto it=validLinks.cbegin();it!=validLinks.cend();++it)
+            for(const auto &candidate:it.value()) {
+                if(candidate.generation!=root.generation || candidate.role!="primary") continue;
+                const auto value=qAbs(candidate.byteBegin-offset);
+                if(value<distance) { distance=value; result.authorId=it.key(); }
+            }
+        result.approximate=!result.authorId.isEmpty();
+    }
+    return result;
+}
+
+} // namespace Authoring

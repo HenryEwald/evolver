@@ -449,5 +449,6 @@ int verifyDisplay(Shell &,Engine &,const QString &);
 int verifySource(Shell &,Engine &,const QString &);
 int verifyFiles(Shell &,Engine &,const QString &);
 int verifyCheckpoints(Shell &,Engine &,const QString &);
+int verifyAuthoring(Shell &,Engine &,const QString &,const QString &);
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);

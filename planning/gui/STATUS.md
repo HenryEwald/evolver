@@ -4,6 +4,79 @@ Updated: 2026-09-20
 
 ## Current state
 
+Phase **V03 - Source import foundation** is **complete**. The GUI-owned
+`SourceDocument` retains exact bytes, decoded/newline observations and trivia
+tokens, imports the V02 linear-soapfilm subset with generation-scoped source
+links, represents includes without opening or executing them, and labels the
+unconverted read program and unsupported suffixes as opaque coverage gaps
+(**D-063**). A failed text import keeps its bytes and diagnostics while the whole
+last-valid model remains unchanged; a visual coordinate patch commits source and
+IR together only after complete reimport.
+
+The native combined prerequisite/acceptance gate passes **59/59** against real
+isolated engines. Its V03 portion proves a one-token edit preserves every comment
+and untouched byte, saves and loads the result in the real engine, retains and
+saves deliberately invalid text without partially replacing the eight-vertex
+projection, refuses visual editing through stale invalid spans, and maps root and
+include diagnostics. The numerical engine and protocol v1 are unchanged. See
+[session V03](sessions/V03.md) and
+[validation evidence](validation/V03-native/checks.txt). The exact next task is
+**phase V04 - Vertex and edge tools**.
+
+Phase **V02 - Model document and serialization** is **complete**. A GUI-owned
+linear-soap-film `ModelDocument` now persists stable UUID AuthorIds in versioned
+JSON, stores orientation independently on facet/body references, validates typed
+incidence and basic declarations, and emits deterministic readable `.fe` source
+with generated source spans. Candidate validation uses a private temporary file
+and a fresh isolated engine, then shuts it down; it does not submit to or mutate
+the active simulation (**D-062**).
+
+The native **33/33** gate loads independently constructed generated and
+hand-authored cubes in separate real engines. Both publish V/E/F/B
+**14/36/24/1**, energy **6** (absolute comparison tolerance **1e-15**) and the
+same body-volume state. Duplicate/missing references, open facet orientation and
+reversed body incidence produce owner/field diagnostics; JSON round-trip retains
+IDs and orientation; an emitted parameter, named constraint and assignment also
+load in the engine. The active engine PID, session, generation and revision remain
+unchanged. Native GUI and engine builds pass, as do native/WSL original-CLI loads
+of the generated cube and native/cached-WSL smoke
+(`6 -> 4.90465376266204`). A clean WSL GCC 15.2 build remains unavailable on
+pre-existing legacy declaration errors in
+`evalmore.c` and `knot1.c`; no partial modernization was retained. See
+[session V02](sessions/V02.md) and [validation evidence](validation/V02-native/checks.txt).
+Its recorded next task, V03, is complete above.
+
+Phase **V01 - Authoring contracts** is **complete**. The GUI-owned authoring
+state is now specified without creating a second interpreter (**D-061**): model
+and program IR, stable author IDs distinct from generation-scoped engine IDs,
+oriented references, exact source storage, source maps, preserving versus
+canonical emission, text/visual transitions and author-document undo boundaries
+are frozen in [the authoring contract](../../gui/authoring/README.md). Apply and
+Run remain explicit ordinary source execution by the isolated Evolver engine;
+protocol v1 is unchanged, and operation blocks foreign-key the accepted action
+registry rather than copying it.
+
+The visual-authoring inventory now has **77** rows, each with a nonempty visual
+representation and a concrete fixture mapping. A separate **25-family** grammar
+map accounts for lexer/trivia/literals, every datafile declaration/geometry
+family, expressions, scope/control flow, selectors/aggregates, mutations,
+definitions, I/O, dynamic/parallel constructs and source synchronization. The
+audit read `src/datafile.lex`, `src/command.yac`, `src/lexinit.c`,
+`src/lexinit2.c`, the manuals and both coverage inventories; it observed 179
+datafile keywords, 270 command keywords, 115 toggles, 104 internal variables,
+29 math-function spellings and 22 color spellings. Large families have bounded
+cards V06a, V08a-V08c, V10a, V11a and V12a; an opaque region explicitly remains
+incomplete coverage.
+
+The V01 static acceptance gate passes **654/654 checks**. It checks the coverage
+and fixture bijection, real paths, required contract rows, grammar-family foreign
+keys, action-inventory uniqueness/size, lexer tables, grammar nonterminals and
+continuation-card gates/prompts. No executable source, protocol schema or GUI code
+changed, so the applicable gate is path/link/contract and whitespace validation;
+phase 20's already-passing native/WSL engine, GUI, protocol and smoke evidence is
+the prerequisite rather than a mock substitute. See [session V01](sessions/V01.md).
+Its recorded next task, V02, is complete above.
+
 Phase **20 - Checkpoints and recovery** is **complete**. A **Checkpoints**
 dock adds the one thing D-010 always allowed and nothing wider: a *checkpoint*
 is the engine's own `dump` of the live surface plus an `.evc` manifest of what
@@ -52,8 +125,8 @@ All earlier GUI gates (bridge 48, state 36, geometry 28, viewport 46,
 workflow 62, actions 70, selection 84, evolution 97, mesh 101, model 100,
 analysis 34, display 74, source 27, files 84, shell 24), both **41**-group
 engine harnesses, both 2/2 protocol suites and native/WSL smoke
-(`6 -> 4.90465376266204`) pass. See [session 20](sessions/20.md). The exact
-next task is **phase V01 - Authoring contracts**.
+(`6 -> 4.90465376266204`) pass. See [session 20](sessions/20.md). Phase V01
+above supersedes it as the completed work.
 
 Phase **19 - Files, exports and reproducibility** is **complete**. A **Files**
 dock separates the four things this window writes and keeps them from being
@@ -579,10 +652,8 @@ were preserved.
 
 ## Exact next task
 
-Start **phase 19 - Files, exports and reproducibility**: add the supported
-export forms, history-to-script export and workspace persistence, and audit
-what `dump`/reload actually preserves. Its gate: a saved script executes in the
-CLI, exported fixtures open and validate, source/snapshot/workspace saves
-cannot be confused with each other, and camera and export state agree. Keep the
-phase-18 rule that the engine is the only parser and the only execution
-authority (D-057), and keep unsaved editor text distinct from engine state.
+Start **phase V04 - Vertex and edge tools**: add empty/template document start,
+placement and snapping, coordinate tables, edge construction, selection, and
+author-document undo/redo. Construct and edit a string and a cube wireframe
+without source syntax; keep document undo distinct from simulation Undo. Stop
+before V05.
