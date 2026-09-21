@@ -1,0 +1,855 @@
+// Phase 19 - files, exports and reproducibility.
+//
+// Four different things are saved from this window, and the panel exists to
+// keep them from being mistaken for one another:
+//
+//   * Source        the text in the editor. The engine has not seen it.
+//   * Snapshot      the engine's own `dump` of the live surface.
+//   * Workspace     how this session was set up: engine launch profile,
+//                   model, camera, open documents, layout and history.
+//   * Export        a picture: one of the engine's graphics output formats,
+//                   or a screenshot of what this window drew.
+//
+// Nothing here writes engine state itself. Every export is an existing
+// Evolver command sent through `Shell::dispatch`, the single dispatcher
+// (D-031), from the shared action registry (D-038); the workspace, the
+// screenshot and the history script are client documents.
+#include "shell.h"
+#include "actions.h"
+#include "engine.h"
+#include <QAction>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDateTime>
+#include <QDir>
+#include <QDockWidget>
+#include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QFormLayout>
+#include <QGroupBox>
+#include <QImage>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
+#include <QMenuBar>
+#include <QMessageBox>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QSpinBox>
+#include <QStatusBar>
+#include <QTabWidget>
+#include <QToolBar>
+#include <QVBoxLayout>
+
+namespace {
+
+const char *workspaceKind="evolver-gui-workspace";
+const char *scriptMarker="// Surface Evolver GUI history script";
+
+// The seven graphics output formats `src/display.c do_gfile()` implements,
+// with how each one is actually reached and how a written file is recognised.
+struct ExportFormat
+{
+    const char *id;         // the GUI's name for it
+    const char *title;
+    const char *action;     // registry entry that sends the command
+    const char *choice;     // the engine's own menu choice, when prompted
+    const char *suffix;     // the suffix this GUI suggests
+    const char *written;    // what the engine actually writes
+    const char *magic;      // the first bytes of a correct file, "" if numeric
+    // The size of the engine's own buffer for the answered file name, when
+    // the name goes to a prompt: `prompt(msg,name,sizeof(name))` truncates at
+    // that size and marks the line as continued, so a longer path would not
+    // be a file name at all. 0 means the command carries the name itself.
+    int answerBuffer;
+};
+
+const QList<ExportFormat> &exportFormats()
+{
+    static const QList<ExportFormat> formats={
+        {"postscript","PostScript (.eps)","export.postscript","",".eps",
+         "the path exactly as given","%!PS-Adobe",0},
+        {"oogl","OOGL / Geomview quadrilaterals","export.oogl","",".oogl",
+         "the path with `.quad` appended by the engine","CPOLY",0},
+        {"binary_off","Binary OFF (evmovie)","export.binary_off","",".boff",
+         "the path exactly as given","OFF BINARY",0},
+        // src/filgraph.c OFF_start() and fil_init(): char file_name[200].
+        {"off","OFF (Geomview ASCII)","export.graphics_menu","6",".off",
+         "the path answered to the engine's own prompt","OFF",200},
+        {"triangle","Triangle file","export.graphics_menu","4",".tri",
+         "the path answered to the engine's own prompt","",200},
+        // src/softimag.c softimage(): char name[100], and it then appends
+        // `.mdl` and `.def` into a char[100] of its own.
+        {"softimage","Softimage (.mdl and .def)","export.graphics_menu","5","",
+         "the answered base name with `.mdl` and `.def` appended",
+         "SOFTIMAGE",100}};
+    return formats;
+}
+
+const ExportFormat *findFormat(const QString &id)
+{
+    for(const auto &format : exportFormats())
+        if(id==QString::fromLatin1(format.id)) return &format;
+    return nullptr;
+}
+
+QString readHead(const QString &path,qint64 bytes)
+{
+    QFile file(path);
+    if(!file.open(QIODevice::ReadOnly)) return QString();
+    return QString::fromLatin1(file.read(bytes));
+}
+
+// A REAL printed so that reading it back gives the same double. The camera a
+// workspace records has to survive its own round trip, so nothing here uses a
+// shortened decimal form.
+QString exact(double value) { return QString::number(value,'g',17); }
+
+}
+
+Shell::FileKind Shell::fileKind(const QString &path)
+{
+    const QFileInfo info(path);
+    if(!info.exists() || !info.isFile()) return FileKind::Unknown;
+    const auto suffix=info.suffix().toLower();
+    if(suffix=="png"||suffix=="jpg"||suffix=="jpeg"||suffix=="bmp")
+        return FileKind::Image;
+    const auto head=readHead(path,4096);
+    if(head.isEmpty()) return FileKind::Unknown;
+    // A workspace is a JSON document, and JSON has no fixed key order, so the
+    // whole document is parsed rather than the first bytes searched.
+    if(head.trimmed().startsWith("{")) {
+        QFile file(path);
+        if(file.open(QIODevice::ReadOnly) && file.size()<8*1024*1024 &&
+           QJsonDocument::fromJson(file.readAll()).object().value("kind").toString()==
+               QString::fromLatin1(workspaceKind)) return FileKind::Workspace;
+    }
+    if(head.contains(QString::fromLatin1(scriptMarker))) return FileKind::HistoryScript;
+    // `src/dump.c do_dump()` writes this first line into every dump.
+    if(head.contains(": Dump of structure.")) return FileKind::Snapshot;
+    for(const auto &format : exportFormats()) {
+        const auto magic=QString::fromLatin1(format.magic);
+        if(!magic.isEmpty() && head.startsWith(magic)) return FileKind::Export;
+    }
+    if(suffix=="fe") return FileKind::Datafile;
+    if(suffix=="cmd"||suffix=="inc") return FileKind::CommandFile;
+    return FileKind::Unknown;
+}
+
+QString Shell::fileKindName(FileKind kind)
+{
+    switch(kind) {
+    case FileKind::Workspace: return "a GUI workspace";
+    case FileKind::Snapshot: return "an engine runtime snapshot (dump)";
+    case FileKind::HistoryScript: return "a GUI history script";
+    case FileKind::Datafile: return "an Evolver datafile";
+    case FileKind::CommandFile: return "an Evolver command file";
+    case FileKind::Export: return "a graphics export";
+    case FileKind::Image: return "an image";
+    default: break;
+    }
+    return "a file of unrecognised kind";
+}
+
+namespace {
+// A save refuses to overwrite a file that is plainly something else. This is
+// the one rule that makes the four save kinds unconfusable in practice: the
+// user is told what the existing file is, and nothing is written.
+bool overwriteRefused(Shell *shell,const QString &path,Shell::FileKind writing,
+                      QString *why)
+{
+    const auto found=Shell::fileKind(path);
+    if(found==Shell::FileKind::Unknown || found==writing) return false;
+    // A command file and a history script are both Evolver command files; a
+    // script may be saved over a script, and source over source.
+    if(writing==Shell::FileKind::HistoryScript &&
+       found==Shell::FileKind::CommandFile) return false;
+    if(writing==Shell::FileKind::CommandFile &&
+       found==Shell::FileKind::HistoryScript) return false;
+    if(why) *why=QFileInfo(path).fileName()+" is "+Shell::fileKindName(found)+
+        ", not "+Shell::fileKindName(writing)+". Nothing was written.";
+    Q_UNUSED(shell);
+    return true;
+}
+}
+
+// ---------------------------------------------------------------------------
+// The engine's own prompt plan.
+// ---------------------------------------------------------------------------
+
+void Shell::pumpPromptPlan()
+{
+    if(promptPlan.isEmpty() || !engine) return;
+    if(engine->failed || engine->finished) {
+        transcript->appendPlainText("["+promptPlanName+
+            " abandoned: the engine is gone]");
+        promptPlan.clear(); promptPlanName.clear(); renderFiles(); return;
+    }
+    const auto context=engine->inputContext();
+    if(context.isEmpty()) return;
+    const auto text=engine->promptFor();
+    // Only a prompt the plan recognises is answered. Anything else ends the
+    // plan and is left for the user: guessing an answer to an unknown prompt
+    // is exactly the mistake this structure exists to prevent.
+    while(!promptPlan.isEmpty()) {
+        const auto next=promptPlan.first();
+        if(text.contains(next.expect)) {
+            promptPlan.removeFirst();
+            dispatch(next.answer,promptPlanName);
+            if(promptPlan.isEmpty()) { promptPlanName.clear(); renderFiles(); }
+            return;
+        }
+        if(next.optional) { promptPlan.removeFirst(); continue; }
+        break;
+    }
+    transcript->appendPlainText("["+promptPlanName+" abandoned: the engine asked \""+
+        text.trimmed()+"\", which this export did not plan for. Answer it in the "
+        "console.]");
+    promptPlan.clear(); promptPlanName.clear(); renderFiles();
+}
+
+// ---------------------------------------------------------------------------
+// Exports.
+// ---------------------------------------------------------------------------
+
+bool Shell::exportGeometryFile(const QString &format,const QString &path)
+{
+    const auto *spec=findFormat(format);
+    if(!spec || path.isEmpty() || !engine) return false;
+    if(!promptPlan.isEmpty()) {
+        transcript->appendPlainText("[Export not sent: "+promptPlanName+
+            " is still answering the engine's prompts]");
+        return false;
+    }
+    const auto absolute=QFileInfo(path).absoluteFilePath();
+    QString why;
+    if(overwriteRefused(this,absolute,FileKind::Export,&why)) {
+        transcript->appendPlainText("[Export refused: "+why+"]");
+        return false;
+    }
+    const auto *action=Actions::find(QString::fromLatin1(spec->action));
+    if(!action) return false;
+    const QString choice=QString::fromLatin1(spec->choice);
+    if(choice.isEmpty()) {
+        // The command carries its own file name.
+        QString problem;
+        const auto command=Actions::preview(*action,{{"path",absolute}},&problem);
+        if(command.isEmpty()) {
+            transcript->appendPlainText("[Export not sent: "+problem+"]");
+            return false;
+        }
+        if(!dispatch(command,"Export "+format)) return false;
+    } else {
+        // The engine reads an answered file name into a fixed buffer and
+        // marks an answer that fills it as a continued line, so a path this
+        // long would never become a file name. It is refused here, with the
+        // engine's own limit named, rather than sent and silently truncated.
+        const auto answer=QDir::toNativeSeparators(absolute);
+        const int room=spec->answerBuffer-5;
+        if(answer.toUtf8().size()>room) {
+            transcript->appendPlainText("[Export not sent: this engine reads the "
+                "answered file name into "+QString::number(spec->answerBuffer)+
+                " bytes, and "+QString::number(answer.toUtf8().size())+
+                " bytes were asked for. Choose a shorter path.]");
+            return false;
+        }
+        // The engine's own output menu. Its prompts are answered from a plan,
+        // in the order `src/display.c display_file()` asks them.
+        promptPlanName="Export "+format;
+        promptPlan={{"Inner clip radius","",true},
+                    {"Choice:",choice,false},
+                    {"Enter file name",QDir::toNativeSeparators(absolute),false}};
+        if(!dispatch(action->commandTemplate,promptPlanName)) {
+            promptPlan.clear(); promptPlanName.clear();
+            return false;
+        }
+    }
+    lastExportPath=absolute; lastExportFormat=format;
+    renderFiles();
+    return true;
+}
+
+bool Shell::saveViewportImage(const QString &path)
+{
+    if(path.isEmpty() || !viewport) return false;
+    const auto absolute=QFileInfo(path).absoluteFilePath();
+    QString why;
+    if(overwriteRefused(this,absolute,FileKind::Image,&why)) {
+        transcript->appendPlainText("[Screenshot refused: "+why+"]");
+        return false;
+    }
+    if(!viewport->isValid() || !viewport->context()) {
+        transcript->appendPlainText("[Screenshot needs a usable OpenGL context]");
+        return false;
+    }
+    const auto image=viewport->grabFramebuffer();
+    if(image.isNull() || !image.save(absolute,"PNG")) {
+        transcript->appendPlainText("[Screenshot could not be written to "+absolute+"]");
+        return false;
+    }
+    lastImagePath=absolute;
+    // A screenshot is a picture of this window, not engine state and not an
+    // engine command, so it is said so rather than recorded as one.
+    transcript->appendPlainText("[Screenshot of the viewport written to "+absolute+
+        "; this is a picture of the window, not engine state]");
+    renderFiles();
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// History to script.
+// ---------------------------------------------------------------------------
+
+bool Shell::exportHistoryScript(const QString &path)
+{
+    if(path.isEmpty()) return false;
+    const auto absolute=QFileInfo(path).absoluteFilePath();
+    QString why;
+    if(overwriteRefused(this,absolute,FileKind::HistoryScript,&why)) {
+        transcript->appendPlainText("[History script refused: "+why+"]");
+        return false;
+    }
+    QFile file(absolute);
+    if(!file.open(QIODevice::WriteOnly|QIODevice::Truncate|QIODevice::Text)) {
+        transcript->appendPlainText("[History script could not be written to "+absolute+"]");
+        return false;
+    }
+    QStringList lines;
+    lines<<QString::fromLatin1(scriptMarker)
+         <<"// Written "+QDateTime::currentDateTimeUtc().toString(Qt::ISODate)+" UTC"
+         <<"// Every line below is a command this session actually sent to the"
+         <<"// engine, in order. Run it in the plain CLI with:"
+         <<"//     evolver -f <this file> <the model below>";
+    if(!loadedModelPath.isEmpty())
+        lines<<"// Model: "+QDir::toNativeSeparators(loadedModelPath);
+    if(engine && !engine->options.isEmpty())
+        lines<<"// Engine options: "+engine->options.join(' ');
+    int skipped=0;
+    QStringList body;
+    for(const auto &record : historyRecords) {
+        if(record.command.trimmed().isEmpty()) continue;
+        // A command the engine rejected is not part of a reproduction; it is
+        // recorded as a comment so the script still tells the whole story.
+        if(record.outcome=="error") {
+            body<<"// [not replayed: the engine reported an error] "+record.command;
+            ++skipped; continue;
+        }
+        // `q` would leave the surface in the middle of the script.
+        body<<record.command;
+    }
+    lines<<"// Commands: "+QString::number(body.size()-skipped)+
+           ", commented out after an engine error: "+QString::number(skipped);
+    lines<<""<<body;
+    const auto text=lines.join('\n')+'\n';
+    if(file.write(text.toUtf8())!=text.toUtf8().size()) return false;
+    file.close();
+    lastScriptPath=absolute;
+    transcript->appendPlainText("[History script written to "+absolute+"]");
+    renderFiles();
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// Workspace.
+// ---------------------------------------------------------------------------
+
+QJsonObject Shell::workspaceDocument() const
+{
+    QJsonObject document;
+    document.insert("kind",QString::fromLatin1(workspaceKind));
+    document.insert("workspace_version",1);
+    document.insert("saved_utc",QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+
+    QJsonObject engineBlock;
+    if(engine) {
+        engineBlock.insert("working_directory",engine->workingDirectory());
+        engineBlock.insert("options",QJsonArray::fromStringList(engine->options));
+        const auto capabilities=engine->stateValues.value("capabilities").toObject();
+        // The build settings a later reader needs to know a number came from
+        // the same engine: what REAL is, how wide an element ID is, how many
+        // threads ran, and which optional libraries were compiled in.
+        for(const auto &key : {"real_kind","max_coordinates","element_id_bits",
+                               "thread_count","metis_partitioning","threads",
+                               "screen_graphics"})
+            if(capabilities.contains(key))
+                engineBlock.insert(key,capabilities.value(key));
+        engineBlock.insert("state_generation",QString::number(engine->stateGeneration));
+        engineBlock.insert("state_revision",QString::number(engine->stateRevision));
+    }
+    document.insert("engine",engineBlock);
+
+    QJsonObject model;
+    model.insert("path",loadedModelPath);
+    if(engine && engine->haveState) {
+        model.insert("present",engine->stateValues.value("model_present").toBool());
+        model.insert("total_energy",engine->stateValues.value("total_energy").toString());
+        model.insert("counts",engine->stateValues.value("counts"));
+    }
+    document.insert("model",model);
+
+    // The camera is the engine's own `view_matrix[][]` (D-029). What is
+    // recorded is the last matrix the engine published, not a local preview,
+    // so a workspace never claims a camera the engine never had.
+    QJsonObject camera;
+    // Assigning view_matrix[][] does not make the engine redisplay, so a
+    // camera this client has already committed is the one the engine holds
+    // even though it has not published it back yet. The newer of the two is
+    // recorded and the record says which it is.
+    const bool committedIsNewer=!viewport->committed.isEmpty() &&
+        viewport->committed.differsFrom(viewport->published,0);
+    const Camera &held=committedIsNewer?viewport->committed:viewport->published;
+    if(!held.isEmpty()) {
+        camera.insert("dimension",held.dimension);
+        QJsonArray view;
+        for(int i=0;i<held.dimension;++i)
+            for(int j=0;j<held.dimension;++j) view.append(exact(held.at(i,j)));
+        camera.insert("view",view);
+        camera.insert("source",committedIsNewer?
+            QString("committed to the engine as view_matrix assignments; the "
+                    "engine has not published a snapshot since"):
+            QString("engine view_matrix at the last published snapshot"));
+    }
+    // A local preview that has not been committed is not the engine's camera
+    // and is never recorded as one.
+    camera.insert("preview_uncommitted",viewport->previewing);
+    document.insert("camera",camera);
+
+    QJsonArray documents;
+    if(sourceTabs)
+        for(int i=0;i<sourceTabs->count();++i) {
+            auto editor=qobject_cast<QPlainTextEdit *>(sourceTabs->widget(i));
+            if(!editor) continue;
+            const auto path=editor->property("sourcePath").toString();
+            if(path.isEmpty()) continue;
+            QJsonObject entry;
+            entry.insert("path",path);
+            entry.insert("kind",editor->property("sourceKind").toString());
+            // Unsaved text stays the client's; a workspace records that the
+            // buffer was modified and never copies its contents (phase 18).
+            entry.insert("modified",editor->document()->isModified());
+            documents.append(entry);
+        }
+    document.insert("documents",documents);
+    document.insert("recent_models",QJsonArray::fromStringList(recentModels));
+
+    QJsonArray history;
+    for(const auto &record : historyRecords) {
+        QJsonObject entry;
+        entry.insert("command",record.command);
+        entry.insert("origin",record.origin);
+        entry.insert("outcome",record.outcome);
+        history.append(entry);
+    }
+    document.insert("history",history);
+
+    QJsonObject files;
+    files.insert("last_snapshot",lastSnapshotPath);
+    files.insert("last_export",lastExportPath);
+    files.insert("last_export_format",lastExportFormat);
+    files.insert("last_script",lastScriptPath);
+    files.insert("last_image",lastImagePath);
+    files.insert("last_source_save",lastSourceSavePath);
+    document.insert("files",files);
+    document.insert("layout",QString::fromLatin1(saveState().toBase64()));
+    return document;
+}
+
+bool Shell::saveWorkspace(const QString &path)
+{
+    if(path.isEmpty()) return false;
+    const auto absolute=QFileInfo(path).absoluteFilePath();
+    QString why;
+    if(overwriteRefused(this,absolute,FileKind::Workspace,&why)) {
+        transcript->appendPlainText("[Workspace refused: "+why+"]");
+        return false;
+    }
+    QFile file(absolute);
+    if(!file.open(QIODevice::WriteOnly|QIODevice::Truncate)) {
+        transcript->appendPlainText("[Workspace could not be written to "+absolute+"]");
+        return false;
+    }
+    const auto bytes=QJsonDocument(workspaceDocument()).toJson(QJsonDocument::Indented);
+    if(file.write(bytes)!=bytes.size()) return false;
+    file.close();
+    lastWorkspacePath=absolute;
+    workspaceNote="Workspace saved. It records how this session was set up; it "
+                  "is not the surface and not the source.";
+    transcript->appendPlainText("[Workspace written to "+absolute+
+        ". It records the session setup, not the surface: the surface is a "
+        "Save snapshot and the source is a source save]");
+    renderFiles();
+    return true;
+}
+
+bool Shell::loadWorkspace(const QString &path)
+{
+    if(path.isEmpty()) return false;
+    const auto absolute=QFileInfo(path).absoluteFilePath();
+    QFile file(absolute);
+    if(!file.open(QIODevice::ReadOnly)) {
+        transcript->appendPlainText("[Workspace could not be read from "+absolute+"]");
+        return false;
+    }
+    QJsonParseError error{};
+    const auto document=QJsonDocument::fromJson(file.readAll(),&error).object();
+    if(error.error!=QJsonParseError::NoError ||
+       document.value("kind").toString()!=QString::fromLatin1(workspaceKind)) {
+        transcript->appendPlainText("[Not a GUI workspace: "+absolute+" is "+
+            fileKindName(fileKind(absolute))+"]");
+        return false;
+    }
+    if(document.value("workspace_version").toInt()!=1) {
+        transcript->appendPlainText("[Workspace version "+
+            QString::number(document.value("workspace_version").toInt())+
+            " is not one this build reads]");
+        return false;
+    }
+    // Client state first: none of it needs the engine.
+    const auto recent=document.value("recent_models").toArray();
+    recentModels.clear();
+    for(const auto &entry : recent) recentModels.append(entry.toString());
+    rebuildRecent();
+    const auto layout=QByteArray::fromBase64(document.value("layout").toString().toLatin1());
+    if(!layout.isEmpty()) restoreState(layout);
+    for(const auto &entry : document.value("documents").toArray()) {
+        const auto document=entry.toObject().value("path").toString();
+        if(QFileInfo(document).isFile()) openSourceFile(document);
+    }
+    const auto files=document.value("files").toObject();
+    lastSnapshotPath=files.value("last_snapshot").toString();
+    lastExportPath=files.value("last_export").toString();
+    lastExportFormat=files.value("last_export_format").toString();
+    lastScriptPath=files.value("last_script").toString();
+    lastImagePath=files.value("last_image").toString();
+    lastSourceSavePath=files.value("last_source_save").toString();
+    lastWorkspacePath=absolute;
+
+    // Engine state is the engine's to restore. A launch profile that differs
+    // from the running engine's needs a new process, because `src/tmain.c`
+    // reads those options once at startup; the model and the camera are then
+    // applied at the engine's own boundaries by `pumpWorkspace`.
+    pendingWorkspace=document;
+    const auto engineBlock=document.value("engine").toObject();
+    QStringList options;
+    for(const auto &entry : engineBlock.value("options").toArray())
+        options.append(entry.toString());
+    const auto model=document.value("model").toObject().value("path").toString();
+    if(engine && !options.isEmpty() && options!=engine->options && relaunchRequested) {
+        workspaceNote="Restarting the engine with the recorded launch profile "+
+            options.join(' ')+".";
+        transcript->appendPlainText("["+workspaceNote+"]");
+        pendingWorkspace.insert("relaunched",true);
+        relaunchRequested(options,model);
+    } else {
+        workspaceNote="Workspace loaded. The model and camera are applied at the "
+                      "engine's next ready boundary.";
+    }
+    renderFiles();
+    pumpWorkspace();
+    return true;
+}
+
+void Shell::pumpWorkspace()
+{
+    if(pendingWorkspace.isEmpty() || !engine) return;
+    if(engine->failed || engine->finished) return;
+    if(!engine->ready || engine->busy() || !engine->inputContext().isEmpty()) {
+        // The startup file-name prompt is a ready place to load the model.
+        if(engine->inputContext()!="file_name") return;
+    }
+    const auto model=pendingWorkspace.value("model").toObject().value("path").toString();
+    if(!model.isEmpty() && QFileInfo(model).isFile() &&
+       QFileInfo(model).absoluteFilePath()!=QFileInfo(loadedModelPath).absoluteFilePath()) {
+        if(openModel(model)) return;     // the camera waits for the next boundary
+    }
+    if(!engine->ready || !engine->inputContext().isEmpty()) return;
+    if(!engine->stateValues.value("model_present").toBool()) {
+        pendingWorkspace=QJsonObject();
+        workspaceNote="Workspace loaded, but no model was restored: "+
+            (model.isEmpty()?QString("the workspace recorded none."):
+                             QString("%1 is not there.").arg(model));
+        renderFiles(); return;
+    }
+    const auto camera=pendingWorkspace.value("camera").toObject();
+    const int dimension=camera.value("dimension").toInt();
+    const auto view=camera.value("view").toArray();
+    pendingWorkspace=QJsonObject();
+    if(dimension<=0 || view.size()!=dimension*dimension) {
+        workspaceNote="Workspace loaded; it recorded no camera, so the engine's "
+                      "own view matrix is left alone.";
+        renderFiles(); return;
+    }
+    Camera restored;
+    restored.dimension=dimension;
+    restored.view.resize(dimension*dimension);
+    for(int i=0;i<view.size();++i) restored.view[i]=view.at(i).toString().toDouble();
+    // Committed as the ordinary `view_matrix[i][j] := value` commands the
+    // viewport already uses, so a restored camera and a dragged one reach the
+    // engine by exactly the same route.
+    viewport->camera=restored;
+    viewport->previewing=true;
+    if(viewport->commitCamera()) {
+        workspaceNote="Workspace loaded; the recorded camera was committed to the "
+                      "engine as view_matrix assignments.";
+    } else {
+        viewport->previewing=false;
+        workspaceNote="Workspace loaded; the recorded camera could not be "
+                      "committed at this boundary.";
+    }
+    renderFiles();
+}
+
+// ---------------------------------------------------------------------------
+// The panel.
+// ---------------------------------------------------------------------------
+
+void Shell::buildFilesPanel()
+{
+    auto page=new QWidget;
+    auto layout=new QVBoxLayout(page);
+    layout->setContentsMargins(8,8,8,8);
+
+    auto status=new QLabel;
+    status->setObjectName("filesStatus");
+    status->setWordWrap(true);
+    status->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    layout->addWidget(status);
+
+    auto saves=new QGroupBox("What each save writes");
+    auto savesForm=new QFormLayout(saves);
+
+    auto sourceButton=new QPushButton("Save source...");
+    sourceButton->setObjectName("filesSaveSource");
+    sourceButton->setToolTip("Writes the text in the active editor tab. The "
+                             "engine has not seen it until you run the file.");
+    connect(sourceButton,&QPushButton::clicked,this,[this] {
+        auto editor=currentSourceEditor();
+        if(!editor) { transcript->appendPlainText("[No source tab is open]"); return; }
+        const auto suggestion=editor->property("sourcePath").toString();
+        const auto path=QFileDialog::getSaveFileName(this,
+            "Save source (editor text, not engine state)",suggestion,
+            "Evolver source (*.fe *.cmd);;All files (*)");
+        if(path.isEmpty()) return;
+        QString why;
+        const auto kind=editor->property("sourceKind").toString()==".fe"?
+            FileKind::Datafile:FileKind::CommandFile;
+        if(overwriteRefused(this,path,kind,&why)) {
+            transcript->appendPlainText("[Source save refused: "+why+"]");
+            return;
+        }
+        if(saveCurrentSource(path)) { lastSourceSavePath=QFileInfo(path).absoluteFilePath();
+                                      renderFiles(); }
+    });
+    savesForm->addRow("Source",sourceButton);
+
+    auto snapshotButton=new QPushButton("Save snapshot...");
+    snapshotButton->setObjectName("filesSaveSnapshot");
+    snapshotButton->setToolTip("The engine's own `dump` of the live surface, "
+                               "written by the engine, not by this window.");
+    connect(snapshotButton,&QPushButton::clicked,this,[this] {
+        const auto suggestion=lastSnapshotPath.isEmpty()?
+            QDir(QDir::currentPath()).filePath("snapshot.dmp"):lastSnapshotPath;
+        const auto path=QFileDialog::getSaveFileName(this,
+            "Save runtime snapshot (the live surface)",suggestion,
+            "Evolver dumps (*.dmp);;All files (*)");
+        if(path.isEmpty()) return;
+        QString why;
+        if(overwriteRefused(this,path,FileKind::Snapshot,&why)) {
+            transcript->appendPlainText("[Save snapshot refused: "+why+"]");
+            return;
+        }
+        saveSnapshot(path);
+    });
+    savesForm->addRow("Runtime snapshot",snapshotButton);
+
+    auto workspaceButton=new QPushButton("Save workspace...");
+    workspaceButton->setObjectName("filesSaveWorkspace");
+    workspaceButton->setToolTip("How this session was set up: engine launch "
+                                "profile, model, camera, documents and history.");
+    connect(workspaceButton,&QPushButton::clicked,this,[this] {
+        const auto suggestion=lastWorkspacePath.isEmpty()?
+            QDir(QDir::currentPath()).filePath("session.evw"):lastWorkspacePath;
+        const auto path=QFileDialog::getSaveFileName(this,"Save workspace (session setup)",
+            suggestion,"Evolver GUI workspace (*.evw);;All files (*)");
+        if(!path.isEmpty()) saveWorkspace(path);
+    });
+    savesForm->addRow("Workspace",workspaceButton);
+
+    auto loadWorkspaceButton=new QPushButton("Load workspace...");
+    loadWorkspaceButton->setObjectName("filesLoadWorkspace");
+    connect(loadWorkspaceButton,&QPushButton::clicked,this,[this] {
+        const auto path=QFileDialog::getOpenFileName(this,"Load workspace",
+            QDir::currentPath(),"Evolver GUI workspace (*.evw);;All files (*)");
+        if(!path.isEmpty()) loadWorkspace(path);
+    });
+    savesForm->addRow(QString(),loadWorkspaceButton);
+    layout->addWidget(saves);
+
+    auto exports=new QGroupBox("Export the picture");
+    auto exportsForm=new QFormLayout(exports);
+    auto format=new QComboBox;
+    format->setObjectName("filesExportFormat");
+    for(const auto &entry : exportFormats())
+        format->addItem(QString::fromLatin1(entry.title),QString::fromLatin1(entry.id));
+    exportsForm->addRow("Format",format);
+
+    auto note=new QLabel;
+    note->setObjectName("filesExportNote");
+    note->setWordWrap(true);
+    auto describe=[this,format,note] {
+        const auto *spec=findFormat(format->currentData().toString());
+        if(!spec) return;
+        const auto *action=Actions::find(QString::fromLatin1(spec->action));
+        QString text="Writes "+QString::fromLatin1(spec->written)+". ";
+        if(QString::fromLatin1(spec->choice).isEmpty())
+            text+="Command: "+(action?action->commandTemplate:QString())+".";
+        else text+="Sends "+(action?action->commandTemplate:QString())+
+             ", then answers the engine's own prompts: Choice: "+
+             QString::fromLatin1(spec->choice)+", then the file name.";
+        note->setText(text);
+    };
+    connect(format,&QComboBox::currentIndexChanged,this,describe);
+    describe();
+    exportsForm->addRow(QString(),note);
+
+    auto exportButton=new QPushButton("Export...");
+    exportButton->setObjectName("filesExport");
+    connect(exportButton,&QPushButton::clicked,this,[this,format] {
+        const auto id=format->currentData().toString();
+        const auto *spec=findFormat(id);
+        if(!spec) return;
+        const auto suffix=QString::fromLatin1(spec->suffix);
+        const auto suggestion=QDir(QDir::currentPath()).filePath("export"+suffix);
+        const auto path=QFileDialog::getSaveFileName(this,
+            "Export "+QString::fromLatin1(spec->title),suggestion,"All files (*)");
+        if(!path.isEmpty()) exportGeometryFile(id,path);
+    });
+    exportsForm->addRow(QString(),exportButton);
+
+    auto shot=new QPushButton("Save viewport screenshot...");
+    shot->setObjectName("filesScreenshot");
+    shot->setToolTip("A picture of this window's viewport. Not engine state, "
+                     "and not an engine command.");
+    connect(shot,&QPushButton::clicked,this,[this] {
+        const auto suggestion=QDir(QDir::currentPath()).filePath("viewport.png");
+        const auto path=QFileDialog::getSaveFileName(this,"Save viewport screenshot",
+            suggestion,"PNG image (*.png)");
+        if(!path.isEmpty()) saveViewportImage(path);
+    });
+    exportsForm->addRow("Screenshot",shot);
+    layout->addWidget(exports);
+
+    auto reproduce=new QGroupBox("Reproduce this session");
+    auto reproduceForm=new QFormLayout(reproduce);
+    auto script=new QPushButton("Export history as a script...");
+    script->setObjectName("filesExportScript");
+    script->setToolTip("Every command this session sent, as a command file the "
+                       "plain CLI runs with -f.");
+    connect(script,&QPushButton::clicked,this,[this] {
+        const auto suggestion=lastScriptPath.isEmpty()?
+            QDir(QDir::currentPath()).filePath("session.cmd"):lastScriptPath;
+        const auto path=QFileDialog::getSaveFileName(this,"Export history script",
+            suggestion,"Evolver command files (*.cmd);;All files (*)");
+        if(!path.isEmpty()) exportHistoryScript(path);
+    });
+    reproduceForm->addRow("History script",script);
+
+    auto profile=new QLabel;
+    profile->setObjectName("filesLaunchProfile");
+    profile->setWordWrap(true);
+    profile->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    reproduceForm->addRow("Launch profile",profile);
+    layout->addWidget(reproduce);
+    layout->addStretch(1);
+
+    auto scroll=new QScrollArea;
+    scroll->setWidgetResizable(true);
+    scroll->setWidget(page);
+
+    filesDock=new QDockWidget("Files",this);
+    filesDock->setObjectName("files");
+    filesDock->setWidget(scroll);
+    addDockWidget(Qt::RightDockWidgetArea,filesDock);
+    if(inspectorDock) { tabifyDockWidget(inspectorDock,filesDock); inspectorDock->raise(); }
+
+    // The File menu reaches the same routes, so a menu item and a panel button
+    // cannot disagree about which of the four kinds of save they perform.
+    QMenu *fileMenu=menuBar()->actions().isEmpty()?nullptr:
+        menuBar()->actions().first()->menu();
+    if(fileMenu) {
+        auto before=fileMenu->actions().isEmpty()?nullptr:fileMenu->actions().last();
+        auto separator=new QAction(this); separator->setSeparator(true);
+        fileMenu->insertAction(before,separator);
+        auto saveWorkspaceAction=new QAction("Save &workspace...",this);
+        saveWorkspaceAction->setObjectName("saveWorkspaceAction");
+        connect(saveWorkspaceAction,&QAction::triggered,workspaceButton,&QPushButton::click);
+        fileMenu->insertAction(before,saveWorkspaceAction);
+        auto loadWorkspaceAction=new QAction("&Load workspace...",this);
+        loadWorkspaceAction->setObjectName("loadWorkspaceAction");
+        connect(loadWorkspaceAction,&QAction::triggered,loadWorkspaceButton,&QPushButton::click);
+        fileMenu->insertAction(before,loadWorkspaceAction);
+        auto exportAction=new QAction("&Export picture...",this);
+        exportAction->setObjectName("exportPictureAction");
+        connect(exportAction,&QAction::triggered,exportButton,&QPushButton::click);
+        fileMenu->insertAction(before,exportAction);
+        auto scriptAction=new QAction("Export &history script...",this);
+        scriptAction->setObjectName("exportHistoryScriptAction");
+        connect(scriptAction,&QAction::triggered,script,&QPushButton::click);
+        fileMenu->insertAction(before,scriptAction);
+    }
+    for(auto action : menuBar()->actions())
+        if(action->menu() && action->text()=="&Window")
+            action->menu()->addAction(filesDock->toggleViewAction());
+    renderFiles();
+}
+
+void Shell::renderFiles()
+{
+    if(!filesDock) return;
+    auto status=filesDock->findChild<QLabel *>("filesStatus");
+    auto profile=filesDock->findChild<QLabel *>("filesLaunchProfile");
+    if(!status || !profile) return;
+    auto shown=[](const QString &path) {
+        return path.isEmpty()?QString("-"):QDir::toNativeSeparators(path);
+    };
+    auto editor=currentSourceEditor();
+    QStringList lines;
+    lines<<"<b>Source</b> (editor text): "+
+           (editor?shown(editor->property("sourcePath").toString())+
+                   (editor->document()->isModified()?" - modified, the engine has not seen it":
+                                                     " - saved"):
+                   QString("no source tab open"));
+    lines<<"<b>Runtime snapshot</b> (engine dump): "+shown(lastSnapshotPath);
+    lines<<"<b>Workspace</b> (session setup): "+shown(lastWorkspacePath);
+    lines<<"<b>Last export</b>: "+shown(lastExportPath)+
+           (lastExportFormat.isEmpty()?QString():" ("+lastExportFormat+")");
+    lines<<"<b>Last screenshot</b>: "+shown(lastImagePath);
+    lines<<"<b>Last history script</b>: "+shown(lastScriptPath);
+    if(!promptPlan.isEmpty())
+        lines<<"<i>"+promptPlanName+" is answering the engine's prompts.</i>";
+    if(!workspaceNote.isEmpty()) lines<<"<i>"+workspaceNote.toHtmlEscaped()+"</i>";
+    status->setText(lines.join("<br>"));
+
+    QStringList settings;
+    if(engine) {
+        settings<<"Engine options: "+(engine->options.isEmpty()?
+            QString("(none)"):engine->options.join(' '));
+        const auto capabilities=engine->stateValues.value("capabilities").toObject();
+        if(!capabilities.isEmpty()) {
+            settings<<"REAL: "+capabilities.value("real_kind").toString()+
+                ", MAXCOORD "+capabilities.value("max_coordinates").toString()+
+                ", element ID bits "+capabilities.value("element_id_bits").toString();
+            settings<<"Threads: "+capabilities.value("thread_count").toString()+
+                ", METIS: "+(capabilities.value("metis_partitioning").toBool()?
+                             QString("available"):QString("not in this build"));
+        }
+    }
+    settings<<"Model: "+shown(loadedModelPath);
+    profile->setText(settings.join("\n"));
+}

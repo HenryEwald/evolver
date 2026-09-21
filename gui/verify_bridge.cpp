@@ -193,10 +193,13 @@ int verifyState(Shell &shell,Engine &engine,const QString &directory)
     check(capability("body_volumes") && capability("gravity") &&
           !capability("torus_duplication") && !capability("metis_partitioning"),
           "capability enablement follows the model and the compiled options");
-    check(shell.findChild<QAction *>("capBodyVolumes") &&
-          shell.findChild<QAction *>("capBodyVolumes")->isEnabled() &&
-          shell.findChild<QAction *>("capTorusDuplication") &&
-          !shell.findChild<QAction *>("capTorusDuplication")->isEnabled(),
+    // Phase 11 moved these menu items onto the shared action registry, so the
+    // object names are the registry ids; the rule they are enabled by is
+    // unchanged and still the engine's published capability map.
+    check(shell.findChild<QAction *>("action_analysis.volumes") &&
+          shell.findChild<QAction *>("action_analysis.volumes")->isEnabled() &&
+          shell.findChild<QAction *>("action_mesh.torus_duplicate") &&
+          !shell.findChild<QAction *>("action_mesh.torus_duplicate")->isEnabled(),
           "menu actions are enabled exactly by published capabilities");
     check(run("g 10"),"g 10 completes and raises the state revision");
     check(engine.stateValues.value("total_energy").toString()=="5.1124931277273973" &&
@@ -343,7 +346,7 @@ int verifyGeometry(Shell &shell,Engine &engine,const QString &directory)
     check(run("autodisplay on"),"autodisplay command completes");
     check(wait([&] { return engine.haveGeometry; }),
           "the real engine publishes a committed geometry snapshot");
-    check(engine.geometryEncoding=="evolver-primitives-v1",
+    check(engine.geometryEncoding=="evolver-primitives-v2",
           "the snapshot declares the frozen primitive encoding");
     check(manifest("coordinate_space")=="model_display" &&
           manifest("axis_order")=="model" && manifest("coordinate_type")=="float64_be",
@@ -358,7 +361,7 @@ int verifyGeometry(Shell &shell,Engine &engine,const QString &directory)
         facets*count("facet_record_bytes");
     check(static_cast<quint64>(engine.geometryBytes.size())==expected && expected>0,
           "the joined snapshot size matches the manifest counts exactly");
-    check(engine.geometryBytes.startsWith("EVGEOMS1"),
+    check(engine.geometryBytes.startsWith("EVGEOMS2"),
           "the snapshot carries its encoding magic");
     check(count("dropped_nonfinite")==0 &&
           !engine.geometryManifest.value("truncated").toBool(),
@@ -388,11 +391,16 @@ int verifyGeometry(Shell &shell,Engine &engine,const QString &directory)
     check(wait([&] { return engine.ready; }),"the induced capture failure recovers");
     check(engine.geometrySnapshots==snapshots && engine.geometryRevision==beforeFailure,
           "a failed capture publishes no snapshot at all");
-    check(engine.stderrBytes.contains("Division by zero"),
+    // stderr is a separate transcript channel and arrives on its own read
+    // notification, so this waits for the bytes rather than sampling them the
+    // instant the engine reaches its boundary. The assertion is unchanged:
+    // the recoverable error must reach the transcript.
+    check(wait([&] { return engine.stderrBytes.contains("Division by zero"); }),
           "the recoverable error reached the transcript");
     check(run("show facets where 1"),"a valid show expression completes");
     check(run("print 31416"),"a later command still works");
-    check(engine.stdoutBytes.contains("31416"),"its output reached the transcript");
+    check(wait([&] { return engine.stdoutBytes.contains("31416"); }),
+          "its output reached the transcript");
     check(wait([&] { return engine.geometryRevision>beforeFailure; }),
           "capture resumes after the failure");
     QTest::qWait(400);

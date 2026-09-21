@@ -1,0 +1,449 @@
+// Phase 13 - first-order evolution controls.
+//
+// Everything in this panel is a view of what the engine published plus a
+// registry action sent through `Shell::dispatch`, the single dispatcher of
+// D-031. Nothing here computes a solver value, decides when the surface has
+// converged, or moves a setting the user did not ask for:
+//
+//  * the status column is the engine's own `solver` block (D-045), shown as
+//    published, never recomputed;
+//  * every button and box is one entry of the shared registry (D-038), so the
+//    command it sends is the command the generated form and the action search
+//    would send, and History records it;
+//  * a field or box refreshed from a snapshot sends nothing, and committing a
+//    field that still holds the published value sends nothing either, exactly
+//    as the phase-07 parameter fields and the phase-12 edits behave;
+//  * the convergence threshold is evaluated by the interpreter inside an
+//    ordinary DO ... WHILE loop, so the GUI never schedules the solver;
+//  * the plot draws samples already published at owner boundaries. Drawing it
+//    asks the engine nothing (D-008 forbids a state-changing poll) and cannot
+//    change a solver setting or an iteration count.
+//
+// Second-order and Hessian work is phase 16 and deliberately absent.
+#include "shell.h"
+#include "evolution.h"
+#include "actions.h"
+#include "engine.h"
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDockWidget>
+#include <QDoubleValidator>
+#include <QFormLayout>
+#include <QGridLayout>
+#include <QGroupBox>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMenu>
+#include <QMenuBar>
+#include <QPainter>
+#include <QPainterPath>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QSpinBox>
+#include <QVBoxLayout>
+#include <QWidget>
+#include <cmath>
+#include <limits>
+
+namespace {
+
+// The published solver block, or an empty object when the engine has published
+// none. Absent means unknown, never a default (D-045).
+QJsonObject solverBlock(Engine *engine)
+{
+    if(!engine || !engine->haveState) return QJsonObject();
+    return engine->stateValues.value("solver").toObject();
+}
+QString boolWord(const QJsonObject &solver,const char *key)
+{
+    const auto value=solver.value(QString::fromLatin1(key));
+    if(value.isUndefined() || value.isNull()) return QString("unknown");
+    return value.toBool()?QString("on"):QString("off");
+}
+
+}
+
+void Shell::buildEvolutionPanel()
+{
+    auto page=new QWidget;
+    auto outer=new QVBoxLayout(page);
+
+    // ---- what the engine says ---------------------------------------------
+    auto status=new QGroupBox("Published solver state");
+    status->setObjectName("solverStatusGroup");
+    auto statusForm=new QFormLayout(status);
+    auto statusRow=[&](const QString &caption,const char *name) {
+        auto label=new QLabel("-");
+        label->setObjectName(name);
+        label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        statusForm->addRow(caption,label);
+        return label;
+    };
+    statusRow("Scale mode:","solverScaleMode");
+    statusRow("Scale:","solverScale");
+    statusRow("Scale bound:","solverScaleLimit");
+    statusRow("Motion multiplier:","solverScaleScale");
+    statusRow("Conjugate gradient:","solverConjGradState");
+    statusRow("Polak-Ribiere:","solverRibiereState");
+    statusRow("Reject increases:","solverCheckIncreaseState");
+    statusRow("Area normalization:","solverAreaNormState");
+    statusRow("Jiggle:","solverJiggleState");
+    statusRow("Runge-Kutta:","solverRungeKuttaState");
+    statusRow("Diffusion:","solverDiffusionState");
+    statusRow("Accumulated motion:","solverTotalTime");
+    statusRow("Energy:","solverEnergy");
+    statusRow("Volume residual:","solverResidual");
+    outer->addWidget(status);
+
+    // ---- scale settings ----------------------------------------------------
+    // Each row is one registry action. The value field shows what the engine
+    // published, so committing it unchanged sends nothing at all.
+    auto scale=new QGroupBox("Scale");
+    scale->setObjectName("solverScaleGroup");
+    auto scaleGrid=new QGridLayout(scale);
+    int row=0;
+    auto valueRow=[&](const QString &caption,const QString &actionId,
+                      const QString &parameter,const char *fieldName,
+                      const char *buttonName,const QString &origin) {
+        auto field=new QLineEdit;
+        field->setObjectName(fieldName);
+        field->setAccessibleName(caption);
+        auto button=new QPushButton("Apply");
+        button->setObjectName(buttonName);
+        const auto spec=Actions::find(actionId);
+        button->setToolTip(spec?spec->summary:QString());
+        auto send=[this,actionId,parameter,field,fieldName,origin] {
+            const auto published=field->property("published").toString();
+            if(!published.isEmpty() && field->text()==published) {
+                transcript->appendPlainText("[No change: "+QString(fieldName)+
+                    " is already "+published+
+                    " at published precision; no command sent]");
+                return;
+            }
+            runSolverAction(actionId,{{parameter,field->text()}},origin);
+        };
+        connect(button,&QPushButton::clicked,this,send);
+        connect(field,&QLineEdit::returnPressed,this,send);
+        scaleGrid->addWidget(new QLabel(caption),row,0);
+        scaleGrid->addWidget(field,row,1);
+        scaleGrid->addWidget(button,row,2);
+        ++row;
+        return field;
+    };
+    valueRow("Scale value","evolve.scale","value",
+             "solverScaleField","solverScaleApply","Evolution scale");
+    valueRow("Scale bound","evolve.scale_limit","value",
+             "solverLimitField","solverLimitApply","Evolution scale bound");
+    valueRow("Motion multiplier","evolve.scale_scale","value",
+             "solverMultiplierField","solverMultiplierApply","Evolution multiplier");
+    valueRow("Optimize with bound","evolve.optimize","bound",
+             "solverOptimizeField","solverOptimizeApply","Evolution optimize");
+    auto fix=new QPushButton("Fix the scale (optimize off)");
+    fix->setObjectName("solverFixScale");
+    fix->setToolTip(Actions::find("evolve.fix_scale")->summary);
+    connect(fix,&QPushButton::clicked,this,[this] {
+        runSolverAction("evolve.fix_scale",{},"Evolution fix scale");
+    });
+    scaleGrid->addWidget(fix,row++,0,1,3);
+    outer->addWidget(scale);
+
+    // ---- conjugate gradient and the motion toggles -------------------------
+    auto toggles=new QGroupBox("Solver options");
+    toggles->setObjectName("solverToggleGroup");
+    auto toggleBox=new QVBoxLayout(toggles);
+    auto toggleRow=[&](const QString &caption,const QString &actionId,
+                       const char *name,const QString &origin) {
+        auto box=new QCheckBox(caption);
+        box->setObjectName(name);
+        const auto spec=Actions::find(actionId);
+        box->setToolTip(spec?spec->summary:QString());
+        box->setTristate(false);
+        // `clicked` is emitted only for a real user action, so a refresh that
+        // sets the check state can never send a command.
+        connect(box,&QCheckBox::clicked,this,[this,actionId,box,origin](bool on) {
+            if(solverRefreshing) return;
+            runSolverAction(actionId,{{"state",on?"on":"off"}},origin);
+        });
+        toggleBox->addWidget(box);
+        return box;
+    };
+    toggleRow("Conjugate gradient","evolve.conjugate_gradient",
+              "solverConjGradBox","Evolution conjugate gradient");
+    toggleRow("Polak-Ribiere coefficient","evolve.ribiere",
+              "solverRibiereBox","Evolution ribiere");
+    toggleRow("Reject moves that raise the energy","evolve.check_increase",
+              "solverCheckIncreaseBox","Evolution check_increase");
+    toggleRow("Area normalization (motion by mean curvature)",
+              "evolve.normalize_force","solverAreaNormBox","Evolution area normalization");
+    toggleRow("Jiggle after every move","evolve.jiggle",
+              "solverJiggleBox","Evolution jiggle");
+    toggleRow("Runge-Kutta motion (fixed scale only)","evolve.runge_kutta",
+              "solverRungeKuttaBox","Evolution runge_kutta");
+    toggleRow("Diffusion before each force calculation","evolve.diffusion",
+              "solverDiffusionBox","Evolution diffusion");
+    auto extraGrid=new QGridLayout;
+    int extra=0;
+    auto extraRow=[&](const QString &caption,const QString &actionId,
+                      const char *fieldName,const char *buttonName,
+                      const QString &origin) {
+        auto field=new QLineEdit;
+        field->setObjectName(fieldName);
+        field->setAccessibleName(caption);
+        auto button=new QPushButton("Apply");
+        button->setObjectName(buttonName);
+        auto send=[this,actionId,field,fieldName,origin] {
+            const auto published=field->property("published").toString();
+            if(!published.isEmpty() && field->text()==published) {
+                transcript->appendPlainText("[No change: "+QString(fieldName)+
+                    " is already "+published+
+                    " at published precision; no command sent]");
+                return;
+            }
+            runSolverAction(actionId,{{"value",field->text()}},origin);
+        };
+        connect(button,&QPushButton::clicked,this,send);
+        connect(field,&QLineEdit::returnPressed,this,send);
+        extraGrid->addWidget(new QLabel(caption),extra,0);
+        extraGrid->addWidget(field,extra,1);
+        extraGrid->addWidget(button,extra,2);
+        ++extra;
+    };
+    extraRow("Jiggle temperature","evolve.jiggle_temperature",
+             "solverTemperatureField","solverTemperatureApply","Evolution temperature");
+    extraRow("Diffusion coefficient","evolve.diffusion_coefficient",
+             "solverDiffusionField","solverDiffusionApply","Evolution diffusion coefficient");
+    toggleBox->addLayout(extraGrid);
+    outer->addWidget(toggles);
+
+    // ---- convergence stopping ---------------------------------------------
+    auto converge=new QGroupBox("Run to convergence");
+    converge->setObjectName("solverConvergeGroup");
+    auto convergeForm=new QFormLayout(converge);
+    auto tolerance=new QLineEdit(
+        Actions::find("evolve.converge")->parameters.at(0).defaultValue);
+    tolerance->setObjectName("solverConvergeTolerance");
+    tolerance->setAccessibleName("Energy change threshold");
+    convergeForm->addRow("Energy change below:",tolerance);
+    auto limit=new QSpinBox;
+    limit->setObjectName("solverConvergeLimit");
+    limit->setRange(1,100000000);
+    limit->setValue(200);
+    limit->setAccessibleName("Iteration limit");
+    convergeForm->addRow("Iteration limit:",limit);
+    auto preview=new QLabel;
+    preview->setObjectName("solverConvergePreview");
+    preview->setWordWrap(true);
+    preview->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    convergeForm->addRow("Command to send:",preview);
+    auto run=new QPushButton("Run to convergence");
+    run->setObjectName("solverConvergeRun");
+    run->setToolTip("The engine evaluates the threshold itself, in an ordinary "
+                    "DO ... WHILE loop. Stop ends it at the next safe point.");
+    convergeForm->addRow(run);
+    auto convergeValues=[tolerance,limit] {
+        return QMap<QString,QString>{{"tolerance",tolerance->text()},
+                                     {"limit",QString::number(limit->value())}};
+    };
+    auto refreshPreview=[this,convergeValues,preview] {
+        QString problem;
+        const auto command=Actions::preview(*Actions::find("evolve.converge"),
+                                            convergeValues(),&problem);
+        preview->setObjectName("solverConvergePreview");
+        preview->setText(command.isEmpty()?"not valid: "+problem:command);
+        return command;
+    };
+    connect(tolerance,&QLineEdit::textChanged,this,
+            [refreshPreview](const QString &) { refreshPreview(); });
+    connect(limit,&QSpinBox::valueChanged,this,[refreshPreview](int) { refreshPreview(); });
+    connect(run,&QPushButton::clicked,this,[this,convergeValues] {
+        runSolverAction("evolve.converge",convergeValues(),"Evolution converge");
+    });
+    refreshPreview();
+    outer->addWidget(converge);
+
+    // ---- the history plot --------------------------------------------------
+    auto plots=new QGroupBox("History");
+    plots->setObjectName("solverHistoryGroup");
+    auto plotBox=new QVBoxLayout(plots);
+    auto series=new QComboBox;
+    series->setObjectName("solverPlotSeries");
+    series->addItems({"Total energy","Scale factor","Volume residual"});
+    series->setToolTip("Which published value the plot draws");
+    plotBox->addWidget(series);
+    solverPlot=new SolverPlot;
+    solverPlot->setSamples(&solverHistory);
+    plotBox->addWidget(solverPlot);
+    auto plotCount=new QLabel("No published samples yet");
+    plotCount->setObjectName("solverPlotCount");
+    plotCount->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    plotBox->addWidget(plotCount);
+    auto clear=new QPushButton("Clear history");
+    clear->setObjectName("solverPlotClear");
+    clear->setToolTip("Forget the collected samples. The engine is not touched.");
+    connect(clear,&QPushButton::clicked,this,[this] {
+        solverHistory.clear();
+        renderSolver();
+    });
+    plotBox->addWidget(clear);
+    connect(series,&QComboBox::currentIndexChanged,this,[this](int index) {
+        if(!solverPlot) return;
+        solverPlot->setSeries(index==0?SolverPlot::Energy:
+                              index==1?SolverPlot::Scale:SolverPlot::Residual);
+        renderSolver();
+    });
+    outer->addWidget(plots);
+    outer->addStretch(1);
+
+    auto scroll=new QScrollArea;
+    scroll->setObjectName("solverScroll");
+    scroll->setWidgetResizable(true);
+    scroll->setWidget(page);
+
+    evolutionDock=new QDockWidget("Evolution",this);
+    evolutionDock->setObjectName("evolution");
+    evolutionDock->setWidget(scroll);
+    addDockWidget(Qt::RightDockWidgetArea,evolutionDock);
+    tabifyDockWidget(inspectorDock,evolutionDock);
+    inspectorDock->raise();
+    for(auto action : menuBar()->actions())
+        if(action->menu() && action->text()=="&Window")
+            action->menu()->insertAction(action->menu()->actions().value(4),
+                                         evolutionDock->toggleViewAction());
+    renderSolver();
+}
+
+bool Shell::runSolverAction(const QString &id,const QMap<QString,QString> &values,
+                            const QString &origin)
+{
+    // The registry builds the command and `dispatch` sends it: no second path
+    // and no GUI-side queue (D-031, D-038).
+    const bool sent=runAction(id,values,origin);
+    // The panel must not pretend a refused command happened; a refresh from
+    // the next snapshot is what puts the boxes back.
+    renderSolver();
+    return sent;
+}
+
+void Shell::sampleSolverHistory()
+{
+    if(!engine || !engine->haveState) return;
+    if(!engine->stateValues.value("model_present").toBool()) return;
+    const auto energyText=engine->stateValues.value("total_energy").toString();
+    if(energyText.isEmpty()) return;
+    if(!solverHistory.isEmpty()) {
+        const auto &last=solverHistory.last();
+        if(last.generation==engine->stateGeneration &&
+           last.revision==engine->stateRevision) return;
+        // A new model generation is a different surface, and its energies are
+        // not comparable with the previous one's. The history follows the model
+        // rather than drawing two surfaces on one axis.
+        if(last.generation!=engine->stateGeneration) solverHistory.clear();
+    }
+    SolverSample sample;
+    sample.generation=engine->stateGeneration;
+    sample.revision=engine->stateRevision;
+    sample.energyText=energyText;
+    sample.energy=energyText.toDouble();
+    sample.scale=solverBlock(engine).value("scale").toString().toDouble();
+    sample.command=lastDispatched;
+    const auto bodies=engine->stateValues.value("bodies").toArray();
+    for(const auto &entry : bodies) {
+        const auto body=entry.toObject();
+        if(!body.value("fixed_volume").toBool()) continue;
+        const double residual=body.value("volume").toString().toDouble()-
+                              body.value("target_volume").toString().toDouble();
+        if(!sample.haveResidual || std::fabs(residual)>std::fabs(sample.residual))
+            sample.residual=residual;
+        sample.haveResidual=true;
+    }
+    solverHistory.append(sample);
+    // A long session must not grow without bound; the oldest samples go first
+    // and the count is reported, so nothing is silently dropped.
+    while(solverHistory.size()>4000) solverHistory.removeFirst();
+}
+
+void Shell::renderSolver()
+{
+    if(!evolutionDock) return;
+    const auto solver=solverBlock(engine);
+    const bool have=!solver.isEmpty();
+    solverRefreshing=true;
+    auto text=[this](const char *name,const QString &value) {
+        if(auto label=findChild<QLabel *>(name)) label->setText(value);
+    };
+    auto word=[&](const char *name,const char *key) {
+        text(name,have?boolWord(solver,key):QString("unknown"));
+    };
+    text("solverScaleMode",have?solver.value("scale_mode").toString():
+         QString("unknown - the engine has published no solver state"));
+    text("solverScale",have?solver.value("scale").toString():QString("-"));
+    text("solverScaleLimit",have?solver.value("scale_limit").toString():QString("-"));
+    text("solverScaleScale",have?solver.value("scale_scale").toString():QString("-"));
+    word("solverConjGradState","conjugate_gradient");
+    word("solverRibiereState","ribiere");
+    word("solverCheckIncreaseState","check_increase");
+    word("solverAreaNormState","area_normalization");
+    word("solverJiggleState","jiggle");
+    word("solverRungeKuttaState","runge_kutta");
+    word("solverDiffusionState","diffusion");
+    text("solverTotalTime",have?solver.value("total_time").toString():QString("-"));
+    text("solverEnergy",engine && engine->haveState?
+         engine->stateValues.value("total_energy").toString():QString("-"));
+    const auto residual=residualText();
+    text("solverResidual",residual.isEmpty()?
+         QString("no body constrains its volume"):residual);
+
+    // Fields show the engine's own decimal string, so committing one unchanged
+    // sends nothing and cannot round a REAL.
+    auto field=[this,&solver,have](const char *name,const char *key) {
+        auto edit=findChild<QLineEdit *>(name);
+        if(!edit) return;
+        const auto published=have?solver.value(QString::fromLatin1(key)).toString():
+                                  QString();
+        const auto previous=edit->property("published").toString();
+        edit->setProperty("published",published);
+        // Text the user is in the middle of editing is never overwritten;
+        // a field still showing the previous published value follows it.
+        if(!edit->hasFocus() && (edit->text().isEmpty() || edit->text()==previous))
+            edit->setText(published);
+    };
+    field("solverScaleField","scale");
+    field("solverLimitField","scale_limit");
+    field("solverMultiplierField","scale_scale");
+    field("solverOptimizeField","scale_limit");
+    field("solverTemperatureField","jiggle_temperature");
+    field("solverDiffusionField","diffusion_coefficient");
+
+    auto box=[this,&solver,have](const char *name,const char *key) {
+        auto check=findChild<QCheckBox *>(name);
+        if(!check) return;
+        const auto value=solver.value(QString::fromLatin1(key));
+        const bool known=have && !value.isUndefined() && !value.isNull();
+        check->setChecked(known && value.toBool());
+        // Unknown is reported, not shown as off (D-041's rule, applied here).
+        const auto suffix=known?QString():
+            QString(" - the engine has not published this setting");
+        if(!check->toolTip().endsWith(suffix) && !suffix.isEmpty())
+            check->setToolTip(check->toolTip()+suffix);
+    };
+    box("solverConjGradBox","conjugate_gradient");
+    box("solverRibiereBox","ribiere");
+    box("solverCheckIncreaseBox","check_increase");
+    box("solverAreaNormBox","area_normalization");
+    box("solverJiggleBox","jiggle");
+    box("solverRungeKuttaBox","runge_kutta");
+    box("solverDiffusionBox","diffusion");
+
+    if(auto label=findChild<QLabel *>("solverPlotCount")) {
+        int residuals=0;
+        for(const auto &sample : solverHistory) if(sample.haveResidual) ++residuals;
+        label->setText(QString("%1 published boundary samples (%2 with a volume "
+            "residual). Plotting asks the engine nothing.")
+            .arg(solverHistory.size()).arg(residuals));
+    }
+    if(solverPlot) solverPlot->update();
+    solverRefreshing=false;
+}

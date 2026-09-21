@@ -1,0 +1,49 @@
+﻿C:\Users\Henry\Documents\evolver\build-gui\gui\bin\evolver-gui.exe 64 bit, release executable
+Adding in plugin type generic for module: Qt6Gui
+Adding in plugin type iconengines for module: Qt6Gui
+Adding Qt6Svg for qsvgicon.dll from plugin type: iconengines
+Adding in plugin type imageformats for module: Qt6Gui
+Adding in plugin type networkinformation for module: Qt6Network
+Adding in plugin type platforms for module: Qt6Gui
+Adding in plugin type styles for module: Qt6Widgets
+Adding in plugin type tls for module: Qt6Network
+Skipping plugin qopensslbackend.dll. Use -force-openssl or specify -openssl-root if you want to use it.
+Direct dependencies: Qt6Core Qt6Gui Qt6Network Qt6OpenGL Qt6OpenGLWidgets Qt6Test Qt6Widgets
+All dependencies   : Qt6Core Qt6Gui Qt6Network Qt6OpenGL Qt6OpenGLWidgets Qt6Test Qt6Widgets
+To be deployed     : Qt6Core Qt6Gui Qt6Network Qt6OpenGL Qt6OpenGLWidgets Qt6Svg Qt6Test Qt6Widgets
+windeployqt.exe : Warning: Cannot find any version of the dxcompiler.dll and dxil.dll.
+At line:3 char:1
++ & 'C:\Qt\6.8.3\mingw_64\bin\windeployqt.exe' --release --no-translati ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Warning: Cannot...l and dxil.dll.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Updating Qt6Core.dll.
+Updating Qt6Gui.dll.
+Updating Qt6Network.dll.
+Updating Qt6OpenGL.dll.
+Updating Qt6OpenGLWidgets.dll.
+Updating Qt6Svg.dll.
+Updating Qt6Test.dll.
+Updating Qt6Widgets.dll.
+Updating libgcc_s_seh-1.dll.
+Updating libstdc++-6.dll.
+Updating libwinpthread-1.dll.
+Creating directory C:/Users/Henry/Documents/evolver/build-gui/gui/bin/generic.
+Updating qtuiotouchplugin.dll.
+Creating directory C:/Users/Henry/Documents/evolver/build-gui/gui/bin/iconengines.
+Updating qsvgicon.dll.
+Creating directory C:/Users/Henry/Documents/evolver/build-gui/gui/bin/imageformats.
+Updating qgif.dll.
+Updating qico.dll.
+Updating qjpeg.dll.
+Updating qsvg.dll.
+Creating directory C:/Users/Henry/Documents/evolver/build-gui/gui/bin/networkinformation.
+Updating qnetworklistmanager.dll.
+Creating directory C:/Users/Henry/Documents/evolver/build-gui/gui/bin/platforms.
+Updating qwindows.dll.
+Creating directory C:/Users/Henry/Documents/evolver/build-gui/gui/bin/styles.
+Updating qmodernwindowsstyle.dll.
+Creating directory C:/Users/Henry/Documents/evolver/build-gui/gui/bin/tls.
+Updating qcertonlybackend.dll.
+Updating qschannelbackend.dll.

@@ -5,11 +5,11 @@
 #ifdef EVOLVER_BRIDGE
 
 /* Wire name of the frozen primitive encoding; see planning/gui/protocol.md. */
-#define GEOM_ENCODING "evolver-primitives-v1"
-#define GEOM_MAGIC "EVGEOMS1"
+#define GEOM_ENCODING "evolver-primitives-v2"
+#define GEOM_MAGIC "EVGEOMS2"
 #define GEOM_HEADER_BYTES 64
 #define GEOM_EDGE_BYTES 88
-#define GEOM_FACET_BYTES 216
+#define GEOM_FACET_BYTES 240
 /* One snapshot is at most 256 chunks of 65,536 bytes (protocol v1). */
 #define GEOM_MAX_BYTES (16*1024*1024)
 
@@ -31,6 +31,12 @@ struct geom_snapshot {
   int transform_count;    /* view_transforms[] entries graphgen could expand */
   int transforms_shown;   /* whether the `transforms` toggle was on */
   const char *representation,*model_type,*torus_mode;
+  /* The engine's interactive camera at capture time (phase 09, D-029).  It is
+     deliberately *not* applied to the coordinates: graphgen leaves the camera
+     to the device backend, so the GUI is that backend and applies it itself.
+     Copied here so one snapshot carries one complete, immutable camera. */
+  int view_dimension;                       /* HOMDIM at capture, 0 if none */
+  REAL view_matrix[MAXCOORD+1][MAXCOORD+1]; /* row major, view[i][j] */
   int complete;           /* set only after graphgen() returned normally */
 };
 extern struct geom_snapshot geom_snap;

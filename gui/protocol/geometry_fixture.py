@@ -1,4 +1,4 @@
-"""Reader for the `evolver-primitives-v1` geometry snapshot encoding.
+"""Reader for the `evolver-primitives-v2` geometry snapshot encoding.
 
 Development fixture only; it is never an Evolver renderer and never a second
 numerical geometry implementation. It decodes exactly what the engine's
@@ -7,13 +7,13 @@ numerical geometry implementation. It decodes exactly what the engine's
 Layout (all integers and floats big-endian, floats IEEE binary64):
 
   header, 64 bytes
-     0  char[8]  "EVGEOMS1"
+     0  char[8]  "EVGEOMS2"
      8  u32      header_bytes (64)
     12  u32      space_dimension        SDIM at capture
     16  u32      coordinates_emitted    components written per point
     20  u32      flags                  GEOM_F_* bits
     24  u32      edge_record_bytes (88)
-    28  u32      facet_record_bytes (216)
+    28  u32      facet_record_bytes (240)
     32  u32      edge_count
     36  u32      facet_count
     40  u32      edge_section_offset
@@ -26,17 +26,25 @@ Layout (all integers and floats big-endian, floats IEEE binary64):
     2 x [3 x f64 point, u64 vertex_id], then
     u64 edge_id, u32 ecolor, u32 etype, u32 flags, i32 transform_index
 
-  facet record, 216 bytes
-    3 x [3 x f64 point, 3 x f64 normal, u64 vertex_id, u32 ecolor, u32 etype],
-    then u64 facet_id, u32 color, u32 backcolor, u32 flags, i32 transform_index
+  facet record, 240 bytes
+    3 x [3 x f64 point, 3 x f64 normal, u64 vertex_id, u32 ecolor, u32 etype,
+         u64 edge_id], then
+    u64 facet_id, u32 color, u32 backcolor, u32 flags, i32 transform_index
+
+`evolver-primitives-v2` (phase 17, D-056) differs from v1 only in the facet
+record: each corner also carries the packed source ID of the facet edge leaving
+it, which is what the screen backend picks a wireframe edge by. Every record
+size is declared in the manifest and repeated in the header, so a reader
+validates the sizes it was told and rejects a layout it cannot decode instead
+of misreading one.
 """
 import math
 import struct
 
-MAGIC = b'EVGEOMS1'
+MAGIC = b'EVGEOMS2'
 HEADER_BYTES = 64
 EDGE_BYTES = 88
-FACET_BYTES = 216
+FACET_BYTES = 240
 
 F_TRUNCATED = 0x1
 F_COPIES = 0x2
@@ -46,7 +54,7 @@ F_SLICE = 0x10
 
 _HEADER = struct.Struct('!8s12IQ')
 _EDGE = struct.Struct('!3dQ3dQQIIIi')
-_FACET = struct.Struct('!' + '3d3dQII' * 3 + 'QIIIi')
+_FACET = struct.Struct('!' + '3d3dQIIQ' * 3 + 'QIIIi')
 
 
 class GeometryError(ValueError):
@@ -60,7 +68,8 @@ class Edge:
 
 class Facet:
     __slots__ = ('points', 'normals', 'vertex_ids', 'ecolors', 'etypes',
-                 'facet_id', 'color', 'backcolor', 'flags', 'transform_index')
+                 'edge_ids', 'facet_id', 'color', 'backcolor', 'flags',
+                 'transform_index')
 
 
 class Snapshot:
@@ -104,13 +113,14 @@ class Snapshot:
     def _facet(self, data, at):
         f = _FACET.unpack(data[at:at + FACET_BYTES])
         t = Facet()
-        t.points = tuple(tuple(f[i * 9:i * 9 + 3]) for i in range(3))
-        t.normals = tuple(tuple(f[i * 9 + 3:i * 9 + 6]) for i in range(3))
-        t.vertex_ids = tuple(f[i * 9 + 6] for i in range(3))
-        t.ecolors = tuple(f[i * 9 + 7] for i in range(3))
-        t.etypes = tuple(f[i * 9 + 8] for i in range(3))
-        t.facet_id, t.color, t.backcolor, t.flags = f[27], f[28], f[29], f[30]
-        t.transform_index = f[31]
+        t.points = tuple(tuple(f[i * 10:i * 10 + 3]) for i in range(3))
+        t.normals = tuple(tuple(f[i * 10 + 3:i * 10 + 6]) for i in range(3))
+        t.vertex_ids = tuple(f[i * 10 + 6] for i in range(3))
+        t.ecolors = tuple(f[i * 10 + 7] for i in range(3))
+        t.etypes = tuple(f[i * 10 + 8] for i in range(3))
+        t.edge_ids = tuple(f[i * 10 + 9] for i in range(3))
+        t.facet_id, t.color, t.backcolor, t.flags = f[30], f[31], f[32], f[33]
+        t.transform_index = f[34]
         return t
 
     def coordinates(self):

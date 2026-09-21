@@ -87,6 +87,7 @@ void Engine::launch(const QString &executable,const QString &model,const QString
         failure("Cannot create engine Windows job"); return;
     }
 #endif
+    this->directory=QFileInfo(directory).absoluteFilePath();
     session=QString("%1%2").arg(QRandomGenerator::system()->generate64(),16,16,QChar('0'))
                           .arg(QRandomGenerator::system()->generate64(),16,16,QChar('0'));
     if(!server.listen(QHostAddress::LocalHost,0)) { failure(server.errorString()); return; }
@@ -98,8 +99,9 @@ void Engine::launch(const QString &executable,const QString &model,const QString
 #endif
     env.insert("EVOLVERPATH",QDir::toNativeSeparators(QDir(directory).filePath("fe"))+separator+
                QDir::toNativeSeparators(QDir(directory).filePath("doc")));
-    process.setProcessEnvironment(env); process.setWorkingDirectory(directory);
-    QStringList args{"--bridge",QString::number(server.serverPort()),session,"-p1"};
+    process.setProcessEnvironment(env); process.setWorkingDirectory(this->directory);
+    QStringList args{"--bridge",QString::number(server.serverPort()),session};
+    args<<options;
     if(!model.isEmpty()) args<<QFileInfo(model).absoluteFilePath();
     process.setProgram(executable); process.setArguments(args);
     if(status) status("STARTING: isolated real C engine");
@@ -132,7 +134,7 @@ bool Engine::submit(const QString &text)
         send("prompt_reply",{{"input_context",context},{"text",text}},
             {{"request_id",QString::number(request)},{"execution_id",QString::number(execution)},
              {"model_generation",QString::number(generation)},{"prompt_id",QString::number(prompt)}});
-        context.clear();
+        context.clear(); promptMessage.clear();
     } else {
         QStringList parts;
         qsizetype position=0,encodedTotal=0;
@@ -171,6 +173,16 @@ bool Engine::queryState()
     ++request;
     send("query_state",{},{{"request_id",QString::number(request)},
         {"model_generation",QString::number(generation)}});
+    return true;
+}
+bool Engine::queryElements(const QJsonObject &elements)
+{
+    if(failed || finished || stopping || active || cancelRequested ||
+        !ready || !context.isEmpty()) return false;
+    ++request;
+    send("query_state",QJsonObject{{"elements",elements}},
+        {{"request_id",QString::number(request)},
+         {"model_generation",QString::number(generation)}});
     return true;
 }
 bool Engine::staleSnapshot(quint64 g,quint64 revision,quint64 currentGeneration,
@@ -277,6 +289,17 @@ bool Engine::event(const cJSON *j)
         stateValues=payload.value("values").toObject();
         stateFormat=payload.value("real_format").toObject();
         stateGeneration=g; stateRevision=revision; haveState=true;
+        // An element page is only ever the answer to the query that asked for
+        // one, so an ordinary boundary snapshot leaves the last page in place
+        // rather than clearing it; a new generation invalidates it outright.
+        if(haveElementPage && elementPageGeneration!=g) {
+            elementPage=QJsonObject(); haveElementPage=false;
+        }
+        if(stateValues.contains("element_page")) {
+            elementPage=stateValues.value("element_page").toObject();
+            elementPageGeneration=g; elementPageRevision=revision;
+            haveElementPage=true; ++elementPages;
+        }
         if(stateChanged) stateChanged();
         return true;
     }
@@ -306,17 +329,30 @@ bool Engine::event(const cJSON *j)
             str(p,"outcome")+" at "+boundary+"]";
         if(output) output(result+"\n");
         if(status) status(result);
+        if(commandFinished) commandFinished(str(p,"outcome"),boundary);
         return true;
     }
     if(type=="input_needed") {
         if(id(j,"request_id")!=request || id(j,"execution_id")!=execution ||
             id(j,"model_generation")!=generation || id(j,"prompt_id")<=prompt) return false;
         prompt=id(j,"prompt_id"); context=str(p,"input_context"); ready=false;
+        promptMessage=str(p,"text");
         if(output) output(str(p,"text")+"\n");
         if(status) status("Input needed: "+context);
         return true;
     }
-    if(type=="diagnostic") return id(j,"execution_id")==execution && id(j,"request_id")==request;
+    if(type=="diagnostic") {
+        if(id(j,"execution_id")!=execution || id(j,"request_id")!=request) return false;
+        Diagnostic item;
+        item.severity=str(p,"severity"); item.code=str(p,"code"); item.text=str(p,"text");
+        item.sourceFile=str(p,"source_file"); item.sourceKind=str(p,"source_kind");
+        item.line=str(p,"line").toInt(); item.execution=execution;
+        item.generation=id(j,"model_generation");
+        if(diagnostics.size()>=512) diagnostics.removeFirst();
+        diagnostics.append(item);
+        if(diagnostic) diagnostic(item);
+        return true;
+    }
     if(type=="cancel_ack") {
         if(!active || !cancelRequested || cancelObserved ||
             id(j,"request_id")!=request || id(j,"execution_id")!=execution ||

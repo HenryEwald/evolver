@@ -1,0 +1,38 @@
+PASS real cube multiline, MOREIN/chunk assembly, parser error recovery, READ, redirection, load, clean shutdown
+PASS cooperative iteration Stop acknowledges and later valid command runs
+PASS graphics q returns to the surface and later command works
+PASS Stop unwinds pending graphics prompt within C and recovers
+PASS subshell q returns to surface and later command works
+PASS value prompt carries exact text and later command works
+PASS continuation prompt and later command work
+PASS nested recoverable error ends execution and later command works
+PASS NO_MODEL filename reply and real startup completion
+PASS q leaves surface and second q completes at STOPPED
+PASS boundary snapshots reconcile counts/values/capabilities, query is inert, error stays coherent and a numeric no-op is exact
+PASS query is refused while executing and for stale request/generation, and the session keeps working
+PASS mound.fe publishes its declared parameter and edits apply
+PASS twointor.fe publishes torus capability enablement and bodies
+PASS simplex representation disables the operations the engine refuses
+PASS string representation is published from web
+PASS model type follows the engine model order
+PASS query is refused at a pending NO_MODEL prompt and works after load
+PASS cube soapfilm snapshot: mapped source IDs, finite bounded primitives, declared coordinate space, authoritative corner match
+PASS string model publishes mapped edge primitives
+PASS periodic model marks torus wrapping as already applied
+PASS curved model tessellates into finite bounded primitives
+PASS four-dimensional model declares the dropped component
+PASS transformed copies carry a distinct copy index and their source element ID
+PASS a refined surface streams as an ordered multi-chunk transaction with exact byte accounting
+PASS induced mid-capture failure publishes nothing, restores the export callbacks and the next capture succeeds
+PASS model replacement retargets geometry to the new generation and restarts its revision
+PASS the geometry manifest publishes the engine camera exactly as the interpreter prints view_matrix[][]
+PASS a view_matrix change republishes the camera at the next display and leaves the pre-camera coordinates untouched
+PASS the published camera round-trips through the interpreter exactly, so committing an unchanged camera cannot perturb it
+PASS redefined single letters are published, the quoted form keeps the built-in meaning and a reload clears the redefinition
+PASS element pages answer by page and by ID, a freed slot is reported invalid and never renumbered, an unsupported request is refused recoverably and a stale generation cannot be paged
+PASS first-order solver settings are published, each command moves only the field it names, the values equal the interpreter's own print and a query changes neither them nor the revision
+PASS an interpreter convergence loop stops on its own threshold, leaves every solver setting as it was, and reaches exactly the energy the same count of plain iterations reaches
+PASS mesh operation counters are published, move only for the operation that keeps them, equal the interpreter's own variables and are unchanged by a query
+PASS declared constraints are published as the interpreter prints them, body volume and pressure follow the engine's own rule, and reading a declaration is not an operation
+PASS parametric boundaries publish their coordinate functions, and a vertex on one is positioned by its published boundary parameters
+PASS disconnect releases waiting owner and invalidates session

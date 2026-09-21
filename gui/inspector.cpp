@@ -1,0 +1,531 @@
+// Phase 12 - selection, the element browser and the element inspector.
+//
+// Three rules hold everything here together:
+//
+//  1. Identity is the engine's. A selection is a typed, oriented packed
+//     element ID inside one model generation, stamped with the state revision
+//     it was last confirmed at (D-011). A pick resolves through the packed
+//     source ID the geometry snapshot already carries, never by re-deriving a
+//     coordinate, and a primitive from a periodic or symmetry copy resolves to
+//     the source element it was made from.
+//  2. Properties are queried, never inferred. Every number shown is a decimal
+//     string the engine published in answer to a bounded `element_page` query
+//     at a safe boundary (D-042); the display floats in the snapshot are for
+//     drawing only.
+//  3. Edits are commands. Every edit goes out through `Shell::dispatch`, the
+//     single dispatcher (D-031), shows the command it sends, and sends nothing
+//     when the field still holds the published value.
+//
+// Storage slots are reused, so a packed ID on its own cannot prove identity
+// across a topology change. A selection therefore also records the engine's
+// fingerprint for the element - its lineage and its structural neighbourhood -
+// and is revalidated against it whenever the revision moves. A selection that
+// fails revalidation is dropped and said to be dropped.
+#include "shell.h"
+#include "actions.h"
+#include "engine.h"
+#include "selection.h"
+#include "viewport.h"
+#include <QComboBox>
+#include <QDockWidget>
+#include <QFormLayout>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QJsonArray>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QStatusBar>
+#include <QTimer>
+#include <QVBoxLayout>
+#include <QPlainTextEdit>
+#include <QMenuBar>
+#include <QMenu>
+#include <QAction>
+
+void Shell::buildSelectionPanel()
+{
+    if (selectionDock) return;
+    auto panel = new QWidget;
+    auto layout = new QVBoxLayout(panel);
+
+    auto browse = new QGroupBox("Element browser");
+    auto browseLayout = new QVBoxLayout(browse);
+    auto controls = new QHBoxLayout;
+    auto types = new QComboBox;
+    types->setObjectName("browseType");
+    types->setAccessibleName("Element type to browse");
+    for (int type = ElementKey::Vertex; type <= ElementKey::Facetedge; ++type)
+        types->addItem(elementTypeWord(type) + "s", type);
+    controls->addWidget(types, 1);
+    auto previous = new QPushButton("Previous");
+    previous->setObjectName("browsePrevious");
+    auto next = new QPushButton("Next");
+    next->setObjectName("browseNext");
+    controls->addWidget(previous);
+    controls->addWidget(next);
+    browseLayout->addLayout(controls);
+    auto pageLabel = new QLabel("No page requested");
+    pageLabel->setObjectName("browsePageLabel");
+    browseLayout->addWidget(pageLabel);
+    auto list = new QListWidget;
+    list->setObjectName("browseList");
+    list->setAccessibleName("Element page");
+    list->setMinimumHeight(120);
+    browseLayout->addWidget(list, 1);
+    layout->addWidget(browse, 1);
+
+    auto detail = new QGroupBox("Selection");
+    auto detailLayout = new QVBoxLayout(detail);
+    auto summary = new QLabel("Nothing selected");
+    summary->setObjectName("selectionSummary");
+    summary->setWordWrap(true);
+    summary->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    detailLayout->addWidget(summary);
+    auto note = new QLabel;
+    note->setObjectName("selectionNote");
+    note->setWordWrap(true);
+    detailLayout->addWidget(note);
+    auto properties = new QWidget;
+    properties->setObjectName("selectionProperties");
+    selectionForm = new QFormLayout(properties);
+    auto scroll = new QScrollArea;
+    scroll->setWidgetResizable(true);
+    scroll->setWidget(properties);
+    detailLayout->addWidget(scroll, 1);
+    layout->addWidget(detail, 2);
+
+    selectionDock = new QDockWidget("Selection", this);
+    selectionDock->setObjectName("selection");
+    selectionDock->setWidget(panel);
+    addDockWidget(Qt::RightDockWidgetArea, selectionDock);
+    for (auto action : menuBar()->actions())
+        if (action->menu() && action->text() == "&Window") {
+            action->menu()->insertAction(action->menu()->actions().value(2),
+                                         selectionDock->toggleViewAction());
+            break;
+        }
+
+    connect(types, &QComboBox::currentIndexChanged, this, [this, types] {
+        browseType = types->currentData().toInt();
+        browseOffset = 0;
+        requestElementPage(browseType, 0);
+    });
+    connect(previous, &QPushButton::clicked, this, [this] {
+        if (browseOffset == 0) return;
+        const quint64 back = browseOffset > quint64(browsePageSize)
+                           ? browseOffset - browsePageSize : 0;
+        requestElementPage(browseType, back);
+    });
+    connect(next, &QPushButton::clicked, this, [this] {
+        if (!browsePage.value("more").toBool()) return;
+        requestElementPage(browseType,
+            browsePage.value("next_offset").toString().toULongLong());
+    });
+    connect(list, &QListWidget::itemActivated, this, [this](QListWidgetItem *item) {
+        if (!item) return;
+        selectElement(browseType, item->data(Qt::UserRole).toULongLong(), -1,
+                      "Element browser");
+    });
+    connect(list, &QListWidget::currentItemChanged, this,
+            [this](QListWidgetItem *item, QListWidgetItem *) {
+        if (!item) return;
+        selectElement(browseType, item->data(Qt::UserRole).toULongLong(), -1,
+                      "Element browser");
+    });
+    // A click in the viewport is a pick; a drag is still navigation.
+    viewport->picked = [this](const Viewport::Pick &pick) { selectFromPick(pick); };
+}
+
+// ---- requests --------------------------------------------------------------
+
+// Queries are serialized: the engine serves one at a time at a ready boundary
+// and refuses a second, so they queue here rather than race.
+void Shell::pumpElementQueries()
+{
+    if (elementQueryInFlight || elementQueue.isEmpty() || !engine) return;
+    if (!engine->queryElements(elementQueue.first())) return;
+    elementQueue.removeFirst();
+    elementQueryInFlight = true;
+}
+
+bool Shell::requestElementPage(int type, quint64 offset)
+{
+    if (type < ElementKey::Vertex || type > ElementKey::Facetedge) return false;
+    browseType = type;
+    browseOffset = offset;
+    elementQueue.append(QJsonObject{{"type", elementTypeWord(type)},
+                                    {"offset", QString::number(offset)},
+                                    {"limit", QString::number(browsePageSize)}});
+    pumpElementQueries();
+    return true;
+}
+
+bool Shell::revalidateSelection()
+{
+    if (!selection.isSet()) return false;
+    elementQueue.append(QJsonObject{
+        {"type", selection.typeWord()},
+        {"ids", QJsonArray{QString::number(selection.packedId)}}});
+    pumpElementQueries();
+    return true;
+}
+
+// ---- selection -------------------------------------------------------------
+
+void Shell::clearSelection(const QString &why)
+{
+    const bool had = selection.isSet();
+    selection = ElementKey();
+    selectionEntry = QJsonObject();
+    selectionStale = false;
+    selectionNote = why;
+    if (viewport) viewport->setHighlight(-1, 0);
+    if (had && !why.isEmpty()) transcript->appendPlainText("[Selection dropped: " + why + "]");
+    renderSelection();
+    // A selection-scoped mesh operation has nothing to name any more, and the
+    // panel has to say so rather than keep offering the last reference.
+    renderMesh();
+    renderModel();
+}
+
+void Shell::selectElement(int type, quint64 packedId, int transformIndex,
+                          const QString &origin)
+{
+    if (!engine || !engine->haveState) return;
+    if (packedId == 0) {
+        clearSelection("that display point carries no source element, so it is "
+                       "not an editable identity");
+        return;
+    }
+    if (selection.isSet() && selection.packedId == packedId &&
+        selection.type == type && selection.generation == engine->stateGeneration &&
+        !selectionStale) {
+        selection.transformIndex = transformIndex;
+        renderSelection();
+        return;
+    }
+    selection = ElementKey();
+    selection.type = type;
+    selection.packedId = packedId;
+    selection.generation = engine->stateGeneration;
+    selection.revision = 0;               // never confirmed yet
+    selection.transformIndex = transformIndex;
+    selectionEntry = QJsonObject();
+    selectionStale = true;
+    selectionNote = "Asking the engine for this element's properties";
+    viewport->setHighlight(type, packedId);
+    revalidateSelection();
+    renderSelection();
+    renderMesh();
+    renderModel();
+    if (!origin.isEmpty())
+        statusBar()->showMessage("Selected from " + origin + ": " +
+                                 elementTypeWord(type) + " id " +
+                                 QString::number(packedId));
+}
+
+void Shell::selectFromPick(const Viewport::Pick &pick)
+{
+    if (!pick.hit) {
+        clearSelection("nothing under the pointer");
+        return;
+    }
+    if (pick.synthetic) {
+        clearSelection("that display point carries no source element, so it is "
+                       "not an editable identity");
+        return;
+    }
+    // A primitive produced by a `view_transforms[]` copy is a picture of the
+    // source element, not a separate element: the packed ID on it already is
+    // the source, so the copy index is reported and the source is selected.
+    selectElement(pick.type, pick.id, pick.transformIndex, "the viewport");
+    if (pick.transformIndex >= 0 && browseType != pick.type) {
+        // Nothing to do; the browser type is the user's, not the pick's.
+    }
+}
+
+QString Shell::selectionSummary() const
+{
+    if (!selection.isSet()) return "Nothing selected";
+    QString text = selection.typeWord() + " " + QString::number(selection.ordinal ?
+        selection.ordinal : 0);
+    if (selection.ordinal) text = selection.reference();
+    else text = selection.typeWord() + " id " + QString::number(selection.packedId);
+    text += "  (packed id " + QString::number(selection.packedId);
+    if (selection.inverted) text += ", inverted orientation";
+    text += ", generation " + QString::number(selection.generation);
+    text += ", confirmed at revision " + QString::number(selection.revision) + ")";
+    if (selection.transformIndex >= 0)
+        text += "\nPicked on copy " + QString::number(selection.transformIndex) +
+                " of the model; the selection is the source element.";
+    return text;
+}
+
+// ---- rendering -------------------------------------------------------------
+
+// A snapshot has arrived. Take whatever element page it carried, reconcile the
+// selection with the revision it declared, and start the next queued query.
+void Shell::applyElementPage()
+{
+    if (!engine) return;
+    if (engine->haveState && selection.isSet() &&
+        selection.generation != engine->stateGeneration) {
+        clearSelection("the model was replaced, so an element ID from "
+                       "generation " + QString::number(selection.generation) +
+                       " no longer names anything");
+        elementQueue.clear();
+        elementQueryInFlight = false;
+        browsePage = QJsonObject();
+        renderBrowser();
+        return;
+    }
+    if (engine->elementPages != elementPagesApplied) {
+        elementPagesApplied = engine->elementPages;
+        elementQueryInFlight = false;
+        const auto page = engine->elementPage;
+        if (page.value("by_id").toBool()) {
+            const auto entry = elementEntry(page, selection.packedId);
+            if (!selection.isSet()) {
+                // The selection went away while the answer was in flight.
+            } else if (entry.isEmpty() || !entry.value("valid").toBool()) {
+                clearSelection("the element it named no longer exists; its "
+                               "storage slot was freed");
+            } else {
+                const auto fingerprint = elementFingerprint(entry);
+                if (!selection.fingerprint.isEmpty() &&
+                    selection.fingerprint != fingerprint) {
+                    // The slot is allocated again, but not to the element that
+                    // was selected. Retargeting here is exactly the bug the
+                    // fingerprint exists to stop.
+                    clearSelection("the element it named was replaced: its "
+                                   "storage slot now holds a different element");
+                } else {
+                    selection.fingerprint = fingerprint;
+                    selection.ordinal = entry.value("ordinal").toString().toULongLong();
+                    selection.inverted = entry.value("inverted").toBool();
+                    selection.revision = engine->elementPageRevision;
+                    selectionEntry = entry;
+                    selectionStale = false;
+                    selectionNote = "Confirmed at revision " +
+                        QString::number(selection.revision) + "; properties are "
+                        "the engine's own published values";
+                    viewport->setHighlight(selection.type, selection.packedId);
+                }
+            }
+        } else {
+            browsePage = page;
+            browseOffset = page.value("offset").toString().toULongLong();
+            renderBrowser();
+        }
+    } else if (engine->ready) {
+        // No page arrived with this snapshot, so nothing is in flight.
+        elementQueryInFlight = false;
+    }
+    // A revision move has to be reconfirmed before anything is edited.
+    if (selection.isSet() && engine->haveState && !selectionStale &&
+        selection.revision != engine->stateRevision) {
+        selectionStale = true;
+        selectionNote = "The model changed at revision " +
+            QString::number(engine->stateRevision) +
+            "; re-confirming that this ID still names the same element";
+        revalidateSelection();
+    }
+    // The browser shows the first page as soon as there is a model to page.
+    if (browsePage.isEmpty() && engine->haveState && elementQueue.isEmpty() &&
+        !elementQueryInFlight &&
+        engine->stateValues.value("model_present").toBool())
+        requestElementPage(browseType, 0);
+    pumpElementQueries();
+    renderSelection();
+    // The selection's own constraint list, boundary and boundary parameters
+    // are what the Model panel scopes an assignment to.
+    renderModel();
+}
+
+void Shell::renderBrowser()
+{
+    auto list = findChild<QListWidget *>("browseList");
+    auto pageLabel = findChild<QLabel *>("browsePageLabel");
+    if (!list || !pageLabel) return;
+    const QSignalBlocker block(list);
+    list->clear();
+    if (browsePage.isEmpty()) { pageLabel->setText("No page requested"); return; }
+    const auto elements = browsePage.value("elements").toArray();
+    const auto total = browsePage.value("total").toString();
+    const auto offset = browsePage.value("offset").toString().toULongLong();
+    for (const auto &item : elements) {
+        const auto entry = item.toObject();
+        auto text = entry.value("type").toString() + "[" +
+                    entry.value("ordinal").toString() + "]";
+        if (entry.value("type").toString() == "vertex") {
+            QStringList coords;
+            for (const auto &c : entry.value("coordinates").toArray())
+                coords << c.toString();
+            text += "  " + coords.join(", ");
+        } else if (entry.value("type").toString() == "edge") {
+            text += "  " + entry.value("tail").toObject().value("ordinal").toString() +
+                    " -> " + entry.value("head").toObject().value("ordinal").toString() +
+                    "  length " + entry.value("length").toString();
+        } else if (entry.value("type").toString() == "facet") {
+            text += "  area " + entry.value("area").toString();
+        } else if (entry.value("type").toString() == "body") {
+            text += "  volume " + entry.value("volume").toString();
+        }
+        auto row = new QListWidgetItem(text, list);
+        row->setData(Qt::UserRole, entry.value("id").toString().toULongLong());
+    }
+    pageLabel->setText(QString("%1 of %2 %3s, from %4%5")
+        .arg(elements.size()).arg(total)
+        .arg(browsePage.value("type").toString())
+        .arg(offset + 1)
+        .arg(browsePage.value("more").toBool() ? " - more pages follow" : ""));
+}
+
+void Shell::renderSelection()
+{
+    if (!selectionForm) return;
+    auto summary = findChild<QLabel *>("selectionSummary");
+    auto note = findChild<QLabel *>("selectionNote");
+    while (selectionForm->rowCount()) selectionForm->removeRow(0);
+
+    // A reload retires every selection: an ID from another generation names
+    // nothing in this one, and guessing would be retargeting.
+    if (selection.isSet() && engine && engine->haveState &&
+        selection.generation != engine->stateGeneration) {
+        clearSelection("the model was replaced, so an element ID from "
+                       "generation " + QString::number(selection.generation) +
+                       " no longer names anything");
+        return;
+    }
+    if (summary) summary->setText(selectionSummary());
+    if (note) note->setText(selectionNote);
+    if (!selection.isSet() || selectionEntry.isEmpty()) {
+        selectionForm->addRow(new QLabel(selection.isSet()
+            ? "Waiting for the engine's answer"
+            : "Click an element in the viewport, or pick one from the browser"));
+        return;
+    }
+
+    const auto entry = selectionEntry;
+    auto row = [&](const QString &caption, const QString &value, const char *name) {
+        auto label = new QLabel(value.isEmpty() ? QString("-") : value);
+        label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        if (name) label->setObjectName(name);
+        selectionForm->addRow(caption, label);
+    };
+    auto ref = [&](const QString &caption, const char *key, const char *name) {
+        const auto r = entry.value(QString::fromLatin1(key)).toObject();
+        if (r.isEmpty()) return;
+        row(caption, r.value("null").toBool()
+                ? QString("none")
+                : r.value("type").toString() + "[" + r.value("ordinal").toString() + "]",
+            name);
+    };
+    // One editable field, with the phase-07 rule: the published value is shown
+    // exactly, and committing it unchanged sends no command at all.
+    auto edit = [&](const QString &caption, const QString &published,
+                    const QString &objectName, std::function<QString(const QString &)> command) {
+        auto field = new QLineEdit(published);
+        field->setObjectName(objectName);
+        field->setAccessibleName(caption);
+        connect(field, &QLineEdit::returnPressed, this,
+                [this, field, published, command] {
+            if (field->text() == published) {
+                transcript->appendPlainText("[No change: already " + published +
+                    " at published precision; no command sent]");
+                return;
+            }
+            if (!selection.isSet() || selectionStale) {
+                transcript->appendPlainText("[The selection is not confirmed at the "
+                    "current revision; it was not edited]");
+                return;
+            }
+            dispatch(command(field->text()), "Inspector");
+        });
+        selectionForm->addRow(caption, field);
+    };
+
+    row("Type:", entry.value("type").toString(), "selectionType");
+    row("Reference:", selection.reference(), "selectionReference");
+    row("Orientation:", selection.inverted ? "inverted (-" + selection.reference() + ")"
+                                           : "as stored (+)", "selectionOrientation");
+    row("Lineage (original):", entry.value("original").toString(), "selectionOriginal");
+    if (selection.transformIndex >= 0)
+        row("Picked copy:", QString::number(selection.transformIndex), "selectionCopy");
+
+    const auto word = entry.value("type").toString();
+    if (word == "vertex") {
+        const auto coordinates = entry.value("coordinates").toArray();
+        static const char *names[] = {"x", "y", "z"};
+        for (int i = 0; i < coordinates.size(); ++i) {
+            const auto value = coordinates.at(i).toString();
+            if (i < 3) {
+                const QString attribute = QString::fromLatin1(names[i]);
+                edit(attribute + ":", value, "selectionCoordinate_" + attribute,
+                     [this, attribute](const QString &text) {
+                         return selection.reference() + "." + attribute + " := " + text;
+                     });
+            } else row(QString("x[%1]:").arg(i + 1), value, nullptr);
+        }
+        row("Fixed:", entry.value("fixed").toBool() ? "yes" : "no", "selectionFixed");
+    } else if (word == "edge") {
+        ref("Tail vertex:", "tail", "selectionTail");
+        ref("Head vertex:", "head", "selectionHead");
+        row("Length:", entry.value("length").toString(), "selectionLength");
+        edit("Density:", entry.value("density").toString(), "selectionDensity",
+             [this](const QString &text) {
+                 return selection.reference() + ".density := " + text;
+             });
+        row("Colour:", evolverColorName(entry.value("color").toString().toInt()),
+            "selectionColor");
+        row("Fixed:", entry.value("fixed").toBool() ? "yes" : "no", "selectionFixed");
+        row("Wrapped:", entry.value("wrapped").toBool() ? "yes" : "no", "selectionWrapped");
+    } else if (word == "facet") {
+        row("Area:", entry.value("area").toString(), "selectionArea");
+        edit("Density:", entry.value("density").toString(), "selectionDensity",
+             [this](const QString &text) {
+                 return selection.reference() + ".density := " + text;
+             });
+        row("Colour:", evolverColorName(entry.value("color").toString().toInt()),
+            "selectionColor");
+        row("Back colour:", evolverColorName(entry.value("back_color").toString().toInt()),
+            "selectionBackColor");
+        ref("Front body:", "front_body", "selectionFrontBody");
+        ref("Back body:", "back_body", "selectionBackBody");
+        QStringList corners;
+        for (const auto &item : entry.value("corners").toArray())
+            corners << item.toObject().value("vertex").toObject().value("ordinal").toString();
+        row("Corner vertices:", corners.join(", "), "selectionCorners");
+    } else if (word == "body") {
+        row("Volume:", entry.value("volume").toString(), "selectionVolume");
+        row("Pressure:", entry.value("pressure").toString(), "selectionPressure");
+        if (entry.value("fixed_volume").toBool())
+            edit("Target volume:", entry.value("target_volume").toString(),
+                 "selectionTarget", [this](const QString &text) {
+                     return selection.reference() + ".target := " + text;
+                 });
+        else row("Target volume:", QString("not a fixed volume"), "selectionTarget");
+        row("Volconst:", entry.value("volconst").toString(), "selectionVolconst");
+    } else if (word == "facetedge") {
+        ref("Edge:", "edge", "selectionEdge");
+        ref("Facet:", "facet", "selectionFacet");
+        ref("Next edge:", "next_edge", nullptr);
+        ref("Previous edge:", "prev_edge", nullptr);
+        ref("Next facet:", "next_facet", nullptr);
+    }
+    const auto constraints = entry.value("constraints").toArray();
+    if (!constraints.isEmpty()) {
+        QStringList named;
+        for (const auto &item : constraints) {
+            const auto c = item.toObject();
+            named << (c.contains("name") ? c.value("name").toString()
+                                         : c.value("number").toString());
+        }
+        row("Constraints:", named.join(", "), "selectionConstraints");
+    }
+    if (entry.contains("boundary"))
+        row("Boundary:", entry.value("boundary").toString(), "selectionBoundary");
+}

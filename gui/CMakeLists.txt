@@ -5,7 +5,13 @@ if (WIN32 AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
                   CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL "13.1.0"))
   message(FATAL_ERROR "The phase-03 Windows GUI kit is Qt 6.8.3 / MinGW-w64 GCC 13.1.0")
 endif ()
-add_executable(evolver-gui WIN32 main.cpp shell.cpp viewport.cpp verify.cpp engine.cpp verify_bridge.cpp
+add_executable(evolver-gui WIN32 main.cpp shell.cpp viewport.cpp camera.cpp snapshot.cpp
+  workflow.cpp actions.cpp actionform.cpp actionshell.cpp
+  selection.cpp inspector.cpp evolution.cpp mesh.cpp model.cpp analysis.cpp
+  display.cpp sourceeditor.cpp files.cpp checkpoints.cpp
+  verify.cpp engine.cpp verify_bridge.cpp verify_viewport.cpp
+  verify_workflow.cpp verify_actions.cpp verify_selection.cpp verify_evolution.cpp
+  verify_mesh.cpp verify_model.cpp verify_analysis.cpp verify_display.cpp verify_source.cpp verify_files.cpp verify_checkpoints.cpp
   protocol/protocol.c protocol/vendor/cJSON.c)
 target_compile_features(evolver-gui PRIVATE cxx_std_17)
 target_link_libraries(evolver-gui PRIVATE Qt6::Widgets Qt6::OpenGLWidgets Qt6::Test Qt6::Network)

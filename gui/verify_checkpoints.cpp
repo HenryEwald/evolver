@@ -1,0 +1,570 @@
+// Phase 20 acceptance: real checkpoints, the real isolated engine, a real
+// process crash, and the plain command-line Evolver.
+//
+// Nothing here is asserted from a message this window printed about itself.
+// A checkpoint is validated by reading its files back; a restore is validated
+// by comparing the engine's own published numbers against what the manifest
+// recorded; a rejection is validated by showing the state did not move; and
+// the crash is a real TerminateProcess on the real engine process.
+#include "engine.h"
+#include "shell.h"
+#include "actions.h"
+#include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QDateTime>
+#include <QDir>
+#include <QDockWidget>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLabel>
+#include <QListWidget>
+#include <QPlainTextEdit>
+#include <QProcess>
+#include <QPushButton>
+#include <QRegularExpression>
+#include <QTextStream>
+#include <QWindow>
+#include <QtTest/QTest>
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
+namespace {
+
+bool copyOver(const QString &from,const QString &to)
+{
+    if(QFileInfo::exists(to)) QFile::remove(to);
+    return QFile::copy(from,to);
+}
+
+// Copy a checkpoint pair under a new base name, so a deliberately damaged
+// copy never touches the good one.
+bool copyCheckpoint(const Shell::Checkpoint &source,const QString &directory,
+                    const QString &base,QString *manifestOut,QString *dumpOut)
+{
+    const auto manifest=QDir(directory).absoluteFilePath(base+".evc");
+    const auto dump=QDir(directory).absoluteFilePath(base+".dmp");
+    if(!copyOver(source.dumpPath,dump)) return false;
+    QFile file(source.manifestPath);
+    if(!file.open(QIODevice::ReadOnly)) return false;
+    auto document=QJsonDocument::fromJson(file.readAll()).object();
+    file.close();
+    auto block=document.value("dump").toObject();
+    block.insert("file",QFileInfo(dump).fileName());
+    document.insert("dump",block);
+    QFile out(manifest);
+    if(!out.open(QIODevice::WriteOnly|QIODevice::Truncate)) return false;
+    out.write(QJsonDocument(document).toJson(QJsonDocument::Indented));
+    out.close();
+    if(manifestOut) *manifestOut=manifest;
+    if(dumpOut) *dumpOut=dump;
+    return true;
+}
+
+bool truncateFile(const QString &path,qint64 keep)
+{
+    QFile file(path);
+    if(!file.open(QIODevice::ReadWrite)) return false;
+    const bool ok=file.resize(keep);
+    file.close();
+    return ok;
+}
+
+// Change one byte without changing the size: a hash failure that a size check
+// alone would not catch.
+bool flipByte(const QString &path,qint64 at)
+{
+    QFile file(path);
+    if(!file.open(QIODevice::ReadWrite)) return false;
+    if(!file.seek(at)) { file.close(); return false; }
+    char byte=0;
+    if(file.read(&byte,1)!=1) { file.close(); return false; }
+    byte=(byte=='9')?'8':'9';
+    if(!file.seek(at)) { file.close(); return false; }
+    const bool ok=file.write(&byte,1)==1;
+    file.close();
+    return ok;
+}
+
+QMap<QString,QString> publishedCounts(const QJsonObject &values)
+{
+    QMap<QString,QString> counts;
+    const auto object=values.value("counts").toObject();
+    for(auto it=object.begin();it!=object.end();++it)
+        counts.insert(it.key(),it.value().toString());
+    return counts;
+}
+
+}
+
+int verifyCheckpoints(Shell &shell,Engine &started,const QString &directory)
+{
+    QDir().mkpath(directory);
+    QFile checks(directory+"/checks.txt");
+    if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) return 2;
+    QTextStream log(&checks); bool passed=true;
+    auto check=[&](bool ok,const QString &name) {
+        log << (ok?"PASS ":"FAIL ") << name << '\n'; log.flush(); passed &= ok;
+    };
+    auto note=[&](const QString &text) { log << "note " << text << '\n'; log.flush(); };
+    // The engine object is replaced when the crashed one is restarted, so
+    // every check reads the shell's current engine.
+    auto engine=[&]() -> Engine & { return *shell.engine; };
+    Q_UNUSED(started);
+    auto wait=[&](auto condition) {
+        QElapsedTimer timer; timer.start();
+        while(!condition() && timer.elapsed()<180000) QTest::qWait(20);
+        return condition();
+    };
+    auto ready=[&] {
+        return wait([&] { return shell.engine && !shell.engine->failed &&
+                                 engine().ready && !engine().busy() &&
+                                 engine().inputContext().isEmpty(); });
+    };
+    auto energy=[&] { return engine().stateValues.value("total_energy").toString(); };
+    auto settled=[&] {
+        return wait([&] { return !shell.checkpointPending && !shell.restorePending; })
+               && ready();
+    };
+
+    check(shell.isVisible() && shell.windowHandle()->isExposed(),"real window is exposed");
+    check(shell.checkpointDock!=nullptr,
+          "the Checkpoints panel is integrated in the dockable shell");
+    const auto store=shell.checkpointDirectory();
+    note("checkpoint store "+QDir::toNativeSeparators(store));
+
+    if(!engine().stateValues.value("model_present").toBool()) {
+        check(wait([&] { return engine().inputContext()=="file_name" || engine().ready; }),
+              "engine reaches a load boundary");
+        check(shell.openModel(QFileInfo("fe/cube.fe").absoluteFilePath()) && ready(),
+              "cube loads through the ordinary engine file route");
+    } else check(ready(),"engine is ready with a real model");
+
+    // ---- 1. a checkpoint exists only for validated state -------------------
+    // While the engine is waiting on its own prompt there is no boundary to
+    // checkpoint at, and the refusal says so rather than dumping anyway.
+    check(shell.dispatch("'P'","Checkpoints gate") &&
+          wait([&] { return !engine().inputContext().isEmpty(); }),
+          "the engine is put at one of its own prompts");
+    QString promptProblem;
+    check(!shell.beginCheckpoint("at a prompt",false,&promptProblem),
+          "a checkpoint is refused while the engine is waiting for a prompt answer");
+    check(promptProblem.contains("prompt"),"the refusal names the prompt: "+promptProblem);
+    check(shell.dispatch("0","Checkpoints gate (menu cancel)") && ready(),
+          "the console answers the engine's menu and the session returns to ready");
+    const int afterPrompt=QDir(store).entryList(QStringList{"*.evc"},QDir::Files).size();
+    check(afterPrompt==0,"the refused checkpoint wrote nothing into the store");
+
+    // ---- 2. an evolved and refined fixture, checkpointed -------------------
+    check(shell.runAction("evolve.go",{{"count","10"}},"Checkpoints gate") && ready(),
+          "ten iterations run through the shared registry");
+    check(shell.runAction("mesh.refine",{},"Checkpoints gate") && ready(),
+          "the mesh refines through the shared registry");
+    check(shell.runAction("evolve.go",{{"count","10"}},"Checkpoints gate") && ready(),
+          "ten more iterations run on the refined mesh");
+    const auto evolvedEnergy=energy();
+    const auto evolvedCounts=publishedCounts(engine().stateValues);
+    note("evolved+refined energy "+evolvedEnergy);
+    note("evolved+refined counts "+QStringList(evolvedCounts.values()).join(' '));
+
+    QString problem;
+    check(shell.beginCheckpoint("evolved and refined",false,&problem) && settled(),
+          "a labelled checkpoint is created from validated state");
+    auto listed=shell.listCheckpoints();
+    check(listed.size()==1 && listed.first().valid,
+          "the store holds exactly one checkpoint and it validates");
+    if(listed.isEmpty()) { log<<"RESULT FAIL\n"; return 1; }
+    const auto evolved=listed.first();
+    note("checkpoint dump "+QDir::toNativeSeparators(evolved.dumpPath));
+    note("checkpoint sha256 "+evolved.dumpSha256);
+    check(evolved.label=="evolved and refined","the checkpoint carries its label");
+    check(Shell::fileKind(evolved.dumpPath)==Shell::FileKind::Snapshot,
+          "the checkpoint's data file identifies itself as an engine dump");
+    check(evolved.energy==evolvedEnergy,
+          "the manifest records the engine's own published energy, digit for digit");
+    check(evolved.counts==evolvedCounts,
+          "the manifest records the engine's own published element counts");
+    check(evolved.document.value("engine").toObject().contains("real_kind"),
+          "the manifest records the build settings the numbers depend on");
+    check(evolved.document.value("not_restored").toArray().size()==
+              Shell::notRestoredNotes().size() &&
+          !Shell::notRestoredNotes().isEmpty(),
+          "the manifest carries the list of what a restore does not put back");
+
+    // ---- 3. move the surface away, then restore ---------------------------
+    check(shell.runAction("evolve.go",{{"count","20"}},"Checkpoints gate") && ready(),
+          "the surface is evolved further, away from the checkpoint");
+    const auto movedEnergy=energy();
+    note("energy after moving on "+movedEnergy);
+    check(movedEnergy!=evolvedEnergy,"the surface really is at a different energy now");
+
+    check(shell.beginRestore(evolved.manifestPath,&problem) && settled(),
+          "the checkpoint restores through the engine's ordinary load route");
+    check(shell.restoreReport.loaded,"the engine loaded a model from the checkpoint");
+    check(shell.restoreReport.countsMatch,
+          "every element count comes back identical to the manifest's");
+    note("restore relative energy difference "+shell.restoreReport.relative);
+    note("restored energy "+shell.restoreReport.energyAfter);
+    check(shell.restoreReport.withinFidelity,
+          "the restore is within the documented dump/reload fidelity of 1e-12 relative");
+    check(shell.restoreReport.energyAfter==energy(),
+          "the reported restored energy is the engine's own published value");
+    check(publishedCounts(engine().stateValues)==evolvedCounts,
+          "the engine's published counts after the restore are the checkpointed ones");
+    // The bound is documented, not silently loose: the difference has to be
+    // real and small, not zero because nothing happened.
+    const double relative=shell.restoreReport.relative.toDouble();
+    check(relative<=1e-12,"the measured relative difference is within the bound");
+    note("restore fidelity bound asserted 1e-12; measured "+
+         shell.restoreReport.relative);
+
+    // ---- 4. corrupt and incomplete checkpoints are rejected ---------------
+    const auto damaged=QDir(directory).filePath("damaged");
+    QDir().mkpath(damaged);
+    const auto safeEnergy=energy();
+    const auto safeRevision=engine().stateRevision;
+    auto rejects=[&](const QString &manifest,const QString &because,const QString &name) {
+        const auto read=Shell::readCheckpoint(manifest);
+        check(!read.valid,name+": the manifest does not validate");
+        check(read.problem.contains(because),
+              name+": the reason names what is wrong (\""+read.problem+"\")");
+        QString why;
+        check(!shell.beginRestore(manifest,&why),name+": the restore is refused");
+        check(engine().stateRevision==safeRevision && energy()==safeEnergy,
+              name+": the refused restore moved no engine state");
+    };
+
+    QString manifest,dump;
+    check(copyCheckpoint(evolved,damaged,"truncated",&manifest,&dump),
+          "a copy of the checkpoint is made for the truncation case");
+    check(truncateFile(dump,QFileInfo(dump).size()/2),"the copy's dump is truncated");
+    rejects(manifest,"truncated or was replaced","a truncated dump");
+
+    check(copyCheckpoint(evolved,damaged,"flipped",&manifest,&dump),
+          "a copy of the checkpoint is made for the corrupted-byte case");
+    check(flipByte(dump,QFileInfo(dump).size()/2),
+          "one byte of the copy's dump is changed, and its size is not");
+    check(QFileInfo(dump).size()==evolved.dumpBytes,
+          "the corrupted dump is still exactly the recorded size");
+    rejects(manifest,"SHA-256","a dump whose bytes changed but whose size did not");
+
+    check(copyCheckpoint(evolved,damaged,"missing",&manifest,&dump),
+          "a copy of the checkpoint is made for the missing-dump case");
+    check(QFile::remove(dump),"the copy's dump is removed");
+    rejects(manifest,"is missing","a checkpoint whose dump is gone");
+
+    check(copyCheckpoint(evolved,damaged,"notjson",&manifest,&dump),
+          "a copy of the checkpoint is made for the unreadable-manifest case");
+    {
+        QFile file(manifest);
+        check(file.open(QIODevice::WriteOnly|QIODevice::Truncate) &&
+              file.write("{ this is not JSON at all")>0,"the copy's manifest is damaged");
+        file.close();
+    }
+    rejects(manifest,"not valid JSON","a manifest that is not JSON");
+
+    check(copyCheckpoint(evolved,damaged,"version",&manifest,&dump),
+          "a copy of the checkpoint is made for the unknown-version case");
+    {
+        QFile file(manifest);
+        file.open(QIODevice::ReadOnly);
+        auto document=QJsonDocument::fromJson(file.readAll()).object();
+        file.close();
+        document.insert("checkpoint_version",99);
+        QFile out(manifest);
+        out.open(QIODevice::WriteOnly|QIODevice::Truncate);
+        out.write(QJsonDocument(document).toJson());
+        out.close();
+    }
+    rejects(manifest,"is not one this build reads","a manifest from a future version");
+
+    // A file with the right size and the right hash that is simply not an
+    // engine dump: the check that a copied hash cannot satisfy.
+    check(copyCheckpoint(evolved,damaged,"notadump",&manifest,&dump),
+          "a copy of the checkpoint is made for the wrong-kind case");
+    {
+        const auto workspace=QDir(damaged).filePath("pretend.evw");
+        check(shell.saveWorkspace(workspace),"a workspace is written to stand in for a dump");
+        check(copyOver(workspace,dump),"the checkpoint's data file is replaced by it");
+        QFile data(dump);
+        data.open(QIODevice::ReadOnly);
+        const auto bytes=data.readAll();
+        data.close();
+        QFile file(manifest);
+        file.open(QIODevice::ReadOnly);
+        auto document=QJsonDocument::fromJson(file.readAll()).object();
+        file.close();
+        auto block=document.value("dump").toObject();
+        block.insert("bytes",QString::number(bytes.size()));
+        block.insert("sha256",QString::fromLatin1(
+            QCryptographicHash::hash(bytes,QCryptographicHash::Sha256).toHex()));
+        document.insert("dump",block);
+        QFile out(manifest);
+        out.open(QIODevice::WriteOnly|QIODevice::Truncate);
+        out.write(QJsonDocument(document).toJson());
+        out.close();
+    }
+    rejects(manifest,"not an engine dump",
+            "a data file whose size and hash agree but which is not a dump");
+
+    // A damaged checkpoint placed in the live store stays visible and says
+    // why, rather than disappearing as though it had never been taken.
+    check(copyCheckpoint(evolved,store,"cp-rejected-in-store",&manifest,&dump),
+          "a damaged checkpoint is placed in the live store");
+    check(truncateFile(dump,16),"and its dump is truncated there");
+    shell.checkpointListKey.clear();
+    shell.renderCheckpoints();
+    auto listWidget=shell.checkpointDock->findChild<QListWidget *>("checkpointList");
+    bool showsRejection=false;
+    if(listWidget)
+        for(int i=0;i<listWidget->count();++i)
+            if(listWidget->item(i)->text().contains("REJECTED")) showsRejection=true;
+    check(showsRejection,"the panel lists the damaged checkpoint as REJECTED with its reason");
+    check(QFile::remove(manifest) && QFile::remove(dump),
+          "the damaged checkpoint is removed from the live store again");
+    shell.checkpointListKey.clear();
+    shell.renderCheckpoints();
+
+    // ---- 5. external side effects are never claimed to be reversed --------
+    const auto sideEffect=QDir(directory).filePath("side-effect.dmp");
+    check(shell.saveSnapshot(sideEffect) && ready(),
+          "the session writes a file outside the checkpoint store");
+    check(QFileInfo(sideEffect).isFile(),"that file exists before the restore");
+    check(shell.beginRestore(evolved.manifestPath,&problem) && settled(),
+          "the checkpoint is restored again");
+    check(QFileInfo(sideEffect).isFile(),
+          "the file the session wrote is still there: a restore reverses no file write");
+    const auto transcriptText=shell.transcript->toPlainText();
+    check(transcriptText.contains("reverses nothing outside it"),
+          "the restore says in words that it reverses nothing outside the surface");
+    check(!transcriptText.contains("undone") && !transcriptText.contains("Undo"),
+          "nothing in the session transcript calls a restore an Undo");
+    auto limits=shell.checkpointDock->findChild<QLabel *>("checkpointLimits");
+    check(limits && limits->text().contains("NOT reversed") &&
+          limits->text().contains("random") && limits->text().contains("conj_grad"),
+          "the panel lists the file, random-stream and optimizer limits as unrestored");
+    // The limits are the engine's own behaviour, asserted rather than trusted.
+    // `random` draws from `kb_drand()`, a static Mersenne-Twister state in
+    // `src/utility.c` that no dump writes and that a load does not reset, so a
+    // restore does not put the stream back where the checkpoint was taken.
+    auto askRandom=[&] {
+        // A reload's own output is still arriving on stdout, so the channel is
+        // allowed to drain before the mark is taken, and the answer is the
+        // last number in what `print random` itself produced.
+        ready(); QTest::qWait(400);
+        const auto mark=engine().stdoutBytes.size();
+        if(!shell.dispatch("print random","Checkpoints gate") || !ready()) return QString();
+        QTest::qWait(400);
+        const auto text=QString::fromUtf8(engine().stdoutBytes.mid(mark));
+        static const QRegularExpression number("(-?\\d+\\.\\d+(?:[eE][-+]?\\d+)?)");
+        QString last;
+        auto matches=number.globalMatch(text);
+        while(matches.hasNext()) last=matches.next().captured(1);
+        return last;
+    };
+    const auto firstRandom=askRandom();
+    check(!firstRandom.isEmpty(),"the engine answers `print random` after the restore");
+    check(shell.beginRestore(evolved.manifestPath,&problem) && settled(),
+          "the same checkpoint is restored once more");
+    const auto secondRandom=askRandom();
+    check(!secondRandom.isEmpty(),"the engine answers `print random` after that restore");
+    note("random after first restore "+firstRandom+", after second "+secondRandom);
+    check(firstRandom!=secondRandom,
+          "the random stream is NOT put back by a restore, exactly as the panel says");
+
+    // ---- 6. bounded autosave ----------------------------------------------
+    shell.autosaveEnabled=false;
+    const int before=QDir(store).entryList(QStringList{"*.evc"},QDir::Files).size();
+    check(shell.runAction("evolve.go",{{"count","1"}},"Checkpoints gate") && ready(),
+          "the model changes with autosave off");
+    QTest::qWait(1500);
+    check(QDir(store).entryList(QStringList{"*.evc"},QDir::Files).size()==before,
+          "autosave off writes nothing at all");
+
+    shell.autosaveEnabled=true;
+    shell.autosaveIntervalSeconds=1;
+    shell.autosaveKeep=2;
+    shell.autosaveLast=QDateTime();
+    shell.autosaveRevision=0;
+    for(int i=0;i<5;++i) {
+        shell.runAction("evolve.go",{{"count","1"}},"Checkpoints gate");
+        ready();
+        QTest::qWait(1200);
+        settled();
+    }
+    auto autos=[&] {
+        QList<Shell::Checkpoint> found;
+        for(const auto &entry : shell.listCheckpoints())
+            if(entry.automatic) found.append(entry);
+        return found;
+    };
+    note("autosaves kept "+QString::number(autos().size())+" of a bound of "+
+         QString::number(shell.autosaveKeep));
+    check(!autos().isEmpty(),"autosave wrote checkpoints while the model was changing");
+    check(autos().size()<=shell.autosaveKeep,
+          "autosave is bounded: never more than the configured number is kept");
+    bool autosValid=true;
+    for(const auto &entry : autos()) autosValid=autosValid && entry.valid;
+    check(autosValid,"every kept autosave validates like a manual checkpoint");
+    bool labelledStillThere=false;
+    for(const auto &entry : shell.listCheckpoints())
+        if(entry.manifestPath==evolved.manifestPath) labelledStillThere=true;
+    check(labelledStillThere,
+          "rotation removes only autosaves: the labelled checkpoint survives");
+    // Every autosave's dump is gone with it, so the store does not grow dumps
+    // that nothing names.
+    check(QDir(store).entryList(QStringList{"*.dmp"},QDir::Files).size()==
+              shell.listCheckpoints().size(),
+          "each dump in the store belongs to exactly one manifest");
+    shell.autosaveEnabled=false;
+
+    // ---- 7. the checkpoint is a real datafile to the plain CLI ------------
+    QString cli=QDir(QFileInfo(engine().workingDirectory()).absoluteFilePath())
+        .filePath("build-native/bin/evolver.exe");
+    if(!QFileInfo(cli).isFile()) cli=QDir(QCoreApplication::applicationDirPath())
+        .filePath("evolver.exe");
+    check(QFileInfo(cli).isFile(),"the plain CLI executable is available: "+cli);
+    if(QFileInfo(cli).isFile()) {
+        const auto replayDir=QDir(QDir(directory).absolutePath()).filePath("cli-restore");
+        QDir().mkpath(replayDir);
+        QFile tail(QDir(replayDir).filePath("tail.cmd"));
+        tail.open(QIODevice::WriteOnly|QIODevice::Text);
+        tail.write("printf \"CHECKPOINT %.17g\\n\", total_energy\n");
+        tail.close();
+        QProcess replay;
+        auto environment=QProcessEnvironment::systemEnvironment();
+        environment.insert("EVOLVERPATH",
+            QDir::toNativeSeparators(QDir(engine().workingDirectory()).filePath("fe"))+";"+
+            QDir::toNativeSeparators(QDir(engine().workingDirectory()).filePath("doc")));
+        replay.setProcessEnvironment(environment);
+        replay.setWorkingDirectory(replayDir);
+        replay.setProgram(cli);
+        replay.setArguments({"-p1","-f",QDir(replayDir).filePath("tail.cmd"),
+                             evolved.dumpPath});
+        replay.start();
+        replay.closeWriteChannel();
+        const bool finished=replay.waitForFinished(180000);
+        const auto out=QString::fromLocal8Bit(replay.readAllStandardOutput());
+        QFile out_(QDir(replayDir).filePath("cli.txt"));
+        out_.open(QIODevice::WriteOnly|QIODevice::Text);
+        out_.write(out.toUtf8());
+        out_.close();
+        note("CLI exit code "+QString::number(replay.exitCode())+", stderr "+
+             QString::fromLocal8Bit(replay.readAllStandardError()).trimmed());
+        check(finished,"the CLI process finished");
+        static const QRegularExpression printed("CHECKPOINT (-?\\d\\S*)");
+        const auto match=printed.match(out);
+        check(match.hasMatch(),"the plain CLI loaded the checkpoint's dump and printed its energy");
+        if(match.hasMatch()) {
+            note("CLI energy from the checkpoint "+match.captured(1));
+            const double gui=evolved.energy.toDouble(),other=match.captured(1).toDouble();
+            const double difference=gui!=0?qAbs(gui-other)/qAbs(gui):qAbs(other);
+            note("CLI vs checkpoint relative difference "+QString::number(difference,'g',3));
+            check(difference<=1e-12,
+                  "the plain CLI reproduces the checkpointed energy within 1e-12 relative");
+        }
+    }
+
+    // ---- 8. crash restart and recovery choices -----------------------------
+    check(shell.beginCheckpoint("before the crash",false,&problem) && settled(),
+          "a checkpoint is taken before the engine is killed");
+    auto beforeCrash=Shell::readCheckpoint(QString());
+    for(const auto &entry : shell.listCheckpoints())
+        if(entry.label=="before the crash") beforeCrash=entry;
+    check(beforeCrash.valid,"that checkpoint validates");
+    check(shell.runAction("evolve.go",{{"count","5"}},"Checkpoints gate") && ready(),
+          "the surface moves on from it");
+    check(energy()!=beforeCrash.energy,"the live surface is no longer the checkpointed one");
+
+#ifdef Q_OS_WIN
+    HANDLE child=OpenProcess(PROCESS_TERMINATE,FALSE,
+                             static_cast<DWORD>(engine().childProcessId()));
+    const bool killed=child && TerminateProcess(child,77);
+    if(child) CloseHandle(child);
+    check(killed,"the real engine process is forcibly terminated");
+#else
+    check(false,"native Windows engine crash required");
+#endif
+    check(wait([&] { return shell.engine->failed || shell.engine->finished; }) &&
+          shell.isVisible(),"the crash is seen and the window stays usable");
+    check(wait([&] { return shell.recoveryPending; }),
+          "the crash offers recovery choices rather than restoring by itself");
+    check(shell.recoveryNote.contains("Nothing has been restored"),
+          "the offer says plainly that nothing has been restored");
+    check(shell.recoveryNote.contains("does not undo anything this session wrote"),
+          "and that restarting does not undo what the session wrote");
+    auto recoveryBox=shell.checkpointDock->findChild<QWidget *>("checkpointRecovery");
+    check(recoveryBox && recoveryBox->isVisible(),
+          "the recovery choices are visible in the panel");
+    const auto recoveryFile=QDir(store).filePath("recovery.json");
+    {
+        QFile file(recoveryFile);
+        check(file.open(QIODevice::ReadOnly),"the recovery record is on disk");
+        const auto record=QJsonDocument::fromJson(file.readAll()).object();
+        file.close();
+        check(record.value("clean_exit").toBool()==false,
+              "the crashed session's record is still marked unclean");
+        check(record.value("newest_valid_checkpoint").toString()==
+                  beforeCrash.manifestPath,
+              "the record names the newest valid checkpoint of that session");
+    }
+
+    auto recover=shell.checkpointDock->findChild<QPushButton *>("checkpointRecoverRestore");
+    check(recover!=nullptr,"the recovery choice to restore is present");
+    if(recover) recover->click();
+    check(wait([&] { return shell.engine && !shell.engine->failed &&
+                            shell.engine->ready; }),
+          "a fresh isolated engine reaches a ready boundary after the crash");
+    check(settled(),"the crash-recovery restore finishes at that engine's boundary");
+    check(shell.restoreReport.loaded && shell.restoreReport.countsMatch &&
+          shell.restoreReport.withinFidelity,
+          "the pre-crash checkpoint restores into the new engine within fidelity");
+    note("post-crash restore relative difference "+shell.restoreReport.relative);
+    check(energy()==shell.restoreReport.energyAfter,
+          "the recovered session's published energy is the reported one");
+    check(shell.dispatch("print 98760","Checkpoints gate") &&
+          wait([&] { return shell.engine->ready &&
+                            shell.engine->stdoutBytes.contains("98760"); }),
+          "the recovered session takes ordinary commands again");
+
+    // ---- 9. the recovery record's own lifecycle ---------------------------
+    // A record left unclean by some other session is recognised; a clean one
+    // is not offered as a crash.
+    shell.recoveryPending=false;
+    {
+        QJsonObject record;
+        record.insert("kind","evolver-gui-recovery");
+        record.insert("recovery_version",1);
+        record.insert("session","a-previous-session");
+        record.insert("updated_utc",QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+        record.insert("clean_exit",false);
+        record.insert("model_path",shell.loadedModelPath);
+        record.insert("origin_model",shell.loadedModelPath);
+        record.insert("newest_valid_checkpoint",beforeCrash.manifestPath);
+        QFile file(recoveryFile);
+        file.open(QIODevice::WriteOnly|QIODevice::Truncate);
+        file.write(QJsonDocument(record).toJson());
+        file.close();
+    }
+    shell.recoveryScanned=false;
+    shell.scanForRecovery();
+    check(shell.recoveryPending,
+          "an unclean record from another session is recognised on a scan");
+    check(shell.recoveryNote.contains("did not close normally"),
+          "and it is described as a session that did not finish");
+    shell.recoveryPending=false;
+    shell.writeRecoveryRecord(true);
+    shell.recoveryScanned=false;
+    shell.scanForRecovery();
+    check(!shell.recoveryPending,
+          "a record marked clean is not offered as a crash on the next scan");
+
+    log << "engine generation " << shell.engine->stateGeneration << " revision "
+        << shell.engine->stateRevision << '\n';
+    log << "RESULT " << (passed?"PASS":"FAIL") << '\n';
+    return passed?0:1;
+}

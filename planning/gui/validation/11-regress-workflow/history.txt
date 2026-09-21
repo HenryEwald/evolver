@@ -1,0 +1,11 @@
+16:51:44  [Open (startup prompt)]  C:/Users/Henry/Documents/evolver/fe/cube.fe  - ok at READY_MAIN
+16:51:44  [Run]  go 10  - ok at READY_MAIN
+16:51:44  [Console]  r  - ok at READY_MAIN
+16:51:45  [Inspector]  body[1].target := 1.2  - ok at READY_MAIN
+16:51:45  [Run]  go 10  - ok at READY_MAIN
+16:51:45  [Console]  g 1000000  - cancelled at READY_MAIN
+16:51:45  [Stop]  (cancel request)  - sent
+16:51:45  [Console]  s  - running
+16:51:45  [Reply (graphics)]  q  - ok at READY_MAIN
+16:51:45  [Save snapshot]  dump "C:/Users/Henry/Documents/evolver/planning/gui/validation/11-regress-workflow/journey-cube.dmp"  - ok at READY_MAIN
+16:51:45  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN

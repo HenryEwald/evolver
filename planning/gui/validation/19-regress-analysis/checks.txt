@@ -1,0 +1,38 @@
+PASS real window is exposed
+PASS real OpenGL context is active
+PASS named-quantity fixture loads
+PASS quantity and method-instance capabilities come from the loaded registry
+PASS conduct_energy is published by name
+PASS its attached method instance and registered base method are published
+method conduct_energy1_knot_energy -> knot_energy
+PASS method inspection identifies implementation and element type
+PASS method-instance modulus form runs through the registry
+PASS the method-instance setting is published from the engine
+PASS the same method-instance setting works through typed input
+PASS quantity modulus form runs through the registry
+PASS the engine publishes the applied quantity modulus exactly
+PASS the same setting works through typed input
+PASS panel and typed quantity settings reconcile on the same state
+PASS cube fixture loads for second-order work
+PASS the build reports METIS availability explicitly
+PASS the METIS factorization control exactly follows the build capability
+PASS an unavailable METIS build is disabled with the capability named
+PASS a supported Hessian setting runs through the registry
+PASS the applied second-order setting is published
+PASS typed input restores the same Hessian setting
+PASS typed and form settings reconcile
+PASS the Hessian fixture is prepared
+PASS the registry Hessian form completes
+Hessian energy 4.9074902777848388 -> 4.9073652018126275
+PASS the real Hessian operation publishes a changed energy
+PASS the identical typed Hessian workflow completes
+panel 4.9073652018126275 typed 4.9073652018126275
+PASS form and typed Hessian workflows match digit for digit
+PASS histogram diagnostic completes
+PASS the engine's histogram bins remain in the console transcript
+PASS consistency diagnostic completes
+PASS the consistency counter remains available after the form
+PASS the engine reports zero consistency errors in the transcript
+PASS querying analysis state is inert
+PASS the second-order block repeats exactly without executing analysis
+ALL PASS

@@ -1,8 +1,436 @@
 # Integrated GUI implementation status
 
-Updated: 2026-09-17
+Updated: 2026-09-20
 
 ## Current state
+
+Phase **20 - Checkpoints and recovery** is **complete**. A **Checkpoints**
+dock adds the one thing D-010 always allowed and nothing wider: a *checkpoint*
+is the engine's own `dump` of the live surface plus an `.evc` manifest of what
+that dump was taken from, and a *restore* loads it back through the ordinary
+model route and then says, in measured numbers, how close it came
+(**D-060**). It is never called an Undo, and it never claims to have reversed
+anything outside the surface.
+
+Creation is refused unless the engine is at a ready main boundary with a model
+and a published snapshot, and the manifest is written only after the dump has
+been read back, hashed and identified as a real engine dump by its own bytes,
+so an interrupted create leaves no checkpoint rather than one that lies. A
+restore compares the engine's published counts and energy with the manifest's:
+counts must be identical and the energy within **1e-12 relative**. The
+measured figure on `fe/cube.fe` after `g 10; r; g 10` is **1.09e-15** -
+`4.9046537626615123` to `4.9046537626615176` - which is the dump/reload bound
+phase 19 audited, caused by `src/dump.c` writing a coordinate as `%17.15g`.
+
+Rejection is by reading the files, not by trusting a name: a missing dump, a
+wrong size, a wrong SHA-256, a manifest that is not JSON or is from an unknown
+version, an incomplete manifest, or a data file whose bytes are not a dump.
+Each is refused with its reason and moves no engine state, and a damaged
+checkpoint left in the store stays listed as REJECTED rather than
+disappearing. Autosave is bounded - at most one per interval, only when the
+state revision has moved, at most a configured number kept, and a
+user-labelled checkpoint never rotated out. Crash restart is a choice: a
+recovery record marks a live session and is marked clean when the window
+closes, so an unclean record or an engine that dies mid-session offers
+restoring the newest valid checkpoint, reloading the recorded model, or
+continuing.
+
+The real native gate passes **113 checks, exit 0** on an NVIDIA GeForce RTX
+4080 SUPER against the real isolated engine, and includes a real
+`TerminateProcess` crash of the engine process: the pre-crash checkpoint
+restores into a fresh engine at **1.45e-15** relative. The plain
+command-line Evolver, in its own process, loads the checkpoint's own dump and
+prints `4.9046537626615176`, and the committed CLI fixture prints
+`CHECKPOINT 4.9046537626615123` and `RESTORED 4.9046537626615176` with counts
+`50 144 96 1` in both runs. One claim this session made was measured and found
+false and then corrected: the random stream is **not** restored, because
+`kb_drand()`'s Mersenne-Twister state is a static in `src/utility.c` that no
+dump writes and that a load does not reset. No engine source changed: `src/`
+is untouched and protocol v1 is unchanged.
+
+All earlier GUI gates (bridge 48, state 36, geometry 28, viewport 46,
+workflow 62, actions 70, selection 84, evolution 97, mesh 101, model 100,
+analysis 34, display 74, source 27, files 84, shell 24), both **41**-group
+engine harnesses, both 2/2 protocol suites and native/WSL smoke
+(`6 -> 4.90465376266204`) pass. See [session 20](sessions/20.md). The exact
+next task is **phase V01 - Authoring contracts**.
+
+Phase **19 - Files, exports and reproducibility** is **complete**. A **Files**
+dock separates the four things this window writes and keeps them from being
+mistaken for one another (**D-058**): the *source* in the editor, which the
+engine has not seen; a *runtime snapshot*, which is the engine's own `dump`; a
+*workspace*, which is how the session was set up and contains neither surface
+nor source; and an *export*, which is a picture - one of the engine's graphics
+output formats or a screenshot of what this window drew. Each file is
+identified from its own bytes, and a save refuses to overwrite a file of
+another kind and names what it found.
+
+All supported export forms are driveable. `postscript`, `ooglfile` and
+`binary_off_file` carry their own file name; OFF, triangle and Softimage exist
+only behind the engine's own `P` output menu, so the registry sends the quoted
+letter `'P'` and the panel answers the engine's own prompts from a declared
+plan. An unrecognised prompt ends the plan visibly rather than being guessed
+at, and an answer too long for the engine's own prompt buffer is refused with
+that limit named. `'P' 6` is deliberately never sent: a quoted letter is
+`SINGLE_LETTER_`, so that form means "run P six times".
+
+Reproducibility is recorded rather than described (**D-059**). The history
+exports as a command file the plain CLI runs with `-f` - the exact commands
+this session sent, in order, with the model and the engine option list in its
+header - and a camera commit now goes through `Shell::dispatch` like every
+other control, so the camera is part of it. A workspace records the engine's
+own command-line options and build settings, and loading one restarts the
+isolated engine with the recorded profile, reloads the model and commits the
+recorded camera as ordinary `view_matrix` assignments.
+
+The real native gate passes **84 checks, exit 0** on an NVIDIA GeForce RTX
+4080 SUPER against the real isolated engine, and the plain command-line
+Evolver, in its own process, replays the exported script to
+**`5.1124931277273973`** - the same digits the GUI published, relative
+difference **0**. Every export is read back and parsed as its real format: the
+OFF file's 24 faces are the engine's own published facet count, the triangle
+file's 24 lines are ten numbers each, `ooglfile` is confirmed to write the
+given name plus `.quad`, and the same export at two cameras produces two
+different pictures while a restored workspace reproduces the first one exactly.
+The committed CLI fixture prints the same `FILES 5.1124931277273973`. No engine
+source changed: `src/` is untouched and protocol v1 is unchanged.
+
+The **dump/reload audit** that phase 20 needs is measured, not assumed
+(`planning/gui/validation/19-dump-reload/audit.txt`): topology, counts, target
+volume, `scale`, `scale_limit`, gravity, the view matrix and the saved toggles
+return identical, while coordinates and everything derived from them - energy,
+area, volume, pressure - move by about **1e-15 relative**, because `src/dump.c`
+writes a coordinate as `%17.15g` and a double needs 17 significant digits. A
+checkpoint built on `dump` is exact in structure and settings and equal to
+about 1e-15 relative in geometry.
+
+All earlier GUI gates (bridge 48, state 36, geometry 28, viewport 46,
+actions 70, selection 84, evolution 97, mesh 101, model 100, analysis 34,
+display 74, source 27, workflow 62, shell 24), both **41**-group engine
+harnesses, both 2/2 protocol suites and native/WSL smoke
+(`6 -> 4.90465376266204`) pass. See [session 19](sessions/19.md). Phase 20
+above supersedes it as the completed work.
+
+Phase **18 - Source editor and procedures** is **complete**. A **Source** dock
+holds `.fe` and `.cmd` tabs with syntax colour, Ctrl-Space completion built
+from the shipped keyword list plus the engine's live symbols, F1 help that
+opens the local `doc/*.htm` manual, a procedure form generated from the
+engine-published symbol table, Run selection, Run file, and a diagnostics list
+that navigates to the file and line the interpreter itself reported. No second
+Evolver parser was written: a saved file runs through the ordinary `read`
+route of the shared registry (D-038, `Shell::dispatch`, D-031), a `.fe` tab
+runs through the phase-11 model route, and a selection runs as ordinary
+submitted input. Two additive v1 publications support it (**D-057**):
+`diagnostic` may carry `source_file`, `line` and `source_kind`, captured in
+`bridge_error()` from the interpreter's own source stack before `kb_error()`
+unwinds it, and the state snapshot carries `symbols` with each callable's
+argument names and types. Unsaved editor text stays a client document: it is
+never auto-saved, never discarded by a run, and the tab and status line say
+which text the engine has actually seen.
+
+The real native gate passes **27 checks, exit 0** on an NVIDIA GeForce RTX
+4080 SUPER against the real isolated engine. A nested `read` chain resolves
+from the command file's own directory; the identical fixtures run in the plain
+CLI and print the same `PHASE18 2.5`. A syntax error two levels down is
+reported as `bad.cmd`, line **2**, `command_file`, and opens `bad.cmd` at line
+2 in the editor - the same location the CLI prints (`bad.cmd Line 2: syntax
+error`). After that failure the session is back at a ready boundary and
+`phase18_value` is still `2.5`. All earlier GUI gates (display 74, model 100,
+mesh 101, evolution 97, selection 84, actions 70, workflow 62, viewport 46,
+bridge 48, state 36, geometry 28, analysis 34, shell 24), both **41**-group
+engine harnesses, both 2/2 protocol suites and native/WSL smoke
+(`6 -> 4.90465376266204`) pass. See [session 18](sessions/18.md). Phase 19
+below supersedes it as the current task.
+
+Phase **17 - Advanced display fidelity** is **complete**. A **Display** dock
+closes the display families: clipping and slicing with their coefficient
+arrays, periodic and symmetry copies, element visibility, oriented front and
+back colours, element-number labels, projection, and the curved/higher-order
+settings. Every control is one of the 42 new `display.*` entries of the shared
+registry (D-038) sent through `Shell::dispatch` (D-031), and each previews an
+exact Evolver command with a local manual target. The engine publishes a
+`display` block that is read from the globals the graphics pipeline itself
+branches on and computes nothing (**D-055**); the geometry encoding is revised
+to `evolver-primitives-v2` so a facet record names the source edge of each of
+its corner segments, which is what gives a soapfilm model's wireframe an
+element identity for labels and picking (**D-056**). The transformation
+boundary of D-026 is unchanged: clipping, wrapping, copy expansion and
+tessellation still happen once, inside `graphgen()`.
+
+The real native gate passes **74 checks, exit 0** on an NVIDIA GeForce RTX 4080
+SUPER, OpenGL `4.6.0 NVIDIA 591.86`. Clipping `fe/cube.fe` at x = 0.5 moves the
+published facet count 24 -> 28 with the greatest excursion past the plane
+exactly **0**, and re-consuming the same bytes clips nothing further.
+`fe/phelanc.fe` expands 276 -> 2760 facets for 16 transforms - an exact
+multiple - and paints **552 = 276 + 276** triangles, one per facet side in its
+own colour. A 400-pick sweep answers only with elements the engine published,
+and one source facet is reached through **6** distinct copy indices while
+selecting a copy selects the source. `fe/twointor.fe` wraps once and switches
+to `clipped_cells` (72 -> 136 facets); `fe/quad.fe` tessellates 4 -> 16 facets
+with every primitive still naming its source. `labelflag on` draws 168
+interpreter-index labels. Unsupported behavior - `labelflag original`,
+`colormap`, RGBA alpha, PostScript options, `facetshow_flag` - is listed in the
+panel as unavailable rather than approximated. All earlier GUI gates, both
+40-group engine harnesses, both 2/2 protocol suites and native/WSL smoke
+(`6 -> 4.90465376266204`) pass. See [session 17](sessions/17.md).
+
+Phase **16 - Quantities and advanced analysis** is **complete**. The Advanced
+Analysis dock inspects named quantities and attached registered method
+instances, edits supported runtime attributes, shows the engine's second-order
+settings/factorizer, and runs Hessian, eigenvalue, histogram and consistency
+forms from the shared registry. No numerical method was added. Snapshot
+additions are inert and additive (D-053); METIS is one optional ordering
+capability rather than a prerequisite for Hessian work (D-054).
+
+The real native gate passes **34 checks, exit 0** on an NVIDIA GeForce RTX 4080
+SUPER, OpenGL `4.6.0 NVIDIA 591.86`. Quantity and method-instance moduli on
+`fe/knotty.fe` reconcile with typed commands and CLI (`1 -> 2`). The single-
+thread `fe/cube.fe` workflow `g 5; r; g 5; hessian` produces exactly
+**`4.9073652018126275`** through panel, typed bridge and native CLI (difference
+0). Histogram bins remain visible and `check_count=0`. METIS is absent on both
+builds; its control is accurately disabled while YSMP/minimal-degree Hessian
+work remains available. All earlier GUI gates, both 38-group engine harnesses,
+both 2/2 protocol suites and native/WSL smoke pass. See
+[session 16](sessions/16.md).
+
+Phase **15 - Parameters, bodies and constraints** is **complete**. A **Model**
+panel now carries four structured editors - parameters, bodies, constraints and
+boundaries - plus fix/unfix for the selection, and the one idea it exists to
+make visible is that **runtime state is edited and declarations are shown**
+(**D-052**). A constraint, a boundary and a parameter are *declared* in the
+datafile; that declaration is shown read-only, as the interpreter's own printer
+prints it. What the panel changes is runtime: a parameter's value, a body's
+target volume, pressure or volconst, which elements are on a declared
+constraint or boundary, a vertex's boundary parameters, and whether an element
+is fixed. No phase-15 template writes a declaration, and the acceptance run
+asserts it. Applied and pending stay distinct throughout: every field holds the
+engine's published decimal string, a changed field is marked pending until the
+engine publishes the new value, and committing an unchanged field sends no
+command at all. All sixteen new controls are entries of the shared registry
+(D-038) sent through `Shell::dispatch`, the single dispatcher (D-031); the
+registry now holds 58 actions.
+
+The engine gained optional additive fields (**D-051**): the `constraints` and
+`boundaries` declaration lists with their `*_listed` counts, `constraints` and
+`boundaries` in `counts`, the `constraints`, `boundaries` and `parameters`
+capability keys, and `boundary_parameters` / `boundary_negative` on element
+entries. Protocol v1 stays frozen. A formula is published as **source text**
+printed by `print_express()` - never evaluated at a coordinate - so a snapshot
+still perturbs no number, and what the panel shows is exactly what
+`list constraint` prints.
+
+The gate ran on real hardware: an NVIDIA GeForce RTX 4080 SUPER, OpenGL
+`4.6.0 NVIDIA 591.86`. The acceptance run passes **100 checks, exit 0**. The
+panel route and the typed route reach the same surface digit for digit -
+`6.4062141665285486` after the same target-volume change and `g 40`, difference
+0 rather than a tolerance - and a vertex moved by its boundary parameter lands
+on the boundary's own coordinate functions within 1e-12 relative. A vertex
+fixed from the panel published identical coordinate strings before and after
+`g 20`. The engine's own rule that a prescribed pressure unfixes the volume is
+stated by the panel and then confirmed by the published flags. The run found
+four genuine defects - a panel that rebuilt itself from its own signal handler
+and segfaulted, a harness assertion that compared a whole `counts` object for
+equality, two acceptance checks that sampled stdout/stderr instantly instead of
+waiting for them, and one check of its own that claimed more than it proved -
+all recorded and repaired in [session 15](sessions/15.md). Named quantities,
+Hessians and the second-order workflows are phase 16; declaring a constraint,
+boundary or parameter is source authoring and belongs to V07; the model tree
+stays a fixture.
+
+Phase **14 - Mesh operations** is **complete**. Refinement, equiangulation,
+averaging, deletion, dissolve, the edge swaps and the supported pop families
+are all driveable from the window, and the one idea the panel exists to make
+visible is that **scope is a property of the command, never of a mode**
+(**D-050**): the whole-model group sends commands that carry no element
+generator at all (`'r'`, `'u'`, `'V'`, `'O'`, `'o'`, `edgeweed x`,
+`areaweed x`, `edge_divide x`), and the selected group sends commands whose
+generator is the phase-12 selection's own reference (`refine edge[7]`,
+`dissolve facet[2]`, `delete edge[3]`). A scoped operation is refused outright
+while no selection is confirmed at the current revision and is never widened to
+the whole model as a fallback. Every one of the twelve new controls is an entry
+of the shared registry (D-038) sent through `Shell::dispatch`, the single
+dispatcher (D-031); the registry now holds 42 actions.
+
+The engine gained one optional additive field, `mesh_counts` (**D-049**), plus
+the `refinement` and `equiangulation` capability keys; protocol v1 stays
+frozen. It exists because the element counts are not a complete answer:
+equiangulation and the edge swaps change no element count at all, so the
+engine's own counter is the only published evidence that anything happened.
+Nothing is computed or reset to publish it, and the honest converse is recorded
+too - the whole-model `r` letter keeps no counter, so no counter is invented
+for it and its report is the element counts.
+
+The gate ran on real hardware: an NVIDIA GeForce RTX 4080 SUPER, OpenGL
+`4.6.0 NVIDIA 591.86`. The acceptance run passes **102 checks, exit 0**. The
+panel route and the typed route reach the same surface digit for digit -
+`4.9208850831278861` for the whole-model refine plus `g 5`, and
+`5.097746270417848` for `refine edge[1]` plus `g 5`, difference 0 rather than a
+tolerance. Refining the flat cube moved the published area by **0** and the
+oriented body volume by **0** against a 1e-12 threshold, and the engine's own
+`check` reported `check_count` **0** after every operation the run performs. A
+scoped refinement and a deletion each dropped the selection with a stated
+reason instead of retargeting it. The run found four genuine defects - an
+assumption that the `r` letter keeps a counter, the cube's real 14/36/24 counts,
+an energy comparison that was trivially equal, and ten missing inventory rows -
+all recorded and repaired in [session 14](sessions/14.md). Parameters, bodies
+and constraints are phase 15; second-order and Hessian work is phase 16; the
+model tree stays a fixture.
+
+Phase **13 - Evolution controls** is **complete**. The first-order solver is now
+driveable from the window without giving up a single number: the engine
+publishes the settings `iterate()` itself reads as an optional additive `solver`
+block (**D-045**, protocol v1 stays frozen), and every control is one entry of
+the shared registry (D-038) sent through `Shell::dispatch`, the single
+dispatcher (D-031). Each control sends the command that changes exactly the
+setting it names - `set scale` moves the value and not the mode, `optimize off`
+fixes the mode and not the value, `scale_limit := x` moves the bound and not the
+mode (**D-047**). The panel's status column is the published block shown as
+published; a field or check box refreshed from a snapshot sends nothing, and
+committing a field that still holds the published value sends nothing either.
+
+Convergence stopping is the interpreter's own test, not a GUI scheduler
+(**D-046**): "Run to convergence" sends one braced `DO ... WHILE` whose body is
+a plain `g`, deliberately rather than `g 1`, because a cancelled `g 1` clears
+the break flag as it leaves its repetition and the loop would carry on. With a
+plain `g` the break reaches `DO_END_` and Stop ends the run at the engine's own
+safe point, recorded as `cancelled`. The history plot is a view of values
+already published at owner boundaries (**D-048**): drawing it, switching series
+or clearing its samples asks the engine nothing and changes no published value,
+no revision and no setting.
+
+The gate ran on real hardware: an NVIDIA GeForce RTX 4080 SUPER, OpenGL
+`4.6.0 NVIDIA 591.86`. The acceptance run passes **97 checks, exit 0**. On
+`cube.fe` the panel route and the typed route both publish
+`5.1124931277273982` with the same volume and residual `0`; on `mound.fe` both
+publish `4.0359009098887029`, volume `0.99999999978626941` and residual
+`-2.1373058878282336e-10` - difference 0 on the decimal strings, not a
+tolerance. A `1e-8` threshold stopped the loop after 4 iterations at
+`5.1124931277273973`, and `go 4` on the same reloaded surface reaches exactly
+that string. The run found four genuine defects - an engine binary missing five
+published fields, a convergence threshold of zero that is actually reachable, a
+manual anchor that does not exist, and a phase-12 pick check that compared a
+fractional pixel against an integer one - all recorded and repaired in
+[session 13](sessions/13.md). Second-order and Hessian work remains phase 16,
+selection-scoped mesh operations phase 14, and the model tree a fixture.
+
+Phase **12 - Selection and inspector** is **complete**. A pick in the viewport,
+a row in the element browser and a typed command now all name the same thing:
+the engine's own typed, oriented packed element ID inside one model generation,
+stamped with the state revision it was last confirmed at (D-011, D-043). A pick
+resolves through the packed source ID and the `view_transforms[]` copy index the
+geometry snapshot already carries, using exactly the matrices the viewport draws
+with, so a primitive from a periodic or symmetry copy selects the **source**
+element and the copy it was clicked on is reported rather than hidden; a
+primitive with `NULLID` is a synthetic display point and is refused as a
+non-editable identity. Every property shown is an on-demand engine answer: a
+`query_state` may carry an optional additive `elements` request and the snapshot
+answers with an optional additive `element_page` (**D-042**, protocol v1 stays
+frozen). Supported edits - vertex coordinates, edge and facet density, a body's
+target volume - are built from the selection's own reference and sent through
+`Shell::dispatch`, the single dispatcher of D-031 (**D-044**); committing an
+unchanged field still sends nothing, and an edit is refused while the selection
+is not confirmed at the current revision.
+
+The gate ran on real hardware: an NVIDIA GeForce RTX 4080 SUPER, OpenGL
+`4.6.0 NVIDIA 591.86`. The acceptance run passes **84 checks, exit 0**. A
+deleted edge drops its selection and the engine confirms the packed ID is now a
+free slot; a delete-and-reallocate in one execution drops it too, rather than
+letting the slot's new occupant inherit it; a reload retires it outright. The
+quadratic cube shows 96 tessellated primitives for 24 facets and a pick still
+resolves to a real source facet, and `fe/phelanc.fe` with `transform_depth 2`
+publishes 2760 primitives from copies where a pick on a copy selects the source.
+The run found three genuine defects - a page that overran the protocol's token
+ceiling, a query that stayed queued while the engine was busy, and a teardown
+crash that made the exit code useless - all recorded and repaired in
+[session 12](sessions/12.md). Selection-scoped mesh work remains phase 14, and
+the model tree remains a fixture.
+
+Phase **11 - Action registry and guided forms** is **complete**. Every
+operation the GUI offers is described once, in `gui/actions.cpp`: title, menu,
+summary, search keywords, manual page and anchor, capability key, whether it
+needs a model, its single letter, its parameter schema and its command
+template. The menus, the phase-10 toolbar controls, the action search
+(Ctrl+Shift+A) and the generated forms all build from that one description, and
+every one of them still ends in `Shell::dispatch`, the single dispatcher of
+D-031. A form is generated from the parameter schema - repeat count, numeric or
+expression, enum, file path, element generator - with per-field help, live
+validation, the exact command shown before it is sent, a local manual link and a
+Send button that stays disabled while any field is invalid. The contracts are
+**D-037** to **D-041** in [DECISIONS.md](DECISIONS.md).
+
+No control is bound to a bare single letter. The registry sends the word command
+where the grammar has one (`go 10`, `set scale x`, `edgeweed x`, `quadratic`)
+and the quoted form `'r'` where it does not; quoting is used only where the
+action passes no argument, because `'y' 2` is a repetition of `y` rather than
+`y` with an argument. The engine now publishes `redefined_letters` in its state
+snapshot (D-037, an optional additive v1 field; protocol v1 stays frozen), so an
+action bound to a letter says whether that letter is currently redefined instead
+of claiming built-in semantics, and offers the bare letter only as a deliberate
+choice it labels as such. Capability filtering has four answers - available, no
+model, unavailable with the key named, and unknown - and unknown is never shown
+as disabled.
+
+The gate ran on real hardware: an NVIDIA GeForce RTX 4080 SUPER, OpenGL
+`4.6.0 NVIDIA 591.86`. The acceptance run passes **70 checks, exit 0**. The
+explicit spellings are numerically identical to the letters they replace: in the
+CLI, `go 10` and `g 10` both print `5.1124931277273991`, and `'r'` and `r` both
+give 96 facets and `4.9046537626620408` - difference 0, not a tolerance. The
+first run found a genuine inventory mismatch, which is recorded and repaired in
+[session 11](sessions/11.md). Selection and picking remain phase 12; the
+element-selector field is a typed generator until then.
+
+Phase **10 - First complete workflow** is **complete**, and it is the first
+usable milestone: a user can open `fe/cube.fe`, evolve it with a button, refine
+it by typing, inspect and edit a body's volume target, evolve again, watch the
+energy and the volume residual move, save the surface, and reload that surface
+in the unmodified legacy CLI. Open, Open recent, Save snapshot, Step, the run
+count, Run, Stop, Refine, the energy/residual/counts status, History and the
+busy/input-needed states are all ordinary Evolver commands submitted through one
+dispatcher, `Shell::dispatch`, the same route and the same `Engine::submit` the
+console uses - there is no second input path and no GUI-side command queue.
+History records the command that was actually sent, its origin, and the outcome
+and boundary the engine reported. The contracts are **D-031** to **D-036** in
+[DECISIONS.md](DECISIONS.md). No protocol message, schema field or engine
+source file changed in this phase; protocol v1 stays frozen.
+
+The gate ran on real hardware: an NVIDIA GeForce RTX 4080 SUPER, OpenGL
+`4.6.0 NVIDIA 591.86`. The journey passes **62 checks, exit 0**, and the saved
+snapshot reloads in the legacy CLI with exact counts and an energy difference of
+**1.95e-14** against the retained 1e-12 dump/reload tolerance; the edited target
+of `1.2` survives the round trip, so the CLI reloaded the GUI's edit and not
+only its mesh. The first run found one genuine defect - Stop was unavailable in
+the real window between submitting an input line and the engine starting its
+execution - which is recorded and repaired in [session 10](sessions/10.md). The
+model tree remains a labelled fixture; selection and picking remain phase 12,
+and the action registry that these controls will be converted onto is phase 11.
+
+Phase **09 - Integrated viewport** is **complete**. The Qt viewport renders the
+engine's own complete `evolver-primitives-v1` snapshots in the same window as
+its console, and the camera it navigates *is* the engine's `view_matrix[][]`.
+`graphgen()` stops before the interactive camera because every device backend
+applies `view` itself, so the snapshot now publishes that camera
+(`view_dimension`, `view_matrix`, row major REAL decimal strings) and the GUI is
+that backend: its orbit, roll, zoom, pan and fit build the same matrices
+`src/grapher.c` builds for the graphics letters `r l u d c C z s`, the arrow
+keys and `resize()`, and its projection reproduces `src/glutgraph.c`'s axis
+rotation and orthographic window. Dragging previews locally and commits once, at
+the end of the gesture, as ordinary `view_matrix[i][j] := value` commands at a
+ready boundary. Coordinates stay pre-camera, so a view change moves the picture
+and never a published number. The contract is **D-029** and **D-030** in
+[protocol.md](protocol.md) and
+[schema.json](../../gui/protocol/schema.json); the v1 envelope is unchanged and
+no message type was added.
+
+The gate ran on real hardware: an NVIDIA GeForce RTX 4080 SUPER, OpenGL
+`4.6.0 NVIDIA 591.86`. The cube loads, evolves and refines in the console
+window; a typed `s`/`r`/`q` and a twelve-pixel drag reach the same camera to
+**1.11e-16**, one double ULP, against a 1e-9 threshold, and a typed graphics `z`
+matches one zoom notch **exactly**; the engine process owns **zero** visible
+windows, so no GLUT window opens. The first real runs found four genuine
+defects, including that a `view_matrix` assignment does not itself make the
+engine redisplay; all are recorded and repaired in [session 09](sessions/09.md).
+The model tree remains a labelled fixture, and selection and picking remain
+phase 12.
 
 Phase **08 - Geometry capture** is **complete**. The real engine captures one
 complete display snapshot through the existing `graphgen()` pipeline
@@ -106,14 +534,55 @@ were preserved.
 | Phase-08 geometry capture | Pass; nine new real-engine harness groups on native and WSL cover cube, string, periodic, curved, simplex and transformed-copy samples, multi-chunk byte accounting, an induced mid-capture failure and model replacement. A real native Qt / Intel OpenGL `--verify-geometry` run passes 28 checks. |
 | Phase-08 cleanup across recoverable errors | Pass; a show expression dividing by zero on facet 3 raises a recoverable error inside `graphgen()` after primitives are buffered. No `geometry_begin` is emitted, no transaction is left pending, `postscript` afterwards still writes a real `%!PS` file, and the next capture succeeds with a higher `geometry_revision`. The same check passes on the legacy CLI on both platforms. |
 | Phase-08 regression of earlier phases | Pass; the phase-06 `--verify-bridge` (48 checks) and phase-07 `--verify-state` (36 checks) Qt acceptance runs both pass against the phase-08 engine. The first phase-08 Qt run failed and exposed a real client defect, which was repaired (D-028). |
+| Phase-09 camera contract | Pass; `view_dimension` and `view_matrix` are required by `schema.json` and by `protocol.c` for the named encoding, the v1 envelope is unchanged, and three real-engine groups on both platforms show the published camera equals the interpreter's own `%.17g` print exactly and round-trips exactly. |
+| Phase-09 integrated viewport | Pass; a real native Qt / NVIDIA RTX 4080 SUPER OpenGL 4.6 run passes 46 checks three times consecutively. The cube evolves and refines in the console window, typed graphics commands and pointer navigation agree to 1.11e-16 (zoom exactly), Fit frames the model inside the engine's own [-1,1] cube, and the engine process owns zero visible windows. |
+| Phase-10 acceptance journey | Pass; the section-3 journey runs end to end in one real Qt window on an NVIDIA RTX 4080 SUPER against the real isolated engine, 62 checks, exit 0. Open at the file-name prompt, `g 10` from the button, a typed `r`, a body target edited from `1` to `1.2`, a second `g 10`, `g 1000000` stopped cooperatively, the graphics prompt entered and left, and `dump` - each one the exact command History shows. |
+| Phase-10 CLI reload of the saved surface | Pass; counts (50/144/96/1) and the edited target `1.2` reload exactly, energy differs by 1.95e-14 absolute and 3.5e-15 relative against the retained max(1e-12, 1e-12) dump/reload tolerance, body volume by 4.2e-15 and pressure by 2.7e-15. |
+| Phase-10 busy, input-needed and Stop | Pass; model actions are held while an execution runs and at the file-name and graphics prompts, the console stays usable, and a Stop pressed before `command_started` is held and delivered rather than refused. `cancel_ack` and the `cancelled` completion stay distinct. |
+| Phase-10 regression of earlier phases | Pass; `--verify-bridge` (48), `--verify-state` (36), `--verify-geometry` (28), `--verify-viewport` (46) and `--verify` (24) all pass against the phase-10 build, native and WSL legacy smoke reproduce `6 -> 4.90465376266204` exactly, and `ctest --test-dir build-protocol` passes 2/2. |
+| Phase-09 regression of earlier phases | Pass; the phase-06 `--verify-bridge` (48), phase-07 `--verify-state` (36), phase-08 `--verify-geometry` (28) and phase-03 `--verify` (24) runs all pass against the phase-09 build, and native and WSL CLI build/smoke/cube reproduce the retained baseline exactly. |
+
+| Phase-11 acceptance gate | Pass; `--verify-actions` passes 70 checks, exit 0, in one real Qt window on an NVIDIA RTX 4080 SUPER against the real isolated engine. All five field kinds run as generated forms; a disabled and an unknown capability are each explained; a live `r :::=` redefinition is disclosed and does not capture the Refine control. |
+| Phase-11 spelling equivalence | Pass, exact. `go 10` = `g 10` = `5.1124931277273991`; `'r'` = `r` = 96 facets and `4.9046537626620408`. Difference 0, not a tolerance. |
+| Phase-11 manual links and inventory | Pass; all 16 registry actions resolve to a local `doc/*.htm` file and an existing anchor, and all 16 ids are rows in `gui/commands/coverage.csv` after `analysis.element_lists` was added. |
+| Phase-11 regression of earlier phases | Pass; `--verify-bridge` (48), `--verify-state` (36), `--verify-geometry` (28), `--verify-viewport` (46), `--verify-workflow` (62) and `--verify` (24) all pass against the phase-11 build; native and WSL legacy smoke reproduce `6 -> 4.90465376266204`; the real-engine protocol harness passes on both platforms with a new redefined-letters group; `ctest` passes 2/2 on both protocol builds. |
+
+| Phase-12 acceptance gate | Pass; `--verify-selection` passes 84 checks, exit 0, in one real Qt window on an NVIDIA RTX 4080 SUPER against the real isolated engine. Paged browsing of all five element types, a pick that resolves the nearest covering primitive to its engine source ID, property queries that match the interpreter's own `%.17g` print digit for digit, and inspector and typed edits that reconcile. |
+| Phase-12 stale, deleted and recycled identities | Pass; deleting the selected edge drops the selection and the engine confirms that packed ID is now a free slot; a delete-and-reallocate in one execution drops it as well; a reload retires it with the generation reason. No edit is allowed while a selection is unconfirmed. The one undetectable case - a slot refilled by an element with the same lineage and the same neighbourhood - is recorded in D-043, not hidden. |
+| Phase-12 copies and curved surfaces | Pass; `fe/phelanc.fe` with `transform_depth 2; transforms on` publishes 2760 copy primitives, and a pick on a copy selects the source element and reports the copy index; the picked depth equals the nearest candidate covering that pixel. The quadratic cube tessellates 24 facets into 96 primitives and a pick still resolves to a facet inside the engine's count. |
+| Phase-12 regression of earlier phases | Pass; `--verify-bridge` (48), `--verify-state` (36), `--verify-geometry` (28), `--verify-viewport` (46), `--verify-workflow` (62), `--verify-actions` (70) and `--verify` (24) all pass against the phase-12 build; native and WSL legacy smoke reproduce `6 -> 4.90465376266204`; the real-engine protocol harness passes on both platforms with a new element-page group; `ctest` passes 2/2 on both protocol builds. |
+| Phase-13 acceptance gate | Pass; `--verify-evolution` passes 97 checks, exit 0, in one real Qt window on an NVIDIA RTX 4080 SUPER against the real isolated engine. Published solver settings, control/typed equivalence on `cube.fe` and `mound.fe`, an interpreter-evaluated convergence threshold, Stop during a convergence run, and plotting that changes nothing. |
+| Phase-13 control and typed equivalence | Pass, exact. `cube.fe`: both routes publish `5.1124931277273982`, same volume, residual `0`. `mound.fe`: both publish `4.0359009098887029`, volume `0.99999999978626941`, residual `-2.1373058878282336e-10`. Difference 0, not a tolerance. |
+| Phase-13 published solver state | Pass; `scale`, `scale_limit`, `scale_scale` and `total_time` equal the interpreter's own `%.17g` print digit for digit, a query repeats them and moves no revision, and each command moves only the field it names. |
+| Phase-13 threshold, Stop and plotting | Pass; a `1e-8` threshold stopped the loop after 4 iterations and `go 4` reaches exactly the same energy string; Stop ended a never-satisfied run as `cancelled at READY_MAIN` with every setting unchanged and `go 1` working afterwards; painting all three series and clearing the samples changed no published value, no setting, no revision and no generation, and sent no command. |
+| Phase-14 acceptance gate | Pass; `--verify-mesh` passes 102 checks, exit 0, in one real Qt window on an NVIDIA RTX 4080 SUPER against the real isolated engine. Whole-model and selection-scoped refinement, equiangulation, averaging, deletion, dissolve, swaps and directed pops, each followed by the engine's own consistency check. |
+| Phase-14 topology and orientation invariants | Pass; `check_count` is **0** after every operation the run performs. Refining the flat cube changed the published area by **0** and the published oriented body volume by **0** against a 1e-12 threshold. Equiangulation and `edgeswap edge[1]` changed no element count at all; `delete edge[1]` removed the facets on the edge (36/24 -> 33/22) while `dissolve facet[1]` kept every edge. |
+| Phase-14 scope and selection refresh | Pass; every whole-model action carries zero element generators and every scoped action exactly one. With no selection the scoped buttons are disabled, the action is refused, History does not grow and no element count changes. A scoped refinement dropped the selection ("its storage slot now holds a different element") and a deletion dropped it ("its storage slot was freed"); neither was retargeted. |
+| Phase-14 panel and typed equivalence | Pass, exact. Whole model: both routes publish `4.9208850831278861`. Selection scope: both publish `5.097746270417848`. Difference 0, not a tolerance. |
+| Phase-14 published mesh counters | Pass; `mesh_counts` equals the interpreter's own `edge_refine_count`, `equi_count` and `edge_delete_count` on both platforms, two consecutive queries repeat it with no revision move, and the `r` letter - which keeps no counter - shows none moving. |
+| Phase-14 regression of earlier phases | Pass; `--verify-bridge` (48), `--verify-state` (36), `--verify-geometry` (28), `--verify-viewport` (46), `--verify-workflow` (62), `--verify-actions` (70), `--verify-selection` (84), `--verify-evolution` (97) and `--verify` (24) all pass against the phase-14 build; native and WSL legacy smoke reproduce `6 -> 4.90465376266204`; the real-engine harness passes on both platforms with a new mesh-counter group; `ctest` passes 2/2 on both protocol builds. |
+| Phase-15 acceptance gate | Pass; `--verify-model` passes 100 checks, exit 0, in one real Qt window on an NVIDIA RTX 4080 SUPER against the real isolated engine. Parameter, body target, pressure, volconst, constraint membership, boundary membership, boundary parameters and fix/unfix, on `fe/mound.fe`, `fe/cat.fe` and `fe/cube.fe`. |
+| Phase-15 runtime against source | Pass; no phase-15 registry template writes a declaration - every one is a `set`, `unset` or assignment command - and the declaration itself is shown read-only, as the engine prints it: the published constraint formula for `fe/mound.fe` is the same text `list constraint 1` prints. |
+| Phase-15 applied against pending | Pass; committing the published value of a parameter, of a body target and of a boundary parameter each sent no command and added no history row, and said so. A changed field is marked pending until the engine publishes the new value. |
+| Phase-15 panel and typed equivalence | Pass, exact; target volume 1 -> 2 then `g 40` publishes `6.4062141665285486` by both routes. Difference 0, not a tolerance. |
+| Phase-15 constrained behaviour | Pass; a fixed vertex published identical coordinate strings before and after `g 20` and moved again once unfixed; a constraint assignment projected the vertex onto the plane (published `z` below 1e-12); the volume converged on its new target below 1e-6; a vertex moved by `p1` landed on the boundary's own coordinate functions within 1e-12 relative. |
+| Phase-15 capability and refusal | Pass; `constraints`, `boundaries` and `parameters` are published per model and the controls follow them. Two refusals stay distinct: the panel's own, naming the capability key with no command sent, and the engine's `ERROR 1212`, which History records as an error rather than a success. |
+| Phase-15 regression of earlier phases | Pass; `--verify-bridge` (48), `--verify-state` (36), `--verify-geometry` (28), `--verify-viewport` (46), `--verify-workflow` (62), `--verify-actions` (70), `--verify-selection` (84), `--verify-evolution` (97), `--verify-mesh` (101) and `--verify` (24) all pass against the phase-15 build; native and WSL legacy smoke reproduce `6 -> 4.90465376266204`; the real-engine harness passes 38 groups on both platforms; `ctest` passes 2/2 on both protocol builds. |
+| Phase-13 regression of earlier phases | Pass; `--verify-bridge` (48), `--verify-state` (36), `--verify-geometry` (28), `--verify-viewport` (46), `--verify-workflow` (62), `--verify-actions` (70), `--verify-selection` (84) and `--verify` (24) all pass against the phase-13 build; native and WSL legacy smoke reproduce `6 -> 4.90465376266204`; the real-engine harness passes on both platforms with two new solver groups; `ctest` passes 2/2 on both protocol builds. |
+
+| Phase-18 acceptance gate | Pass; `--verify-source` passes 27 checks, exit 0, in one real Qt window on an NVIDIA RTX 4080 SUPER against the real isolated engine. `.fe` and `.cmd` tabs, Run file, Run selection, a generated procedure form, local manual help, completion from live engine symbols, and diagnostics that navigate to the reported file and line. |
+| Phase-18 includes and working directories | Pass; `main.cmd` reads `helper.cmd` by its bare relative name and resolves from the command file's own directory, with no path rewriting by the GUI. The same fixtures run unchanged in the plain CLI (`evolver -p1 -f source.cmd`) and print the same `PHASE18 2.5`. |
+| Phase-18 source error navigation | Pass; a syntax error inside the nested `bad.cmd` publishes `source_file` `bad.cmd`, `line` **2** and `source_kind` `command_file` and opens that file at line 2. The CLI prints the same location. The parser follow-up (`stdin:7`) is a separate diagnostic and is not mistaken for the located one. |
+| Phase-18 unsaved text against engine state | Pass; a modified buffer is marked `*` and stated as unsaved; Run file reads the saved file and neither writes nor discards the buffer; the engine's state and the editor text are reported separately. |
+| Phase-18 published symbols | Pass; `procedure phase18_set(real amount)` publishes one `symbols` row with `kind` `procedure`, `arg_count` `1` and `arguments` `[{amount, real}]`, which is what the form's labels, placeholder and exact call preview are built from. |
+| Phase-18 regression of earlier phases | Pass; `--verify-bridge` (48), `--verify-state` (36), `--verify-geometry` (28), `--verify-viewport` (46), `--verify-workflow` (62), `--verify-actions` (70), `--verify-selection` (84), `--verify-evolution` (97), `--verify-mesh` (101), `--verify-model` (100), `--verify-analysis` (34), `--verify-display` (74) and `--verify` (24) all pass against the phase-18 build; native and WSL legacy smoke reproduce `6 -> 4.90465376266204`; the real-engine harness passes **41** groups on both platforms with a new source-metadata group; `ctest` passes 2/2 on both protocol builds. |
 
 ## Exact next task
 
-Start **phase 09**. Geometry now reaches the client as validated, immutable
-`evolver-primitives-v1` snapshots carrying source element IDs, per-corner vertex
-IDs and copy indices, alongside the phase-07 authoritative state. Phase 09
-builds the viewport on those snapshots and freezes and tests the selection
-payload, which the v1 envelope still leaves open. Do not re-derive coordinates
-in the GUI, and do not repeat a transformation the manifest says `graphgen`
-already applied. Synthetic primitives have no editable identity. The model tree
-stays a fixture until its own phase. See [session 08](sessions/08.md).
+Start **phase 19 - Files, exports and reproducibility**: add the supported
+export forms, history-to-script export and workspace persistence, and audit
+what `dump`/reload actually preserves. Its gate: a saved script executes in the
+CLI, exported fixtures open and validate, source/snapshot/workspace saves
+cannot be confused with each other, and camera and export state agree. Keep the
+phase-18 rule that the engine is the only parser and the only execution
+authority (D-057), and keep unsaved editor text distinct from engine state.

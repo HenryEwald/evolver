@@ -1,12 +1,14 @@
 """Real interpreter integration checks; stdlib development harness, no mock."""
 import json
 import os
+import re
 from pathlib import Path
 import socket
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 from client_fixture import Decoder, SESSION, frame, message
 import geometry_fixture
 
@@ -59,6 +61,21 @@ class Peer:
         self.send('query_state',{},request_id=str(self.request),
                   model_generation=str(self.generation))
         return self.until('state_snapshot')
+    def ask(self,elements=None):
+        """query_state, optionally asking for one bounded element page
+        (phase 12). Returns the snapshot or the recoverable refusal."""
+        self.request+=1
+        payload={} if elements is None else {'elements':elements}
+        self.send('query_state',payload,request_id=str(self.request),
+                  model_generation=str(self.generation))
+        self.seen=[]
+        while True:
+            e=self.event(); self.seen.append(e)
+            if e['message_type'] in ('state_snapshot','protocol_error'): return e
+    def page(self,**elements):
+        e=self.ask(elements)
+        assert e['message_type']=='state_snapshot',e
+        return e['payload']['values']['element_page']
     def submit(self,text):
         self.request+=1; data=text.encode();parts=[]
         # Split only at Unicode boundaries; C input assembly sees exact bytes.
@@ -243,8 +260,14 @@ try:
     assert start['payload']['real_format']=={'kind':'double','bytes':'8',
         'decimal_digits':'17','radix':'2','nan':'nan','positive_infinity':'+inf',
         'negative_infinity':'-inf'},start['payload']['real_format']
-    assert values['counts']=={'vertices':'14','edges':'36','facets':'24',
-        'bodies':'1','facetedges':'72','quantities':'0','parameters':'1'},values['counts']
+    # The required keys, by value. `counts` is an object a later phase may add
+    # an optional key to (phase 15 added `constraints` and `boundaries`), so
+    # this checks the contract - every required key, with its value - rather
+    # than refusing an additive field the envelope rule allows.
+    assert dict((k,values['counts'][k]) for k in
+        ('vertices','edges','facets','bodies','facetedges','quantities','parameters'))==         {'vertices':'14','edges':'36','facets':'24','bodies':'1','facetedges':'72',
+         'quantities':'0','parameters':'1'},values['counts']
+    assert values['counts']['constraints']=='0' and            values['counts']['boundaries']=='0',values['counts']
     assert values['total_energy']=='6' and values['representation']=='soapfilm'
     assert values['model_type']=='linear' and values['model_present'] is True
     assert values['capabilities']['body_volumes'] is True
@@ -336,8 +359,9 @@ try:
     values=p.snapshot()['payload']['values']
     assert values['capabilities']['torus'] is True
     assert values['capabilities']['torus_duplication'] is True
-    assert values['counts']=={'vertices':'26','edges':'96','facets':'72',
-        'bodies':'2','facetedges':'216','quantities':'0','parameters':'0'},values['counts']
+    assert dict((k,values['counts'][k]) for k in
+        ('vertices','edges','facets','bodies','facetedges','quantities','parameters'))==         {'vertices':'26','edges':'96','facets':'72','bodies':'2','facetedges':'216',
+         'quantities':'0','parameters':'0'},values['counts']
     assert values['total_energy']=='3.3480762113533178',values['total_energy']
     assert len(values['bodies'])==int(values['bodies_listed'])
     p.shutdown();print('PASS twointor.fe publishes torus capability enablement and bodies')
@@ -389,7 +413,7 @@ try:
     snap=p.display()
     begin=p.began()[-1]
     manifest=begin['payload']['manifest']
-    assert begin['payload']['encoding']=='evolver-primitives-v1',begin
+    assert begin['payload']['encoding']=='evolver-primitives-v2',begin
     assert manifest['coordinate_space']=='model_display'
     assert manifest['coordinate_type']=='float64_be'
     assert manifest['approximate'] is True and manifest['truncated'] is False
@@ -496,7 +520,7 @@ try:
     begin=p.began()[-1]
     chunks,size=int(begin['payload']['chunk_count']),int(begin['payload']['byte_count'])
     assert chunks>1,chunks
-    assert size==len(p.d.visible)==64+216*len(big.facets)+88*len(big.edges)
+    assert size==len(p.d.visible)==64+240*len(big.facets)+88*len(big.edges)
     assert chunks==(size+65535)//65536,(chunks,size)
     assert len(big.facets)==64*len(small.facets),(len(small.facets),len(big.facets))
     assert begin['payload']['manifest']['facet_count']==str(len(big.facets))
@@ -563,6 +587,480 @@ try:
     assert snap.transform_indices()<={-1,0}
     p.shutdown();print('PASS model replacement retargets geometry to the new '
                        'generation and restarts its revision')
+    # ---- phase 09: the published camera ----------------------------------
+    # graphgen leaves the interactive camera to the device backend, so the
+    # snapshot publishes view_matrix[][] beside the primitives (D-029). The
+    # GUI is that backend; these groups check the engine half only, and no
+    # camera arithmetic is reimplemented here - every expected value is read
+    # back out of the interpreter itself.
+    def engine_view(peer,n,directory):
+        """view_matrix[][] as the interpreter itself prints it, at %.17g.
+
+        The engine's stdout is block buffered into the pipe, so mid-session
+        transcript bytes are not a reliable read; every other stdout assertion
+        in this harness is made after shutdown. One braced block redirected to
+        a file gives the values now, through the interpreter's own formatting.
+        """
+        out=(Path(directory)/'view.txt')
+        body=' '.join('printf "VM %%.17g\\n",view_matrix[%d][%d];'%(i+1,j+1)
+                      for i in range(n) for j in range(n))
+        command='{ '+body+' } >>> "'+out.as_posix()+'"'
+        assert peer.submit(command)['payload']['outcome']=='ok'
+        values=re.findall(r'VM (\S+)',out.read_text())
+        assert len(values)==n*n,(len(values),n*n)
+        return values
+
+    p=Peer()
+    work=tempfile.TemporaryDirectory(prefix='evolver camera ')
+    snap=p.display()
+    manifest=p.began()[-1]['payload']['manifest']
+    n=int(manifest['view_dimension'])
+    assert n==int(manifest['space_dimension'])+1,(n,manifest['space_dimension'])
+    rows=manifest['view_matrix']
+    assert len(rows)==n and all(len(r)==n for r in rows),rows
+    assert [v for r in rows for v in r]==engine_view(p,n,work.name),(rows,)
+    print('PASS the geometry manifest publishes the engine camera exactly as '
+          'the interpreter prints view_matrix[][]')
+
+    # A camera change moves the picture and nothing else: the published
+    # coordinates are pre-camera, so they must not move with it. Assigning the
+    # view_matrix[][] global array does not itself make the engine redisplay -
+    # it is an ordinary array store, unlike "set facet color", which sets the
+    # redisplay flag - so the next display is what republishes the camera.
+    corners=sorted(tuple(c) for f in snap.facets for c in f.points)
+    before=[v for r in rows for v in r]
+    assert p.submit('view_matrix[1][1] := 2*view_matrix[1][1]')['payload']['outcome']=='ok'
+    assert not p.began(),'a view_matrix assignment published geometry by itself'
+    assert engine_view(p,n,work.name)!=before,'the camera did not change'
+    moved=p.display()
+    after_manifest=p.began()[-1]['payload']['manifest']
+    after=[v for r in after_manifest['view_matrix'] for v in r]
+    assert after!=before,'the republished camera is the old one'
+    assert after==engine_view(p,n,work.name),(after,)
+    assert sorted(tuple(c) for f in moved.facets for c in f.points)==corners, (
+        'a camera change moved the published coordinates')
+    print('PASS a view_matrix change republishes the camera at the next display '
+          'and leaves the pre-camera coordinates untouched')
+
+    # The published decimal strings go straight back in without a display
+    # float: resubmitting them is exact on the wire.
+    assign='; '.join('view_matrix[%d][%d] := %s'%(i+1,j+1,after[i*n+j])
+                     for i in range(n) for j in range(n))
+    assert p.submit(assign)['payload']['outcome']=='ok'
+    p.display()
+    again=[v for r in p.began()[-1]['payload']['manifest']['view_matrix'] for v in r]
+    assert again==after,(again,after)
+    p.shutdown(); work.cleanup()
+    print('PASS the published camera round-trips through the interpreter '
+          'exactly, so committing an unchanged camera cannot perturb it')
+
+    # Redefined single letters (phase 11). A datafile or a command can give a
+    # single letter a new meaning, so the engine publishes which letters are
+    # redefined and a control bound to one can say so instead of claiming
+    # built-in semantics. The quoted form always means the built-in command.
+    p=Peer()
+    assert p.values()['redefined_letters']==[],p.values()['redefined_letters']
+    assert p.values()['counts']['facets']=='24'
+    p.submit('r :::= { print 12345 }')
+    assert p.values()['redefined_letters']==['r'],p.values()['redefined_letters']
+    assert p.submit("'r'")['payload']['outcome']=='ok'
+    assert p.values()['counts']['facets']=='96',p.values()['counts']
+    assert p.submit('r')['payload']['outcome']=='ok'
+    assert p.values()['counts']['facets']=='96',"bare r ran the built-in refine"
+    p.submit('load "fe/cube.fe"')
+    assert p.values()['redefined_letters']==[],p.values()['redefined_letters']
+    assert p.values()['counts']['facets']=='24'
+    p.shutdown()
+    assert b'12345' in bytes(p.output[0])
+    print('PASS redefined single letters are published, the quoted form keeps '
+          'the built-in meaning and a reload clears the redefinition')
+
+    # Element pages and element identity (phase 12, D-042). A selection names
+    # one typed, oriented packed ID inside one model generation and state
+    # revision; the engine answers a bounded page or a bounded list of IDs and
+    # never renumbers a freed slot into someone else's identity.
+    p=Peer()
+    total=int(p.values()['counts']['vertices'])
+    page=p.page(type='vertex',offset='0',limit='4')
+    assert page['type']=='vertex' and page['total']==str(total),page
+    assert len(page['elements'])==4 and page['more'] is True,page
+    assert [e['ordinal'] for e in page['elements']]==['1','2','3','4'],page
+    assert all(e['valid'] for e in page['elements'])
+    assert len(page['elements'][0]['coordinates'])==3,page['elements'][0]
+    rest=p.page(type='vertex',offset=page['next_offset'],limit='200')
+    assert [e['ordinal'] for e in rest['elements']]==\
+        [str(k) for k in range(5,total+1)],rest
+    assert rest['more'] is False,rest
+    # The user-facing index is the ordinal, and it is exactly what vertex[k]
+    # and the .id attribute mean, so a page entry addresses the same element
+    # the command language does.
+    first=page['elements'][0]
+    k=first['ordinal']
+    idcheck=('printf "IDCHECK %d %.17g\\n",vertex['+k+'].id,vertex['+k+'].x')
+    assert p.submit(idcheck)['payload']['outcome']=='ok'
+    want=('IDCHECK '+k+' '+first['coordinates'][0]).encode()
+    # An explicit ID list answers every ID, including one that no longer
+    # exists, so a stale selection learns it is gone rather than silently
+    # landing on the element that took over the slot.
+    ids=[e['id'] for e in page['elements']]
+    byid=p.page(type='vertex',ids=ids)
+    assert byid['by_id'] is True and len(byid['elements'])==4,byid
+    assert [e['id'] for e in byid['elements']]==ids,byid
+    facets=p.page(type='facet',offset='0',limit='3')
+    assert len(facets['elements'][0]['corners'])==3,facets['elements'][0]
+    edges=p.page(type='edge',offset='0',limit='2')
+    assert edges['elements'][0]['tail']['ordinal'],edges
+    bodies=p.page(type='body',offset='0',limit='4')
+    assert bodies['total']=='1' and bodies['elements'][0]['fixed_volume'],bodies
+    # Deletion frees a slot. The freed ID is reported invalid, and the page
+    # skips it instead of shifting the elements after it onto its ordinal.
+    before=p.page(type='edge',offset='0',limit='200')
+    victim=before['elements'][1]
+    assert p.submit('delete edge[%s]'%victim['ordinal'])['payload']['outcome']=='ok'
+    gone=p.page(type='edge',ids=[victim['id']])
+    assert gone['elements'][0]['valid'] is False,gone
+    after=p.page(type='edge',offset='0',limit='200')
+    assert victim['ordinal'] not in [e['ordinal'] for e in after['elements']],after
+    # An ordinary boundary snapshot carries no element page: a page is only
+    # ever the answer to the query that asked for one.
+    p.submit('')
+    assert 'element_page' not in p.values(),p.values().keys()
+    # Requests the engine will not serve are refused recoverably and the
+    # session keeps working.
+    for bad in ({'type':'quantity'},{'type':'vertex','limit':'0'},
+                {'type':'vertex','limit':'201'},{'type':'vertex','ids':[]}):
+        refusal=p.ask(bad)
+        assert refusal['message_type']=='protocol_error',bad
+        assert refusal['payload']['code']=='query_state_element_request_unsupported'
+        assert refusal['payload']['fatal'] is False
+    assert p.page(type='vertex',limit='1')['elements'],'session still serves queries'
+    # A reload starts a new generation; a page from the old one is refused,
+    # so a selection cannot be carried silently across a model replacement.
+    stale=p.generation
+    p.submit('load "fe/cube.fe"')
+    assert p.generation==stale+1,(p.generation,stale)
+    p.request+=1
+    p.send('query_state',{'elements':{'type':'vertex'}},
+           request_id=str(p.request),model_generation=str(stale))
+    refusal=p.until('protocol_error')
+    assert refusal['payload']['code']=='query_state_stale_request',refusal
+    assert p.page(type='vertex',limit='200')['total']==str(total)
+    p.shutdown()
+    # The engine's stdout is block buffered, so it is read after exit: the
+    # ordinal a page publishes is the one `vertex[k].id` reports, and the
+    # coordinate it publishes is the one `vertex[k].x` prints.
+    assert want in bytes(p.output[0]),bytes(p.output[0])[-400:]
+    print('PASS element pages answer by page and by ID, a freed slot is '
+          'reported invalid and never renumbered, an unsupported request is '
+          'refused recoverably and a stale generation cannot be paged')
+
+    # First-order solver settings (phase 13, D-045). The engine publishes the
+    # settings iterate.c actually reads, as an optional additive v1 field, and
+    # publishing them recalculates nothing.
+    p=Peer()
+    solver=p.values()['solver']
+    assert solver['scale_mode']=='optimizing',solver
+    assert solver['conjugate_gradient'] is False,solver
+    assert solver['ribiere'] is True,solver
+    assert solver['check_increase'] is False,solver
+    assert solver['total_time']=='0',solver
+    # Every published field is the interpreter's own value for the same name.
+    names=[('scale','scale'),('scale_limit','scale_limit'),
+           ('scale_scale','scale_scale'),('total_time','total_time')]
+    def reconcile(tag):
+        got=p.values()['solver']
+        fmt=' '.join('%.17g' for _ in names)
+        expr=','.join(name for _,name in names)
+        assert p.submit('printf "SOLVER%s %s\\n",%s'%(tag,fmt,expr)
+                        )['payload']['outcome']=='ok'
+        return ('SOLVER%s '%tag+' '.join(got[key] for key,_ in names)).encode()
+    wants=[reconcile('A')]
+    # Scale value, scale mode, optimizing bound, over-relaxation and both
+    # conjugate gradient toggles each move exactly the field they name.
+    # `set scale` sets the value and leaves the mode alone; `optimize off`
+    # fixes the mode at whatever value the scale then holds.
+    assert p.submit('set scale 0.05')['payload']['outcome']=='ok'
+    solver=p.values()['solver']
+    assert solver['scale']=='0.050000000000000003',solver
+    assert solver['scale_mode']=='optimizing','set scale changed the scale mode'
+    assert p.submit('optimize off')['payload']['outcome']=='ok'
+    solver=p.values()['solver']
+    assert solver['scale_mode']=='fixed',solver
+    assert solver['scale']=='0.050000000000000003','optimize off moved the scale'
+    assert p.submit('optimize 0.3')['payload']['outcome']=='ok'
+    solver=p.values()['solver']
+    assert solver['scale_mode']=='optimizing',solver
+    assert solver['scale_limit']=='0.29999999999999999',solver
+    assert p.submit('scale_scale := 0.9')['payload']['outcome']=='ok'
+    assert p.values()['solver']['scale_scale']=='0.90000000000000002',p.values()['solver']
+    assert p.submit('conj_grad on')['payload']['outcome']=='ok'
+    assert p.values()['solver']['conjugate_gradient'] is True
+    assert p.submit('ribiere off')['payload']['outcome']=='ok'
+    assert p.values()['solver']['ribiere'] is False
+    assert p.submit('check_increase on')['payload']['outcome']=='ok'
+    assert p.values()['solver']['check_increase'] is True
+    wants.append(reconcile('B'))
+    # A query answers with the same settings and moves no revision: reading
+    # solver state cannot change solver state.
+    before=p.query()
+    after=p.query()
+    assert before['payload']['values']['solver']==after['payload']['values']['solver']
+    assert before['state_revision']==after['state_revision'],(before,after)
+    assert after['payload']['values']['solver']==p.values()['solver']
+    p.shutdown()
+    out=bytes(p.output[0])
+    for want in wants: assert want in out,(want,out[-400:])
+    print('PASS first-order solver settings are published, each command moves '
+          'only the field it names, the values equal the interpreter\'s own '
+          'print and a query changes neither them nor the revision')
+
+    # A convergence threshold is an ordinary interpreter loop, so it cannot
+    # change a solver setting, and it reaches exactly where the same number of
+    # plain iterations reaches.
+    p=Peer()
+    settings=p.values()['solver']
+    loop=('{ gui_converge_previous := 0; gui_converge_steps := 0; '
+          'do { gui_converge_previous := total_energy; g; '
+          'gui_converge_steps := gui_converge_steps + 1 } '
+          'while (gui_converge_steps < 200 and '
+          'abs(gui_converge_previous - total_energy) > 1e-8 and breakflag == 0) }')
+    assert p.submit(loop)['payload']['outcome']=='ok'
+    converged=p.values()['total_energy']
+    solver=p.values()['solver']
+    for key in ('scale_mode','scale_limit','scale_scale','conjugate_gradient',
+                'ribiere','check_increase'):
+        assert solver[key]==settings[key],(key,solver[key],settings[key])
+    steps=[g for g in p.values()['parameters'] if g['name']=='gui_converge_steps']
+    assert steps and steps[0]['value']=='4',steps
+    p.shutdown()
+    q=Peer()
+    assert q.submit('g 4')['payload']['outcome']=='ok'
+    assert q.values()['total_energy']==converged,(q.values()['total_energy'],converged)
+    q.shutdown()
+    print('PASS an interpreter convergence loop stops on its own threshold, '
+          'leaves every solver setting as it was, and reaches exactly the '
+          'energy the same count of plain iterations reaches')
+
+    # Mesh operation counters (phase 14, D-049). The engine publishes its own
+    # counters as an optional additive v1 field; reading them computes nothing
+    # and a query repeats them without moving the revision.
+    p=Peer()
+    mesh=p.values()['mesh_counts']
+    for key in ('equiangulations','edge_refines','facet_refines','edge_deletes',
+                'facet_deletes','vertex_pops','edge_pops','edgeswaps',
+                't1_edgeswaps','pop_tri_to_edge','pop_edge_to_tri',
+                'pop_quad_to_quad','vertex_dissolves','edge_dissolves',
+                'facet_dissolves','body_dissolves','notches'):
+        assert key in mesh,(key,mesh)
+        assert mesh[key]=='0',(key,mesh)
+    # A scoped refinement moves the counter the engine keeps for it, and the
+    # published number is the interpreter's own variable of the same name.
+    assert p.submit('refine edge[1]')['payload']['outcome']=='ok'
+    mesh=p.values()['mesh_counts']
+    assert mesh['edge_refines']!='0',mesh
+    assert p.submit('printf "MESHA %d %d %d\\n",edge_refine_count,'
+                    'equi_count,edge_delete_count')['payload']['outcome']=='ok'
+    wants=[('MESHA %s %s %s'%(mesh['edge_refines'],mesh['equiangulations'],
+                              mesh['edge_deletes'])).encode()]
+    # An equiangulation changes no element count at all, so the counter is the
+    # only published evidence that anything happened.
+    counts=p.values()['counts']
+    assert p.submit('equiangulate edges')['payload']['outcome']=='ok'
+    assert p.values()['counts']==counts,'equiangulation changed an element count'
+    mesh=p.values()['mesh_counts']
+    assert p.submit('printf "MESHB %d\\n",equi_count')['payload']['outcome']=='ok'
+    wants.append(('MESHB %s'%mesh['equiangulations']).encode())
+    # Reading is not an operation.
+    before=p.query()
+    after=p.query()
+    assert before['payload']['values']['mesh_counts']== \
+           after['payload']['values']['mesh_counts']
+    assert before['state_revision']==after['state_revision'],(before,after)
+    p.shutdown()
+    out=bytes(p.output[0])
+    for want in wants: assert want in out,(want,out[-400:])
+    print('PASS mesh operation counters are published, move only for the '
+          'operation that keeps them, equal the interpreter\'s own variables '
+          'and are unchanged by a query')
+
+    # Declared constraints and parametric boundaries (phase 15, D-051). The
+    # engine publishes the model's own declarations as an optional additive v1
+    # field, read where dump.c reads them; a formula is source text printed by
+    # the interpreter's own printer, never a value computed at a coordinate.
+    p=Peer(source='fe/mound.fe')
+    v=p.values()
+    assert v['capabilities']['constraints'] is True,v['capabilities']
+    assert v['capabilities']['boundaries'] is False,v['capabilities']
+    assert v['capabilities']['parameters'] is True,v['capabilities']
+    assert v['counts']['constraints']=='1',v['counts']
+    assert v['counts']['boundaries']=='0',v['counts']
+    con=v['constraints']
+    assert len(con)==1 and con[0]['number']=='1',con
+    assert con[0]['formula'],con
+    # The declaration published is the one `list constraint` prints.
+    assert p.submit('list constraint 1')['payload']['outcome']=='ok'
+    wants=[con[0]['formula'].encode()]
+    # A body's volume constraint, and the engine's own rule that a prescribed
+    # pressure unfixes the volume.
+    body=v['bodies'][0]
+    assert body['fixed_volume'] is True and body['prescribed_pressure'] is False,body
+    assert p.submit('set body[1] target 2')['payload']['outcome']=='ok'
+    assert p.values()['bodies'][0]['target_volume']=='2',p.values()['bodies']
+    assert p.submit('set body[1] pressure 1')['payload']['outcome']=='ok'
+    body=p.values()['bodies'][0]
+    assert body['prescribed_pressure'] is True and body['fixed_volume'] is False,body
+    # Reading declarations is not an operation.
+    before=p.query(); after=p.query()
+    assert before['payload']['values']['constraints']==            after['payload']['values']['constraints']
+    assert before['state_revision']==after['state_revision'],(before,after)
+    p.shutdown()
+    out=bytes(p.output[0])
+    for want in wants: assert want in out,(want,out[-400:])
+    print('PASS declared constraints are published as the interpreter prints '
+          "them, body volume and pressure follow the engine's own rule, and "
+          'reading a declaration is not an operation')
+
+    # Parametric boundaries, their coordinate functions, and the boundary
+    # parameters a vertex on one is actually stored as.
+    p=Peer(source='fe/cat.fe')
+    v=p.values()
+    assert v['capabilities']['boundaries'] is True,v['capabilities']
+    assert v['capabilities']['constraints'] is False,v['capabilities']
+    assert v['counts']['boundaries']=='2',v['counts']
+    bdry=v['boundaries'][0]
+    assert bdry['parameters']=='1',bdry
+    formulas=[c['formula'] for c in bdry['coordinates']]
+    assert len(formulas)==3 and 'cos' in formulas[0] and 'sin' in formulas[1],formulas
+    vertex=p.page(type='vertex',offset='0',limit='1')['elements'][0]
+    assert 'boundary_parameters' in vertex,vertex
+    assert vertex['boundary']=='1',vertex
+    assert len(vertex['boundary_parameters'])==1,vertex
+    # Setting the parameter moves the vertex through the boundary's own
+    # coordinate functions; the engine is the only evaluator of them.
+    assert p.submit('vertex[1].p1 := 0.5')['payload']['outcome']=='ok'
+    moved=p.page(type='vertex',ids=[vertex['id']])['elements'][0]
+    assert moved['boundary_parameters'][0].startswith('0.5'),moved
+    rmax=float([g for g in p.values()['parameters'] if g['name']=='RMAX'][0]['value'])
+    import math
+    x1,x2,x3=[float(c) for c in moved['coordinates']]
+    assert abs(x1-rmax*math.cos(0.5))<=1e-12*abs(rmax),(x1,rmax)
+    assert abs(x2-rmax*math.sin(0.5))<=1e-12*abs(rmax),(x2,rmax)
+    assert abs(x3-1.0)<=1e-12,x3
+    p.shutdown()
+    print('PASS parametric boundaries publish their coordinate functions, and '
+          'a vertex on one is positioned by its published boundary parameters')
+
+    # ---- phase 17: display state and the v2 facet record -------------------
+    p=Peer()
+    v=p.values()
+    d=v['display']
+    for key in ('clip_view','slice_view','clip_coeff','slice_coeff',
+                'torus_display_mode','transforms','transform_count',
+                'transform_depth','transform_expr','edges_shown',
+                'hidden_surface','facet_colors','shading','backcull',
+                'interp_normals','thickness','labels','view_4d','smooth_graph',
+                'bezier_basis','circular_arc_draw','string_curve_tolerance'):
+        assert key in d,(key,sorted(d))
+    assert len(d['clip_coeff'])==10,len(d['clip_coeff'])
+    assert all(len(row)==len(d['slice_coeff']) for row in d['clip_coeff'])
+    # Publishing display state runs no graphics and moves no revision.
+    before=p.snapshot()['state_revision']
+    assert p.query()['payload']['values']['display']==d
+    assert p.query()['state_revision']==before
+    # The packing a client needs to name an element the way ELNAME does.
+    caps=v['capabilities']
+    for key in ('element_id_offset_bits','element_id_sign_bit',
+                'element_id_valid_bit','element_id_type_shift'):
+        assert key in caps,(key,sorted(caps))
+    offset=int(caps['element_id_offset_bits']); valid=int(caps['element_id_valid_bit'])
+    assert 0<offset<valid<int(caps['element_id_bits'])
+    # Each setting the GUI sends is an existing spelling and lands where the
+    # engine keeps it.
+    assert p.submit('clip_coeff[1][1] := 1')['payload']['outcome']=='ok'
+    assert p.submit('clip_coeff[1][4] := 0.5')['payload']['outcome']=='ok'
+    assert p.submit('clip_view on')['payload']['outcome']=='ok'
+    d=p.values()['display']
+    assert d['clip_view'] is True,d['clip_view']
+    assert d['clip_coeff'][0][0]=='1' and d['clip_coeff'][0][3]=='0.5',d['clip_coeff'][0]
+    snap=p.display()
+    manifest=p.began()[-1]['payload']['manifest']
+    assert 'clip_view' in manifest['transforms_applied'],manifest
+    # The engine clipped once: nothing is published on the far side.
+    assert all(c[0]<=0.5+1e-9 for f in snap.facets for c in f.points)
+    assert p.submit('clip_view off')['payload']['outcome']=='ok'
+    # show_trans is the graphics key processor reached from the main prompt,
+    # so the flag the GUI shows is the flag the engine flipped.
+    was=p.values()['display']['edges_shown']
+    assert p.submit('show_trans "e"')['payload']['outcome']=='ok'
+    assert p.values()['display']['edges_shown'] is not was
+    assert p.submit('show_trans "e"')['payload']['outcome']=='ok'
+    assert p.values()['display']['edges_shown'] is was
+    assert p.values()['display']['labels']=='unset'
+    assert p.submit('labelflag on')['payload']['outcome']=='ok'
+    assert p.values()['display']['labels']=='id'
+    p.shutdown()
+    print('PASS display state is published inertly, its settings land where the '
+          'engine keeps them, and the engine applies clipping exactly once')
+
+    # Every wireframe segment inside a facet record names its source edge, so a
+    # soapfilm model's edges have a display identity without a second geometry
+    # route.
+    p=Peer()
+    snap=p.display()
+    begin=p.began()[-1]['payload']
+    assert begin['encoding']=='evolver-primitives-v2',begin['encoding']
+    assert begin['manifest']['facet_record_bytes']=='240'
+    assert len(snap.edges)==0 and len(snap.facets)>0
+    corner_edges={e for f in snap.facets for e in f.edge_ids}
+    assert all(corner_edges),'a facet corner carried no source edge ID'
+    mask=(1<<int(p.values()['capabilities']['element_id_offset_bits']))-1
+    ordinals={(e&mask)+1 for e in corner_edges}
+    total=int(p.values()['counts']['edges'])
+    assert ordinals=={n for n in range(1,total+1)},(len(ordinals),total)
+    p.shutdown()
+    print('PASS every facet-record wireframe segment names its source edge, '
+          'covering exactly the engine\'s own edge ordinals')
+
+    # Source assistance (phase 18) is engine metadata, never a second parser:
+    # a procedure declared at the prompt is published from the interpreter's
+    # own symbol table with its argument names and types.
+    p=Peer()
+    assert 'phase18_set' not in {s['name'] for s in p.values()['symbols']}
+    assert p.submit('procedure phase18_set(real amount) { print amount }'
+                    )['payload']['outcome']=='ok'
+    symbols=p.values()['symbols']
+    assert len(symbols)==int(p.values()['symbols_listed']),len(symbols)
+    assert symbols,'no symbols published'
+    found=[s for s in symbols if s['name']=='phase18_set']
+    assert len(found)==1,found
+    declared=found[0]
+    assert declared['permanent'] is False,declared
+    assert declared['kind']=='procedure',declared
+    assert declared['arg_count']=='1',declared
+    assert [(a['name'],a['type']) for a in declared['arguments']]==[
+        ('amount','real')],declared
+    # A diagnostic raised inside a nested command file names that file and the
+    # interpreter's own line number, captured before kb_error() unwinds the
+    # source stack.
+    with tempfile.TemporaryDirectory() as tmp:
+        inner=Path(tmp)/'inner18.cmd'; outer=Path(tmp)/'outer18.cmd'
+        nl=chr(10)
+        inner.write_text(nl.join(['// retained first line','phase18_value := ;','']))
+        outer.write_text('read "%s"'%inner.as_posix()+nl)
+        p.submit('read "%s"'%outer.as_posix())
+        diagnostics=[e for e in p.seen if e['message_type']=='diagnostic']
+    located=[e['payload'] for e in diagnostics
+             if e['payload'].get('source_file','').endswith('inner18.cmd')]
+    assert located,[e['payload'] for e in diagnostics]
+    assert located[0]['line']=='2',located[0]
+    assert located[0]['source_kind']=='command_file',located[0]
+    assert located[0]['severity']=='error',located[0]
+    # The engine recovered: the session is still usable at the same boundary.
+    assert p.submit('print 1')['payload']['outcome']=='ok'
+    p.shutdown()
+    print('PASS callable metadata comes from the interpreter symbol table and '
+          'a nested source diagnostic names its own file and line')
+
     p=Peer();p.c.close();assert p.p.wait(timeout=5)==3;p.close()
     print('PASS disconnect releases waiting owner and invalidates session')
 except Exception:

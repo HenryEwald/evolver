@@ -1,6 +1,9 @@
 #include "shell.h"
+#include "actions.h"
 #include "viewport.h"
+#include "snapshot.h"
 #include "engine.h"
+#include <QOpenGLContext>
 #include <QCloseEvent>
 #include <QFileDialog>
 #include <QDir>
@@ -143,29 +146,31 @@ Shell::Shell()
     input->setFocus();
 }
 
-// One row per capability-gated action: object name, capability key, command.
-static const struct { const char *action, *capability, *command, *title; }
-capabilityActions[]={
-    {"capBodyVolumes","body_volumes","v","Analysis"},
-    {"capGravity","gravity","G","Evolve"},
-    {"capEdgePopping","edge_popping","O","Mesh"},
-    {"capTorusDuplication","torus_duplication","y","Mesh"},
-};
+Shell::~Shell()
+{
+    // Every one of these callbacks captures this shell and its widgets. A late
+    // engine event or viewport gesture during teardown must not reach a
+    // half-destroyed window, so they are detached before anything is deleted.
+    if(engine) {
+        engine->output=nullptr; engine->status=nullptr; engine->exited=nullptr;
+        engine->stateChanged=nullptr; engine->geometryChanged=nullptr;
+        engine->commandFinished=nullptr; engine->diagnostic=nullptr;
+    }
+    if(viewport) {
+        viewport->picked=nullptr; viewport->submitCommand=nullptr;
+        viewport->cameraChanged=nullptr;
+    }
+}
+
 void Shell::renderState()
 {
     if(!inspectorForm) return;
     while(inspectorForm->rowCount()) inspectorForm->removeRow(0);
     publishedParameters.clear();
     const bool have=engine && engine->haveState;
-    for(const auto &entry : capabilityActions)
-        if(auto action=findChild<QAction *>(entry.action)) {
-            const bool on=have &&
-                engine->stateValues.value("capabilities").toObject()
-                    .value(entry.capability).toBool();
-            action->setEnabled(on);
-            action->setToolTip(on?QString("Sends the engine command \"%1\"").arg(entry.command)
-                :QString("Unavailable for the loaded model (capability %1)").arg(entry.capability));
-        }
+    // Capability filtering is one rule, applied to every registry-backed
+    // control from the engine's own published capability map (phase 11).
+    refreshActionAvailability();
     if(!have) {
         inspectorForm->addRow(new QLabel("No engine state published yet"));
         return;
@@ -223,8 +228,9 @@ void Shell::renderState()
                     " at published precision; no command sent]");
             } else {
                 pendingEdits.insert(name,field->text());
-                if(!engine || !engine->submit(name+" := "+field->text()))
-                    transcript->appendPlainText("[Parameter edit needs a ready boundary]");
+                // Through the one dispatcher, so History records a parameter
+                // edit exactly as it records a typed one (D-031).
+                dispatch(name+" := "+field->text(),"Inspector");
             }
             QTimer::singleShot(0,this,[this] { renderState(); });
         });
@@ -238,9 +244,40 @@ void Shell::renderState()
             b.value("volume").toString(),i?nullptr:"stateBodyVolume");
         row("Body "+b.value("ordinal").toString()+" pressure:",
             b.value("pressure").toString(),i?nullptr:"stateBodyPressure");
-        if(b.value("fixed_volume").toBool())
-            row("Body "+b.value("ordinal").toString()+" target:",
-                b.value("target_volume").toString(),i?nullptr:"stateBodyTarget");
+        if(b.value("fixed_volume").toBool()) {
+            // The one editable body property this phase needs: its volume
+            // target. Committing an unedited field sends nothing, exactly as
+            // the parameter fields do, so a display value can never be
+            // written back as if the user had typed it.
+            const auto ordinal=b.value("ordinal").toString();
+            const auto published=b.value("target_volume").toString();
+            const auto key="body"+ordinal+".target";
+            publishedParameters.insert(key,published);
+            if(pendingEdits.value(key)==published) pendingEdits.remove(key);
+            const bool pending=pendingEdits.contains(key);
+            auto field=new QLineEdit(pending?pendingEdits.value(key):published);
+            field->setObjectName("bodyTarget_"+ordinal);
+            field->setAccessibleName("Body "+ordinal+" target volume");
+            if(!i) field->setProperty("firstBodyTarget",true);
+            connect(field,&QLineEdit::returnPressed,this,[this,key,ordinal,field] {
+                const auto value=publishedParameters.value(key);
+                if(field->text()==value) {
+                    pendingEdits.remove(key);
+                    transcript->appendPlainText("[No change: body "+ordinal+
+                        " target is already "+value+
+                        " at published precision; no command sent]");
+                } else {
+                    pendingEdits.insert(key,field->text());
+                    dispatch("body["+ordinal+"].target := "+field->text(),"Inspector");
+                }
+                QTimer::singleShot(0,this,[this] { renderState(); });
+            });
+            inspectorForm->addRow((pending?"* Body ":"Body ")+ordinal+" target:",field);
+            const auto residual=b.value("volume").toString().toDouble()-
+                published.toDouble();
+            row("Body "+ordinal+" volume residual:",
+                QString::number(residual,'g',17),i?nullptr:"stateBodyResidual");
+        }
     }
     const auto quantities=values.value("quantities").toArray();
     for(int i=0;i<quantities.size() && i<8;++i) {
@@ -252,17 +289,73 @@ void Shell::renderState()
         row("Detail lists:",QString("truncated to fit one control frame"),"stateTruncated");
     statusBar()->showMessage("Generation "+QString::number(engine->stateGeneration)+
         " revision "+QString::number(engine->stateRevision)+
-        " | energy "+values.value("total_energy").toString()+
-        " | V/E/F "+counts.value("vertices").toString()+"/"+
-        counts.value("edges").toString()+"/"+counts.value("facets").toString()+
         (pendingEdits.isEmpty()?QString():QString(" | %1 pending edit(s)")
             .arg(pendingEdits.size())));
+    // The permanent status widgets carry the published summary, so a transient
+    // engine message cannot hide the numbers the workflow is judged by.
+    if(energyLabel) energyLabel->setText("Energy "+values.value("total_energy").toString());
+    if(residualLabel) {
+        const auto residual=residualText();
+        residualLabel->setText(residual.isEmpty()?QString("Volume residual n/a"):
+                               "Volume residual "+residual);
+    }
+    if(countsLabel) countsLabel->setText("V/E/F "+counts.value("vertices").toString()+
+        "/"+counts.value("edges").toString()+"/"+counts.value("facets").toString()+
+        " bodies "+counts.value("bodies").toString());
+}
+
+// Phase 09: consume complete published snapshots. The engine owns the capture
+// and the camera; this only decodes what arrived and hands it to the viewport.
+void Shell::renderGeometry()
+{
+    if(!engine) return;
+    if(!engine->haveGeometry) {
+        viewport->clearSnapshot("No model geometry published yet");
+        geometryShown=0; geometryGenerationShown=0;
+        return;
+    }
+    if(engine->geometryEncoding!="evolver-primitives-v2") {
+        viewport->clearSnapshot("Unsupported geometry encoding "+engine->geometryEncoding);
+        return;
+    }
+    if(engine->geometrySnapshot==geometryShown &&
+       engine->geometryGeneration==geometryGenerationShown) return;
+    const auto snapshot=Snapshot::decode(engine->geometryBytes,engine->geometryManifest);
+    if(!snapshot.valid) {
+        // A snapshot the client cannot read is reported, never half-drawn.
+        transcript->appendPlainText("[Geometry snapshot rejected: "+snapshot.error+"]");
+        viewport->clearSnapshot("Snapshot rejected: "+snapshot.error);
+        return;
+    }
+    geometryShown=engine->geometrySnapshot;
+    geometryGenerationShown=engine->geometryGeneration;
+    viewport->setSnapshot(snapshot);
+}
+
+// The GUI is a display device, so it asks the engine to publish a display once
+// a model exists. This is an ordinary toggle command at a ready boundary, not
+// a poll, and it is echoed so the user sees exactly what was sent.
+void Shell::requestDisplay()
+{
+    if(!engine || !autoDisplay || displayRequested || !engine->ready) return;
+    if(!engine->stateValues.value("model_present").toBool()) return;
+    displayRequested=true;
+    if(engine->submit("autodisplay on"))
+        transcript->appendPlainText("> autodisplay on\n");
+    else displayRequested=false;
 }
 
 void Shell::resetLayout()
 {
     restoreState(initialLayout);
     for (auto dock : {modelDock,inspectorDock,consoleDock}) dock->show();
+    if (selectionDock) selectionDock->show();
+    if (evolutionDock) evolutionDock->show();
+    if (meshDock) meshDock->show();
+    if (modelPanelDock) modelPanelDock->show();
+    if (analysisDock) analysisDock->show();
+    if (displayDock) displayDock->show();
+    if (sourceDock) sourceDock->show();
 }
 
 void Shell::attachEngine(Engine *controller)
@@ -271,6 +364,12 @@ void Shell::attachEngine(Engine *controller)
         engine->output=nullptr;
         engine->status=nullptr;
         engine->exited=nullptr;
+        // A replaced engine is deleted later; its callbacks capture this shell,
+        // so detach them all rather than leave one able to fire during teardown.
+        engine->stateChanged=nullptr;
+        engine->geometryChanged=nullptr;
+        engine->commandFinished=nullptr;
+        engine->diagnostic=nullptr;
     }
     engine=controller;
     findChild<QLabel *>("commandLabel")->setText("&Enter command:");
@@ -282,7 +381,28 @@ void Shell::attachEngine(Engine *controller)
     findChild<QTreeWidget *>()->setHeaderLabel("Fixture categories - runtime tree unavailable");
     menuBar()->actions().last()->menu()->actions().first()->setText(
         "Model builder, program editor and model display are under development");
-    viewport->notice="Real console connected; model display unavailable";
+    displayRequested=false; geometryShown=0; geometryGenerationShown=0;
+    // A new engine process is a new world: no selection survives it.
+    selection=ElementKey(); selectionEntry=QJsonObject(); selectionStale=false;
+    selectionNote.clear(); browsePage=QJsonObject();
+    elementQueue.clear(); elementQueryInFlight=false; elementPagesApplied=0;
+    // A new engine process is a new history: samples from the old one describe
+    // a surface that no longer exists.
+    solverHistory.clear(); lastDispatched.clear();
+    viewport->clearSnapshot("Real console connected; no model geometry published yet");
+    // The viewport commits camera changes as ordinary engine commands, so a
+    // pointer drag and a typed view command travel the same route.
+    viewport->submitCommand=[this](const QString &command) {
+        // Phase 19: a committed camera goes out through the one dispatcher
+        // (D-031) like every other control, so it is in History and in an
+        // exported reproduction script instead of being an invisible side
+        // channel. It is still exactly the view_matrix assignments of D-029.
+        return engine && dispatch(command,"Camera");
+    };
+    viewport->cameraChanged=[this] {
+        if(!viewport->previewing) return;
+        statusBar()->showMessage("Camera preview - release to commit view_matrix to the engine");
+    };
     if(transcript->toPlainText().contains("Desktop feasibility shell.")) transcript->clear();
     transcript->setAccessibleName("Engine console transcript");
     input->setAccessibleName("Engine console input");
@@ -291,10 +411,10 @@ void Shell::attachEngine(Engine *controller)
     disconnect(input,&QLineEdit::returnPressed,this,nullptr);
     connect(input,&QLineEdit::returnPressed,this,[this] {
         const auto text=input->text();
-        if(engine->submit(text)) {
-            transcript->appendPlainText("> "+text+"\n");
-            input->clear();
-        } else transcript->appendPlainText("[Input rejected: engine is busy or unavailable]");
+        // Typed input takes the same dispatcher as every button, so History
+        // and the engine see one stream of commands, not two.
+        if(dispatch(text,engine->inputContext().isEmpty()?QString("Console"):
+                         "Reply ("+engine->inputContext()+")")) input->clear();
     });
     engine->output=[this](const QString &text) {
         auto cursor=transcript->textCursor(); cursor.movePosition(QTextCursor::End);
@@ -312,32 +432,65 @@ void Shell::attachEngine(Engine *controller)
         statusBar()->showMessage(text);
         if(engine->failed || engine->finished)
             findChild<QLabel *>("engineLabel")->setText(text);
+        updateWorkflow();
+    };
+    engine->commandFinished=[this](const QString &outcome,const QString &at) {
+        finishHistory(outcome,at);
+        // A boundary snapshot arrives before the engine is ready again, so a
+        // query queued while it was busy gets its turn here.
+        QTimer::singleShot(0,this,[this] { pumpElementQueries(); });
+    };
+    engine->diagnostic=[this](const Engine::Diagnostic &item) {
+        addSourceDiagnostic(item.severity,item.code,item.text,item.sourceFile,
+                            item.line,item.sourceKind);
     };
     engine->exited=[this](int) { if(!isVisible()) return; if(closingEngine) close(); };
-    engine->stateChanged=[this] { renderState(); };
+    engine->stateChanged=[this] {
+        renderState();
+        // One plot sample per published boundary, then the panel is refreshed
+        // from the published solver block. Neither asks the engine anything.
+        sampleSolverHistory();
+        renderSolver();
+        applyElementPage();
+        // The mesh panel is a view of the same published snapshot: element
+        // counts, the engine's own operation counters, and what the last
+        // operation changed between two boundaries.
+        renderMesh();
+        // Parameters, bodies, constraints and boundaries are a view of the
+        // same published snapshot: published values, and which elements the
+        // engine says are on a declared constraint or boundary.
+        renderModel();
+        renderAnalysis();
+        // The display panel is a view of the same published snapshot, and it
+        // also hands the renderer the engine settings the picture depends on.
+        renderDisplay();
+        // The files panel is a view of the same published snapshot: the
+        // build settings a workspace records and which file each save wrote.
+        renderFiles();
+        // The checkpoint panel is a view of the same published snapshot plus
+        // the store on disk; it asks the engine nothing.
+        renderCheckpoints();
+        updateWorkflow();
+        QTimer::singleShot(0,this,[this] { requestDisplay(); });
+    };
+    engine->geometryChanged=[this] { renderGeometry(); };
     renderState();
-    if(!findChild<QAction *>("stopAction")) {
-        auto open=menuBar()->actions().first()->menu()->addAction("Open model...");
-        connect(open,&QAction::triggered,this,[this] {
-            const auto path=QFileDialog::getOpenFileName(this,"Load Evolver model",{},"Evolver (*.fe);;All files (*)");
-            if(path.isEmpty()) return;
-            auto source=QDir::fromNativeSeparators(path);
-            source.replace("\\","\\\\"); source.replace("\"","\\\"");
-            if(!engine->submit("load \""+source+"\""))
-                transcript->appendPlainText("[Open requires READY_MAIN; answer the startup filename prompt first]");
-        });
-        auto stopAction=findChild<QToolBar *>("workspace")->addAction("Stop");
-        stopAction->setObjectName("stopAction");
-        stopAction->setToolTip("Request a safe stop of the current engine command");
-        connect(stopAction,&QAction::triggered,this,[this] {
-            if(!engine->cancel()) transcript->appendPlainText("[No running command to stop]");
-        });
-        auto force=findChild<QToolBar *>("workspace")->addAction("Force terminate");
-        force->setObjectName("forceTerminateAction");
-        connect(force,&QAction::triggered,this,[this] {
-            if(!engine->forceTerminate()) transcript->appendPlainText(
-                "[Force terminate is available 10 seconds after a pending Stop]");
-        });
+    renderGeometry();
+    // A missing or failed GL context must be visible, not a blank panel.
+    QTimer::singleShot(1500,this,[this] {
+        if(contextReported) return;
+        contextReported=true;
+        const bool usable=viewport->isValid() && viewport->context() &&
+            viewport->context()->isValid() && viewport->failure.isEmpty();
+        if(usable) return;
+        const auto why=viewport->failure.isEmpty()?
+            QString("no usable OpenGL context"):viewport->failure;
+        transcript->appendPlainText("[Viewport unavailable: "+why+
+            ". The console and the engine are unaffected.]");
+        findChild<QLabel *>("engineLabel")->setText("Viewport unavailable: "+why);
+    });
+    if(!historyDock) {
+        buildWorkflow();
         auto refresh=findChild<QToolBar *>("workspace")->addAction("Refresh state");
         refresh->setObjectName("refreshStateAction");
         refresh->setToolTip("Query authoritative engine state at a safe boundary");
@@ -345,19 +498,28 @@ void Shell::attachEngine(Engine *controller)
             if(!engine->queryState()) transcript->appendPlainText(
                 "[State query needs a ready boundary; the engine is busy or prompting]");
         });
-        for(const auto &entry : capabilityActions) {
-            QMenu *target=nullptr;
-            for(auto action : menuBar()->actions())
-                if(action->menu() && action->text()==entry.title) target=action->menu();
-            if(!target) continue;
-            auto item=target->addAction(QString("Run engine command \"%1\"").arg(entry.command));
-            item->setObjectName(entry.action);
-            item->setEnabled(false);
-            const QString command=entry.command;
-            connect(item,&QAction::triggered,this,[this,command] {
-                if(!engine->submit(command))
-                    transcript->appendPlainText("[Engine is busy or unavailable]");
+        buildActionMenus();
+        buildSelectionPanel();
+        buildEvolutionPanel();
+        buildMeshPanel();
+        buildModelPanel();
+        buildAnalysisPanel();
+        buildDisplayPanel();
+        buildSourcePanel();
+        buildFilesPanel();
+        buildCheckpointsPanel();
+        // View actions share the engine's own camera operations, so each one is
+        // the graphics command of the same name (src/grapher.c view_transform).
+        QMenu *view=nullptr;
+        for(auto action : menuBar()->actions())
+            if(action->menu() && action->text()=="View") view=action->menu();
+        if(view) {
+            view->clear();
+            auto fit=view->addAction("&Fit model",QKeySequence("Ctrl+F"),this,[this] {
+                if(!viewport->fit()) transcript->appendPlainText(
+                    "[Fit needs a published snapshot and a ready boundary]");
             });
+            fit->setObjectName("fitViewAction");
         }
         auto restart=findChild<QToolBar *>("workspace")->addAction("Restart engine");
         restart->setObjectName("restartEngineAction");
@@ -366,11 +528,16 @@ void Shell::attachEngine(Engine *controller)
             else transcript->appendPlainText("[Stop or close the current engine before restarting]");
         });
     }
+    updateWorkflow();
 }
 void Shell::closeEvent(QCloseEvent *event)
 {
     if(engine && !engine->finished && !engine->failed) {
         closingEngine=true; engine->stop(); event->ignore(); return;
     }
+    // Phase 20: the window is closing on purpose, so this session's recovery
+    // record is marked clean. A record that is still unclean on the next
+    // start is what makes a crash recognisable rather than guessed at.
+    if(recoveryScanned) writeRecoveryRecord(true);
     QMainWindow::closeEvent(event);
 }

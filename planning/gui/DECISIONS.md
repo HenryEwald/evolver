@@ -149,3 +149,524 @@ a new user decision.
   checks, discard on invalidation — and exposes the committed bytes and
   manifest. It renders and selects nothing; the viewport and selection are
   later phases and the central scene stays its labeled fixture.
+
+## Phase-09 viewport decisions
+
+- D-029 (phase-09 camera contract): the geometry manifest also publishes the
+  interactive camera graphgen did **not** apply - `view_dimension` and
+  `view_matrix`, row major REAL decimal strings in the phase-07 `real_format`
+  spelling - frozen by [protocol.md](protocol.md) and
+  [schema.json](../../gui/protocol/schema.json); the v1 envelope is unchanged.
+  The GUI is a device backend, so its camera *is* `view_matrix[][]`: orbit,
+  roll, zoom, pan and fit build the same matrices `src/grapher.c` builds for the
+  graphics letters `r l u d c C z s`, the arrow keys and `resize()`, and
+  left-multiply them the same way, and the GUI projection reproduces the legacy
+  screen backend's `vt3`/`vt2` axis rotation and +/-1.4 orthographic window. A
+  drag previews locally and commits once, at the end of the gesture, as ordinary
+  `view_matrix[i][j] := value` commands at a ready boundary - no new message and
+  no second input path. A camera the engine already holds, published or already
+  sent, produces no command at all, and a refused boundary leaves the preview
+  visible. Coordinates are pre-camera, so a view change never moves one.
+  Measured in phase 09 against the real engine: assigning `view_matrix[i][j]`
+  writes through the interpreter's global array that aliases `view`, so it sets
+  no redisplay flag and a commit causes no snapshot of its own; `set facet
+  color` does set that flag and does redisplay. The client therefore treats the
+  camera it sent as current and lets the next snapshot published for any other
+  reason confirm it, rather than blocking on an echo that will not come.
+- D-030 (phase-09 display request and boundary honesty): the GUI asks the engine
+  to display once a model exists, by submitting the ordinary `autodisplay on`
+  toggle at a ready boundary and echoing it in the transcript; it is a one-time
+  user-visible setting with a View-menu toggle, not a poll, and it changes no
+  numerical state. Publication still waits for the `READY_MAIN`/`NO_MODEL` owner
+  boundary (D-027), so a view change made inside the graphics prompt is captured
+  at once but published when the prompt is left; the viewport states that rather
+  than implying the picture is current. Colour fidelity stays at Evolver's 16
+  named indices with `CLEAR` not drawn; RGBA attributes, clipping and slicing
+  controls, labels and higher-order display remain phase 17. `graphgen` fills in
+  normals only when the `normals` toggle is on or a facet's two sides differ, so
+  most captures carry none; the viewport then computes the flat triangle normal
+  from the primitive's own corners, in the same form `src/glutgraph.c`'s
+  `Oglz_facet` uses. That is shading only and derives nothing the snapshot is
+  authoritative about. The phase-08 geometry acceptance run turns the automatic
+  display request off (`Shell::autoDisplay`) so it keeps testing the engine's
+  own property - that it publishes no geometry until a display is requested -
+  and that gate is unchanged rather than weakened.
+
+## Phase-10 workflow decisions
+
+- D-031 (one dispatcher, and History is what was sent): every model-changing
+  control - Open, Open recent, Save snapshot, Step, Run, Refine, the inspector's
+  parameter and body-target fields, the capability menu items and the View
+  toggles - submits through `Shell::dispatch`, the same route and the same
+  `Engine::submit` the console uses. There is no second input path and no
+  GUI-side command queue. History records the exact Evolver command that was
+  sent, its origin, and the outcome and boundary the engine reported in
+  `command_finished`; double-clicking a row replays that recorded command
+  through the same dispatcher. A control whose command the engine refuses at the
+  current boundary says so in the transcript and changes no GUI state.
+- D-032 (Open has exactly two routes, and no third): the engine accepts a model
+  at its startup file-name prompt, where the answer is the bare path, and at
+  READY_MAIN, where it is the engine's own `load "..."` with only the backslash
+  and the quote escaped. `Shell::openModel` uses the published input context to
+  choose between them and refuses anywhere else rather than guessing. Recent
+  files are a `QSettings` list of absolute paths under
+  `SurfaceEvolver/evolver-gui`, capped at eight, and reopening one takes the
+  same two routes.
+- D-033 (Save Snapshot is the engine's `dump`): the runtime snapshot is the
+  engine writing a datafile of the live surface, kept distinct from saving
+  source and from a viewport screenshot (plan rule 8). Its acceptance evidence
+  is a reload in the unmodified legacy CLI, compared against the values the GUI
+  published at the moment of the dump.
+- D-034 (busy and input-needed are held states, not disabled typing): model
+  actions are disabled while an execution is running and at every prompt, so a
+  control can never become an accidental answer (plan rule 3); Open stays
+  available at the file-name prompt, because that prompt is asking for exactly
+  that. The console input is never disabled - answering a prompt is what it is
+  for, and a usable console after a failure is a phase-06 recovery property -
+  and its placeholder names the context it would answer. The status bar reports
+  `Ready`, `Running`, `Input needed (<context>)`, `Stopping`, `Stopped` or
+  `Failed` from the engine's own condition, refreshed on engine events and by a
+  100 ms GUI-local timer that asks the engine nothing (D-008 forbids a
+  state-changing poll).
+- D-035 (Stop covers the submit-to-start window): a command that has been
+  submitted but whose `command_started` has not arrived is already the user's
+  running command. Stop is enabled there, and the request is held and delivered
+  as soon as there is an execution to cancel, then cleared if the engine reaches
+  a boundary first. Stop remains the cooperative protocol cancellation; force
+  termination is still a separate recovery action, unchanged from phase 06.
+- D-036 (status numbers are published, never recomputed): the status bar shows
+  the engine's `total_energy` decimal string unchanged, the element counts from
+  the same snapshot, and a volume residual computed only as
+  `volume - target_volume` over the published bodies with a fixed volume,
+  reported with the ordinal of the body it came from. The inspector's body
+  target is editable on the same terms as a parameter: it shows the published
+  string exactly, and committing an unedited field sends no command at all, so a
+  displayed value can never be written back as if it had been typed.
+
+## Phase-11 action registry decisions
+
+- D-037 (the engine publishes which single letters are redefined): a datafile or
+  a command can give a single letter a new meaning, and nothing on the GUI side
+  can know that from outside. The state snapshot therefore carries
+  `redefined_letters`, an optional additive v1 field read from the engine's own
+  `single_redefine[]` table. Protocol v1 stays frozen: no message type, required
+  field, limit or state semantic changed, and a client that ignores the field
+  behaves exactly as before. Its absence means *unknown*, never "nothing is
+  redefined". The contract is in [protocol.md](protocol.md) and
+  [schema.json](../../gui/protocol/schema.json).
+- D-038 (one registry describes each operation, and every surface reads it): an
+  operation is described once in `gui/actions.cpp` - title, menu, summary,
+  search keywords, manual page and anchor, capability key, whether it needs a
+  model, its single letter, its parameter schema and its command template. The
+  menus, the toolbar controls, the action search and the generated forms all
+  build from that one description, so a control and a search result cannot
+  disagree about what will be sent. Every one of them still ends in
+  `Shell::dispatch` (D-031): the registry adds no second input path.
+- D-039 (the registry sends explicit commands, and tells the truth about
+  letters): a control is never bound to a bare single letter. Where the grammar
+  has a word spelling the registry sends it (`go 10`, `set scale x`,
+  `edgeweed x`, `quadratic`), and where it does not, it sends the quoted form
+  `'r'`, which `datafile.lex` always resolves to the built-in command. Quoting
+  is used only for an action that passes no argument, because `'y' 2` is a
+  repetition of `y`, not `y` with an argument. Each such action states, from
+  `redefined_letters`, whether its letter is currently redefined, and offers the
+  bare letter only as a deliberate choice labelled as running whatever the
+  letter now means.
+- D-040 (validation stops at what the GUI can honestly check): the GUI does not
+  parse Evolver expressions - the engine is the only parser. A numeric field
+  accepts a REAL literal or an expression, and rejects only what would stop the
+  text being one argument of one command: an unbalanced bracket or quote, an
+  embedded `;`, or an assignment. A selector must start with an element word the
+  lexer accepts. A count is a whole number inside the schema's range, and the
+  control itself carries that range. A path is sent as an Evolver string literal
+  with only the backslash and the quote escaped. Every form shows the exact
+  command before it is sent and refuses to send while any field is invalid,
+  naming the field and the reason.
+- D-041 (capability answers are Available, No model, Unavailable or Unknown):
+  capability filtering reads the engine's published `capabilities` map and
+  nothing else. A key published as false is *disabled*, and the explanation
+  names the key. A key the engine does not publish, and a session that has
+  published no state yet, are *unknown* - reported as unknown, never silently
+  treated as disabled. An action that needs neither a model nor a capability is
+  available even before the first snapshot, because there is nothing to look up.
+  A refused action explains itself in the console and changes no GUI state.
+
+## Phase-12 selection decisions
+
+- D-042 (element pages are an additive v1 query answer): the engine answers a
+  `query_state` that carries an optional `elements` request with an optional
+  `element_page` on the state snapshot - one bounded page of one element type,
+  or one bounded list of 1 to 64 packed element IDs. Protocol v1 stays frozen:
+  no message type, required field, limit or state semantic changed, and a client
+  that sends no `elements` gets exactly the phase-07 answer. The contract is in
+  [protocol.md](protocol.md) and
+  [schema.json](../../gui/protocol/schema.json). The page reads `web` through
+  the ordinary accessors at a safe boundary and recalculates nothing, so a
+  selection cannot perturb a number (D-008, D-025). A request the engine will
+  not serve is refused non-fatally with
+  `query_state_element_request_unsupported`.
+- D-043 (the selection key, and what revalidation does and does not prove): a
+  selection is the engine's typed, oriented packed element ID inside one
+  `model_generation`, stamped with the `state_revision` it was last confirmed at
+  (D-011), plus the fingerprint the engine publishes for that element - its
+  `original` lineage and its structural neighbourhood. A pick resolves through
+  the packed source ID the geometry snapshot already carries and the
+  `view_transforms[]` copy index beside it (D-026), so a primitive from a
+  periodic or symmetry copy selects the **source** element and the copy index is
+  reported, not hidden; a primitive whose source ID is `NULLID` is a synthetic
+  display point and is not an editable identity. Whenever the revision moves,
+  the selection is reconfirmed by ID before anything may be edited: a freed slot
+  or a changed fingerprint drops the selection and says so, and a new generation
+  retires it outright. What this establishes is that a reload, a deletion or a
+  slot reused by a structurally different element can never retarget an edit.
+  What it cannot establish is the one case where a freed slot is refilled by an
+  element with the same lineage *and* the same neighbourhood; the engine has no
+  per-element birth counter to distinguish that, and the limitation is recorded
+  rather than papered over.
+- D-044 (edits are commands on the common path): every supported attribute edit
+  in the inspector is built from the selection's own reference
+  (`vertex[k].x := ...`, `edge[k].density := ...`, `body[k].target := ...`) and
+  sent through `Shell::dispatch`, the single dispatcher (D-031), so History
+  records the exact command. Committing a field that still holds the published
+  value sends nothing at all, as the phase-07 fields do, and an edit is refused
+  while the selection is not confirmed at the current revision. Rendering
+  buffers are never written; the viewport only highlights what the engine
+  published.
+
+## Phase-13 evolution decisions
+
+- D-045 (the engine publishes its first-order solver settings): a control
+  cannot honestly show a scale mode, a bound or a conjugate-gradient state it
+  has to guess, so the state snapshot carries `solver` - the settings
+  `iterate()` itself reads (`web.motion_flag`, `web.scale`, `web.maxscale`,
+  `web.scale_scale`, `conj_grad_flag`, `ribiere_flag`, `check_increase_flag`,
+  `web.jiggle_flag`/`web.temperature`, `web.area_norm_flag`,
+  `runge_kutta_flag`, `web.diffusion_flag`/`web.diffusion_const`,
+  `web.homothety`) plus `total_time`, the sum of accepted scales. Protocol v1
+  stays frozen: no message type, required field, limit or state semantic
+  changed, and a client that ignores the field behaves exactly as before. Its
+  absence means *unknown*, never a default. Nothing is computed or refreshed to
+  publish it, so it perturbs no number (D-008, D-025). **No second-order or
+  Hessian setting is published here**; phase 16 owns those. The contract is in
+  [protocol.md](protocol.md) and [schema.json](../../gui/protocol/schema.json).
+- D-046 (a convergence threshold is the interpreter's own test, never a GUI
+  scheduler): "Run to convergence" sends **one** ordinary command - a braced
+  `DO { previous := total_energy; g; steps := steps + 1 } WHILE (steps < limit
+  and abs(previous - total_energy) > tolerance and breakflag == 0)` - so the
+  engine decides when it has converged and the GUI neither counts iterations
+  nor re-submits. The loop body is a plain `g`, not `g 1`, deliberately: a
+  cancelled `g 1` clears the break flag as it leaves its repetition
+  (`evaltree.c` `REPEAT_`), and the enclosing loop would carry on; a plain `g`
+  has no repetition wrapper, so `iterate()`'s `BREAKREPEAT` reaches `DO_END_`
+  and Stop ends the run at the engine's own safe point, reported as
+  `cancelled`. The command creates two named globals
+  (`gui_converge_previous`, `gui_converge_steps`); the form shows the exact
+  command before it is sent, so this is visible rather than hidden, and it is
+  the same idiom `doc/commands.htm#do` documents.
+- D-047 (evolution controls are registry actions, and the panel is a view): each
+  scale, conjugate-gradient and motion control is one entry of the shared
+  registry (D-038) sent through `Shell::dispatch` (D-031), and each sends the
+  command that changes exactly the setting it names - `set scale` moves the
+  value and not the mode, `optimize off` fixes the mode and not the value,
+  `scale_limit := x` moves the bound and not the mode. The panel's status column
+  is the published `solver` block shown as published and never recomputed; a
+  field or check box refreshed from a snapshot sends nothing (check boxes act on
+  `clicked`, which is user-only), and committing a field that still holds the
+  published value sends nothing either, as the phase-07 parameter fields and the
+  phase-12 edits do.
+- D-048 (the history plot is a view of published boundaries): one sample per
+  state snapshot the engine published - its generation, revision, energy, scale
+  and volume residual. Drawing, switching series or clearing the collected
+  samples asks the engine nothing and changes no published value, no revision
+  and no solver setting; there is no extra iteration and no `recalc` (D-008).
+  The plot therefore has one point per owner boundary, not one per iteration:
+  a `go 10` is one point and ten Steps are ten. A new `model_generation` clears
+  the samples, because energies from a replaced surface are not comparable with
+  the new one's, and the count of samples held is always stated.
+
+## Phase-14 mesh decisions
+
+- D-049 (the engine publishes its own mesh operation counters): the state
+  snapshot carries `mesh_counts` - `web.equi_count`, the refine, delete,
+  dissolve, pop, swap and notch counters `web.h` declares - read where the
+  interpreter itself keeps them. It exists because the element counts are not
+  a complete answer: equiangulation and the edge swaps change no element count
+  at all, so without the counter there is no published evidence that anything
+  happened, and the alternative would be scraping the console. Nothing is
+  computed, reset or reported to publish it: `counts_reported` and
+  `counts_changed` are untouched, so what the engine prints and when it next
+  zeroes a counter are unchanged (D-008, D-025). The meaning stays the
+  engine's own: a counter is zeroed when that operation next runs after having
+  been reported, so a boundary value is the count from the most recent batch,
+  and an operation whose generator matched nothing leaves the previous value
+  standing - which is why the GUI reports an operation as the difference
+  between the snapshot before it and the snapshot after it. Two capability
+  keys are published beside it for the same reason capabilities exist,
+  `refinement` and `equiangulation`, each naming the source guard that refuses
+  the operation (`trirevis.c`). Protocol v1 stays frozen: no message type,
+  required field, limit or state semantic changed, and a client that ignores
+  the field behaves exactly as before. Its absence means *unknown*, never zero.
+  The contract is in [protocol.md](protocol.md) and
+  [schema.json](../../gui/protocol/schema.json).
+- D-050 (scope is a property of the command, never of a mode): a whole-model
+  mesh operation and a selection-scoped one are **different registry entries
+  sending different commands**. A whole-model entry carries no element
+  generator at all (`'r'`, `'u'`, `'V'`, `'O'`, `'o'`, `edgeweed x`,
+  `areaweed x`, `edge_divide x`), so it cannot be narrowed by whatever happens
+  to be selected; a scoped entry carries exactly one generator and will not
+  send without it. The panel's two groups are those two sets, and the scoped
+  group shows the exact command each button would send. A scoped operation is
+  refused, with the reason named, while no selection is confirmed at the
+  current revision - the phase-12 rule (D-043, D-044) - and is never silently
+  widened to the whole model as a fallback. Every one of them still ends in
+  `Shell::dispatch`, the single dispatcher (D-031), and is one entry of the
+  shared registry (D-038), so History records the command that was actually
+  sent. After a topology change the selection is re-confirmed by ID and
+  dropped when it no longer names the same element, so a mesh operation cannot
+  retarget a later edit onto a reused slot.
+
+## Phase-15 parameter, body, constraint and boundary decisions
+
+- D-051 (the engine publishes the model's own declarations): the state
+  snapshot carries `constraints` and `boundaries` with their `*_listed`
+  counts, `counts` gains `constraints` and `boundaries`, and `capabilities`
+  gains `constraints`, `boundaries` and `parameters`. Each list is read
+  exactly where `dump.c` `list_constraint()` and `list_boundary()` read it,
+  skipping any slot that is not `IN_USE` as `top_dump()` does, so what the
+  panel shows and what `list constraint` prints are the same declaration. A
+  formula is **source text, not a value**: it is `print_express()`'s output,
+  the interpreter's own printer, so nothing is evaluated at a coordinate to
+  publish it and a snapshot still perturbs no number (D-008, D-025). It is
+  folded to one line and bounded at 240 characters, with `formula_truncated`
+  beside it when the tail was dropped and `list constraint` still the full
+  text. The element page gains the other half: a vertex on a parametric
+  boundary is *stored* as its boundary parameters, so a vertex entry carries
+  `boundary_parameters` beside its `boundary` number, and an edge or facet on
+  a boundary now carries `boundary` too, all three with `boundary_negative`.
+  Protocol v1 stays frozen: no message type, required field, limit or state
+  semantic changed, and a client that ignores the fields behaves exactly as
+  before. Absence means *unknown*, never "the model declares none". The
+  contract is in [protocol.md](protocol.md) and
+  [schema.json](../../gui/protocol/schema.json). One consequence was found by
+  running it: the real-engine harness compared the whole `counts` object for
+  equality, which an additive key breaks. `counts` is an object with fixed
+  *required* keys, not a closed set; the harness now checks the required keys
+  by value, which is what the envelope rule always meant.
+- D-052 (runtime edits and source declarations are different things, and the
+  window says which it is doing): the Model panel edits **runtime state** - a
+  parameter's current value, a body's target volume, pressure or volconst,
+  which elements are on a declared constraint or boundary, a vertex's boundary
+  parameters, and whether an element is fixed. It never writes a
+  *declaration*. Declaring a constraint, a boundary or a parameter is datafile
+  source, and authoring source is separate work (V07) with its own round-trip
+  requirements; every phase-15 registry template is therefore a `set`, `unset`
+  or assignment command, and the acceptance run asserts that none of them
+  looks like a declaration. The declaration itself is shown, read-only, as the
+  engine prints it, so a user can see what a runtime edit is an edit *of*.
+  Applied and pending stay distinct for the same reason they do in the
+  inspector (D-014): every field holds the engine's published decimal string,
+  a changed field is marked pending until the engine publishes the new value,
+  and committing a field that still holds the published value sends nothing at
+  all - no command, no history row, no REAL rounded through a display float.
+  The engine's own rules are stated rather than worked around: a prescribed
+  pressure unfixes the volume (doc/commands.htm, SET) and the panel says so
+  before it happens, and a vertex on a parametric boundary is positioned by
+  its parameters, so the panel edits the parameters rather than the
+  coordinates. Every control is one entry of the shared registry (D-038) sent
+  through `Shell::dispatch` (D-031), and an assignment scoped to the selection
+  is refused with its reason while no selection is confirmed at the current
+  revision (D-043, D-044) - never widened.
+
+## Phase-16 quantity and advanced-analysis decisions
+
+- D-053 (quantity and second-order inspection is inert, additive state): each
+  quantity includes stored runtime attributes and attached method instances,
+  identified by the engine's method-instance name and `basic_gen_methods[]`
+  entry. `second_order` reads the exact flags, cutoffs and factorizer selector
+  used by `hessian*.c`. Neither path evaluates a quantity, assembles a Hessian,
+  factors a matrix or calls `recalc()`. These are optional fields in the
+  existing protocol-v1 state snapshot; absence means unknown, not a default.
+- D-054 (METIS is a factorizer capability, not a Hessian capability): ordinary
+  Hessian, seek, eigenvalue and diagnostic forms remain enabled without METIS
+  because YSMP and minimal-degree factorization remain. Only `metis_factor` and
+  METIS partitioning use `metis_partitioning`. Every operation and supported
+  setting is an existing interpreter spelling in the shared action registry
+  and reaches `Shell::dispatch`; the GUI implements no numerical method.
+
+## Phase-17 advanced display decisions
+
+- D-055 (display settings are inert, additive published state, and every
+  control is an engine spelling): with a model loaded the state snapshot
+  carries `display`, read straight from the globals the graphics pipeline
+  itself branches on - `clip_view`/`slice_view` and their coefficient arrays,
+  the torus display mode, the view-transform count/depth/expression, the
+  `show_trans` visibility flags, and the appearance, label, projection and
+  higher-order flags. Publishing it calls no `graphgen()`, `resize()` or
+  `update_display()`, so a snapshot still draws nothing and perturbs no number
+  (D-008, D-025). Absence of the block means unknown, never a default. The
+  capability map additionally publishes this build's element-ID packing
+  (`element_id_offset_bits`, `element_id_sign_bit`, `element_id_valid_bit`,
+  `element_id_type_shift`), so a client names an element with the
+  interpreter's own arithmetic (`storage.h` ELNAME) rather than a guess.
+  Every Display control is one entry of the shared registry (D-038) sent
+  through `Shell::dispatch` (D-031): a toggle word, an array assignment, a
+  `raw_cells`/`clipped_cells`/`connected_cells` command, `transform_depth`,
+  `transform_expr`, or `show_trans "<key>"`, which is the graphics-key
+  processor (`src/grapher.c` view_transform) reached from the ordinary prompt.
+  A `show_trans` key *flips* its flag, so its control is a button whose state
+  is reconciled from the published block, never a setter that assumes.
+  Settings that exist only inside a screen backend (glutgraph's per-thread
+  `facetshow_flag`) are not published, because the engine does not have them;
+  settings the engine keeps but this renderer does not reproduce are listed in
+  the panel as unavailable rather than approximated.
+- D-056 (`evolver-primitives-v2`: the facet record names its corner edges):
+  the frozen phase-08 encoding carried each facet corner's colour and edge
+  type but not the edge's packed source ID, so a soapfilm model's wireframe -
+  which is the only way its edges reach the display - had no element identity.
+  The encoding is revised to `evolver-primitives-v2`: magic `EVGEOMS2`, the
+  same 88-byte edge record, and a 240-byte facet record whose corner block
+  gains the `u64` source edge ID `graphgen` already puts in `graphdata.id`
+  (the same field the screen backend picks a wireframe edge by,
+  `glutgraph.c` Oglz_facet). The manifest declares every record size and the
+  header repeats it, so a reader validates the sizes it was told and rejects,
+  rather than misreads, a layout it cannot decode; `protocol.c` requires the
+  identical manifest keys for both names. This adds identity, never authority:
+  the coordinates remain the declared rendering approximation of D-026 and
+  every number stays on the state route (D-025). The consequence for picking
+  is intended and recorded: a facet-corner segment is now an edge pick, so on
+  a dense tessellation the pointer may answer with an edge where it previously
+  answered with the facet. The identity rule is unchanged - a pick always
+  answers with an element the engine published on some primitive, and a
+  synthetic display point is still not an editable identity.
+
+- D-057 (source is edited by the client, executed only by the engine, and
+  located by the interpreter itself): the editor holds `.fe` and `.cmd`
+  documents as client text and never parses Evolver. A saved file runs
+  through the ordinary `read` route of the shared registry (D-038,
+  `Shell::dispatch`, D-031) and a selection runs as ordinary submitted
+  input, so includes, the file stack and relative path resolution stay the
+  engine's own; the GUI only chooses the process working directory, which
+  is the file's own directory for a run of that file. An unsaved buffer is
+  a document, not state: it is never auto-saved, never discarded by a run,
+  and the tab and status line say which text the engine has actually seen,
+  so editor text and engine state are never conflated (D-025 ownership).
+  Two additive v1 publications support this and add no message type,
+  required field or limit. A `diagnostic` may carry `source_file`, `line`
+  and `source_kind`, captured in `bridge_error()` from the interpreter's
+  own source stack (`datafile_stack`, `cmdfile_stack`, `file_names`,
+  `line_no`) *before* `kb_error()` unwinds it - parser metadata, not a
+  reconstruction from transcript text; absence means the engine did not
+  know, never a guess. The state snapshot carries `symbols`, read from
+  `web.global_count`/`web.perm_global_count` with each callable's
+  `procstuff` argument names and `datatype_name` types, which is what the
+  procedure form and completion are built from. Language words and help
+  come from the shipped `datafile.lex` keyword sets and the local
+  `doc/*.htm` manual, so assistance needs no network and no second
+  grammar. Completion and help are advisory only: nothing they show is
+  ever sent to the engine on their own.
+
+- D-058 (four kinds of save, told apart by what they contain, and one export
+  route that is the engine's own): this window writes four different things
+  and they are never interchangeable. *Source* is the editor's text, which
+  the engine has not seen (D-057). A *runtime snapshot* is the engine's own
+  `dump` of the live surface. A *workspace* is how the session was set up -
+  engine launch profile, model, camera, open documents, dock layout, recent
+  models and the command history - and contains no surface and no source. An
+  *export* is a picture: one of the engine's graphics output formats, or a
+  screenshot of what this window drew. Each is identified by its own bytes
+  rather than by its name (`Shell::fileKind`: the workspace's `kind` field,
+  `dump.c`'s own "Dump of structure." first line, the script's marker line,
+  the exporters' magic), and a save refuses to overwrite a file of another
+  kind and names what it found. A screenshot is stated as a picture of the
+  window and sends the engine nothing.
+
+  Every geometry export is an existing Evolver command sent through
+  `Shell::dispatch` (D-031) from the shared registry (D-038). Three of them -
+  `postscript`, `ooglfile`, `binary_off_file` - carry their own file name.
+  The rest are only reachable through the engine's own `P` output menu, which
+  prompts for the choice and the file name, so the registry sends the quoted
+  letter `'P'` (always the built-in meaning) and the panel answers those
+  prompts from a *declared* plan of (expected prompt text, answer). A prompt
+  the plan does not recognise ends the plan visibly and is left to the user;
+  an answer longer than the engine's own prompt buffer (`char name[100]` in
+  `src/softimag.c`, `char file_name[200]` in `src/filgraph.c`) is refused
+  with that limit named, because the engine would otherwise truncate it and
+  mark the line as continued. `'P' 6` is deliberately never sent: a quoted
+  letter is `SINGLE_LETTER_`, so that form means "run P six times"
+  (`src/datafile.lex:1091`, `src/command.yac:445`).
+
+- D-059 (reproducibility is recorded, not described): a workspace records the
+  engine's own command-line option list, which `src/tmain.c` reads once at
+  startup, plus the build settings a number depends on (`real_kind`,
+  `max_coordinates`, `element_id_bits`, `thread_count`, METIS). Applying a
+  recorded profile therefore starts a fresh isolated engine with those
+  options rather than pretending a running one can change them. The history
+  exports as a command file the plain CLI runs with `-f`: it is the exact
+  text this session sent, in order, with a command the engine reported as an
+  error commented out rather than silently dropped. Because a camera commit
+  now goes through the one dispatcher like every other control, the camera is
+  part of that history too. The camera a workspace records is the one the
+  *engine holds*: the matrix this client last committed when that is newer
+  than the last published snapshot, because assigning `view_matrix[][]`
+  causes no redisplay; the record says which of the two it is, and an
+  uncommitted local preview is recorded as a preview, never as engine state.
+
+  What dump/reload preserves is measured, not assumed
+  (`planning/gui/validation/19-dump-reload/audit.txt`): topology and counts,
+  target volumes, `scale`, `scale_limit`, gravity, the view matrix and the
+  saved toggles come back identical, while coordinates and everything derived
+  from them - energy, area, volume, pressure - move by about 1e-15 relative,
+  because `src/dump.c` writes a coordinate as `%17.15g`, 15 significant
+  digits, and a double needs 17. A checkpoint built on `dump` is therefore
+  exact in structure and settings and equal to about 1e-15 relative in
+  geometry; phase 20 must state that bound rather than claim bit-exact
+  restore (D-010).
+
+- D-060 (a checkpoint is a validated dump plus a manifest, and a restore is
+  reported at a measured bound rather than claimed): this is the narrow thing
+  D-010 always allowed and nothing wider. A checkpoint is two files - the
+  engine's own `dump` of the live surface, and an `.evc` JSON manifest holding
+  the label, the engine's published `total_energy` and `counts` at the instant
+  of the dump, the model and origin datafile, the authored documents beside
+  it, the launch profile and build settings, and the dump's byte size and
+  SHA-256. It is created only at a ready main boundary with a model and a
+  published snapshot, and the manifest is written only after the dump has been
+  read back, hashed, and identified as an engine dump by its own bytes
+  (`Shell::fileKind`, D-058); an interrupted create therefore leaves no
+  checkpoint, not a checkpoint that lies.
+
+  A restore loads that dump through the ordinary model route (`startup.load`
+  through `Shell::dispatch`, D-031) and then compares the engine's own
+  published numbers with the manifest's. Counts must be identical and the
+  energy within **1e-12 relative** - the bound phase 19 measured is 1.09e-15,
+  caused by `src/dump.c` writing a coordinate as `%17.15g` - and the report
+  names the measured difference either way. A restore into an engine whose
+  `real_kind`, `max_coordinates` or `element_id_bits` differ from the recorded
+  ones is refused and the difference named, because the recorded numbers would
+  not be comparable. A manifest that is not JSON, is from an unknown version,
+  is incomplete, or whose dump is missing, the wrong size, the wrong hash or
+  not a dump at all is rejected with the reason and stays listed as rejected.
+
+  What a restore does *not* put back is stated in the panel and written into
+  every manifest, and each line is a property of the engine's own code:
+  files the session wrote and shell side effects are not reversed; the
+  `random` stream is not restored, because `kb_drand()`'s Mersenne-Twister
+  state is a static in `src/utility.c` that no dump writes and that
+  `initialize()` does not reset (`src/lexinit.c` re-seeds only `srand` and
+  `srand48`); the conjugate-gradient direction is freed by `reset_conj_grad()`
+  on every reload and no Hessian factorization is dumped; unsaved editor text
+  is the client's document (D-057) and is neither absorbed nor overwritten;
+  and geometry returns to about 1e-15 relative, not bit for bit. The word
+  Undo is not used for any of it.
+
+  Autosave is bounded rather than continuous: at most one per interval, only
+  when the engine's `state_revision` has moved, at most a configured number
+  kept, and the oldest autosave deleted when a new one is written - a
+  checkpoint the user labelled is never rotated out. Crash restart is a
+  choice, never automatic: a recovery record beside the store marks a live
+  session and is marked clean at `closeEvent`, so an unclean record on the
+  next start, or an engine process that dies mid-session, offers restoring the
+  newest valid checkpoint, reloading the recorded model, or continuing -
+  and says in the same breath that restarting undoes nothing the session
+  wrote. Evidence: `planning/gui/validation/20-native-checkpoints/checks.txt`
+  and `planning/gui/validation/20-cli-checkpoints/fixture.txt`.

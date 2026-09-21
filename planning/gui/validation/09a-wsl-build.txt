@@ -1,0 +1,17 @@
+﻿CONFIGURE=True
+-- Generating done (0.4s)
+-- Build files have been written to: /mnt/c/Users/Henry/Documents/evolver/build-wsl
+BUILD=True
+ 5680 |     sprintf(errmsg,"Internal error: Stack misalignment by %d in eval()\n",
+ 5680 |     sprintf(errmsg,"Internal error: Stack misalignment by %d in eval()\n",
+  404 |     sprintf(errmsg,"Internal error: Cannot allocate memory size %d*%d = %d.\n",
+  404 |     sprintf(errmsg,"Internal error: Cannot allocate memory size %d*%d = %d.\n",
+  404 |     sprintf(errmsg,"Internal error: Cannot allocate memory size %d*%d = %d.\n",
+  491 |      "Internal error: Cannot reallocate memory from old size %d to new %d.\n",
+  491 |      "Internal error: Cannot reallocate memory from old size %d to new %d.\n",
+  980 |    "Internal error: sizeof(struct dy_head) %d not multiple of ALIGNSIZE %d\n",
+  404 |     sprintf(errmsg,"Internal error: Cannot allocate memory size %d*%d = %d.\n",
+  404 |     sprintf(errmsg,"Internal error: Cannot allocate memory size %d*%d = %d.\n",
+total 6756
+-rwxrwxrwx 1 root root 3449616 Sep 17 23:48 evolver
+-rwxrwxrwx 1 root root 3464896 Sep 17 23:48 evolver-engine

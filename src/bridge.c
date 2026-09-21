@@ -17,6 +17,13 @@
 #include <unistd.h>
 #endif
 
+/* Element pages (phase 12).  A query may ask for one bounded page of one
+   element type, or for a bounded list of packed element IDs.  Both answers
+   ride the existing state_snapshot as an optional additive v1 field, so no
+   message type, required field or limit changed. */
+#define BRIDGE_QUERY_IDS 64
+#define BRIDGE_PAGE_MAX 200
+
 #ifdef WIN32
 typedef SOCKET bridge_socket;
 static CRITICAL_SECTION mutex;
@@ -51,6 +58,11 @@ static struct {
   int cancel_pending,cancelled;
   int query_pending;
   uint64_t query_request;
+  /* Element page requested by the query being answered (phase 12).  -1 means
+     the query asked for state only, which is every pre-phase-12 client. */
+  int query_element_type;
+  unsigned query_offset,query_limit,query_id_count;
+  element_id query_ids[BRIDGE_QUERY_IDS];
   const char *boundary,*context;
   char input[EVG_INPUT_MAX+1];
   size_t size,position;
@@ -210,6 +222,10 @@ static int bridge_values_stale(void)
   }
   return 0;
 }
+/* Declared constraints and parametric boundaries actually in use (phase 15);
+   defined with the rest of the declaration lists below. */
+static long bridge_constraint_count(void);
+static long bridge_boundary_count(void);
 /* Capability enablement. Build features come from the options actually
    compiled in; model features come from web, each with the source guard that
    makes the operation unavailable. Never a hard-coded list. */
@@ -237,8 +253,31 @@ static void add_capabilities(cJSON *values,int loaded)
   add_count(caps,"max_coordinates",(long)MAXCOORD);
   cJSON_AddStringToObject(caps,"real_kind",BRIDGE_REAL_KIND);
   add_count(caps,"element_id_bits",(long)(8*sizeof(element_id)));
+  /* How this build packs an element ID (storage.h), so a client can name the
+     element an ID refers to with the interpreter's own arithmetic instead of
+     assuming one.  `ordinal = id & ((1<<offset_bits)-1)` and the user-facing
+     index the command language takes is `ordinal+1`, exactly what ELNAME()
+     prints; the valid, sign and type bits are the same ones `valid_id`,
+     `inverse_id` and `id_type` test.  Phase 17, D-055: additive and inert. */
+  add_count(caps,"element_id_offset_bits",(long)TASK_ID_SHIFT);
+  add_count(caps,"element_id_sign_bit",(long)SIGNSHIFT);
+  add_count(caps,"element_id_valid_bit",(long)VALIDSHIFT);
+  add_count(caps,"element_id_type_shift",(long)TYPESHIFT);
   cJSON_AddBoolToObject(caps,"named_quantities",loaded && gen_quant_count>0);
+  cJSON_AddBoolToObject(caps,"method_instances",loaded && meth_inst_count>LOW_INST);
+  cJSON_AddBoolToObject(caps,"hessian",loaded?1:0);
+  cJSON_AddBoolToObject(caps,"histograms",loaded?1:0);
+  cJSON_AddBoolToObject(caps,"diagnostics",loaded?1:0);
   cJSON_AddBoolToObject(caps,"body_volumes",loaded && web.bodycount>0);
+  /* Phase 15. A constraint or boundary can only be inspected or assigned when
+     the loaded model declares one, and a runtime parameter edit needs a
+     declared parameter; each key is the model's own declaration count. */
+  cJSON_AddBoolToObject(caps,"constraints",
+      loaded && bridge_constraint_count()>0);
+  cJSON_AddBoolToObject(caps,"boundaries",
+      loaded && bridge_boundary_count()>0);
+  cJSON_AddBoolToObject(caps,"parameters",
+      loaded && bridge_parameter_count()>0);
   cJSON_AddBoolToObject(caps,"torus",loaded && web.torus_flag);
   cJSON_AddBoolToObject(caps,"symmetry_group",loaded && web.symmetry_flag);
   /* command.c G */
@@ -266,6 +305,382 @@ static void add_capabilities(cJSON *values,int loaded)
   cJSON_AddBoolToObject(caps,"edge_divide",loaded && !simplex);
   /* modify.c:1385 */
   cJSON_AddBoolToObject(caps,"rebody",loaded && !simplex);
+  /* trirevis.c:57 - the one model refine() refuses outright. */
+  cJSON_AddBoolToObject(caps,"refinement",
+      loaded && !(web.modeltype==LAGRANGE && web.representation==SIMPLEX));
+  /* trirevis.c:2041,2044 - equiangulate() refuses the Lagrange model and the
+     string model; the simplex case has its own implementation. */
+  cJSON_AddBoolToObject(caps,"equiangulation",
+      loaded && web.modeltype!=LAGRANGE && web.dimension!=1);
+}
+/* Single letters that a datafile or a command has redefined
+   (doc/single.htm, "Single letter redefinition").  A redefined letter no
+   longer means its built-in command, so a control bound to one must be able
+   to say so rather than claim built-in semantics.  This is an optional
+   additive v1 field: the array is present whenever a model is loaded and is
+   empty when nothing is redefined.  lexinit.c clears the table on every load,
+   and dump.c reads the same `start` guard. */
+static void add_redefined_letters(cJSON *values,int loaded)
+{
+  cJSON *list=cJSON_AddArrayToObject(values,"redefined_letters");
+  int i;
+  if(!loaded) return;
+  for(i=0;i<128;i++) {
+    char text[2];
+    if(!single_redefine[i].start) continue;
+    if(!((i>='a'&&i<='z')||(i>='A'&&i<='Z'))) continue;
+    text[0]=(char)i; text[1]='\0';
+    cJSON_AddItemToArray(list,cJSON_CreateString(text));
+  }
+}
+/* First-order solver settings, plus the motion total iterate() accumulates
+   (phase 13).  Every field is read straight from the globals iterate.c itself
+   uses, and nothing is computed or refreshed here, so a snapshot still
+   perturbs no number (D-008, D-025).  This is an optional additive v1 field,
+   present whenever a model is loaded; its absence means unknown, never a
+   default.  Second-order and Hessian settings are deliberately absent:
+   phase 13 is first-order evolution only. */
+static void add_solver(cJSON *values,int loaded)
+{
+  cJSON *s;
+  if(!loaded) return;
+  s=cJSON_AddObjectToObject(values,"solver");
+  /* web.motion_flag is set for a fixed scale of motion and clear while
+     iterate() seeks the minimum energy along the gradient (web.h line 59). */
+  cJSON_AddStringToObject(s,"scale_mode",web.motion_flag?"fixed":"optimizing");
+  add_real(s,"scale",web.scale);
+  /* The upper bound iterate() clamps an optimized scale to. */
+  add_real(s,"scale_limit",web.maxscale);
+  /* iterate.c: move_vertices(ACTUAL_MOVE,web.scale_scale*web.scale). */
+  add_real(s,"scale_scale",web.scale_scale);
+  cJSON_AddBoolToObject(s,"conjugate_gradient",conj_grad_flag?1:0);
+  cJSON_AddBoolToObject(s,"ribiere",ribiere_flag?1:0);
+  cJSON_AddBoolToObject(s,"check_increase",check_increase_flag?1:0);
+  cJSON_AddBoolToObject(s,"jiggle",web.jiggle_flag?1:0);
+  add_real(s,"jiggle_temperature",web.temperature);
+  /* The remaining first-order motion settings iterate() itself branches on.
+     Nothing second-order appears here. */
+  cJSON_AddBoolToObject(s,"area_normalization",web.area_norm_flag?1:0);
+  cJSON_AddBoolToObject(s,"runge_kutta",runge_kutta_flag?1:0);
+  cJSON_AddBoolToObject(s,"diffusion",web.diffusion_flag?1:0);
+  add_real(s,"diffusion_coefficient",web.diffusion_const);
+  cJSON_AddBoolToObject(s,"homothety",web.homothety?1:0);
+  /* iterate.c: total_time += web.scale after each accepted move. */
+  add_real(s,"total_time",total_time);
+}
+/* Mesh operation counters (phase 14).  These are exactly the counters the
+   interpreter itself keeps and prints ("Edges switched in equiangulation: n"),
+   read where web.h declares them.  Nothing here computes, resets or reports
+   anything: web.counts_reported and web.counts_changed are not touched, so
+   publishing them cannot change what the engine prints or when it zeroes a
+   counter (D-008, D-025).
+
+   What one of these numbers means is the engine's own meaning: a counter is
+   zeroed when that operation next runs after having been reported, so the
+   value at a boundary is the count from the most recent batch of that
+   operation.  An operation whose element generator matched nothing runs no
+   element and therefore leaves the previous value standing; the client is told
+   this rather than left to assume a fresh zero.  An operation that changes no
+   element count at all - equiangulation is the plain case - is visible here
+   and nowhere else in the published state.
+
+   This is an optional additive v1 field: no message type, required field,
+   limit or state semantic changes, and a client that ignores it behaves
+   exactly as before.  It is published only while a model is loaded; its
+   absence means unknown, never zero. */
+static void add_mesh_counts(cJSON *values,int loaded)
+{
+  cJSON *m;
+  if(!loaded) return;
+  m=cJSON_AddObjectToObject(values,"mesh_counts");
+  add_count(m,"equiangulations",(long)web.equi_count);
+  add_count(m,"edge_refines",(long)web.edge_refine_count);
+  add_count(m,"facet_refines",(long)web.facet_refine_count);
+  add_count(m,"edge_deletes",(long)web.edge_delete_count);
+  add_count(m,"facet_deletes",(long)web.facet_delete_count);
+  add_count(m,"vertex_dissolves",(long)web.vertex_dissolve_count);
+  add_count(m,"edge_dissolves",(long)web.edge_dissolve_count);
+  add_count(m,"facet_dissolves",(long)web.facet_dissolve_count);
+  add_count(m,"body_dissolves",(long)web.body_dissolve_count);
+  add_count(m,"vertex_pops",(long)web.vertex_pop_count);
+  add_count(m,"edge_pops",(long)web.edge_pop_count);
+  add_count(m,"pop_tri_to_edge",(long)web.pop_tri_to_edge_count);
+  add_count(m,"pop_edge_to_tri",(long)web.pop_edge_to_tri_count);
+  add_count(m,"pop_quad_to_quad",(long)web.pop_quad_to_quad_count);
+  add_count(m,"edgeswaps",(long)web.edgeswap_count);
+  add_count(m,"t1_edgeswaps",(long)web.t1_edgeswap_count);
+  add_count(m,"notches",(long)web.notch_count);
+}
+/* ---- Element pages (phase 12) --------------------------------------------
+   One bounded page of one element type, or one bounded list of packed IDs,
+   answered on the existing state_snapshot at the same owner boundary as the
+   rest of the state.  Everything here reads `web` through the ordinary
+   accessors and reports stored values; nothing recalculates, exactly as the
+   phase-07 state route does (D-025).  The user-facing index is ordinal+1,
+   which is what `vertex[k]` and the `id` attribute mean (evaltree.c ID_). */
+static void add_int(cJSON *o,const char *key,long n)
+{
+  char text[32];
+  snprintf(text,sizeof(text),"%ld",n);
+  cJSON_AddStringToObject(o,key,text);
+}
+static int bridge_element_type(const char *word)
+{
+  if(!word) return -1;
+  if(!strcmp(word,"vertex")) return VERTEX;
+  if(!strcmp(word,"edge")) return EDGE;
+  if(!strcmp(word,"facet")) return FACET;
+  if(!strcmp(word,"body")) return BODY;
+  if(!strcmp(word,"facetedge")) return FACETEDGE;
+  return -1;
+}
+static const char *bridge_type_word(int type)
+{
+  switch(type) {
+    case VERTEX: return "vertex";
+    case EDGE: return "edge";
+    case FACET: return "facet";
+    case BODY: return "body";
+    case FACETEDGE: return "facetedge";
+  }
+  return "unknown";
+}
+/* A reference the client can both display and use to build a command: the
+   packed ID it must quote back, and the ordinal the command language takes. */
+static void add_ref(cJSON *o,const char *key,element_id id)
+{
+  cJSON *r=cJSON_AddObjectToObject(o,key);
+  add_id(r,"id",id);
+  if(valid_id(id)) {
+    add_count(r,"ordinal",(long)ordinal(id)+1);
+    cJSON_AddStringToObject(r,"type",bridge_type_word(id_type(id)));
+    cJSON_AddBoolToObject(r,"inverted",inverted(id)?1:0);
+  } else cJSON_AddBoolToObject(r,"null",1);
+}
+static void add_constraint_list(cJSON *e,conmap_t *conmap)
+{
+  cJSON *list=cJSON_AddArrayToObject(e,"constraints");
+  int i;
+  for(i=1;i<=(int)conmap[0] && i<=MAXCONPER;i++) {
+    struct constraint *con=get_constraint(conmap[i]);
+    cJSON *c=cJSON_CreateObject();
+    add_count(c,"number",(long)(conmap[i]&CONMASK));
+    if(con->attr & NAMED_THING) cJSON_AddStringToObject(c,"name",con->name);
+    cJSON_AddBoolToObject(c,"global",(con->attr & GLOBAL)?1:0);
+    cJSON_AddItemToArray(list,c);
+  }
+}
+/* The fingerprint a client stores with a selection.  A storage slot that was
+   freed and reused carries a different lineage or a different neighbourhood,
+   so a client that revalidates after every revision cannot edit the element
+   that replaced the one it picked (D-011, D-042). */
+static void add_element_entry(cJSON *list,int type,element_id id)
+{
+  cJSON *e=cJSON_CreateObject();
+  int i;
+  add_id(e,"id",id);
+  cJSON_AddStringToObject(e,"type",bridge_type_word(type));
+  add_count(e,"ordinal",(long)ordinal(id)+1);
+  cJSON_AddBoolToObject(e,"inverted",inverted(id)?1:0);
+  if(!valid_element(id)) {
+    cJSON_AddBoolToObject(e,"valid",0);
+    cJSON_AddItemToArray(list,e);
+    return;
+  }
+  cJSON_AddBoolToObject(e,"valid",1);
+  add_id(e,"original",get_original(id));
+  switch(type) {
+    case VERTEX: {
+      vertex_id v_id=id;
+      ATTR attr=get_vattr(v_id);
+      cJSON *coords=cJSON_AddArrayToObject(e,"coordinates");
+      REAL *x=get_coord(v_id);
+      char text[64];
+      for(i=0;i<web.sdim;i++) {
+        bridge_real_text(x[i],text,sizeof(text));
+        cJSON_AddItemToArray(coords,cJSON_CreateString(text));
+      }
+      cJSON_AddBoolToObject(e,"fixed",(attr & FIXED)?1:0);
+      add_count(e,"valence",(long)get_vertex_valence(v_id));
+      if(attr & BOUNDARY) {
+        /* A vertex on a parametric boundary is stored as its boundary
+           parameters; its coordinates are what the boundary's coordinate
+           functions make of them, which is why both are published. */
+        struct boundary *bdry=get_boundary(v_id);
+        cJSON *params=cJSON_AddArrayToObject(e,"boundary_parameters");
+        REAL *p=get_param(v_id);
+        add_count(e,"boundary",(long)get_vertex_boundary_num(v_id));
+        cJSON_AddBoolToObject(e,"boundary_negative",(attr & NEGBOUNDARY)?1:0);
+        for(i=0;bdry && i<bdry->pcount && i<MAXCOORD;i++) {
+          bridge_real_text(p[i],text,sizeof(text));
+          cJSON_AddItemToArray(params,cJSON_CreateString(text));
+        }
+      }
+      if(attr & CONSTRAINT) add_constraint_list(e,get_v_constraint_map(v_id));
+      break;
+    }
+    case EDGE: {
+      edge_id e_id=id;
+      ATTR attr=get_eattr(e_id);
+      add_ref(e,"tail",get_edge_tailv(e_id));
+      add_ref(e,"head",get_edge_headv(e_id));
+      add_real(e,"length",get_edge_length(e_id));
+      add_real(e,"density",get_edge_density(e_id));
+      add_int(e,"color",(long)get_edge_color(e_id));
+      cJSON_AddBoolToObject(e,"fixed",(attr & FIXED)?1:0);
+      cJSON_AddBoolToObject(e,"wrapped",(attr & WRAPPED)?1:0);
+      if(attr & BOUNDARY) {
+        add_count(e,"boundary",(long)get_edge_boundary_num(e_id));
+        cJSON_AddBoolToObject(e,"boundary_negative",(attr & NEGBOUNDARY)?1:0);
+      }
+      if(attr & CONSTRAINT) add_constraint_list(e,get_e_constraint_map(e_id));
+      break;
+    }
+    case FACET: {
+      facet_id f_id=id;
+      ATTR attr=get_fattr(f_id);
+      cJSON *corners=cJSON_AddArrayToObject(e,"corners");
+      add_real(e,"area",get_facet_area(f_id));
+      add_real(e,"density",get_facet_density(f_id));
+      add_int(e,"color",(long)get_facet_color(f_id));
+      add_int(e,"back_color",(long)get_facet_backcolor(f_id));
+      cJSON_AddBoolToObject(e,"fixed",(attr & FIXED)?1:0);
+      add_ref(e,"front_body",get_facet_body(f_id));
+      add_ref(e,"back_body",get_facet_body(facet_inverse(f_id)));
+      if(attr & BOUNDARY) {
+        add_count(e,"boundary",(long)get_facet_boundary_num(f_id));
+        cJSON_AddBoolToObject(e,"boundary_negative",(attr & NEGBOUNDARY)?1:0);
+      }
+      if(attr & CONSTRAINT) add_constraint_list(e,get_f_constraint_map(f_id));
+      if(web.representation==SIMPLEX) {
+        vertex_id *v=get_facet_vertices(f_id);
+        int num=(web.modeltype==LAGRANGE)?
+            binom_coeff(web.lagrange_order+web.dimension,web.dimension):
+            web.dimension+1;
+        for(i=0;i<num;i++) {
+          cJSON *c=cJSON_CreateObject();
+          add_ref(c,"vertex",v[i]);
+          cJSON_AddItemToArray(corners,c);
+        }
+      } else {
+        facetedge_id fe=get_facet_fe(f_id),start;
+        start=fe;
+        for(i=0;i<12 && valid_id(fe);i++) {
+          cJSON *c=cJSON_CreateObject();
+          add_ref(c,"vertex",get_fe_tailv(fe));
+          add_ref(c,"edge",get_fe_edge(fe));
+          cJSON_AddItemToArray(corners,c);
+          fe=get_next_edge(fe);
+          if(equal_id(fe,start)) break;
+        }
+      }
+      break;
+    }
+    case BODY: {
+      body_id b_id=id;
+      ATTR attr=get_battr(b_id);
+      add_real(e,"volume",get_body_volume(b_id));
+      add_real(e,"pressure",get_body_pressure(b_id));
+      add_real(e,"target_volume",get_body_fixvol(b_id));
+      add_real(e,"volconst",get_body_volconst(b_id));
+      cJSON_AddBoolToObject(e,"fixed_volume",(attr & FIXEDVOL)?1:0);
+      cJSON_AddBoolToObject(e,"prescribed_pressure",(attr & PRESSURE)?1:0);
+      cJSON_AddBoolToObject(e,"outside",
+          equal_id(b_id,web.outside_body)?1:0);
+      break;
+    }
+    case FACETEDGE: {
+      facetedge_id fe_id=id;
+      add_ref(e,"edge",get_fe_edge(fe_id));
+      add_ref(e,"facet",get_fe_facet(fe_id));
+      add_ref(e,"next_edge",get_next_edge(fe_id));
+      add_ref(e,"prev_edge",get_prev_edge(fe_id));
+      add_ref(e,"next_facet",get_next_facet(fe_id));
+      break;
+    }
+  }
+  cJSON_AddItemToArray(list,e);
+}
+/* Answers the element request carried by the query being served.  The owner
+   is idle at its boundary, so this walks storage exactly as FOR_ALL_* does
+   and changes nothing. */
+/* A page has to fit inside one control frame, and the receiving parser's v1
+   token ceiling is the binding limit, not the byte count.  The page therefore
+   spends from the same budget the other detail lists use, and answers with
+   however many entries fit, saying so through `more` and `next_offset`.  The
+   first entry is always emitted: a client that asked for one element must get
+   an answer rather than an empty page it would ask for again. */
+static long bridge_entry_tokens(int type)
+{
+  switch(type) {
+    case FACET: return 140;
+    case EDGE: case FACETEDGE: return 90;
+    case BODY: return 45;
+  }
+  return 60;   /* vertex */
+}
+static void add_element_page(cJSON *values,int loaded,
+                             struct bridge_budget *budget)
+{
+  cJSON *page,*list;
+  int type=bridge.query_element_type;
+  unsigned listed=0,limit=bridge.query_limit;
+  long cost;
+  int ord;
+  if(type<0) return;
+  cost=bridge_entry_tokens(type);
+  page=cJSON_AddObjectToObject(values,"element_page");
+  cJSON_AddStringToObject(page,"type",bridge_type_word(type));
+  list=cJSON_AddArrayToObject(page,"elements");
+  if(!loaded) {
+    add_count(page,"total",0);
+    add_count(page,"offset",0);
+    add_count(page,"next_offset",0);
+    cJSON_AddBoolToObject(page,"more",0);
+    cJSON_AddBoolToObject(page,"model_present",0);
+    return;
+  }
+  cJSON_AddBoolToObject(page,"model_present",1);
+  add_count(page,"total",(long)web.skel[type].count);
+  if(bridge.query_id_count) {
+    /* An explicit list: every requested ID is answered, in order, including
+       the ones that are no longer allocated.  A client learns that its
+       selection is gone rather than silently getting a different element. */
+    unsigned k;
+    cJSON_AddBoolToObject(page,"by_id",1);
+    add_count(page,"offset",0);
+    add_count(page,"next_offset",0);
+    cJSON_AddBoolToObject(page,"more",0);
+    for(k=0;k<bridge.query_id_count;k++) {
+      element_id id=bridge.query_ids[k];
+      if(k && !bridge_spend(budget,cost,400)) break;
+      if(!valid_id(id) || id_type(id)!=type ||
+          (unsigned)(id & OFFSETMASK)>(unsigned)web.skel[type].max_ord) {
+        cJSON *e=cJSON_CreateObject();
+        add_id(e,"id",id);
+        cJSON_AddStringToObject(e,"type",bridge_type_word(type));
+        cJSON_AddBoolToObject(e,"valid",0);
+        cJSON_AddBoolToObject(e,"out_of_range",1);
+        cJSON_AddItemToArray(list,e);
+        continue;
+      }
+      add_element_entry(list,type,id);
+    }
+    return;
+  }
+  cJSON_AddBoolToObject(page,"by_id",0);
+  add_count(page,"offset",(long)bridge.query_offset);
+  for(ord=(int)bridge.query_offset;
+      ord<=web.skel[type].max_ord && listed<limit;ord++) {
+    element_id id=get_ordinal_id(type,ord);
+    if(!valid_id(id)) continue;   /* a freed slot is skipped, never renumbered */
+    if(listed && !bridge_spend(budget,cost,400)) break;
+    add_element_entry(list,type,id);
+    listed++;
+  }
+  add_count(page,"listed",(long)listed);
+  add_count(page,"next_offset",(long)ord);
+  cJSON_AddBoolToObject(page,"more",ord<=web.skel[type].max_ord?1:0);
 }
 static void add_bodies(cJSON *values,struct bridge_budget *budget)
 {
@@ -321,6 +736,175 @@ static void add_parameters(cJSON *values,struct bridge_budget *budget)
   }
   add_count(values,"parameters_listed",listed);
 }
+/* Source assistance reads the interpreter's symbol tables.  It is deliberately
+   metadata only: the GUI neither tokenizes declarations nor infers callable
+   signatures from source text. */
+static void add_one_symbol(cJSON *list,struct global *g,int permanent,
+    struct bridge_budget *budget,long *listed)
+{
+  cJSON *entry,*args; struct locallist_t *locals; int i,n;
+  const char *kind="variable",*type="unknown";
+  if(!(g->flags & GLOB_USED) || (g->flags & INTERNAL_NAME) || !g->name[0]) return;
+  if(g->flags & FUNCTION_NAME) kind="function";
+  else if((g->flags & PROCEDURE_NAME) || (g->flags & SUBROUTINE)) kind="procedure";
+  else if(g->flags & ARRAY_PARAM) kind="array";
+  else if(g->flags & QUANTITY_NAME) kind="quantity";
+  else if(g->flags & METHOD_NAME) kind="method_instance";
+  else if(g->flags & CONSTRAINT_NAME) kind="constraint";
+  else if(g->flags & BOUNDARY_NAME) kind="boundary";
+  else if(g->flags & STRINGVAL) kind="string";
+  n=((g->flags & (FUNCTION_NAME|PROCEDURE_NAME))?g->attr.procstuff.argcount:0);
+  if(!bridge_spend(budget,14+8*(long)n,(long)strlen(g->name)+180+80*(long)n)) return;
+  if(g->type>0 && g->type<NUMDATATYPES) type=datatype_name[g->type];
+  entry=cJSON_CreateObject();
+  cJSON_AddStringToObject(entry,"name",g->name);
+  cJSON_AddStringToObject(entry,"kind",kind);
+  cJSON_AddStringToObject(entry,"type",type);
+  cJSON_AddBoolToObject(entry,"permanent",permanent?1:0);
+  cJSON_AddBoolToObject(entry,"read_only",(g->flags & READONLY)?1:0);
+  if(g->flags & (FUNCTION_NAME|PROCEDURE_NAME|SUBROUTINE)) {
+    add_count(entry,"arg_count",(long)n);
+    args=cJSON_AddArrayToObject(entry,"arguments");
+    locals=g->attr.procstuff.locals;
+    for(i=0;i<n;i++) {
+      cJSON *arg=cJSON_CreateObject(); struct global *a=0;
+      char fallback[32];
+      if(locals && i<locals->count) a=&locals->list[i].g;
+      snprintf(fallback,sizeof(fallback),"arg%d",i+1);
+      cJSON_AddStringToObject(arg,"name",a && a->name[0]?a->name:fallback);
+      cJSON_AddStringToObject(arg,"type",a && a->type>0 && a->type<NUMDATATYPES?
+          datatype_name[a->type]:"real");
+      cJSON_AddItemToArray(args,arg);
+    }
+  }
+  cJSON_AddItemToArray(list,entry); (*listed)++;
+}
+static void add_symbols(cJSON *values,struct bridge_budget *budget)
+{
+  cJSON *list=cJSON_AddArrayToObject(values,"symbols"); int i; long listed=0;
+  for(i=0;i<web.global_count;i++)
+    add_one_symbol(list,globals(i),0,budget,&listed);
+  for(i=0;i<web.perm_global_count;i++)
+    add_one_symbol(list,perm_globals(i),1,budget,&listed);
+  add_count(values,"symbols_listed",listed);
+}
+/* ---- Constraint and boundary declarations (phase 15) ---------------------
+   The model's own declared constraints and parametric boundaries, read where
+   `dump.c` list_constraint()/list_boundary() read them, so what the panel
+   shows and what `list constraint` prints are the same declaration.  Nothing
+   is evaluated: a formula is printed as source text through the interpreter's
+   own printer, never computed at a coordinate (D-008, D-025).
+
+   A formula is bounded text.  print_express() returns its own working buffer
+   and breaks long expressions across lines; the text is copied out at once,
+   the line breaks are folded to single spaces so the value stays one display
+   string, and anything past BRIDGE_FORMULA_CHARS is dropped with a
+   `<key>_truncated` flag beside it.  The declaration is never the authority
+   for a number - it is the source text of a rule - so a truncated tail costs
+   the client nothing it could not read with `list constraint`. */
+#define BRIDGE_FORMULA_CHARS 240
+static void add_formula(cJSON *o,const char *key,struct expnode *e,int pchar)
+{
+  char text[BRIDGE_FORMULA_CHARS+1],flag[64];
+  const char *src;
+  size_t n=0;
+  int spaced=0;
+  if(!e || !e->root) return;
+  src=print_express(e,pchar);
+  if(!src) return;
+  /* One pass, copying out of the printer's buffer before anything else can
+     use it, folding each run of white space to one space. */
+  for(;*src && n<BRIDGE_FORMULA_CHARS;src++) {
+    if(*src=='\n' || *src=='\r' || *src=='\t' || *src==' ') {
+      if(!n || spaced) continue;
+      text[n++]=' '; spaced=1; continue;
+    }
+    text[n++]=*src; spaced=0;
+  }
+  while(n && text[n-1]==' ') n--;
+  text[n]='\0';
+  cJSON_AddStringToObject(o,key,text);
+  if(*src) {
+    snprintf(flag,sizeof(flag),"%s_truncated",key);
+    cJSON_AddBoolToObject(o,flag,1);
+  }
+}
+/* The level-set constraints the model declares.  Constraint 0 is the engine's
+   own placeholder, and a slot that is not IN_USE is not a declaration, so
+   both are skipped exactly as top_dump() skips them. */
+static void add_constraints(cJSON *values,struct bridge_budget *budget)
+{
+  cJSON *list=cJSON_AddArrayToObject(values,"constraints");
+  int i; long listed=0;
+  for(i=0;i<web.maxcon;i++) {
+    struct constraint *con=get_constraint(i);
+    cJSON *entry;
+    if(!(con->attr & IN_USE)) continue;
+    if(!bridge_spend(budget,26,(long)BRIDGE_FORMULA_CHARS+240)) break;
+    entry=cJSON_CreateObject();
+    add_count(entry,"number",(long)i);
+    if(con->attr & NAMED_THING) cJSON_AddStringToObject(entry,"name",con->name);
+    cJSON_AddBoolToObject(entry,"global",(con->attr & GLOBAL)?1:0);
+    cJSON_AddBoolToObject(entry,"nonnegative",(con->attr & NONNEGATIVE)?1:0);
+    cJSON_AddBoolToObject(entry,"nonpositive",(con->attr & NONPOSITIVE)?1:0);
+    cJSON_AddBoolToObject(entry,"convex",(con->attr & B_CONVEX)?1:0);
+    cJSON_AddBoolToObject(entry,"nonwall",(con->attr & NONWALL)?1:0);
+    cJSON_AddBoolToObject(entry,"energy",(con->attr & CON_ENERGY)?1:0);
+    cJSON_AddBoolToObject(entry,"content",(con->attr & CON_CONTENT)?1:0);
+    cJSON_AddBoolToObject(entry,"quantity_energy",
+        (con->attr & USURPED_BY_QUANTITY)?1:0);
+    add_count(entry,"content_rank",(long)con->content_rank);
+    add_formula(entry,"formula",con->formula,'X');
+    cJSON_AddItemToArray(list,entry); listed++;
+  }
+  add_count(values,"constraints_listed",listed);
+}
+/* The parametric boundaries the model declares, with the coordinate functions
+   that turn a vertex's boundary parameters into its position. */
+static void add_boundaries(cJSON *values,struct bridge_budget *budget)
+{
+  cJSON *list=cJSON_AddArrayToObject(values,"boundaries");
+  int i,j; long listed=0;
+  for(i=0;i<web.bdrymax;i++) {
+    struct boundary *bdry=web.boundaries+i;
+    cJSON *entry,*coords;
+    if(!(bdry->attr & IN_USE)) continue;
+    if(!bridge_spend(budget,24+4*(long)web.sdim,
+                     240+(long)web.sdim*(BRIDGE_FORMULA_CHARS+32))) break;
+    entry=cJSON_CreateObject();
+    add_count(entry,"number",(long)i);
+    if(bdry->attr & NAMED_THING) cJSON_AddStringToObject(entry,"name",bdry->name);
+    add_count(entry,"parameters",(long)bdry->pcount);
+    cJSON_AddBoolToObject(entry,"convex",(bdry->attr & B_CONVEX)?1:0);
+    cJSON_AddBoolToObject(entry,"nonwall",(bdry->attr & NONWALL)?1:0);
+    cJSON_AddBoolToObject(entry,"partner_hitting",
+        (bdry->attr & PARTNER_HITTING)?1:0);
+    cJSON_AddBoolToObject(entry,"energy",(bdry->attr & CON_ENERGY)?1:0);
+    cJSON_AddBoolToObject(entry,"content",(bdry->attr & CON_CONTENT)?1:0);
+    add_count(entry,"content_rank",(long)bdry->content_rank);
+    coords=cJSON_AddArrayToObject(entry,"coordinates");
+    for(j=0;j<web.sdim;j++) {
+      cJSON *c=cJSON_CreateObject();
+      add_count(c,"index",(long)j+1);
+      add_formula(c,"formula",bdry->coordf[j],'P');
+      cJSON_AddItemToArray(coords,c);
+    }
+    cJSON_AddItemToArray(list,entry); listed++;
+  }
+  add_count(values,"boundaries_listed",listed);
+}
+static long bridge_constraint_count(void)
+{
+  int i; long n=0;
+  for(i=0;i<web.maxcon;i++) if(get_constraint(i)->attr & IN_USE) n++;
+  return n;
+}
+static long bridge_boundary_count(void)
+{
+  int i; long n=0;
+  for(i=0;i<web.bdrymax;i++) if(web.boundaries[i].attr & IN_USE) n++;
+  return n;
+}
 static void add_quantities(cJSON *values,struct bridge_budget *budget)
 {
   cJSON *list=cJSON_AddArrayToObject(values,"quantities");
@@ -329,7 +913,10 @@ static void add_quantities(cJSON *values,struct bridge_budget *budget)
     struct gen_quant *q=GEN_QUANT(k);
     cJSON *entry;
     if(q->flags & Q_DELETED) continue;
-    if(!bridge_spend(budget,25,(long)strlen(q->name)+240)) break;
+    cJSON *methods;
+    int j;
+    if(!bridge_spend(budget,30+18*(long)q->method_count,
+        (long)strlen(q->name)+320+240*(long)q->method_count)) break;
     entry=cJSON_CreateObject();
     cJSON_AddStringToObject(entry,"name",q->name);
     add_count(entry,"index",(long)k);
@@ -342,12 +929,183 @@ static void add_quantities(cJSON *values,struct bridge_budget *budget)
     add_real(entry,"target",q->target);
     add_real(entry,"modulus",q->modulus);
     add_real(entry,"pressure",q->pressure);
+    add_real(entry,"tolerance",q->tolerance);
+    add_real(entry,"volconst",q->volconst);
+    add_real(entry,"absolute_total",q->abstotal);
+    add_count(entry,"method_count",(long)q->method_count);
     cJSON_AddBoolToObject(entry,"default_quantity",
         (q->flags & DEFAULT_QUANTITY)?1:0);
     cJSON_AddBoolToObject(entry,"stale",q->timestamp<global_timestamp);
+    methods=cJSON_AddArrayToObject(entry,"methods");
+    for(j=0;j<q->method_count;j++) {
+      int number=abs(q->meth_inst[j]);
+      struct method_instance *mi=METH_INSTANCE(number);
+      struct gen_quant_method *gm=basic_gen_methods+mi->gen_method;
+      cJSON *method=cJSON_CreateObject();
+      cJSON_AddStringToObject(method,"name",mi->name);
+      add_count(method,"index",(long)number);
+      cJSON_AddStringToObject(method,"method",gm->name);
+      cJSON_AddStringToObject(method,"element_type",
+          mi->type==VERTEX?"vertex":mi->type==EDGE?"edge":
+          mi->type==FACET?"facet":mi->type==BODY?"body":
+          mi->type==FACETEDGE?"facetedge":"unknown");
+      add_real(method,"value",mi->value);
+      add_real(method,"modulus",mi->modulus);
+      cJSON_AddBoolToObject(method,"global",(mi->flags & GLOBAL_INST)?1:0);
+      cJSON_AddBoolToObject(method,"ignore_constraints",
+          (mi->flags & IGNORE_CONSTR)?1:0);
+      cJSON_AddBoolToObject(method,"ignore_fixed",
+          (mi->flags & IGNORE_FIXED)?1:0);
+      cJSON_AddBoolToObject(method,"stale",mi->timestamp<global_timestamp);
+      if(mi->flags & METH_PARAMETER_1)
+        add_real(method,"parameter_1",mi->parameter_1);
+      if(mi->flags & ELEMENT_MODULUS_FLAG)
+        cJSON_AddStringToObject(method,"element_modulus",
+            EXTRAS(mi->type)[mi->elmodulus].name);
+      cJSON_AddItemToArray(methods,method);
+    }
     cJSON_AddItemToArray(list,entry); listed++;
   }
   add_count(values,"quantities_listed",listed);
+}
+/* Phase 16 second-order settings.  These are the exact globals read by the
+   Hessian implementation and the toggle evaluator.  Publishing them is
+   inspection only: in particular it does not allocate or factor a Hessian. */
+static void add_second_order(cJSON *values,int loaded)
+{
+  cJSON *s;
+  if(!loaded) return;
+  s=cJSON_AddObjectToObject(values,"second_order");
+  cJSON_AddBoolToObject(s,"normal",hessian_normal_flag?1:0);
+  cJSON_AddBoolToObject(s,"normal_one",hessian_normal_one_flag?1:0);
+  cJSON_AddBoolToObject(s,"normal_perp",hessian_normal_perp_flag?1:0);
+  cJSON_AddBoolToObject(s,"double_normal",hessian_double_normal_flag?1:0);
+  cJSON_AddBoolToObject(s,"special_normal",hessian_special_normal_flag?1:0);
+  cJSON_AddBoolToObject(s,"finite_difference",hessian_by_diff_flag?1:0);
+  cJSON_AddBoolToObject(s,"quiet",hessian_quiet_flag?1:0);
+  cJSON_AddBoolToObject(s,"linear_metric",hessian_linear_metric_flag?1:0);
+  cJSON_AddBoolToObject(s,"inverse_metric",web.h_inverse_metric_flag?1:0);
+  cJSON_AddBoolToObject(s,"quantities_only",quantities_only_flag?1:0);
+  cJSON_AddBoolToObject(s,"bunch_kaufman",BK_flag?1:0);
+  cJSON_AddBoolToObject(s,"squared_gradient",min_square_grad_flag?1:0);
+  cJSON_AddBoolToObject(s,"force_positive_definite",make_pos_def_flag?1:0);
+  cJSON_AddBoolToObject(s,"sparse_constraints",sparse_constraints_flag?1:0);
+  cJSON_AddBoolToObject(s,"function_quantity_sparse",
+      quantity_function_sparse_flag?1:0);
+  cJSON_AddStringToObject(s,"augmented_hessian",
+      augmented_hessian_flag<0?"automatic":augmented_hessian_flag?"on":"off");
+  cJSON_AddStringToObject(s,"factorizer",
+      ysmp_flag==METIS_FACTORING?"metis":
+      ysmp_flag==MINDEG_FACTORING?"minimal_degree":"ysmp");
+  add_real(s,"epsilon",hessian_epsilon);
+  add_real(s,"slant_cutoff",hessian_slant_cutoff);
+}
+/* Display settings (phase 17, D-055).  Every field is read straight from the
+   global the graphics pipeline itself branches on: `graphgen.c` for clipping,
+   slicing, torus display mode and view-transform expansion, `grapher.c` for
+   the `show_trans` visibility flags, and the toggle handlers in `evalmore.c`
+   for the appearance flags.  Nothing here calls `graphgen()`, `resize()`,
+   `update_display()` or anything else that would generate a picture, so
+   publishing display state perturbs no number and produces no geometry
+   (D-008, D-025).
+
+   `screen_graphics` is false in this headless engine, so a setting that only
+   a screen backend reads is still published - it is real engine state, and a
+   client has to be able to say "set, but this build draws nothing with it"
+   rather than pretend it does not exist.  Backend-only state that lives
+   inside a backend rather than in the engine (glutgraph's per-thread
+   `facetshow_flag`, for instance) is deliberately absent: the engine does not
+   have it to publish.
+
+   This is an optional additive v1 field: no message type, required field,
+   limit or state semantic changes, and a client that ignores it behaves
+   exactly as before.  It is published only while a model is loaded; its
+   absence means unknown, never a default. */
+static void add_display(cJSON *values,int loaded)
+{
+  cJSON *d,*rows,*row;
+  int i,j,sdim;
+  if(!loaded) return;
+  d=cJSON_AddObjectToObject(values,"display");
+  sdim=SDIM;
+  /* --- clipping and slicing (graphgen.c clip_facet/slice_facet) --------- */
+  cJSON_AddBoolToObject(d,"clip_view",clip_view_flag?1:0);
+  cJSON_AddBoolToObject(d,"slice_view",slice_view_flag?1:0);
+  add_count(d,"clip_plane_count",(long)MAXCLIPS);
+  add_count(d,"coefficients_per_plane",(long)(sdim+1));
+  /* Every plane is applied on every pass; an all-zero row leaves every point
+     inside, which is why the engine needs no separate count.  The rows are
+     published as the command language indexes them: clip_coeff[i][j] with
+     both indices one-based. */
+  rows=cJSON_AddArrayToObject(d,"clip_coeff");
+  for(i=0;i<MAXCLIPS;i++) {
+    row=cJSON_CreateArray();
+    for(j=0;j<=sdim;j++) {
+      char text[64];
+      bridge_real_text(clip_coeff[i][j],text,sizeof(text));
+      cJSON_AddItemToArray(row,cJSON_CreateString(text));
+    }
+    cJSON_AddItemToArray(rows,row);
+  }
+  row=cJSON_AddArrayToObject(d,"slice_coeff");
+  for(j=0;j<=sdim;j++) {
+    char text[64];
+    bridge_real_text(slice_coeff[j],text,sizeof(text));
+    cJSON_AddItemToArray(row,cJSON_CreateString(text));
+  }
+  /* --- periodic and symmetry copies (graphgen.c transform expansion) ---- */
+  cJSON_AddStringToObject(d,"torus_display_mode",
+      torus_display_mode==TORUS_RAW_MODE?"raw":
+      torus_display_mode==TORUS_CONNECTED_MODE?"connected":
+      torus_display_mode==TORUS_CLIPPED_MODE?"clipped":"default");
+  cJSON_AddBoolToObject(d,"transforms",transforms_flag?1:0);
+  add_count(d,"transform_count",(long)transform_count);
+  add_count(d,"transform_depth",(long)transform_depth);
+  cJSON_AddStringToObject(d,"transform_expr",transform_expr);
+  add_count(d,"transform_generator_count",(long)transform_gen_count);
+  cJSON_AddBoolToObject(d,"transform_swap_colors",transform_colors_flag?1:0);
+  /* --- element visibility (grapher.c view_transform, reachable by
+         show_trans "..." from the ordinary command prompt) --------------- */
+  cJSON_AddBoolToObject(d,"edges_shown",edgeshow_flag?1:0);
+  cJSON_AddBoolToObject(d,"triple_edges_shown",triple_edgeshow_flag?1:0);
+  cJSON_AddBoolToObject(d,"hidden_surface",web.hide_flag?1:0);
+  cJSON_AddBoolToObject(d,"bounding_box",box_flag?1:0);
+  cJSON_AddBoolToObject(d,"full_bounding_box",full_bounding_box_flag?1:0);
+  cJSON_AddBoolToObject(d,"boundary_facets",bdry_showflag?1:0);
+  cJSON_AddBoolToObject(d,"no_wall",no_wall_flag?1:0);
+  cJSON_AddBoolToObject(d,"ridge_colors",ridge_color_flag?1:0);
+  cJSON_AddBoolToObject(d,"show_inner",innerflag?1:0);
+  cJSON_AddBoolToObject(d,"show_outer",outerflag?1:0);
+  /* --- colours, orientation and shading -------------------------------- */
+  cJSON_AddBoolToObject(d,"facet_colors",color_flag?1:0);
+  cJSON_AddBoolToObject(d,"rgb_colors",rgb_colors_flag?1:0);
+  cJSON_AddBoolToObject(d,"shading",shading_flag?1:0);
+  cJSON_AddBoolToObject(d,"backcull",backcull_flag?1:0);
+  cJSON_AddBoolToObject(d,"interp_normals",normflag?1:0);
+  cJSON_AddBoolToObject(d,"colormap",colorflag?1:0);
+  cJSON_AddBoolToObject(d,"thicken",thickenflag?1:0);
+  add_real(d,"thickness",thickness);
+  add_count(d,"fill_color",(long)fillcolor);
+  add_count(d,"background_color",(long)background_color);
+  add_real(d,"brightness",brightness);
+  /* --- labels ----------------------------------------------------------
+     labelflag is tri-state: negative means the PostScript writer has not
+     asked yet (lexinit.c sets -1 on every load), 0 none, 1 element IDs,
+     2 original IDs. */
+  cJSON_AddStringToObject(d,"labels",
+      labelflag<0?"unset":
+      labelflag==LABEL_ID?"id":
+      labelflag==LABEL_ORIG?"original":"none");
+  cJSON_AddBoolToObject(d,"grid_lines",gridflag>0?1:0);
+  cJSON_AddBoolToObject(d,"crossings",crossingflag>0?1:0);
+  cJSON_AddBoolToObject(d,"ps_colors",ps_colorflag>0?1:0);
+  cJSON_AddBoolToObject(d,"visibility_test",visibility_test?1:0);
+  /* --- projection and higher-order display ----------------------------- */
+  cJSON_AddBoolToObject(d,"view_4d",view_4D_flag?1:0);
+  cJSON_AddBoolToObject(d,"smooth_graph",smooth_graph_flag?1:0);
+  cJSON_AddBoolToObject(d,"bezier_basis",bezier_flag?1:0);
+  cJSON_AddBoolToObject(d,"circular_arc_draw",circular_arc_flag?1:0);
+  add_real(d,"string_curve_tolerance",string_curve_tolerance);
 }
 /* Called by the owner with the mutex held. query is the request ID of a
    query_state being answered, or zero for an ordinary boundary publication.
@@ -393,6 +1151,8 @@ static void snapshot_locked(const char *state,uint64_t query)
   add_count(counts,"facetedges",loaded?web.skel[FACETEDGE].count:0);
   add_count(counts,"quantities",loaded?(long)gen_quant_count:0);
   add_count(counts,"parameters",loaded?bridge_parameter_count():0);
+  add_count(counts,"constraints",loaded?bridge_constraint_count():0);
+  add_count(counts,"boundaries",loaded?bridge_boundary_count():0);
   if(loaded) {
     add_count(values,"lagrange_order",(long)web.lagrange_order);
     add_count(values,"space_dimension",(long)web.sdim);
@@ -406,10 +1166,21 @@ static void snapshot_locked(const char *state,uint64_t query)
     cJSON_AddBoolToObject(values,"values_stale",bridge_values_stale());
     add_bodies(values,&budget);
     add_parameters(values,&budget);
+    add_symbols(values,&budget);
     add_quantities(values,&budget);
+    add_constraints(values,&budget);
+    add_boundaries(values,&budget);
   }
   cJSON_AddBoolToObject(values,"detail_truncated",budget.truncated);
   add_capabilities(values,loaded);
+  add_redefined_letters(values,loaded);
+  add_solver(values,loaded);
+  add_second_order(values,loaded);
+  add_mesh_counts(values,loaded);
+  add_display(values,loaded);
+  /* An element page is published only in answer to the query that asked for
+     one, never on an ordinary boundary snapshot. */
+  if(query) add_element_page(values,loaded,&budget);
   emit_locked(j);
 }
 /* ---- Geometry snapshots (phase 08) ---------------------------------------
@@ -482,6 +1253,24 @@ static void geometry_manifest(cJSON *p)
   add_count(m,"facet_count",(long)geom_snap.facets);
   add_count(m,"dropped_nonfinite",(long)geom_snap.dropped);
   cJSON_AddBoolToObject(m,"truncated",(geom_snap.flags&GEOM_F_TRUNCATED)?1:0);
+  /* The interactive camera graphgen did *not* apply (phase 09, D-029).  The
+     GUI is the device backend here, so it needs the same view_matrix[][] the
+     screen backend would multiply by; publishing it beside the primitives is
+     what makes a typed view command and a pointer drag the same operation.
+     It is display state, not authoritative geometry, but it is written in the
+     same round-trippable decimal form so the GUI can send it straight back. */
+  add_count(m,"view_dimension",(long)geom_snap.view_dimension);
+  { cJSON *rows=cJSON_AddArrayToObject(m,"view_matrix"); int i,k;
+    for(i=0;i<geom_snap.view_dimension;i++) {
+      cJSON *row=cJSON_CreateArray();
+      for(k=0;k<geom_snap.view_dimension;k++) {
+        char text[64];
+        bridge_real_text(geom_snap.view_matrix[i][k],text,sizeof(text));
+        cJSON_AddItemToArray(row,cJSON_CreateString(text));
+      }
+      cJSON_AddItemToArray(rows,row);
+    }
+  }
   applied=cJSON_AddArrayToObject(m,"transforms_applied");
   cJSON_AddItemToArray(applied,cJSON_CreateString("homogeneous_normalize"));
   cJSON_AddItemToArray(applied,cJSON_CreateString("tessellation"));
@@ -539,6 +1328,48 @@ static void refuse_locked(const char *code)
   cJSON_AddStringToObject(body(j),"code",code);
   cJSON_AddBoolToObject(body(j),"fatal",0);
   emit_locked(j);
+}
+/* Reads the optional `elements` object of a query_state (phase 12).  Returns 0
+   when the object is there but asks for something this engine will not serve,
+   so the caller refuses the request recoverably instead of failing the
+   session.  A client that sends no `elements` gets exactly the phase-07
+   answer. */
+static int parse_element_query(cJSON *p)
+{
+  cJSON *els,*ids,*item;
+  uint64_t number;
+  int type;
+  bridge.query_element_type=-1;
+  bridge.query_offset=0; bridge.query_limit=0; bridge.query_id_count=0;
+  els=cJSON_GetObjectItemCaseSensitive(p,"elements");
+  if(!els) return 1;
+  if(!cJSON_IsObject(els)) return 0;
+  type=bridge_element_type(evg_string(els,"type"));
+  if(type<0) return 0;
+  ids=cJSON_GetObjectItemCaseSensitive(els,"ids");
+  if(ids) {
+    if(!cJSON_IsArray(ids)) return 0;
+    if(cJSON_GetArraySize(ids)<1 ||
+        cJSON_GetArraySize(ids)>BRIDGE_QUERY_IDS) return 0;
+    for(item=ids->child;item;item=item->next) {
+      if(!evg_uint(item,&number)) return 0;
+      bridge.query_ids[bridge.query_id_count++]=(element_id)number;
+    }
+  } else {
+    if(cJSON_GetObjectItemCaseSensitive(els,"offset")) {
+      if(!evg_uint(cJSON_GetObjectItemCaseSensitive(els,"offset"),&number) ||
+          number>(uint64_t)0x7fffffff) return 0;
+      bridge.query_offset=(unsigned)number;
+    }
+    bridge.query_limit=BRIDGE_PAGE_MAX;
+    if(cJSON_GetObjectItemCaseSensitive(els,"limit")) {
+      if(!evg_uint(cJSON_GetObjectItemCaseSensitive(els,"limit"),&number) ||
+          number<1 || number>BRIDGE_PAGE_MAX) return 0;
+      bridge.query_limit=(unsigned)number;
+    }
+  }
+  bridge.query_element_type=type;
+  return 1;
 }
 static int receive_frame(void *unused,unsigned kind,const unsigned char *bytes,size_t n)
 {
@@ -600,6 +1431,8 @@ static int receive_frame(void *unused,unsigned kind,const unsigned char *bytes,s
       else if(bridge.active || !bridge.ready || bridge.context ||
           bridge.pending || bridge.assembling || bridge.query_pending)
         refuse_locked("query_state_not_at_safe_boundary");
+      else if(!parse_element_query(p))
+        refuse_locked("query_state_element_request_unsupported");
       else {
         bridge.request=bridge.query_request=r;
         bridge.query_pending=1; WAKE();
@@ -814,11 +1647,26 @@ void bridge_model_reset(void)
 }
 void bridge_error(int code,const char *text,int mode)
 {
-  cJSON *j; char number_text[32];
+  cJSON *j; char number_text[32]; const char *source=0,*kind="input";
   LOCK(); if(mode!=WARNING) bridge.error=1;
   j=event_locked("diagnostic",1); snprintf(number_text,sizeof(number_text),"%d",code);
   cJSON_AddStringToObject(body(j),"severity",mode==WARNING?"warning":"error");
   cJSON_AddStringToObject(body(j),"code",number_text);
+  /* Capture the interpreter's source stack before kb_error() unwinds it.
+     This is metadata from the parser that raised the error, not a second
+     parser or a reconstruction from transcript text. */
+  if(datafile_flag && include_depth>0) {
+    source=datafile_stack[include_depth-1].filename; kind="datafile";
+  } else if(read_depth>0) {
+    source=cmdfile_stack[read_depth-1].filename; kind="command_file";
+  } else if(file_no>0 && file_no<file_no_used && file_names[file_no]) {
+    source=file_names[file_no]; kind="command_file";
+  } else if(datafile_flag && datafilename[0]) {
+    source=datafilename; kind="datafile";
+  }
+  if(source && source[0]) cJSON_AddStringToObject(body(j),"source_file",source);
+  if(line_no>0) add_count(body(j),"line",(long)line_no);
+  cJSON_AddStringToObject(body(j),"source_kind",kind);
   /* Legacy message buffers are bounded well below one control frame. */
   cJSON_AddStringToObject(body(j),"text",text); emit_locked(j); UNLOCK();
 }
@@ -862,6 +1710,7 @@ int bridge_input(char *result,int max,const char *context,const char *prompt_tex
     snapshot_locked(bridge.boundary?bridge.boundary:"READY_MAIN",
         bridge.query_request);
     bridge.query_request=0;
+    bridge.query_element_type=-1; bridge.query_id_count=0;
   }
   stop=bridge.failed || bridge.shutdown;
   if(stop) {

@@ -1,0 +1,11 @@
+﻿  Build first; see AGENTS.md.
+
+
+SMOKE=True
+Enter command: printf "BASELINE fixture=cube stage=load energy=%.17g\n",total_energy
+BASELINE fixture=cube stage=load energy=6
+Enter command: printf "BASELINE fixture=cube stage=g10 energy=%.17g\n",total_energy
+BASELINE fixture=cube stage=g10 energy=5.1124931277273973
+Enter command: printf "BASELINE fixture=cube stage=refine_g10 energy=%.17g\n",total_energy
+BASELINE fixture=cube stage=refine_g10 energy=4.9046537626615123
+CUBE=True

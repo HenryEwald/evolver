@@ -1,0 +1,51 @@
+{
+    "approximate": true,
+    "axis_order": "model",
+    "coordinate_space": "model_display",
+    "coordinate_type": "float64_be",
+    "coordinates_emitted": "3",
+    "dropped_nonfinite": "0",
+    "edge_count": "0",
+    "edge_record_bytes": "88",
+    "facet_count": "96",
+    "facet_record_bytes": "216",
+    "header_bytes": "64",
+    "model_type": "linear",
+    "representation": "soapfilm",
+    "space_dimension": "3",
+    "torus_display_mode": "default",
+    "transform_count": "1",
+    "transforms_applied": [
+        "homogeneous_normalize",
+        "tessellation"
+    ],
+    "transforms_shown": true,
+    "truncated": false,
+    "view_dimension": "4",
+    "view_matrix": [
+        [
+            "2",
+            "0",
+            "0",
+            "-1"
+        ],
+        [
+            "0",
+            "2",
+            "0",
+            "-1"
+        ],
+        [
+            "0",
+            "0",
+            "2",
+            "-1"
+        ],
+        [
+            "0",
+            "0",
+            "0",
+            "1"
+        ]
+    ]
+}

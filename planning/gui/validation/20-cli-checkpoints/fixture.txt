@@ -1,0 +1,23 @@
+Phase 20 CLI checkpoint fixture
+engine: build-native/bin/evolver.exe (Surface Evolver 2.30c, REAL=double), -p1 -x
+model:  fe/cube.fe, then g 10; r; g 10
+files:  planning/gui/fixtures/commands/checkpoints.cmd (part 1, writes the dump)
+        planning/gui/fixtures/commands/checkpoints-restore.cmd (part 2, loads it)
+exit codes: part 1 = 0, part 2 = 0
+
+A GUI checkpoint is the engine's own dump plus a manifest, so the plain CLI can
+reproduce the whole of its restore fidelity by loading the same dump in a fresh
+process. It does.
+
+CHECKPOINT 4.9046537626615123     (part 1: the surface that was checkpointed)
+RESTORED   4.9046537626615176     (part 2: the same dump loaded again)
+relative difference               1.09e-15
+COUNTS V/E/F/B 50 144 96 1        identical in both parts
+
+The same two numbers appear in the GUI acceptance run
+(20-native-checkpoints/checks.txt): the GUI checkpointed 4.9046537626615123 and
+its restore published 4.9046537626615176, relative difference 1.09e-15, and its
+own plain-CLI cross-check of the checkpoint's dump printed
+4.9046537626615176 as well. The cause is src/dump.c writing a coordinate as
+%17.15g, 15 significant digits where a double needs 17
+(planning/gui/validation/19-dump-reload/audit.txt).

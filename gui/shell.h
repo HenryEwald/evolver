@@ -1,27 +1,50 @@
 #pragma once
+#include "selection.h"
+#include "viewport.h"
+#include <QDateTime>
+#include <QJsonObject>
 #include <QMainWindow>
 #include <QMap>
 #include <QString>
 #include <functional>
+struct ActionSpec;
+class ActionForm;
+class QAction;
 class QDockWidget;
 class QFormLayout;
+class QLabel;
 class QLineEdit;
+class QListWidget;
+class QMenu;
 class QPlainTextEdit;
+class QSpinBox;
+class QTabWidget;
+class QComboBox;
 class Viewport;
 class Engine;
 class QCloseEvent;
+class SolverPlot;
 
 class Shell : public QMainWindow
 {
 public:
     Shell();
+    ~Shell() override;
     void resetLayout();
     void attachEngine(Engine *);
     // Rebuilds the inspector from the engine's last published snapshot. Engine
     // values are shown exactly as published; unapplied edits stay marked
     // pending so a display value is never mistaken for an applied one.
     void renderState();
+    // Decodes the engine's last committed geometry snapshot into the viewport.
+    // Snapshots are consumed exactly as published; nothing is re-derived here.
+    void renderGeometry();
     Engine *engine=nullptr;
+    // The shell asks the engine for a display once a model exists (D-030).
+    // The phase-08 geometry acceptance run turns this off so it keeps testing
+    // the engine's own property: that it publishes nothing until a display is
+    // requested. Nothing else clears it.
+    bool autoDisplay=true;
     std::function<void()> restartRequested;
 protected:
     void closeEvent(QCloseEvent *) override;
@@ -30,16 +53,401 @@ public:
     QLineEdit *input;
     QPlainTextEdit *transcript;
     Viewport *viewport;
+
+    // ---- phase 10: first complete workflow -------------------------------
+    // Every model-changing control submits through this one dispatcher, so a
+    // button press and a typed line reach the engine by the same route and
+    // History records the actual Evolver command that was sent (plan rule 1).
+    bool dispatch(const QString &command, const QString &origin);
+    // Loads a model, honouring the two places the engine accepts one: the
+    // startup file-name prompt and an ordinary `load` at READY_MAIN.
+    bool openModel(const QString &path);
+    // Runtime `dump` of the live surface. Source save and workspace save are
+    // deliberately separate ideas (plan rule 8).
+    bool saveSnapshot(const QString &path);
+    // Busy and input-needed come from the engine's own condition; controls are
+    // held rather than allowed to become an accidental answer to a prompt.
+    void updateWorkflow();
+    // Largest |volume - target| over bodies with a fixed volume, as a decimal
+    // string plus its source; empty when the model constrains no volume.
+    QString residualText() const;
+    // ---- phase 11: the shared action registry ----------------------------
+    // Menus, the toolbar controls, the action search and the generated forms
+    // all reach the engine here: one parameter schema, one capability rule,
+    // one command preview, and then `dispatch`, the single dispatcher.
+    bool runAction(const ActionSpec &,const QMap<QString,QString> &values,
+                   const QString &origin,bool useLetterDefinition=false);
+    bool runAction(const QString &id,const QMap<QString,QString> &values,
+                   const QString &origin);
+    ActionForm *openActionForm(const QString &id);
+    void openActionSearch();
+    // The engine's last published values, and whether anything was published:
+    // capability filtering is a property of what the engine actually said.
+    QJsonObject publishedValues() const;
+    bool haveEngineState() const;
+    // Enables every registry-backed menu item and names, in its tooltip, the
+    // command it would send or the reason it cannot.
+    void refreshActionAvailability();
+
+    // ---- phase 12: selection and inspector -------------------------------
+    // The selection key is the engine's typed, oriented packed element ID
+    // inside one model generation, stamped with the revision it was last
+    // confirmed at (D-011, D-042). Every property shown comes from an
+    // on-demand engine query, and every edit goes out through `dispatch`.
+    ElementKey selection;
+    QJsonObject selectionEntry;      // the engine's last published properties
+    bool selectionStale=false;       // the revision moved; awaiting an answer
+    QString selectionNote;           // why the selection is as it is, in words
+    // Resolve one pick to a source element. A primitive from a periodic or
+    // symmetry copy resolves to the source element it was made from; a
+    // synthetic display point resolves to nothing editable.
+    void selectFromPick(const Viewport::Pick &);
+    void selectElement(int type,quint64 packedId,int transformIndex,
+                       const QString &origin);
+    void clearSelection(const QString &why);
+    // Ask the engine to confirm the selection still names the element it named.
+    bool revalidateSelection();
+    // One bounded page of one element type, from the engine.
+    bool requestElementPage(int type,quint64 offset);
+    void renderSelection();
+    // Consume whatever element page the engine just published, and reconcile
+    // the selection with the revision that snapshot declared.
+    void applyElementPage();
+    QString selectionSummary() const;
+    int browseType=ElementKey::Vertex;
+    quint64 browseOffset=0;
+    static constexpr int browsePageSize=50;
+    QDockWidget *selectionDock=nullptr;
+    void buildSelectionPanel();
+    void renderBrowser();
+    // Queries are serialized: the engine serves one at a time at a ready
+    // boundary, so they queue here rather than race.
+    void pumpElementQueries();
+    QList<QJsonObject> elementQueue;
+    bool elementQueryInFlight=false;
+    QJsonObject browsePage;
+
+    // ---- phase 13: first-order evolution controls ------------------------
+    // One sample per state snapshot the engine published: the plot is a view
+    // of values that already exist, so drawing it runs no command and changes
+    // no solver setting (D-046).
+    struct SolverSample
+    {
+        quint64 generation=0,revision=0;
+        double energy=0,scale=0,residual=0;
+        bool haveResidual=false;
+        QString energyText,command;
+    };
+    QList<SolverSample> solverHistory;
+    QDockWidget *evolutionDock=nullptr;
+    SolverPlot *solverPlot=nullptr;
+    void buildEvolutionPanel();
+    // Rebuild the panel from the engine's last published `solver` block. A
+    // field or box refreshed from the engine never sends a command.
+    void renderSolver();
+    // Append one sample if this snapshot is newer than the last one sampled.
+    void sampleSolverHistory();
+    // Every control here is a registry action run through `Shell::dispatch`.
+    bool runSolverAction(const QString &id,const QMap<QString,QString> &values,
+                         const QString &origin);
+    QString lastDispatched;         // the exact command the last control sent
+    bool solverRefreshing=false;    // a refresh is not a user action
+
+    // ---- phase 14: mesh operations ---------------------------------------
+    // Scope is a property of the command, never of a mode the panel is in
+    // (D-050): the whole-model group sends commands that carry no element
+    // generator, and the selected group sends commands whose generator is the
+    // phase-12 selection's own reference. A scoped operation is refused while
+    // no selection is confirmed at the current revision, for the same reason a
+    // phase-12 edit is.
+    struct MeshOutcome
+    {
+        QString command,scope,selectionBefore;
+        QMap<QString,QString> countsBefore,countsAfter;
+        QMap<QString,QString> meshBefore,meshAfter;
+        quint64 revisionBefore=0,revisionAfter=0,generation=0;
+        bool complete=false;
+    };
+    MeshOutcome meshOutcome;
+    bool meshPending=false;
+    QDockWidget *meshDock=nullptr;
+    void buildMeshPanel();
+    // Rebuild the panel from the engine's last published snapshot: element
+    // counts, the published `mesh_counts` block, and what the last operation
+    // actually changed. Nothing here asks the engine anything.
+    void renderMesh();
+    // Every button here is a registry action run through `Shell::dispatch`.
+    bool runMeshAction(const QString &id,const QMap<QString,QString> &values,
+                       const QString &origin);
+    // The element generator a selection-scoped operation would carry, or an
+    // empty string with `why` set when there is nothing it may safely name.
+    QString meshSelectionSelector(QString *why) const;
+
+    // ---- phase 15: parameters, bodies, constraints and boundaries --------
+    // Two distinctions the panel exists to keep visible:
+    //
+    //  * applied vs pending. Every value shown is the engine's own published
+    //    decimal string. A field the user has typed into and not yet had
+    //    published back is marked pending and named as such; committing a
+    //    field that still holds the published value sends nothing at all, so
+    //    a no-op edit can never round an authoritative REAL.
+    //  * runtime vs source. A constraint, boundary or parameter *declaration*
+    //    is datafile source and is shown read-only. What this panel changes is
+    //    runtime state: which elements are on a declared constraint or
+    //    boundary, a parameter's current value, a body's target volume or
+    //    pressure (D-052).
+    QDockWidget *modelPanelDock=nullptr;
+    void buildModelPanel();
+    // Rebuild from the engine's last published snapshot. Nothing here asks the
+    // engine anything and nothing is computed except the volume residual,
+    // which is a derived display of two published numbers.
+    void renderModel();
+    // Every control here is a registry action run through `Shell::dispatch`.
+    bool runModelAction(const QString &id,const QMap<QString,QString> &values,
+                        const QString &origin);
+    // The element reference an assignment would carry, restricted to the
+    // element types the engine accepts for it, or an empty string with `why`
+    // set when there is nothing it may safely name.
+    QString modelSelectionSelector(QString *why,const QStringList &types) const;
+    QMap<QString,QString> modelPublished,modelPending;
+    int modelConstraint=-1,modelBoundary=-1;   // the rows the user has open
+
+    // ---- phase 16: quantities and advanced analysis ---------------------
+    QDockWidget *analysisDock=nullptr;
+    void buildAnalysisPanel();
+    void renderAnalysis();
+    bool runAnalysisAction(const QString &id,const QMap<QString,QString> &values,
+                           const QString &origin);
+    bool analysisRefreshing=false;
+
+    // ---- phase 17: advanced display -------------------------------------
+    // The display panel is a reader of the engine's published `display` block
+    // and a sender of existing Evolver display commands. It never re-derives a
+    // coordinate and never repeats a transformation graphgen already applied.
+    QDockWidget *displayDock=nullptr;
+    void buildDisplayPanel();
+    // Rebuild every control from the engine's last published display state and
+    // hand the renderer exactly those settings. Nothing here asks the engine
+    // anything, and a refresh sends no command.
+    void renderDisplay();
+    bool runDisplayAction(const QString &id,const QMap<QString,QString> &values,
+                          const QString &origin);
+    bool displayRefreshing=false;
+
+    // ---- phase 18: source editor and procedures ------------------------
+    // Editor buffers are documents owned by the GUI. They are never treated
+    // as engine state: Run file executes the saved file through LOAD/READ,
+    // while Run selection explicitly submits only the selected text.
+    QDockWidget *sourceDock=nullptr;
+    QTabWidget *sourceTabs=nullptr;
+    QListWidget *sourceDiagnostics=nullptr,*sourceSymbols=nullptr;
+    QComboBox *sourceProcedures=nullptr;
+    QWidget *procedureFields=nullptr;
+    QLabel *sourceStatus=nullptr,*sourceHelpTarget=nullptr,*procedurePreview=nullptr;
+    void buildSourcePanel();
+    bool openSourceFile(const QString &path);
+    bool saveCurrentSource(const QString &path=QString());
+    bool runCurrentSourceFile();
+    bool runSourceSelection();
+    bool invokeCurrentProcedure();
+    void renderSourceAssistance();
+    void addSourceDiagnostic(const QString &severity,const QString &code,
+        const QString &text,const QString &file,int line,const QString &kind);
+    bool navigateSource(const QString &file,int line);
+    QString sourceHelpPath(const QString &word) const;
+    bool showSourceHelp(const QString &word);
+    QPlainTextEdit *currentSourceEditor() const;
+    QString activeSourcePath;
+    int activeSourceLine=1;
+    int activeSourcePrefixLines=0;
+    bool activeSourceSelection=false;
+    QMap<QString,QJsonObject> procedureMetadata;
+
+    // ---- phase 19: files, exports and reproducibility -------------------
+    // Four different things are saved from this window and they are kept
+    // unconfusable on purpose: the *source* the user is editing, a *runtime
+    // snapshot* of the live surface (the engine's own `dump`), a *workspace*
+    // that records how this session was set up, and *exports/screenshots*
+    // that are pictures rather than state. Each writes a file whose kind is
+    // detectable, and a save refuses to overwrite a file of another kind.
+    enum class FileKind { Unknown, Workspace, Snapshot, HistoryScript,
+                          Datafile, CommandFile, Export, Image };
+    static FileKind fileKind(const QString &path);
+    static QString fileKindName(FileKind);
+
+    // The engine prompts for the file name of four of its seven graphics
+    // output formats. A plan is a declared list of (prompt text, answer): the
+    // shell answers only a prompt whose published text it recognises, and
+    // abandons the plan visibly rather than guessing if anything else asks.
+    struct PromptAnswer { QString expect,answer; bool optional=false; };
+    QList<PromptAnswer> promptPlan;
+    QString promptPlanName;
+    void pumpPromptPlan();
+
+    QDockWidget *filesDock=nullptr;
+    void buildFilesPanel();
+    void renderFiles();
+    // One engine export. `format` is one of postscript, oogl, binary_off,
+    // off, triangle, softimage; the first three carry their own file name and
+    // the rest go through the engine's `P` menu and its prompts.
+    bool exportGeometryFile(const QString &format,const QString &path);
+    // The window's own picture of the viewport. This is a screenshot of what
+    // the GUI drew, never engine state and never an engine command.
+    bool saveViewportImage(const QString &path);
+    // Every command this session actually sent, as a command file the plain
+    // CLI runs with `-f`.
+    bool exportHistoryScript(const QString &path);
+    bool saveWorkspace(const QString &path);
+    bool loadWorkspace(const QString &path);
+    QJsonObject workspaceDocument() const;
+    // Applied once the engine is ready again after a workspace load: the
+    // recorded camera is committed as ordinary view_matrix assignments.
+    QJsonObject pendingWorkspace;
+    void pumpWorkspace();
+    struct HistoryRecord { QString command,origin,outcome; };
+    QList<HistoryRecord> historyRecords;
+    QString lastExportPath,lastWorkspacePath,lastScriptPath,lastImagePath;
+    QString lastSourceSavePath,lastExportFormat;
+    QString workspaceNote;
+    // Restart the isolated engine with a recorded launch profile and model.
+    std::function<void(const QStringList &options,const QString &model)> relaunchRequested;
+    QString loadedModelPath;
+
+    // ---- phase 20: checkpoints and recovery -----------------------------
+    // A checkpoint is *not* an Undo (D-010). It is a labelled, validated pair
+    // of files: the engine's own `dump` of the live surface, and a manifest
+    // that records what that dump was taken from and what it is worth. What a
+    // dump preserves was measured in phase 19 rather than assumed - structure,
+    // counts and settings identical, coordinates and everything derived from
+    // them equal to about 1e-15 relative, because `src/dump.c` writes a
+    // coordinate as `%17.15g` - so a restore is reported at that bound and
+    // never as an exact return to a previous instant.
+    struct Checkpoint
+    {
+        QString manifestPath,dumpPath,label,createdUtc,modelPath,originModel;
+        QString energy,dumpSha256,problem;
+        QMap<QString,QString> counts;
+        quint64 generation=0,revision=0;
+        qint64 dumpBytes=0;
+        bool automatic=false,valid=false;
+        QJsonObject document;
+    };
+    // The fidelity a restore is allowed to claim. The measured dump/reload
+    // figure is about 1e-15 relative (validation/19-dump-reload/audit.txt);
+    // this is the bound the gate asserts, well above the measurement and far
+    // below anything that would hide a real difference.
+    static constexpr double checkpointFidelity=1e-12;
+    // Where checkpoints and the crash-recovery record live. Empty means the
+    // per-user application data directory; the acceptance run points it at
+    // its own evidence directory.
+    QString checkpointRoot;
+    QString checkpointDirectory() const;
+    // The datafile this line of work started from. A restore loads a dump,
+    // so what the engine holds afterwards is that dump; the original source
+    // travels along the manifest chain instead of being lost.
+    QString checkpointOrigin;
+    QString checkpointOriginModel() const;
+    // Read one manifest and decide whether it names a usable checkpoint. A
+    // manifest that is not JSON, not this kind, not this version, or whose
+    // dump is missing, the wrong size, the wrong hash or not an engine dump
+    // at all comes back with `valid` false and `problem` saying which.
+    static Checkpoint readCheckpoint(const QString &manifestPath);
+    QList<Checkpoint> listCheckpoints() const;
+    // Create a checkpoint of the live surface. Refused unless the engine is
+    // ready at a main boundary with a model and a published snapshot: a
+    // checkpoint exists only for validated state.
+    bool beginCheckpoint(const QString &label,bool automatic,QString *problem);
+    bool checkpointPending=false;
+    QJsonObject pendingCheckpoint;
+    void pumpCheckpoint();
+    // Restore one checkpoint: the manifest is validated first, then the dump
+    // is loaded through the ordinary engine model route, then the restored
+    // state is compared with what the manifest recorded.
+    bool beginRestore(const QString &manifestPath,QString *problem);
+    bool restorePending=false;
+    QJsonObject pendingRestore;
+    void pumpRestore();
+    bool deleteCheckpoint(const QString &manifestPath,QString *problem);
+    struct RestoreReport
+    {
+        QString label,manifestPath,energyBefore,energyAfter,relative,note;
+        bool attempted=false,loaded=false,countsMatch=false,withinFidelity=false;
+    };
+    RestoreReport restoreReport;
+    // The honest list: what a restore does not put back. It is shown with
+    // every restore and never shortened, because the one claim this feature
+    // must not make is that it reversed something outside the surface.
+    static QStringList notRestoredNotes();
+    // Bounded autosave. At most one per interval, only at the same validated
+    // boundary a manual checkpoint needs, and at most `autosaveKeep` kept:
+    // the oldest is deleted when a new one is written.
+    bool autosaveEnabled=true;
+    int autosaveIntervalSeconds=120,autosaveKeep=5;
+    void pumpAutosave();
+    quint64 autosaveRevision=0;
+    QDateTime autosaveLast;
+    // Crash restart. A recovery record is written beside the checkpoints
+    // while a session is live and marked clean when the window closes; a
+    // record that is not clean is a session that did not finish.
+    void writeRecoveryRecord(bool clean);
+    void scanForRecovery();
+    QJsonObject recoveryRecord;
+    bool recoveryPending=false,recoveryScanned=false,crashNoted=false;
+    QString recoveryNote,checkpointNote;
+    // Rebuilding the list hashes every dump, so it is rebuilt only when the
+    // store actually changed; the key is the entry names, sizes and times.
+    QString checkpointListKey=QStringLiteral(" not scanned");
+    QDockWidget *checkpointDock=nullptr;
+    void buildCheckpointsPanel();
+    void renderCheckpoints();
+    QString sessionId;
+
+    QDockWidget *historyDock=nullptr;
+    QListWidget *historyList=nullptr;
+    QSpinBox *runCount=nullptr;
+    QLabel *stateLabel=nullptr,*energyLabel=nullptr,*residualLabel=nullptr,*countsLabel=nullptr;
+    QStringList recentModels;
 private:
+    void buildWorkflow();
+    void buildActionMenus();
+    QMap<QString,QAction *> registryActions;
+    void recordHistory(const QString &command,const QString &origin);
+    void finishHistory(const QString &outcome,const QString &boundary);
+    void pumpStop();
+    void noteRecent(const QString &path);
+    void rebuildRecent();
+    QMenu *recentMenu=nullptr;
+    QList<QAction *> modelActions;
+    QAction *stopAction=nullptr,*forceAction=nullptr;
+    int historyPending=-1;
+    bool stopRequest=false;
+    QString lastSnapshotPath;
     bool closingEngine=false;
     QByteArray initialLayout;
-    QFormLayout *inspectorForm=nullptr;
+    QFormLayout *inspectorForm=nullptr,*selectionForm=nullptr;
+    quint64 elementPagesApplied=0;
     QMap<QString,QString> publishedParameters,pendingEdits;
+    // Viewport wiring (phase 09).
+    quint64 geometryShown=0,geometryGenerationShown=0;
+    bool displayRequested=false,contextReported=false;
+    void requestDisplay();
 };
 int verifyShell(Shell &shell, const QString &directory);
 
 int verifyBridge(Shell &,Engine &,const QString &);
 int verifyState(Shell &,Engine &,const QString &);
 int verifyGeometry(Shell &,Engine &,const QString &);
+int verifyViewport(Shell &,Engine &,const QString &);
+int verifyWorkflow(Shell &,Engine &,const QString &);
+int verifyActions(Shell &,Engine &,const QString &);
+int verifySelection(Shell &,Engine &,const QString &);
+int verifyEvolution(Shell &,Engine &,const QString &);
+int verifyMesh(Shell &,Engine &,const QString &);
+int verifyModel(Shell &,Engine &,const QString &);
+int verifyAnalysis(Shell &,Engine &,const QString &);
+int verifyDisplay(Shell &,Engine &,const QString &);
+int verifySource(Shell &,Engine &,const QString &);
+int verifyFiles(Shell &,Engine &,const QString &);
+int verifyCheckpoints(Shell &,Engine &,const QString &);
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);

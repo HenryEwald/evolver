@@ -1,8 +1,599 @@
 # GUI validation evidence
 
-Updated: 2026-09-15. Values below are measured unless explicitly labeled as a
+Updated: 2026-09-20. Values below are measured unless explicitly labeled as a
 target. Raw stdout and stderr are retained; no mock substitutes for engine or
 graphics results.
+
+## Phase 20 - Checkpoints and recovery
+
+The native `--verify-checkpoints` real-window gate passes **113 checks,
+exit 0** on an NVIDIA GeForce RTX 4080 SUPER against the real isolated engine,
+including a real `TerminateProcess` crash of the engine process and a plain
+command-line Evolver reading the checkpoint's own dump. Evidence:
+[20-native-checkpoints](validation/20-native-checkpoints/checks.txt), with the
+checkpoint store, the deliberately damaged copies and the CLI transcript
+retained beside it, and the committed CLI fixture in
+[20-cli-checkpoints](validation/20-cli-checkpoints/fixture.txt).
+
+Commands, run from the repository root:
+
+```powershell
+$env:Path = "C:\Program Files\CMake\bin;C:\Qt\6.8.3\mingw_64\bin;C:\Qt\Tools\mingw1310_64\bin;$env:Path"
+cmake --build build-gui --parallel 4
+$env:EVOLVERPATH = "$PWD\fe;$PWD\doc"
+
+# phase-20 acceptance gate (real window, real engine, real crash, real CLI)
+build-gui/gui/bin/evolver-gui.exe --engine <repo>/build-gui/gui/bin/evolver-engine.exe `
+  --directory <repo> --model <repo>/fe/cube.fe `
+  --verify-checkpoints planning/gui/validation/20-native-checkpoints
+
+# regressions of every earlier acceptance run against this build
+build-gui/gui/bin/evolver-gui.exe ... --verify-<name> planning/gui/validation/20-regress-<name>
+build-gui/gui/bin/evolver-gui.exe --verify           planning/gui/validation/20-regress-shell
+# note: --verify-workflow asserts the no-model startup prompt, so it is run
+# without --model.
+
+# the committed CLI fixture, in a scratch directory
+build-native/bin/evolver.exe -p1 -x -f planning/gui/fixtures/commands/checkpoints.cmd <repo>/fe/cube.fe
+build-native/bin/evolver.exe -p1 -x -f planning/gui/fixtures/commands/checkpoints-restore.cmd checkpoint-fixture.dmp
+
+# engine, protocol and legacy checks
+py -3 gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe
+wsl -d Ubuntu -- python3 gui/protocol/test_real_engine.py build-wsl/bin/evolver-engine
+ctest --test-dir build-protocol --output-on-failure
+wsl -d Ubuntu -- ctest --test-dir build-wsl-protocol --output-on-failure
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+wsl -d Ubuntu -- cmake -DEVOLVER_EXECUTABLE=$PWD/build-wsl/bin/evolver -P scripts/smoke.cmake
+git diff --check
+```
+
+No engine source changed in this phase: protocol v1 is untouched and `src/` is
+unmodified, so the legacy and harness checks are regressions rather than
+verification of new engine behaviour. No new registry entry was needed: a
+checkpoint is `file.dump` and a restore is `startup.load`.
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| `--verify-checkpoints` (real window, real engine, real crash, real CLI) | **113 checks, exit 0** |
+| earlier GUI regressions | bridge 48, state 36, geometry 28, viewport 46, workflow 62, actions 70, selection 84, evolution 97, mesh 101, model 100, analysis 34, display 74, source 27, files 84, shell 24 - all 0 failures |
+| native / WSL real-engine harness | 41 groups each, exit 0 |
+| native / WSL protocol CTest | 2/2 each |
+| native / WSL legacy smoke | `Smoke energy: 6 -> 4.90465376266204` both |
+| `git diff --check` | clean; pre-existing LF/CRLF advisories only |
+
+### Restore fidelity, measured
+
+`fe/cube.fe`, then `g 10`, `r`, `g 10`; checkpoint; `g 20` to move the surface
+away; restore.
+
+| Value | Checkpointed | Restored | Difference |
+| --- | --- | --- | --- |
+| total energy | `4.9046537626615123` | `4.9046537626615176` | relative **1.09e-15** |
+| element counts V/E/F/B | `50 144 96 1` | `50 144 96 1` | identical |
+| energy the surface had been moved to | `4.9021109307453123` | - | the restore really moved it back |
+| post-crash restore into a fresh engine | - | - | relative **1.45e-15** |
+| plain CLI loading the same dump | - | `4.9046537626615176` | relative **1.09e-15** vs the manifest |
+
+The asserted bound is **1e-12 relative** and the measured figure is 1.09e-15,
+the same dump/reload bound phase 19 audited: `src/dump.c` writes a coordinate
+as `%17.15g`, 15 significant digits where a double needs 17. The gate asserts
+counts identical *and* energy within the bound; a restore outside it is
+reported as not within fidelity rather than as a success.
+
+The committed CLI fixture prints the same two numbers in two plain processes:
+`CHECKPOINT 4.9046537626615123`, `RESTORED 4.9046537626615176`, counts
+`50 144 96 1` in both, exit 0 in both.
+
+### Corrupt and incomplete checkpoints
+
+Each damaged copy is made from the good checkpoint, rejected by reading its
+own files, and shown to have moved no engine state (`state_revision` and the
+published energy are unchanged after each refusal).
+
+| Damage | Reason the manifest gives |
+| --- | --- |
+| dump truncated to half its size | "it is truncated or was replaced", with both sizes |
+| one byte of the dump changed, size unchanged | "the dump's SHA-256 does not match the manifest: the checkpoint is corrupt" |
+| dump deleted | "the checkpoint's dump ... is missing" |
+| manifest overwritten with non-JSON | "the manifest is not valid JSON (...)" |
+| `checkpoint_version` set to 99 | "checkpoint version 99 is not one this build reads" |
+| data file replaced by a workspace, with matching size and SHA-256 | "the checkpoint's data file is a GUI workspace, not an engine dump" |
+
+A damaged checkpoint left in the live store is listed as **REJECTED** with its
+reason rather than hidden.
+
+### External side effects, and what a restore does not put back
+
+The gate writes a file outside the store, restores, and finds the file still
+there; the transcript says a restore "reverses nothing outside it"; neither
+"Undo" nor "undone" appears anywhere in the session transcript. The panel's
+limits list is asserted to name the file, random-stream and optimizer limits.
+
+The random claim was measured rather than reasoned. `random` draws from
+`kb_drand()`, whose Mersenne-Twister state is a static in `src/utility.c`;
+no dump writes it and `initialize()` does not reset it - `src/lexinit.c`
+re-seeds only `srand`/`srand48`. Two restores of the same checkpoint produced
+`0.973821102381653` and `0.886940507336422`, so the stream is **not** put back,
+and the panel, the manifest and the gate all now say so.
+
+### Bounded autosave
+
+With autosave off and the model changed, nothing at all was written. With the
+interval at 1 s and the bound at 2, five one-iteration runs produced autosaves
+and **2 of a bound of 2** were kept; every kept autosave validated like a
+manual checkpoint; the user-labelled checkpoint survived rotation; and the
+number of `.dmp` files in the store equalled the number of manifests, so no
+dump was orphaned by rotation.
+
+### Crash restart
+
+The engine process was terminated with a real `TerminateProcess`. The window
+stayed usable, recovery choices appeared rather than an automatic restore, the
+offer said "Nothing has been restored" and that restarting "does not undo
+anything this session wrote", and the on-disk recovery record was still marked
+unclean and named the newest valid checkpoint of that session. Choosing the
+restore started a fresh isolated engine, restored the pre-crash checkpoint
+within the bound (1.45e-15), and the recovered session answered
+`print 98760` normally. A record written as clean is not offered as a crash on
+the next scan.
+
+### Not exercised, recorded not hidden
+
+- The checkpoint store defaults to the per-user application data directory;
+  the gate points it at its own evidence directory, so the default location is
+  not exercised.
+- Only `fe/cube.fe` is checkpointed. The fidelity bound comes from
+  `src/dump.c`'s format rather than from the model, but no second model was
+  measured.
+- The refusal to restore into an engine with a different `real_kind`,
+  `max_coordinates` or `element_id_bits` is implemented and read from the
+  manifest, but this build has one engine configuration, so it was not
+  exercised against a genuinely different build.
+- A full second process start of the GUI after a crash is not part of the
+  gate; the recovery record's lifecycle is exercised by writing another
+  session's record and rescanning.
+- Autosave was measured at a 1 s interval and a bound of 2, not at the
+  defaults of 120 s and 5.
+
+## Phase 19 - Files, exports and reproducibility
+
+The native `--verify-files` real-window gate passes **84 checks, exit 0** on an
+NVIDIA GeForce RTX 4080 SUPER against the real isolated engine, and the plain
+CLI reproduces the session's energy **digit for digit** (`5.1124931277273973`
+both, relative difference **0**). Evidence:
+[19-native-files](validation/19-native-files/checks.txt), with every file it
+wrote retained beside it, the CLI replay transcript in
+`19-native-files/cli-replay/cli.txt`, the committed CLI fixture run in
+[19-cli-files](validation/19-cli-files/fixture.txt) and the dump/reload audit in
+[19-dump-reload](validation/19-dump-reload/audit.txt).
+
+Commands, run from the repository root:
+
+```powershell
+$env:Path = "C:\Program Files\CMake\bin;C:\Qt\6.8.3\mingw_64\bin;C:\Qt\Tools\mingw1310_64\bin;$env:Path"
+cmake --build build-gui --parallel 4
+Copy-Item build-native/bin/evolver-engine.exe build-gui/gui/bin/evolver-engine.exe -Force
+$env:EVOLVERPATH = "$PWD\fe;$PWD\doc"
+
+# phase-19 acceptance gate (real window, real engine, real plain-CLI replay)
+build-gui/gui/bin/evolver-gui.exe --engine <abs>/build-gui/gui/bin/evolver-engine.exe `
+  --directory <repo> --model <repo>/fe/cube.fe `
+  --verify-files planning/gui/validation/19-native-files
+
+# regressions of every earlier acceptance run against this build
+build-gui/gui/bin/evolver-gui.exe ... --verify-<name> planning/gui/validation/19-regress-<name>
+build-gui/gui/bin/evolver-gui.exe --verify           planning/gui/validation/19-regress-shell
+
+# the committed CLI fixture for the export forms
+build-native/bin/evolver.exe -p1 -x -f planning/gui/fixtures/commands/files.cmd fe/cube.fe
+
+# engine, protocol and legacy checks
+py -3 gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe
+wsl -d Ubuntu -- python3 gui/protocol/test_real_engine.py build-wsl/bin/evolver-engine
+ctest --test-dir build-protocol --output-on-failure
+wsl -d Ubuntu -- ctest --test-dir build-wsl-protocol --output-on-failure
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+wsl -d Ubuntu -- cmake -DEVOLVER_EXECUTABLE=/mnt/c/.../build-wsl/bin/evolver -P scripts/smoke.cmake
+git diff --check
+```
+
+No engine source changed in this phase: protocol v1 is untouched and `src/` is
+unmodified, so the legacy checks are regressions rather than verification of a
+new engine behaviour.
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| `--verify-files` (real window, real engine, real CLI replay) | **84 checks, exit 0** |
+| GUI energy vs plain-CLI replay of the exported history script | `5.1124931277273973` vs `5.1124931277273973`, relative difference **0** |
+| committed CLI fixture `files.cmd` | `FILES 5.1124931277273973`, exit 0, five files written |
+| earlier GUI regressions | bridge 48, state 36, geometry 28, viewport 46, actions 70, selection 84, evolution 97, mesh 101, model 100, analysis 34, display 74, source 27, workflow 62, shell 24 - all exit 0 |
+| native / WSL real-engine harness | 41 groups each, exit 0 |
+| native / WSL protocol CTest | 2/2 each |
+| native / WSL legacy smoke | `Smoke energy: 6 -> 4.90465376266204` both |
+| `git diff --check` | clean; pre-existing LF/CRLF advisories only |
+
+### The export forms, checked as formats
+
+Each export is read back and parsed, not merely found on disk.
+
+| Form | Command actually sent | Checked |
+| --- | --- | --- |
+| PostScript | `postscript "<path>"` | `%!PS-Adobe` magic and a real `%%BoundingBox` (`29 29 547 547` at camera A, `61 31 515 545` at camera B) |
+| OOGL / Pixar | `ooglfile "<path>"` | the engine writes `<path>.quad`; `CPOLY`/`CNPOLY` header |
+| binary OFF | `binary_off_file "<path>"` | `OFF BINARY (by Surface Evolver, for evmovie)` magic |
+| OFF | `'P'`, then `6`, then the file name | magic, counts, every coordinate triple, every face index in range; **24 faces = the engine's own published facet count**, 14 vertices |
+| triangle | `'P'`, then `4`, then the file name | every one of 24 lines is exactly ten numbers |
+| Softimage | `'P'`, then `5`, then the base name | both `.mdl` and `.def` written, `SOFTIMAGE` header |
+
+### Dump/reload fidelity (the phase-20 checkpoint bound)
+
+`fe/cube.fe`, `g 10; r; g 10`, runtime settings applied, `dump`, then the dump
+reloaded in a fresh process; both runs exit 0 and `check_count` is 0.
+
+| Value | Before | After reload | Difference |
+| --- | --- | --- | --- |
+| total energy / area | `4.9046537626615123` | `4.9046537626615176` | relative 1.09e-15 |
+| body volume | `1.0000000042951509` | `1.0000000042951545` | relative 3.55e-15 |
+| body pressure | `3.2708937381290375` | `3.2708937381290402` | relative 8.15e-16 |
+| `vertex[1].x` | `0.12370932023428094` | `0.12370932023428099` | relative 4.49e-16 |
+| counts V/E/F/B | `50 144 96 1` | `50 144 96 1` | identical |
+| target volume, `scale`, `scale_limit`, `gravity_constant` | | | identical |
+| `view_matrix[1][4]`, `view_matrix[2][2]`, `check_increase` | | | identical |
+
+The cause is `src/dump.c`: a coordinate is written `%17.15g`, 15 significant
+digits, where a double needs 17. Structure, topology and settings round-trip
+exactly; geometry and every number derived from it round-trip to about 1e-15
+relative. Phase 20 must state that bound rather than claim an exact restore
+(D-010, D-059).
+
+### Failures found and repaired
+
+1. **The Softimage export hung the session.** `src/softimag.c` reads the
+   answered base name into `char name[100]`; the first acceptance path was
+   longer, so `getstring()` marked the line as continued and the engine asked
+   for more input at a prompt the plan did not recognise. The export now
+   refuses a path longer than the engine's own buffer and names the limit, and
+   the gate asserts both the refusal and its wording.
+2. **A committed camera could not be restored.** `Viewport::commitCamera()`
+   compared the wanted camera only against the last *published* matrix. Since
+   assigning `view_matrix[][]` causes no redisplay, restoring a workspace whose
+   camera equalled the published one was treated as "the engine already holds
+   this" and nothing was sent - while the engine actually held the camera
+   committed after it. It now compares against whichever of the committed and
+   published matrices is newer.
+3. **The camera was an invisible side channel.** Camera commits went straight to
+   `Engine::submit`, so they appeared in neither History nor an exported script.
+   They now go through `Shell::dispatch` like every other control.
+4. **A workspace was not recognised as one.** `fileKind` searched the first 4 KB
+   for the `kind` field, but `QJsonDocument` writes keys in alphabetical order,
+   so `kind` can fall past that window; a history script then overwrote a
+   workspace instead of refusing it. A JSON candidate is now parsed.
+5. **The gate's own CLI replay proved nothing at first.** It passed the command
+   file by a relative path from a different working directory
+   (`ERROR 1355: Cannot open ...`), and its energy regex matched the echoed
+   `printf` format string rather than the printed number. Both are fixed, and
+   the run now records the CLI exit code and stderr.
+
+### Not exercised, recorded not hidden
+
+- **The plain CLI and non-ASCII paths.** The bridge engine writes and reads
+  spaced, non-ASCII paths (its own section of the gate does exactly that), but
+  the plain CLI opens files through the Windows ANSI codepage, which CLAUDE.md
+  records as deliberately unchanged. The replayed part of the gate therefore
+  uses ASCII paths, and a Unicode `-f` path is *not* claimed to work.
+- **`logfile`, `keylogfile` and `chdir`** are registry entries with validation,
+  previews and manual links, but the acceptance run does not start an engine log
+  or move the engine's working directory.
+- **The geomview pipe menu choices** (`8`, `9`, `A`, `B`, `C`) need a geomview
+  reader and are not driven; `gv_binary` likewise. They stay phase 21.
+- **Pixar (menu choice 1)** falls through to the same OOGL writer in
+  `src/display.c`, so it is covered by `ooglfile` rather than offered twice.
+- **`-x`, `-w`, `-q` and `-a`** are recorded in a workspace's launch profile and
+  replayed on restart, but no control composes them yet; only `-p1 -i` is
+  exercised, by the profile restart the gate performs.
+- **One flaky assertion.** The phase-11 actions regression failed once on "the
+  redefinition's own output arrived instead", a transcript-timing check
+  unrelated to this phase's changes, and passed on two immediate reruns
+  (70 checks, exit 0). Recorded rather than hidden.
+
+## Phase 18 - Source editor and procedures
+
+The native `--verify-source` real-window gate passes **27 checks, exit 0** on
+an NVIDIA GeForce RTX 4080 SUPER, OpenGL `4.6.0 NVIDIA 591.86`, against the
+real isolated engine. Evidence:
+[18-native-source](validation/18-native-source/checks.txt), with the command
+fixtures it writes retained under `18-native-source/source-work/`, and the
+plain-CLI reproduction of the same fixtures in
+[18-cli-source.txt](validation/18-cli-source.txt).
+
+Commands, run from the repository root:
+
+```powershell
+$env:Path = "C:\Program Files\CMake\bin;C:\Users\Henry\TDM-GCC-64\bin;$env:Path"
+cmake --build build-native --parallel 4
+$env:Path = "C:\Program Files\CMake\bin;C:\Qt\6.8.3\mingw_64\bin;C:\Qt\Tools\mingw1310_64\bin;$env:Path"
+cmake --build build-gui --parallel 4
+Copy-Item build-native/bin/evolver-engine.exe build-gui/gui/bin/evolver-engine.exe -Force
+$env:EVOLVERPATH = "$PWD\fe;$PWD\doc"
+
+# phase-18 acceptance gate (real window, real engine, real nested READ)
+build-gui/gui/bin/evolver-gui.exe --engine <abs>/build-gui/gui/bin/evolver-engine.exe `
+  --directory <repo> --model <repo>/fe/cube.fe `
+  --verify-source planning/gui/validation/18-native-source
+
+# regressions of every earlier acceptance run against this build
+build-gui/gui/bin/evolver-gui.exe ... --verify-<name> planning/gui/validation/18-regress-<name>
+build-gui/gui/bin/evolver-gui.exe --verify           planning/gui/validation/18-regress-shell
+
+# plain-CLI reproduction of the same nested command files
+cd planning/gui/validation/18-native-source/source-work
+evolver.exe -p1 -f <repo>/planning/gui/fixtures/commands/source.cmd <repo>/fe/cube.fe
+
+# engine, protocol and legacy checks
+py -3 gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe
+wsl -d Ubuntu -- python3 gui/protocol/test_real_engine.py build-wsl/bin/evolver-engine
+ctest --test-dir build-protocol --output-on-failure
+wsl -d Ubuntu -- ctest --test-dir build-wsl-protocol --output-on-failure
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+wsl -d Ubuntu -- cmake -DEVOLVER_EXECUTABLE=$PWD/build-wsl/bin/evolver -P scripts/smoke.cmake
+build-native/bin/evolver.exe -p1 -x -f planning/gui/fixtures/commands/display.cmd fe/cube.fe
+git diff --check
+```
+
+The workflow regression is launched **with no `--model`**, and the shell
+regression takes `--verify <dir>` alone, because both assert what the session
+does before an engine is attached.
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| `--verify-source` (real window, real engine) | 27 checks, exit 0 |
+| earlier GUI regressions | bridge 48, state 36, geometry 28, viewport 46, actions 70, selection 84, evolution 97, mesh 101, model 100, analysis 34, display 74, workflow 62, shell 24 - all exit 0 |
+| native real-engine harness | 41 groups, exit 0 (one new phase-18 group) |
+| WSL real-engine harness | 41 groups, exit 0 |
+| native protocol CTest | 2/2 passed |
+| WSL protocol CTest | 2/2 passed |
+| native legacy smoke | `Smoke energy: 6 -> 4.90465376266204` |
+| WSL legacy smoke | `Smoke energy: 6 -> 4.90465376266204` |
+| CLI display fixture (phase-17 regression) | `TOLERANCE 20`, `THICKNESS 0.002`, exit 0 |
+| plain-CLI source reproduction | `PHASE18 2.5`, `bad.cmd Line 2: syntax error`, `PHASE18-AFTER 2.5`, exit 0 |
+| `git diff --check` | clean, pre-existing LF/CRLF advisories only |
+
+### Measured behaviour
+
+| Property | Measurement |
+| --- | --- |
+| **Nested READ resolves from the command file, not the GUI** | `main.cmd` reads `helper.cmd` by the bare relative name. Run file sets the working directory to the file's own directory, the engine's file stack does the rest, and `phase18_value` becomes 1 with no path rewriting by the GUI. |
+| **The same source runs identically in the plain CLI** | Run file in the GUI and `evolver -p1 -f source.cmd` from the same directory both execute `main.cmd` -> `helper.cmd`, both call `phase18_set(2.5)`, and both print `PHASE18 2.5`. The CLI and the editor route are the same interpreter path. |
+| **A diagnostic names the included file, not the outermost one** | `bad-main.cmd` reads `bad.cmd`, whose line 2 is `phase18_value := ;`. The structured diagnostic carries `source_file` ending `bad.cmd`, `line` **2** and `source_kind` `command_file`, and double-clicking it opens `bad.cmd` with line 2 selected. The CLI prints the same location: `bad.cmd Line 2: syntax error`, `called from file bad-main.cmd at line 2`. |
+| A follow-up diagnostic is not the located one | The same failure also emits a second, parser-level message (`stdin:7`, `ERROR 2377`). The gate looks the located diagnostic up by its published path and line rather than taking the last message, because the last message is the follow-up. |
+| **Unsaved editor text is never engine state** | With the buffer modified, the tab is prefixed `*` and the status line reads "unsaved editor text - engine state and the saved file are unchanged". Run file reads the **saved** file: the buffer is neither written nor discarded, and its text is unchanged after the run. |
+| Procedure metadata is the engine's | Declaring `procedure phase18_set(real amount)` publishes one `symbols` row with `kind` `procedure`, `arg_count` `1`, and `arguments` `[{name: amount, type: real}]`. The form's field label and placeholder are those published strings; the preview is the exact call `phase18_set(2.5)`, sent through `Shell::dispatch`. |
+| Completion is language words plus live symbols | Ctrl-Space offers the shipped keyword list and every published symbol name; nothing it lists is sent on its own. |
+| Local help is a local file | F1 on `procedure` resolves to `doc/commands.htm` on disk and opens it in a `QTextBrowser`; no network path exists. |
+| Recovery is the engine's own | In the GUI the failing read returns the session to a ready boundary; in the harness the next `print 1` succeeds, and in the CLI `phase18_value` is still **2.5** after the failed read, so the failure rolled nothing back and corrupted nothing. |
+
+### Defects this gate found and repaired
+
+1. **An acceptance check read the wrong diagnostic.** The first version asserted
+   on the *last* diagnostic of the failing run, which is the parser follow-up
+   (`stdin:7`), not the located one (`bad.cmd:2`). The navigation it was meant
+   to prove had already succeeded. The check now selects the diagnostic by its
+   published `source_file`/`line`, which is what the assertion was always about.
+2. **The new harness group over-asserted on permanent symbols.** It required at
+   least one `permanent` symbol row; the interpreter's permanent globals in this
+   build are internal or unused and are deliberately not published, so the
+   assertion was wrong, not the engine. It now asserts that the declared symbol
+   is published and is *not* permanent.
+
+### Not exercised, recorded not hidden
+
+- **`load`, `permload` and `addload`.** Run file on a `.fe` tab uses the
+  phase-11 model route; the other loading spellings of `session.read` are not
+  sent from the editor, which is why that coverage row stays
+  `implemented_partial`.
+- **The engine `help` command.** Source help opens the local `doc/*.htm` page
+  directly, so the interpreter's own `help` spelling is still unexercised by
+  the GUI (`session.help` remains a phase-11 coverage row).
+- **`exec` as a string form.** The procedure form dispatches a plain call; the
+  `exec "<text>"` spelling is not sent.
+- **Run selection changes the engine working directory.** A selection from a
+  saved file is prefixed with one `chdir` to that file's directory so its
+  relative reads resolve like the file's own. That `chdir` persists in the
+  engine after the run, exactly as a typed `chdir` would; nothing restores it.
+- **A `.fe` tab is edited but not re-loaded automatically.** Saving a datafile
+  tab does not reload the model; the user runs it to load it.
+
+## Phase 17 - Advanced display fidelity
+
+The native `--verify-display` real-window gate passes **74 checks, exit 0** on
+an NVIDIA GeForce RTX 4080 SUPER, OpenGL `4.6.0 NVIDIA 591.86`, against the
+real isolated engine. Evidence:
+[17-native-display](validation/17-native-display/checks.txt).
+
+Commands, run from the repository root:
+
+```powershell
+$env:Path = "C:\Program Files\CMake\bin;C:\Users\Henry\TDM-GCC-64\bin;$env:Path"
+cmake --build build-native --parallel 4                 # engine + evolver-engine
+$env:Path = "C:\Program Files\CMake\bin;C:\Qt\Tools\mingw1310_64\bin;$env:Path"
+cmake --build build-gui --parallel 4                    # Qt GUI
+Copy-Item build-native/bin/evolver-engine.exe build-gui/gui/bin/evolver-engine.exe -Force
+$env:EVOLVERPATH = "$PWD\fe;$PWD\doc"
+
+# phase-17 acceptance gate (real window, real NVIDIA GL, real engine)
+build-gui/gui/bin/evolver-gui.exe --engine <abs>/build-gui/gui/bin/evolver-engine.exe `
+  --model fe/cube.fe --directory <repo> `
+  --verify-display planning/gui/validation/17-native-display
+
+# regressions of every earlier acceptance run against this build
+build-gui/gui/bin/evolver-gui.exe ... --verify-<name> planning/gui/validation/17-regress-<name>
+build-gui/gui/bin/evolver-gui.exe --verify           planning/gui/validation/17-regress-shell
+
+# engine, protocol and legacy checks
+py -3 gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe
+wsl -d Ubuntu -- python3 gui/protocol/test_real_engine.py build-wsl/bin/evolver-engine
+ctest --test-dir build-protocol --output-on-failure
+wsl -d Ubuntu -- ctest --test-dir build-wsl-protocol --output-on-failure
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+wsl -d Ubuntu -- cmake --build build-wsl --parallel 2   # then the same smoke check
+build-native/bin/evolver.exe -p1 -x `
+  -f planning/gui/fixtures/commands/display.cmd fe/cube.fe
+git diff --check
+```
+
+The workflow regression is launched **with no `--model`**, because it asserts
+that the session starts at the engine's own file-name prompt.
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| `--verify-display` (real window, real GPU, real engine) | 74 checks, exit 0 |
+| earlier GUI regressions | bridge 48, state 36, geometry 28, viewport 46, actions 70, selection 84, evolution 97, mesh 101, model 100, analysis 34, workflow 62, shell 24 - all exit 0 |
+| native real-engine harness | 40 groups, exit 0 |
+| WSL real-engine harness | 40 groups, exit 0 |
+| native protocol CTest | 2/2 passed |
+| WSL protocol CTest | 2/2 passed |
+| native legacy smoke | `Smoke energy: 6 -> 4.90465376266204` |
+| WSL legacy smoke | `Smoke energy: 6 -> 4.90465376266204` |
+| `git diff --check` | clean |
+
+Both smoke energies repeat the recorded phase-01/02 baseline
+`4.90465376266204` exactly, so the tolerance for this phase's engine change is
+zero difference at printed precision. The phase-17 engine change publishes
+state and adds one field to the geometry encoding; it computes no geometry and
+no energy, which is what that identity demonstrates.
+
+### What the display gate measured
+
+- **Display state is inert.** A `query_state` repeats the `display` block
+  byte-for-byte and leaves `state_revision` unmoved. Publishing calls no
+  `graphgen()`, `resize()` or `update_display()`.
+- **Clipping happens exactly once.** With `clip_coeff[1][1] := 1`,
+  `clip_coeff[1][4] := 0.5` and `clip_view on` on `fe/cube.fe`, the published
+  facet count moves 24 -> 28, `transforms_applied` names `clip_view`, and the
+  greatest excursion of any published point past the plane is **0**. Consuming
+  the same bytes a second time leaves the count at 28, so the client clips
+  nothing of its own.
+- **Slicing.** `slice_coeff[1] := 1`, `slice_coeff[4] := 0.5`, `slice_view on`:
+  `transforms_applied` names `slice_view` and the state block agrees.
+- **Labels.** `labelflag on` publishes `labels: id`; the renderer then draws
+  **168** labels on `fe/cube.fe` (24 facets), each the interpreter's own
+  1-based index, including the facet-count index 24. `labelflag off` leaves
+  zero labels.
+- **Oriented front and back colours.** On `fe/phelanc.fe`, 276 of 276 visible
+  facets carry a back colour distinct from the front, and the renderer paints
+  **552 = 276 + 276** triangles: one per side, each in its own colour, the back
+  reversed and offset by `thickness`, exactly as `glutgraph.c` Oglz_facet does.
+- **Periodic and symmetry copies, expanded once.** `transform_depth := 2;
+  transforms on` takes `fe/phelanc.fe` from 276 to 2760 facets for 16
+  transforms - an exact multiple of the untransformed count and no more than
+  `transform_count` times it - with 10 distinct `view_transforms[]` indices.
+  On `fe/twointor.fe`, `transforms_applied` names `torus_wrap`, and switching
+  to `clipped_cells` moves 72 -> 136 facets with state and manifest agreeing on
+  `clipped`; every wrapped primitive still names its source facet.
+- **Source selection survives the copies.** Over a 400-primitive sample of
+  picks on the expanded `fe/phelanc.fe`, every pick answered with an element
+  the engine published on some primitive, together with that primitive's own
+  copy index; one source facet was reached through **6** distinct copy indices,
+  and selecting a copy selected the source element while recording the copy.
+- **Curved display.** `fe/quad.fe` switched to `quadratic` tessellates 4 -> 16
+  facets, every one still naming its source facet; `string_curve_tolerance :=
+  20` is published back exactly.
+- **Availability is honest.** The periodic-mode control is enabled on
+  `fe/twointor.fe` and disabled on `fe/cube.fe` with `torus` named; the panel
+  lists the display behavior this renderer does not reproduce.
+- **`show_trans` is the engine's own command.** The edge-visibility control
+  sends exactly `show_trans "e"`, the engine flips `edgeshow_flag`, the
+  published flag and the renderer follow, and a second send restores it.
+
+### Engine-side reconciliation with the native CLI
+
+`planning/gui/fixtures/commands/display.cmd`, run as
+`build-native/bin/evolver.exe -p1 -x -f planning/gui/fixtures/commands/display.cmd fe/cube.fe`
+([17-cli-display.txt](validation/17-cli-display.txt)):
+
+```
+CLIP 1 0.5 VIEW 1
+SLICE 1 0.5 VIEW 1
+LABELFLAG 1
+FACET_COLORS 0
+BACKCULL 1
+TRANSFORMS 1 COUNT 1
+TOLERANCE 20
+THICKNESS 0.002
+```
+
+Each value is the same one the GUI run reads back from the published `display`
+block after sending the same command through the registry, so panel and CLI
+agree on every setting that has an interpreter-readable spelling.
+`torus_display_mode` and `edgeshow` have no readable expression form in the
+command language, so they are reconciled through the published state and the
+geometry manifest instead, which the gate checks directly.
+
+### Unsupported or not reproduced, recorded not hidden
+
+Engine display state this renderer reads but deliberately does not reproduce,
+listed in the Display panel itself:
+
+- `labelflag original` - the `original` attribute is not carried on a display
+  primitive; element-id labels are.
+- `colormap` - the engine's colormap file is a backend resource, not published
+  state.
+- `rgb_colors` alpha - the published colour is an index or an RGBA packing;
+  this renderer paints opaque. `set facet opacity` reaches the engine and is
+  published, but the picture stays opaque.
+- `visibility_test` - a PostScript depth-sort option, not a screen one.
+- `gridflag`, `crossingflag`, `ps_colorflag`, `ps_labelflag` - PostScript
+  writer options; export is phase 19.
+- `thicken` - the back face is offset by `thickness`; solid thickening of the
+  whole surface is not drawn.
+- `facetshow_flag` - a glutgraph per-thread backend flag. The engine has no
+  such state, so there is nothing to publish and nothing to control.
+
+Two further graphics entries stay out of this phase by their coverage rows:
+`display.text` (annotations) and `display.backend` (geomview and export
+options), both already recorded as inventory rather than planned work.
+
+### Earlier acceptance assertions this phase changed
+
+Three earlier assertions were updated because the behavior they described
+changed for a recorded reason, not because they failed:
+
+1. `verify_bridge.cpp` checked the snapshot magic `EVGEOMS1`; the encoding
+   revision (D-056) makes it `EVGEOMS2`. The assertion is otherwise identical.
+2. `test_real_engine.py` computed the expected snapshot size with a 216-byte
+   facet record; it is now 240. The byte accounting it proves is unchanged.
+3. `verify_selection.cpp` asserted that a pick at a tessellated primitive's
+   centroid answers with that primitive's *facet*. Since a facet-corner segment
+   is now the wireframe of a real edge element, a pick on a dense tessellation
+   can answer with an edge or a vertex instead. The check now asserts the rule
+   that actually matters and that D-056 does not change: the answer is an
+   element the engine published on some primitive, it is not synthetic, and it
+   resolves to an engine element with an ordinal the engine has. The observed
+   pick in this run was edge `939524106`, published and not synthetic.
+
+## Phase 16 - Quantities and advanced analysis
+
+The native `--verify-analysis` real-window gate passes **34 checks, exit 0** on
+an NVIDIA GeForce RTX 4080 SUPER, OpenGL `4.6.0 NVIDIA 591.86`. Quantity and
+method-instance moduli change 1 -> 2 through registry forms, typed commands and
+native CLI. The single-thread `g 5; r; g 5; hessian` workflow ends at exactly
+**`4.9073652018126275`** through panel, typed bridge and native CLI. Histogram
+bins reach the transcript and `check_count` is 0.
+
+METIS is unavailable on native and WSL; its control is disabled with
+`metis_partitioning` named while YSMP/minimal-degree Hessian remains enabled.
+Native GUI regressions pass (bridge 48, state 36, geometry 28, viewport 46,
+workflow 62, actions 70, selection 84, evolution 97, mesh 101, model 100,
+shell 24). Native/WSL engine harnesses pass 38 groups each, protocol CTest 2/2
+each, and smoke retains `6 -> 4.90465376266204`.
 
 ## Host and toolchains
 
@@ -1054,3 +1645,933 @@ Selection payload freezing (phase 09/12), selective invalidation,
 `real_format` and capability derivation is compile-time, and only the default
 `double`/32-bit/no-METIS build was run), interactive legacy GLUT, and the
 external OS `shell` command.
+
+## Phase 09 - Integrated viewport
+
+The Qt viewport renders the engine's own complete `evolver-primitives-v1`
+snapshots and shares the engine's camera. `src/geomsnap.c` captures `view[][]`
+with each snapshot and `src/bridge.c` publishes it as the manifest's
+`view_dimension`/`view_matrix`; `gui/snapshot.cpp` decodes, `gui/camera.cpp`
+reproduces `src/grapher.c`'s view operations and `src/glutgraph.c`'s axis
+rotation and orthographic window, and `gui/viewport.cpp` draws. The contract is
+frozen in [protocol.md](protocol.md) and
+[schema.json](../../gui/protocol/schema.json) as D-029 and D-030.
+
+The first attempt at this phase could not compile or run anything; the machine
+had no toolchain, recorded in
+[09-toolchain-unavailable.txt](validation/09-toolchain-unavailable.txt), and the
+phase was left incomplete. The toolchains were then installed - see
+[09a-toolchain-install.txt](validation/09a-toolchain-install.txt) - and
+everything below was actually executed.
+
+### Commands
+
+Native PowerShell at the repository root (TDM-GCC 10.3.0 at
+`C:\Users\Henry\TDM-GCC-64`, CMake 4.4.3, Python 3.14.4, Qt 6.8.3 with its
+MinGW GCC 13.1.0 kit):
+
+```powershell
+cmake -S . -B build-native -G 'MinGW Makefiles' `
+  '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' '-DCMAKE_BUILD_TYPE=Release' `
+  '-DEVOLVER_HEADLESS=ON' '-DEVOLVER_BUILD_GUI=OFF' '-DEVOLVER_BUILD_ENGINE=ON' `
+  '-DEVOLVER_OUTPUT_DIRECTORY=C:/Users/Henry/Documents/evolver/build-native/bin'
+cmake --build build-native --parallel 2
+$env:EVOLVERPATH = "$PWD\fe;$PWD\doc"
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+build-native/bin/evolver.exe -p1 -x -f planning/gui/fixtures/commands/cube.cmd fe/cube.fe
+cmake -S gui/protocol -B build-protocol -G 'MinGW Makefiles' '-DCMAKE_BUILD_TYPE=Release'
+cmake --build build-protocol --parallel 2
+ctest --test-dir build-protocol --output-on-failure
+python gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe
+cmake -S . -B build-gui -G 'MinGW Makefiles' '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' `
+  '-DCMAKE_BUILD_TYPE=Release' '-DEVOLVER_BUILD_CLI=OFF' '-DEVOLVER_BUILD_GUI=ON' `
+  '-DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/mingw_64' `
+  '-DCMAKE_C_COMPILER=C:/Qt/Tools/mingw1310_64/bin/gcc.exe' `
+  '-DCMAKE_CXX_COMPILER=C:/Qt/Tools/mingw1310_64/bin/g++.exe'
+cmake --build build-gui --parallel 2
+windeployqt --release --no-translations --no-opengl-sw build-gui/gui/bin/evolver-gui.exe
+```
+
+The GUI runs use a clean Windows PATH (`C:\Windows\system32;C:\Windows`) so only
+the deployed Qt is loaded, and each is started with `Start-Process -Wait`
+because a WIN32 subsystem application does not block the console.
+
+WSL Ubuntu 26.04.1 LTS from the same checkout, own caches `build-wsl` and
+`build-wsl-protocol`, with `-DEVOLVER_BUILD_ENGINE=ON` and
+`-DCMAKE_C_COMPILER=gcc-13`, and the same smoke, cube, `ctest` and real-engine
+commands.
+
+Raw logs: [native build](validation/09a-native-build.txt),
+[native smoke](validation/09a-smoke-native.txt),
+[native cube](validation/09a-native-cube.txt),
+[native ctest](validation/09a-ctest-native.txt),
+[native real engine](validation/09a-real-native.txt),
+[GUI build](validation/09a-gui-build.txt),
+[deploy](validation/09a-deploy.txt);
+[WSL build](validation/09a-wsl-build.txt),
+[WSL smoke](validation/09a-smoke-wsl.txt),
+[WSL checks](validation/09a-wsl-checks.txt),
+[WSL protocol](validation/09a-wsl-protocol.txt),
+[WSL real engine](validation/09a-real-wsl.txt),
+[WSL apt](validation/09a-wsl-apt.txt).
+
+Every configure, build, smoke, sample, CTest and harness command exited **0**.
+CTest passes **2/2** on both platforms. The real-engine harness passes **31
+groups on both platforms**, three of them new in this phase. The cube sample
+reproduces the retained baseline exactly on both platforms - `6`,
+`5.1124931277273973`, `4.9046537626615123` - so the difference on the printed
+decimal strings is zero, not a tolerance; the retained tolerance of max(1e-12
+absolute, 1e-12 relative) is unchanged and unused here. Both smokes report
+`6 -> 4.90465376266204`.
+
+### Acceptance gate
+
+| Gate item | Evidence | Result |
+| --- | --- | --- |
+| The cube evolves in the same window as its console | 09a-native-viewport/checks.txt; [evolved.png](validation/09a-native-viewport/evolved.png) | Pass: real NVIDIA GeForce RTX 4080 SUPER, OpenGL `4.6.0 NVIDIA 591.86`; the drawn facet count equals the engine's authoritative facet count, `g 10` drops the energy below 6 and visibly changes the rendered pixels, and `r` gives exactly four primitives per original facet |
+| Typed graphics/view commands agree with pointer navigation | 09a-native-viewport/checks.txt | Pass: typing `s`, `r`, `q` and dragging twelve pixels reach the same camera to a largest entry difference of **1.11e-16**, and the engine's own `view_matrix[][]` read back through the interpreter differs by the same **1.11e-16**; one zoom notch and a typed graphics `z` agree **exactly (0)**. Threshold 1e-9 |
+| No GLUT window opens in bridge mode | 09a-native-viewport/checks.txt | Pass: the run enumerates visible top-level windows owned by the engine process and finds **0**, after startup and again after every view operation |
+| Fit | 09a-native-viewport/checks.txt; [fitted.png](validation/09a-native-viewport/fitted.png) | Pass: the engine holds exactly the camera Fit computed (to 1e-12) and every drawn corner lies inside the engine's own [-1,1] cube |
+| Camera published and round-trippable | 09a-real-*.txt groups 29-31 | Pass: the manifest's `view_matrix` equals the interpreter's own `%.17g` print exactly, a camera change leaves every published corner untouched, and resubmitting the published decimal strings reproduces them exactly |
+| Real GPU shell regression (phase 03) | 09a-native-shell/checks.txt | Pass, 24 checks, with the rewritten viewport still drawing the labelled provisional fixture when no engine snapshot exists |
+| Earlier-phase Qt regressions | 09a-native-bridge, 09a-native-state, 09a-native-geometry | Pass: **48**, **36** and **28** checks, `RESULT PASS` each, against the phase-09 engine |
+| CLI regression | 09a-smoke-*.txt, 09a-native-cube.txt, 09a-wsl-checks.txt | Pass on both platforms, energies identical to the retained baseline |
+| Whitespace/diff checks | `git diff --check` | Pass, exit 0, no output |
+| Stability | three consecutive `--verify-viewport` runs | Pass, 46 checks each, after the harness race below was fixed |
+
+### Defects found by the first real runs
+
+Four, all found because these were real runs. They are described in full in
+[session 09](sessions/09.md).
+
+1. A `view_matrix[i][j] := v` assignment does **not** make the engine redisplay:
+   it writes through the interpreter's global array that aliases `view`, so it
+   sets no redisplay flag, while `set facet color` does. The client no longer
+   waits for an echo the commit itself will never produce.
+2. Shading lit the wrong model axis, because the legacy `vt3` axis rotation
+   lives in the projection; normals now go through it too.
+3. `graphgen` emits no normals unless the `normals` toggle is on or a facet's
+   sides differ, so every facet drew at full brightness. The viewport computes
+   the flat triangle normal exactly as `src/glutgraph.c`'s `Oglz_facet` does.
+4. Three defects in the new checks themselves: mid-session stdout is block
+   buffered into the pipe and was being parsed, a real newline leaked into a
+   generated C++ string literal so the Qt harness sent a multi-line command, and
+   the zoom section waited for any record instead of the graphics prompt, so a
+   letter typed too early was refused as busy and the zoom silently did not
+   happen. The fixed sleeps are gone and three consecutive runs pass.
+
+A fifth change avoided weakening an older gate: phase 09's shell requests a
+display itself, which broke the phase-08 check "no geometry is published before
+a display". That check tests an engine property, so the phase-08 acceptance run
+now turns the shell's request off (`Shell::autoDisplay`) and its gate is
+unchanged.
+
+### Toolchain findings
+
+- TDM-GCC's NSIS installer requires UAC elevation this session could not grant.
+  Its payload is plain `tar.xz`/`tar.lzma` component archives, so they were
+  unpacked directly to `C:\Users\Henry\TDM-GCC-64`: the same compiler, with no
+  registry, PATH or Start-menu changes.
+- Ubuntu 26.04's default **GCC 15.2.0 cannot build the legacy engine**:
+  `src/evalmore.c:2361: implicit declaration of function 'wait'`. GCC 14 and
+  later reject implicit function declarations by default. The legacy source was
+  not modernised for an unrelated task; `gcc-13` (13.4.0) was installed and
+  selected explicitly. Phase 08 recorded GCC 13.3.0, so this is the nearest
+  point release of the same supported series.
+- CMake is 4.4.3 native and 4.2.3 in WSL; phase 08 recorded 4.3.1. Recorded, not
+  hidden.
+
+### Not exercised in phase 09
+
+Selection and picking (phase 12). RGBA colour attributes, front/back colours,
+labels, clipping and slicing controls, higher-order display fidelity and
+perspective projection (phase 17) - only the orthographic legacy convention and
+the 16 named colour indices are implemented, with `CLEAR` not drawn. DPI was not
+re-measured for the viewport specifically; the phase-03 scaling evidence stands
+and the phase-03 shell run passes unchanged. Pan is implemented from the
+engine's arrow-key translations but has no dedicated numerical gate item. No
+engine build other than the default `double` / 32-bit ID / no-METIS
+configuration was built, and the legacy interactive GLUT display was not run.
+
+## Phase 10 - First complete workflow
+
+The section-3 example journey runs end to end in the real GUI against the real
+isolated engine, and the surface the GUI saved reloads in the unmodified legacy
+CLI. Open, Open recent, Save snapshot, Step, run count, Run, Stop, Refine, the
+energy/residual/counts status, History and the busy/input-needed states are all
+ordinary Evolver commands submitted through one dispatcher
+(`Shell::dispatch`), so a button press and a typed line are the same thing to
+the engine. No protocol message, schema field or engine source file changed in
+this phase.
+
+### Commands
+
+Native PowerShell/Git Bash at the repository root, with the phase-09 toolchains
+(TDM-GCC 10.3.0 for the engine, Qt 6.8.3 with its MinGW GCC 13.1.0 kit for the
+GUI, CMake 4.4.3):
+
+```sh
+cmake --build build-gui --parallel 2          # Qt GUI, clean rebuild
+cmake --build build-native --parallel 2       # legacy CLI and isolated engine
+cp build-native/bin/evolver-engine.exe build-gui/gui/bin/evolver-engine.exe
+
+# phase-10 acceptance journey (real window, real NVIDIA GL, real engine)
+build-gui/gui/bin/evolver-gui.exe --engine <abs>/build-gui/gui/bin/evolver-engine.exe \
+  --directory <repo> --verify-workflow planning/gui/validation/10-native-workflow
+
+# gate part 2: reload the GUI-saved snapshot in the original CLI
+printf 'printf "ENERGY %.17g\n",total_energy; ... q\nq\n' | \
+  build-native/bin/evolver.exe -x planning/gui/validation/10-native-workflow/journey-cube.dmp
+
+# regressions of every earlier acceptance run against this build
+build-gui/gui/bin/evolver-gui.exe ... --verify-bridge   planning/gui/validation/10-regress-bridge
+build-gui/gui/bin/evolver-gui.exe ... --verify-state    planning/gui/validation/10-regress-state
+build-gui/gui/bin/evolver-gui.exe ... --verify-geometry planning/gui/validation/10-regress-geometry
+build-gui/gui/bin/evolver-gui.exe ... --verify-viewport planning/gui/validation/10-regress-viewport
+build-gui/gui/bin/evolver-gui.exe --verify              planning/gui/validation/10-regress-shell
+
+# legacy checks
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+printf 'g 10\nr\ng 10\nq\nq\n' | build-native/bin/evolver.exe -x fe/cube.fe
+wsl -d Ubuntu -u root -- cmake --build build-wsl --parallel 2 && smoke.cmake
+ctest --test-dir build-protocol --output-on-failure
+git diff --check
+```
+
+The GUI is launched for this gate **with no `--model`**, so the journey starts
+where a user starts: at the engine's own startup file-name prompt.
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| Phase-10 acceptance journey, `--verify-workflow` | **PASS**, 62 checks, exit 0. NVIDIA GeForce RTX 4080 SUPER, OpenGL `4.6.0 NVIDIA 591.86`. [checks](validation/10-native-workflow/checks.txt) |
+| Gate part 2, CLI reload of the GUI-saved snapshot | **PASS**; counts exact, energy differs by 1.95e-14 absolute / 3.5e-15 relative against the retained 1e-12 tolerance. [10-cli-reload.txt](validation/10-cli-reload.txt) |
+| Phase-06 `--verify-bridge` regression | PASS, 48 checks, exit 0 |
+| Phase-07 `--verify-state` regression | PASS, 36 checks, exit 0 |
+| Phase-08 `--verify-geometry` regression | PASS, 28 checks, exit 0 |
+| Phase-09 `--verify-viewport` regression | PASS, 46 checks, exit 0 |
+| Phase-03 `--verify` shell regression | PASS, 24 checks, exit 0 |
+| Native legacy smoke | PASS, `6 -> 4.90465376266204`, identical to the phase-01 baseline |
+| Native `g 10` / `r` / `g 10` on `fe/cube.fe` | PASS, `5.11249312772740` then `4.90465376266204`, identical to the baseline |
+| WSL legacy build and smoke | PASS, `6 -> 4.90465376266204` |
+| `ctest --test-dir build-protocol` | PASS, `protocol-c-codec` and `protocol-v1-adversarial`, 2/2 |
+| `git diff --check` | Clean (only pre-existing LF/CRLF advisory warnings) |
+| Trailing whitespace in changed/added files | None |
+
+### The journey, with its measured numbers
+
+| Step | Command actually sent | Observed |
+| --- | --- | --- |
+| Start | - | `Input needed (file_name)`; Step, Run, Refine and Save held |
+| Open `fe/cube.fe` | the bare path, answering the prompt | READY_MAIN, 14/36/24 V/E/F, energy `6`, viewport draws the cube |
+| Run button, count 10 | `g 10` | energy `5.1124931277273973`, image changed, History `ok at READY_MAIN` |
+| Typed `r` | `r` | facets 24 -> 96, viewport draws the refined mesh |
+| Inspect body 1 | - | target `1`, residual `0` |
+| Edit target to 1.2 | `body[1].target := 1.2` | published target `1.2`, residual `-0.19999999999999996` |
+| Run button again | `g 10` | residual `4.8863129098464242e-09`, status bar follows |
+| Long run and Stop | `g 1000000`, then cancel | `Running` -> `cancel_ack` -> `cancelled` -> `Ready` |
+| Typed `s` then `q` | `s`, `q` | `Input needed (graphics)`, model actions held, then READY_MAIN |
+| Save snapshot | `dump "<path>"` | 12981-byte datafile, energy `5.5355003374582994` |
+| Reopen from Open recent | `load "<path>"` | new generation, 24 facets, energy `6` |
+
+Snapshot reload comparison, GUI published value against the CLI after reload:
+energy `5.5355003374582994` vs `5.5355003374583189` (1.95e-14); area identical
+to energy; vertices 50, edges 144, facets 96, bodies 1 all exact;
+`body[1].volume` `1.2` vs `1.2000000000000042` (4.2e-15); `body[1].target` `1.2`
+exact; `body[1].pressure` `3.0752779656948728` vs `3.0752779656948701`
+(2.7e-15). Every difference is inside the retained dump/reload tolerance of
+max(1e-12 absolute, 1e-12 relative). The edited target reloading exactly is what
+shows the CLI received the GUI's *edit*, not only its mesh.
+
+### One real defect the first run exposed
+
+The first acceptance run failed four consecutive checks from "Stop is available
+while busy". A command that has been submitted but whose `command_started` has
+not arrived yet is already the user's running command - the status bar said
+`Running` - but `Engine::cancel()` refuses without an execution, so Stop was
+disabled and, if pressed, would have answered "No running command to stop". The
+fix holds the request (`Shell::pumpStop`) and delivers it as soon as there is an
+execution to cancel, clearing it if the engine returns to a boundary first. This
+is a real interactive race, not a harness artifact.
+
+### Not exercised in phase 10
+
+Selection and picking (phase 12). The action registry, guided forms and action
+search (phase 11): the workflow controls are direct, and converting them to the
+shared registry path is phase 11's own deliverable. Solver settings, scale,
+convergence criteria and history plots (phase 13). Selection-scoped refinement
+and the rest of the mesh family (phase 14). The model tree is still a labelled
+fixture. History is a record and a replay-on-double-click, not a script export
+(phase 19). Recent files are stored in `QSettings` under
+`SurfaceEvolver/evolver-gui` and were not tested across a machine migration.
+`session.quit` remains planned: the window close path shuts the engine down at
+its boundary, but no File > Close action was added. No engine build other than
+the default `double` / 32-bit ID / no-METIS configuration was used, and no
+engine source file changed in this phase.
+
+## Phase 11 - Action registry and guided forms
+
+Every operation the GUI offers is now described once, and the menus, the
+phase-10 toolbar controls, the action search and the generated forms all read
+that one description. The gate ran on real hardware against the real isolated
+engine. One engine field was added: the optional additive `redefined_letters`
+in the state snapshot (D-037). Protocol v1 stays frozen - no message type,
+required field, limit or state semantic changed.
+
+### Commands
+
+Native PowerShell / Git Bash at the repository root, with the phase-09
+toolchains (TDM-GCC 10.3.0 for the engine, Qt 6.8.3 with its MinGW GCC 13.1.0
+kit for the GUI, CMake 4.4.3):
+
+```sh
+cmake --build build-native --parallel 4      # legacy CLI and isolated engine
+cmake --build build-gui --parallel 4         # Qt GUI
+cp build-native/bin/evolver-engine.exe build-gui/gui/bin/evolver-engine.exe
+export EVOLVERPATH="$PWD/fe;$PWD/doc"
+
+# phase-11 acceptance gate (real window, real NVIDIA GL, real engine)
+build-gui/gui/bin/evolver-gui.exe --engine <abs>/build-gui/gui/bin/evolver-engine.exe \
+  --directory <repo> --verify-actions planning/gui/validation/11-native-actions
+
+# regressions of every earlier acceptance run against this build
+build-gui/gui/bin/evolver-gui.exe ... --verify-bridge   planning/gui/validation/11-regress-bridge
+build-gui/gui/bin/evolver-gui.exe ... --verify-state    planning/gui/validation/11-regress-state
+build-gui/gui/bin/evolver-gui.exe ... --verify-geometry planning/gui/validation/11-regress-geometry
+build-gui/gui/bin/evolver-gui.exe ... --verify-viewport planning/gui/validation/11-regress-viewport
+build-gui/gui/bin/evolver-gui.exe ... --verify-workflow planning/gui/validation/11-regress-workflow
+build-gui/gui/bin/evolver-gui.exe --verify              planning/gui/validation/11-regress-shell
+
+# engine and legacy checks
+py -3 gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe
+wsl -d Ubuntu -- python3 gui/protocol/test_real_engine.py build-wsl/bin/evolver-engine
+ctest --test-dir build-protocol --output-on-failure
+wsl -d Ubuntu -- ctest --test-dir build-wsl-protocol --output-on-failure
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+wsl -d Ubuntu -- cmake --build build-wsl --parallel 2 && smoke.cmake
+printf 'g 10\nr\ng 10\nq\nq\n' | build-native/bin/evolver.exe -x fe/cube.fe
+git diff --check
+```
+
+The GUI is launched for this gate **with no `--model`**, so the run opens
+`fe/cube.fe` itself through the registry's Open action.
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| Phase-11 acceptance gate, `--verify-actions` | **PASS**, 70 checks, exit 0. NVIDIA GeForce RTX 4080 SUPER, OpenGL `4.6.0 NVIDIA 591.86`. [checks](validation/11-native-actions/checks.txt) |
+| Registry spellings equal the single letters they replace | **PASS**, exact. `go 10` and `g 10` both print `5.1124931277273991`; `'r'` and `r` both give 96 facets and `4.9046537626620408`. Difference 0, not a tolerance. [11-cli-spellings.txt](validation/11-cli-spellings.txt) |
+| Manual links for every registry action | PASS, 16 of 16 resolve to a local `doc/*.htm` file **and** an existing `name="..."` anchor |
+| Registry ids are inventory rows | PASS, 16 of 16 are rows in [coverage.csv](../../gui/commands/coverage.csv); `analysis.element_lists` was added, an inventory gap this phase found |
+| Real-engine protocol harness, native | PASS, all groups including the new redefined-letters group. [11-real-native.txt](validation/11-real-native.txt) |
+| Real-engine protocol harness, WSL | PASS, same groups. [11-real-wsl.txt](validation/11-real-wsl.txt) |
+| Phase-06 `--verify-bridge` regression | PASS, 48 checks, exit 0 |
+| Phase-07 `--verify-state` regression | PASS, 36 checks, exit 0 |
+| Phase-08 `--verify-geometry` regression | PASS, 28 checks, exit 0 |
+| Phase-09 `--verify-viewport` regression | PASS, 46 checks, exit 0 |
+| Phase-10 `--verify-workflow` regression | PASS, 62 checks, exit 0 |
+| Phase-03 `--verify` shell regression | PASS, 24 checks, exit 0 |
+| Native legacy smoke | PASS, `6 -> 4.90465376266204`, identical to the phase-01 baseline |
+| Native `g 10` / `r` / `g 10` on `fe/cube.fe` | PASS, `4.90507069041723` then `4.90465376266204`, identical to the baseline |
+| WSL legacy build and smoke | PASS, `6 -> 4.90465376266204` |
+| `ctest --test-dir build-protocol` | PASS, 2/2 |
+| `ctest --test-dir build-wsl-protocol` | PASS, 2/2 |
+| `git diff --check` | Clean; only the pre-existing LF/CRLF advisory warnings |
+| Trailing whitespace in changed/added files | None |
+
+### The gate, with what it measured
+
+| Field kind | Action | Measured |
+| --- | --- | --- |
+| Repeat count | `evolve.go` | preview `go 10` then `go 5`; the spin box carries the schema's 1..100000000; `3.5`, `abc` and `0` are each refused with a reason; sending it moved the energy `6` to `5.1124931277273973` |
+| Numeric / expression | `evolve.scale` | `0.1` and `0.02*2` both previewed; `0.05; q` refused as "A semicolon would make this two commands"; `(1+1` refused as unbalanced; sending `0.0625` published `scale` `0.0625` |
+| Enum, with a dependent parameter | `model.order` | `linear`/`quadratic`/`lagrange`; choosing lagrange reveals its order and the preview becomes `lagrange 2`; a parameter that does not apply is hidden and left out; sending `quadratic` published `model_type` `quadratic`, and `linear` put it back |
+| File | `file.dump`, `startup.load` | a folder that does not exist is refused before anything is sent; the preview is the path as an Evolver string literal; the engine wrote the named file; a `load` path that does not exist is refused |
+| Element selector | `analysis.element_lists` | `vertices`, `edges where length > 0.1`, `facet[3]` and `bodies` accepted; `sprockets` refused for not starting with an element word; `edges where (length > 1` refused as unbalanced; `list edges where id == 1` reached History exactly as previewed |
+
+| Capability answer | Case | What the user is told |
+| --- | --- | --- |
+| Unavailable | `metis_partitioning` false in this build | "The engine reports the capability "metis_partitioning" as unavailable for this build and model." The menu item is disabled with the same tooltip; running it anyway is refused in the console |
+| Unavailable | `torus_duplication` false for `cube.fe` | the same rule, from the model rather than the build |
+| Unknown | no state published yet | "The engine has not published its state yet, so whether this operation is available is unknown. It is not disabled." |
+| Unknown | a build whose map lacks the key | "This engine build does not report the capability "metis_partitioning", so the operation's availability is unknown. It has not been reported as disabled." |
+
+| Redefinable letter | Observed |
+| --- | --- |
+| Freshly loaded cube | `redefined_letters` empty; the Refine action says r is not redefined and that it sends `'r'` |
+| After `r :::= { print 12345 }` | the engine publishes `["r"]`; the action and its menu tooltip say r is *currently redefined*; the Refine control still sends `'r'` and facets go 24 to 96, so the redefinition did not capture the control |
+| Deliberately choosing the definition | the form previews the bare `r` and says it will run "whatever r currently means"; running it left the facet count alone and printed `12345` |
+| Reopening the model | the engine publishes an empty list again |
+
+### Limitations recorded, not hidden
+
+The registry holds 16 reviewed actions, not the whole command language: closing
+the remaining inventory rows is phases 12-21, and each family keeps its own
+phase. Selection and picking are still phase 12, so the element-selector field
+is a typed generator with validation, not a picked selection. `mesh.average`,
+`mesh.pop` and `mesh.torus_duplicate` expose their whole-model form only; their
+modes, raw variants and period index are phase 14. `evolve.gravity` sets the
+constant but not the toggle (phase 13). The search is a substring match over the
+registry, not a ranked index. The METIS action was exercised only in a build
+without METIS, so its disabled path is proved and its enabled path is not. Only
+the default `double` / 32-bit ID / no-METIS engine build was used. The model
+tree remains a labelled fixture.
+
+## Phase 12 - Selection and inspector
+
+A pick, a browser row and a typed command now all name the same thing: the
+engine's own typed, oriented packed element ID inside one model generation. The
+gate ran on real hardware against the real isolated engine. One engine field was
+added - the optional additive `element_page` answer to an optional additive
+`elements` request on `query_state` (D-042). Protocol v1 stays frozen: no
+message type, required field, limit or state semantic changed, and a client that
+sends no `elements` gets exactly the phase-07 answer.
+
+### Commands
+
+Native PowerShell / Git Bash at the repository root, with the phase-09
+toolchains (TDM-GCC 10.3.0 for the engine, Qt 6.8.3 with its MinGW GCC 13.1.0
+kit for the GUI, CMake 4.4.3):
+
+```sh
+cmake --build build-native --parallel 4      # legacy CLI and isolated engine
+cmake --build build-gui --parallel 4         # Qt GUI
+cp build-native/bin/evolver-engine.exe build-gui/gui/bin/evolver-engine.exe
+export EVOLVERPATH="$PWD/fe;$PWD/doc"
+
+# phase-12 acceptance gate (real window, real NVIDIA GL, real engine)
+build-gui/gui/bin/evolver-gui.exe --engine <abs>/build-gui/gui/bin/evolver-engine.exe \
+  --directory <repo> --verify-selection planning/gui/validation/12-native-selection
+
+# regressions of every earlier acceptance run against this build
+build-gui/gui/bin/evolver-gui.exe ... --model <repo>/fe/cube.fe --verify-bridge   planning/gui/validation/12-regress-bridge
+build-gui/gui/bin/evolver-gui.exe ... --verify-state    planning/gui/validation/12-regress-state
+build-gui/gui/bin/evolver-gui.exe ... --model <repo>/fe/cube.fe --verify-geometry planning/gui/validation/12-regress-geometry
+build-gui/gui/bin/evolver-gui.exe ... --verify-viewport planning/gui/validation/12-regress-viewport
+build-gui/gui/bin/evolver-gui.exe ... --verify-workflow planning/gui/validation/12-regress-workflow
+build-gui/gui/bin/evolver-gui.exe ... --verify-actions  planning/gui/validation/12-regress-actions
+build-gui/gui/bin/evolver-gui.exe --verify              planning/gui/validation/12-regress-shell
+
+# engine and legacy checks
+py -3 gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe
+wsl -d Ubuntu -- python3 gui/protocol/test_real_engine.py build-wsl/bin/evolver-engine
+ctest --test-dir build-protocol --output-on-failure
+wsl -d Ubuntu -- ctest --test-dir build-wsl-protocol --output-on-failure
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+wsl -d Ubuntu -- cmake --build build-wsl --parallel 2 ; smoke.cmake
+printf "g 10\nr\ng 10\nq\nq\n" | build-native/bin/evolver.exe -x fe/cube.fe
+git diff --check
+```
+
+The GUI is launched for this gate **with no `--model`**, so the run opens
+`fe/cube.fe` itself at the engine's own file-name prompt. `--verify-bridge` and
+`--verify-geometry` need `--model`, because both assert an engine that is
+already at `READY_MAIN`.
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| Phase-12 acceptance gate, `--verify-selection` | **PASS**, 84 checks, exit 0. NVIDIA GeForce RTX 4080 SUPER, OpenGL `4.6.0 NVIDIA 591.86`. [checks](validation/12-native-selection/checks.txt) |
+| Real-engine protocol harness, native (new element-page group) | PASS, 33 groups. [12-real-native.txt](validation/12-real-native.txt) |
+| Real-engine protocol harness, WSL | PASS, same groups. [12-real-wsl.txt](validation/12-real-wsl.txt) |
+| Phase-06 `--verify-bridge` regression | PASS, 48 checks, exit 0 |
+| Phase-07 `--verify-state` regression | PASS, 36 checks, exit 0 |
+| Phase-08 `--verify-geometry` regression | PASS, 28 checks, exit 0 |
+| Phase-09 `--verify-viewport` regression | PASS, 46 checks, exit 0 |
+| Phase-10 `--verify-workflow` regression | PASS, 62 checks, exit 0 |
+| Phase-11 `--verify-actions` regression | PASS, 70 checks, exit 0 |
+| Phase-03 `--verify` shell regression | PASS, 24 checks, exit 0 |
+| Native legacy smoke | PASS, `6 -> 4.90465376266204`, identical to the phase-01 baseline |
+| Native `g 10` / `r` / `g 10` on `fe/cube.fe` | PASS, `4.90507069041723` then `4.90465376266204`, identical to the baseline |
+| WSL legacy build and smoke | PASS, `6 -> 4.90465376266204` |
+| `ctest --test-dir build-protocol` | PASS, 2/2 |
+| `ctest --test-dir build-wsl-protocol` | PASS, 2/2 |
+| `git diff --check` | Clean; only the pre-existing LF/CRLF advisory warnings |
+
+### The gate, with what it measured
+
+| Property | Measured |
+| --- | --- |
+| Paged browsing | The first page's `total` is the engine's own count for that type. After one refine the 144 edges came back as a 17-entry page with `more` true; Next moved to the engine's own `next_offset` and returned a disjoint set; Previous returned to offset 0. Vertices, edges, facets, bodies and facetedges all page. |
+| Pick resolves an engine identity | At a pixel clear of every corner, the pick is the **nearest** of the 6 facets covering it, by the packed source ID the snapshot carried. At a corner it is the nearest source vertex within the 9-pixel radius. A click on nothing selects nothing. |
+| Property queries | The inspector's facet area equalled `printf "%.17g", facet[k].area` digit for digit, and the selection's ordinal equalled `facet[k].id`, the engine's own element id. |
+| Supported edits | Committing the unedited `x` field sent **no command at all** and said so. Editing it sent exactly `vertex[3].x := 0.375` through the one dispatcher, History recorded that command, and the engine republished `0.375`. |
+| Typed and UI edits reconcile | `vertex[3].y := 0.625` typed into the console was reconciled into the same inspector without re-picking. |
+| Deleted identity | `delete edge[k]` dropped the selection with "the element it named no longer exists; its storage slot was freed", cleared the viewport highlight, and a direct identity question to the engine confirmed the packed ID `805306371` is now a free slot. |
+| Recycled slot | `delete edge[k]; refine edges` in one execution also dropped the selection rather than letting the slot's new occupant inherit it. |
+| Reload | `load "fe/cube.fe"` retired the selection with the generation reason, and the engine moved to a later `model_generation`. |
+| Curved surface | The quadratic cube displays 96 tessellated primitives for 24 facets; every one carries a source facet ID, and a pick on a tessellated primitive resolved to a facet ordinal inside the engine's facet count. |
+| Overlapping periodic copies | `fe/phelanc.fe` with `transform_depth 2; transforms on` published 2760 primitives from copies, one source facet appearing as several. A pick on a copy selected the **source** element, the inspector reported which copy was clicked, and the picked depth equalled the nearest of the candidates covering that pixel. |
+| Selector field | The registry's element selector offers the confirmed selection, fills with `facet[85]`, and previews `list facet[85]` - the same registry path, not a second selection route. |
+
+### Defects this gate found and repaired
+
+1. **A page could exceed the protocol's token ceiling.** The first run asked for
+   50 edges and the client's v1 parser rejected the frame, killing the session
+   with `Invalid engine protocol`. The binding limit is the parser's token
+   ceiling, not the byte count, so the engine now spends element entries from
+   the same detail budget the other lists use and answers with however many fit,
+   reporting `more` and `next_offset`. The first entry of a request is always
+   emitted.
+2. **A query queued while the engine was busy was never sent.** Boundary
+   snapshots arrive before the engine is ready again, so a query queued from
+   `stateChanged` was refused and then sat in the queue until the next unrelated
+   command. The queue is now pumped at `command_finished` as well.
+3. **Teardown could reach a half-destroyed window.** The acceptance run passed
+   all its checks and then crashed with an access violation during shutdown,
+   which made the process exit code useless. `Shell` now has a destructor that
+   detaches the engine and viewport callbacks - each of which captures the shell
+   and its widgets - before anything is deleted. Exit 0 after the fix.
+
+### Limitations recorded, not hidden
+
+- A page shares the snapshot's existing detail budget, so a model with very many
+  parameters or quantities leaves less room for elements and the page comes back
+  shorter. It is never empty: the first entry of a request is always emitted.
+- Revalidation cannot distinguish a freed slot refilled by an element with the
+  same lineage **and** the same structural neighbourhood; the engine has no
+  per-element birth counter. Every other reuse, every deletion and every reload
+  is detected, and no edit is allowed while the selection is unconfirmed.
+- Supported edits are vertex coordinates (the first three), edge and facet
+  density, and a body's target volume. Colour, constraints, boundaries, fixing
+  and the general `set`/`unset` forms stay with phases 14 to 17.
+- Selection-scoped mesh operations are phase 14; the registry's selector field is
+  filled by the selection but each action's scope is unchanged.
+- Multiple selection is not implemented: one element is selected at a time.
+
+## Phase 13 - Evolution controls
+
+First-order solver and scale settings, conjugate-gradient controls, convergence
+stopping and history plots. The gate ran on real hardware against the real
+isolated engine. One engine field was added - the optional additive `solver`
+block on the state snapshot (D-045). Protocol v1 stays frozen: no message type,
+required field, limit or state semantic changed, and a client that ignores the
+field behaves exactly as before.
+
+### Commands
+
+Native Git Bash at the repository root, with the phase-09 toolchains (TDM-GCC
+10.3.0 for the engine, Qt 6.8.3 with its MinGW GCC 13.1.0 kit for the GUI,
+CMake 4.4.3):
+
+```sh
+cmake --build build-native --parallel 4      # legacy CLI and isolated engine
+cmake --build build-gui --parallel 4         # Qt GUI
+cp build-native/bin/evolver-engine.exe build-gui/gui/bin/evolver-engine.exe
+export EVOLVERPATH="$PWD/fe;$PWD/doc"
+
+# phase-13 acceptance gate (real window, real NVIDIA GL, real engine)
+build-gui/gui/bin/evolver-gui.exe --engine <abs>/build-gui/gui/bin/evolver-engine.exe \
+  --directory <repo> --verify-evolution planning/gui/validation/13-native-evolution
+
+# regressions of every earlier acceptance run against this build
+build-gui/gui/bin/evolver-gui.exe ... --model <repo>/fe/cube.fe --verify-bridge    planning/gui/validation/13-regress-bridge
+build-gui/gui/bin/evolver-gui.exe ... --verify-state     planning/gui/validation/13-regress-state
+build-gui/gui/bin/evolver-gui.exe ... --model <repo>/fe/cube.fe --verify-geometry  planning/gui/validation/13-regress-geometry
+build-gui/gui/bin/evolver-gui.exe ... --verify-viewport  planning/gui/validation/13-regress-viewport
+build-gui/gui/bin/evolver-gui.exe ... --verify-workflow  planning/gui/validation/13-regress-workflow
+build-gui/gui/bin/evolver-gui.exe ... --verify-actions   planning/gui/validation/13-regress-actions
+build-gui/gui/bin/evolver-gui.exe ... --verify-selection planning/gui/validation/13-regress-selection
+build-gui/gui/bin/evolver-gui.exe --verify               planning/gui/validation/13-regress-shell
+
+# engine and legacy checks
+py -3 gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe
+wsl -d Ubuntu -- python3 gui/protocol/test_real_engine.py build-wsl/bin/evolver-engine
+ctest --test-dir build-protocol --output-on-failure
+wsl -d Ubuntu -- ctest --test-dir build-wsl-protocol --output-on-failure
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+wsl -d Ubuntu -- cmake -DEVOLVER_EXECUTABLE=$PWD/build-wsl/bin/evolver -P scripts/smoke.cmake
+printf 'g 10\nr\ng 10\nq\nq\n' | build-native/bin/evolver.exe -x fe/cube.fe
+git diff --check
+```
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| Phase-13 acceptance gate, `--verify-evolution` | **PASS**, 97 checks, exit 0. NVIDIA GeForce RTX 4080 SUPER, OpenGL `4.6.0 NVIDIA 591.86`. [checks](validation/13-native-evolution/checks.txt) |
+| Real-engine protocol harness, native (two new solver groups) | PASS, 35 groups |
+| Real-engine protocol harness, WSL | PASS, the same 35 groups |
+| Phase-06 `--verify-bridge` regression | PASS, 48 checks, exit 0 |
+| Phase-07 `--verify-state` regression | PASS, 36 checks, exit 0 |
+| Phase-08 `--verify-geometry` regression | PASS, 28 checks, exit 0 |
+| Phase-09 `--verify-viewport` regression | PASS, 46 checks, exit 0 |
+| Phase-10 `--verify-workflow` regression | PASS, 62 checks, exit 0 |
+| Phase-11 `--verify-actions` regression | PASS, 70 checks, exit 0, after the manual-anchor repair below |
+| Phase-12 `--verify-selection` regression | PASS, 84 checks, exit 0, after the pixel-rounding repair below |
+| Phase-03 `--verify` shell regression | PASS, 24 checks, exit 0 (see the focus note below) |
+| Native legacy smoke | PASS, `6 -> 4.90465376266204`, identical to the phase-01 baseline |
+| Native `g 10` / `r` / `g 10` on `fe/cube.fe` | PASS, `4.90507069041723` then `4.90465376266204`, identical to the baseline |
+| WSL legacy build and smoke | PASS, `6 -> 4.90465376266204` |
+| `ctest --test-dir build-protocol` | PASS, 2/2 |
+| `ctest --test-dir build-wsl-protocol` | PASS, 2/2 |
+| `git diff --check` | Clean; only the pre-existing LF/CRLF advisory warnings |
+
+### The gate, with what it measured
+
+| Property | Measured |
+| --- | --- |
+| Published solver state | A freshly loaded `cube.fe` publishes `scale_mode=optimizing scale_limit=1 scale_scale=1 conjugate_gradient=false ribiere=true check_increase=false area_normalization=false jiggle=false jiggle_temperature=0.050000000000000003 runge_kutta=false diffusion=false diffusion_coefficient=0` - Evolver's own defaults. The panel shows each one exactly as published. |
+| Published equals the interpreter's own print | `scale`, `scale_limit`, `scale_scale` and `total_time` equal `printf "%.17g"` of the same names digit for digit: `0.10000000000000001`, `1`, `1`, `0`. Difference 0, not a tolerance. |
+| Each control moves only what it names | `scale_limit := 0.35` left the scale mode alone; `optimize off` fixed the mode and left the bound at 0.35; `optimize 1` restored optimizing mode with bound 1; the Polak-Ribiere box moved `ribiere` and nothing else. |
+| A refresh is not a user action | A typed `conj_grad on` was reconciled into the check box and History grew by exactly one row - the typed command - so the box sent nothing of its own. |
+| An unedited field sends nothing | Apply on a field still holding the published scale added no History row and said `[No change: ...]`. |
+| **cube.fe: GUI route vs typed route** | Panel bound `0.5`, panel conjugate gradient on, toolbar Run 20, against typed `scale_limit := 0.5`, `conj_grad on`, `go 20`. Both publish `5.1124931277273982`, the same body volume and residual `0`. **Difference 0, not a tolerance.** |
+| **mound.fe: GUI route vs typed route** | Panel multiplier `0.9`, panel increase check on, toolbar Run 15, against typed `scale_scale := 0.9`, `check_increase on`, `go 15`. Both publish `4.0359009098887029`, volume `0.99999999978626941` and residual `-2.1373058878282336e-10`. **Difference 0.** |
+| Convergence is the interpreter's own test | The previewed command is the braced `DO ... WHILE`, shown in full before it is sent. It stopped itself after **4** iterations at a `1e-8` threshold, reaching `5.1124931277273973`, and `go 4` on the same reloaded surface reaches **exactly** that string. Every solver setting was identical before and after. |
+| Stop during a convergence run | With a threshold that can never be met (`-1`) and a limit of 100000000, Stop ended the run at a safe point. The convergence row is recorded `cancelled at READY_MAIN`, the Stop request has its own row, every solver setting is unchanged, a boundary state was still published, and a following `go 1` completed `ok at READY_MAIN`. |
+| Plotting changes nothing | Painting all three series and then clearing the collected samples left the published energy, every solver setting, the state revision and the generation unchanged, and sent no command at all. |
+| The plot draws published numbers | After five Steps on `mound.fe` the energy series drew 6 of 6 samples with range `4.05713` to `5`, the engine's own published extremes; the residual series drew 6 of 6 with range `-3.59632240226615e-05` to `2.0788648914749075e-05`, the published residuals' own range. |
+| Registry coverage | All 15 evolution controls are registry actions in the Evolve menu, each also a menu item built from the registry; the registry now holds 30 actions, every one with a manual page and anchor that exist and an inventory row in `gui/commands/coverage.csv`. |
+
+### Defects this gate found and repaired
+
+1. **The engine published only part of the solver block.** The first run's
+   comparison of the whole settings block showed `area_normalization=`,
+   `runge_kutta=`, `diffusion=`, `diffusion_coefficient=` and
+   `jiggle_temperature=` empty: the engine binary in use predated those fields.
+   Rebuilding the engine is the fix; the check that caught it - comparing the
+   entire published block rather than only the fields under test - is retained.
+2. **A convergence threshold of zero is reachable.** The Stop check first used a
+   `0` threshold, expecting it never to be met; the cube reaches an energy that
+   stops changing at all in four iterations, so the run finished on its own
+   before Stop could act. The check now uses a negative threshold, which
+   `abs(...) > tolerance` can never satisfy, so only Stop or the iteration limit
+   can end that run.
+3. **A manual anchor that does not exist.** `evolve.diffusion` pointed at
+   `toggle.htm#diffusion`; the anchor in that page is `diffusion toggle`, and
+   the prose page is `iterate.htm#diffusion`. The phase-11 inventory check caught
+   it in its own regression run; the registry now points at
+   `iterate.htm#diffusion`.
+4. **A phase-12 pick check was sensitive to sub-pixel rounding.** Adding the
+   Evolution dock changed the viewport's width, which moved the projected
+   centroid the overlap check picks at. `Viewport::pickAt` works on the integer
+   pixel while the harness's own covering test used the fractional `QPointF`, so
+   the two interpolated the depth at slightly different points and disagreed by
+   more than the check's 1e-9. The harness now runs its covering test at the same
+   integer pixel `pickAt` uses. The engine, the viewport and the picking code are
+   unchanged; this was a comparison that was not comparing like with like.
+
+### Notes and limitations recorded, not hidden
+
+- Running several GUI acceptance runs back to back in one shell made the
+  phase-03 `--verify` focus checks fail (`viewport mouse focus`, `Ctrl+L console
+  focus`, `output preserves typing focus`): those checks need the window to be
+  the foreground window, and a previous run's window was still going away. Run on
+  its own it passes 24 checks, exit 0, twice in a row. The other seven acceptance
+  runs are not focus-sensitive and passed in the batch.
+- The history plot has **one point per owner boundary, not one per iteration**.
+  A `go 10` is one point; ten Steps are ten. This is the honest consequence of
+  D-012: values are published at boundaries, and the plot invents none.
+- "Run to convergence" creates two named globals in the engine
+  (`gui_converge_previous`, `gui_converge_steps`), which therefore appear in the
+  parameter list and in a `dump`. The form shows the exact command before it is
+  sent, so this is visible rather than hidden.
+- `evolve.jiggle` exposes the toggle only; the one-shot `j` and `longj` jiggle
+  commands stay with their coverage row. `evolve.optimize` covers the optimizing
+  mode and its bound; `ritz`, `move`, `recalc`, `notch` and `burchard` on that
+  inventory row remain for phases 16 and 21.
+- Second-order and Hessian work is phase 16 and is deliberately absent from both
+  the published `solver` block and the panel.
+- The model tree remains a labelled fixture until its own phase.
+
+## Phase 14 - Mesh operations
+
+Refinement, equiangulation, averaging, deletion, dissolve, swaps and the
+supported pop families, with whole-model and selection scope as different
+commands (D-050). One engine field was added - the optional additive
+`mesh_counts` block, plus the `refinement` and `equiangulation` capability keys
+(D-049). Protocol v1 stays frozen: no message type, required field, limit or
+state semantic changed, and a client that ignores the field behaves exactly as
+before.
+
+### Commands
+
+Native Git Bash at the repository root, with the phase-09 toolchains (TDM-GCC
+10.3.0 for the engine, Qt 6.8.3 with its MinGW GCC 13.1.0 kit for the GUI,
+CMake at `C:/Program Files/CMake/bin`):
+
+```sh
+cmake --build build-native --parallel 4      # legacy CLI and isolated engine
+cmake --build build-gui --parallel 4         # Qt GUI
+cp build-native/bin/evolver-engine.exe build-gui/gui/bin/evolver-engine.exe
+export EVOLVERPATH="$PWD/fe;$PWD/doc"
+
+# phase-14 acceptance gate (real window, real NVIDIA GL, real engine)
+build-gui/gui/bin/evolver-gui.exe --engine <abs>/build-gui/gui/bin/evolver-engine.exe \
+  --directory <repo> --verify-mesh planning/gui/validation/14-native-mesh
+
+# regressions of every earlier acceptance run against this build
+build-gui/gui/bin/evolver-gui.exe ... --model <repo>/fe/cube.fe --verify-bridge    planning/gui/validation/14-regress-bridge
+build-gui/gui/bin/evolver-gui.exe ... --verify-state     planning/gui/validation/14-regress-state
+build-gui/gui/bin/evolver-gui.exe ... --model <repo>/fe/cube.fe --verify-geometry  planning/gui/validation/14-regress-geometry
+build-gui/gui/bin/evolver-gui.exe ... --verify-viewport  planning/gui/validation/14-regress-viewport
+build-gui/gui/bin/evolver-gui.exe ... --verify-workflow  planning/gui/validation/14-regress-workflow
+build-gui/gui/bin/evolver-gui.exe ... --verify-actions   planning/gui/validation/14-regress-actions
+build-gui/gui/bin/evolver-gui.exe ... --verify-selection planning/gui/validation/14-regress-selection
+build-gui/gui/bin/evolver-gui.exe ... --verify-evolution planning/gui/validation/14-regress-evolution
+build-gui/gui/bin/evolver-gui.exe --verify               planning/gui/validation/14-regress-shell
+
+# engine and legacy checks
+py -3 gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe
+wsl -d Ubuntu -- python3 gui/protocol/test_real_engine.py build-wsl/bin/evolver-engine
+ctest --test-dir build-protocol --output-on-failure
+wsl -d Ubuntu -- ctest --test-dir build-wsl-protocol --output-on-failure
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+wsl -d Ubuntu -- cmake -DEVOLVER_EXECUTABLE=$PWD/build-wsl/bin/evolver -P scripts/smoke.cmake
+printf 'g 10\nr\ng 10\nq\nq\n' | build-native/bin/evolver.exe -x fe/cube.fe
+git diff --check
+```
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| Phase-14 acceptance gate, `--verify-mesh` | **PASS**, 102 checks, exit 0. NVIDIA GeForce RTX 4080 SUPER, OpenGL `4.6.0 NVIDIA 591.86`. [checks](validation/14-native-mesh/checks.txt) |
+| Real-engine protocol harness, native (one new mesh-counter group) | PASS, 36 groups, exit 0 |
+| Real-engine protocol harness, WSL | PASS, the same 36 groups, exit 0 |
+| Phase-06 `--verify-bridge` regression | PASS, 48 checks, exit 0 |
+| Phase-07 `--verify-state` regression | PASS, 36 checks, exit 0 |
+| Phase-08 `--verify-geometry` regression | PASS, 28 checks, exit 0 |
+| Phase-09 `--verify-viewport` regression | PASS, 46 checks, exit 0 |
+| Phase-10 `--verify-workflow` regression | PASS, 62 checks, exit 0 |
+| Phase-11 `--verify-actions` regression | PASS, 70 checks, exit 0 |
+| Phase-12 `--verify-selection` regression | PASS, 84 checks, exit 0 |
+| Phase-13 `--verify-evolution` regression | PASS, 97 checks, exit 0 |
+| Phase-03 `--verify` shell regression | PASS, 24 checks, exit 0 |
+| `ctest --test-dir build-protocol` / `build-wsl-protocol` | PASS, 2/2 each |
+| Native legacy smoke and `g 10` / `r` / `g 10` on `fe/cube.fe` | PASS, `6 -> 4.90465376266204`, equals the retained baseline |
+| WSL legacy build and smoke | PASS, `6 -> 4.90465376266204` |
+| `git diff --check` | Clean; only the pre-existing LF/CRLF advisories |
+
+### Measured behaviour
+
+| Property | Measurement |
+| --- | --- |
+| Scope is two different commands | `mesh.refine` previews `'r'` and carries no generator; `mesh.refine_selected` previews `refine edge[1]` and previews nothing at all without one. Every whole-model action carries zero element generators and every scoped action carries exactly one. |
+| Whole-model refinement | `fe/cube.fe` loads as 14/36/24/1 (the datafile's six quadrilaterals are triangulated as it is read) and refines to **50/144/96**. |
+| **Orientation and area invariants** | Refining the flat cube changed the published area by **0** and the published body volume by **0** against a 1e-12 threshold - the volume is a signed sum over oriented facets, so a facet that came back reversed would move it. |
+| Consistency | The engine's own `check` reported `check_count` **0** after every operation the run performs - whole refine, equiangulate, edge_divide, scoped refine, delete, dissolve, swap, quadratic refine, string refine and the closing `g 5`. |
+| **Panel route vs typed route, whole model** | Panel Refine then `g 5` and typed `'r'` then `g 5` both publish **`4.9208850831278861`** with the same counts. **Difference 0, not a tolerance.** |
+| **Panel route vs typed route, selection scope** | Panel `refine edge[1]` then `g 5` and the typed `refine edge[1]` then `g 5` both publish **`5.097746270417848`** with the same counts. **Difference 0.** |
+| Selection scope really is partial | `refine edge[1]` took the cube from 36 edges to **39**, not to the 144 a whole-model refinement gives. |
+| Selection refresh after a topology change | The scoped refinement dropped the selection with "the element it named was replaced: its storage slot now holds a different element"; the deletion dropped it with "its storage slot was freed". Neither was retargeted. |
+| A scoped operation with no selection | The button is disabled and says why, `runMeshAction` returns false, History does not grow, no element count changes, and the console says it was not sent. The whole-model buttons stay enabled throughout. |
+| Deletion and dissolve differ as documented | `delete edge[1]` took edges 36 -> 33 and facets 24 -> 22, removing the facets on the edge; `dissolve facet[1]` took facets 24 -> 23 and left **every** edge (36) in place. |
+| Operations that change no count | Equiangulation and `edgeswap edge[1]` left vertices, edges and facets exactly as they were; `edgeswaps` published **1** for the swap, which is the only published evidence it happened. |
+| Counters equal the interpreter's own variables | `mesh_counts.edge_refines`, `equiangulations` and `edge_deletes` equal `edge_refine_count`, `equi_count` and `edge_delete_count` printed by the interpreter itself, on both platforms. `edge_divide 0.3` on the refined cube gave edges 144 -> 504 and `edge_refines` **120**. |
+| Reading is not an operation | Two consecutive `query_state` answers carry identical `mesh_counts` and the same `state_revision`. |
+| Model order and representation | `quadratic` then the same Refine button kept `model_type` quadratic and grew the mesh to 194 vertices over 96 facets, consistency 0. On a string model (`fe/slidestr.fe`) the engine publishes `equiangulation` false, the panel's Equiangulate button is disabled and names the key, and Refine still works. |
+
+### Defects and limitations this gate found, recorded not hidden
+
+1. **The `r` letter keeps no counter.** `src/command.c` case `'r'` calls
+   `refine()` and touches none of the `web` counters, so a whole-model
+   refinement moves no `mesh_counts` value. The first run asserted the counter
+   had moved and failed. The engine is right and the assumption was wrong: the
+   panel reports a whole-model refinement from the element counts, and the
+   retained check now asserts that **no counter is invented for it**.
+2. **The cube is 14/36/24, not 8/12/6.** The datafile lists six quadrilateral
+   faces, which are triangulated as it is read. The first run asserted the
+   file's own numbers and failed against real published state.
+3. **A pre-existing counter defect in the interactive `l` letter, not fixed.**
+   `src/command.c` case `'l'` zeroes `web.equi_count` where it means
+   `web.edge_refine_count`, so the interactive long-edge subdivide can carry a
+   stale refine counter and clear an equiangulation one. The GUI never reaches
+   that path - it sends `edge_divide x`, which `evalmore.c` `EDGEDIVIDE_`
+   assigns directly - so the published numbers this phase relies on are
+   unaffected. Recorded for a future engine task rather than repaired inside a
+   GUI phase.
+4. **A counter can be stale rather than zero.** An operation whose element
+   generator matches nothing runs on no element, so it zeroes nothing and the
+   previous value stands. This is the engine's own semantics; it is documented
+   in `protocol.md`, and it is why the panel reports an operation as the
+   difference between two snapshots rather than as a counter value.
+5. **Equiangulation reported 0 on the refined cube.** That is correct - the
+   refined cube is already equiangular - and it is shown as 0 rather than
+   hidden.
+
+### Deliberately out of scope
+
+`merge_edge`, `merge_facet`, `rebody`, `reverse_orientation`, `notch`, the
+skinny-triangle `K` subdivide and the `w` triangle weeding by prompt keep their
+inventory rows for phase 21. Second-order and Hessian work is phase 16;
+parameters, bodies and constraints are phase 15. The model tree stays a
+labelled fixture.
+
+## Phase 15 - Parameters, bodies and constraints
+
+Structured parameter and body editors, volume and pressure controls, and
+constraint and boundary inspection and assignment, with the two distinctions
+the panel exists to keep visible: applied against pending, and runtime against
+source (D-052). Two engine additions, both optional and additive - the
+`constraints` and `boundaries` declaration lists with their counts, and the
+`constraints`, `boundaries` and `parameters` capability keys, plus
+`boundary_parameters` on a vertex entry (D-051). Protocol v1 stays frozen.
+
+### Commands
+
+Native Git Bash at the repository root, with the phase-09 toolchains (TDM-GCC
+10.3.0 for the engine, Qt 6.8.3 with its MinGW GCC 13.1.0 kit for the GUI,
+CMake at `C:/Program Files/CMake/bin`):
+
+```sh
+cmake --build build-native --parallel 4      # legacy CLI and isolated engine
+cmake --build build-gui --parallel 4         # Qt GUI
+cp build-native/bin/evolver-engine.exe build-gui/gui/bin/evolver-engine.exe
+export EVOLVERPATH="$PWD/fe;$PWD/doc"
+
+# phase-15 acceptance gate (real window, real NVIDIA GL, real engine)
+build-gui/gui/bin/evolver-gui.exe --engine <abs>/build-gui/gui/bin/evolver-engine.exe \
+  --directory <repo> --verify-model planning/gui/validation/15-native-model
+
+# regressions of every earlier acceptance run against this build
+build-gui/gui/bin/evolver-gui.exe ... --model <repo>/fe/cube.fe --verify-bridge    planning/gui/validation/15-regress-bridge
+build-gui/gui/bin/evolver-gui.exe ... --verify-state     planning/gui/validation/15-regress-state
+build-gui/gui/bin/evolver-gui.exe ... --model <repo>/fe/cube.fe --verify-geometry  planning/gui/validation/15-regress-geometry
+build-gui/gui/bin/evolver-gui.exe ... --verify-viewport  planning/gui/validation/15-regress-viewport
+build-gui/gui/bin/evolver-gui.exe ... --verify-workflow  planning/gui/validation/15-regress-workflow
+build-gui/gui/bin/evolver-gui.exe ... --verify-actions   planning/gui/validation/15-regress-actions
+build-gui/gui/bin/evolver-gui.exe ... --verify-selection planning/gui/validation/15-regress-selection
+build-gui/gui/bin/evolver-gui.exe ... --verify-evolution planning/gui/validation/15-regress-evolution
+build-gui/gui/bin/evolver-gui.exe ... --verify-mesh      planning/gui/validation/15-regress-mesh
+build-gui/gui/bin/evolver-gui.exe --verify               planning/gui/validation/15-regress-shell
+
+# engine and legacy checks
+py -3 gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe
+wsl -d Ubuntu -- python3 gui/protocol/test_real_engine.py build-wsl/bin/evolver-engine
+ctest --test-dir build-protocol --output-on-failure
+wsl -d Ubuntu -- ctest --test-dir build-wsl-protocol --output-on-failure
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+wsl -d Ubuntu -- cmake -DEVOLVER_EXECUTABLE=$PWD/build-wsl/bin/evolver -P scripts/smoke.cmake
+git diff --check
+```
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| Phase-15 acceptance gate, `--verify-model` | **PASS**, 100 checks, exit 0. NVIDIA GeForce RTX 4080 SUPER, OpenGL `4.6.0 NVIDIA 591.86`. [checks](validation/15-native-model/checks.txt) |
+| Real-engine protocol harness, native (two new declaration groups) | PASS, 38 groups, exit 0 |
+| Real-engine protocol harness, WSL | PASS, the same 38 groups, exit 0 |
+| Phase-06 `--verify-bridge` regression | PASS, 48 checks, exit 0 |
+| Phase-07 `--verify-state` regression | PASS, 36 checks, exit 0 |
+| Phase-08 `--verify-geometry` regression | PASS, 28 checks, exit 0 |
+| Phase-09 `--verify-viewport` regression | PASS, 46 checks, exit 0 |
+| Phase-10 `--verify-workflow` regression | PASS, 62 checks, exit 0 |
+| Phase-11 `--verify-actions` regression | PASS, 70 checks, exit 0 |
+| Phase-12 `--verify-selection` regression | PASS, 84 checks, exit 0 |
+| Phase-13 `--verify-evolution` regression | PASS, 97 checks, exit 0 |
+| Phase-14 `--verify-mesh` regression | PASS, 101 checks, exit 0 |
+| Phase-03 `--verify` shell regression | PASS, 24 checks, exit 0 |
+| `ctest --test-dir build-protocol` / `build-wsl-protocol` | PASS, 2/2 each |
+| Native legacy smoke | PASS, `6 -> 4.90465376266204`, equals the retained baseline |
+| WSL legacy build and smoke | PASS, `6 -> 4.90465376266204` |
+| `git diff --check` | Clean; only the pre-existing LF/CRLF advisories |
+
+### Measured behaviour
+
+| Property | Measurement |
+| --- | --- |
+| **Panel route vs typed route** | `fe/mound.fe`, target volume 1 -> 2 then `g 40`: the panel route (`set body[1] target 2` from the Bodies editor) and the typed route both publish **`6.4062141665285486`**. **Difference 0, not a tolerance.** |
+| A no-op edit sends nothing | Committing the published value of `angle`, of body 1's target, and of a boundary parameter each added **0** history rows and printed "No change ... no command sent". No REAL passed through a display float. |
+| Parameter edits are commands | The panel sent `angle := 60`, History recorded it, and the engine published `60`; the typed `angle := 90` moved the same parameter back. |
+| Volume constraint converges | With the target moved to 2, the published volume went 1 -> 2 with an error below 1e-6 after `g 40`; the residual shown is the published volume minus the published target (`-1` before iterating). |
+| **The engine's pressure rule** | `set body[1] pressure 1` left `prescribed_pressure` true and `fixed_volume` **false** - the engine unfixes the volume, as doc/commands.htm says. The panel states the rule before it is used, then reports the new mode from the published flags and disables the target field with the reason. |
+| **Fixed vertices really are fixed** | A vertex fixed from the panel published the identical coordinate strings `0,0,1` before and after `g 20` - equality of the published decimal strings, not a tolerance. Unfixed, the same vertex moved under the same command. |
+| Constraint membership and projection | The panel's `set vertex[k] constraint 1` put the vertex on constraint 1 and projected it onto the plane: published `z` below 1e-12 in magnitude. `unset` removed it and the element published no constraint list. |
+| **Parametric boundaries** | `fe/cat.fe` publishes both boundaries with their coordinate functions as source text (`RMAX*cos(P1)`, `RMAX*sin(P1)`, `ZMAX`). Setting `vertex[1].p1 := 0.5` moved the vertex to `1.32417, 0.723395, 1`, equal to `RMAX*cos(0.5)`, `RMAX*sin(0.5)`, `ZMAX` within **1e-12 relative**. |
+| The declaration is the engine's own | The published constraint formula for `fe/mound.fe` is `z`, and the same text appears in the transcript of `list constraint 1`. |
+| Capability enablement | `fe/mound.fe` publishes `constraints` true and `boundaries` false; `fe/cat.fe` publishes the reverse and `body_volumes` false; `fe/cube.fe` publishes no constraints at all. The constraint controls are disabled and name the capability key; the Bodies group says a model has no bodies rather than showing an empty editor. |
+| Two different refusals, kept apart | On `fe/cat.fe` the panel refuses a constraint assignment itself, naming the published capability key, and History does not grow. The same command typed by hand reaches the engine, which answers `ERROR 1212: Illegal constraint number: 1`; History records that one as an **error**, not a success. Neither left the element on a constraint. |
+| A scoped assignment with nothing selected | The button is disabled, `runModelAction` returns false, History does not grow, and the panel says why instead of widening the command. |
+| Reading is not an operation | Two consecutive `query_state` answers carry identical `constraints` and `boundaries` and the same `state_revision`. |
+
+### Defects this gate found and repaired
+
+1. **A panel that rebuilt itself from its own signal handler crashed.** The
+   first run segfaulted the moment a parameter field was committed: the field
+   called `renderModel()`, which deletes and recreates every field in the
+   panel, from inside its own `returnPressed` handler, so the widget was
+   destroyed while that handler was still running. Every control now asks for
+   the rebuild on the next turn of the event loop. Found by the real run; no
+   mock would have found it.
+2. **The harness compared a whole `counts` object for equality.** Adding
+   `constraints` and `boundaries` to `counts` broke two assertions in
+   `gui/protocol/test_real_engine.py`. The engine is right and the assertion
+   was wrong: `counts` has fixed *required* keys, not a closed set, and the v1
+   envelope rule has always allowed an additive field. Both assertions now
+   check the required keys by value. Recorded in D-051.
+3. **Two acceptance checks sampled an asynchronous channel instantly.** The
+   phase-08 geometry regression failed on "the recoverable error reached the
+   transcript" and "its output reached the transcript": both read
+   `stderrBytes` / `stdoutBytes` the instant the engine reached its boundary,
+   while stdout and stderr arrive on their own read notifications. The extra
+   rendering this phase adds to every snapshot changed the timing enough to
+   expose it. Both now wait for the bytes with the same bounded wait every
+   neighbouring check already used; the assertion is unchanged.
+4. **The first version of one check claimed more than it proved.** It asserted
+   the engine refuses a constraint on an element already on a boundary, but
+   ran on `fe/cat.fe`, which declares no constraint - so the refusal it
+   actually got was "Illegal constraint number". The check now states what it
+   proves, and the unexercised rule is recorded below rather than asserted.
+
+### Not exercised, recorded not hidden
+
+- **A constraint set on an element already on a boundary.** `evalmore.c`
+  refuses it (error 4111), but no shipped datafile in `fe/` declares both a
+  constraint and a parametric boundary, so the path has no real-model fixture.
+  Authoring one is model-construction work, not a GUI phase.
+- **String parameters.** `model.parameter_text` exists and quotes its text as
+  an Evolver string literal, but no sample model in this run declares a string
+  parameter, so only the real-parameter path was exercised.
+- **Global constraints.** `set constraint n global` and its `unset` are
+  registry entries with previews and are enabled by the same capability, but
+  the acceptance run does not change a constraint's global flag on a real
+  model; the published `global` attribute is only read.
+- **Boundary assignment to an element not already on one.** `model.boundary_set`
+  is exercised through its preview and its refusals; the run edits the boundary
+  parameters of a vertex already on a boundary rather than moving an element
+  onto one, because on `fe/cat.fe` every boundary element is already placed.
+
+### Deliberately out of scope
+
+Declaring a constraint, boundary, parameter or named quantity is datafile
+source and belongs to the visual-authoring sessions (V07), not here. Named
+quantities, method instances and second-order/Hessian work are phase 16. The
+model tree stays a labelled fixture.
+# Phase-18 prerequisite audit - phase 17 not passed
+
+Date: 2026-09-19. Result: **BLOCKED; phase 18 was not started**.
+
+The required phase-17 evidence is absent. `planning/gui/STATUS.md` and
+`planning/gui/sessions/16.md` both say phase 17 has not started; the phase-17
+card contained only its objective, and `planning/gui/validation/` contained no
+`17-*` artifacts. Source inspection also found substantive missing work:
+
+- phase-17 rows in `gui/commands/coverage.csv` remain `planned`;
+- `gui/actions.cpp` contains `display.auto` but no registry entries for the
+  phase-17 display families;
+- `gui/snapshot.cpp` decodes facet `backColor`, while `gui/viewport.cpp` does
+  not consume it and has no label/clip/slice control implementation;
+- `gui/main.cpp` has no `--verify-display` route.
+
+Read-only audit commands run from the repository root:
+
+```powershell
+git status --short --branch
+rg -n "Phase 17|phase 17|Session 17|Next task" planning/gui/STATUS.md planning/gui/DECISIONS.md planning/gui/validation.md planning/gui/sessions/16.md planning/gui/sessions/17.md
+Get-ChildItem planning/gui/validation -Name | Where-Object { $_ -like '17*' -or $_ -like '18*' }
+rg -n "clip|slice|period|transform|color|label|projection|higher" gui/viewport.cpp gui/viewport.h gui/actions.cpp gui/shell.cpp gui/commands/coverage.csv planning/gui/protocol.md
+rg -n "backcolor|backColor|label|clip_view|slice_view|transform_depth|show_trans" gui --glob '!commands/coverage.csv'
+rg -n 'make\("display\.|"display\.' gui/actions.cpp
+rg -n "verify-analysis|verify-model|verify-mesh|verify-display" gui/main.cpp gui/CMakeLists.txt
+```
+
+No build, smoke, numerical or graphics check was represented as passing: this
+was a prerequisite audit and made no executable change. The exact next task is
+the bounded phase-17 continuation in `sessions/17.md`. Its own real native
+Qt/engine/GPU gate must pass before phase 18 can begin.

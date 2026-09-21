@@ -1,0 +1,308 @@
+// Phase 10 acceptance run: the section-3 example journey, end to end, in the
+// real GUI against the real isolated engine. Open cube.fe, run ten steps with
+// a button, type `r`, see counts and the viewport update, inspect a body, edit
+// its target, run again, see the residual update, save a snapshot. The saved
+// snapshot is reloaded in the original CLI outside this process; this run
+// records the path and the published values that comparison uses.
+#include "engine.h"
+#include "shell.h"
+#include "viewport.h"
+#include <QAction>
+#include <QApplication>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
+#include <QOpenGLContext>
+#include <QPlainTextEdit>
+#include <QScreen>
+#include <QSpinBox>
+#include <QTextStream>
+#include <QWindow>
+#include <QtTest/QTest>
+#include <cmath>
+
+int verifyWorkflow(Shell &shell, Engine &engine, const QString &directory)
+{
+    QDir().mkpath(directory);
+    QFile checks(directory + "/checks.txt");
+    if (!checks.open(QIODevice::WriteOnly | QIODevice::Text)) return 2;
+    QTextStream log(&checks);
+    bool passed = true;
+    auto check = [&](bool ok, const QString &name) {
+        log << (ok ? "PASS " : "FAIL ") << name << '\n'; log.flush(); passed &= ok;
+    };
+    auto wait = [&](auto condition) {
+        QElapsedTimer timer; timer.start();
+        while (!condition() && !engine.failed && timer.elapsed() < 30000) QTest::qWait(20);
+        return condition() && !engine.failed;
+    };
+    auto type = [&](const QString &text) {
+        shell.input->setFocus(); shell.input->setText(text);
+        QTest::keyClick(shell.input, Qt::Key_Return);
+    };
+    auto action = [&](const char *name) { return shell.findChild<QAction *>(name); };
+    auto state = [&] { return shell.stateLabel ? shell.stateLabel->text() : QString(); };
+    auto value = [&](const char *key) {
+        return engine.stateValues.value(QString::fromLatin1(key)).toString();
+    };
+    auto counts = [&](const char *key) {
+        return engine.stateValues.value("counts").toObject()
+                     .value(QString::fromLatin1(key)).toString().toULongLong();
+    };
+    auto body = [&](const char *key) {
+        const auto bodies = engine.stateValues.value("bodies").toArray();
+        return bodies.isEmpty() ? QString()
+             : bodies.at(0).toObject().value(QString::fromLatin1(key)).toString();
+    };
+    auto residual = [&] {
+        return body("volume").toDouble() - body("target_volume").toDouble();
+    };
+    auto historyText = [&](int row) {
+        return shell.historyList && row < shell.historyList->count()
+             ? shell.historyList->item(row)->text() : QString();
+    };
+    auto lastHistory = [&] {
+        return shell.historyList && shell.historyList->count()
+             ? shell.historyList->item(shell.historyList->count() - 1)->text() : QString();
+    };
+    auto snapshots = [&] { return engine.geometrySnapshots; };
+    auto awaitSnapshot = [&](quint64 before) {
+        return wait([&] { return engine.geometrySnapshots > before &&
+                                 shell.viewport->hasSnapshot(); });
+    };
+
+    // ---- 0. a real window, a real GPU context, a real engine ---------------
+    check(QGuiApplication::platformName() == "windows" && shell.windowHandle()->isExposed(),
+          "real native Windows window exposed");
+    check(shell.viewport->isValid() && shell.viewport->context() &&
+          shell.viewport->context()->isValid() && shell.viewport->frames > 0 &&
+          shell.viewport->failure.isEmpty(), "actual OpenGL widget drawing");
+    log << "GL renderer " << shell.viewport->renderer
+        << " version " << shell.viewport->version << '\n';
+    const auto renderer = shell.viewport->renderer.toLower();
+    check(!renderer.isEmpty() && !renderer.contains("software") &&
+          !renderer.contains("llvmpipe") && !renderer.contains("gdi generic") &&
+          !renderer.contains("swiftshader"), "hardware GL context, not a rasterizer");
+
+    // The engine is launched with no model for this run, so the journey starts
+    // where a user starts: at the startup file-name prompt.
+    check(wait([&] { return !engine.inputContext().isEmpty() ||
+                            engine.ready; }), "engine reached its first boundary");
+    check(engine.inputContext() == "file_name" && engine.boundary != "READY_MAIN",
+          "the session starts at the engine's file-name prompt, with no model");
+    check(state().startsWith("Input needed"), "the status bar reports input needed");
+    log << "state at the file-name prompt: " << state() << '\n';
+    check(action("stepAction") && !action("stepAction")->isEnabled() &&
+          action("refineAction") && !action("refineAction")->isEnabled() &&
+          action("saveSnapshotAction") && !action("saveSnapshotAction")->isEnabled(),
+          "model actions are held while the engine waits for a prompt answer");
+    check(action("openModelAction") && action("openModelAction")->isEnabled(),
+          "Open is available, because the prompt is asking for a model");
+
+    // ---- 1. Open cube.fe ---------------------------------------------------
+    const auto cube = QFileInfo("fe/cube.fe").absoluteFilePath();
+    check(shell.openModel(cube), "Open submits the model through the dispatcher");
+    check(wait([&] { return engine.ready; }), "the model loads and reaches READY_MAIN");
+    check(wait([&] { return engine.haveState &&
+                            engine.stateValues.value("model_present").toBool(); }),
+          "the engine publishes a loaded model");
+    check(state() == "Ready", "the status bar reports Ready");
+    check(counts("facets") == 24 && counts("vertices") == 14 && counts("bodies") == 1,
+          "the published counts are the cube's");
+    check(value("total_energy") == "6", "the loaded cube's published energy is 6");
+    check(awaitSnapshot(0), "the viewport shows the opened model");
+    check(historyText(0).contains("cube.fe") && historyText(0).contains("[Open"),
+          "History records the Open with the command actually sent");
+    log << "history row 0: " << historyText(0) << '\n';
+    check(shell.recentModels.contains(cube), "the opened model is in the recent list");
+    if (auto recent = shell.findChild<QMenu *>("recentModelsMenu"))
+        check(!recent->actions().isEmpty() &&
+              recent->actions().first()->text().contains("cube.fe"),
+              "the recent-models menu offers it");
+    else check(false, "the recent-models menu exists");
+    shell.screen()->grabWindow(shell.winId()).save(directory + "/01-opened.png");
+
+    // ---- 2. run ten steps with a button ------------------------------------
+    check(shell.runCount && shell.runCount->value() == 10, "the run count defaults to 10");
+    const auto beforeEvolve = snapshots();
+    const auto pixelsBefore = shell.viewport->grabFramebuffer();
+    check(action("runAction") && action("runAction")->isEnabled(), "Run is enabled");
+    action("runAction")->trigger();
+    // Phase 11 runs this button through the shared registry, which prefers the
+    // explicit `go` over the redefinable single letter `g`.
+    check(lastHistory().contains("[Run]  go 10"),
+          "History shows the button's actual Evolver command");
+    check(wait([&] { return engine.ready; }), "the button's ten iterations complete");
+    check(lastHistory().contains("ok at READY_MAIN"),
+          "History records the outcome and boundary the engine reported");
+    check(awaitSnapshot(beforeEvolve), "evolving republishes geometry into the viewport");
+    QTest::qWait(150);
+    check(pixelsBefore != shell.viewport->grabFramebuffer(),
+          "the rendered image changed as the cube evolved");
+    const double evolvedEnergy = value("total_energy").toDouble();
+    log << "energy after the Run button: " << value("total_energy") << '\n';
+    check(evolvedEnergy < 6.0 && evolvedEnergy > 0.0,
+          "the published energy fell below the loaded cube's 6");
+    check(shell.findChild<QLabel *>("workflowEnergy")->text() ==
+          "Energy " + value("total_energy"),
+          "the status bar shows the published energy exactly");
+
+    // ---- 3. type r ---------------------------------------------------------
+    const auto beforeRefine = snapshots();
+    const auto facetsBefore = counts("facets");
+    const auto drawnBefore = quint64(shell.viewport->snapshot().facets.size());
+    type("r");
+    check(wait([&] { return engine.ready; }), "the typed refinement completes");
+    check(counts("facets") == 4 * facetsBefore,
+          "the published facet count quadrupled");
+    check(shell.findChild<QLabel *>("workflowCounts")->text().contains(
+              "/" + QString::number(counts("facets"))),
+          "the status bar counts follow the refinement");
+    check(awaitSnapshot(beforeRefine), "refinement republishes geometry");
+    check(quint64(shell.viewport->snapshot().facets.size()) == 4 * drawnBefore,
+          "the viewport draws the refined mesh");
+    check(lastHistory().contains("[Console]  r"),
+          "a typed command lands in the same History as a button");
+    shell.screen()->grabWindow(shell.winId()).save(directory + "/02-refined.png");
+
+    // ---- 4. inspect a body and edit its target -----------------------------
+    auto target = shell.findChild<QLineEdit *>("bodyTarget_1");
+    check(target != nullptr, "the inspector offers body 1's volume target");
+    if (!target) { log << "RESULT FAIL\n"; return 1; }
+    check(target->text() == body("target_volume") && target->text() == "1",
+          "the target field shows the engine's published value exactly");
+    log << "body 1 volume " << body("volume") << " target " << body("target_volume")
+        << " residual " << QString::number(residual(), 'g', 17) << '\n';
+    check(std::fabs(residual()) < 1e-6, "the constrained volume starts on target");
+
+    target->setFocus();
+    target->setText("1.2");
+    QTest::keyClick(target, Qt::Key_Return);
+    check(lastHistory().contains("[Inspector]  body[1].target := 1.2"),
+          "the inspector edit is an ordinary engine command in History");
+    check(wait([&] { return engine.ready && body("target_volume").toDouble() == 1.2; }),
+          "the engine publishes the new target");
+    const double editedResidual = residual();
+    log << "residual after the target edit: " << QString::number(editedResidual, 'g', 17)
+        << '\n';
+    check(std::fabs(editedResidual + 0.2) < 1e-9,
+          "the residual is the -0.2 the edit created");
+    check(shell.findChild<QLabel *>("workflowResidual")->text()
+              .contains("(body 1)"),
+          "the status bar reports the volume residual and its body");
+    log << "status residual: "
+        << shell.findChild<QLabel *>("workflowResidual")->text() << '\n';
+
+    // ---- 5. run again and watch the residual -------------------------------
+    action("runAction")->trigger();
+    check(wait([&] { return engine.ready; }), "the second Run completes");
+    const double settledResidual = residual();
+    log << "residual after the second Run: "
+        << QString::number(settledResidual, 'g', 17) << '\n';
+    check(std::fabs(settledResidual) < std::fabs(editedResidual),
+          "evolving moved the volume toward the new target");
+    check(shell.findChild<QLabel *>("workflowResidual")->text() !=
+          "Volume residual " + QString::number(editedResidual, 'g', 17) + " (body 1)",
+          "the status residual updated with it");
+    shell.screen()->grabWindow(shell.winId()).save(directory + "/03-retargeted.png");
+
+    // ---- 6. busy and Stop --------------------------------------------------
+    type("g 1000000");
+    check(wait([&] { return state() == "Running"; }), "a long run reports Running");
+    check(!action("stepAction")->isEnabled() && !action("runAction")->isEnabled() &&
+          !action("refineAction")->isEnabled() && !action("openModelAction")->isEnabled(),
+          "model actions are held while the engine is busy");
+    check(action("stopAction")->isEnabled(), "Stop is available while busy");
+    action("stopAction")->trigger();
+    check(wait([&] { return engine.ready; }), "Stop reaches READY_MAIN cooperatively");
+    check(engine.records.join('\n').contains("\"message_type\":\"cancel_ack\"") &&
+          engine.records.join('\n').contains("\"outcome\":\"cancelled\""),
+          "the stop acknowledgment and the cancelled completion are distinct");
+    check(state() == "Ready" && action("runAction")->isEnabled(),
+          "the controls come back after Stop");
+
+    // An input-needed state that is not the file-name prompt: the graphics
+    // prompt. Model actions must not become an answer to it.
+    type("s");
+    check(wait([&] { return engine.inputContext() == "graphics"; }),
+          "the typed s reaches the engine's graphics prompt");
+    check(state() == "Input needed (graphics)",
+          "the status bar names the input context");
+    check(!action("runAction")->isEnabled() && !action("refineAction")->isEnabled(),
+          "model actions are held at the graphics prompt");
+    type("q");
+    check(wait([&] { return engine.ready; }), "q leaves the graphics prompt");
+
+    // ---- 7. save a snapshot ------------------------------------------------
+    const auto dumped = QDir(directory).absoluteFilePath("journey-cube.dmp");
+    QFile::remove(dumped);
+    check(shell.saveSnapshot(dumped), "Save snapshot submits a dump command");
+    check(lastHistory().contains("[Save snapshot]  dump "),
+          "History shows the dump command actually sent");
+    check(wait([&] { return engine.ready; }), "the dump completes at a boundary");
+    check(wait([&] { return QFileInfo(dumped).size() > 0; }),
+          "the snapshot file exists on disk");
+    log << "snapshot file: " << QDir::toNativeSeparators(dumped)
+        << " bytes " << QFileInfo(dumped).size() << '\n';
+
+    // The values the CLI reload is compared against, recorded verbatim.
+    const auto energy = value("total_energy");
+    QFile summary(directory + "/journey-values.txt");
+    if (summary.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QTextStream out(&summary);
+        out << "snapshot " << QDir::toNativeSeparators(dumped) << '\n'
+            << "total_energy " << energy << '\n'
+            << "total_area " << value("total_area") << '\n'
+            << "vertices " << counts("vertices") << '\n'
+            << "edges " << counts("edges") << '\n'
+            << "facets " << counts("facets") << '\n'
+            << "bodies " << counts("bodies") << '\n'
+            << "body1_volume " << body("volume") << '\n'
+            << "body1_target " << body("target_volume") << '\n'
+            << "body1_pressure " << body("pressure") << '\n';
+    }
+    log << "published energy at the snapshot: " << energy << '\n';
+
+    // ---- 8. reopen from the recent list, this time through `load` ----------
+    const auto beforeReopen = engine.stateGeneration;
+    if (auto recent = shell.findChild<QMenu *>("recentModelsMenu")) {
+        recent->actions().first()->trigger();
+        check(wait([&] { return engine.ready && engine.stateGeneration > beforeReopen; }),
+              "the recent entry reloads the model at READY_MAIN");
+        check(lastHistory().contains("[Open]  load \""),
+              "the READY_MAIN route is the engine's own load command");
+        check(counts("facets") == 24 && value("total_energy") == "6",
+              "the reopened model is the original cube again");
+    }
+
+    check(shell.viewport->failure.isEmpty(), "no OpenGL failure during the journey");
+    QTest::qWait(300);
+    shell.screen()->grabWindow(shell.winId()).save(directory + "/04-window.png");
+    shell.viewport->grabFramebuffer().save(directory + "/04-viewport.png");
+    QFile history(directory + "/history.txt");
+    if (history.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QTextStream out(&history);
+        for (int i = 0; shell.historyList && i < shell.historyList->count(); ++i)
+            out << shell.historyList->item(i)->text() << '\n';
+    }
+    for (const auto &pair : {qMakePair("stdout.txt", engine.stdoutBytes),
+                             qMakePair("stderr.txt", engine.stderrBytes)}) {
+        QFile file(directory + "/" + pair.first);
+        if (file.open(QIODevice::WriteOnly)) file.write(pair.second);
+    }
+    QFile events(directory + "/events.jsonl");
+    if (events.open(QIODevice::WriteOnly))
+        events.write((engine.records.join('\n') + "\n").toUtf8());
+
+    shell.close();
+    check(wait([&] { return engine.finished; }), "clean shutdown and child exit");
+    log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';
+    return passed ? 0 : 1;
+}

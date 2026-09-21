@@ -1,0 +1,769 @@
+[execution 1 completed: ok at READY_MAIN]
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+
+> autodisplay on
+[execution 2 completed: ok at READY_MAIN]
+Autodisplay ON. (was off)
+
+> load "C:/Users/Henry/Documents/evolver/fe/cube.fe"
+[execution 3 completed: ok at READY_MAIN]
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+
+> printf "PSCALE %.17g\n",scale
+PSCALE 0.10000000000000001
+[execution 4 completed: ok at READY_MAIN]
+
+> printf "PLIMIT %.17g\n",scale_limit
+[execution 5 completed: ok at READY_MAIN]
+PLIMIT 1
+
+> printf "PMULT %.17g\n",scale_scale
+[execution 6 completed: ok at READY_MAIN]
+PMULT 1
+
+> printf "PTIME %.17g\n",total_time
+[execution 7 completed: ok at READY_MAIN]
+PTIME 0
+
+> conj_grad on
+[execution 8 completed: ok at READY_MAIN]
+Conjugate gradient now ON. (was off)
+
+> conj_grad off
+[execution 9 completed: ok at READY_MAIN]
+Conjugate gradient now OFF. (was on)
+
+[No change: solverScaleField is already 0.10000000000000001 at published precision; no command sent]
+> scale_limit := 0.35
+[execution 10 completed: ok at READY_MAIN]
+
+> optimize off
+Scale fixed at 0.1.
+[execution 11 completed: ok at READY_MAIN]
+
+> optimize 1
+[execution 12 completed: ok at READY_MAIN]
+Scale optimizing with bound 1.
+
+> ribiere off
+[execution 13 completed: ok at READY_MAIN]
+Polak-Ribiere conjugate gradient OFF. (was on)
+
+> ribiere on
+Polak-Ribiere conjugate gradient ON. (was off)
+[execution 14 completed: ok at READY_MAIN]
+
+> load "C:/Users/Henry/Documents/evolver/fe/cube.fe"
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+[execution 15 completed: ok at READY_MAIN]
+
+> scale_limit := 0.5
+[execution 16 completed: ok at READY_MAIN]
+
+> conj_grad on
+[execution 17 completed: ok at READY_MAIN]
+Conjugate gradient now ON. (was off)
+
+> go 20
+ 20. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675
+ 19. area:  5.12300076252946 energy:  5.12300076252946  scale: 0.500000
+ 18. area:  5.11248880638701 energy:  5.11248880638701  scale: 0.211117
+ 17. area:  5.11249312729727 energy:  5.11249312729727  scale: 0.204284
+ 16. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.204304
+ 15. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.166960
+ 14. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+ 13. area:  5.11249312772740 energy:  5.11249312772740  scale: 5.24288e-07
+ 12. area:  5.11249312772740 energy:  5.11249312772740  scale: 1.44115e-07
+ 11. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+ 10. area:  5.11249312772740 energy:  5.11249312772740  scale: 1.31072e-07
+  9. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  8. area:  5.11249312772740 energy:  5.11249312772740  scale: 6.55360e-08
+  7. area:  5.11249312772740 energy:  5.11249312772740  scale: 1.44115e-07
+  6. area:  5.11249312772740 energy:  5.11249312772740  scale: 2.17781e-08
+  5. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  4. area:  5.11249312772740 energy:  5.11249312772740  scale: 1.63840e-08
+  3. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  2. area:  5.11249312772740 energy:  5.11249312772740  scale: 1.63840e-08
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+[execution 18 completed: ok at READY_MAIN]
+
+> load "C:/Users/Henry/Documents/evolver/fe/cube.fe"
+[execution 19 completed: ok at READY_MAIN]
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+
+> scale_limit := 0.5
+[execution 20 completed: ok at READY_MAIN]
+
+> conj_grad on
+[execution 21 completed: ok at READY_MAIN]
+Conjugate gradient now ON. (was off)
+
+> go 20
+ 20. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675
+ 19. area:  5.12300076252946 energy:  5.12300076252946  scale: 0.500000
+ 18. area:  5.11248880638701 energy:  5.11248880638701  scale: 0.211117
+ 17. area:  5.11249312729727 energy:  5.11249312729727  scale: 0.204284
+ 16. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.204304
+ 15. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.166960
+ 14. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+ 13. area:  5.11249312772740 energy:  5.11249312772740  scale: 5.24288e-07
+ 12. area:  5.11249312772740 energy:  5.11249312772740  scale: 1.44115e-07
+ 11. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+ 10. area:  5.11249312772740 energy:  5.11249312772740  scale: 1.31072e-07
+  9. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  8. area:  5.11249312772740 energy:  5.11249312772740  scale: 6.55360e-08
+  7. area:  5.11249312772740 energy:  5.11249312772740  scale: 1.44115e-07
+  6. area:  5.11249312772740 energy:  5.11249312772740  scale: 2.17781e-08
+  5. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  4. area:  5.11249312772740 energy:  5.11249312772740  scale: 1.63840e-08
+  3. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  2. area:  5.11249312772740 energy:  5.11249312772740  scale: 1.63840e-08
+[execution 22 completed: ok at READY_MAIN]
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+
+> load "C:/Users/Henry/Documents/evolver/fe/mound.fe"
+[execution 23 completed: ok at READY_MAIN]
+Enter command: re := {refine edges where on_constraint 1 }
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: 
+Enter command: // Evolution with 45 degree contact angle
+Enter command: gogo2 := { angle := 45; re; g 5; V;V; r; g 5; V;V; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and high gravity
+Enter command: gogo3 := { angle := 90; G 5; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and negative gravity, i.e. pendant drop
+Enter command: gogo4 := { angle := 90; G -2; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Pendant drop falling off ceiling
+Enter command: gogo5 := { angle := 90; G -5; re; g 10; t .1; unset vertex constraint 1; g 3; }
+Enter command: 
+
+> scale_scale := 0.9
+[execution 24 completed: ok at READY_MAIN]
+
+> check_increase on
+[execution 25 completed: ok at READY_MAIN]
+Increase check ON. (was off)
+
+> go 15
+ 15. area:  13.3321902915325 energy:  4.33219029153248  scale: 0.204541
+ 14. area:  13.1086186145490 energy:  4.10861861454898  scale: 0.909761
+ 13. area:  13.0659770881270 energy:  4.06597708812699  scale: 0.200045
+ 12. area:  13.0430134734045 energy:  4.04301347340446  scale: 0.841823
+ 11. area:  13.0400964179482 energy:  4.04009641794816  scale: 0.194987
+ 10. area:  13.0381267990266 energy:  4.03812679902659  scale: 0.980667
+  9. area:  13.0376134623364 energy:  4.03761346233641  scale: 0.222242
+  8. area:  13.0371620454215 energy:  4.03716204542147  scale: 0.812714
+  7. area:  13.0368742099828 energy:  4.03687420998285  scale: 0.213080
+  6. area:  13.0365279653324 energy:  4.03652796533243  scale: 1.00000
+  5. area:  13.0363489096807 energy:  4.03634890968069  scale: 0.203559
+  4. area:  13.0361280320376 energy:  4.03612803203760  scale: 1.00000
+  3. area:  13.0360491933462 energy:  4.03604919334621  scale: 0.230293
+  2. area:  13.0359597709010 energy:  4.03595977090097  scale: 0.831810
+  1. area:  13.0359009098887 energy:  4.03590090988870  scale: 0.205187
+[execution 26 completed: ok at READY_MAIN]
+
+> load "C:/Users/Henry/Documents/evolver/fe/mound.fe"
+[execution 27 completed: ok at READY_MAIN]
+Enter command: re := {refine edges where on_constraint 1 }
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: 
+Enter command: // Evolution with 45 degree contact angle
+Enter command: gogo2 := { angle := 45; re; g 5; V;V; r; g 5; V;V; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and high gravity
+Enter command: gogo3 := { angle := 90; G 5; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and negative gravity, i.e. pendant drop
+Enter command: gogo4 := { angle := 90; G -2; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Pendant drop falling off ceiling
+Enter command: gogo5 := { angle := 90; G -5; re; g 10; t .1; unset vertex constraint 1; g 3; }
+Enter command: 
+
+> scale_scale := 0.9
+[execution 28 completed: ok at READY_MAIN]
+
+> check_increase on
+[execution 29 completed: ok at READY_MAIN]
+
+> go 15
+Increase check ON. (was off)
+ 15. area:  13.3321902915325 energy:  4.33219029153248  scale: 0.204541
+ 14. area:  13.1086186145490 energy:  4.10861861454898  scale: 0.909761
+ 13. area:  13.0659770881270 energy:  4.06597708812699  scale: 0.200045
+ 12. area:  13.0430134734045 energy:  4.04301347340446  scale: 0.841823
+ 11. area:  13.0400964179482 energy:  4.04009641794816  scale: 0.194987
+ 10. area:  13.0381267990266 energy:  4.03812679902659  scale: 0.980667
+  9. area:  13.0376134623364 energy:  4.03761346233641  scale: 0.222242
+  8. area:  13.0371620454215 energy:  4.03716204542147  scale: 0.812714
+  7. area:  13.0368742099828 energy:  4.03687420998285  scale: 0.213080
+  6. area:  13.0365279653324 energy:  4.03652796533243  scale: 1.00000
+  5. area:  13.0363489096807 energy:  4.03634890968069  scale: 0.203559
+  4. area:  13.0361280320376 energy:  4.03612803203760  scale: 1.00000
+  3. area:  13.0360491933462 energy:  4.03604919334621  scale: 0.230293
+  2. area:  13.0359597709010 energy:  4.03595977090097  scale: 0.831810
+  1. area:  13.0359009098887 energy:  4.03590090988870  scale: 0.205187
+[execution 30 completed: ok at READY_MAIN]
+
+> load "C:/Users/Henry/Documents/evolver/fe/cube.fe"
+[execution 31 completed: ok at READY_MAIN]
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+
+> { gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < 200 and abs(gui_converge_previous - total_energy) > 1e-8 and breakflag == 0) }
+  1. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675
+  1. area:  5.11245608431459 energy:  5.11245608431459  scale: 0.219672
+  1. area:  5.11249312554369 energy:  5.11249312554369  scale: 0.204230
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.204099
+[execution 32 completed: ok at READY_MAIN]
+
+> printf "PSTEPS %d\n",gui_converge_steps
+PSTEPS 4
+[execution 33 completed: ok at READY_MAIN]
+
+> load "C:/Users/Henry/Documents/evolver/fe/cube.fe"
+[execution 34 completed: ok at READY_MAIN]
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+
+> go 4
+  4. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675
+  3. area:  5.11245608431459 energy:  5.11245608431459  scale: 0.219672
+  2. area:  5.11249312554369 energy:  5.11249312554369  scale: 0.204230
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.204099
+[execution 35 completed: ok at READY_MAIN]
+
+> load "C:/Users/Henry/Documents/evolver/fe/cube.fe"
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+[execution 36 completed: ok at READY_MAIN]
+
+> { gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < 100000000 and abs(gui_converge_previous - total_energy) > -1 and breakflag == 0) }
+  1. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675
+  1. area:  5.11245608431459 energy:  5.11245608431459  scale: 0.219672
+  1. area:  5.11249312554369 energy:  5.11249312554369  scale: 0.204230
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.204099
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.0104141
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.000650880
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 7.23021e-05
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+[execution 37 completed: cancelled at READY_MAIN]
+
+> go 1
+[execution 38 completed: ok at READY_MAIN]
+
+> load "C:/Users/Henry/Documents/evolver/fe/mound.fe"
+Enter command: re := {refine edges where on_constraint 1 }
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+[execution 39 completed: ok at READY_MAIN]
+Enter command: 
+Enter command: // Evolution with 45 degree contact angle
+Enter command: gogo2 := { angle := 45; re; g 5; V;V; r; g 5; V;V; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and high gravity
+Enter command: gogo3 := { angle := 90; G 5; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and negative gravity, i.e. pendant drop
+Enter command: gogo4 := { angle := 90; G -2; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Pendant drop falling off ceiling
+Enter command: gogo5 := { angle := 90; G -5; re; g 10; t .1; unset vertex constraint 1; g 3; }
+Enter command: 
+
+> go 1
+  1. area:  13.3409491448908 energy:  4.34094914489077  scale: 0.204541
+[execution 40 completed: ok at READY_MAIN]
+
+> go 1
+  1. area:  13.1867167504485 energy:  4.18671675044850  scale: 0.478800
+[execution 41 completed: ok at READY_MAIN]
+
+> go 1
+[execution 42 completed: ok at READY_MAIN]
+  1. area:  13.1146791961608 energy:  4.11467919616078  scale: 0.260975
+
+> go 1
+[execution 43 completed: ok at READY_MAIN]
+  1. area:  13.0756215293436 energy:  4.07562152934363  scale: 0.382299
+
+> go 1
+[execution 44 completed: ok at READY_MAIN]
+  1. area:  13.0571327823714 energy:  4.05713278237139  scale: 0.254160
+
+> go 1
+[execution 45 completed: ok at READY_MAIN]
+  1. area:  13.0474118165087 energy:  4.04741181650874  scale: 0.351466

@@ -60,6 +60,366 @@ worker failure and visible GUI recovery. This does not claim real model renderin
 (phase 08).
 [Bridge coverage](bridge-coverage.csv) distinguishes these from mock transport tests.
 
+## Workflow controls (phase 10)
+
+The File menu and the Workflow toolbar carry Open, Open recent, Save snapshot,
+Step, a run count, Run, Stop, Force terminate and Refine. Each one submits an
+ordinary Evolver command through the same dispatcher and the same
+`Engine::submit` the console uses, so a button press and a typed line are
+indistinguishable to the engine:
+
+| Control | Command sent |
+| --- | --- |
+| Open, Open recent | the bare path at the startup file-name prompt, `load "..."` at READY_MAIN |
+| Save snapshot | `dump "..."` - the live surface as a datafile, not a screenshot |
+| Step | `go 1` |
+| Run | `go <run count>` |
+| Refine | `'r'` (whole model) |
+| Stop | the protocol cancel request, not a command |
+
+The History dock records what was actually sent, where it came from, and the
+outcome and boundary the engine reported; double-clicking a row replays it. The
+status bar carries the engine state, the published energy string unchanged, the
+element counts and the largest body `volume - target_volume` residual. Model
+actions are held while an execution is running and at every prompt so a control
+cannot become an accidental prompt answer; the console itself is never disabled.
+Recent models are stored in `QSettings` under `SurfaceEvolver/evolver-gui`.
+
+`--verify-workflow <directory>` runs the phase-10 acceptance journey against the
+real engine: open `fe/cube.fe` at the startup prompt, `g 10` from the button, a
+typed `r`, a body target edited in the inspector, a second run, a cooperative
+Stop, the graphics prompt, `dump`, and a reopen from the recent list. It records
+checks, History, stdout/stderr, structured events, captures and the published
+values the CLI reload is compared against.
+
+## Action registry and guided forms (phase 11)
+
+Every operation the GUI offers is described once, in [actions.cpp](actions.cpp):
+title, menu, summary, search keywords, manual page and anchor, capability key,
+whether it needs a model, its single letter, its parameter schema and the
+command template it sends. The menus, the phase-10 toolbar controls, the action
+search (Ctrl+Shift+A) and the generated forms all build from that one
+description, and all of them still go out through `Shell::dispatch`.
+
+A form is generated from the parameter schema: a repeat count (a spin box
+carrying the schema's range), a numeric/expression field, an enum, a file path
+with a Browse button, and an element generator. Each field shows its help, the
+form shows the exact command before it is sent, and the Send button stays
+disabled while any field is invalid, naming the field and the reason. Validation
+stops where honesty does: the GUI does not parse Evolver expressions, it only
+refuses text that would stop being one argument of one command.
+
+Single letters can be redefined by a datafile (`doc/single.htm`), so no control
+is bound to a bare letter. The registry sends the word command where the grammar
+has one (`go 10`, `set scale x`, `edgeweed x`, `quadratic`) and the quoted form
+`'r'` where it does not, and each such action reports from the engine's own
+published `redefined_letters` whether its letter is currently redefined. Running
+your own definition instead is offered, and labelled as exactly that.
+
+Capability filtering has four answers, from the engine's published map alone:
+available, no model, unavailable (the explanation names the capability key), and
+unknown - a key the engine does not publish, or a session that has published no
+state yet. Unknown is never shown as disabled.
+
+`--verify-actions <directory>` runs the phase-11 acceptance gate against the
+real engine: all five field kinds as real forms, a disabled and an unknown
+capability each explained, and a live redefinition of `r` that the Refine
+control does not run.
+
+## Selection and the inspector (phase 12)
+
+A click in the viewport that did not drag is a pick, so navigation and selection
+share one button. The pick runs through exactly the matrices the viewport draws
+with and answers with the packed, oriented **source** element ID the engine put
+on the primitive, together with the `view_transforms[]` copy index beside it: a
+primitive from a periodic or symmetry copy selects the source element and says
+which copy was clicked, and a primitive with `NULLID` is a synthetic display
+point that is refused as a non-editable identity. A vertex beats an edge, an
+edge beats a facet, and the nearer primitive wins.
+
+The Selection dock holds the element browser - one element type at a time, paged
+by the engine's own `offset`/`next_offset`/`more` - and the selected element's
+properties, every one of them an on-demand engine answer to a safe-boundary
+`query_state` carrying an `elements` request (D-042). Nothing is inferred from
+the display floats.
+
+A selection is the packed ID inside one `model_generation`, stamped with the
+`state_revision` it was last confirmed at, plus the engine's fingerprint for the
+element. When the revision moves it is reconfirmed by ID before anything may be
+edited; a freed slot, a changed fingerprint or a new generation drops it and
+says why (D-043). Supported edits - vertex coordinates, edge and facet density,
+a body's target volume - are built from the selection's own reference and sent
+through `Shell::dispatch` like every other control (D-044); committing a field
+that still holds the published value sends no command at all.
+
+`--verify-selection <directory>` runs the phase-12 acceptance gate against the
+real engine: paged browsing, picking on overlapping periodic copies and on a
+curved (quadratic) surface, deleted and recycled identities that cannot edit
+another element, and inspector and typed edits that reconcile.
+
+## Evolution controls (phase 13)
+
+The Evolution dock drives the **first-order** solver. Its status column is the
+engine's own published `solver` block (D-045) - scale mode, scale, bound,
+multiplier, conjugate gradient, Polak-Ribiere, the increase check, the motion
+toggles and the accumulated motion total - shown exactly as published and never
+recomputed. A field or check box refreshed from a snapshot sends nothing, and
+committing a field that still holds the published value sends nothing either.
+
+Every control is one entry of the shared registry (D-038) sent through
+`Shell::dispatch` (D-031), and each sends the command that changes exactly the
+setting it names: `set scale x` moves the value and leaves the mode,
+`optimize off` fixes the mode and leaves the value, `scale_limit := x` moves the
+bound and leaves the mode, and `conj_grad`, `ribiere`, `check_increase`,
+`area_normalization`, `jiggle`, `runge_kutta` and `diffusion` take `on`/`off`.
+
+**Run to convergence** sends one ordinary command - a braced
+`DO { previous := total_energy; g; steps := steps + 1 } WHILE (steps < limit and
+abs(previous - total_energy) > tolerance and breakflag == 0)` - so the engine
+evaluates the threshold and the GUI neither counts iterations nor re-submits
+(D-046). The body is a plain `g`, not `g 1`: a cancelled `g 1` clears the break
+flag as it leaves its repetition and the loop would carry on, while a plain `g`
+lets Stop end the run at the engine's own safe point. The command creates two
+named globals, `gui_converge_previous` and `gui_converge_steps`, and the form
+shows the exact command before it is sent.
+
+The history plot is a view of values already published at owner boundaries
+(D-048): one point per boundary, not one per iteration, so a `go 10` is one
+point and ten Steps are ten. Drawing it, switching series or clearing its
+samples asks the engine nothing.
+
+`--verify-evolution <directory>` runs the phase-13 acceptance gate against the
+real engine: published settings against the interpreter's own print, GUI and
+typed routes on `cube.fe` and `mound.fe`, a convergence threshold the engine
+evaluates itself, Stop during a convergence run, and plotting that changes no
+published value, no revision and no setting.
+
+Second-order and Hessian work is phase 16 and is deliberately absent.
+
+## Mesh operations (phase 14)
+
+The Mesh dock has two groups, and they are two sets of **different commands**,
+not one set with a mode (D-050):
+
+- **Whole model** sends commands that carry no element generator at all -
+  `'r'`, `'u'`, `'V'`, `'O'`, `'o'`, `edgeweed x`, `areaweed x`,
+  `edge_divide x`. Nothing about the selection reaches them, so a whole-model
+  button can never be quietly narrowed.
+- **Selected elements** sends commands whose generator is the phase-12
+  selection's own reference - `refine edge[7]`, `equiangulate edge[7]`,
+  `vertex_average vertex[5]`, `edgeswap edge[7]`, `pop edge[7]`,
+  `pop_tri_to_edge facet[1]`, `dissolve facet[2]`, `delete edge[3]`. Each of
+  them is refused outright while no selection is confirmed at the current
+  revision, the same rule the phase-12 edits follow (D-043, D-044), and is
+  never widened to the whole model instead.
+
+The panel shows the exact command each selection-scoped button would send
+before any of them is pressed. After an operation the report of what changed is
+the difference between the snapshot before it and the snapshot after it, plus
+the engine's own operation counters, published as `mesh_counts` (D-049). The
+counters matter because equiangulation and the edge swaps change no element
+count at all: without them there would be no published evidence that anything
+happened. The whole-model `r` letter keeps no counter of its own
+(`src/command.c` case `'r'`), so its report is the element counts, and no
+counter is invented for it.
+
+A topology change moves the state revision, so the selection is re-confirmed by
+ID: it is kept when the packed ID still names the same element, and dropped
+with a stated reason when the slot was freed or now holds a structurally
+different element.
+
+`--verify-mesh <directory>` runs the phase-14 acceptance gate against the real
+engine: whole-model and selection-scoped operations on `fe/cube.fe`, the
+engine's own `check` after every one of them, the area and oriented volume a
+refinement must not move, panel and typed routes compared digit for digit, a
+scoped operation refused with no selection, deletion that drops the selection,
+the quadratic model order, and a string model where equiangulation is reported
+unavailable rather than offered.
+
+## Parameters, bodies, constraints and boundaries (phase 15)
+
+The Model dock carries four structured editors and one distinction that runs
+through all of them (D-052): **runtime state is edited, declarations are
+shown**.
+
+- **Parameters** - one field per published parameter, holding the engine's own
+  decimal string. Apply sends `name := value`, the value being any Evolver
+  expression; a parameter the model declares read-only is disabled and says so.
+- **Bodies** - target volume, pressure and volconst per body, each with its own
+  `set body[k] ...` command and, where the engine has one, its own release
+  command (`unset body[k] target`, `unset body[k] pressure`). The volume
+  residual beside them is a derived display of the published volume and the
+  published target - nothing writes it back. The engine's own rule is stated
+  before it is used: setting a pressure on a body unfixes its volume
+  (doc/commands.htm, SET), and the panel then reports the new mode from the
+  published flags.
+- **Constraints** - the declared constraints, with their attribute words and
+  their formula as `print_express()` prints it, read-only. The runtime
+  operations are `set <element> constraint n`, its `unset`, and the global
+  flag.
+- **Boundaries** - the declared parametric boundaries with their coordinate
+  functions, read-only. A vertex on such a boundary is *stored* as its boundary
+  parameters and positioned by the coordinate functions of them, so the panel
+  edits `vertex[k].p1` rather than a coordinate, and states the manual's own
+  order: set the parameters first, then put the vertex on the boundary.
+- **Fixed elements** - `set <element> fixed` and its `unset`, with the
+  selection's published `fixed`, constraint list and boundary shown beside
+  them.
+
+A field holds the engine's published value exactly, a changed field is marked
+pending until the engine publishes the new one, and committing a field that
+still holds the published value sends nothing at all - no command, no history
+row, no REAL rounded through a display float. Every assignment scoped to the
+selection is refused, with its reason, while no selection is confirmed at the
+current revision (D-043, D-044), and is never widened.
+
+None of these controls writes a *declaration*. Declaring a constraint, a
+boundary or a parameter is datafile source and belongs to the authoring work;
+the acceptance run asserts that no phase-15 command template looks like one.
+
+The engine publishes the declarations as optional additive v1 fields (D-051):
+`constraints` and `boundaries` with their `*_listed` counts, `constraints` and
+`boundaries` in `counts`, the `constraints`, `boundaries` and `parameters`
+capability keys, and `boundary_parameters` / `boundary_negative` on element
+entries. A formula is source text, never a value computed at a coordinate.
+
+`--verify-model <directory>` runs the phase-15 acceptance gate against the real
+engine: a parameter edit and its no-op, a target volume that converges, the
+pressure rule, a fixed vertex that does not move under `g 20`, constraint
+membership with its projection, a boundary parameter checked against the
+boundary's own coordinate functions, the panel and typed routes compared digit
+for digit, and the two different refusals - the panel's own capability refusal
+and the engine's error - kept apart.
+
+## Quantities and advanced analysis (phase 16)
+
+The Advanced Analysis dock reads named quantities, attached method instances,
+Hessian settings and the active factorizer from the engine snapshot. Runtime
+settings, Hessian/eigenvalue forms, histograms and consistency checks are shared
+registry actions using the ordinary dispatcher and History. The GUI does not
+evaluate integrands, assemble matrices or implement numerical methods.
+
+METIS is separate: a build without it disables only METIS ordering/partitioning
+and explains `metis_partitioning`; YSMP/minimal-degree Hessian work stays
+enabled. Run the real-window gate with `--verify-analysis <directory>`.
+
+## Advanced display (phase 17)
+
+The Display dock closes the display families: clipping and slicing with their
+`clip_coeff[][]` / `slice_coeff[]` entries, the periodic display mode, view
+transform depth and expression, element visibility through the engine's own
+`show_trans` graphics keys, element and front/back colours, opacity,
+element-number labels, back thickness and the curved-edge tolerance. Each
+control is a shared registry action sent through the ordinary dispatcher and
+History; each shows the exact command it will send.
+
+The picture follows the engine's published `display` block: facet_colors,
+shading, backcull, interpolated normals, hidden-surface and UNSHOWN/CLEAR
+rules, the INVISIBLE_EDGE rule, the two-sided back face in its own colour, and
+labels. What the renderer does *not* reproduce is listed in the panel rather
+than approximated. Clipping, wrapping, symmetry expansion and curved
+tessellation stay in the engine and are never repeated here. Run the real-window
+gate with `--verify-display <directory>`.
+
+## Source editor and procedures (phase 18)
+
+The Source dock holds `.fe` and `.cmd` documents in tabs with syntax
+colouring, Ctrl-Space completion, F1 help that opens the shipped
+`doc/*.htm` manual page, a list of the symbols the engine publishes, a
+procedure form generated from those symbols, and a diagnostics list.
+
+Nothing here parses Evolver. Run file sends the **saved** file through the
+ordinary `read` command (a `.fe` tab goes through the model load route) and
+Run selection submits the selected text as ordinary input, prefixed with one
+`chdir` to the document's directory so its relative reads resolve the way
+the file's own do. Includes, the file stack and path resolution stay the
+interpreter's. That `chdir` persists after the run, exactly as a typed one
+would.
+
+A diagnostic carries the file and line the interpreter itself was reading,
+captured before error recovery unwinds the source stack, so double-clicking
+it opens the actual included file at the actual line. Unsaved editor text is
+a document, not engine state: it is never auto-saved, a run never discards
+it, and the tab (`*`) and status line say which text the engine has seen.
+Run the real-window gate with `--verify-source <directory>`.
+
+## Files, exports and reproducibility (phase 19)
+
+The Files dock separates the four things this window writes, and they are
+never interchangeable:
+
+- **Source** - the text in the editor. The engine has not seen it.
+- **Runtime snapshot** - the engine's own `dump` of the live surface.
+- **Workspace** (`.evw`) - how this session was set up: the engine launch
+  profile and build settings, the model, the camera, the open documents, the
+  dock layout, the recent models and the history. No surface, no source.
+- **Export** - a picture: one of the engine's graphics output formats, or a
+  screenshot of what this window drew.
+
+Each file is recognised from its own bytes, and a save refuses to overwrite a
+file of another kind, naming what it found.
+
+`postscript`, `ooglfile` and `binary_off_file` carry their own file name;
+`ooglfile` writes the name it is given plus `.quad`. OFF, triangle and
+Softimage are only reachable through the engine's own `P` output menu, so the
+panel sends the quoted letter `'P'` and answers the engine's own prompts from
+a declared plan. A prompt the plan does not recognise ends it visibly and is
+left to you, and a file name longer than the engine's own prompt buffer
+(100 bytes for Softimage, 200 for OFF and triangle) is refused with that limit
+named rather than truncated. `'P' 6` is never sent: a quoted letter means
+"run P six times".
+
+Export history as a script to get a command file the plain CLI runs with
+`-f`: the exact commands this session sent, in order, with the model and the
+engine option list in the header. Camera commits are ordinary dispatched
+commands, so they are in it too.
+
+What `dump` and reload preserve is measured, not assumed: structure,
+counts and settings return identical; coordinates and everything derived from
+them return to about 1e-15 relative, because a dumped coordinate has 15
+significant digits and a double needs 17. Run the real-window gate with
+`--verify-files <directory>`.
+
+## Checkpoints and recovery (phase 20)
+
+A checkpoint is not an Undo. It is a labelled pair of files in the checkpoint
+store: the engine's own `dump` of the live surface, and an `.evc` manifest
+recording what that dump was taken from - the published energy and element
+counts, the model and origin datafile, the authored documents beside it, the
+engine's launch profile and build settings, the dump's size and SHA-256, and
+the list of what a restore does not put back.
+
+- **Create** is refused unless the engine is at a ready main boundary with a
+  model and a published snapshot. The manifest is written only after the dump
+  has been read back and identified as a real engine dump, so an interrupted
+  create leaves no checkpoint at all rather than one that lies.
+- **Restore** loads that dump through the ordinary engine model route and then
+  compares the engine's published numbers with the manifest's. Counts must be
+  identical and the energy within **1e-12 relative**; the measured figure on
+  `fe/cube.fe` after `g 10; r; g 10` is **1.09e-15**, the dump/reload bound of
+  phase 19. The report names the actual difference either way.
+- **Rejection** is by reading the files: a missing dump, a wrong size, a wrong
+  SHA-256, a manifest that is not JSON or is from an unknown version, or a
+  data file whose bytes are not an engine dump. A rejected checkpoint stays
+  listed with its reason instead of disappearing.
+- **Autosave** is bounded: at most one per interval, only when the engine's
+  state revision has moved, at most the configured number kept, and the oldest
+  deleted when a new one is written. Checkpoints you labelled are never
+  rotated out.
+- **Crash restart** is a choice, never automatic. A recovery record marks a
+  live session and is marked clean when the window closes; an unclean record,
+  or an engine process that dies during a session, offers restoring the newest
+  valid checkpoint, reloading the recorded model, or continuing.
+
+What a restore does **not** put back is listed in the panel and in every
+manifest: files the session wrote and anything a shell command did are not
+reversed; the `random` stream is not restored (its Mersenne-Twister state
+lives in `src/utility.c`, is in no dump, and a load does not reset it); the
+conjugate-gradient direction is freed by `reset_conj_grad()` on every reload
+and no Hessian factorization is dumped; unsaved editor text is untouched; and
+coordinates return to about 1e-15 relative rather than bit for bit. Run the
+real-window gate with `--verify-checkpoints <directory>`.
+
 ## Pinned Windows kit
 
 - Qt **6.8.3**, open-source desktop `win64_mingw`, `qtbase` archive.

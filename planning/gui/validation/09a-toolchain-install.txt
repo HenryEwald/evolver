@@ -1,0 +1,45 @@
+﻿Phase 09a toolchain installation - 2026-09-17, native Windows, non-elevated session.
+
+CMake: winget install --id Kitware.CMake --exact --silent  -> exit 0, CMake 4.4.3 at C:\Program Files\CMake\bin\cmake.exe
+  (phase 08 used CMake 4.3.1; the version difference is recorded, not hidden.)
+
+Qt: python -m aqt install-qt windows desktop 6.8.3 win64_mingw --outputdir C:\Qt   -> exit 0
+    python -m aqt install-tool windows desktop tools_mingw1310 --outputdir C:\Qt   -> exit 0
+  aqtinstall 3.3.0, the same version phase 03 used. Log: 09a-aqtinstall.log
+  g++.exe (x86_64-posix-seh-rev1, Built by MinGW-Builds project) 13.1.0
+  Qt at C:\Qt\6.8.3\mingw_64 (D-014: Qt 6.8.3 win64_mingw with its GCC 13.1.0 kit).
+
+TDM-GCC 10.3.0 (D-013): the official NSIS installer requires UAC elevation, which this
+session cannot grant; Start-Process reported 'The operation was canceled by the user' for
+both C:\TDM-GCC-64 and a user-writable target. The installer's payload is plain tar.xz and
+tar.lzma component archives, so they were extracted directly instead, which is what the
+installer itself unpacks:
+  source  https://github.com/jmeubank/tdm-gcc/releases/download/v10.3.0-tdm64-2/tdm64-gcc-10.3.0-2.exe
+  SHA256  819C7A1F74D45AD04E10662E1A2C3124D13D9A2BCA508847692251242CD455C3
+  tool    7-Zip 25.01, itself obtained without elevation by msiexec /a on 7z2501-x64.msi
+  target  C:\Users\Henry\TDM-GCC-64   (not C:\TDM-GCC-64: the C:\ root needs elevation)
+  13 component archives unpacked: gcc core and c++, binutils 2.36.1, mingw64 runtime,
+  libiconv, libintl, make 3.82.90, dw2 libgcc, gdb 10.2 and the default manifest.
+  No registry entry, PATH entry or Start menu shortcut was created, so this is a strictly
+  smaller change to the machine than the installer would have made.
+  gcc.exe (tdm64-1) 10.3.0  target x86_64-w64-mingw32
+  GNU Make 3.82.90
+
+Python: C:\Users\Henry\AppData\Local\Python\pythoncore-3.14-64\python.exe, Python 3.14.4.
+  The bare 'python' on PATH is the Microsoft Store alias stub and is not usable.
+
+WSL: wsl --install -d Ubuntu --no-launch -> exit 0, Ubuntu 26.04.1 LTS. Commands run as
+root (-u root); no interactive account was created. apt-get installed build-essential,
+cmake, freeglut3-dev, libgl1-mesa-dev, libglu1-mesa-dev and python3.
+  distribution default compiler: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+  cmake version 4.2.3, Python 3.14.4
+
+The default GCC 15 CANNOT build the legacy engine:
+  src/evalmore.c:2361:13: error: implicit declaration of function 'wait' [-Wimplicit-function-declaration]
+GCC 14 and later reject implicit function declarations by default (C23 rules), and this
+pre-existing 2008-era source relies on them. This is a toolchain-default change, not a
+regression from phase 09, and the fix is not to modernise the legacy source in an
+unrelated task (root AGENTS.md). gcc-13 was installed instead and used explicitly:
+  gcc-13 (Ubuntu 13.4.0-10ubuntu1) 13.4.0   -DCMAKE_C_COMPILER=gcc-13
+Phase 08 recorded GCC 13.3.0 on its WSL image; 13.4.0 is the nearest available point
+release of the same supported series. The version difference is recorded, not hidden.

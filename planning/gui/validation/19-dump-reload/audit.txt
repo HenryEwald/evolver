@@ -1,0 +1,18 @@
+Phase 19 dump/reload fidelity audit
+engine: build-native/bin/evolver.exe (Surface Evolver 2.30c, REAL=double)
+model: fe/cube.fe, then g 10; r; g 10 and the runtime settings below
+exit codes: first run 0, reload 0
+
+ENERGY      before=4.9046537626615123       after=4.9046537626615176       DIFFERS  relative 1.09e-15
+AREA        before=4.9046537626615123       after=4.9046537626615176       DIFFERS  relative 1.09e-15
+SCALE       before=0.036999999999999998     after=0.036999999999999998     identical
+SCALELIMIT  before=0.25                     after=0.25                     identical
+GRAVITY     before=0.5                      after=0.5                      identical
+VOLUME      before=1.0000000042951509       after=1.0000000042951545       DIFFERS  relative 3.55e-15
+TARGET      before=1                        after=1                        identical
+PRESSURE    before=3.2708937381290375       after=3.2708937381290402       DIFFERS  relative 8.15e-16
+COUNTS      before=50 144 96 1              after=50 144 96 1              identical
+VIEW        before=0.125 0.75               after=0.125 0.75               identical
+CHECKINC    before=1                        after=1                        identical
+X1          before=0.12370932023428094      after=0.12370932023428099      DIFFERS  relative 4.49e-16
+DIAGNOSTIC  before=0                        after=0                        identical

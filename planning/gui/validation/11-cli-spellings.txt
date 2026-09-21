@@ -1,0 +1,14 @@
+== baseline single letters: g 10 ; r ; g 10
+E 5.1124931277273991
+E 5.1124931277273991 F 96
+E 4.9046537626620408
+== registry spellings: go 10 ; 'r' ; go 10
+E 5.1124931277273991
+E 5.1124931277273991 F 96
+E 4.9046537626620408
+
+Conclusion: the explicit spellings the phase-11 registry sends are numerically
+identical to the single letters the phase-10 controls sent. `go 10` and `g 10`
+print the same 17-digit energies, and `'r'` and `r` produce the same facet count
+and the same energy, to the last digit. Difference: 0 (exact string equality),
+not a tolerance.

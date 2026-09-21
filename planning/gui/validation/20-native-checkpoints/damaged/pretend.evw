@@ -1,0 +1,122 @@
+{
+    "camera": {
+        "dimension": 4,
+        "preview_uncommitted": false,
+        "source": "engine view_matrix at the last published snapshot",
+        "view": [
+            "2",
+            "0",
+            "0",
+            "-1",
+            "0",
+            "2",
+            "0",
+            "-1",
+            "0",
+            "0",
+            "2",
+            "-1",
+            "0",
+            "0",
+            "0",
+            "1"
+        ]
+    },
+    "documents": [
+    ],
+    "engine": {
+        "element_id_bits": "32",
+        "max_coordinates": "4",
+        "metis_partitioning": false,
+        "options": [
+            "-p1"
+        ],
+        "real_kind": "double",
+        "screen_graphics": false,
+        "state_generation": "2",
+        "state_revision": "1",
+        "thread_count": "1",
+        "threads": true,
+        "working_directory": "C:/Users/Henry/Documents/evolver"
+    },
+    "files": {
+        "last_export": "",
+        "last_export_format": "",
+        "last_image": "",
+        "last_script": "",
+        "last_snapshot": "",
+        "last_source_save": ""
+    },
+    "history": [
+        {
+            "command": "'P'",
+            "origin": "Checkpoints gate",
+            "outcome": "sent"
+        },
+        {
+            "command": "0",
+            "origin": "Checkpoints gate (menu cancel)",
+            "outcome": "ok"
+        },
+        {
+            "command": "go 10",
+            "origin": "Checkpoints gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "'r'",
+            "origin": "Checkpoints gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "go 10",
+            "origin": "Checkpoints gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "dump \"C:/Users/Henry/Documents/evolver/planning/gui/validation/20-native-checkpoints/store/cp-20260920-043525545-evolved-and-refined.dmp\"",
+            "origin": "Checkpoint",
+            "outcome": "ok"
+        },
+        {
+            "command": "go 20",
+            "origin": "Checkpoints gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "load \"C:/Users/Henry/Documents/evolver/planning/gui/validation/20-native-checkpoints/store/cp-20260920-043525545-evolved-and-refined.dmp\"",
+            "origin": "Open",
+            "outcome": "ok"
+        }
+    ],
+    "kind": "evolver-gui-workspace",
+    "layout": "AAAA/wAAAAD9AAAAAwAAAAAAAADmAAADUvwCAAAAAfsAAAAKAG0AbwBkAGUAbAEAAAA8AAADUgAAAFIA////AAAAAQAAAYEAAANS/AIAAAAC/AAAADwAAAHGAAABxgEAABf6AAAAAAIAAAAJ+wAAABIAaQBuAHMAcABlAGMAdABvAHIBAAAAAP////8AAAB6AP////sAAAASAGUAdgBvAGwAdQB0AGkAbwBuAQAAAAD/////AAAAUAD////7AAAACABtAGUAcwBoAQAAAAD/////AAAAUAD////7AAAAFABtAG8AZABlAGwAUABhAG4AZQBsAQAAAAD/////AAAAUAD////7AAAAIABhAGQAdgBhAG4AYwBlAGQAQQBuAGEAbAB5AHMAaQBzAQAAAAD/////AAAAUAD////7AAAAGABkAGkAcwBwAGwAYQB5AFAAYQBuAGUAbAEAAAAA/////wAAAFAA////+wAAAAwAcwBvAHUAcgBjAGUBAAAAAP////8AAAGuAP////sAAAAKAGYAaQBsAGUAcwEAAAAA/////wAAAFAA////+wAAABYAYwBoAGUAYwBrAHAAbwBpAG4AdABzAQAAAAD/////AAAAUAD////7AAAAEgBzAGUAbABlAGMAdABpAG8AbgEAAAIGAAABiAAAAYgA////AAAAAwAABQAAAACt/AEAAAAB/AAAAAAAAAUAAAAAwgD////6AAAAAAEAAAAC+wAAAA4AYwBvAG4AcwBvAGwAZQEAAAAA/////wAAAMIA////+wAAAA4AaABpAHMAdABvAHIAeQEAAAAA/////wAAAFAA////AAACkQAAA1IAAAAEAAAABAAAAAgAAAAI/AAAAAEAAAACAAAAAgAAABIAdwBvAHIAawBzAHAAYQBjAGUBAAAAAP////8AAAAAAAAAAAAAABAAdwBvAHIAawBmAGwAbwB3AQAAAbX/////AAAAAAAAAAA=",
+    "model": {
+        "counts": {
+            "bodies": "1",
+            "boundaries": "0",
+            "constraints": "0",
+            "edges": "144",
+            "facetedges": "288",
+            "facets": "96",
+            "parameters": "1",
+            "quantities": "0",
+            "vertices": "50"
+        },
+        "path": "C:/Users/Henry/Documents/evolver/planning/gui/validation/20-native-checkpoints/store/cp-20260920-043525545-evolved-and-refined.dmp",
+        "present": true,
+        "total_energy": "4.9046537626615176"
+    },
+    "recent_models": [
+        "C:/Users/Henry/Documents/evolver/planning/gui/validation/20-native-checkpoints/store/cp-20260920-043525545-evolved-and-refined.dmp",
+        "C:/Users/Henry/Documents/evolver/planning/gui/validation/20-native-checkpoints/store/cp-20260920-043444215-before-the-crash.dmp",
+        "C:/Users/Henry/Documents/evolver/planning/gui/validation/20-native-checkpoints/store/cp-20260920-043434347-evolved-and-refined.dmp",
+        "C:/Users/Henry/Documents/evolver/planning/gui/validation/20-native-checkpoints/store/cp-20260920-043340322-before-the-crash.dmp",
+        "C:/Users/Henry/Documents/evolver/planning/gui/validation/20-native-checkpoints/store/cp-20260920-043332126-evolved-and-refined.dmp",
+        "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+        "C:/Users/Henry/Documents/evolver/fe/quad.fe",
+        "C:/Users/Henry/Documents/evolver/fe/twointor.fe"
+    ],
+    "saved_utc": "2026-09-20T04:35:25Z",
+    "workspace_version": 1
+}

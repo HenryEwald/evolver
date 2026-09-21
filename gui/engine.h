@@ -7,6 +7,7 @@
 #include <QElapsedTimer>
 #include <QStringDecoder>
 #include <QJsonObject>
+#include <QList>
 #include <functional>
 extern "C" {
 #include "protocol/protocol.h"
@@ -14,9 +15,20 @@ extern "C" {
 class Engine : public QObject
 {
 public:
+    struct Diagnostic {
+        QString severity,code,text,sourceFile,sourceKind;
+        int line=0;
+        quint64 execution=0,generation=0;
+    };
     explicit Engine(QObject *parent);
     ~Engine();
     void launch(const QString &executable,const QString &model,const QString &directory);
+    QString workingDirectory() const { return directory; }
+    // Phase 19: the engine's own command-line options, exactly as `src/tmain.c`
+    // parses them, placed before the datafile argument. A workspace records
+    // this list and a restart applies it, so a session that was run with `-x`
+    // or a different thread count is reproduced rather than described.
+    QStringList options{"-p1"};
     bool submit(const QString &text);
     bool cancel();
     bool forceTerminate();
@@ -25,6 +37,15 @@ public:
     // Authoritative state (phase 07). The engine owns runtime truth; these
     // hold the last complete snapshot it published at a safe boundary.
     bool queryState();
+    // Phase 12: the same safe-boundary query, additionally asking for one
+    // bounded element page or one bounded list of packed element IDs. The
+    // engine answers on the state snapshot as an optional additive v1 field
+    // (D-042); an engine that does not know the field simply answers without
+    // one, and `elementPage` stays empty.
+    bool queryElements(const QJsonObject &request);
+    QJsonObject elementPage;
+    quint64 elementPageGeneration=0,elementPageRevision=0,elementPages=0;
+    bool haveElementPage=false;
     static bool staleSnapshot(quint64 generation,quint64 revision,
                               quint64 currentGeneration,quint64 currentRevision,
                               bool haveCurrent);
@@ -45,6 +66,22 @@ public:
     bool haveGeometry=false;
     std::function<void()> geometryChanged;
     bool ready=false, finished=false, failed=false;
+    // Busy and input-needed are the engine's own condition, not a guess made
+    // from transcript text: `busy()` is an execution the engine actually
+    // started, and `inputContext()` is the context of the prompt it is waiting
+    // on ("main", "file_name", "graphics", "continuation", ...).
+    bool busy() const { return active; }
+    bool stopPending() const { return cancelRequested; }
+    QString inputContext() const { return context; }
+    // The engine's own prompt text for the pending input, exactly as it was
+    // published. A client answering a prompt matches on this rather than
+    // assuming which prompt it is looking at.
+    QString promptFor() const { return promptMessage; }
+    // Reports the outcome and boundary of each completed execution so the
+    // history can record what actually happened rather than assume success.
+    std::function<void(const QString &outcome,const QString &boundary)> commandFinished;
+    QList<Diagnostic> diagnostics;
+    std::function<void(const Diagnostic &)> diagnostic;
     QString boundary,session;
     QStringList records;
     QByteArray stdoutBytes,stderrBytes;
@@ -53,13 +90,14 @@ public:
     std::function<void(const QString &)> status;
     std::function<void(int)> exited;
 private:
+    QString directory;
     QProcess process;
     QTcpServer server;
     QTcpSocket *socket=nullptr;
     QTimer startup,frameTimer,closing;
     evg_decoder decoder;
     quint64 sendSequence=0,receiveSequence=0,request=0,execution=0,generation=0,prompt=0;
-    QString context;
+    QString context,promptMessage;
     bool negotiated=false,active=false,stopping=false,ack=false;
     bool cancelRequested=false,cancelObserved=false;
     QElapsedTimer cancelTimer;

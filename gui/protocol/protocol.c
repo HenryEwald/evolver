@@ -271,16 +271,22 @@ static int schema(const cJSON *j)
     /* Phase-08 primitive encoding freeze (D-026).  The named encoding must
        carry the manifest that declares its coordinate space and the
        transformations graphgen already applied; the fixture-only opaque
-       stream carries no geometry and needs none. */
+       stream carries no geometry and needs none.  `evolver-primitives-v2`
+       (phase 17, D-056) is the same manifest with a wider facet record: the
+       manifest itself declares every record size, so the required keys are
+       identical and a reader checks the sizes it was told, not remembered
+       ones. */
     const char *encoding=evg_string(p,"encoding");
-    if(encoding && !strcmp(encoding,"evolver-primitives-v1") &&
+    if(encoding && (!strcmp(encoding,"evolver-primitives-v1") ||
+                    !strcmp(encoding,"evolver-primitives-v2")) &&
        !required(cJSON_GetObjectItemCaseSensitive(p,"manifest"),
            "coordinate_space:s axis_order:s coordinate_type:s approximate:b "
            "representation:s model_type:s torus_display_mode:s "
            "space_dimension:d coordinates_emitted:d transform_count:d "
            "transforms_shown:b header_bytes:d edge_record_bytes:d "
            "facet_record_bytes:d edge_count:d facet_count:d "
-           "dropped_nonfinite:d truncated:b transforms_applied:a")) return 0;
+           "dropped_nonfinite:d truncated:b transforms_applied:a "
+           "view_dimension:d view_matrix:a")) return 0;
   }
   for(i=0;i<sizeof(contract)/sizeof(contract[0]);i++)
     if(!strcmp(type,contract[i].type))

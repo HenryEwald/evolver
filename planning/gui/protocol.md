@@ -174,8 +174,12 @@ revision/prompt ID/snapshot ID in the envelope; all are decimal strings.
 Selection entries are capability-specific objects retaining element type, packed
 oriented ID as a decimal string, generation and copy identity. Queries never
 mutate state and are rejected while executing or waiting. State snapshots may
-include their query's R to correlate an optional response. Phase 09 must still
-freeze and test the selection payload; that does not change the v1 envelope.
+include their query's R to correlate an optional response. The selection payload
+is still open: it is frozen and tested by **phase 12 - Selection and inspector**,
+which is the phase that implements picking. This note previously named phase 09,
+written before the plan's phase table settled; phase 09's own card and
+`GUI_PLAN.md` row exclude selection, and phase 09 changed no selection message.
+Freezing that payload does not change the v1 envelope.
 
 ### State payload, frozen in phase 07
 
@@ -209,6 +213,220 @@ never calls `recalc()`, `calc_content()` or anything else that advances the
 solver, so `values_stale` (the same timestamp test `show_volumes()` uses) and
 `volumes_current` report that stored values predate the last mutation instead of
 silently recomputing them; refreshing them stays an explicit user command.
+
+### Quantity and second-order metadata, added in phase 16 (D-053)
+
+Each quantity row additionally carries its tolerance, volume constant, absolute
+total, method count, and an ordered `methods` list.  A method row identifies the
+existing method-instance name and index, its registered basic method and element
+type, stored value and modulus, global/ignore flags, optional `parameter_1` and
+element-modulus attribute, and staleness.  This is registry inspection; it does
+not evaluate an integrand or create a method instance.
+
+With a model present, `values.second_order` reports the exact Hessian toggles,
+epsilon/slant settings, augmented-Hessian mode and active factorizer read by the
+implemented engine.  Publishing it never allocates, assembles or factors a
+Hessian.  `capabilities.hessian`, `histograms` and `diagnostics` describe the
+ordinary built-in command forms. `metis_partitioning` alone gates METIS ordering:
+a build without METIS still has its YSMP and minimal-degree Hessian paths, and a
+client must not disable second-order work merely because METIS is absent.
+
+### Redefined single letters, added in phase 11 (D-037)
+
+With a model present, `values` also carries `redefined_letters`: an array of
+one-character strings, the single letters the loaded model has given a new
+meaning through `letter :::= command` (doc/single.htm). It is empty when
+nothing is redefined, and it is read from the engine's own `single_redefine[]`
+table with the same `start` guard `dump.c` uses; `lexinit.c` clears that table
+on every load, so a reload empties the array.
+
+This is an optional additive v1 field, allowed by the envelope rule above. It
+adds no message type, changes no required field, limit or state semantics, and
+a client that ignores it behaves exactly as before. A client that reads it must
+treat its absence as *unknown*, not as "nothing is redefined": an engine build
+that does not publish the key has not said anything either way.
+
+### First-order solver settings, added in phase 13 (D-045)
+
+With a model present, `values` also carries `solver`: the first-order settings
+`iterate()` itself reads, plus the motion total it accumulates.
+
+| Field | Source | Meaning |
+| --- | --- | --- |
+| `scale_mode` | `web.motion_flag` | `fixed` when the scale is held, `optimizing` while `iterate()` line-searches for one |
+| `scale` | `web.scale` | the current scale factor (also published at the top of `values`, unchanged) |
+| `scale_limit` | `web.maxscale` | the upper bound an optimized scale is clamped to |
+| `scale_scale` | `web.scale_scale` | the over-relaxation factor the accepted move is multiplied by |
+| `conjugate_gradient` | `conj_grad_flag` | whether conjugate-gradient directions are in use |
+| `ribiere` | `ribiere_flag` | whether the Polak-Ribiere coefficient is used |
+| `check_increase` | `check_increase_flag` | whether a move that raises the energy is refused |
+| `jiggle`, `jiggle_temperature` | `web.jiggle_flag`, `web.temperature` | whether each move is followed by a jiggle, and its amplitude |
+| `area_normalization` | `web.area_norm_flag` | whether the force is normalized by surrounding area |
+| `runge_kutta` | `runge_kutta_flag` | whether the motion uses the Runge-Kutta integrator |
+| `diffusion`, `diffusion_coefficient` | `web.diffusion_flag`, `web.diffusion_const` | whether each iteration diffuses first, and with what coefficient |
+| `homothety` | `web.homothety` | whether a homothety is applied after each move |
+| `total_time` | `total_time` | the sum of the accepted scales, not wall-clock time |
+
+Every REAL is a decimal string in the same `real_format` spelling as the rest of
+the snapshot. Nothing here is computed or refreshed: these are settings and one
+accumulated total, read where the interpreter itself keeps them, so publishing
+them perturbs no number.
+
+This is an optional additive v1 field, allowed by the envelope rule above. It
+adds no message type, changes no required field, limit or state semantics, and a
+client that ignores it behaves exactly as before. Its absence means *unknown*,
+never a default: an engine build that does not publish the key has said nothing
+either way. **No second-order or Hessian setting appears here**; those belong to
+phase 16 and would need their own entry.
+
+### Mesh operation counters, added in phase 14 (D-049)
+
+With a model present, `values` also carries `mesh_counts`: the operation
+counters the interpreter itself keeps and prints ("Edges switched in
+equiangulation: 12"), read where `web.h` declares them.
+
+| Field | Source | Meaning |
+| --- | --- | --- |
+| `equiangulations` | `web.equi_count` | edges switched by equiangulation |
+| `edge_refines`, `facet_refines` | `web.edge_refine_count`, `web.facet_refine_count` | elements subdivided by `refine` |
+| `edge_deletes`, `facet_deletes` | `web.edge_delete_count`, `web.facet_delete_count` | elements removed by `delete`, `edgeweed` or `areaweed` |
+| `vertex_dissolves`, `edge_dissolves`, `facet_dissolves`, `body_dissolves` | `web.*_dissolve_count` | elements dissolved by `dissolve` |
+| `vertex_pops`, `edge_pops` | `web.vertex_pop_count`, `web.edge_pop_count` | elements popped by `pop`, `o` or `O` |
+| `pop_tri_to_edge`, `pop_edge_to_tri`, `pop_quad_to_quad` | `web.pop_*_count` | the directed pop operations |
+| `edgeswaps`, `t1_edgeswaps` | `web.edgeswap_count`, `web.t1_edgeswap_count` | edges swapped |
+| `notches` | `web.notch_count` | facets notched |
+
+Every value is a canonical decimal string, like the other counts. Nothing is
+computed, reset or reported here: `web.counts_reported` and
+`web.counts_changed` are not touched, so publishing a counter changes neither
+what the engine prints nor when it next zeroes one.
+
+What a number means is the engine's own meaning, and the client must not
+improve on it. A counter is zeroed when that operation next runs *after* having
+been reported, so the value at a boundary is the count from the most recent
+batch of that operation. An operation whose element generator matched no
+element runs on no element, so it zeroes nothing and the previous value stands;
+a client that wants "what did this command do" must compare the snapshot before
+with the snapshot after, which is what the GUI panel does. An operation that
+changes no element count at all - equiangulation and the edge swaps are the
+plain cases - is visible here and nowhere else in the published state.
+
+This is an optional additive v1 field, allowed by the envelope rule above. It
+adds no message type, changes no required field, limit or state semantics, and
+a client that ignores it behaves exactly as before. Its absence means
+*unknown*, never zero.
+
+### Display settings, added in phase 17 (D-055)
+
+With a model present, `values` also carries `display`: the settings the
+graphics pipeline itself branches on, read where the engine keeps them.
+
+| Field | Source | Meaning |
+| --- | --- | --- |
+| `clip_view`, `slice_view` | `clip_view_flag`, `slice_view_flag` | whether `graphgen()` clips with `clip_coeff[][]` or takes the `slice_coeff[]` cross-section |
+| `clip_plane_count`, `coefficients_per_plane` | `MAXCLIPS`, `SDIM+1` | the shape of the two coefficient arrays below |
+| `clip_coeff` | `clip_coeff[][]` | ten rows of REAL decimal strings, indexed as the command language indexes them (`clip_coeff[i][j]`, both one-based). Every plane is applied on every pass; an all-zero row leaves every point inside |
+| `slice_coeff` | `slice_coeff[]` | the slicing plane's coefficients, same spelling |
+| `torus_display_mode` | `torus_display_mode` | `default`, `raw`, `connected` or `clipped` |
+| `transforms`, `transform_count`, `transform_depth`, `transform_expr`, `transform_generator_count`, `transform_swap_colors` | `transforms_flag`, `transform_count`, `transform_depth`, `transform_expr`, `transform_gen_count`, `transform_colors_flag` | the `view_transforms[][][]` copy expansion and where it came from |
+| `edges_shown`, `triple_edges_shown`, `hidden_surface`, `bounding_box`, `full_bounding_box`, `boundary_facets`, `no_wall`, `ridge_colors`, `show_inner`, `show_outer` | `edgeshow_flag`, `triple_edgeshow_flag`, `web.hide_flag`, `box_flag`, `full_bounding_box_flag`, `bdry_showflag`, `no_wall_flag`, `ridge_color_flag`, `innerflag`, `outerflag` | element visibility, most of it flipped by `src/grapher.c` view_transform |
+| `facet_colors`, `rgb_colors`, `shading`, `backcull`, `interp_normals`, `colormap`, `thicken`, `thickness`, `fill_color`, `background_color`, `brightness` | `color_flag`, `rgb_colors_flag`, `shading_flag`, `backcull_flag`, `normflag`, `colorflag`, `thickenflag`, `thickness`, `fillcolor`, `background_color`, `brightness` | colour and shading |
+| `labels` | `labelflag` | `unset` (the PostScript writer has not asked), `none`, `id` or `original` |
+| `grid_lines`, `crossings`, `ps_colors`, `visibility_test` | `gridflag`, `crossingflag`, `ps_colorflag`, `visibility_test` | PostScript writer options the engine keeps whether or not anything writes PostScript |
+| `view_4d`, `smooth_graph`, `bezier_basis`, `circular_arc_draw`, `string_curve_tolerance` | `view_4D_flag`, `smooth_graph_flag`, `bezier_flag`, `circular_arc_flag`, `string_curve_tolerance` | projection and higher-order display |
+
+Publishing this block calls no `graphgen()`, `resize()` or `update_display()`,
+so a snapshot still produces no picture and perturbs no number. Every REAL is a
+decimal string in the same `real_format` spelling as the rest of the snapshot.
+
+`capabilities` additionally carries `element_id_offset_bits`,
+`element_id_sign_bit`, `element_id_valid_bit` and `element_id_type_shift`: how
+this build packs an element ID (`src/storage.h`), so a client can name an
+element the way the interpreter prints it - `ordinal = id & ((1<<offset_bits)-1)`
+and the command-language index is `ordinal+1` - instead of assuming a packing.
+
+This is an optional additive v1 field, allowed by the envelope rule above. It
+adds no message type, changes no required field, limit or state semantics, and
+a client that ignores it behaves exactly as before. Its absence means
+*unknown*, never a default. Settings that live only inside a screen backend
+rather than in the engine (glutgraph's per-thread `facetshow_flag`) are absent
+because the engine does not have them to publish.
+
+### Source symbols and located diagnostics, added in phase 18 (D-057)
+
+With a model present, `values` also carries `symbols`, an ordered array of
+the interpreter's own named symbols, plus `symbols_listed`, the number of
+rows actually published under the control-frame budget. A row carries
+`name`, `kind` (`variable`, `function`, `procedure`, `array`, `quantity`,
+`method_instance`, `constraint`, `boundary` or `string`), `type`, and the
+`permanent` and `read_only` flags. A callable row additionally carries
+`arg_count` and an `arguments` array of `{name, type}`, read from the
+engine's own `procstuff` locals; an argument the interpreter does not name
+is published as `argN` with type `real` rather than omitted. Internal and
+unused symbols are not published. This is metadata only: nothing here is
+evaluated, and a client builds completion and procedure forms from it
+instead of parsing declarations itself.
+
+A `diagnostic` may additionally carry `source_file`, `line` and
+`source_kind` (`input`, `command_file` or `datafile`). They are captured in
+`bridge_error()` from the interpreter's live source stack before
+`kb_error()` unwinds it, so the file and line named are the parser's own,
+never a reconstruction from transcript text. A path is published exactly as
+the interpreter holds it, which for a nested `read` is the spelling that
+`read` was given; a client resolves a relative spelling against the working
+directory it launched the run in. Their absence means the engine did not
+know the location, never a default or a guess.
+
+Both are optional additive v1 fields, allowed by the envelope rule above.
+They add no message type and change no required field, limit or state
+semantics, and a client that ignores them behaves exactly as before.
+
+### Declared constraints and boundaries, added in phase 15 (D-051)
+
+With a model present, `values` also carries `constraints` and `boundaries` with
+their `constraints_listed` and `boundaries_listed` counts, and `counts` gains
+`constraints` and `boundaries`. These are the model's own *declarations*, read
+exactly where `dump.c` `list_constraint()` and `list_boundary()` read them: a
+slot that is not `IN_USE` is not a declaration and is skipped, as `top_dump()`
+skips it.
+
+| Field | Source | Meaning |
+| --- | --- | --- |
+| `constraints[].number`, `.name` | the constraint's index, `con->name` | its number, and its name when it was declared with one |
+| `constraints[].global`, `.nonnegative`, `.nonpositive`, `.convex`, `.nonwall` | `con->attr` | the declaration's attribute words |
+| `constraints[].energy`, `.content`, `.quantity_energy` | `CON_ENERGY`, `CON_CONTENT`, `USURPED_BY_QUANTITY` | whether the declaration carries an energy or content integrand, and whether a named quantity has taken the energy over |
+| `constraints[].content_rank` | `con->content_rank` | the declared content rank |
+| `constraints[].formula` | `print_express(con->formula,'X')` | the level-set function, as source text |
+| `boundaries[].number`, `.name`, `.parameters` | `bdry->num`, `bdry->name`, `bdry->pcount` | the boundary's identity and how many parameters it takes |
+| `boundaries[].convex`, `.nonwall`, `.partner_hitting`, `.energy`, `.content`, `.content_rank` | `bdry->attr`, `bdry->content_rank` | the declaration's attribute words |
+| `boundaries[].coordinates[]` | `print_express(bdry->coordf[i],'P')` | one entry per space dimension: `index` (1-based) and `formula`, as source text |
+
+A formula is **source text, not a value**: nothing is evaluated at a coordinate
+to publish it, so a snapshot still perturbs no number (D-008, D-025). It is the
+interpreter's own printer's output, so it is exactly what `list constraint` and
+`list boundary` print, with the printer's line breaks folded to single spaces so
+the value stays one display string. It is bounded at 240 characters; when the
+tail is dropped, `formula_truncated` is `true` beside it and the full text
+remains available from `list constraint` / `list boundary`. A constraint or
+boundary whose expression is empty carries no `formula` key at all.
+
+`capabilities` gains `constraints`, `boundaries` and `parameters`: each is true
+only when the loaded model declares at least one of them, because inspecting or
+assigning one is meaningless otherwise.
+
+The element page gains the other half of the same picture. A vertex on a
+parametric boundary is *stored* as its boundary parameters - its coordinates are
+whatever the boundary's coordinate functions make of them - so a vertex entry
+carries `boundary_parameters`, the stored `p1 ... pn` as decimal strings, beside
+its `boundary` number. An edge or facet on a boundary carries `boundary` too,
+and all three carry `boundary_negative` for the `NEGBOUNDARY` attribute.
+
+These are optional additive v1 fields, allowed by the envelope rule above. They
+add no message type and change no required field, limit or state semantics, and
+a client that ignores them behaves exactly as before. Their absence means
+*unknown*: an engine build that does not publish `constraints` has not said the
+model has none. Note that `counts` is an object whose required keys are fixed;
+a client must read the keys it needs rather than compare the whole object.
 
 `capabilities` is a flat boolean map plus `thread_count`, `real_kind`,
 `max_coordinates` and `element_id_bits`. It is derived, never hard-coded: build
@@ -253,7 +471,8 @@ One pending snapshot plus one visible snapshot is allowed; account for the
 16 MiB join copy (maximum 48 MiB geometry storage in the Python fixture).
 
 `opaque-v1` is **fixture-only**, never a renderer geometry capability. The named
-primitive encoding is `evolver-primitives-v1`, frozen in phase 08 below. The
+primitive encoding is `evolver-primitives-v2`, revised in phase 17 from the
+`evolver-primitives-v1` frozen in phase 08 below. The
 engine's graphgen clipping, wrapping, symmetry and projection have exactly one
 audited boundary; the GUI must not repeat those transformations. Synthetic
 primitives have no editable element identity. Numerical coordinates come from
@@ -261,11 +480,23 @@ authoritative queried REAL strings, not display floats.
 
 ### Geometry payload, frozen in phase 08
 
-`geometry_begin.encoding` is `evolver-primitives-v1` and its payload carries a
+`geometry_begin.encoding` is `evolver-primitives-v2` and its payload carries a
 `manifest`; the machine-readable shape is in
 [schema.json](../../gui/protocol/schema.json), and `protocol.c` requires the
-manifest keys for that encoding so C and schema agree. `opaque-v1` carries no
-geometry and no manifest.
+same manifest keys for both primitive encodings so C and schema agree.
+`opaque-v1` carries no geometry and no manifest.
+
+**Encoding revision, phase 17 (D-056).** `evolver-primitives-v2` differs from
+v1 in one place: the magic is `EVGEOMS2` and the facet record is 240 bytes
+instead of 216, because each corner block now also carries the `u64` packed
+source ID of the facet edge leaving that corner - the same `graphdata.id` the
+screen backend picks a wireframe edge by. The 88-byte edge record, the 64-byte
+header, the manifest keys and the coordinate space are unchanged. Every record
+size is declared in the manifest and repeated in the header, so a reader
+validates the sizes it was told and rejects a layout it cannot decode rather
+than misreading one. The addition is identity only: coordinates remain the
+declared rendering approximation and authoritative numbers stay on the state
+route.
 
 **Coordinate space.** Snapshots are in **model display space**: after every
 model-dependent step `graphgen()` performs (torus wrapping or clipping,
@@ -336,6 +567,63 @@ A capture unwound by a recoverable error is never completed and therefore never
 begun on the wire; an execution that ends in error or cancellation drops its
 capture rather than publishing it against a boundary it may not match. A model
 replacement discards any staged capture and restarts `geometry_revision`.
+
+### Camera contract, frozen in phase 09
+
+`graphgen()` deliberately stops before the interactive camera: every device
+backend multiplies by the global `view` matrix itself (`src/glutgraph.c`,
+`src/painter.c`). The GUI is a device backend, so the snapshot publishes that
+camera beside the primitives and the GUI applies it - the one transformation
+graphgen did *not* do. Two manifest keys carry it, required by
+[schema.json](../../gui/protocol/schema.json) and by `protocol.c` for the named
+encoding:
+
+- `view_dimension` - `HOMDIM`, the engine's `SDIM+1`, as a decimal string. It is
+  `0` only when the engine has no view matrix yet, and then `view_matrix` is empty.
+- `view_matrix` - `view_dimension` rows of `view_dimension` REAL decimal strings,
+  row major, so entry `[i][j]` is the interpreter's `view_matrix[i+1][j+1]`.
+  The strings use the phase-07 `real_format` spelling (D-025), so the GUI sends
+  one straight back without passing it through a display float.
+
+**The camera is display state, not authoritative geometry.** It moves the
+picture and nothing else: a view change never moves a published coordinate,
+because the coordinates are pre-camera. It is published on the geometry route
+because a view change is exactly what bumps `geometry_revision` without changing
+`state_revision`.
+
+**One camera, one operation.** The GUI's navigation *is* `view_matrix[][]`.
+Orbit, roll, zoom, pan and fit build the same matrices `src/grapher.c` builds
+for the graphics-prompt letters `r l u d c C z s`, the arrow keys and `resize()`,
+and left-multiply them the same way (`view := A * view`). The GUI's projection
+reproduces the legacy screen backend's own convention - the `vt3`/`vt2` axis
+rotation and the +/-1.4 orthographic window of `src/glutgraph.c` - so the same
+`view` frames the same picture in the GUI as in the legacy display. That is what
+makes a typed view command and a pointer drag the same operation rather than two
+approximations of each other.
+
+**Committing a camera.** Dragging is local and does not touch the engine, so
+navigation stays responsive and no partial gesture reaches the interpreter. The
+gesture commits once, at its end, as ordinary `view_matrix[i][j] := value`
+commands submitted at a ready boundary through the existing input route; there
+is no new message and no second input path. A camera the engine already holds -
+because it published it, or because this client already sent it - produces no
+command at all.
+
+Assigning `view_matrix[i][j]` writes through the interpreter's `view_matrix`
+global array, which aliases `view`, so it is an ordinary array store and sets no
+redisplay flag: **a committed camera does not itself cause a new snapshot.**
+(`set facet color`, by contrast, does set that flag and does redisplay. This was
+measured against the real engine in phase 09, not assumed.) The committed camera
+is therefore confirmed by the next snapshot the engine publishes for any reason,
+and a client must not block waiting for an echo it caused. This costs nothing in
+fidelity: the coordinates are pre-camera, so the picture the client draws from
+the camera it just sent is already the right one.
+
+**Boundary consequence.** Publication still waits for the `READY_MAIN`/`NO_MODEL`
+owner boundary (D-027). A view change made *inside* the graphics prompt - `s`,
+then `r`, then `q` - is therefore captured immediately but published when the
+prompt is left, not while it is open. The GUI says so rather than pretending the
+picture is current.
 
 ## States, ownership, queues and cancellation
 
@@ -468,5 +756,54 @@ the outer C target because legacy bailout clears the evaluation frame. It clears
 pending replies and resumes at `READY_MAIN`; no partial command rollback is
 claimed. The outer boundary still publishes completion after cleanup. The
 native MinGW nested setjmp target uses the same null-context C recovery as main.
-Phase 07 freezes the authoritative state payload above and phase 08 freezes the
-geometry payload; both leave the v1 envelope unchanged.
+Phase 07 freezes the authoritative state payload above, phase 08 freezes the
+geometry payload and phase 09 freezes the camera keys in that geometry manifest;
+all three leave the v1 envelope unchanged.
+
+### Element pages, added in phase 12 (D-042)
+
+Selection needs the engine's own view of one element, on demand and at a safe
+boundary. That travels on the existing `query_state`/`state_snapshot` pair as
+**optional additive v1 fields**; no message type, required field, limit or state
+semantic changed, and a client that sends no `elements` gets exactly the phase-07
+answer. The machine-readable shape is in
+[schema.json](../../gui/protocol/schema.json).
+
+**The request.** `query_state.payload.elements` carries a `type`
+(`vertex`, `edge`, `facet`, `body`, `facetedge`) and either a page
+(`offset`, and `limit` of at most 200) or an explicit `ids` list of 1 to 64
+packed element IDs. A well formed request the engine will not serve is refused
+non-fatally with `query_state_element_request_unsupported`, exactly like the
+other query refusals, and the session keeps working. The boundary rules are
+unchanged: a query is served only while the owner is already idle at its
+declared boundary, and it runs no interpreter code.
+
+**The answer.** `state_snapshot.payload.values.element_page` appears **only** on
+the snapshot that answers such a query, never on an ordinary boundary snapshot.
+It reports `type`, `total` (the engine's own count for that type), the page's
+`offset`, `listed`, `next_offset` and `more`, or `by_id` for an ID list, and an
+`elements` array. Every REAL in it is a decimal string in the same
+`real_format` spelling as the rest of the state, every count and packed ID is a
+canonical decimal string, and nothing in the page is recalculated: stored
+values are reported, as the rest of the state route reports them (D-025).
+
+**Identity.** Each entry carries the packed ID, its `type`, its `inverted` bit,
+its `valid` flag, and `ordinal` - the 1-based index the command language takes,
+which is what `vertex[k]` resolves and what the `id` attribute prints
+(`src/evaltree.c`, `ID_`). A packed ID whose storage slot is free is answered
+with `valid: false` rather than skipped or renumbered, so a stale selection
+learns it is gone. A page walks storage ordinals and skips free slots; it never
+compacts them, so paging cannot shift an element onto another's ordinal.
+
+**Fingerprint.** Entries also carry `original` (the element's datafile lineage)
+and their structural neighbourhood - an edge's `tail` and `head`, a facet's
+`corners` and bodies, a facetedge's incidences. Storage slots are reused, so a
+packed ID alone cannot prove identity across a topology change; a client stores
+this fingerprint with the selection and revalidates against it whenever the
+revision moves. See D-042 for what that does and does not establish.
+
+**Bound.** A page shares the snapshot's existing detail budget, because the
+binding limit is the receiving parser's v1 token ceiling rather than the byte
+count. The engine answers with however many entries fit and says so through
+`more` and `next_offset`; the first entry of a request is always emitted, so a
+client that asked for one element always gets an answer.

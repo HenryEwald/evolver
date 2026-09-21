@@ -1,0 +1,46 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: // Phase-18 CLI reproduction. Run from the directory holding the fixtures:
+Enter command: //   evolver -p1 -f <this file> <abs path>/fe/cube.fe
+Enter command: // It reads the same nested command files the GUI acceptance run uses, so the
+Enter command: // editor's Run file route and the plain CLI execute identical source.
+Enter command: read "main.cmd"
+Enter command: read "helper.cmd"
+Enter command: phase18_value := 1
+Enter command: procedure phase18_set(real amount) { phase18_value := amount }
+Enter command: phase18_set(2.5)
+Enter command: printf "PHASE18 %.17g\n", phase18_value
+PHASE18 2.5
+Enter command: read "bad-main.cmd"
+Enter command: read "bad.cmd"
+Enter command: // retained first line
+Enter command: phase18_value := ;
+
+bad.cmd Line 2:
+syntax error
+called from file bad-main.cmd at line 2
+called from file C:\Users\Henry\Documents\evolver\planning\gui\fixtures\commands\source.cmd at line 9
+
+ERROR 2376: Syntax: variable := expr
+  Input line so far: 
+phase18_value := ;
+
+Enter command: PHASE18-AFTER 2.5
+Enter command: Enter new datafile name (none to continue, q to quit): 

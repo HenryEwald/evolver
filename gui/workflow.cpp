@@ -1,0 +1,450 @@
+// Phase 10 - first complete workflow.
+//
+// Open, Save Snapshot, Step, run count, Stop and Refine are ordinary Evolver
+// commands submitted through the same executor the console uses, so a button
+// press and a typed line are indistinguishable to the engine and both appear in
+// History with the exact command that was sent (GUI_PLAN.md section 3, rule 1).
+// Nothing here computes a model value: energy, counts and the volume residual
+// come from the engine's published snapshot (D-008).
+#include "shell.h"
+#include "actions.h"
+#include "engine.h"
+#include <QAction>
+#include <QDateTime>
+#include <QDir>
+#include <QDockWidget>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
+#include <QMenuBar>
+#include <QPlainTextEdit>
+#include <QSettings>
+#include <QSpinBox>
+#include <QStatusBar>
+#include <QTimer>
+#include <QToolBar>
+#include <cmath>
+
+namespace {
+const int recentLimit=8;
+QSettings workflowSettings() { return QSettings("SurfaceEvolver","evolver-gui"); }
+}
+
+void Shell::buildWorkflow()
+{
+    auto fileMenu=menuBar()->actions().first()->menu();
+    auto exitAction=fileMenu->actions().isEmpty()?nullptr:fileMenu->actions().first();
+    auto insert=[&](QAction *action) {
+        if(exitAction) fileMenu->insertAction(exitAction,action);
+        else fileMenu->addAction(action);
+        return action;
+    };
+
+    auto openAction=new QAction("&Open model...",this);
+    openAction->setObjectName("openModelAction");
+    openAction->setShortcut(QKeySequence::Open);
+    openAction->setToolTip("Load an Evolver datafile through the engine");
+    connect(openAction,&QAction::triggered,this,[this] {
+        const auto path=QFileDialog::getOpenFileName(this,"Load Evolver model",
+            QDir::currentPath(),"Evolver datafiles (*.fe);;All files (*)");
+        if(!path.isEmpty()) openModel(path);
+    });
+    insert(openAction);
+
+    recentMenu=new QMenu("Open &recent",this);
+    recentMenu->setObjectName("recentModelsMenu");
+    insert(recentMenu->menuAction());
+
+    auto saveAction=new QAction("&Save snapshot...",this);
+    saveAction->setObjectName("saveSnapshotAction");
+    saveAction->setShortcut(QKeySequence::Save);
+    saveAction->setToolTip("Write the live surface as an Evolver datafile (dump)");
+    connect(saveAction,&QAction::triggered,this,[this] {
+        const auto suggestion=lastSnapshotPath.isEmpty()?
+            QDir(QDir::currentPath()).filePath("snapshot.dmp"):lastSnapshotPath;
+        const auto path=QFileDialog::getSaveFileName(this,"Save surface snapshot",
+            suggestion,"Evolver datafiles (*.fe *.dmp);;All files (*)");
+        if(!path.isEmpty()) saveSnapshot(path);
+    });
+    insert(saveAction);
+    insert(new QAction(this))->setSeparator(true);
+
+    auto bar=addToolBar("Workflow");
+    bar->setObjectName("workflow");
+    bar->addAction(openAction);
+    bar->addAction(saveAction);
+    bar->addSeparator();
+
+    auto stepAction=bar->addAction("Step");
+    stepAction->setObjectName("stepAction");
+    stepAction->setToolTip("One iteration through the shared action registry");
+    connect(stepAction,&QAction::triggered,this,[this] {
+        runAction("evolve.go",{{"count","1"}},"Step");
+    });
+
+    runCount=new QSpinBox(bar);
+    runCount->setObjectName("runCount");
+    runCount->setRange(1,100000);
+    runCount->setValue(10);
+    runCount->setAccessibleName("Iterations to run");
+    runCount->setToolTip("Iteration count used by Run");
+    auto countLabel=new QLabel(" Run &count ",bar);
+    countLabel->setBuddy(runCount);
+    bar->addWidget(countLabel);
+    bar->addWidget(runCount);
+
+    auto runAction=bar->addAction("Run");
+    runAction->setObjectName("runAction");
+    runAction->setToolTip("Runs the registry action \"Run iterations\" with the "
+                          "count beside it");
+    connect(runAction,&QAction::triggered,this,[this] {
+        // The spin box is the registry's `count` parameter, validated by the
+        // same schema the generated form uses.
+        this->runAction("evolve.go",
+            {{"count",QString::number(runCount->value())}},"Run");
+    });
+
+    stopAction=bar->addAction("Stop");
+    stopAction->setObjectName("stopAction");
+    stopAction->setToolTip("Request a safe stop of the running engine command");
+    connect(stopAction,&QAction::triggered,this,[this] {
+        if(!engine) return;
+        // An input line that is submitted but whose execution the engine has
+        // not started yet is already the user's "running command". Hold the
+        // request and deliver it the moment there is an execution to cancel,
+        // rather than telling the user there is nothing to stop.
+        stopRequest=true;
+        pumpStop();
+        if(stopRequest) transcript->appendPlainText(
+            "[Stop requested; waiting for the engine to start the command]");
+        updateWorkflow();
+    });
+
+    forceAction=bar->addAction("Force terminate");
+    forceAction->setObjectName("forceTerminateAction");
+    forceAction->setToolTip("Recovery only, ten seconds after a Stop that has not completed");
+    connect(forceAction,&QAction::triggered,this,[this] {
+        if(!engine || !engine->forceTerminate()) transcript->appendPlainText(
+            "[Force terminate is available 10 seconds after a pending Stop]");
+    });
+
+    bar->addSeparator();
+    auto refineAction=bar->addAction("Refine");
+    refineAction->setObjectName("refineAction");
+    refineAction->setToolTip("Subdivide the whole mesh through the shared action "
+                             "registry");
+    connect(refineAction,&QAction::triggered,this,[this] {
+        this->runAction("mesh.refine",QMap<QString,QString>(),"Refine");
+    });
+
+    // Held together while the engine is busy or waiting for a prompt answer, so
+    // a model action can never become an accidental reply (plan rule 3).
+    modelActions={openAction,saveAction,stepAction,runAction,refineAction,
+                  recentMenu->menuAction()};
+
+    historyList=new QListWidget;
+    historyList->setObjectName("historyList");
+    historyList->setAccessibleName("Command history");
+    historyList->setAlternatingRowColors(true);
+    historyList->setToolTip("Every command this session sent to the engine, with its outcome");
+    // Double-clicking replays the recorded command through the same dispatcher.
+    connect(historyList,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item) {
+        const auto command=item->data(Qt::UserRole).toString();
+        if(!command.isEmpty()) dispatch(command,"History");
+    });
+    historyDock=new QDockWidget("History",this);
+    historyDock->setObjectName("history");
+    historyDock->setWidget(historyList);
+    addDockWidget(Qt::BottomDockWidgetArea,historyDock);
+    tabifyDockWidget(consoleDock,historyDock);
+    consoleDock->raise();
+    for(auto action : menuBar()->actions())
+        if(action->menu() && action->text()=="&Window")
+            action->menu()->insertAction(action->menu()->actions().value(3),
+                                         historyDock->toggleViewAction());
+
+    stateLabel=new QLabel("Engine starting");
+    stateLabel->setObjectName("workflowState");
+    energyLabel=new QLabel("Energy -");
+    energyLabel->setObjectName("workflowEnergy");
+    residualLabel=new QLabel("Volume residual -");
+    residualLabel->setObjectName("workflowResidual");
+    countsLabel=new QLabel("V/E/F -");
+    countsLabel->setObjectName("workflowCounts");
+    for(auto label : {stateLabel,energyLabel,residualLabel,countsLabel}) {
+        label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        statusBar()->addPermanentWidget(label);
+    }
+
+    recentModels=workflowSettings().value("recentModels").toStringList();
+    rebuildRecent();
+
+    // command_started and command_finished are engine events, not GUI signals,
+    // and the busy window between submitting and starting is real. A small
+    // periodic refresh keeps the controls truthful without asking the engine
+    // anything, which a state-changing poll would do (D-008).
+    auto refresh=new QTimer(this);
+    refresh->setObjectName("workflowRefresh");
+    connect(refresh,&QTimer::timeout,this,&Shell::updateWorkflow);
+    refresh->start(100);
+}
+
+bool Shell::dispatch(const QString &command,const QString &origin)
+{
+    if(!engine) return false;
+    if(!engine->submit(command)) {
+        transcript->appendPlainText("["+origin+" not sent: the engine is busy, "
+            "waiting for a prompt answer, or unavailable | "+command+"]");
+        return false;
+    }
+    transcript->appendPlainText("> "+command+"\n");
+    // The exact text that went out, so a history sample can name the command it
+    // followed. Nothing reads it back as engine state.
+    lastDispatched=command;
+    recordHistory(command,origin);
+    updateWorkflow();
+    return true;
+}
+
+bool Shell::openModel(const QString &path)
+{
+    if(path.isEmpty() || !engine) return false;
+    const auto absolute=QFileInfo(path).absoluteFilePath();
+    // The engine takes a model in exactly two places: its startup file-name
+    // prompt, where the reply is the bare path, and an ordinary `load` at
+    // READY_MAIN. Anything else is refused rather than guessed at.
+    bool sent=false;
+    if(engine->inputContext()=="file_name")
+        sent=dispatch(QDir::fromNativeSeparators(absolute),"Open (startup prompt)");
+    else if(engine->ready) {
+        // The READY_MAIN command text comes from the registry entry the Open
+        // action and the action search both use.
+        QString problem;
+        const auto command=Actions::preview(*Actions::find("startup.load"),
+                                            {{"path",absolute}},&problem);
+        if(command.isEmpty()) {
+            transcript->appendPlainText("[Open not sent: "+problem+"]");
+            return false;
+        }
+        sent=dispatch(command,"Open");
+    }
+    else transcript->appendPlainText("[Open needs a ready engine boundary or the "
+             "startup file-name prompt]");
+    if(sent) { noteRecent(absolute); loadedModelPath=absolute; }
+    return sent;
+}
+
+bool Shell::saveSnapshot(const QString &path)
+{
+    if(path.isEmpty() || !engine) return false;
+    const auto absolute=QFileInfo(path).absoluteFilePath();
+    // A runtime snapshot is the engine's own `dump`: a datafile of the live
+    // surface, distinct from saving source and from a viewport screenshot.
+    QString problem;
+    const auto command=Actions::preview(*Actions::find("file.dump"),
+                                        {{"path",absolute}},&problem);
+    if(command.isEmpty()) {
+        transcript->appendPlainText("[Save snapshot not sent: "+problem+"]");
+        return false;
+    }
+    if(!dispatch(command,"Save snapshot")) return false;
+    lastSnapshotPath=absolute;
+    return true;
+}
+
+QString Shell::residualText() const
+{
+    if(!engine || !engine->haveState) return QString();
+    const auto bodies=engine->stateValues.value("bodies").toArray();
+    bool any=false; double worst=0; QString which;
+    for(const auto &entry : bodies) {
+        const auto body=entry.toObject();
+        if(!body.value("fixed_volume").toBool()) continue;
+        const double residual=body.value("volume").toString().toDouble()-
+                              body.value("target_volume").toString().toDouble();
+        if(!any || std::fabs(residual)>std::fabs(worst)) {
+            worst=residual; which=body.value("ordinal").toString();
+        }
+        any=true;
+    }
+    if(!any) return QString();
+    return QString::number(worst,'g',17)+" (body "+which+")";
+}
+
+void Shell::pumpStop()
+{
+    if(!stopRequest || !engine) return;
+    if(engine->stopPending()) { stopRequest=false; return; }
+    if(engine->cancel()) {
+        stopRequest=false;
+        if(historyList) {
+            auto item=new QListWidgetItem(
+                QDateTime::currentDateTime().toString("HH:mm:ss")+
+                "  [Stop]  (cancel request)  - sent");
+            item->setToolTip("Cooperative cancellation of the running execution");
+            historyList->addItem(item);
+            historyList->scrollToBottom();
+        }
+        return;
+    }
+    // Nothing is executing any more, so there is nothing left to cancel.
+    if(engine->ready || engine->failed || engine->finished ||
+       !engine->inputContext().isEmpty()) stopRequest=false;
+}
+
+void Shell::updateWorkflow()
+{
+    if(!stateLabel) return;
+    pumpStop();
+    // Phase 19: an export that goes through the engine's own output menu is
+    // waiting on a prompt the engine publishes, and a loaded workspace is
+    // waiting for a ready boundary. Neither asks the engine anything here.
+    pumpPromptPlan();
+    pumpWorkspace();
+    // Phase 20: a checkpoint waits for the engine to finish its dump, a
+    // restore waits for the boundary that publishes the reloaded model, and
+    // autosave is bounded by an interval and by the revision actually moving.
+    // None of the three asks the engine anything here.
+    scanForRecovery();
+    pumpCheckpoint();
+    pumpRestore();
+    pumpAutosave();
+    const bool live=engine && !engine->failed && !engine->finished;
+    const QString context=live?engine->inputContext():QString();
+    const bool prompting=live && !context.isEmpty();
+    const bool ready=live && engine->ready && !prompting;
+    const bool busy=live && engine->busy() && !prompting;
+    const bool stopping=live && engine->stopPending();
+    const bool model=ready && engine->haveState &&
+        engine->stateValues.value("model_present").toBool();
+
+    // An input line that has been submitted but whose command_started has not
+    // arrived yet is already busy: the engine owns it and will not take
+    // another. Before the first published snapshot the session is still
+    // starting, which is a different thing from running.
+    const bool working=busy || (live && !ready && !prompting && engine->haveState);
+    QString state;
+    if(!engine) state="No engine";
+    else if(engine->failed) state="Failed";
+    else if(engine->finished) state="Stopped";
+    else if(stopping) state="Stopping - waiting for a safe point";
+    else if(prompting) state="Input needed ("+context+")";
+    else if(working) state="Running";
+    else if(ready) state="Ready";
+    else state="Starting";
+    stateLabel->setText(state);
+    stateLabel->setAccessibleName("Engine state: "+state);
+    // An engine that died takes the session with it. The recovery record is
+    // already unclean on disk, so what is offered here is the choice, never an
+    // automatic restore of something the user may not want.
+    if(engine && (engine->failed || engine->finished) && !crashNoted && recoveryScanned) {
+        crashNoted=true;
+        recoveryPending=true;
+        recoveryRecord=QJsonObject();
+        QString newest;
+        for(const auto &entry : listCheckpoints()) if(entry.valid) newest=entry.manifestPath;
+        recoveryRecord.insert("newest_valid_checkpoint",newest);
+        recoveryRecord.insert("model_path",loadedModelPath);
+        recoveryRecord.insert("origin_model",checkpointOriginModel());
+        recoveryNote="The engine process stopped. Nothing has been restored. "+
+            (newest.isEmpty()?QString("There is no valid checkpoint to restore."):
+                "The newest valid checkpoint is "+
+                    QDir::toNativeSeparators(newest)+".")+
+            " Restarting the engine and restoring a checkpoint reloads a "
+            "surface; it does not undo anything this session wrote.";
+        transcript->appendPlainText("["+recoveryNote+"]");
+        renderCheckpoints();
+    }
+    if(engine && engine->ready && crashNoted && !recoveryPending) crashNoted=false;
+    renderCheckpoints();
+
+    for(auto action : modelActions) {
+        if(!action) continue;
+        const bool isOpen=action->objectName()=="openModelAction" ||
+                          action->objectName()=="recentModelsMenu";
+        // Open is also the answer to the startup file-name prompt; every other
+        // model action waits for a main-command boundary and a loaded model.
+        action->setEnabled(isOpen?(ready || context=="file_name"):model);
+    }
+    if(stopAction) stopAction->setEnabled(working && !stopping && !stopRequest);
+    if(forceAction) forceAction->setEnabled(stopping);
+    if(runCount) runCount->setEnabled(model);
+    renderFiles();
+    refreshActionAvailability();
+    // The console itself is never disabled: answering a prompt is exactly what
+    // it is for, and a visible usable console is a phase-06 recovery property.
+    if(input) input->setPlaceholderText(prompting?
+        "Input needed ("+context+") - this line answers the engine's prompt":
+        ready?"Enter an Evolver command":
+        live?"Engine busy - Stop is available":"Engine unavailable");
+    if(!engine || !engine->haveState ||
+       !engine->stateValues.value("model_present").toBool()) {
+        if(energyLabel) energyLabel->setText("Energy -");
+        if(residualLabel) residualLabel->setText("Volume residual -");
+        if(countsLabel) countsLabel->setText("V/E/F -");
+    }
+}
+
+void Shell::recordHistory(const QString &command,const QString &origin)
+{
+    if(!historyList) return;
+    auto item=new QListWidgetItem(QDateTime::currentDateTime().toString("HH:mm:ss")+
+        "  ["+origin+"]  "+command+"  - running");
+    // Phase 19: the same record in a form a script export can replay. It is
+    // the command that was actually sent, with the outcome the engine
+    // reported, so a reproduction script never claims a command succeeded.
+    historyRecords.append({command,origin,QString("sent")});
+    item->setData(Qt::UserRole,command);
+    item->setToolTip("Sent from "+origin+": "+command);
+    historyList->addItem(item);
+    historyList->scrollToBottom();
+    historyPending=historyList->count()-1;
+}
+
+void Shell::finishHistory(const QString &outcome,const QString &boundary)
+{
+    if(!historyList || historyPending<0 || historyPending>=historyList->count()) return;
+    auto item=historyList->item(historyPending);
+    auto text=item->text();
+    const auto at=text.lastIndexOf("  - running");
+    if(at>=0) text.truncate(at);
+    item->setText(text+"  - "+outcome+" at "+boundary);
+    if(!historyRecords.isEmpty()) historyRecords.last().outcome=outcome;
+    historyPending=-1;
+    historyList->scrollToBottom();
+}
+
+void Shell::noteRecent(const QString &path)
+{
+    recentModels.removeAll(path);
+    recentModels.prepend(path);
+    while(recentModels.size()>recentLimit) recentModels.removeLast();
+    workflowSettings().setValue("recentModels",recentModels);
+    rebuildRecent();
+}
+
+void Shell::rebuildRecent()
+{
+    if(!recentMenu) return;
+    recentMenu->clear();
+    if(recentModels.isEmpty()) {
+        recentMenu->addAction("No recent models")->setEnabled(false);
+        return;
+    }
+    for(const auto &path : recentModels) {
+        auto action=recentMenu->addAction(QDir::toNativeSeparators(path));
+        connect(action,&QAction::triggered,this,[this,path] { openModel(path); });
+    }
+    recentMenu->addSeparator();
+    auto clear=recentMenu->addAction("Clear list");
+    connect(clear,&QAction::triggered,this,[this] {
+        recentModels.clear();
+        workflowSettings().remove("recentModels");
+        rebuildRecent();
+    });
+}

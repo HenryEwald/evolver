@@ -1,0 +1,430 @@
+// Phase 17 - advanced display fidelity.
+//
+// This panel is the display half of the same thin-client rule the rest of the
+// GUI follows. It changes no picture by itself: every control sends one
+// existing Evolver command through `Shell::dispatch` (D-031) from the shared
+// action registry (D-038), and every box and field is reconciled from the
+// engine's published `display` block (D-055). The engine then redraws, the
+// snapshot arrives, and the viewport shows it.
+//
+// The transformation boundary is unchanged (D-026). Clipping, slicing, torus
+// wrapping, symmetry copy expansion and curved-element tessellation are done
+// once, inside `graphgen()`, before the snapshot is captured. Nothing here
+// repeats any of them; what the renderer does with the result is limited to
+// the per-primitive appearance rules the legacy screen backend applies at the
+// same point (`src/glutgraph.c` Oglz_facet): front and back colours, the
+// facet_colors and shading flags, back-face culling, interpolated normals,
+// the UNSHOWN and CLEAR colour words, the INVISIBLE_EDGE rule, and labels.
+#include "shell.h"
+#include "actions.h"
+#include "engine.h"
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDockWidget>
+#include <QDoubleSpinBox>
+#include <QFormLayout>
+#include <QGridLayout>
+#include <QGroupBox>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMenu>
+#include <QMenuBar>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QSpinBox>
+#include <QVBoxLayout>
+
+namespace {
+
+// The published display block, or an empty object when the engine has not
+// published one. Empty means unknown, never a default (D-055).
+QJsonObject displayBlock(Engine *engine)
+{
+    return engine && engine->haveState
+        ? engine->stateValues.value("display").toObject() : QJsonObject();
+}
+
+// The toggles whose state the panel shows as a check box, paired with the
+// registry action that changes them. The engine word is the published key.
+const QList<QPair<QString,QString>> &checkToggles()
+{
+    static const QList<QPair<QString,QString>> items={
+        // published key, registry action id
+        {"facet_colors","display.facet_colors"},
+        {"rgb_colors","display.rgb_colors"},
+        {"shading","display.shading"},
+        {"backcull","display.backcull"},
+        {"interp_normals","display.interp_normals"},
+        {"colormap","display.colormap"},
+        {"thicken","display.thicken"},
+        {"show_inner","display.show_inner"},
+        {"show_outer","display.show_outer"},
+        {"full_bounding_box","display.full_bounding_box"},
+        {"visibility_test","display.visibility_test"},
+        {"view_4d","display.view_4d"},
+        {"smooth_graph","display.smooth_graph"},
+        {"bezier_basis","display.bezier_basis"},
+        {"circular_arc_draw","display.circular_arc_draw"},
+        {"grid_lines","display.grid_lines"},
+        {"crossings","display.crossings"},
+        {"ps_colors","display.ps_colors"},
+        {"clip_view","display.clip_view"},
+        {"slice_view","display.slice_view"},
+        {"transforms","display.transforms"}};
+    return items;
+}
+
+// The `show_trans` keys: each flips one engine flag, so the button is shown
+// with the flag's published state beside it rather than as a setter.
+const QList<QPair<QString,QString>> &flipKeys()
+{
+    static const QList<QPair<QString,QString>> items={
+        // published key, registry action id
+        {"edges_shown","display.edges"},
+        {"triple_edges_shown","display.triple_edges"},
+        {"hidden_surface","display.hidden_surface"},
+        {"bounding_box","display.bounding_box"},
+        {"boundary_facets","display.boundary_facets"},
+        {"no_wall","display.wall_facets"},
+        {"ridge_colors","display.ridge_colors"}};
+    return items;
+}
+
+} // namespace
+
+void Shell::buildDisplayPanel()
+{
+    auto page=new QWidget;
+    auto outer=new QVBoxLayout(page);
+    auto note=new QLabel(
+        "Every control here sends one Evolver display command through the "
+        "shared dispatcher; the values shown are the engine's own published "
+        "display state. Clipping, slicing, periodic wrapping, symmetry copies "
+        "and curved tessellation are done once, by the engine, before the "
+        "snapshot is captured.");
+    note->setWordWrap(true); note->setObjectName("displayNote"); outer->addWidget(note);
+
+    auto summary=new QLabel("-"); summary->setObjectName("displaySummary");
+    summary->setWordWrap(true); outer->addWidget(summary);
+
+    // ---- clipping and slicing ---------------------------------------------
+    auto clipping=new QGroupBox("Clipping and slicing");
+    auto clipBox=new QVBoxLayout(clipping);
+    auto clipGrid=new QGridLayout;
+    auto plane=new QSpinBox; plane->setObjectName("displayClipPlane");
+    plane->setRange(1,10); plane->setPrefix("plane ");
+    auto coefficient=new QSpinBox; coefficient->setObjectName("displayClipIndex");
+    coefficient->setRange(1,9); coefficient->setPrefix("coefficient ");
+    auto clipValue=new QLineEdit("0"); clipValue->setObjectName("displayClipValue");
+    auto clipApply=new QPushButton("Set clip coefficient");
+    clipApply->setObjectName("displayClipApply");
+    connect(clipApply,&QPushButton::clicked,this,[this,plane,coefficient,clipValue] {
+        runDisplayAction("display.clip_coeff",
+            {{"plane",QString::number(plane->value())},
+             {"index",QString::number(coefficient->value())},
+             {"value",clipValue->text()}},"Display panel");
+    });
+    auto sliceIndex=new QSpinBox; sliceIndex->setObjectName("displaySliceIndex");
+    sliceIndex->setRange(1,9); sliceIndex->setPrefix("coefficient ");
+    auto sliceValue=new QLineEdit("0"); sliceValue->setObjectName("displaySliceValue");
+    auto sliceApply=new QPushButton("Set slice coefficient");
+    sliceApply->setObjectName("displaySliceApply");
+    connect(sliceApply,&QPushButton::clicked,this,[this,sliceIndex,sliceValue] {
+        runDisplayAction("display.slice_coeff",
+            {{"index",QString::number(sliceIndex->value())},
+             {"value",sliceValue->text()}},"Display panel");
+    });
+    clipGrid->addWidget(plane,0,0); clipGrid->addWidget(coefficient,0,1);
+    clipGrid->addWidget(clipValue,0,2); clipGrid->addWidget(clipApply,0,3);
+    clipGrid->addWidget(sliceIndex,1,1); clipGrid->addWidget(sliceValue,1,2);
+    clipGrid->addWidget(sliceApply,1,3);
+    clipBox->addLayout(clipGrid);
+    auto planes=new QLabel("-"); planes->setObjectName("displayPlanes");
+    planes->setWordWrap(true); planes->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    clipBox->addWidget(planes);
+    outer->addWidget(clipping);
+
+    // ---- periodic and symmetry copies -------------------------------------
+    auto periodic=new QGroupBox("Periodic and symmetry copies");
+    auto periodicForm=new QFormLayout(periodic);
+    auto mode=new QComboBox; mode->setObjectName("displayTorusMode");
+    mode->addItems({"raw_cells","clipped_cells","connected_cells"});
+    auto modeApply=new QPushButton("Apply periodic mode");
+    modeApply->setObjectName("displayTorusApply");
+    connect(modeApply,&QPushButton::clicked,this,[this,mode] {
+        runDisplayAction("display.torus_mode",{{"mode",mode->currentText()}},"Display panel");
+    });
+    periodicForm->addRow("Periodic mode:",mode);
+    periodicForm->addRow(modeApply);
+    auto depth=new QSpinBox; depth->setObjectName("displayTransformDepth");
+    depth->setRange(0,12);
+    auto depthApply=new QPushButton("Generate transforms");
+    depthApply->setObjectName("displayTransformDepthApply");
+    connect(depthApply,&QPushButton::clicked,this,[this,depth] {
+        runDisplayAction("display.transform_depth",
+            {{"depth",QString::number(depth->value())}},"Display panel");
+    });
+    periodicForm->addRow("Transform depth:",depth);
+    periodicForm->addRow(depthApply);
+    auto expression=new QLineEdit; expression->setObjectName("displayTransformExpr");
+    auto exprApply=new QPushButton("Generate from expression");
+    exprApply->setObjectName("displayTransformExprApply");
+    connect(exprApply,&QPushButton::clicked,this,[this,expression] {
+        runDisplayAction("display.transform_expr",
+            {{"expression",expression->text()}},"Display panel");
+    });
+    periodicForm->addRow("Transform expression:",expression);
+    periodicForm->addRow(exprApply);
+    auto copies=new QLabel("-"); copies->setObjectName("displayCopies");
+    copies->setWordWrap(true); periodicForm->addRow(copies);
+    outer->addWidget(periodic);
+
+    // ---- visibility, flipped by the engine's own graphics keys ------------
+    auto visibility=new QGroupBox("Element visibility (show_trans)");
+    auto visGrid=new QGridLayout(visibility);
+    int row=0;
+    for(const auto &item : flipKeys()) {
+        const auto id=item.second;
+        const auto *spec=Actions::find(id);
+        auto button=new QPushButton(spec?spec->title:id);
+        button->setObjectName("displayFlip_"+item.first);
+        connect(button,&QPushButton::clicked,this,[this,id] {
+            runDisplayAction(id,{},"Display panel");
+        });
+        auto state=new QLabel("-"); state->setObjectName("displayFlipState_"+item.first);
+        visGrid->addWidget(button,row,0); visGrid->addWidget(state,row,1);
+        ++row;
+    }
+    auto centre=new QPushButton("Centre on the surface");
+    centre->setObjectName("displayCentre");
+    connect(centre,&QPushButton::clicked,this,[this] {
+        runDisplayAction("display.center",{},"Display panel");
+    });
+    visGrid->addWidget(centre,row,0,1,2);
+    outer->addWidget(visibility);
+
+    // ---- colours, labels and higher-order display -------------------------
+    auto appearance=new QGroupBox("Colours, labels and curved display");
+    auto appearanceBox=new QVBoxLayout(appearance);
+    auto labels=new QComboBox; labels->setObjectName("displayLabels");
+    labels->addItems({"off","on"});
+    auto labelApply=new QPushButton("Apply labels"); labelApply->setObjectName("displayLabelsApply");
+    connect(labelApply,&QPushButton::clicked,this,[this,labels] {
+        runDisplayAction("display.labels",{{"state",labels->currentText()}},"Display panel");
+    });
+    auto labelRow=new QFormLayout;
+    labelRow->addRow("Element-number labels:",labels);
+    labelRow->addRow(labelApply);
+    auto colorSelector=new QLineEdit("facet[1]");
+    colorSelector->setObjectName("displayColorSelector");
+    auto colorAttribute=new QComboBox; colorAttribute->setObjectName("displayColorAttribute");
+    colorAttribute->addItems({"color","frontcolor","backcolor"});
+    auto colorValue=new QComboBox; colorValue->setObjectName("displayColorValue");
+    colorValue->addItems(evolverColorNames());
+    auto colorApply=new QPushButton("Set element colour");
+    colorApply->setObjectName("displayColorApply");
+    connect(colorApply,&QPushButton::clicked,this,
+            [this,colorSelector,colorAttribute,colorValue] {
+        runDisplayAction("display.element_color",
+            {{"selector",colorSelector->text()},
+             {"attribute",colorAttribute->currentText()},
+             {"color",colorValue->currentText()}},"Display panel");
+    });
+    labelRow->addRow("Elements:",colorSelector);
+    labelRow->addRow("Colour attribute:",colorAttribute);
+    labelRow->addRow("Colour:",colorValue);
+    labelRow->addRow(colorApply);
+    auto thickness=new QLineEdit("0.001"); thickness->setObjectName("displayThickness");
+    auto thicknessApply=new QPushButton("Set back thickness");
+    thicknessApply->setObjectName("displayThicknessApply");
+    connect(thicknessApply,&QPushButton::clicked,this,[this,thickness] {
+        runDisplayAction("display.thickness",{{"value",thickness->text()}},"Display panel");
+    });
+    labelRow->addRow("Facet back thickness:",thickness);
+    labelRow->addRow(thicknessApply);
+    auto tolerance=new QLineEdit("2"); tolerance->setObjectName("displayCurveTolerance");
+    auto toleranceApply=new QPushButton("Set curved-edge tolerance");
+    toleranceApply->setObjectName("displayCurveToleranceApply");
+    connect(toleranceApply,&QPushButton::clicked,this,[this,tolerance] {
+        runDisplayAction("display.string_curve_tolerance",
+            {{"value",tolerance->text()}},"Display panel");
+    });
+    labelRow->addRow("Curved-edge tolerance (deg):",tolerance);
+    labelRow->addRow(toleranceApply);
+    appearanceBox->addLayout(labelRow);
+    for(const auto &item : checkToggles()) {
+        const auto id=item.second;
+        const auto *spec=Actions::find(id);
+        auto box=new QCheckBox(spec?spec->title:id);
+        box->setObjectName("displayToggle_"+item.first);
+        connect(box,&QCheckBox::clicked,this,[this,id](bool on) {
+            if(displayRefreshing) return;
+            runDisplayAction(id,{{"state",on?"on":"off"}},"Display panel");
+        });
+        appearanceBox->addWidget(box);
+    }
+    outer->addWidget(appearance);
+
+    auto unsupported=new QGroupBox("Not reproduced by this renderer");
+    auto unsupportedBox=new QVBoxLayout(unsupported);
+    auto list=new QLabel(" - "+Viewport::unsupportedDisplayFeatures().join("\n - "));
+    list->setObjectName("displayUnsupported"); list->setWordWrap(true);
+    list->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    unsupportedBox->addWidget(list);
+    outer->addWidget(unsupported);
+    outer->addStretch(1);
+
+    auto scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setWidget(page);
+    displayDock=new QDockWidget("Display",this);
+    displayDock->setObjectName("displayPanel"); displayDock->setWidget(scroll);
+    addDockWidget(Qt::RightDockWidgetArea,displayDock);
+    if(analysisDock) { tabifyDockWidget(analysisDock,displayDock); analysisDock->raise(); }
+    for(auto action : menuBar()->actions())
+        if(action->menu() && action->text()=="&Window")
+            action->menu()->addAction(displayDock->toggleViewAction());
+    renderDisplay();
+}
+
+bool Shell::runDisplayAction(const QString &id,const QMap<QString,QString> &values,
+                             const QString &origin)
+{
+    const bool sent=runAction(id,values,origin);
+    renderDisplay();
+    return sent;
+}
+
+void Shell::renderDisplay()
+{
+    if(!displayDock) return;
+    displayRefreshing=true;
+    const auto block=displayBlock(engine);
+    const bool have=!block.isEmpty();
+    const auto caps=engine&&engine->haveState
+        ? engine->stateValues.value("capabilities").toObject() : QJsonObject();
+
+    // Hand the renderer exactly what the engine published; a field the engine
+    // did not publish is left at its previous value and `known` says so.
+    DisplayState state;
+    state.known=have;
+    if(have) {
+        auto flag=[&](const char *key,bool fallback) {
+            const auto value=block.value(QLatin1String(key));
+            return value.isBool()?value.toBool():fallback;
+        };
+        state.facetColors=flag("facet_colors",true);
+        state.shading=flag("shading",true);
+        state.backcull=flag("backcull",false);
+        state.interpNormals=flag("interp_normals",false);
+        state.hiddenSurface=flag("hidden_surface",true);
+        state.edgesShown=flag("edges_shown",true);
+        state.thicken=flag("thicken",false);
+        state.thickness=block.value("thickness").toString().toDouble();
+        state.labels=block.value("labels").toString();
+        state.idOffsetBits=caps.value("element_id_offset_bits").toString().toInt();
+        state.idValidBit=caps.value("element_id_valid_bit").toString().toInt();
+    }
+    viewport->setDisplay(state);
+
+    auto summary=findChild<QLabel *>("displaySummary");
+    if(!have) summary->setText("The engine has published no display state.");
+    else summary->setText(QString(
+        "Periodic mode %1, %2 view transform(s)%3, clip_view %4, slice_view %5, "
+        "labels %6. Rendering approximation: coordinates are model display "
+        "space, already clipped, wrapped, expanded and tessellated once by the "
+        "engine.")
+        .arg(block.value("torus_display_mode").toString())
+        .arg(block.value("transform_count").toString())
+        .arg(block.value("transforms").toBool()?" shown":" hidden")
+        .arg(block.value("clip_view").toBool()?"on":"off")
+        .arg(block.value("slice_view").toBool()?"on":"off")
+        .arg(block.value("labels").toString()));
+
+    // The clipping planes exactly as published, one row per plane, with the
+    // engine's own decimal strings.
+    QStringList rows;
+    const auto clip=block.value("clip_coeff").toArray();
+    for(int i=0;i<clip.size();++i) {
+        QStringList values;
+        bool any=false;
+        for(const auto &entry : clip.at(i).toArray()) {
+            values << entry.toString();
+            if(entry.toString().toDouble()!=0.0) any=true;
+        }
+        if(any) rows << QString("clip_coeff[%1] = {%2}").arg(i+1).arg(values.join(", "));
+    }
+    QStringList sliceValues;
+    for(const auto &entry : block.value("slice_coeff").toArray())
+        sliceValues << entry.toString();
+    if(!sliceValues.isEmpty())
+        rows << "slice_coeff = {"+sliceValues.join(", ")+"}";
+    findChild<QLabel *>("displayPlanes")->setText(rows.isEmpty()
+        ? "No clipping or slicing coefficients published."
+        : rows.join("\n"));
+
+    findChild<QLabel *>("displayCopies")->setText(!have?"-":QString(
+        "transform_count %1, transform_depth %2, generators %3, expression \"%4\"%5")
+        .arg(block.value("transform_count").toString())
+        .arg(block.value("transform_depth").toString())
+        .arg(block.value("transform_generator_count").toString())
+        .arg(block.value("transform_expr").toString())
+        .arg(block.value("transform_swap_colors").toBool()
+             ? ", some transforms swap front and back colours" : ""));
+
+    auto mode=findChild<QComboBox *>("displayTorusMode");
+    const auto published=block.value("torus_display_mode").toString();
+    const QString spelled=published=="raw"?"raw_cells":
+        published=="clipped"?"clipped_cells":
+        published=="connected"?"connected_cells":QString();
+    if(!spelled.isEmpty() && mode->findText(spelled)>=0) mode->setCurrentText(spelled);
+    const bool torus=caps.value("torus").toBool();
+    mode->setEnabled(torus);
+    auto modeApply=findChild<QPushButton *>("displayTorusApply");
+    modeApply->setEnabled(torus);
+    modeApply->setToolTip(torus?"Sends the engine's own periodic display command."
+        :"Unavailable: capability torus is false for the loaded model.");
+
+    if(have) {
+        findChild<QSpinBox *>("displayTransformDepth")
+            ->setValue(block.value("transform_depth").toString().toInt());
+        findChild<QLineEdit *>("displayTransformExpr")
+            ->setText(block.value("transform_expr").toString());
+        findChild<QLineEdit *>("displayThickness")
+            ->setText(block.value("thickness").toString());
+        findChild<QLineEdit *>("displayCurveTolerance")
+            ->setText(block.value("string_curve_tolerance").toString());
+        findChild<QComboBox *>("displayLabels")
+            ->setCurrentText(block.value("labels").toString()=="id"?"on":"off");
+    }
+
+    for(const auto &item : checkToggles()) {
+        auto box=findChild<QCheckBox *>("displayToggle_"+item.first);
+        if(!box) continue;
+        const auto value=block.value(item.first);
+        box->setChecked(value.isBool() && value.toBool());
+        const auto status=Actions::availability(*Actions::find(item.second),
+            engine?engine->stateValues:QJsonObject(),engine&&engine->haveState);
+        box->setEnabled(have && status.usable());
+        box->setToolTip(status.usable()
+            ? "Sends: "+Actions::find(item.second)->commandTemplate
+            : status.explanation);
+    }
+    for(const auto &item : flipKeys()) {
+        auto label=findChild<QLabel *>("displayFlipState_"+item.first);
+        auto button=findChild<QPushButton *>("displayFlip_"+item.first);
+        const auto value=block.value(item.first);
+        if(label) label->setText(!value.isBool()?"unknown"
+            :value.toBool()?"now on":"now off");
+        if(button) {
+            button->setEnabled(have);
+            button->setToolTip("Sends: "+Actions::find(item.second)->commandTemplate);
+        }
+    }
+    for(const auto &name : {"displayClipApply","displaySliceApply","displayColorApply",
+                            "displayThicknessApply","displayCurveToleranceApply",
+                            "displayLabelsApply","displayTransformDepthApply",
+                            "displayTransformExprApply","displayCentre"})
+        if(auto button=findChild<QPushButton *>(name)) button->setEnabled(have);
+    displayRefreshing=false;
+}

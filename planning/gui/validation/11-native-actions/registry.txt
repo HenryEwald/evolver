@@ -1,0 +1,16 @@
+startup.load	Open model...	File		-		commands.htm#load
+file.dump	Save snapshot...	File	model_loaded	d		commands.htm#dump
+evolve.go	Run iterations	Evolve	model_loaded	g	go 10	single.htm#g
+mesh.refine	Refine whole mesh	Mesh	model_loaded	r	'r'	single.htm#r
+evolve.scale	Set motion scale	Evolve	model_loaded	m	set scale 0.1	syntax.htm#scale
+evolve.gravity	Set gravity constant	Evolve	gravity	G	set gravity 1	toggle.htm#gravity
+mesh.weed	Delete short edges	Mesh	model_loaded	t	edgeweed 0.05	commands.htm#edgeweed
+mesh.average	Average vertex positions	Mesh	vertex_averaging	V	vertex_average vertices	commands.htm#vertex_average
+analysis.element_lists	List elements	Analysis	model_loaded	-	list vertices	commands.htm#list
+analysis.volumes	Show body volumes	Analysis	body_volumes	v	show_vol	single.htm#v
+analysis.consistency	Consistency check	Analysis	model_loaded	-	check	single.htm#check
+model.order	Model order	Model	model_order_change	M	linear	commands.htm#linear
+mesh.pop	Pop non-minimal edges	Mesh	edge_popping	O	'O'	single.htm#O
+mesh.torus_duplicate	Duplicate torus cell	Mesh	torus_duplication	y	'y'	single.htm#y
+analysis.metis	METIS partition	Mesh	metis_partitioning	-	metis 2	commands.htm#metis
+display.auto	Engine display	View	model_loaded	D	autodisplay on	toggle.htm#autodisplay

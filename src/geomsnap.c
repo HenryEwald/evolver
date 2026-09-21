@@ -206,11 +206,17 @@ facet_id f_id;
   { for ( k = 0 ; k < 3 ; k++ ) geom_f64(&geom_facets,x[i][k]);
     for ( k = 0 ; k < 3 ; k++ ) geom_f64(&geom_facets,n[i][k]);
     geom_u64(&geom_facets,(unsigned long long)g[i].v_id);
-    /* Corner i carries the colour and type of the facet edge leaving it, so
-       the wireframe a soapfilm model shows is in the facet record itself. */
+    /* Corner i carries the colour, type and packed source ID of the facet
+       edge leaving it, so the wireframe a soapfilm model shows is in the
+       facet record itself and each of its segments still names the engine
+       edge it came from.  graphgen puts that ID in g[i].id, which is what
+       the screen backend uses to pick a wireframe edge (glutgraph.c
+       Oglz_facet); carrying it here is what lets a client label or select
+       one without inventing an identity (phase 17). */
     geom_u32(&geom_facets,(unsigned long)(unsigned int)g[i].ecolor);
     geom_u32(&geom_facets,
         (unsigned long)(unsigned int)(unsigned short)g[i].etype);
+    geom_u64(&geom_facets,(unsigned long long)g[i].id);
   }
   geom_u64(&geom_facets,(unsigned long long)f_id);
   geom_u32(&geom_facets,(unsigned long)(unsigned int)g[0].color);
@@ -331,6 +337,18 @@ int geom_snapshot_capture()
   graphgen();
   geom_capturing = 0;
   graph_callbacks_pop();
+
+  /* The camera the device backend would apply, copied after graphgen so the
+     snapshot carries the same view the surface was generated against.  view
+     is only allocated once init_view() has run for a model. */
+  geom_snap.view_dimension = 0;
+  if ( view && HOMDIM > 0 && HOMDIM <= MAXCOORD+1 )
+  { int i,j;
+    geom_snap.view_dimension = HOMDIM;
+    for ( i = 0 ; i < HOMDIM ; i++ )
+      for ( j = 0 ; j < HOMDIM ; j++ )
+        geom_snap.view_matrix[i][j] = view[i][j];
+  }
 
   geom_snap.transform_count = transform_count;
   geom_snap.transforms_shown = transforms_flag ? 1 : 0;

@@ -1,0 +1,6 @@
+﻿PASS model replacement retargets geometry to the new generation and restarts its revision
+PASS the geometry manifest publishes the engine camera exactly as the interpreter prints view_matrix[][]
+PASS a view_matrix change republishes the camera at the next display and leaves the pre-camera coordinates untouched
+PASS the published camera round-trips through the interpreter exactly, so committing an unchanged camera cannot perturb it
+PASS redefined single letters are published, the quoted form keeps the built-in meaning and a reload clears the redefinition
+PASS disconnect releases waiting owner and invalidates session

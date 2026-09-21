@@ -231,6 +231,16 @@
             },
             "text": {
               "type": "string"
+            },
+            "source_file": {
+              "type": "string"
+            },
+            "source_kind": {
+              "enum": ["input", "datafile", "command_file"]
+            },
+            "line": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
             }
           },
           "additionalProperties": true
@@ -589,6 +599,14 @@
                     "parameters": {
                       "type": "string",
                       "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "constraints": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "boundaries": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
                     }
                   },
                   "additionalProperties": true
@@ -662,6 +680,41 @@
                         "type": "string",
                         "pattern": "^(nan|\\+inf|-inf|-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-][0-9]+)?)$"
                       },
+                      "tolerance": {
+                        "type": "string"
+                      },
+                      "volconst": {
+                        "type": "string"
+                      },
+                      "absolute_total": {
+                        "type": "string"
+                      },
+                      "method_count": {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,19})$"
+                      },
+                      "methods": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": ["name", "index", "method", "element_type", "value", "modulus", "global", "ignore_constraints", "ignore_fixed", "stale"],
+                          "properties": {
+                            "name": { "type": "string" },
+                            "index": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                            "method": { "type": "string" },
+                            "element_type": { "enum": ["vertex", "edge", "facet", "body", "facetedge", "unknown"] },
+                            "value": { "type": "string" },
+                            "modulus": { "type": "string" },
+                            "global": { "type": "boolean" },
+                            "ignore_constraints": { "type": "boolean" },
+                            "ignore_fixed": { "type": "boolean" },
+                            "stale": { "type": "boolean" },
+                            "parameter_1": { "type": "string" },
+                            "element_modulus": { "type": "string" }
+                          },
+                          "additionalProperties": true
+                        }
+                      },
                       "target_volume": {
                         "type": "string",
                         "pattern": "^(nan|\\+inf|-inf|-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-][0-9]+)?)$"
@@ -681,6 +734,114 @@
                   }
                 },
                 "bodies_listed": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "constraints": {
+                  "$comment": "Phase 15, D-051. Optional and additive: the level-set constraints the loaded model declares, read where dump.c list_constraint() reads them and skipping any slot not IN_USE. A formula is source text printed by the interpreter's own printer, folded to one line and bounded; `formula_truncated` says the tail was dropped. Nothing is evaluated to publish it. Absence means unknown, never `no constraints`.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "number",
+                      "global",
+                      "nonnegative",
+                      "nonpositive",
+                      "convex",
+                      "nonwall",
+                      "energy",
+                      "content",
+                      "quantity_energy",
+                      "content_rank"
+                    ],
+                    "properties": {
+                      "number": {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,19})$"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "global": { "type": "boolean" },
+                      "nonnegative": { "type": "boolean" },
+                      "nonpositive": { "type": "boolean" },
+                      "convex": { "type": "boolean" },
+                      "nonwall": { "type": "boolean" },
+                      "energy": { "type": "boolean" },
+                      "content": { "type": "boolean" },
+                      "quantity_energy": { "type": "boolean" },
+                      "content_rank": {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,19})$"
+                      },
+                      "formula": { "type": "string" },
+                      "formula_truncated": { "type": "boolean" }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "constraints_listed": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "boundaries": {
+                  "$comment": "Phase 15, D-051. Optional and additive: the parametric boundaries the loaded model declares, read where dump.c list_boundary() reads them. `coordinates` carries one entry per space dimension with the coordinate function as source text. Absence means unknown, never `no boundaries`.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "number",
+                      "parameters",
+                      "convex",
+                      "nonwall",
+                      "partner_hitting",
+                      "energy",
+                      "content",
+                      "content_rank",
+                      "coordinates"
+                    ],
+                    "properties": {
+                      "number": {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,19})$"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "parameters": {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,19})$"
+                      },
+                      "convex": { "type": "boolean" },
+                      "nonwall": { "type": "boolean" },
+                      "partner_hitting": { "type": "boolean" },
+                      "energy": { "type": "boolean" },
+                      "content": { "type": "boolean" },
+                      "content_rank": {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,19})$"
+                      },
+                      "coordinates": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": ["index"],
+                          "properties": {
+                            "index": {
+                              "type": "string",
+                              "pattern": "^(0|[1-9][0-9]{0,19})$"
+                            },
+                            "formula": { "type": "string" },
+                            "formula_truncated": { "type": "boolean" }
+                          },
+                          "additionalProperties": true
+                        }
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "boundaries_listed": {
                   "type": "string",
                   "pattern": "^(0|[1-9][0-9]{0,19})$"
                 },
@@ -727,6 +888,39 @@
                   }
                 },
                 "parameters_listed": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "symbols": {
+                  "$comment": "Phase 18. Optional inert metadata read from the engine global/permanent symbol tables; the GUI does not parse declarations to produce it.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["name", "kind", "type", "permanent", "read_only"],
+                    "properties": {
+                      "name": { "type": "string" },
+                      "kind": { "enum": ["variable", "string", "array", "function", "procedure", "quantity", "method_instance", "constraint", "boundary"] },
+                      "type": { "type": "string" },
+                      "permanent": { "type": "boolean" },
+                      "read_only": { "type": "boolean" },
+                      "arg_count": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
+                      "arguments": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": ["name", "type"],
+                          "properties": {
+                            "name": { "type": "string" },
+                            "type": { "type": "string" }
+                          },
+                          "additionalProperties": true
+                        }
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "symbols_listed": {
                   "type": "string",
                   "pattern": "^(0|[1-9][0-9]{0,19})$"
                 },
@@ -792,8 +986,214 @@
                   "type": "string",
                   "pattern": "^(0|[1-9][0-9]{0,19})$"
                 },
+                "second_order": {
+                  "$comment": "Phase 16, D-053. Optional additive inspection of the exact settings used by the implemented Hessian path; absent means unknown. Publishing does not allocate or factor a Hessian.",
+                  "type": "object",
+                  "required": ["normal", "normal_one", "normal_perp", "double_normal", "special_normal", "finite_difference", "quiet", "linear_metric", "inverse_metric", "quantities_only", "bunch_kaufman", "squared_gradient", "force_positive_definite", "sparse_constraints", "function_quantity_sparse", "augmented_hessian", "factorizer", "epsilon", "slant_cutoff"],
+                  "properties": {
+                    "normal": { "type": "boolean" },
+                    "normal_one": { "type": "boolean" },
+                    "normal_perp": { "type": "boolean" },
+                    "double_normal": { "type": "boolean" },
+                    "special_normal": { "type": "boolean" },
+                    "finite_difference": { "type": "boolean" },
+                    "quiet": { "type": "boolean" },
+                    "linear_metric": { "type": "boolean" },
+                    "inverse_metric": { "type": "boolean" },
+                    "quantities_only": { "type": "boolean" },
+                    "bunch_kaufman": { "type": "boolean" },
+                    "squared_gradient": { "type": "boolean" },
+                    "force_positive_definite": { "type": "boolean" },
+                    "sparse_constraints": { "type": "boolean" },
+                    "function_quantity_sparse": { "type": "boolean" },
+                    "augmented_hessian": { "enum": ["automatic", "on", "off"] },
+                    "factorizer": { "enum": ["ysmp", "minimal_degree", "metis"] },
+                    "epsilon": { "type": "string" },
+                    "slant_cutoff": { "type": "string" }
+                  },
+                  "additionalProperties": true
+                },
                 "detail_truncated": {
                   "type": "boolean"
+                },
+                "redefined_letters": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z]$"
+                  }
+                },
+                "solver": {
+                  "$comment": "Phase 13, D-045. Optional and additive: present whenever a model is loaded, absent otherwise, and its absence means unknown rather than a default. First-order settings only, read straight from the globals iterate.c uses; no second-order or Hessian setting appears here. `total_time` is the motion total iterate.c accumulates, not wall-clock time.",
+                  "type": "object",
+                  "required": [
+                    "scale_mode",
+                    "scale",
+                    "scale_limit",
+                    "scale_scale",
+                    "conjugate_gradient",
+                    "ribiere",
+                    "check_increase",
+                    "total_time"
+                  ],
+                  "properties": {
+                    "scale_mode": {
+                      "type": "string",
+                      "enum": [
+                        "optimizing",
+                        "fixed"
+                      ]
+                    },
+                    "scale": { "type": "string" },
+                    "scale_limit": { "type": "string" },
+                    "scale_scale": { "type": "string" },
+                    "conjugate_gradient": { "type": "boolean" },
+                    "ribiere": { "type": "boolean" },
+                    "check_increase": { "type": "boolean" },
+                    "jiggle": { "type": "boolean" },
+                    "jiggle_temperature": { "type": "string" },
+                    "area_normalization": { "type": "boolean" },
+                    "runge_kutta": { "type": "boolean" },
+                    "diffusion": { "type": "boolean" },
+                    "diffusion_coefficient": { "type": "string" },
+                    "homothety": { "type": "boolean" },
+                    "total_time": { "type": "string" }
+                  },
+                  "additionalProperties": true
+                },
+                "mesh_counts": {
+                  "$comment": "Phase 14, D-049. Optional and additive: present whenever a model is loaded, absent otherwise, and its absence means unknown rather than zero. Each value is the interpreter's own operation counter (web.h), read without touching counts_reported or counts_changed, so publication changes neither what the engine prints nor when it zeroes a counter. A counter is zeroed when that operation next runs after having been reported, so the value at a boundary is the count from the most recent batch of that operation; an operation whose generator matched no element leaves the previous value standing.",
+                  "type": "object",
+                  "required": [
+                    "equiangulations",
+                    "edge_refines",
+                    "facet_refines",
+                    "edge_deletes",
+                    "facet_deletes",
+                    "vertex_pops",
+                    "edge_pops"
+                  ],
+                  "additionalProperties": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$"
+                  }
+                },
+                "element_page": {
+                  "$comment": "Phase 12, D-042. Optional and additive: present only on the snapshot that answers a query_state carrying an `elements` request. One bounded page of one element type, or one bounded list of packed IDs. Every REAL is a decimal string in the same real_format spelling, every count and packed ID a canonical decimal string, and `ordinal` is the 1-based index the command language takes (`vertex[k]`, the `id` attribute).",
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "elements",
+                    "total",
+                    "model_present"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "vertex",
+                        "edge",
+                        "facet",
+                        "body",
+                        "facetedge"
+                      ]
+                    },
+                    "model_present": {
+                      "type": "boolean"
+                    },
+                    "by_id": {
+                      "type": "boolean"
+                    },
+                    "total": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "offset": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "listed": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "next_offset": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,19})$"
+                    },
+                    "more": {
+                      "type": "boolean"
+                    },
+                    "elements": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "type",
+                          "valid"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,19})$"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "ordinal": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,19})$"
+                          },
+                          "inverted": {
+                            "type": "boolean"
+                          },
+                          "valid": {
+                            "type": "boolean"
+                          },
+                          "out_of_range": {
+                            "type": "boolean"
+                          },
+                          "original": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,19})$"
+                          },
+                          "coordinates": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "constraints": {
+                            "type": "array",
+                            "items": {
+                              "type": "object"
+                            }
+                          },
+                          "boundary": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,19})$"
+                          },
+                          "boundary_negative": {
+                            "type": "boolean"
+                          },
+                          "boundary_parameters": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "corners": {
+                            "type": "array",
+                            "items": {
+                              "type": "object"
+                            }
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
                 },
                 "capabilities": {
                   "type": "object",
@@ -835,7 +1235,20 @@
                     "named_quantities": {
                       "type": "boolean"
                     },
+                    "method_instances": { "type": "boolean" },
+                    "hessian": { "type": "boolean" },
+                    "histograms": { "type": "boolean" },
+                    "diagnostics": { "type": "boolean" },
                     "body_volumes": {
+                      "type": "boolean"
+                    },
+                    "constraints": {
+                      "type": "boolean"
+                    },
+                    "boundaries": {
+                      "type": "boolean"
+                    },
+                    "parameters": {
                       "type": "boolean"
                     },
                     "torus": {
@@ -984,10 +1397,11 @@
               "type": "string",
               "enum": [
                 "opaque-v1",
-                "evolver-primitives-v1"
+                "evolver-primitives-v1",
+                "evolver-primitives-v2"
               ]
             },
-            "$comment": "manifest is frozen in phase 08 for encoding evolver-primitives-v1 (D-026): it names the coordinate space and every transformation graphgen already applied, so the client repeats none of them. protocol.c requires it for that encoding.",
+            "$comment": "manifest is frozen in phase 08 for encoding evolver-primitives-v1 (D-026): it names the coordinate space and every transformation graphgen already applied, so the client repeats none of them. protocol.c requires it for that encoding. evolver-primitives-v2 (phase 17, D-056) is the same manifest and the same edge record with a 240-byte facet record that additionally carries each corner's packed source edge ID; the manifest declares every record size, so a reader validates the sizes it was told and rejects, rather than misreads, a layout it cannot decode.",
             "manifest": {
               "type": "object",
               "required": [
@@ -1009,7 +1423,9 @@
                 "facet_count",
                 "dropped_nonfinite",
                 "truncated",
-                "transforms_applied"
+                "transforms_applied",
+                "view_dimension",
+                "view_matrix"
               ],
               "properties": {
                 "coordinate_space": {
@@ -1107,6 +1523,22 @@
                   "maxItems": 16,
                   "items": {
                     "type": "string"
+                  }
+                },
+                "$comment": "view_dimension/view_matrix are frozen in phase 09 for encoding evolver-primitives-v1 (D-029): the interactive camera graphgen did NOT apply, published so the GUI device backend applies exactly the engine's own view_matrix[][] and a typed view command and a pointer drag are the same operation. Values are REAL decimal strings in the state route's real_format, row major, view_matrix[i][j].",
+                "view_dimension": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "view_matrix": {
+                  "type": "array",
+                  "maxItems": 9,
+                  "items": {
+                    "type": "array",
+                    "maxItems": 9,
+                    "items": {
+                      "type": "string"
+                    }
                   }
                 }
               },
@@ -1256,7 +1688,45 @@
         "payload": {
           "type": "object",
           "required": [],
-          "properties": {},
+          "properties": {
+            "elements": {
+              "$comment": "Phase 12, D-042. Optional and additive: ask the same safe-boundary query for one bounded element page (`offset`, `limit` at most 200) or one bounded list of packed IDs (`ids`, 1 to 64). A request the engine will not serve is refused non-fatally with code query_state_element_request_unsupported; a request without this field gets exactly the phase-07 answer.",
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "vertex",
+                    "edge",
+                    "facet",
+                    "body",
+                    "facetedge"
+                  ]
+                },
+                "offset": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "limit": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]{0,2}$"
+                },
+                "ids": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 64,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,19})$"
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          },
           "additionalProperties": true
         }
       }

@@ -1,0 +1,211 @@
+// Phase 16 - named quantities and advanced analysis.
+//
+// This panel is deliberately a thin client.  Quantity and method rows are
+// metadata from the engine's quantity registry, second-order settings are the
+// globals the Hessian code actually reads, and every operation is an action
+// registry form dispatched through the same command route as the console.
+#include "shell.h"
+#include "actions.h"
+#include "engine.h"
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDockWidget>
+#include <QFormLayout>
+#include <QGridLayout>
+#include <QGroupBox>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
+#include <QMenuBar>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QVBoxLayout>
+
+namespace {
+QJsonObject secondOrder(Engine *engine)
+{
+    return engine && engine->haveState
+        ? engine->stateValues.value("second_order").toObject() : QJsonObject();
+}
+}
+
+void Shell::buildAnalysisPanel()
+{
+    auto page=new QWidget;
+    auto outer=new QVBoxLayout(page);
+    auto note=new QLabel("Values and availability below are published by the isolated engine. "
+        "The controls run existing Evolver commands; they do not implement a numerical method.");
+    note->setWordWrap(true); note->setObjectName("analysisNote"); outer->addWidget(note);
+
+    auto quantities=new QGroupBox("Named quantities and method instances");
+    auto qbox=new QVBoxLayout(quantities);
+    auto qsummary=new QLabel("-"); qsummary->setObjectName("analysisQuantitySummary");
+    qsummary->setWordWrap(true); qbox->addWidget(qsummary);
+    auto qlist=new QListWidget; qlist->setObjectName("analysisQuantityList"); qbox->addWidget(qlist);
+    auto mlist=new QListWidget; mlist->setObjectName("analysisMethodList"); qbox->addWidget(mlist);
+    auto qform=new QFormLayout;
+    auto qchoice=new QComboBox; qchoice->setObjectName("analysisQuantityChoice");
+    auto qattr=new QComboBox; qattr->setObjectName("analysisQuantityAttribute");
+    qattr->addItems({"modulus","target","tolerance","volconst"});
+    auto qvalue=new QLineEdit; qvalue->setObjectName("analysisQuantityValue");
+    auto qapply=new QPushButton("Apply quantity setting"); qapply->setObjectName("analysisQuantityApply");
+    qform->addRow("Quantity:",qchoice); qform->addRow("Attribute:",qattr);
+    qform->addRow("Value:",qvalue); qform->addRow(qapply); qbox->addLayout(qform);
+    connect(qapply,&QPushButton::clicked,this,[this,qchoice,qattr,qvalue] {
+        const auto id="quantity."+qattr->currentText();
+        runAnalysisAction(id,{{"name",qchoice->currentText()},{"value",qvalue->text()}},
+                          "Quantities panel");
+    });
+    auto mform=new QFormLayout;
+    auto mchoice=new QComboBox; mchoice->setObjectName("analysisMethodChoice");
+    auto mvalue=new QLineEdit; mvalue->setObjectName("analysisMethodValue");
+    auto mapply=new QPushButton("Apply method modulus"); mapply->setObjectName("analysisMethodApply");
+    mform->addRow("Method instance:",mchoice); mform->addRow("Modulus:",mvalue);
+    mform->addRow(mapply); qbox->addLayout(mform);
+    connect(mapply,&QPushButton::clicked,this,[this,mchoice,mvalue] {
+        runAnalysisAction("quantity.method_modulus",
+            {{"name",mchoice->currentText()},{"value",mvalue->text()}},"Quantities panel");
+    });
+    outer->addWidget(quantities);
+
+    auto operations=new QGroupBox("Second-order operations and diagnostics");
+    auto opgrid=new QGridLayout(operations);
+    auto hessian=new QPushButton("Hessian step"); hessian->setObjectName("analysisHessian");
+    connect(hessian,&QPushButton::clicked,this,[this] {
+        runAnalysisAction("analysis.hessian",{},"Advanced analysis");
+    });
+    auto seekValue=new QLineEdit("1"); seekValue->setObjectName("analysisSeekValue");
+    auto seek=new QPushButton("Hessian seek"); seek->setObjectName("analysisSeek");
+    connect(seek,&QPushButton::clicked,this,[this,seekValue] {
+        runAnalysisAction("analysis.hessian_seek",{{"maxscale",seekValue->text()}},
+                          "Advanced analysis");
+    });
+    auto consistency=new QPushButton("Consistency check");
+    consistency->setObjectName("analysisConsistency");
+    connect(consistency,&QPushButton::clicked,this,[this] {
+        runAnalysisAction("analysis.consistency",{},"Advanced analysis");
+    });
+    auto metis=new QPushButton("Use METIS factorization");
+    metis->setObjectName("analysisMetisFactor");
+    connect(metis,&QPushButton::clicked,this,[this] {
+        runAnalysisAction("hessian.metis_factor",{},"Advanced analysis");
+    });
+    opgrid->addWidget(hessian,0,0); opgrid->addWidget(seekValue,0,1); opgrid->addWidget(seek,0,2);
+    opgrid->addWidget(consistency,1,0); opgrid->addWidget(metis,1,1,1,2);
+    auto selector=new QLineEdit("edges"); selector->setObjectName("analysisHistogramSelector");
+    auto expression=new QLineEdit("length"); expression->setObjectName("analysisHistogramExpression");
+    auto histogram=new QPushButton("Print histogram"); histogram->setObjectName("analysisHistogram");
+    connect(histogram,&QPushButton::clicked,this,[this,selector,expression] {
+        runAnalysisAction("analysis.histogram",{{"mode","histogram"},
+            {"selector",selector->text()},{"expression",expression->text()}},"Advanced analysis");
+    });
+    opgrid->addWidget(selector,2,0); opgrid->addWidget(expression,2,1); opgrid->addWidget(histogram,2,2);
+    outer->addWidget(operations);
+
+    auto settings=new QGroupBox("Published Hessian settings");
+    auto settingsBox=new QVBoxLayout(settings);
+    auto factor=new QLabel("-"); factor->setObjectName("analysisFactorizer"); settingsBox->addWidget(factor);
+    const QList<QPair<QString,QString>> toggles={
+        {"Normal motion","normal"},{"One normal at junctions","normal_one"},
+        {"Normal metric","normal_perp"},{"Finite-difference Hessian","finite_difference"},
+        {"Quiet Hessian diagnostics","quiet"},{"Linear metric","linear_metric"},
+        {"Inverse metric","inverse_metric"},{"Named quantities only","quantities_only"},
+        {"Bunch-Kaufman pivoting","bunch_kaufman"},
+        {"Minimize squared gradient","squared_gradient"},
+        {"Force positive definite","force_positive_definite"},
+        {"Sparse constraints","sparse_constraints"},
+        {"Sparse function quantities","function_quantity_sparse"}};
+    for(const auto &item : toggles) {
+        auto box=new QCheckBox(item.first); box->setObjectName("analysisToggle_"+item.second);
+        connect(box,&QCheckBox::clicked,this,[this,box,key=item.second](bool on) {
+            if(analysisRefreshing) return;
+            runAnalysisAction("hessian."+key,{{"state",on?"on":"off"}},"Hessian settings");
+        });
+        settingsBox->addWidget(box);
+    }
+    outer->addWidget(settings); outer->addStretch(1);
+
+    auto scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setWidget(page);
+    analysisDock=new QDockWidget("Advanced Analysis",this);
+    analysisDock->setObjectName("advancedAnalysis"); analysisDock->setWidget(scroll);
+    addDockWidget(Qt::RightDockWidgetArea,analysisDock);
+    tabifyDockWidget(modelPanelDock,analysisDock); modelPanelDock->raise();
+    for(auto action : menuBar()->actions())
+        if(action->menu() && action->text()=="&Window")
+            action->menu()->addAction(analysisDock->toggleViewAction());
+    renderAnalysis();
+}
+
+bool Shell::runAnalysisAction(const QString &id,const QMap<QString,QString> &values,
+                              const QString &origin)
+{
+    const bool sent=runAction(id,values,origin);
+    renderAnalysis();
+    return sent;
+}
+
+void Shell::renderAnalysis()
+{
+    if(!analysisDock) return;
+    analysisRefreshing=true;
+    const bool have=engine && engine->haveState &&
+        engine->stateValues.value("model_present").toBool();
+    const auto caps=have?engine->stateValues.value("capabilities").toObject():QJsonObject();
+    const auto quantities=have?engine->stateValues.value("quantities").toArray():QJsonArray();
+    auto qlist=findChild<QListWidget *>("analysisQuantityList");
+    auto mlist=findChild<QListWidget *>("analysisMethodList");
+    auto qchoice=findChild<QComboBox *>("analysisQuantityChoice");
+    auto mchoice=findChild<QComboBox *>("analysisMethodChoice");
+    const auto oldq=qchoice->currentText(),oldm=mchoice->currentText();
+    qlist->clear(); mlist->clear(); qchoice->clear(); mchoice->clear();
+    int methods=0;
+    for(const auto &item : quantities) {
+        const auto q=item.toObject();
+        const auto name=q.value("name").toString();
+        qchoice->addItem(name);
+        qlist->addItem(name+" ["+q.value("kind").toString()+"] value "+
+            q.value("value").toString()+"  modulus "+q.value("modulus").toString()+
+            (q.value("stale").toBool()?"  (stale)":""));
+        for(const auto &methodItem : q.value("methods").toArray()) {
+            const auto m=methodItem.toObject();
+            const auto mn=m.value("name").toString();
+            mchoice->addItem(mn); ++methods;
+            mlist->addItem(mn+" -> "+m.value("method").toString()+" on "+
+                m.value("element_type").toString()+"  value "+m.value("value").toString()+
+                "  modulus "+m.value("modulus").toString());
+        }
+    }
+    if(qchoice->findText(oldq)>=0) qchoice->setCurrentText(oldq);
+    if(mchoice->findText(oldm)>=0) mchoice->setCurrentText(oldm);
+    findChild<QLabel *>("analysisQuantitySummary")->setText(!have?
+        "No model state published.":QString("%1 quantities, %2 attached method instances%3")
+        .arg(quantities.size()).arg(methods)
+        .arg(engine->stateValues.value("detail_truncated").toBool()?"; detail truncated":""));
+    qchoice->setEnabled(!quantities.isEmpty()); mchoice->setEnabled(methods>0);
+    findChild<QPushButton *>("analysisQuantityApply")->setEnabled(!quantities.isEmpty());
+    findChild<QPushButton *>("analysisMethodApply")->setEnabled(methods>0);
+
+    const auto so=secondOrder(engine);
+    findChild<QLabel *>("analysisFactorizer")->setText(so.isEmpty()?"Factorizer: unknown":
+        "Factorizer: "+so.value("factorizer").toString()+
+        " | augmented: "+so.value("augmented_hessian").toString()+
+        " | epsilon "+so.value("epsilon").toString()+
+        " | slant cutoff "+so.value("slant_cutoff").toString());
+    const QStringList keys={"normal","normal_one","normal_perp","finite_difference","quiet",
+        "linear_metric","inverse_metric","quantities_only","bunch_kaufman","squared_gradient",
+        "force_positive_definite","sparse_constraints","function_quantity_sparse"};
+    for(const auto &key : keys) {
+        auto box=findChild<QCheckBox *>("analysisToggle_"+key);
+        box->setChecked(so.value(key).toBool()); box->setEnabled(!so.isEmpty());
+    }
+    auto metis=findChild<QPushButton *>("analysisMetisFactor");
+    metis->setEnabled(caps.value("metis_partitioning").toBool());
+    metis->setToolTip(metis->isEnabled()?"The engine was compiled with METIS.":
+        "Unavailable: capability metis_partitioning is false for this build.");
+    for(const auto &name : {"analysisHessian","analysisSeek","analysisConsistency","analysisHistogram"})
+        if(auto button=findChild<QPushButton *>(name)) button->setEnabled(have);
+    analysisRefreshing=false;
+}

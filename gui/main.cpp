@@ -27,7 +27,7 @@ int main(int argc, char **argv)
         QTimer::singleShot(1000,&shell,[&] { app.exit(verifyShell(shell,args[2])); });
     } else {
         QString executable=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-engine.exe");
-        QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir;
+        QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir;
         for(int i=1;i<args.size();i++) {
             if(i+1>=args.size()) return 2;
             const auto option=args[i],value=args[++i];
@@ -36,12 +36,47 @@ int main(int argc, char **argv)
             else if(option=="--directory") directory=QFileInfo(value).absoluteFilePath();
             else if(option=="--verify-bridge") verification=value;
             else if(option=="--verify-state") verifyStateDir=value;
-            else if(option=="--verify-geometry") verifyGeometryDir=value;
+            // The phase-08 acceptance run asserts that the engine publishes no
+            // geometry until a display is requested, so the shell's own
+            // request (D-030) is off for it and the gate is unchanged.
+            else if(option=="--verify-geometry") { verifyGeometryDir=value; shell.autoDisplay=false; }
+            else if(option=="--verify-viewport") verifyViewportDir=value;
+            else if(option=="--verify-workflow") verifyWorkflowDir=value;
+            else if(option=="--verify-actions") verifyActionsDir=value;
+            else if(option=="--verify-selection") verifySelectionDir=value;
+            else if(option=="--verify-evolution") verifyEvolutionDir=value;
+            else if(option=="--verify-mesh") verifyMeshDir=value;
+            else if(option=="--verify-model") verifyModelDir=value;
+            else if(option=="--verify-analysis") verifyAnalysisDir=value;
+            else if(option=="--verify-display") verifyDisplayDir=value;
+            else if(option=="--verify-source") verifySourceDir=value;
+            else if(option=="--verify-files") verifyFilesDir=value;
+            // Phase 20: the checkpoint store lives inside the run's own
+            // evidence directory, so the gate writes nothing to the user's
+            // application data.
+            else if(option=="--verify-checkpoints") { verifyCheckpointsDir=value;
+                shell.checkpointRoot=QDir(QFileInfo(value).absoluteFilePath()).filePath("store"); }
             else if(option=="--verify-worker-crash") verifyCrash=value;
             else if(option=="--verify-startup-failure") verifyStartup=value;
             else return 2;
         }
         auto engine=new Engine(&shell); shell.attachEngine(engine);
+        if(!model.isEmpty()) shell.loadedModelPath=QFileInfo(model).absoluteFilePath();
+        // Phase 19: a workspace records the engine's own command-line options,
+        // which `src/tmain.c` reads once at startup, so applying a recorded
+        // launch profile means starting a fresh isolated engine with it.
+        shell.relaunchRequested=[&,directory,enginePath=executable]
+                (const QStringList &options,const QString &wanted) {
+            if(!QFileInfo(enginePath).isFile()) return;
+            auto old=shell.engine;
+            auto next=new Engine(&shell);
+            next->options=options;
+            shell.attachEngine(next);
+            old->deleteLater();
+            shell.loadedModelPath=wanted.isEmpty()?QString():
+                QFileInfo(wanted).absoluteFilePath();
+            next->launch(enginePath,wanted,directory);
+        };
         shell.restartRequested=[&,model,directory,enginePath=executable]() mutable {
             if(!QFileInfo(enginePath).isFile()) {
                 const auto selected=QFileDialog::getOpenFileName(&shell,"Choose Evolver engine",
@@ -64,6 +99,42 @@ int main(int argc, char **argv)
         });
         if(!verifyGeometryDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyGeometryDir] {
             app.exit(verifyGeometry(shell,*engine,verifyGeometryDir));
+        });
+        if(!verifyViewportDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyViewportDir] {
+            app.exit(verifyViewport(shell,*engine,verifyViewportDir));
+        });
+        if(!verifyWorkflowDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyWorkflowDir] {
+            app.exit(verifyWorkflow(shell,*engine,verifyWorkflowDir));
+        });
+        if(!verifyActionsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyActionsDir] {
+            app.exit(verifyActions(shell,*engine,verifyActionsDir));
+        });
+        if(!verifySelectionDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifySelectionDir] {
+            app.exit(verifySelection(shell,*engine,verifySelectionDir));
+        });
+        if(!verifyEvolutionDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyEvolutionDir] {
+            app.exit(verifyEvolution(shell,*engine,verifyEvolutionDir));
+        });
+        if(!verifyMeshDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyMeshDir] {
+            app.exit(verifyMesh(shell,*engine,verifyMeshDir));
+        });
+        if(!verifyModelDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyModelDir] {
+            app.exit(verifyModel(shell,*engine,verifyModelDir));
+        });
+        if(!verifyAnalysisDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyAnalysisDir] {
+            app.exit(verifyAnalysis(shell,*engine,verifyAnalysisDir));
+        });
+        if(!verifyDisplayDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyDisplayDir] {
+            app.exit(verifyDisplay(shell,*engine,verifyDisplayDir));
+        });
+        if(!verifySourceDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifySourceDir] {
+            app.exit(verifySource(shell,*engine,verifySourceDir));
+        });
+        if(!verifyFilesDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyFilesDir] {
+            app.exit(verifyFiles(shell,*shell.engine,verifyFilesDir));
+        });
+        if(!verifyCheckpointsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyCheckpointsDir] {
+            app.exit(verifyCheckpoints(shell,*shell.engine,verifyCheckpointsDir));
         });
         if(!verifyCrash.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyCrash] {
             app.exit(verifyWorkerCrash(shell,*engine,verifyCrash));

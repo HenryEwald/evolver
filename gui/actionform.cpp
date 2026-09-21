@@ -1,0 +1,380 @@
+// Phase 11 - forms generated from the shared action registry, and the action
+// search that offers the same actions.
+//
+// A form is built from an ActionSpec's parameter schema: one field per
+// parameter, its help text beneath it, live validation, and the exact command
+// the form will send shown before it is sent. The command goes out through
+// `Shell::runAction`, which is `Shell::dispatch` (D-031), so a form, a toolbar
+// button and a typed line are the same thing to the engine.
+#include "actions.h"
+#include "engine.h"
+#include "shell.h"
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDesktopServices>
+#include <QDialogButtonBox>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QFormLayout>
+#include <QHBoxLayout>
+#include <QJsonObject>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QUrl>
+#include <QVBoxLayout>
+
+namespace {
+
+QString availabilityWord(Actions::Availability state)
+{
+    switch(state) {
+    case Actions::Availability::Available: return "Available";
+    case Actions::Availability::NeedsModel: return "No model";
+    case Actions::Availability::Disabled: return "Unavailable";
+    case Actions::Availability::Unknown: return "Unknown";
+    }
+    return "Unknown";
+}
+
+QLabel *helpLabel(const QString &text)
+{
+    auto label=new QLabel(text);
+    label->setWordWrap(true);
+    label->setEnabled(false);
+    return label;
+}
+
+}
+
+ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
+    : QDialog(parent), spec(action), shell(owner)
+{
+    setObjectName("actionForm_"+action.id);
+    setWindowTitle(action.title);
+    auto layout=new QVBoxLayout(this);
+    auto summary=new QLabel(action.summary);
+    summary->setObjectName("actionSummary");
+    summary->setWordWrap(true);
+    layout->addWidget(summary);
+
+    availabilityLabel=new QLabel;
+    availabilityLabel->setObjectName("actionAvailability");
+    availabilityLabel->setWordWrap(true);
+    layout->addWidget(availabilityLabel);
+
+    auto form=new QFormLayout;
+    layout->addLayout(form);
+    for(const auto &parameter : action.parameters) {
+        QWidget *field=nullptr;
+        switch(parameter.kind) {
+        case ParamSpec::Enum: {
+            auto box=new QComboBox;
+            box->addItems(parameter.choices);
+            box->setCurrentText(parameter.defaultValue);
+            connect(box,&QComboBox::currentTextChanged,this,[this] { refresh(); });
+            field=box;
+            break;
+        }
+        case ParamSpec::FilePath: {
+            auto row=new QWidget;
+            auto rowLayout=new QHBoxLayout(row);
+            rowLayout->setContentsMargins(0,0,0,0);
+            auto edit=new QLineEdit(parameter.defaultValue);
+            edit->setObjectName("edit_"+parameter.id);
+            connect(edit,&QLineEdit::textChanged,this,[this] { refresh(); });
+            auto browse=new QPushButton("Browse...");
+            browse->setObjectName("browse_"+parameter.id);
+            const bool mustExist=parameter.mustExist;
+            connect(browse,&QPushButton::clicked,this,[this,edit,mustExist] {
+                const auto path=mustExist?
+                    QFileDialog::getOpenFileName(this,"Choose a file",
+                        edit->text().isEmpty()?QDir::currentPath():edit->text(),
+                        "Evolver datafiles (*.fe);;All files (*)"):
+                    QFileDialog::getSaveFileName(this,"Choose a file",
+                        edit->text().isEmpty()?
+                            QDir(QDir::currentPath()).filePath("snapshot.dmp"):
+                            edit->text(),
+                        "Evolver datafiles (*.fe *.dmp);;All files (*)");
+                if(!path.isEmpty()) edit->setText(path);
+            });
+            rowLayout->addWidget(edit,1);
+            rowLayout->addWidget(browse);
+            field=row;
+            fields.insert(parameter.id+".edit",edit);
+            break;
+        }
+        case ParamSpec::Count: {
+            // A spin box cannot produce a value outside the schema's range, so
+            // the range is a property of the control as well as of validation.
+            auto spin=new QSpinBox;
+            spin->setRange(int(qMin<qlonglong>(parameter.minimum,INT_MAX)),
+                           int(qMin<qlonglong>(parameter.maximum,INT_MAX)));
+            spin->setValue(parameter.defaultValue.toInt());
+            connect(spin,&QSpinBox::valueChanged,this,[this] { refresh(); });
+            field=spin;
+            break;
+        }
+        case ParamSpec::Selector: {
+            // Phase 12: the current selection fills this field rather than
+            // opening a second selection path. The typed generator stays, and
+            // stays the fallback (D-038, D-040).
+            auto row=new QWidget;
+            auto rowLayout=new QHBoxLayout(row);
+            rowLayout->setContentsMargins(0,0,0,0);
+            auto edit=new QLineEdit(parameter.defaultValue);
+            edit->setObjectName("edit_"+parameter.id);
+            connect(edit,&QLineEdit::textChanged,this,[this] { refresh(); });
+            auto use=new QPushButton("Use selection");
+            use->setObjectName("useSelection_"+parameter.id);
+            const bool selected=shell && shell->selection.isSet() &&
+                                !shell->selectionStale;
+            use->setEnabled(selected);
+            use->setToolTip(selected?
+                "Fill this field with "+shell->selection.reference():
+                "No confirmed selection; pick an element in the viewport or the "
+                "element browser");
+            connect(use,&QPushButton::clicked,this,[this,edit] {
+                if(!shell || !shell->selection.isSet()) return;
+                edit->setText(shell->selection.reference());
+            });
+            rowLayout->addWidget(edit,1);
+            rowLayout->addWidget(use);
+            field=row;
+            fields.insert(parameter.id+".edit",edit);
+            break;
+        }
+        default: {
+            auto edit=new QLineEdit(parameter.defaultValue);
+            connect(edit,&QLineEdit::textChanged,this,[this] { refresh(); });
+            field=edit;
+            break;
+        }
+        }
+        field->setObjectName("field_"+parameter.id);
+        field->setAccessibleName(parameter.label);
+        field->setToolTip(parameter.help);
+        auto caption=new QLabel(parameter.label+":");
+        caption->setObjectName("label_"+parameter.id);
+        form->addRow(caption,field);
+        auto help=helpLabel(parameter.help);
+        help->setObjectName("help_"+parameter.id);
+        form->addRow(QString(),help);
+        fields.insert(parameter.id,field);
+        rowLabels.insert(parameter.id,caption);
+        rowLabels.insert(parameter.id+".help",help);
+    }
+
+    if(!action.letterTemplate.isEmpty()) {
+        useDefinition=new QCheckBox(
+            QString("Run my current definition of \"%1\" instead").arg(action.letter));
+        useDefinition->setObjectName("useCurrentDefinition");
+        connect(useDefinition,&QCheckBox::toggled,this,[this] { refresh(); });
+        layout->addWidget(useDefinition);
+    }
+    disclosureLabel=new QLabel;
+    disclosureLabel->setObjectName("letterDisclosure");
+    disclosureLabel->setWordWrap(true);
+    layout->addWidget(disclosureLabel);
+
+    previewLabel=new QLabel;
+    previewLabel->setObjectName("commandPreview");
+    previewLabel->setWordWrap(true);
+    previewLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    layout->addWidget(previewLabel);
+    errorLabel=new QLabel;
+    errorLabel->setObjectName("commandProblem");
+    errorLabel->setWordWrap(true);
+    layout->addWidget(errorLabel);
+
+    const auto manual=Actions::manualUrl(action,Actions::documentationRoot());
+    auto manualRow=new QWidget;
+    auto manualLayout=new QHBoxLayout(manualRow);
+    manualLayout->setContentsMargins(0,0,0,0);
+    auto manualButton=new QPushButton("Manual page");
+    manualButton->setObjectName("manualButton");
+    manualButton->setEnabled(!manual.isEmpty());
+    connect(manualButton,&QPushButton::clicked,this,[manual] {
+        if(!manual.isEmpty()) QDesktopServices::openUrl(QUrl(manual));
+    });
+    auto manualText=new QLabel(manual.isEmpty()?
+        QString("No local manual page found for %1").arg(action.manualFile):
+        QString("%1#%2").arg(action.manualFile,action.manualAnchor));
+    manualText->setObjectName("manualReference");
+    manualText->setEnabled(!manual.isEmpty());
+    manualLayout->addWidget(manualButton);
+    manualLayout->addWidget(manualText,1);
+    layout->addWidget(manualRow);
+
+    buttons=new QDialogButtonBox(QDialogButtonBox::Cancel);
+    buttons->setObjectName("actionButtons");
+    auto run=buttons->addButton("Send command",QDialogButtonBox::AcceptRole);
+    run->setObjectName("runButton");
+    connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
+    connect(run,&QPushButton::clicked,this,[this] {
+        if(shell && shell->runAction(spec,currentValues(),"Form: "+spec.title,
+                                     useDefinition && useDefinition->isChecked()))
+            accept();
+    });
+    layout->addWidget(buttons);
+    refresh();
+}
+
+QMap<QString,QString> ActionForm::currentValues() const
+{
+    QMap<QString,QString> values;
+    for(const auto &parameter : spec.parameters) {
+        auto widget=fields.value(parameter.id);
+        if(auto box=qobject_cast<QComboBox *>(widget))
+            values.insert(parameter.id,box->currentText());
+        else if(auto spin=qobject_cast<QSpinBox *>(widget))
+            values.insert(parameter.id,QString::number(spin->value()));
+        else if(auto edit=qobject_cast<QLineEdit *>(widget))
+            values.insert(parameter.id,edit->text());
+        else if(auto edit2=qobject_cast<QLineEdit *>(fields.value(parameter.id+".edit")))
+            values.insert(parameter.id,edit2->text());
+    }
+    return values;
+}
+
+void ActionForm::setValue(const QString &id,const QString &value)
+{
+    auto widget=fields.value(id);
+    if(auto box=qobject_cast<QComboBox *>(widget)) box->setCurrentText(value);
+    else if(auto spin=qobject_cast<QSpinBox *>(widget)) spin->setValue(value.toInt());
+    else if(auto edit=qobject_cast<QLineEdit *>(widget)) edit->setText(value);
+    else if(auto edit2=qobject_cast<QLineEdit *>(fields.value(id+".edit")))
+        edit2->setText(value);
+    refresh();
+}
+
+QString ActionForm::value(const QString &id) const
+{
+    return currentValues().value(id);
+}
+
+void ActionForm::refresh()
+{
+    const auto values=currentValues();
+    // A parameter that does not apply to the chosen value is hidden rather
+    // than left to be filled in and silently ignored.
+    for(const auto &parameter : spec.parameters) {
+        const bool on=Actions::applies(parameter,values);
+        if(auto widget=fields.value(parameter.id)) widget->setVisible(on);
+        if(auto caption=rowLabels.value(parameter.id)) caption->setVisible(on);
+        if(auto help=rowLabels.value(parameter.id+".help")) help->setVisible(on);
+    }
+
+    const auto published=shell?shell->publishedValues():QJsonObject();
+    const bool haveState=shell && shell->haveEngineState();
+    const auto status=Actions::availability(spec,published,haveState);
+    availabilityLabel->setText(availabilityWord(status.state)+
+        (status.explanation.isEmpty()?QString():" - "+status.explanation));
+
+    const bool definition=useDefinition && useDefinition->isChecked();
+    ActionSpec effective=spec;
+    if(definition) effective.commandTemplate=spec.letterTemplate;
+    QString problem;
+    previewText=Actions::preview(effective,values,&problem);
+    previewLabel->setText(previewText.isEmpty()?
+        QString("Command to send: (not valid yet)"):
+        "Command to send:  "+previewText);
+    errorLabel->setText(problem);
+
+    if(definition)
+        disclosureLabel->setText(QString(
+            "This sends the bare letter %1, so it runs whatever %1 currently "
+            "means in this model, which may be a datafile's redefinition and "
+            "not the built-in command.").arg(spec.letter));
+    else
+        disclosureLabel->setText(Actions::letterDisclosure(spec,published,haveState));
+    disclosureLabel->setVisible(!disclosureLabel->text().isEmpty());
+
+    if(auto run=findChild<QPushButton *>("runButton")) {
+        run->setEnabled(!previewText.isEmpty() && status.usable());
+        run->setToolTip(previewText.isEmpty()?problem:
+            status.usable()?"Sends: "+previewText:status.explanation);
+    }
+}
+
+// ---- action search --------------------------------------------------------
+
+ActionSearch::ActionSearch(Shell *owner,QWidget *parent)
+    : QDialog(parent), shell(owner)
+{
+    setObjectName("actionSearch");
+    setWindowTitle("Search actions");
+    resize(620,440);
+    auto layout=new QVBoxLayout(this);
+    auto filter=new QLineEdit;
+    filter->setObjectName("actionSearchFilter");
+    filter->setPlaceholderText("Search by name, command or keyword");
+    filter->setAccessibleName("Search actions");
+    layout->addWidget(filter);
+    auto results=new QListWidget;
+    results->setObjectName("actionSearchResults");
+    results->setAccessibleName("Matching actions");
+    layout->addWidget(results,1);
+    auto detail=new QLabel;
+    detail->setObjectName("actionSearchDetail");
+    detail->setWordWrap(true);
+    layout->addWidget(detail);
+
+    auto describe=[this](const ActionSpec &action) {
+        const auto published=shell?shell->publishedValues():QJsonObject();
+        const bool haveState=shell && shell->haveEngineState();
+        const auto status=Actions::availability(action,published,haveState);
+        QString error;
+        const auto preview=Actions::preview(action,Actions::defaults(action),&error);
+        return QString("%1  -  %2\n%3\n%4")
+            .arg(action.title,availabilityWord(status.state),
+                 preview.isEmpty()?QString("needs values: ")+error:
+                     "sends: "+preview,
+                 status.explanation.isEmpty()?action.summary:status.explanation);
+    };
+
+    auto rebuild=[this,results,filter,describe] {
+        results->clear();
+        for(auto action : Actions::search(filter->text())) {
+            const auto published=shell?shell->publishedValues():QJsonObject();
+            const bool haveState=shell && shell->haveEngineState();
+            const auto status=Actions::availability(*action,published,haveState);
+            QString error;
+            const auto preview=Actions::preview(*action,Actions::defaults(*action),&error);
+            auto item=new QListWidgetItem(QString("%1   [%2]   %3")
+                .arg(action->title,availabilityWord(status.state),
+                     preview.isEmpty()?action->commandTemplate:preview));
+            item->setData(Qt::UserRole,action->id);
+            item->setToolTip(describe(*action));
+            results->addItem(item);
+        }
+        if(results->count()) results->setCurrentRow(0);
+    };
+    connect(filter,&QLineEdit::textChanged,this,rebuild);
+    connect(results,&QListWidget::currentItemChanged,this,
+            [this,detail,describe](QListWidgetItem *item) {
+        if(!item) { detail->clear(); return; }
+        if(auto action=Actions::find(item->data(Qt::UserRole).toString()))
+            detail->setText(describe(*action));
+    });
+    auto open=[this,results] {
+        auto item=results->currentItem();
+        if(!item || !shell) return;
+        const auto id=item->data(Qt::UserRole).toString();
+        accept();
+        shell->openActionForm(id);
+    };
+    connect(results,&QListWidget::itemActivated,this,open);
+    connect(filter,&QLineEdit::returnPressed,this,open);
+    auto buttons=new QDialogButtonBox(QDialogButtonBox::Close);
+    auto openButton=buttons->addButton("Open",QDialogButtonBox::AcceptRole);
+    openButton->setObjectName("actionSearchOpen");
+    connect(openButton,&QPushButton::clicked,this,open);
+    connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
+    layout->addWidget(buttons);
+    rebuild();
+    filter->setFocus();
+}

@@ -1,0 +1,14 @@
+19:25:27  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+19:25:27  [Console]  'r'  - ok at READY_MAIN
+19:25:29  [Console]  printf "AREA %.17g\n",facet[2].area  - ok at READY_MAIN
+19:25:29  [Inspector]  vertex[3].x := 0.375  - ok at READY_MAIN
+19:25:30  [Console]  printf "XCHECK %.17g\n",vertex[3].x  - ok at READY_MAIN
+19:25:30  [Console]  vertex[3].y := 0.625  - ok at READY_MAIN
+19:25:31  [Console]  delete edge[4]  - ok at READY_MAIN
+19:25:31  [Console]  delete edge[6]; refine edges  - ok at READY_MAIN
+19:25:32  [Console]  load "fe/cube.fe"  - ok at READY_MAIN
+19:25:32  [Console]  quadratic  - ok at READY_MAIN
+19:25:32  [Console]  linear  - ok at READY_MAIN
+19:25:32  [Open]  load "C:/Users/Henry/Documents/evolver/fe/phelanc.fe"  - ok at READY_MAIN
+19:25:32  [Console]  transform_depth 2; transforms on; autodisplay on  - ok at READY_MAIN
+19:25:33  [Console]  printf "SELECTED %d\n",facet[86].id  - ok at READY_MAIN

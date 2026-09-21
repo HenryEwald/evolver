@@ -1,0 +1,519 @@
+// Phase 19 acceptance: real files, the real isolated engine and the plain CLI.
+//
+// Everything here is checked against what was actually written: an export is
+// read back and its real format is parsed, a history script is executed by the
+// plain command-line Evolver in a separate process, and the four kinds of save
+// are identified from their own bytes rather than from their names.
+#include "engine.h"
+#include "shell.h"
+#include "actions.h"
+#include "camera.h"
+#include <QCoreApplication>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLabel>
+#include <QListWidget>
+#include <QPlainTextEdit>
+#include <QProcess>
+#include <QRegularExpression>
+#include <QTextStream>
+#include <QWindow>
+#include <QtTest/QTest>
+
+namespace {
+
+QByteArray head(const QString &path,qint64 bytes=4096)
+{
+    QFile file(path);
+    if(!file.open(QIODevice::ReadOnly)) return QByteArray();
+    return file.read(bytes);
+}
+
+// The OFF format: the magic word, then counts, then that many coordinate
+// triples. Anything less is file existence, not a format check.
+bool validOff(const QString &path,int *vertices,int *faces)
+{
+    QFile file(path);
+    if(!file.open(QIODevice::ReadOnly|QIODevice::Text)) return false;
+    QTextStream in(&file);
+    if(in.readLine().trimmed()!="OFF") return false;
+    const auto counts=in.readLine().trimmed().split(QRegularExpression("\\s+"));
+    if(counts.size()!=3) return false;
+    bool ok1=false,ok2=false;
+    const int v=counts.at(0).toInt(&ok1),f=counts.at(1).toInt(&ok2);
+    if(!ok1||!ok2||v<=0||f<=0) return false;
+    for(int i=0;i<v;++i) {
+        const auto parts=in.readLine().trimmed().split(QRegularExpression("\\s+"));
+        if(parts.size()<3) return false;
+        for(int j=0;j<3;++j) { bool ok=false; parts.at(j).toDouble(&ok); if(!ok) return false; }
+    }
+    // Every face line is a vertex count followed by that many indices in range.
+    for(int i=0;i<f;++i) {
+        const auto parts=in.readLine().trimmed().split(QRegularExpression("\\s+"));
+        if(parts.isEmpty()) return false;
+        bool ok=false;
+        const int n=parts.at(0).toInt(&ok);
+        if(!ok||n<3||parts.size()<n+1) return false;
+        for(int j=1;j<=n;++j) {
+            bool index=false;
+            const int id=parts.at(j).toInt(&index);
+            if(!index||id<0||id>=v) return false;
+        }
+    }
+    if(vertices) *vertices=v;
+    if(faces) *faces=f;
+    return true;
+}
+
+// The triangle file: every line is ten numbers (src/filgraph.c fil_facet).
+bool validTriangleFile(const QString &path,int *lines)
+{
+    QFile file(path);
+    if(!file.open(QIODevice::ReadOnly|QIODevice::Text)) return false;
+    QTextStream in(&file);
+    int count=0;
+    while(!in.atEnd()) {
+        const auto line=in.readLine().trimmed();
+        if(line.isEmpty()) continue;
+        const auto parts=line.split(QRegularExpression("\\s+"));
+        if(parts.size()!=10) return false;
+        for(const auto &part : parts) {
+            bool ok=false; part.toDouble(&ok); if(!ok) return false;
+        }
+        ++count;
+    }
+    if(lines) *lines=count;
+    return count>0;
+}
+
+// A PostScript file without its creation timestamp, so two pictures of the
+// same camera compare equal.
+QString psBody(const QString &path)
+{
+    QFile file(path);
+    if(!file.open(QIODevice::ReadOnly|QIODevice::Text)) return QString();
+    QStringList lines;
+    QTextStream in(&file);
+    while(!in.atEnd()) {
+        const auto line=in.readLine();
+        if(line.startsWith("%%CreationDate") || line.startsWith("%%Title")) continue;
+        lines<<line;
+    }
+    return lines.join(QStringLiteral("\n"));
+}
+
+// The PostScript file: the EPS magic and a numeric bounding box.
+bool validPostScript(const QString &path,QString *box)
+{
+    const auto bytes=head(path,8192);
+    if(!bytes.startsWith("%!PS-Adobe")) return false;
+    static const QRegularExpression boundingBox(
+        "%%BoundingBox:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+)");
+    const auto match=boundingBox.match(QString::fromLatin1(bytes));
+    if(!match.hasMatch()) return false;
+    if(box) *box=match.captured(0);
+    return match.captured(3).toInt()>match.captured(1).toInt() &&
+           match.captured(4).toInt()>match.captured(2).toInt();
+}
+
+}
+
+int verifyFiles(Shell &shell,Engine &started,const QString &directory)
+{
+    QDir().mkpath(directory);
+    QFile checks(directory+"/checks.txt");
+    if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) return 2;
+    QTextStream log(&checks); bool passed=true;
+    auto check=[&](bool ok,const QString &name) {
+        log << (ok?"PASS ":"FAIL ") << name << '\n'; log.flush(); passed &= ok;
+    };
+    auto note=[&](const QString &text) { log << "note " << text << '\n'; log.flush(); };
+    // The engine object is replaced when a recorded launch profile is applied,
+    // so every check reads the shell's current engine rather than the one this
+    // function was started with.
+    auto engine=[&]() -> Engine & { return *shell.engine; };
+    Q_UNUSED(started);
+    auto wait=[&](auto condition) {
+        QElapsedTimer timer; timer.start();
+        while(!condition() && !engine().failed && timer.elapsed()<180000) QTest::qWait(20);
+        return condition() && !engine().failed;
+    };
+    auto ready=[&] { return wait([&] { return engine().ready && !engine().busy() &&
+                                              engine().inputContext().isEmpty(); }); };
+    auto idle=[&] {
+        // An export through the engine's own output menu finishes when the
+        // plan has answered every prompt and the engine is ready again.
+        return wait([&] { return shell.promptPlan.isEmpty(); }) && ready();
+    };
+
+    check(shell.isVisible() && shell.windowHandle()->isExposed(),"real window is exposed");
+    check(shell.filesDock!=nullptr,"the Files panel is integrated in the dockable shell");
+
+    if(!engine().stateValues.value("model_present").toBool()) {
+        check(wait([&] { return engine().inputContext()=="file_name" || engine().ready; }),
+              "engine reaches a load boundary");
+        check(shell.openModel(QFileInfo("fe/cube.fe").absoluteFilePath()) && ready(),
+              "cube loads through the ordinary engine file route");
+    } else check(ready(),"engine is ready with a real model");
+    check(shell.runAction("evolve.go",{{"count","5"}},"Files gate") && ready(),
+          "five iterations run through the shared registry");
+
+    // The main work area has a space in its name. It is deliberately ASCII,
+    // because the commands written here are replayed by the *plain* CLI later
+    // in this run, and the plain CLI opens files through the Windows ANSI
+    // codepage: UTF-8 paths are a bridge-engine property (CLAUDE.md), and
+    // they get their own section below rather than being assumed here.
+    const auto work=QDir(directory).filePath("files work");
+    QDir().mkpath(work);
+    auto at=[&](const QString &name) { return QDir(work).absoluteFilePath(name); };
+
+    // ---- 1. every supported export form, checked as its actual format ------
+    const auto psPath=at("view A.eps");
+    check(shell.exportGeometryFile("postscript",psPath) && idle(),
+          "PostScript export sends the engine's own postscript command");
+    QString boxA;
+    check(validPostScript(psPath,&boxA),
+          "the PostScript file is EPS with a real bounding box");
+    note("PostScript "+boxA);
+
+    const auto ooglBase=at("oogl base");
+    check(shell.exportGeometryFile("oogl",ooglBase) && idle(),
+          "OOGL export sends ooglfile");
+    check(QFileInfo(ooglBase+".quad").isFile(),
+          "the engine appends .quad to the OOGL name, and the GUI says so");
+    const auto ooglHead=head(ooglBase+".quad",16);
+    check(ooglHead.startsWith("CPOLY")||ooglHead.startsWith("CNPOLY"),
+          "the OOGL file carries a real CPOLY/CNPOLY header");
+
+    const auto binaryPath=at("movie.boff");
+    check(shell.exportGeometryFile("binary_off",binaryPath) && idle(),
+          "binary OFF export sends binary_off_file");
+    check(head(binaryPath,44).startsWith("OFF BINARY"),
+          "the binary OFF file carries the evmovie magic");
+
+    const auto offPath=at("mesh.off");
+    check(shell.exportGeometryFile("off",offPath) && idle(),
+          "the OFF export answers the engine's own output menu and file prompt");
+    int offVertices=0,offFaces=0;
+    check(validOff(offPath,&offVertices,&offFaces),
+          "the OFF file parses: magic, counts, coordinates and in-range faces");
+    note("OFF vertices "+QString::number(offVertices)+" faces "+QString::number(offFaces));
+    check(offFaces==shell.engine->stateValues.value("counts").toObject()
+              .value("facets").toString().toInt(),
+          "the OFF face count is the engine's own published facet count");
+
+    const auto triPath=at("tri file.tri");
+    check(shell.exportGeometryFile("triangle",triPath) && idle(),
+          "the triangle export answers the same menu with its own choice");
+    int triLines=0;
+    check(validTriangleFile(triPath,&triLines),
+          "every triangle-file line is the engine's ten numbers");
+    note("triangle lines "+QString::number(triLines));
+
+    const auto softBase=at("s");
+    check(shell.exportGeometryFile("softimage",softBase) && idle(),
+          "the Softimage export answers the menu with a base name");
+    check(head(softBase+".mdl",32).startsWith("SOFTIMAGE") &&
+          QFileInfo(softBase+".def").isFile(),
+          "Softimage writes both .mdl and .def, and the .mdl carries its header");
+    // The engine reads that answer into char name[100] (src/softimag.c), so a
+    // longer path is refused with the limit named instead of being truncated
+    // into a continued input line.
+    check(!shell.exportGeometryFile("softimage",
+              at(QString("a very long Softimage base name that does not fit the "
+                         "engine's own hundred byte prompt buffer at all"))),
+          "an answered file name too long for the engine's buffer is refused");
+    check(shell.transcript->toPlainText().contains("reads the answered file name into 100 bytes"),
+          "the refusal names the engine's own buffer size");
+
+    // An unplanned prompt is never answered by guesswork.
+    shell.promptPlan={{"A prompt this engine never sends","x",false}};
+    shell.promptPlanName="Deliberate mismatch";
+    check(shell.dispatch("'P'","Files gate") &&
+          wait([&] { return shell.promptPlan.isEmpty(); }),
+          "an export plan that does not recognise the prompt abandons itself");
+    check(shell.transcript->toPlainText().contains("which this export did not plan for"),
+          "the abandoned plan says what the engine actually asked");
+    check(shell.dispatch("0","Files gate (menu cancel)") && ready(),
+          "the console answers the engine's menu and the session returns to ready");
+
+    // ---- 2. the four saves cannot be confused ------------------------------
+    const auto snapshot=at("surface.dmp");
+    check(shell.saveSnapshot(snapshot) && ready(),"Save snapshot runs the engine's dump");
+    check(Shell::fileKind(snapshot)==Shell::FileKind::Snapshot,
+          "the runtime snapshot identifies itself as an engine dump");
+
+    const auto sourceFile=at("edited.cmd");
+    {
+        QFile file(sourceFile);
+        check(file.open(QIODevice::WriteOnly|QIODevice::Text) &&
+              file.write("// phase 19 source document\nprint total_energy\n")>0,
+              "a source document exists for the editor to own");
+    }
+    check(shell.openSourceFile(sourceFile),"the source document opens in an editor tab");
+    check(Shell::fileKind(sourceFile)==Shell::FileKind::CommandFile,
+          "the source document identifies itself as an Evolver command file");
+
+    const auto script=at("session.cmd");
+    check(shell.exportHistoryScript(script),"the history exports as a command script");
+    check(Shell::fileKind(script)==Shell::FileKind::HistoryScript,
+          "the history script identifies itself as one, not as ordinary source");
+
+    const auto workspace=at("session.evw");
+    check(shell.saveWorkspace(workspace),"the workspace saves");
+    check(Shell::fileKind(workspace)==Shell::FileKind::Workspace,
+          "the workspace identifies itself as a workspace");
+
+    check(Shell::fileKind(snapshot)!=Shell::fileKind(workspace) &&
+          Shell::fileKind(workspace)!=Shell::fileKind(script) &&
+          Shell::fileKind(script)!=Shell::fileKind(sourceFile) &&
+          Shell::fileKind(sourceFile)!=Shell::fileKind(snapshot),
+          "source, snapshot, workspace and script are four distinct kinds");
+
+    // Writing one kind over another is refused, with the existing kind named.
+    check(!shell.saveWorkspace(snapshot),
+          "a workspace save refuses to overwrite an engine dump");
+    check(Shell::fileKind(snapshot)==Shell::FileKind::Snapshot,
+          "the refused overwrite left the dump untouched");
+    check(!shell.exportHistoryScript(workspace),
+          "a history script refuses to overwrite a workspace");
+    check(!shell.exportGeometryFile("postscript",workspace),
+          "an export refuses to overwrite a workspace");
+    check(!shell.saveViewportImage(snapshot),
+          "a screenshot refuses to overwrite an engine dump");
+    check(!shell.loadWorkspace(snapshot),
+          "loading a workspace refuses a file that is not one");
+    check(shell.transcript->toPlainText().contains("is an engine runtime snapshot (dump)"),
+          "the refusal names the kind of file it actually found");
+
+    // ---- 3. the viewport screenshot is a picture, not state ----------------
+    const auto image=at("viewport.png");
+    const auto revisionBefore=engine().stateRevision;
+    check(shell.saveViewportImage(image),"the viewport screenshot is written");
+    check(QFileInfo(image).size()>0 && head(image,8).startsWith("\x89PNG"),
+          "the screenshot is a real PNG");
+    check(engine().stateRevision==revisionBefore,
+          "taking a screenshot sends the engine nothing and moves no revision");
+
+    // ---- 4. camera and export state agree ----------------------------------
+    check(!shell.viewport->published.isEmpty(),"the engine published a camera");
+    auto workspaceCamera=[&](const QString &path) {
+        QFile file(path); file.open(QIODevice::ReadOnly);
+        return QJsonDocument::fromJson(file.readAll()).object()
+            .value("camera").toObject();
+    };
+    auto cameraValues=[](const Camera &camera) {
+        QStringList values;
+        for(int i=0;i<camera.dimension;++i)
+            for(int j=0;j<camera.dimension;++j)
+                values<<QString::number(camera.at(i,j),'g',17);
+        return values;
+    };
+    auto recordedCamera=[&](const QString &path) {
+        QStringList values;
+        for(const auto &value : workspaceCamera(path).value("view").toArray())
+            values<<value.toString();
+        return values;
+    };
+    // The engine's own camera: the one it last published, unless this client
+    // has since committed a newer one, because assigning view_matrix[][]
+    // makes no redisplay and so publishes no snapshot.
+    auto engineCamera=[&] {
+        const auto &viewport=*shell.viewport;
+        return cameraValues(!viewport.committed.isEmpty() &&
+            viewport.committed.differsFrom(viewport.published,0)?
+                viewport.committed:viewport.published);
+    };
+    check(!recordedCamera(workspace).isEmpty() &&
+          recordedCamera(workspace)==engineCamera(),
+          "the workspace records the engine's own view matrix, digit for digit");
+    check(workspaceCamera(workspace).value("source").toString()==
+              "engine view_matrix at the last published snapshot",
+          "and it names that matrix as the engine's last published one");
+
+    // Move the camera the way a pointer drag does, commit it as the engine's
+    // own view_matrix assignments, and export the same picture again.
+    const auto cameraA=engineCamera();
+    const int commitsBefore=shell.viewport->commits;
+    shell.viewport->orbit(120,60);
+    check(shell.viewport->commitCamera() && ready(),
+          "the moved camera commits as ordinary view_matrix commands");
+    check(shell.viewport->commits==commitsBefore+1 &&
+          shell.lastDispatched.startsWith("view_matrix["),
+          "the commit goes through the one dispatcher as view_matrix assignments"),
+    check(shell.historyList && shell.historyList->count()>0 &&
+          shell.historyList->item(shell.historyList->count()-1)->text()
+              .contains("view_matrix["),
+          "History records the camera commit, so a script can reproduce it");
+    check(engineCamera()!=cameraA,"the engine now holds the moved camera");
+    const auto workspaceB=at("session B.evw");
+    check(shell.saveWorkspace(workspaceB),"a second workspace records the moved camera");
+    check(recordedCamera(workspaceB)==engineCamera() &&
+          recordedCamera(workspaceB)!=cameraA,
+          "the second workspace records the moved camera, not the first one");
+    check(workspaceCamera(workspaceB).value("source").toString()
+              .startsWith("committed to the engine"),
+          "and it says the engine has not published that matrix back yet");
+
+    const auto psPathB=at("view B.eps");
+    check(shell.exportGeometryFile("postscript",psPathB) && idle(),
+          "the same export runs again at the moved camera");
+    QString boxB;
+    check(validPostScript(psPathB,&boxB),"the second PostScript file is valid EPS");
+    check(psBody(psPathB)!=psBody(psPath),
+          "the export follows the camera: the two pictures differ");
+    note("PostScript at camera B "+boxB);
+
+    // Restoring the first workspace puts the engine's own camera back, and
+    // the export made from it is the camera-A picture again.
+    check(shell.loadWorkspace(workspace),"the first workspace loads again");
+    check(wait([&] { return shell.pendingWorkspace.isEmpty(); }) && ready(),
+          "the workspace finishes applying at an engine boundary");
+    check(engineCamera()==cameraA,
+          "the engine's camera returns to the recorded one, digit for digit");
+    const auto psPathRestored=at("view A restored.eps");
+    check(shell.exportGeometryFile("postscript",psPathRestored) && idle(),
+          "the same export runs again at the restored camera");
+    check(psBody(psPathRestored)==psBody(psPath),
+          "camera and export agree: the restored picture is the camera-A picture");
+
+    // ---- 5. the history script executes in the plain CLI --------------------
+    const auto finalScript=at("replay.cmd");
+    check(shell.exportHistoryScript(finalScript),"the session history exports again");
+    const auto energy=engine().stateValues.value("total_energy").toString();
+    note("GUI energy "+energy);
+    {
+        QFile file(finalScript);
+        check(file.open(QIODevice::ReadOnly|QIODevice::Text),"the script is readable");
+        const auto text=QString::fromUtf8(file.readAll());
+        check(text.startsWith("// Surface Evolver GUI history script"),
+              "the script names itself in its first line");
+        check(text.contains("go 5"),
+              "the script carries the commands the session actually sent");
+        check(text.contains("// Engine options: "),
+              "the script records the engine launch profile it was produced under");
+    }
+    // The plain command-line Evolver, in its own process, with no GUI and no
+    // bridge: this is the reproduction the gate asks for.
+    QString cli=QDir(QFileInfo(shell.engine->workingDirectory())
+                     .absoluteFilePath()).filePath("build-native/bin/evolver.exe");
+    if(!QFileInfo(cli).isFile()) cli=QDir(QCoreApplication::applicationDirPath())
+        .filePath("evolver.exe");
+    check(QFileInfo(cli).isFile(),"the plain CLI executable is available for replay: "+cli);
+    if(QFileInfo(cli).isFile()) {
+        // The plain CLI is given a command-file path with no spaces in it:
+        // this run is about reproducing the session, not about testing how a
+        // shell quotes an argument.
+        const auto replayDir=QDir(QDir(directory).absolutePath()).filePath("cli-replay");
+        QDir().mkpath(replayDir);
+        QFile tail(QDir(replayDir).filePath("tail.cmd"));
+        tail.open(QIODevice::WriteOnly|QIODevice::Text);
+        tail.write(("read \""+QDir::fromNativeSeparators(finalScript)+"\"\n"
+                    "printf \"REPLAY %.17g\\n\", total_energy\n").toUtf8());
+        tail.close();
+        QProcess replay;
+        auto environment=QProcessEnvironment::systemEnvironment();
+        environment.insert("EVOLVERPATH",
+            QDir::toNativeSeparators(QDir(shell.engine->workingDirectory()).filePath("fe"))+";"+
+            QDir::toNativeSeparators(QDir(shell.engine->workingDirectory()).filePath("doc")));
+        replay.setProcessEnvironment(environment);
+        replay.setWorkingDirectory(replayDir);
+        replay.setProgram(cli);
+        replay.setArguments({"-p1","-f",QDir(replayDir).filePath("tail.cmd"),
+                             QDir(shell.engine->workingDirectory()).filePath("fe/cube.fe")});
+        replay.start();
+        replay.closeWriteChannel();
+        const bool finished=replay.waitForFinished(180000);
+        const auto out=QString::fromLocal8Bit(replay.readAllStandardOutput());
+        note("CLI exit code "+QString::number(replay.exitCode())+", stderr "+
+             QString::fromLocal8Bit(replay.readAllStandardError()).trimmed());
+        QFile transcript(QDir(replayDir).filePath("cli.txt"));
+        transcript.open(QIODevice::WriteOnly|QIODevice::Text);
+        transcript.write(out.toUtf8());
+        transcript.close();
+        check(finished,"the CLI replay process finished");
+        // The echoed printf line carries the word REPLAY as well, so what is
+        // matched is the number the CLI printed, not the format string.
+        static const QRegularExpression replayed("REPLAY (-?\\d\\S*)");
+        const auto match=replayed.match(out);
+        check(match.hasMatch(),"the CLI replay printed its own total energy");
+        note("CLI replay energy "+match.captured(1));
+        if(match.hasMatch()) {
+            const double gui=energy.toDouble(),cliEnergy=match.captured(1).toDouble();
+            const double relative=gui!=0?qAbs(gui-cliEnergy)/qAbs(gui):qAbs(cliEnergy);
+            note("relative energy difference "+QString::number(relative,'g',3));
+            // The script reloads the model and repeats the same commands in a
+            // fresh process, so this is an equality of results, not of bits in
+            // one process; 1e-12 is far tighter than the dump/reload figure
+            // recorded in planning/gui/validation.md.
+            check(relative<1e-12,"the CLI reproduces the GUI energy within 1e-12 relative");
+        }
+        // The exports the script replays are written again, by the CLI.
+        check(validPostScript(psPath,&boxA),
+              "the replayed PostScript export is still a valid EPS after the CLI wrote it");
+    }
+
+    // ---- 6. the workspace records the launch profile and applies it --------
+    const auto profileWorkspace=at("profile.evw");
+    {
+        auto document=shell.workspaceDocument();
+        auto engineBlock=document.value("engine").toObject();
+        engineBlock.insert("options",QJsonArray{"-p1","-i"});
+        document.insert("engine",engineBlock);
+        QFile file(profileWorkspace);
+        file.open(QIODevice::WriteOnly|QIODevice::Truncate);
+        file.write(QJsonDocument(document).toJson());
+        file.close();
+    }
+    check(shell.engine->options==QStringList{"-p1"},
+          "the running engine has the default launch profile");
+    check(shell.workspaceDocument().value("engine").toObject()
+              .contains("real_kind"),
+          "the workspace records the engine build settings a number depends on");
+    check(shell.loadWorkspace(profileWorkspace),"a workspace with a launch profile loads");
+    check(wait([&] { return shell.engine->options==QStringList({"-p1","-i"}); }),
+          "the recorded launch profile restarts the isolated engine with its options");
+    check(wait([&] { return shell.engine->haveState &&
+                            shell.engine->stateValues.value("model_present").toBool(); }) &&
+          ready(),"the restarted engine has the workspace's model loaded");
+    check(wait([&] { return shell.pendingWorkspace.isEmpty(); }),
+          "the restored workspace finishes applying against the new engine");
+
+    // ---- 7. spaced and non-ASCII paths against the bridge engine ----------
+    // These run after the reproduction script so they are not replayed by the
+    // plain CLI, whose ANSI codepage behaviour is deliberately unchanged.
+    const auto unicodeWork=QDir(directory).filePath("x Ω 漢");
+    QDir().mkpath(unicodeWork);
+    auto atUnicode=[&](const QString &name) {
+        return QDir(unicodeWork).absoluteFilePath(name);
+    };
+    const auto unicodePs=atUnicode("view Ω 漢.eps");
+    check(shell.exportGeometryFile("postscript",unicodePs) && idle(),
+          "a PostScript export writes to a spaced non-ASCII path");
+    QString unicodeBox;
+    check(validPostScript(unicodePs,&unicodeBox),
+          "the non-ASCII PostScript file is valid EPS");
+    const auto unicodeOff=atUnicode("mesh Ω 漢.off");
+    check(shell.exportGeometryFile("off",unicodeOff) && idle(),
+          "the prompted OFF export answers a spaced non-ASCII file name");
+    check(validOff(unicodeOff,nullptr,nullptr),
+          "the non-ASCII OFF file parses as OFF");
+    const auto unicodeSnapshot=atUnicode("surface Ω 漢.dmp");
+    check(shell.saveSnapshot(unicodeSnapshot) && ready(),
+          "the engine dumps to a spaced non-ASCII path");
+    check(Shell::fileKind(unicodeSnapshot)==Shell::FileKind::Snapshot,
+          "the non-ASCII dump is a real engine dump");
+    const auto unicodeWorkspace=atUnicode("session Ω 漢.evw");
+    check(shell.saveWorkspace(unicodeWorkspace) &&
+          Shell::fileKind(unicodeWorkspace)==Shell::FileKind::Workspace,
+          "a workspace saves and reloads its kind from a non-ASCII path");
+
+    log << "engine generation " << shell.engine->stateGeneration << " revision "
+        << shell.engine->stateRevision << '\n';
+    return passed?0:1;
+}
