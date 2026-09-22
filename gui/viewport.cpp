@@ -2,6 +2,7 @@
 #include "selection.h"
 #include <QMatrix4x4>
 #include <QVector4D>
+#include <QVector2D>
 #include <QMouseEvent>
 #include <QWheelEvent>
 #include <QKeyEvent>
@@ -480,10 +481,55 @@ void Viewport::paintGL()
         ++frames;
     }
     QPainter painter(this);
+    if (authorMode) {
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.fillRect(rect(),QColor(20,24,32));
+        painter.setPen(QPen(QColor(55,62,72),1));
+        const QPointF origin=authorPixel(QVector3D());
+        painter.drawLine(QPointF(0,origin.y()),QPointF(width(),origin.y()));
+        painter.drawLine(QPointF(origin.x(),0),QPointF(origin.x(),height()));
+        for(const auto &facet:authorFacets) {
+            QPolygonF polygon;
+            for(const auto vertex:facet.vertices)
+                if(vertex>=0 && vertex<authorPoints.size()) polygon<<authorPixel(authorPoints[vertex]);
+            if(polygon.size()<3) continue;
+            const QColor color=!facet.valid?QColor(245,75,75,105):
+                (facet.selected?QColor(255,190,70,95):QColor(70,155,220,65));
+            painter.setBrush(color); painter.setPen(QPen(color.lighter(140),2));
+            painter.drawPolygon(polygon);
+            if(facet.hasNormal) {
+                const QPointF from=authorPixel(facet.centroid);
+                const QPointF to=authorPixel(facet.centroid+facet.normal*0.28f);
+                painter.setPen(QPen(facet.valid?QColor(120,255,160):QColor(255,90,90),3));
+                painter.drawLine(from,to);
+                const QVector2D direction(to-from);
+                if(direction.lengthSquared()>1) {
+                    const auto unit=direction.normalized();
+                    const QPointF side(-unit.y()*5,unit.x()*5);
+                    painter.drawLine(to,to-QPointF(unit.x()*10,unit.y()*10)+side);
+                    painter.drawLine(to,to-QPointF(unit.x()*10,unit.y()*10)-side);
+                }
+            }
+        }
+        for(int i=0;i<authorEdges.size();++i) {
+            const auto edge=authorEdges[i];
+            if(edge.first<0 || edge.second<0 || edge.first>=authorPoints.size() ||
+                    edge.second>=authorPoints.size()) continue;
+            painter.setPen(QPen(authorSelectedEdges.contains(i)?QColor(255,190,70):
+                                QColor(120,190,245),authorSelectedEdges.contains(i)?4:2));
+            painter.drawLine(authorPixel(authorPoints[edge.first]),authorPixel(authorPoints[edge.second]));
+        }
+        for(int i=0;i<authorPoints.size();++i) {
+            const QPointF at=authorPixel(authorPoints[i]);
+            painter.setBrush(authorSelectedVertices.contains(i)?QColor(255,190,70):Qt::white);
+            painter.setPen(Qt::NoPen); painter.drawEllipse(at,5,5);
+            painter.setPen(QColor(210,215,225)); painter.drawText(at+QPointF(7,-5),QString::number(i+1));
+        }
+    }
     // Labels are drawn through exactly the matrices the scene was drawn with,
     // so a label sits on its own primitive; a point the camera does not show
     // gets no label rather than a clamped one.
-    if (live && !labels.isEmpty()) {
+    if (!authorMode && live && !labels.isEmpty()) {
         painter.setPen(QColor(255, 235, 140));
         QFont small = painter.font();
         small.setPointSizeF(qMax(7.0, small.pointSizeF() - 1));
@@ -501,6 +547,8 @@ void Viewport::paintGL()
     if (!failure.isEmpty())
         text = "Viewport unavailable — " + failure +
                "\nThe console and the engine are unaffected.";
+    else if (authorMode)
+        text = "AUTHOR WORKPLANE (X/Y) - click Place vertex or use the exact coordinate table";
     else if (live)
         text = notice + (previewing ? "\nCamera preview — release to commit to the engine" : "");
     else
@@ -694,6 +742,7 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
     last = now;
     if (!(event->buttons() & (Qt::LeftButton | Qt::MiddleButton))) return;
     if ((now - pressed).manhattanLength() > 3) dragged = true;
+    if(authorMode) return;
     if (!scene.valid || camera.isEmpty()) {      // provisional fixture only
         if (event->buttons() & Qt::LeftButton) {
             yaw += delta.x(); pitch += delta.y(); update();
@@ -710,12 +759,46 @@ void Viewport::mouseReleaseEvent(QMouseEvent *event)
 {
     // Dragging stays local and responsive; the engine sees one command at the
     // end of the gesture, at a valid boundary.
+    if(authorMode) {
+        if(!dragged && event->button()==Qt::LeftButton && authorClicked)
+            authorClicked(authorCoordinate(event->position().toPoint()));
+        dragged=false; return;
+    }
     if (previewing) commitCamera();
     // A click that did not drag is a pick. Navigation and selection therefore
     // share one button without either stealing the other's gesture.
     if (!dragged && event->button() == Qt::LeftButton && picked)
         picked(pickAt(event->position().toPoint()));
     dragged = false;
+}
+
+QPointF Viewport::authorPixel(const QVector3D &point) const
+{
+    const double scale=qMax(40.0,qMin(width(),height())/4.0);
+    return QPointF(width()/2.0+point.x()*scale,height()/2.0-point.y()*scale);
+}
+
+QPointF Viewport::authorCoordinate(const QPoint &pixel) const
+{
+    const double scale=qMax(40.0,qMin(width(),height())/4.0);
+    return QPointF((pixel.x()-width()/2.0)/scale,(height()/2.0-pixel.y())/scale);
+}
+
+void Viewport::setAuthorOverlay(const QVector<QVector3D> &points,
+    const QVector<QPair<int,int>> &edges,const QVector<int> &vertices,
+    const QVector<int> &selectedEdges,const QVector<AuthorFacetOverlay> &facets)
+{
+    authorPoints=points; authorEdges=edges;
+    authorFacets=facets;
+    authorSelectedVertices=vertices; authorSelectedEdges=selectedEdges;
+    update();
+}
+
+void Viewport::clearAuthorOverlay()
+{
+    authorPoints.clear(); authorEdges.clear();
+    authorFacets.clear();
+    authorSelectedVertices.clear(); authorSelectedEdges.clear(); update();
 }
 
 void Viewport::wheelEvent(QWheelEvent *event)

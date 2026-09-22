@@ -4,6 +4,7 @@
 #include <QOpenGLShaderProgram>
 #include <QOpenGLBuffer>
 #include <QStringList>
+#include <QVector3D>
 #include <functional>
 #include "camera.h"
 #include "snapshot.h"
@@ -113,6 +114,23 @@ public:
     void setHighlight(int type, quint64 id);
     int highlightType() const { return highlight; }
 
+    // V04 author overlay. It is deliberately separate from `scene`: these are
+    // author IDs and editable coordinates, never engine primitives or IDs.
+    struct AuthorFacetOverlay {
+        QVector<int> vertices;
+        QVector3D centroid,normal;
+        bool valid=true,hasNormal=false,selected=false;
+    };
+    void setAuthorOverlay(const QVector<QVector3D> &points,
+                          const QVector<QPair<int,int>> &edges,
+                          const QVector<int> &selectedVertices,
+                          const QVector<int> &selectedEdges,
+                          const QVector<AuthorFacetOverlay> &facets={});
+    void clearAuthorOverlay();
+    QPointF authorCoordinate(const QPoint &pixel) const;
+    std::function<void(const QPointF &)> authorClicked;
+    bool authorMode=false;
+
     static constexpr double vertexPickPixels = 9.0;
     static constexpr double edgePickPixels = 6.0;
 
@@ -156,6 +174,11 @@ private:
     quint64 highlightId = 0;
     QPoint pressed;
     bool dragged = false;
+    QVector<QVector3D> authorPoints;
+    QVector<QPair<int,int>> authorEdges;
+    QVector<AuthorFacetOverlay> authorFacets;
+    QVector<int> authorSelectedVertices,authorSelectedEdges;
+    QPointF authorPixel(const QVector3D &) const;
     void rebuild();
     void draw(int offsetFloats, int count, unsigned mode);
 };

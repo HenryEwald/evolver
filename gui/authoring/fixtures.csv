@@ -32,11 +32,11 @@ program.parallel,syntax-parallel,src/command.yac,static_import,MPI-gated constru
 data.representation,model-representations,fe/slidestr.fe;fe/cube.fe;fe/simplex3.fe,load_and_import,String soapfilm and simplex settings map without 3D assumptions
 data.model_order,model-orders,fe/cube.fe;fe/quad.fe;fe/simplex3.fe,load_and_import,Linear quadratic and Lagrange order are distinct
 data.parameters,model-parameters,fe/mound.fe,load_and_import,Parameters values delta and scale map to typed rows
-data.vertices,model-geometry,fe/cube.fe,load_and_import,Vertex coordinates qualifiers extras and assignments preserve labels
-data.edges,model-geometry,fe/cube.fe,load_and_import,Endpoints orientation wrap qualifiers and assignments preserve topology
-data.facets,model-geometry,fe/cube.fe,load_and_import,Oriented edge loops and facet properties preserve incidence
-data.bodies,model-geometry,fe/cube.fe,load_and_import,Oriented facets and body values preserve incidence
-data.facetedges,model-geometry,fe/cube.fe,load_and_import,Derived facetedge view matches facet loops
+data.vertices,model-geometry,planning/gui/validation/V04-native/v04-cube-wireframe.fe,visual_construct_and_real_engine_load,Empty placement snapping exact table edits and higher-dimensional coordinates preserve labels and AuthorIds
+data.edges,model-geometry,planning/gui/validation/V04-native/v04-cube-wireframe.fe,visual_construct_and_real_engine_load,Visual endpoint connection builds the twelve-edge cube wireframe and preserves topology through undo
+data.facets,model-geometry,planning/gui/validation/V05-native/v05-authored-cube.fe,visual_construct_preview_and_apply,Closed loops reversal normals and deliberately broken-loop overlay preserve oriented incidence
+data.bodies,model-geometry,planning/gui/validation/V05-native/v05-authored-cube.fe,visual_construct_preview_apply_and_evolve,Closed shell orientation target volume and deliberately reversed incidence are verified
+data.facetedges,model-geometry,planning/gui/validation/V05-native/v05-authored-cube.fe,derived_incidence_validation,Every closed-shell edge occurs twice in opposite directions before real-engine apply
 data.attributes,model-attributes,fe/cat.fe,load_and_import,Typed scalar vector and array extra schemas retain element type
 data.constraints,model-constraints,fe/mound.fe,load_and_import,Constraint flags formulas and assignments map completely
 data.boundaries,model-boundaries,fe/cat.fe,load_and_import,Boundary parameters coordinates flags and assignments map completely
@@ -73,7 +73,7 @@ author.runtime_binding,contract-identity,gui/authoring/README.md,static_contract
 source.map,contract-source-map,gui/authoring/README.md,static_contract,Byte token and diagnostic mappings have explicit ownership and staleness rules
 source.lossless,contract-lossless,gui/authoring/README.md,static_contract,Preserving and canonical emission have distinct rules
 sync.text_visual,contract-transitions,gui/authoring/README.md,static_contract,Valid invalid and opaque transitions retain source and last-valid IR
-undo.document,contract-undo,gui/authoring/README.md,static_contract,Author undo boundaries exclude simulation and external side effects
+undo.document,contract-undo,planning/gui/validation/V04-native/checks.txt,visual_exact_undo,Author undo restores source IR stable IDs topology and selection while active simulation identity and revision do not move
 execution.engine_authority,contract-authority,gui/authoring/README.md,static_contract,Generated source executes only through the isolated Evolver interpreter
 source.includes,roundtrip-model,planning/gui/fixtures/authoring/v03-lossless.fe,preserving_roundtrip,Include spelling span and distinct referenced file identity survive without inlining
 program.action_blocks,registry-actions,gui/commands/coverage.csv,static_contract,Operation blocks foreign-key the complete accepted action registry

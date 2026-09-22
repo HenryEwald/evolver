@@ -1,0 +1,430 @@
+#include "expressions.h"
+#include "declarations.h"
+#include "shell.h"
+#include "authoring/editordocument.h"
+
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDockWidget>
+#include <QFormLayout>
+#include <QGridLayout>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QItemSelectionModel>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
+#include <QMenuBar>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QTableWidget>
+#include <QTreeWidget>
+#include <QVBoxLayout>
+
+using namespace Authoring;
+using namespace Authoring::Expressions;
+
+namespace {
+
+constexpr int PathRole=Qt::UserRole+1;
+constexpr int KeyRole=Qt::UserRole+2;
+
+QString kindName(Kind kind)
+{
+    switch(kind) {
+    case Kind::Hole: return "empty operand";
+    case Kind::Number: return "number";
+    case Kind::String: return "string";
+    case Kind::Constant: return "constant";
+    case Kind::Symbol: return "symbol";
+    case Kind::InternalVariable: return "internal variable";
+    case Kind::Attribute: return "attribute";
+    case Kind::Unary: return "unary";
+    case Kind::Binary: return "operator";
+    case Kind::Conditional: return "conditional";
+    case Kind::Call: return "function";
+    case Kind::Aggregate: return "aggregate";
+    case Kind::Opaque: return "opaque (not converted)";
+    }
+    return QString();
+}
+
+QString nodeLabel(const Expr &e)
+{
+    switch(e.kind) {
+    case Kind::Hole: return QString::fromUtf8("□ empty - choose a value");
+    case Kind::Number: {
+        QString label=e.text+"  ("+e.numberClass+" literal, exact";
+        if(significantDigits(e.text)>17) label+="; more digits than binary64 - engine REAL decides";
+        return label+")";
+    }
+    case Kind::Attribute:
+        if(!e.element.isEmpty()) return e.element+"[index]."+e.text;
+        return (e.qualifier.isEmpty()?QString():e.qualifier+".")+e.text;
+    case Kind::Aggregate:
+        return e.text+" over "+e.generator+(e.binding.isEmpty()?"":" "+e.binding)+
+               (e.hasPredicate?" where ...":"");
+    case Kind::Conditional: return "if ? then : else";
+    case Kind::Opaque: return e.text+"  [coverage "+e.coverageId+"]";
+    default: return e.spelling.isEmpty()?e.text:e.spelling;
+    }
+}
+
+void addItem(QTreeWidgetItem *parent,QTreeWidget *tree,const Expr &e,const Path &path,
+             const Path &selected,QTreeWidgetItem **selectedItem)
+{
+    auto item=parent?new QTreeWidgetItem(parent):new QTreeWidgetItem(tree);
+    item->setText(0,nodeLabel(e));
+    item->setText(1,kindName(e.kind));
+    item->setText(2,typeName(typeOf(e)));
+    QVariantList encoded; for(int index: path) encoded<<index;
+    item->setData(0,PathRole,encoded);
+    if(e.kind==Kind::Hole) item->setForeground(0,QColor(200,40,40));
+    if(e.kind==Kind::Opaque) item->setForeground(0,QColor(150,100,0));
+    if(path==selected) *selectedItem=item;
+    QStringList roles;
+    if(e.kind==Kind::Conditional) roles={"test","then","else"};
+    if(e.kind==Kind::Aggregate) roles={"expression","where"};
+    if(e.kind==Kind::Attribute && !e.element.isEmpty()) roles={"index"};
+    for(int i=0;i<e.children.size();++i) {
+        auto childPath=path; childPath.append(i);
+        addItem(item,tree,e.children[i],childPath,selected,selectedItem);
+        if(i<roles.size()) item->child(i)->setText(0,roles[i]+": "+item->child(i)->text(0));
+    }
+    item->setExpanded(true);
+}
+
+} // namespace
+
+ExpressionPanel::ExpressionPanel(Shell *owner,QWidget *parent):QWidget(parent),shell(owner)
+{
+    setObjectName("expressionPanel");
+    auto layout=new QVBoxLayout(this);
+
+    formula=new QLabel; formula->setObjectName("expressionFormula");
+    formula->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    QFont big=formula->font(); big.setPointSizeF(big.pointSizeF()*1.4); formula->setFont(big);
+    formula->setAccessibleName("Formula display");
+    source=new QLineEdit; source->setObjectName("expressionSource"); source->setReadOnly(true);
+    source->setAccessibleName("Generated Evolver expression source");
+    auto views=new QFormLayout;
+    views->addRow("Formula:",formula);
+    views->addRow("Evolver source:",source);
+    contextChoice=new QComboBox; contextChoice->setObjectName("expressionContext");
+    contextChoice->addItems({"Command expression","Datafile value","Constraint formula",
+                             "Boundary coordinate function"});
+    views->addRow("Checked as:",contextChoice);
+    layout->addLayout(views);
+
+    tree=new QTreeWidget; tree->setObjectName("expressionTree");
+    tree->setColumnCount(3); tree->setHeaderLabels({"Node","Kind","Type"});
+    tree->header()->setSectionResizeMode(0,QHeaderView::Stretch);
+    tree->setAccessibleName("Expression tree; select the node a gesture applies to");
+    layout->addWidget(tree,2);
+
+    auto pickerBox=new QGroupBox("Symbols and functions");
+    auto pickerLayout=new QVBoxLayout(pickerBox);
+    filter=new QLineEdit; filter->setObjectName("expressionPickerFilter");
+    filter->setPlaceholderText("Filter: sqrt, area, pi, vertex_count ...");
+    picker=new QListWidget; picker->setObjectName("expressionPicker");
+    auto pickerButtons=new QHBoxLayout;
+    insert=new QPushButton("Insert at selection"); insert->setObjectName("expressionInsert");
+    elementChoice=new QComboBox; elementChoice->setObjectName("expressionElement");
+    elementChoice->addItems({"vertex","edge","facet","body"});
+    elementIndex=new QLineEdit("1"); elementIndex->setObjectName("expressionElementIndex");
+    elementIndex->setMaximumWidth(60);
+    insertIndexed=new QPushButton("Insert as element[index].attribute");
+    insertIndexed->setObjectName("expressionInsertIndexed");
+    pickerButtons->addWidget(insert); pickerButtons->addStretch();
+    pickerButtons->addWidget(elementChoice); pickerButtons->addWidget(elementIndex);
+    pickerButtons->addWidget(insertIndexed);
+    pickerLayout->addWidget(filter); pickerLayout->addWidget(picker,1);
+    pickerLayout->addLayout(pickerButtons);
+    layout->addWidget(pickerBox,2);
+
+    auto gestures=new QGridLayout;
+    literal=new QLineEdit("1"); literal->setObjectName("expressionLiteral");
+    literal->setToolTip("Exact Evolver numeric lexeme: integer, real with e/E/d/D exponent, 0x hex or 101b binary");
+    setLiteral=new QPushButton("Set literal"); setLiteral->setObjectName("expressionSetLiteral");
+    operatorChoice=new QComboBox; operatorChoice->setObjectName("expressionOperator");
+    for(const auto &op: operators()) if(op.binary && op.op!="=")
+        operatorChoice->addItem(op.op+"   "+op.label,op.op);
+    operatorChoice->addItem("=   equation (datafile formula)","=");
+    combine=new QPushButton("Combine selection with operator"); combine->setObjectName("expressionCombine");
+    conditional=new QPushButton("Make conditional"); conditional->setObjectName("expressionConditional");
+    aggregateChoice=new QComboBox; aggregateChoice->setObjectName("expressionAggregate");
+    aggregateChoice->addItems(aggregateFunctions());
+    generatorChoice=new QComboBox; generatorChoice->setObjectName("expressionGenerator");
+    generatorChoice->addItems(elementGenerators());
+    binding=new QLineEdit; binding->setObjectName("expressionBinding");
+    binding->setPlaceholderText("name (optional)"); binding->setMaximumWidth(110);
+    withPredicate=new QCheckBox("where"); withPredicate->setObjectName("expressionWithPredicate");
+    aggregate=new QPushButton("Aggregate selection"); aggregate->setObjectName("expressionWrapAggregate");
+    clear=new QPushButton("Clear node"); clear->setObjectName("expressionClear");
+    nextHole=new QPushButton("Next empty"); nextHole->setObjectName("expressionNextHole");
+    undo=new QPushButton("Expression Undo"); undo->setObjectName("expressionUndo");
+    redo=new QPushButton("Expression Redo"); redo->setObjectName("expressionRedo");
+    gestures->addWidget(new QLabel("Literal:"),0,0); gestures->addWidget(literal,0,1);
+    gestures->addWidget(setLiteral,0,2);
+    gestures->addWidget(new QLabel("Operator:"),1,0); gestures->addWidget(operatorChoice,1,1);
+    gestures->addWidget(combine,1,2);
+    auto aggregateRow=new QHBoxLayout;
+    aggregateRow->addWidget(aggregateChoice); aggregateRow->addWidget(generatorChoice);
+    aggregateRow->addWidget(binding); aggregateRow->addWidget(withPredicate);
+    gestures->addWidget(new QLabel("Aggregate:"),2,0); gestures->addLayout(aggregateRow,2,1);
+    gestures->addWidget(aggregate,2,2);
+    auto editRow=new QHBoxLayout;
+    editRow->addWidget(conditional); editRow->addWidget(clear); editRow->addWidget(nextHole);
+    editRow->addStretch(); editRow->addWidget(undo); editRow->addWidget(redo);
+    gestures->addLayout(editRow,3,0,1,3);
+    layout->addLayout(gestures);
+
+    auto importRow=new QHBoxLayout;
+    importText=new QLineEdit; importText->setObjectName("expressionImportText");
+    importText->setPlaceholderText("Evolver expression text, imported into the selected node");
+    importButton=new QPushButton("Import text"); importButton->setObjectName("expressionImport");
+    importRow->addWidget(importText,1); importRow->addWidget(importButton);
+    layout->addLayout(importRow);
+
+    problems=new QListWidget; problems->setObjectName("expressionDiagnostics");
+    problems->setMaximumHeight(90);
+    layout->addWidget(problems);
+
+    auto commitRow=new QHBoxLayout;
+    target=new QComboBox; target->setObjectName("expressionTarget");
+    target->addItems({"Parameter value","Selected body target volume","Console input (print, not run)",
+                      "Selected constraint formula","Selected boundary component"});
+    parameterName=new QLineEdit("side"); parameterName->setObjectName("expressionParameterName");
+    parameterName->setMaximumWidth(120);
+    commit=new QPushButton("Commit"); commit->setObjectName("expressionCommit");
+    commitRow->addWidget(new QLabel("Commit to:")); commitRow->addWidget(target);
+    commitRow->addWidget(parameterName); commitRow->addWidget(commit); commitRow->addStretch();
+    layout->addLayout(commitRow);
+    status=new QLabel; status->setObjectName("expressionStatus"); status->setWordWrap(true);
+    layout->addWidget(status);
+
+    connect(tree,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem *item) {
+        if(refreshing || !item) return;
+        Path path; for(const auto &v: item->data(0,PathRole).toList()) path.append(v.toInt());
+        builder.select(path); refresh();
+    });
+    connect(filter,&QLineEdit::textChanged,this,[this] { populatePicker(); });
+    connect(picker,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item) {
+        pick(item->data(KeyRole).toString());
+    });
+    connect(insert,&QPushButton::clicked,this,[this] {
+        if(auto item=picker->currentItem()) pick(item->data(KeyRole).toString());
+    });
+    connect(insertIndexed,&QPushButton::clicked,this,[this] {
+        auto item=picker->currentItem();
+        const auto key=item?item->data(KeyRole).toString():QString();
+        auto index=parse(elementIndex->text(),context());
+        if(!key.startsWith("attribute:") || !index.expr) {
+            status->setText("Choose an attribute in the picker and enter an index expression.");
+            return;
+        }
+        builder.replaceSelected(elementAttribute(elementChoice->currentText(),*index.expr,key.mid(10)),
+                                "Insert "+elementChoice->currentText()+" attribute");
+        refresh();
+    });
+    connect(setLiteral,&QPushButton::clicked,this,[this] {
+        if(!builder.setLiteral(literal->text()))
+            status->setText("'"+literal->text()+"' is not one Evolver numeric literal.");
+        refresh();
+    });
+    connect(combine,&QPushButton::clicked,this,[this] {
+        builder.wrapBinary(operatorChoice->currentData().toString()); refresh();
+    });
+    connect(conditional,&QPushButton::clicked,this,[this] { builder.wrapConditional(); refresh(); });
+    connect(aggregate,&QPushButton::clicked,this,[this] {
+        builder.wrapAggregate(aggregateChoice->currentText(),generatorChoice->currentText(),
+                              binding->text().trimmed(),withPredicate->isChecked());
+        refresh();
+    });
+    connect(clear,&QPushButton::clicked,this,[this] { builder.clearSelected(); refresh(); });
+    connect(nextHole,&QPushButton::clicked,this,[this] { builder.selectNextHole(); refresh(); });
+    connect(undo,&QPushButton::clicked,this,[this] { builder.undo(); refresh(); });
+    connect(redo,&QPushButton::clicked,this,[this] { builder.redo(); refresh(); });
+    connect(importButton,&QPushButton::clicked,this,[this] {
+        QList<Diagnostic> found;
+        if(!builder.importText(importText->text(),context(),&found)) {
+            // Invalid text never replaces the tree: the last valid expression stays.
+            refresh();
+            for(const auto &d: found) problems->insertItem(0,"Import refused: "+d.message);
+            status->setText("Import refused; the expression above is unchanged.");
+            return;
+        }
+        refresh();
+    });
+    connect(contextChoice,&QComboBox::currentIndexChanged,this,[this] { refresh(); });
+    connect(commit,&QPushButton::clicked,this,[this] { commitResult(); });
+    populatePicker();
+    refresh();
+}
+
+Context ExpressionPanel::context() const
+{
+    Context result;
+    result.where=contextChoice && contextChoice->currentIndex()==1?Context::DatafileValue:
+                 contextChoice && contextChoice->currentIndex()==2?Context::ConstraintFormula:
+                 contextChoice && contextChoice->currentIndex()==3?Context::BoundaryComponent:
+                 Context::Command;
+    if(shell && shell->authorDocument) {
+        const auto &model=shell->authorDocument->model();
+        for(const auto &parameter: model.parameters) result.parameters<<parameter.name;
+        result.spaceDimension=model.settings.spaceDimension;
+        // V07: a boundary function sees the selected boundary's p1..pk.
+        result.boundaryParameters=1;
+        if(shell->declarationPanel)
+            if(const auto *boundary=model.boundary(shell->declarationPanel->selectedBoundary()))
+                result.boundaryParameters=boundary->parameterCount;
+    }
+    return result;
+}
+
+QList<Diagnostic> ExpressionPanel::diagnostics() const
+{
+    return validate(builder.root(),context());
+}
+
+void ExpressionPanel::populatePicker()
+{
+    const auto needle=filter->text().trimmed().toLower();
+    picker->clear();
+    auto add=[&](const QString &key,const QString &label,const QString &tip) {
+        if(!needle.isEmpty() && !label.toLower().contains(needle) && !tip.toLower().contains(needle)) return;
+        auto item=new QListWidgetItem(label,picker);
+        item->setData(KeyRole,key); item->setToolTip(tip);
+    };
+    for(const auto &name: context().parameters)
+        add("symbol:"+name,"parameter  "+name,"declared author parameter");
+    for(const auto &c: constants()) add("constant:"+c.name,"constant  "+c.name,c.summary);
+    for(const auto &f: unaryFunctions())
+        add("function:"+f.name,"function  "+f.name+"(x)",f.summary+"; arity 1; lexer "+f.token);
+    for(const auto &f: binaryFunctions())
+        add("function:"+f.name,"function  "+f.name+"(a, b)",f.summary+"; arity 2; lexer "+f.token);
+    for(const auto &op: operators()) if(!op.binary)
+        add("unary:"+op.op,"prefix  "+op.op+"  "+op.label,op.summary);
+    for(const auto &a: attributes())
+        add("attribute:"+a.name,"attribute  "+a.name,a.summary+"; applies to "+a.elements.join(", "));
+    for(const auto &v: internalVariables())
+        add("internal:"+v.name,"variable  "+v.name,v.summary+(v.mutableValue?"; read-write":"; read-only"));
+}
+
+bool ExpressionPanel::pick(const QString &key)
+{
+    const auto kind=key.section(':',0,0),name=key.section(':',1);
+    bool ok=false;
+    if(kind=="function") ok=builder.wrapCall(name);
+    else if(kind=="unary") ok=builder.wrapUnary(name);
+    else if(kind=="constant") ok=builder.replaceSelected(constant(name),"Insert "+name);
+    else if(kind=="symbol") ok=builder.replaceSelected(symbol(name),"Insert "+name);
+    else if(kind=="internal") ok=builder.replaceSelected(internalVariable(name),"Insert "+name);
+    else if(kind=="attribute") ok=builder.replaceSelected(attribute(name),"Insert "+name);
+    refresh();
+    return ok;
+}
+
+void ExpressionPanel::refresh()
+{
+    refreshing=true;
+    const auto &root=builder.root();
+    formula->setText(display(root));
+    source->setText(emitSource(root));
+    tree->clear();
+    QTreeWidgetItem *selectedItem=nullptr;
+    addItem(nullptr,tree,root,{},builder.selection(),&selectedItem);
+    if(selectedItem) tree->setCurrentItem(selectedItem);
+    const auto found=diagnostics();
+    problems->clear();
+    int errors=0;
+    for(const auto &d: found) {
+        auto item=new QListWidgetItem((d.severity==Diagnostic::Error?"Error: ":"Warning: ")+d.message,problems);
+        item->setForeground(d.severity==Diagnostic::Error?QColor(190,30,30):QColor(150,100,0));
+        errors+=d.severity==Diagnostic::Error;
+    }
+    status->setText(QString("Type %1; %2 error(s), %3 warning(s). Checks are guidance; the engine parses "
+                            "and evaluates the committed source.")
+                    .arg(typeName(typeOf(root))).arg(errors).arg(found.size()-errors));
+    undo->setEnabled(builder.canUndo()); redo->setEnabled(builder.canRedo());
+    commit->setEnabled(errors==0);
+    refreshing=false;
+    if(picker->count()==0 || picker->property("parameters").toStringList()!=context().parameters) {
+        picker->setProperty("parameters",context().parameters); populatePicker();
+    }
+}
+
+void ExpressionPanel::commitResult()
+{
+    if(!shell || !shell->authorDocument) return;
+    const int choice=target->currentIndex();
+    auto check=context();
+    if(choice<2) check.where=Context::DatafileValue;
+    if(choice==3) check.where=Context::ConstraintFormula;
+    if(choice==4) check.where=Context::BoundaryComponent;
+    const auto found=validate(builder.root(),check);
+    if(hasErrors(found)) {
+        status->setText("Not committed: "+found.first().message); return;
+    }
+    const auto text=emitSource(builder.root());
+    if(choice==0) {
+        if(shell->authorDocument->setParameter(parameterName->text().trimmed(),text).isEmpty()) {
+            status->setText("Not committed: enter a parameter name (letter or underscore first) and a changed value.");
+            return;
+        }
+        status->setText("Committed parameter "+parameterName->text().trimmed()+" = "+text+
+                        " as one Author history entry.");
+    } else if(choice==1) {
+        const auto rows=shell->authorBodyTable?shell->authorBodyTable->selectionModel()->selectedRows():QModelIndexList{};
+        const auto &bodies=shell->authorDocument->model().bodies;
+        if(rows.size()!=1 || rows[0].row()>=bodies.size() ||
+           !shell->authorDocument->setBodyVolume(bodies[rows[0].row()].authorId,text)) {
+            status->setText("Not committed: select exactly one body whose volume differs.");
+            return;
+        }
+        status->setText("Committed body target volume "+text+" as one Author history entry.");
+    } else if(choice==3 || choice==4) {
+        // V07: the builder's tree becomes a declaration formula, one Author
+        // history entry, checked again by document validation.
+        auto *panel=shell->declarationPanel;
+        QString why; bool ok=false;
+        if(choice==3) {
+            const auto id=panel?panel->selectedConstraint():QString();
+            ok=!id.isEmpty() && shell->authorDocument->setConstraintFormula(id,text,&why);
+            if(id.isEmpty()) why="select a constraint row in Constraints and boundaries";
+        } else {
+            const auto id=panel?panel->selectedBoundary():QString();
+            const int axis=panel?panel->builderComponent->value()-1:-1;
+            ok=!id.isEmpty() && shell->authorDocument->setBoundaryComponent(id,axis,text,&why);
+            if(id.isEmpty()) why="select a boundary row in Constraints and boundaries";
+        }
+        if(!ok) { status->setText("Not committed: "+why+"."); return; }
+        status->setText("Committed "+text+" to the "+(choice==3?QString("constraint formula"):
+                        "boundary component x"+QString::number(panel->builderComponent->value()))+
+                        " as one Author history entry.");
+    } else {
+        shell->input->setText("print "+text);
+        shell->input->setFocus();
+        status->setText("Placed 'print "+text+"' in the console input. It runs only when you press Enter.");
+        return;
+    }
+    shell->renderAuthor();
+    populatePicker();
+}
+
+void Shell::buildExpressionPanel()
+{
+    if(expressionDock) return;
+    expressionPanel=new ExpressionPanel(this);
+    expressionDock=new QDockWidget("Expression builder - author document",this);
+    expressionDock->setObjectName("expressions");
+    expressionDock->setWidget(expressionPanel);
+    addDockWidget(Qt::LeftDockWidgetArea,expressionDock);
+    if(authorDock) tabifyDockWidget(authorDock,expressionDock);
+    for(auto action:menuBar()->actions()) if(action->menu() && action->text()=="&Window")
+        action->menu()->insertAction(action->menu()->actions().isEmpty()?nullptr:
+                                     action->menu()->actions().first(),expressionDock->toggleViewAction());
+    expressionDock->setVisible(false);
+}

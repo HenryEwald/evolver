@@ -21,7 +21,7 @@ void DisposableValidation::start(const ModelDocument &document,
 {
     if(engine || finished) return;
     outcome.documentDiagnostics=document.validate();
-    if(!outcome.documentDiagnostics.isEmpty()) {
+    if(ModelDocument::hasErrors(outcome.documentDiagnostics)) {
         finish(false,"The candidate document has structural errors; the engine was not started");
         return;
     }

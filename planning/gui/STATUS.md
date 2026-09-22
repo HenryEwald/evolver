@@ -1,8 +1,126 @@
 # Integrated GUI implementation status
 
-Updated: 2026-09-20
+Updated: 2026-09-22
 
 ## Current state
+
+Phase **V07 - Constraints and boundaries authoring** is **complete**. A
+dockable **Constraints and boundaries** panel in the Author workspace declares
+parameters, level-set constraints and parametric boundaries. Their formulas are
+exact text from the V06 Expression builder or checked typed text. Every table
+states the space a declaration lives in (a level set in R^N, codimension 1; a
+k-parameter curve or surface mapped into R^N). The panel assigns the Author
+selection to a constraint or boundary; a boundary vertex is stored by its
+parameter values, as the datafile states it. Each declaration and assignment is
+one Author history entry. Syntax, arity, dimension and boundary-parameter
+mistakes, reserved names and constraint-plus-boundary elements are refused
+before any engine starts; an undeclared name is a warning that the engine
+decides (**D-067**). Generated source keeps one span per line and adds
+zero-based field spans; the importer reads multi-line declarations with the same
+roles.
+
+The real native gate passes **74/74**. From a new empty document the widgets
+built a catenoid-like film: `RMAX = 1`, `ZMAX = RMAX / 2`, constraints
+`z = ZMAX` and `x^2 + y^2 = RMAX^2` on the upper ring and a one-parameter
+boundary circle at `-ZMAX` for the lower ring. Preview accepted it and Apply
+loaded it. A separate real engine loaded an independently handwritten datafile.
+Both engines published identical declarations and counts, and all **44/44**
+printed energies, counts and residuals are identical `%.17g` strings through
+`g 5`, `r; g 10`, `r; g 20` (energy `6 -> 5.9831309474453516`; worst
+constraint residual `5.1e-15` against a 1e-12 threshold). The native CLI
+reproduces the GUI-engine values exactly; WSL keeps generated = handwritten and
+differs from native by 2.1e-15 relative after the second refinement. The V02-V05
+authoring gate **99/99**, V06 expressions **67/67**, actions **70/70**,
+viewport **46/46**, selection **84/84**, shell **24/24**, the 41-group harness,
+protocol 2/2, smoke (`6 -> 4.90465376266204`) and the V01 inventory
+**672/672** pass. `src/` and protocol v1 are unchanged. See
+[session V07](sessions/V07.md) and
+[validation evidence](validation/V07-native/checks.txt). New card
+[V07a](sessions/V07a.md) (constraint and boundary integrands) and V06a/V06b
+remain open and are not V08 prerequisites. The exact next task is **phase V08 -
+Quantities and advanced models**; V08 has not been started.
+
+Phase **V06 - Visual expressions** is **complete**. The Author workspace has a
+dockable **Expression builder**. It builds a typed expression tree from a
+symbol/function picker, exact literals, operator/conditional/aggregate gestures,
+`element[index].attribute` insertion and imported text. The tree is shown as a
+formula, a node tree with kinds and types, and canonical Evolver source. Numbers
+keep their exact lexeme. Emission adds only the parentheses the
+`src/command.yac` precedence table requires. Arity, type and attribute-scope
+checks are guidance and nothing is evaluated in the GUI. A result is committed to
+a parameter value or body target volume as one author-history entry, or placed
+unexecuted in the console input (**D-066**). Families outside V06 import as
+labelled Opaque nodes owned by their coverage rows.
+
+The real native gate passes **67/67**. Its 63 expression cases include 6 built
+through the widgets: parameterized arithmetic, indexed attributes, an aggregate
+with a where predicate, boolean logic, and the parameter and target volume
+committed to the model. The other cases cover a text import, aggregates with
+bindings, a conditional, 16 grouping cases, 6 literal forms, all 29 math
+functions and internal variables. A separate real engine prints all **63/63**
+identically to handwritten text (`%.17g`, exact string equality) and matches all
+26 recorded values. The native CLI reproduces every value. WSL reproduces 62/63:
+`1.5D+2` evaluates to 150 on Windows and 1.5 under glibc, because the lexer
+passes that lexeme to `atof`. The GUI keeps the lexeme and warns about it. The
+V02-V05 authoring gate **98/98**, actions **70/70** after a harness wait fix for
+a pre-existing timing flake, viewport **46/46**, selection **84/84**, shell
+**24/24**, the 41-group harness, protocol 2/2, smoke (`6 -> 4.90465376266204`)
+and the V01 inventory **668/668** all pass. `src/` and protocol v1 are unchanged.
+See [session V06](sessions/V06.md) and
+[validation evidence](validation/V06-native/checks.txt). Continuation cards
+[V06a](sessions/V06a.md) (catalog closure) and new [V06b](sessions/V06b.md)
+(string expressions and expression source maps) remain open and are not V07
+prerequisites. Its recorded next task, V07, is complete above.
+
+Phase **V05 - Facet and body tools** is **complete**. The Author workspace now
+constructs one oriented facet loop from an unordered closed edge selection,
+reverses facets explicitly, propagates consistent orientation while assembling a
+closed body, and assigns exact target-volume text. Facet normals, oriented loop
+and shell tables, and invalid red overlays expose author topology before any
+simulation sees it. Broken loops and one reversed body incidence remain visible
+as author errors and block Preview/Apply (**D-065**).
+
+Preview performs local structural checks and then uses a disposable isolated
+engine. Apply repeats that validation and only then reloads the active simulation
+through its ordinary model route. The real native gate passes **98/98**: a cube
+built from the V04 8/12 wireframe becomes a valid 8/12/6/1 author document,
+loads as engine V/E/F/B **14/36/24/1**, evolves from energy **6** to
+**5.1124931277273982**, and retains volume **1** (threshold **1e-10**). Runtime
+refinement reaches **50/144/96/1** without changing the author source, IDs, or
+history. The native and WSL CLIs reproduce the counts; WSL's evolved volume is
+`0.99999999999999978`. Fresh native/WSL builds, both 41-group real-engine
+harnesses, both protocol suites 2/2, both legacy smoke checks
+(`6 -> 4.90465376266204`), viewport **46/46**, shared selection **84/84**,
+shell **24/24**, and the V01 inventory **661/661** pass. The graphics regressions
+used the real Intel OpenGL 4.6 driver. See
+[session V05](sessions/V05.md) and
+[validation evidence](validation/V05-native/checks.txt). Its recorded next task,
+V06, is complete above.
+
+Phase **V04 - Vertex and edge tools** is **complete**. A dockable **Author**
+workspace now starts empty linear string or soap-film documents and offers
+verified string-segment and cube-wireframe templates. Its X/Y workplane places
+vertices with optional grid snapping; an exact editable coordinate table covers
+all dimensions, including expression text and dimensions unavailable to a 3D
+mouse. Two selected stable AuthorIds connect an edge, and selections/deletions
+are author-document operations rather than engine element commands (**D-064**).
+
+Every placement, committed coordinate cell, connection, and deletion is one
+entry in a bounded document history that restores the exact model, emitted
+source, AuthorIds, topology, and selection. The UI says **Author Undo/Redo** and
+the editing object has no engine route. Switching back to Explore/Evolve retains
+the author document without reloading the active simulation.
+
+The real native gate passes **76/76**, including all V02/V03 checks. Disposable
+engines accept a visually constructed string at V/E **2/1**, energy **1**, and a
+cube wireframe at V/E/F/B **8/12/0/0**, energy **0**. Native and WSL CLI loads
+print the same counts/energies exactly; active simulation PID/session/generation/
+revision remain unchanged across author edits and undo. Native GPU viewport
+**46/46**, shared selection **84/84**, shell **24/24**, protocol 2/2 on Windows
+and WSL, native/WSL smoke (`6 -> 4.90465376266204`), and the V01 inventory
+**661/661** pass. See [session V04](sessions/V04.md) and
+[validation evidence](validation/V04-native/checks.txt). The exact next task is
+**phase V05 - Facet and body tools**.
 
 Phase **V03 - Source import foundation** is **complete**. The GUI-owned
 `SourceDocument` retains exact bytes, decoded/newline observations and trivia
@@ -20,8 +138,8 @@ saves deliberately invalid text without partially replacing the eight-vertex
 projection, refuses visual editing through stale invalid spans, and maps root and
 include diagnostics. The numerical engine and protocol v1 are unchanged. See
 [session V03](sessions/V03.md) and
-[validation evidence](validation/V03-native/checks.txt). The exact next task is
-**phase V04 - Vertex and edge tools**.
+[validation evidence](validation/V03-native/checks.txt). Its recorded next task,
+V04, is complete above.
 
 Phase **V02 - Model document and serialization** is **complete**. A GUI-owned
 linear-soap-film `ModelDocument` now persists stable UUID AuthorIds in versioned
@@ -643,6 +761,7 @@ were preserved.
 | Phase-15 regression of earlier phases | Pass; `--verify-bridge` (48), `--verify-state` (36), `--verify-geometry` (28), `--verify-viewport` (46), `--verify-workflow` (62), `--verify-actions` (70), `--verify-selection` (84), `--verify-evolution` (97), `--verify-mesh` (101) and `--verify` (24) all pass against the phase-15 build; native and WSL legacy smoke reproduce `6 -> 4.90465376266204`; the real-engine harness passes 38 groups on both platforms; `ctest` passes 2/2 on both protocol builds. |
 | Phase-13 regression of earlier phases | Pass; `--verify-bridge` (48), `--verify-state` (36), `--verify-geometry` (28), `--verify-viewport` (46), `--verify-workflow` (62), `--verify-actions` (70), `--verify-selection` (84) and `--verify` (24) all pass against the phase-13 build; native and WSL legacy smoke reproduce `6 -> 4.90465376266204`; the real-engine harness passes on both platforms with two new solver groups; `ctest` passes 2/2 on both protocol builds. |
 
+| Phase-V07 acceptance gate | Pass; `--verify-constraints` passes 74 checks, exit 0: a constrained, parameterized film built from an empty document through real widgets, previewed, applied, and compared with a handwritten datafile in a separate real engine - 44/44 energies, counts and residuals identical. |
 | Phase-18 acceptance gate | Pass; `--verify-source` passes 27 checks, exit 0, in one real Qt window on an NVIDIA RTX 4080 SUPER against the real isolated engine. `.fe` and `.cmd` tabs, Run file, Run selection, a generated procedure form, local manual help, completion from live engine symbols, and diagnostics that navigate to the reported file and line. |
 | Phase-18 includes and working directories | Pass; `main.cmd` reads `helper.cmd` by its bare relative name and resolves from the command file's own directory, with no path rewriting by the GUI. The same fixtures run unchanged in the plain CLI (`evolver -p1 -f source.cmd`) and print the same `PHASE18 2.5`. |
 | Phase-18 source error navigation | Pass; a syntax error inside the nested `bad.cmd` publishes `source_file` `bad.cmd`, `line` **2** and `source_kind` `command_file` and opens that file at line 2. The CLI prints the same location. The parser follow-up (`stdin:7`) is a separate diagnostic and is not mistaken for the located one. |
@@ -652,8 +771,9 @@ were preserved.
 
 ## Exact next task
 
-Start **phase V04 - Vertex and edge tools**: add empty/template document start,
-placement and snapping, coordinate tables, edge construction, selection, and
-author-document undo/redo. Construct and edit a string and a cube wireframe
-without source syntax; keep document undo distinct from simulation Undo. Stop
-before V05.
+Start **phase V08 - Quantities and advanced models**: add quantity and
+method-instance declarations and integrands, representation/order,
+periodic/symmetry settings and higher-dimensional coordinate/incidence editing,
+splitting families into numbered cards where needed. Author and load
+representative named-quantity, periodic and higher-order/simplex cases. Stop
+before V09. Cards V06a, V06b and V07a stay open and are not V08 prerequisites.

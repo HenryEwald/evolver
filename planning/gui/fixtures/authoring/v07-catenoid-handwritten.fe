@@ -1,0 +1,63 @@
+// V07 handwritten reference: a catenoid-like film between two rings.
+// The upper ring lies on two level-set constraints (plane z = ZMAX and
+// cylinder x^2 + y^2 = RMAX^2); the lower ring lies on a one-parameter
+// boundary circle at z = -ZMAX.  Written by hand after fe/cat.fe; the V07
+// gate builds the same model visually and compares engine residuals.
+
+PARAMETER RMAX = 1
+PARAMETER ZMAX = RMAX / 2
+
+constraint 1        /* the upper plane */
+formula: z = ZMAX
+
+constraint 2        /* the cylinder through the upper ring */
+formula: x^2 + y^2 = RMAX^2
+
+boundary 1 parameters 1     // lower ring
+x1:  RMAX * cos(p1)
+x2:  RMAX * sin(p1)
+x3:  -ZMAX
+
+vertices
+1   RMAX*cos(0)       RMAX*sin(0)       ZMAX   constraints 1 2
+2   RMAX*cos(pi/3)    RMAX*sin(pi/3)    ZMAX   constraints 1 2
+3   RMAX*cos(2*pi/3)  RMAX*sin(2*pi/3)  ZMAX   constraints 1 2
+4   RMAX*cos(pi)      RMAX*sin(pi)      ZMAX   constraints 1 2
+5   RMAX*cos(4*pi/3)  RMAX*sin(4*pi/3)  ZMAX   constraints 1 2
+6   RMAX*cos(5*pi/3)  RMAX*sin(5*pi/3)  ZMAX   constraints 1 2
+7   0          boundary 1
+8   pi/3       boundary 1
+9   2*pi/3     boundary 1
+10  pi         boundary 1
+11  4*pi/3     boundary 1
+12  5*pi/3     boundary 1
+
+edges
+1    1  2   constraints 1 2
+2    2  3   constraints 1 2
+3    3  4   constraints 1 2
+4    4  5   constraints 1 2
+5    5  6   constraints 1 2
+6    6  1   constraints 1 2
+7    7  8   boundary 1
+8    8  9   boundary 1
+9    9  10  boundary 1
+10   10 11  boundary 1
+11   11 12  boundary 1
+12   12 7   boundary 1
+13   1  7
+14   2  8
+15   3  9
+16   4  10
+17   5  11
+18   6  12
+
+faces
+1   1 14 -7 -13
+2   2 15 -8 -14
+3   3 16 -9 -15
+4   4 17 -10 -16
+5   5 18 -11 -17
+6   6 13 -12 -18
+
+read

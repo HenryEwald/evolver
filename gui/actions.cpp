@@ -6,6 +6,7 @@
 // operation is not available when it is not. The caller dispatches.
 #include "actions.h"
 #include "selection.h"
+#include "authoring/expression.h"
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -1252,9 +1253,23 @@ QString validate(const ParamSpec &parameter,const QString &value)
                    .arg(parameter.minimum).arg(parameter.maximum);
         return QString();
     }
-    case ParamSpec::Number:
+    case ParamSpec::Number: {
         if(looksNumeric(text)) return QString();
-        return expressionProblem(text);
+        const auto problem=expressionProblem(text);
+        if(!problem.isEmpty()) return problem;
+        // V06: the shared Number schema is a numeric expression.  The typed
+        // expression tree reports syntax, arity and type problems; names it
+        // cannot resolve here are left to the engine, the final authority.
+        Authoring::Expressions::Context context;
+        context.allowUnknownSymbols=true;
+        const auto parsed=Authoring::Expressions::parse(text,context);
+        if(!parsed.expr) return "Not an Evolver expression: "+parsed.diagnostics.value(0).message+".";
+        for(const auto &d: Authoring::Expressions::validate(*parsed.expr,context))
+            if(d.severity==Authoring::Diagnostic::Error) return d.message+".";
+        if(Authoring::Expressions::typeOf(*parsed.expr)==Authoring::Expressions::ValueType::String)
+            return "A number is required here, not a string.";
+        return QString();
+    }
     case ParamSpec::Enum:
         if(parameter.choices.contains(text)) return QString();
         return "Choose one of: "+parameter.choices.join(", ")+".";

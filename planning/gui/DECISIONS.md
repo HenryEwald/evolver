@@ -729,3 +729,75 @@ a new user decision.
   span; an include diagnostic maps to its referenced file identity without
   inventing an author node. The adapter stays entirely in `gui/authoring`; the
   numerical engine and frozen protocol v1 are unchanged.
+
+- D-064 (V04 construction is an author-document transaction, never a runtime
+  command): new linear string and soap-film documents use the V02 model IR and
+  canonical emitter. The Author workplane is an X/Y placement view with optional
+  decimal grid snapping; the coordinate table is authoritative exact text for
+  every space dimension. Edge endpoints and selections are stable AuthorIds.
+  Each completed placement, coordinate edit, connection, or deletion stores an
+  exact bounded document/source/selection state. New and template actions set a
+  baseline and clear that history. The UI spells the actions `Author Undo` and
+  `Author Redo`, and the editing object has no engine route, so neither action
+  can be mistaken for Evolver's simulation `u` command or checkpoint restore.
+  Switching workspaces retains both documents and does not reload either one.
+  Evidence: `planning/gui/validation/V04-native/checks.txt`.
+
+- D-065 (V05 orientation is explicit author topology and Apply is a validated
+  state transition): selecting edges asks the editor to compute one closed loop;
+  selecting facets asks it to propagate one consistent shell orientation. The
+  stored result remains ordered `{AuthorId, reversed}` references, and reversal
+  is a document transaction rather than a runtime engine command. Numeric facet
+  normals and red validity overlays are advisory views of author coordinates and
+  incidence, not authoritative engine geometry. A broken explicit loop or one
+  reversed body incidence stays visible but blocks Preview and Apply.
+
+  Preview validates structure and then loads generated source in a disposable
+  isolated engine. Apply always repeats that preview and only then uses the
+  ordinary `startup.load` route on the selected active simulation. Neither step
+  is author Undo: applying records only the exact source bytes/path last handed
+  off, while subsequent `g`, `r`, or other engine topology changes cannot rewrite
+  stable AuthorIds, source, or author history. Protocol v1 and the C engine are
+  unchanged. Evidence: `planning/gui/validation/V05-native/checks.txt`.
+- D-066 (V06 expressions are typed author trees checked against the grammar,
+  never evaluated by the GUI): an expression is an `Expr` tree whose Number
+  nodes keep their exact lexeme and whose keyword/operator nodes keep their
+  source spelling. Emission uses the `src/command.yac` precedence table and adds
+  only the parentheses that table requires; the V06 gate proves the grouping by
+  printing differently grouped trees in the real engine. Type and arity checks
+  are guidance; the Evolver parser and engine decide acceptance and value.
+  Families outside V06 import as labelled Opaque nodes that keep their text and
+  name their coverage row. A builder gesture is one entry in the builder's own
+  bounded history; committing a result to an author field is one author-history
+  entry; putting `print <expr>` into the console input does not run it. The
+  shared action `Number` schema uses the same checker. A `D` exponent is kept but
+  warned about because the lexer passes it to `atof`, which Windows and glibc read
+  differently (measured: `1.5D+2` is 150 natively and 1.5 under WSL). Protocol v1
+  and the C engine are unchanged. Evidence:
+  `planning/gui/validation/V06-native/checks.txt`.
+- D-067 (V07 declarations are author IR with domain checks; the engine still
+  decides names and values): parameters, level-set constraints and parametric
+  boundaries are `ModelDocument` records, and putting an element on a
+  constraint or boundary is an author-document transaction, never a runtime
+  command. Every exact formula field is imported as a V06 tree in its own
+  datafile context: a constraint formula over x1..xN of the model's dimension
+  with at most one top-level `=`; a boundary coordinate function over its own
+  p1..pk only (the lexer's `PARAM_` token, k at most MAXPARAM = 4); a parameter,
+  coordinate or target value with no equation, aggregate or element attribute.
+  Syntax, arity, dimension and domain mistakes, a reserved declaration name
+  (coordinate, p0..p9, pi/e/G) and an element on both a constraint and a
+  boundary are errors and are refused before any engine starts. A name the
+  document does not declare is only a warning, because opaque source may
+  declare it and the engine decides; the disposable engine is the authority.
+  A boundary vertex stores its k parameter values in place of coordinates, as
+  the datafile does; releasing it writes the boundary functions with p
+  substituted as exact expressions, so the point is unchanged and still
+  unevaluated by the GUI. Emission keeps the V02 one-span-per-line contract and
+  adds separate zero-based field spans (`value`, `formula`,
+  `component_formula:i`, `coordinate:i`, `boundary_parameter:i`); the importer
+  records the same roles for multi-line declarations. Energy and content
+  integrands stay labelled opaque (V07a). An engine syntax error is reported on
+  the line after the offending token, so a declaration immediately followed by
+  another can be attributed one declaration late; this is recorded, not hidden.
+  Protocol v1 and the C engine are unchanged. Evidence:
+  `planning/gui/validation/V07-native/checks.txt`.

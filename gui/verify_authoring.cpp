@@ -1,4 +1,5 @@
 #include "authoring/modeldocument.h"
+#include "authoring/editordocument.h"
 #include "authoring/sourceimport.h"
 #include "authoring/validation.h"
 #include "engine.h"
@@ -10,7 +11,13 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QItemSelectionModel>
+#include <QSignalBlocker>
 #include <QTextStream>
+#include <QTableWidget>
+#include <QPushButton>
+#include <QComboBox>
+#include <QDockWidget>
 #include <QtTest/QTest>
 #include <cmath>
 
@@ -216,8 +223,19 @@ int verifyAuthoring(Shell &shell, Engine &active, const QString &engineExecutabl
     check(declarationValidation.result().accepted,
           "real engine accepts emitted parameter, constraint, and assignment declarations");
 
+    // V07: a value that does not parse is now an authoring error, refused
+    // before any engine starts; the engine-mapping check below uses a name
+    // only the engine can reject.
+    auto unparsable=document;
+    unparsable.parameters.append({fixtureId(90),"broken","(",false,{},{}});
+    DisposableValidation unparsableValidation;
+    unparsableValidation.start(unparsable,QFileInfo(engineExecutable).absoluteFilePath(),
+                               QDir::currentPath());
+    check(unparsableValidation.isFinished() && !unparsableValidation.result().accepted &&
+          hasCode(unparsableValidation.result().documentDiagnostics,"invalid_expression","broken"),
+          "an unparsable parameter value is refused by authoring validation before an engine starts");
     auto badExpression=document;
-    badExpression.parameters.append({fixtureId(90),"broken","(",false,{},{}});
+    badExpression.parameters.append({fixtureId(90),"broken","undeclared_v07_name + 1",false,{},{}});
     DisposableValidation invalidEngineValidation;
     invalidEngineValidation.start(badExpression,QFileInfo(engineExecutable).absoluteFilePath(),
                                   QDir::currentPath());
@@ -225,9 +243,11 @@ int verifyAuthoring(Shell &shell, Engine &active, const QString &engineExecutabl
           "engine-rejected source validation completes without touching the active engine");
     bool mappedEngineError=false;
     for(const auto &diagnostic: invalidEngineValidation.result().engineDiagnostics)
-        mappedEngineError |= diagnostic.authorId==fixtureId(90) && !diagnostic.message.isEmpty();
+        mappedEngineError |= (diagnostic.authorId==fixtureId(90) ||
+                              (diagnostic.line==0 && diagnostic.authorId==document.authorId)) &&
+                             !diagnostic.message.isEmpty();
     check(!invalidEngineValidation.result().accepted && mappedEngineError,
-          "engine syntax diagnostic maps back to the generated declaration AuthorId");
+          "engine syntax diagnostic maps to its generated node or document when the parser supplies no line");
     log<<"invalid_failure_json "<<QJsonDocument(QJsonArray{
            invalidEngineValidation.result().failure}).toJson(QJsonDocument::Compact)<<'\n'
        <<"invalid_stderr_json "<<QJsonDocument(QJsonArray{QString::fromUtf8(
@@ -248,8 +268,9 @@ int verifyAuthoring(Shell &shell, Engine &active, const QString &engineExecutabl
           "initial subset imports completely into a valid structured document");
     check(imported.sourceBytes()==originalSource,
           "opening a document preserves every source byte");
+    const QString observedNewline=originalSource.contains("\r\n")?"\r\n":"\n";
     check(imported.rootFile().text==QString::fromUtf8(originalSource) &&
-          imported.rootFile().encoding=="UTF-8" && imported.rootFile().newline=="\n",
+          imported.rootFile().encoding=="UTF-8" && imported.rootFile().newline==observedNewline,
           "source store records decoded text, encoding, and newline observation");
     bool hasComment=false,hasWhitespace=false;
     for(const auto &token:imported.rootFile().tokens) {
@@ -353,6 +374,263 @@ int verifyAuthoring(Shell &shell, Engine &active, const QString &engineExecutabl
           active.stateGeneration==activeGeneration && active.stateRevision==activeRevision,
           "V03 import and disposable validation leave the active simulation untouched");
 
+    // V04 starts with an empty GUI-owned document. Build both acceptance
+    // models by placement and connection calls, the same operations the
+    // Author panel exposes; no Evolver source is entered by the user.
+    EditorDocument stringEditor;
+    stringEditor.newEmpty("string",3);
+    stringEditor.setSnap(true,"0.25");
+    const auto sv1=stringEditor.addVertex({"0.12","0","0"});
+    const auto sv2=stringEditor.addVertex({"1.13","0","0"});
+    const auto se1=stringEditor.connect(sv1,sv2);
+    check(!sv1.isEmpty() && !sv2.isEmpty() && !se1.isEmpty() &&
+          stringEditor.model().vertices.size()==2 && stringEditor.model().edges.size()==1,
+          "empty string is constructed through vertex placement and edge connection");
+    check(stringEditor.model().vertices[0].coordinates[0]=="0" &&
+          stringEditor.model().vertices[1].coordinates[0]=="1.25",
+          "placement snaps numeric coordinates to the requested author grid");
+    check(stringEditor.setVertexCoordinate(sv2,0,"1.0000000000000000000000001") &&
+          stringEditor.model().vertices[1].coordinates[0]=="1.0000000000000000000000001",
+          "coordinate table path retains exact text beyond binary64 precision");
+    const auto stringEditedJson=stringEditor.model().serialize();
+    const auto stringEditedSource=stringEditor.source();
+    const auto stringEditedSelection=stringEditor.selection();
+    check(stringEditor.undo() && stringEditor.model().vertices[1].coordinates[0]=="1.25" &&
+          stringEditor.redo() && stringEditor.model().serialize()==stringEditedJson &&
+          stringEditor.source()==stringEditedSource &&
+          stringEditor.selection()==stringEditedSelection,
+          "Author Undo/Redo restores exact document source IDs values and selection");
+
+    QFile stringFile(QDir(directory).filePath("v04-string.fe"));
+    check(stringFile.open(QIODevice::WriteOnly) &&
+          stringFile.write(stringEditor.source())==stringEditor.source().size(),
+          "visually constructed string source saved as evidence");
+    stringFile.close();
+    DisposableValidation stringValidation;
+    stringValidation.startDatafile(stringEditor.source(),
+        QFileInfo(engineExecutable).absoluteFilePath(),QDir::currentPath());
+    check(wait([&] { return stringValidation.isFinished(); }),
+          "visually constructed string validation completes in a disposable engine");
+    const auto stringCounts=stringValidation.result().state.value("counts").toObject();
+    check(stringValidation.result().accepted &&
+          stringCounts.value("vertices").toString()=="2" &&
+          stringCounts.value("edges").toString()=="1",
+          "real engine accepts the visual string with V/E 2/1");
+
+    EditorDocument cubeEditor;
+    cubeEditor.newEmpty("soapfilm",3);
+    const QVector<QVector<QString>> cubeCoordinates={
+        {"0","0","0"},{"1","0","0"},{"1","1","0"},{"0","1","0"},
+        {"0","0","1"},{"1","0","1"},{"1","1","1"},{"0","1","1"}};
+    QVector<AuthorId> cubeVertices;
+    for(const auto &xyz:cubeCoordinates) cubeVertices<<cubeEditor.addVertex(xyz);
+    const int wire[][2]={{0,1},{1,2},{2,3},{3,0},{4,5},{5,6},
+                         {6,7},{7,4},{0,4},{1,5},{2,6},{3,7}};
+    for(const auto &ends:wire) cubeEditor.connect(cubeVertices[ends[0]],cubeVertices[ends[1]]);
+    check(cubeEditor.model().vertices.size()==8 && cubeEditor.model().edges.size()==12 &&
+          cubeEditor.model().facets.isEmpty() && cubeEditor.model().bodies.isEmpty(),
+          "cube wireframe is constructed visually as 8 vertices and 12 edges");
+    const auto cubeBeforeDelete=cubeEditor.model().serialize();
+    const auto cubeSourceBeforeDelete=cubeEditor.source();
+    EditorDocument::Selection deletion; deletion.vertices={cubeVertices[0]};
+    cubeEditor.setSelection(deletion);
+    check(cubeEditor.removeSelection() && cubeEditor.model().vertices.size()==7 &&
+          cubeEditor.model().edges.size()==9 && cubeEditor.undo() &&
+          cubeEditor.model().serialize()==cubeBeforeDelete &&
+          cubeEditor.source()==cubeSourceBeforeDelete &&
+          cubeEditor.selection().vertices==QStringList{cubeVertices[0]},
+          "deleting a vertex removes incident edges and one Author Undo restores exact topology and selection");
+    QFile wireFile(QDir(directory).filePath("v04-cube-wireframe.fe"));
+    check(wireFile.open(QIODevice::WriteOnly) &&
+          wireFile.write(cubeEditor.source())==cubeEditor.source().size(),
+          "visually constructed cube wireframe source saved as evidence");
+    wireFile.close();
+    DisposableValidation wireValidation;
+    wireValidation.startDatafile(cubeEditor.source(),
+        QFileInfo(engineExecutable).absoluteFilePath(),QDir::currentPath());
+    check(wait([&] { return wireValidation.isFinished(); }),
+          "cube wireframe validation completes in a disposable engine");
+    const auto wireCounts=wireValidation.result().state.value("counts").toObject();
+    check(wireValidation.result().accepted &&
+          wireCounts.value("vertices").toString()=="8" &&
+          wireCounts.value("edges").toString()=="12" &&
+          wireCounts.value("facets").toString()=="0",
+          "real engine accepts the visual cube wireframe with V/E/F 8/12/0");
+    check(active.childProcessId()==activePid && active.session==activeSession &&
+          active.stateGeneration==activeGeneration && active.stateRevision==activeRevision,
+          "all V04 author edits and undo leave the active simulation and its history untouched");
+
+    // V05: author a broken loop first. It remains visible in the document and
+    // report, but structural validation refuses it without launching an
+    // engine; undo restores the wireframe exactly.
+    const auto &wireEdges=cubeEditor.model().edges;
+    QVector<OrientedRef> broken={{wireEdges[0].authorId,false},
+        {wireEdges[1].authorId,true},{wireEdges[2].authorId,false},
+        {wireEdges[3].authorId,false}};
+    const auto beforeBroken=cubeEditor.source();
+    const auto brokenFacet=cubeEditor.makeFacetFromRefs(broken);
+    const auto brokenReport=cubeEditor.report();
+    check(!brokenFacet.isEmpty() && !brokenReport.valid &&
+          hasCode(brokenReport.diagnostics,"open_facet_loop","Facet 1"),
+          "deliberately broken oriented loop is retained and highlighted before simulation");
+    DisposableValidation brokenValidation;
+    brokenValidation.start(cubeEditor.model(),QFileInfo(engineExecutable).absoluteFilePath(),
+                           QDir::currentPath());
+    check(brokenValidation.isFinished() && !brokenValidation.result().accepted &&
+          brokenValidation.result().failure.contains("structural errors") &&
+          active.childProcessId()==activePid && active.stateGeneration==activeGeneration,
+          "broken loop is refused locally and no disposable or active simulation is mutated");
+    check(cubeEditor.undo() && cubeEditor.source()==beforeBroken && cubeEditor.model().facets.isEmpty(),
+          "Author Undo removes the broken facet and restores the exact wireframe");
+
+    QVector<AuthorId> edgeIds;
+    for(const auto &edge:cubeEditor.model().edges) edgeIds<<edge.authorId;
+    const int faceEdges[][4]={{0,1,2,3},{4,5,6,7},{0,9,4,8},
+                              {1,10,5,9},{2,11,6,10},{3,8,7,11}};
+    QVector<AuthorId> facetIds;
+    for(const auto &face:faceEdges) {
+        QVector<AuthorId> loop;
+        for(int edge:face) loop<<edgeIds[edge];
+        QString why; facetIds<<cubeEditor.makeFacet(loop,&why);
+    }
+    check(facetIds.size()==6 && !facetIds.contains(QString()) &&
+          cubeEditor.model().facets.size()==6,
+          "six cube facets are constructed from unordered edge selections with computed orientation");
+    // The stored bottom edges all run counter-clockwise from +Z, so reverse
+    // that face to establish an outward seed for automatic body orientation.
+    check(cubeEditor.reverseFacet(facetIds[0]),
+          "facet reversal is an explicit author-document operation");
+    const auto outwardNormal=cubeEditor.report().facets[0].normal;
+    check(cubeEditor.reverseFacet(facetIds[0]) &&
+          QVector3D::dotProduct(outwardNormal,cubeEditor.report().facets[0].normal)<-0.999f &&
+          cubeEditor.undo(),
+          "normal overlay reverses direction with the oriented facet and undo restores it");
+
+    QString bodyWhy;
+    const auto bodyId=cubeEditor.makeBody(facetIds,"1",&bodyWhy);
+    auto closedReport=cubeEditor.report();
+    check(!bodyId.isEmpty() && closedReport.valid && cubeEditor.model().bodies.size()==1 &&
+          cubeEditor.model().bodies[0].targetVolume==std::optional<QString>("1"),
+          "closed cube facets assemble into one consistently oriented body with target volume 1");
+    auto reversedBoundary=cubeEditor.model().bodies[0].boundary;
+    reversedBoundary[0].reversed=!reversedBoundary[0].reversed;
+    const auto beforeReversed=cubeEditor.source();
+    const auto invalidBody=cubeEditor.makeBodyFromRefs(reversedBoundary,"1");
+    const auto reversedReport=cubeEditor.report();
+    check(!invalidBody.isEmpty() && !reversedReport.valid &&
+          hasCode(reversedReport.diagnostics,"invalid_body_orientation","Body 2"),
+          "deliberately reversed facet incidence is highlighted before simulation");
+    check(cubeEditor.undo() && cubeEditor.source()==beforeReversed && cubeEditor.report().valid,
+          "undo removes invalid body incidence without changing the valid closed cube");
+
+    QFile cubeFile(QDir(directory).filePath("v05-authored-cube.fe"));
+    check(cubeFile.open(QIODevice::WriteOnly) &&
+          cubeFile.write(cubeEditor.source())==cubeEditor.source().size(),
+          "visually authored closed cube source saved as evidence");
+    cubeFile.close();
+    DisposableValidation cubeValidation;
+    cubeValidation.start(cubeEditor.model(),QFileInfo(engineExecutable).absoluteFilePath(),
+                         QDir::currentPath());
+    check(wait([&] { return cubeValidation.isFinished(); }),
+          "closed cube preview completes in a disposable real engine");
+    const auto v05Counts=cubeValidation.result().state.value("counts").toObject();
+    const auto v05Bodies=cubeValidation.result().state.value("bodies").toArray();
+    check(cubeValidation.result().accepted && v05Counts.value("vertices").toString()=="14" &&
+          v05Counts.value("edges").toString()=="36" &&
+          v05Counts.value("facets").toString()=="24" &&
+          v05Counts.value("bodies").toString()=="1" &&
+          v05Bodies.size()==1 && v05Bodies[0].toObject().value("target_volume").toString()=="1",
+          "disposable engine accepts the closed cube and publishes its fixed target volume");
+
+    // Exercise the actual panel lifecycle: Preview first proves isolation,
+    // then Apply performs a second disposable validation and only afterwards
+    // loads generated source through the ordinary active-engine route.
+    *shell.authorDocument=cubeEditor;
+    shell.setAuthorMode(true); shell.renderAuthor(); QTest::qWait(100);
+    const auto authorSourceBeforeApply=shell.authorDocument->source();
+    const auto authorHistoryBeforeApply=shell.authorDocument->historyActions();
+    const auto generationBeforePreview=active.stateGeneration;
+    shell.previewAuthor(false);
+    check(wait([&] { return shell.authorValidation==nullptr; }) &&
+          active.stateGeneration==generationBeforePreview &&
+          shell.authorDocument->source()==authorSourceBeforeApply,
+          "explicit Preview uses a disposable engine and leaves active simulation and author source unchanged");
+    shell.previewAuthor(true);
+    check(wait([&] { return shell.authorValidation==nullptr &&
+                            active.stateGeneration>generationBeforePreview && active.ready; }) &&
+          shell.authorDocument->appliedMatchesDocument(),
+          "explicit Apply validates then reloads the selected active simulation");
+    const auto appliedGeneration=active.stateGeneration;
+    const auto appliedEnergy=active.stateValues.value("total_energy").toString().toDouble();
+    const auto appliedBodies=active.stateValues.value("bodies").toArray();
+    check(std::fabs(appliedEnergy-6.0)<1e-15 && appliedBodies.size()==1 &&
+          std::fabs(appliedBodies[0].toObject().value("volume").toString().toDouble()-1.0)<1e-12,
+          "applied cube starts at energy 6 and body volume 1 within 1e-12");
+    const auto revisionBeforeEvolve=active.stateRevision;
+    check(shell.dispatch("g 10","V05 acceptance") &&
+          wait([&] { return active.ready && active.stateRevision>revisionBeforeEvolve; }),
+          "applied authored cube evolves in the active real engine");
+    const auto evolvedEnergy=active.stateValues.value("total_energy").toString().toDouble();
+    const auto evolvedBodies=active.stateValues.value("bodies").toArray();
+    const double evolvedVolume=evolvedBodies[0].toObject().value("volume").toString().toDouble();
+    check(evolvedEnergy>0 && evolvedEnergy<appliedEnergy && std::fabs(evolvedVolume-1.0)<1e-10,
+          "evolution lowers energy while preserving assigned body volume within 1e-10");
+    const auto revisionBeforeRefine=active.stateRevision;
+    check(shell.dispatch("r","V05 topology separation") &&
+          wait([&] { return active.ready && active.stateRevision>revisionBeforeRefine; }) &&
+          active.stateGeneration==appliedGeneration &&
+          shell.authorDocument->source()==authorSourceBeforeApply &&
+          shell.authorDocument->historyActions()==authorHistoryBeforeApply &&
+          shell.authorDocument->model().vertices.size()==8 &&
+          shell.authorDocument->model().edges.size()==12 &&
+          shell.authorDocument->model().facets.size()==6,
+          "engine refinement changes runtime topology without rewriting authoring source or history");
+    check(shell.authorFacetTable && shell.authorBodyTable &&
+          shell.authorFacetTable->rowCount()==6 && shell.authorBodyTable->rowCount()==1 &&
+          shell.viewport->grabFramebuffer().save(QDir(directory).filePath("v05-facets-bodies.png")),
+          "real OpenGL Author workspace shows facet/body validity and normal overlays");
+    shell.setAuthorMode(false);
+
+    EditorDocument highDimension;
+    highDimension.newEmpty("string",5);
+    check(!highDimension.addVertex({"1/3","sqrt(2)","3e-40","4","5"}).isEmpty() &&
+          highDimension.model().vertices[0].coordinates.size()==5 &&
+          highDimension.model().vertices[0].coordinates[0]=="1/3",
+          "higher-dimensional numerical path keeps all exact coordinate expressions");
+    check(shell.authorDock && shell.authorVertexTable && shell.authorEdgeTable &&
+          shell.findChild<QPushButton *>("authorUndo") &&
+          shell.findChild<QPushButton *>("authorUndo")->text().contains("Author"),
+          "dockable Author workspace exposes explicitly labelled document Undo/Redo");
+    const auto runtimeGenerationBeforeWireTemplate=active.stateGeneration;
+    const auto runtimeRevisionBeforeWireTemplate=active.stateRevision;
+    shell.setAuthorMode(true);
+    shell.authorDocument->useTemplate("Cube wireframe"); shell.renderAuthor();
+    QTest::qWait(100);
+    check(shell.viewport->authorMode && shell.authorDock->isVisible() &&
+          shell.authorVertexTable->rowCount()==8 && shell.authorEdgeTable->rowCount()==12,
+          "Author workspace renders cube template tables and overlay without reloading simulation");
+    check(shell.viewport->grabFramebuffer().save(QDir(directory).filePath("v04-author-workspace.png")),
+          "real OpenGL Author workspace screenshot saved as evidence");
+    {
+        QSignalBlocker blocked(shell.authorEdgeTable);
+        for(int row=0;row<4;++row)
+            shell.authorEdgeTable->selectionModel()->select(
+                shell.authorEdgeTable->model()->index(row,0),
+                QItemSelectionModel::Select|QItemSelectionModel::Rows);
+    }
+    const auto makeFacetButton=shell.findChild<QPushButton *>("authorMakeFacet");
+    check(shell.authorEdgeTable->selectionModel()->selectedRows().size()==4 && makeFacetButton,
+          "facet tool retains a multi-row edge selection in the visible table");
+    QTest::mouseClick(makeFacetButton,Qt::LeftButton);
+    check(shell.authorDocument->model().facets.size()==1 && shell.authorDocument->report().valid,
+          "facet construction button turns the selected table rows into a valid oriented loop");
+    shell.authorDocument->undo(); shell.renderAuthor();
+    shell.setAuthorMode(false);
+    check(active.childProcessId()==activePid && active.session==activeSession &&
+          active.stateGeneration==runtimeGenerationBeforeWireTemplate &&
+          active.stateRevision==runtimeRevisionBeforeWireTemplate,
+          "later author template edits also leave applied runtime topology untouched");
+
     log<<"generated_counts "<<QJsonDocument(generatedCounts).toJson(QJsonDocument::Compact)<<'\n'
        <<"handwritten_counts "<<QJsonDocument(handwrittenCounts).toJson(QJsonDocument::Compact)<<'\n'
        <<"declaration_failure_json "<<QJsonDocument(QJsonArray{
@@ -367,6 +645,12 @@ int verifyAuthoring(Shell &shell, Engine &active, const QString &engineExecutabl
     log<<"generated_energy "<<QString::number(generatedEnergy,'g',17)<<'\n'
        <<"handwritten_energy "<<QString::number(handwrittenEnergy,'g',17)<<'\n'
        <<"energy_tolerance 1e-15\n"
+       <<"v04_string_counts "<<QJsonDocument(stringCounts).toJson(QJsonDocument::Compact)<<'\n'
+       <<"v04_wire_counts "<<QJsonDocument(wireCounts).toJson(QJsonDocument::Compact)<<'\n'
+       <<"v05_cube_counts "<<QJsonDocument(v05Counts).toJson(QJsonDocument::Compact)<<'\n'
+       <<"v05_applied_energy "<<QString::number(appliedEnergy,'g',17)<<'\n'
+       <<"v05_evolved_energy "<<QString::number(evolvedEnergy,'g',17)<<'\n'
+       <<"v05_evolved_volume "<<QString::number(evolvedVolume,'g',17)<<'\n'
        <<"checks "<<count<<'\n'
        <<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';
     return passed?0:1;

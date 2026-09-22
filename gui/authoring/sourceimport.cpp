@@ -175,6 +175,8 @@ AuthorId retainedId(const ModelDocument *previous, const QString &kind,
         if(item.name==label) return item.authorId;
     if(kind=="constraint") for(const auto &item:previous->constraints)
         if(item.sourceLabel==label) return item.authorId;
+    if(kind=="boundary") for(const auto &item:previous->boundaries)
+        if(item.sourceLabel==label) return item.authorId;
     if(kind=="vertex") for(const auto &item:previous->vertices)
         if(item.sourceLabel==label) return item.authorId;
     if(kind=="edge") for(const auto &item:previous->edges)
@@ -249,6 +251,31 @@ bool balancedExpression(const QByteArray &value)
     return !quote && !parentheses && !braces && !brackets;
 }
 
+// V07: the comment-free end of a line's code and the exact code text of a
+// byte range.  Comments are blanked in Line::code, so a trailing `// @author`
+// never becomes part of a formula.
+qsizetype codeEnd(const Line &line)
+{
+    qsizetype end=line.code.size();
+    while(end>0 && isSpace(line.code[end-1])) --end;
+    return line.begin+end;
+}
+
+QString codeText(const Line &line, qsizetype begin, qsizetype end)
+{
+    return QString::fromUtf8(line.code.mid(begin-line.begin,end-begin)).trimmed();
+}
+
+bool elementPropertyWord(const QByteArray &word)
+{
+    static const QSet<QByteArray> words={"fixed","no_refine","constraint","constraints","boundary",
+        "bare","density","tension","color","colour","tag","original","efixed","no_display",
+        "nodisplay","hit_partner","volume","energy","content","frontcolor","backcolor",
+        "orientation","noncontent","wrap","phase","area_fixed","fixed_area","ignore_constraints",
+        "ignore_fixed","opacity","method","lagrange_multiplier","volconst","pressure","actual_volume"};
+    return words.contains(word.toLower());
+}
+
 ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                   const QVector<IncludeReference> *previousIncludes=nullptr,
                   const QVector<OpaqueRegion> *previousOpaque=nullptr)
@@ -260,7 +287,38 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     addLink(result,file,result.document.authorId,0,file.bytes.size(),"primary");
     auto sourceLines=lines(file.bytes,result.diagnostics,file.authorId);
     enum Section { Header, Vertices, Edges, Facets, Bodies, Read } section=Header;
-    QHash<QString,AuthorId> vertexIds,edgeIds,facetIds,constraintIds;
+    QHash<QString,AuthorId> vertexIds,edgeIds,facetIds,constraintIds,boundaryIds;
+    // V07: multi-line declarations.  A constraint header may carry its
+    // formula on the next line, and a boundary header is followed by its
+    // x1..xN coordinate-function lines.
+    enum class Pending { None, Constraint, Boundary } pending=Pending::None;
+    int pendingIndex=-1;
+    bool pendingFormula=false;
+    qsizetype pendingOffset=0;
+    auto closePending=[&]() {
+        if(pending==Pending::Constraint && pendingFormula)
+            issue(result,file,"missing_expression","Constraint "+
+                  result.document.constraints[pendingIndex].sourceLabel+" has no formula line",
+                  pendingOffset,result.document.constraints[pendingIndex].authorId);
+        if(pending==Pending::Boundary) {
+            const auto &boundary=result.document.boundaries[pendingIndex];
+            if(boundary.components.size()!=result.document.settings.spaceDimension)
+                issue(result,file,"component_arity","Boundary "+boundary.sourceLabel+" defines "+
+                      QString::number(boundary.components.size())+" of its "+
+                      QString::number(result.document.settings.spaceDimension)+" coordinate functions",
+                      pendingOffset,boundary.authorId);
+        }
+        pending=Pending::None; pendingIndex=-1; pendingFormula=false;
+    };
+    // Constraint and boundary references on an element: labels or names.
+    auto declarationReference=[&](const QHash<QString,AuthorId> &ids,const QByteArray &word) {
+        QString key=QString::fromUtf8(word);
+        if(key.startsWith('-')) key=key.mid(1);
+        return ids.value(key);
+    };
+    auto isDeclarationWord=[&](const QHash<QString,AuthorId> &ids,const QByteArray &word) {
+        return signedLabel(word) || ids.contains(QString::fromUtf8(word));
+    };
     struct PendingEdge { int index; QString tail; QString head; qsizetype offset; };
     struct PendingFacet { int index; QVector<QPair<QString,bool>> refs; qsizetype offset; };
     struct PendingBody { int index; QVector<QPair<QString,bool>> refs; qsizetype offset; };
@@ -274,6 +332,54 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         if(fields.isEmpty()) continue;
         const auto first=fields[0].first.toLower();
         if(section==Read) continue;
+        if(section==Header && pending!=Pending::None) {
+            if(pending==Pending::Constraint && pendingFormula) {
+                int at=-1;
+                if(first=="formula:" || first=="function:") at=1;
+                else if((first=="formula" || first=="function") && fields.size()>1 &&
+                        fields[1].first==":") at=2;
+                if(at>=0 && at<fields.size()) {
+                    auto &item=result.document.constraints[pendingIndex];
+                    const auto begin=fields[at].second.first,end=codeEnd(line);
+                    item.formula=codeText(line,begin,end);
+                    addLink(result,file,item.authorId,line.begin,line.contentEnd,"continuation");
+                    addLink(result,file,item.authorId,begin,end,"formula");
+                    pendingFormula=false;
+                    continue;
+                }
+            }
+            if(pending==Pending::Boundary) {
+                auto &item=result.document.boundaries[pendingIndex];
+                static const QRegularExpression componentWord("^x([1-9][0-9]*)(:?)$",
+                    QRegularExpression::CaseInsensitiveOption);
+                const auto match=componentWord.match(QString::fromUtf8(fields[0].first));
+                int at=-1;
+                if(match.hasMatch() && match.captured(1).toInt()==item.components.size()+1) {
+                    if(!match.captured(2).isEmpty()) at=1;
+                    else if(fields.size()>1 && fields[1].first==":") at=2;
+                }
+                if(at>=0 && at<fields.size()) {
+                    const auto begin=fields[at].second.first,end=codeEnd(line);
+                    const auto axis=QString::number(item.components.size());
+                    item.components.append(codeText(line,begin,end));
+                    addLink(result,file,item.authorId,line.begin,line.contentEnd,"component:"+axis);
+                    addLink(result,file,item.authorId,begin,end,"component_formula:"+axis);
+                    continue;
+                }
+            }
+            // Energy and content integrands belong to the declaration above
+            // but are not visual yet: they stay exact opaque source (V07a).
+            static const QRegularExpression integrand(
+                "^(energy|content|e[1-9]|c[1-9])(:|$)",QRegularExpression::CaseInsensitiveOption);
+            if(integrand.match(QString::fromUtf8(fields[0].first)).hasMatch()) {
+                opaque(result,file,line.begin,line.end,pending==Pending::Constraint?
+                       "Constraint energy/content integrand (not visually editable; V07a)":
+                       "Boundary energy/content integrand (not visually editable; V07a)",
+                       pending==Pending::Constraint?"data.constraints":"data.boundaries");
+                continue;
+            }
+            closePending();
+        }
         if(first=="read") {
             section=Read;
             opaque(result,file,line.begin,file.bytes.size(),"Startup/read program (not visually editable)",
@@ -282,6 +388,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         }
         if(first=="vertices" || first=="edges" || first=="faces" || first=="facets" ||
            first=="bodies") {
+            closePending();
             section=first=="vertices"?Vertices:first=="edges"?Edges:
                     (first=="faces"||first=="facets")?Facets:Bodies;
             continue;
@@ -343,26 +450,60 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 addLink(result,file,item.authorId,fields[3].second.first,fields[end-1].second.second,"value");
                 continue;
             }
-            if(first=="constraint" && fields.size()>=4) {
-                int formula=-1;
-                for(int n=2;n<fields.size();++n)
-                    if(fields[n].first.toLower()=="formula:" || fields[n].first.toLower()=="formula") {
-                        formula=n; break;
-                    }
-                if(formula>=0 && formula+1<fields.size()) {
+            if(first=="constraint" && fields.size()>=2) {
+                static const QSet<QByteArray> flagWords={"convex","nonnegative","nonpositive",
+                                                         "nonwall","global"};
+                int formula=-1,n=2;
+                while(n<fields.size() && flagWords.contains(fields[n].first.toLower())) ++n;
+                if(n<fields.size()) {
+                    const auto word=fields[n].first.toLower();
+                    if(word=="formula:" || word=="function:") formula=n+1;
+                    else if((word=="formula" || word=="function") && n+1<fields.size() &&
+                            fields[n+1].first==":") formula=n+2;
+                }
+                if(n==fields.size() || (formula>=0 && formula<fields.size())) {
                     Constraint item;
                     item.sourceLabel=QString::fromUtf8(fields[1].first);
                     item.authorId=retainedId(previous,"constraint",item.sourceLabel);
-                    for(int n=2;n<formula;++n) {
-                        const auto flag=fields[n].first.toLower();
+                    for(int k=2;k<n;++k) {
+                        const auto flag=fields[k].first.toLower();
                         item.convex|=flag=="convex"; item.nonnegative|=flag=="nonnegative";
                         item.nonpositive|=flag=="nonpositive"; item.nonwall|=flag=="nonwall";
+                        item.global|=flag=="global";
                     }
-                    const auto begin=fields[formula+1].second.first;
-                    item.formula=QString::fromUtf8(file.bytes.mid(begin,line.contentEnd-begin)).trimmed();
-                    result.document.constraints.append(item); constraintIds.insert(item.sourceLabel,item.authorId);
                     addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
-                    addLink(result,file,item.authorId,begin,line.contentEnd,"formula");
+                    if(formula>=0) {
+                        const auto begin=fields[formula].second.first,end=codeEnd(line);
+                        item.formula=codeText(line,begin,end);
+                        addLink(result,file,item.authorId,begin,end,"formula");
+                    }
+                    result.document.constraints.append(item); constraintIds.insert(item.sourceLabel,item.authorId);
+                    pending=Pending::Constraint; pendingIndex=result.document.constraints.size()-1;
+                    pendingFormula=formula<0; pendingOffset=line.begin;
+                    continue;
+                }
+            }
+            if(first=="boundary" && fields.size()>=4 && fields[2].first.toLower()=="parameters") {
+                static const QSet<QByteArray> flagWords={"convex","nonwall"};
+                bool ok=false;
+                const int count=QString::fromLatin1(fields[3].first).toInt(&ok);
+                int n=4;
+                while(n<fields.size() && flagWords.contains(fields[n].first.toLower())) ++n;
+                if(ok && n==fields.size()) {
+                    Boundary item;
+                    item.sourceLabel=QString::fromUtf8(fields[1].first);
+                    item.authorId=retainedId(previous,"boundary",item.sourceLabel);
+                    item.parameterCount=count;
+                    for(int k=4;k<n;++k) {
+                        const auto flag=fields[k].first.toLower();
+                        item.convex|=flag=="convex"; item.nonwall|=flag=="nonwall";
+                    }
+                    addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+                    addLink(result,file,item.authorId,fields[3].second.first,fields[3].second.second,
+                            "parameter_count");
+                    result.document.boundaries.append(item); boundaryIds.insert(item.sourceLabel,item.authorId);
+                    pending=Pending::Boundary; pendingIndex=result.document.boundaries.size()-1;
+                    pendingOffset=line.begin;
                     continue;
                 }
             }
@@ -378,33 +519,60 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         }
         const QString label=QString::fromLatin1(fields[0].first);
         if(section==Vertices) {
-            const int needed=1+result.document.settings.spaceDimension;
-            if(fields.size()<needed) {
+            // Values are coordinates, or boundary parameter values when the
+            // line names a boundary.  A parenthesized value may contain spaces.
+            int boundaryAt=-1;
+            for(int n=1;n<fields.size();++n)
+                if(fields[n].first.toLower()=="boundary") { boundaryAt=n; break; }
+            const int wanted=boundaryAt>0?std::numeric_limits<int>::max()
+                                          :result.document.settings.spaceDimension;
+            QVector<QPair<qsizetype,qsizetype>> values;
+            int n=1;
+            while(n<fields.size() && values.size()<wanted && !elementPropertyWord(fields[n].first)) {
+                int depth=0;
+                auto count=[&](const QByteArray &text) {
+                    for(const char ch: text) { if(ch=='(') ++depth; else if(ch==')') --depth; }
+                };
+                const auto begin=fields[n].second.first; auto end=fields[n].second.second;
+                count(fields[n].first); ++n;
+                while(depth>0 && n<fields.size()) { count(fields[n].first); end=fields[n].second.second; ++n; }
+                values.append({begin,end});
+            }
+            if(boundaryAt<0 && values.size()<result.document.settings.spaceDimension) {
                 issue(result,file,"invalid_vertex","Vertex "+label+" needs "+
                       QString::number(result.document.settings.spaceDimension)+" coordinates",line.begin);
                 continue;
             }
             Vertex item; item.authorId=retainedId(previous,"vertex",label); item.sourceLabel=label;
-            for(int n=1;n<needed;++n) {
-                item.coordinates.append(QString::fromUtf8(fields[n].first));
-                addLink(result,file,item.authorId,fields[n].second.first,fields[n].second.second,
-                        "coordinate:"+QString::number(n-1));
+            const QString role=boundaryAt>0?"boundary_parameter:":"coordinate:";
+            for(int k=0;k<values.size();++k) {
+                item.coordinates.append(codeText(line,values[k].first,values[k].second));
+                addLink(result,file,item.authorId,values[k].first,values[k].second,role+QString::number(k));
             }
             bool supported=true;
-            for(int n=needed;n<fields.size();++n) {
+            const int properties=n;
+            for(;n<fields.size();++n) {
                 const auto property=fields[n].first.toLower();
                 if(property=="fixed") item.properties.fixed=true;
                 else if(property=="no_refine") item.properties.noRefine=true;
-                else if(property=="constraint" && n+1<fields.size()) {
-                    const auto id=constraintIds.value(QString::fromUtf8(fields[++n].first));
+                else if((property=="constraint" || property=="constraints") && n+1<fields.size() &&
+                        isDeclarationWord(constraintIds,fields[n+1].first)) {
+                    while(n+1<fields.size() && isDeclarationWord(constraintIds,fields[n+1].first)) {
+                        const auto id=declarationReference(constraintIds,fields[++n].first);
+                        if(id.isEmpty()) issue(result,file,"missing_reference","Vertex "+label+
+                            " references an unknown constraint",fields[n].second.first,item.authorId);
+                        else item.properties.constraints.append(id);
+                    }
+                } else if(property=="boundary" && n+1<fields.size()) {
+                    const auto id=declarationReference(boundaryIds,fields[++n].first);
                     if(id.isEmpty()) issue(result,file,"missing_reference","Vertex "+label+
-                        " references an unknown constraint",fields[n].second.first,item.authorId);
-                    else item.properties.constraints.append(id);
-                } else supported=false;
+                        " references an unknown boundary",fields[n].second.first,item.authorId);
+                    else item.properties.boundary=id;
+                } else { supported=false; break; }
             }
             result.document.vertices.append(item); vertexIds.insert(label,item.authorId);
             addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
-            if(!supported) opaque(result,file,fields[needed].second.first,line.end,
+            if(!supported) opaque(result,file,fields[properties].second.first,line.end,
                 "Unsupported vertex properties (not visually editable)","data.element_qualifiers");
         } else if(section==Edges) {
             if(fields.size()<3 || !positiveLabel(fields[1].first) || !positiveLabel(fields[2].first)) {
@@ -417,11 +585,19 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 const auto property=fields[n].first.toLower();
                 if(property=="fixed") item.properties.fixed=true;
                 else if(property=="no_refine") item.properties.noRefine=true;
-                else if(property=="constraint" && n+1<fields.size()) {
-                    const auto id=constraintIds.value(QString::fromUtf8(fields[++n].first));
+                else if((property=="constraint" || property=="constraints") && n+1<fields.size() &&
+                        isDeclarationWord(constraintIds,fields[n+1].first)) {
+                    while(n+1<fields.size() && isDeclarationWord(constraintIds,fields[n+1].first)) {
+                        const auto id=declarationReference(constraintIds,fields[++n].first);
+                        if(id.isEmpty()) issue(result,file,"missing_reference","Edge "+label+
+                            " references an unknown constraint",fields[n].second.first,item.authorId);
+                        else item.properties.constraints.append(id);
+                    }
+                } else if(property=="boundary" && n+1<fields.size()) {
+                    const auto id=declarationReference(boundaryIds,fields[++n].first);
                     if(id.isEmpty()) issue(result,file,"missing_reference","Edge "+label+
-                        " references an unknown constraint",fields[n].second.first,item.authorId);
-                    else item.properties.constraints.append(id);
+                        " references an unknown boundary",fields[n].second.first,item.authorId);
+                    else item.properties.boundary=id;
                 } else supported=false;
             }
             result.document.edges.append(item); edgeIds.insert(label,item.authorId);
@@ -448,11 +624,19 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 const auto word=fields[property].first.toLower();
                 if(word=="fixed") item.properties.fixed=true;
                 else if(word=="no_refine") item.properties.noRefine=true;
-                else if(word=="constraint" && property+1<fields.size()) {
-                    const auto id=constraintIds.value(QString::fromUtf8(fields[++property].first));
+                else if((word=="constraint" || word=="constraints") && property+1<fields.size() &&
+                        isDeclarationWord(constraintIds,fields[property+1].first)) {
+                    while(property+1<fields.size() && isDeclarationWord(constraintIds,fields[property+1].first)) {
+                        const auto id=declarationReference(constraintIds,fields[++property].first);
+                        if(id.isEmpty()) issue(result,file,"missing_reference","Facet "+label+
+                            " references an unknown constraint",fields[property].second.first,item.authorId);
+                        else item.properties.constraints.append(id);
+                    }
+                } else if(word=="boundary" && property+1<fields.size()) {
+                    const auto id=declarationReference(boundaryIds,fields[++property].first);
                     if(id.isEmpty()) issue(result,file,"missing_reference","Facet "+label+
-                        " references an unknown constraint",fields[property].second.first,item.authorId);
-                    else item.properties.constraints.append(id);
+                        " references an unknown boundary",fields[property].second.first,item.authorId);
+                    else item.properties.boundary=id;
                 } else supported=false;
             }
             result.document.facets.append(item); facetIds.insert(label,item.authorId); pendingFacets.append(pending);
@@ -489,6 +673,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         }
     }
 
+    closePending();
     for(const auto &pending:pendingEdges) {
         auto &edge=result.document.edges[pending.index];
         edge.tail=vertexIds.value(pending.tail); edge.head=vertexIds.value(pending.head);
@@ -530,6 +715,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     if(!balancedExpression(syntaxOnly)) issue(result,file,"unbalanced_source",
         "Source has an unbalanced quote, brace, bracket, or parenthesis",file.bytes.size());
     for(const auto &diagnostic:result.document.validate()) {
+        if(diagnostic.severity!=Diagnostic::Error) continue;   // warnings are engine-decided
         qsizetype offset=0;
         const auto spans=result.links.value(diagnostic.authorId);
         if(!spans.isEmpty()) offset=spans[0].byteBegin;

@@ -23,6 +23,7 @@ public:
     explicit Engine(QObject *parent);
     ~Engine();
     void launch(const QString &executable,const QString &model,const QString &directory);
+    QString executablePath() const { return launchedExecutable; }
     QString workingDirectory() const { return directory; }
     // Phase 19: the engine's own command-line options, exactly as `src/tmain.c`
     // parses them, placed before the datafile argument. A workspace records
@@ -90,7 +91,7 @@ public:
     std::function<void(const QString &)> status;
     std::function<void(int)> exited;
 private:
-    QString directory;
+    QString directory,launchedExecutable;
     QProcess process;
     QTcpServer server;
     QTcpSocket *socket=nullptr;

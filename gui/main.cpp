@@ -27,7 +27,7 @@ int main(int argc, char **argv)
         QTimer::singleShot(1000,&shell,[&] { app.exit(verifyShell(shell,args[2])); });
     } else {
         QString executable=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-engine.exe");
-        QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir;
+        QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir;
         for(int i=1;i<args.size();i++) {
             if(i+1>=args.size()) return 2;
             const auto option=args[i],value=args[++i];
@@ -57,6 +57,8 @@ int main(int argc, char **argv)
             else if(option=="--verify-checkpoints") { verifyCheckpointsDir=value;
                 shell.checkpointRoot=QDir(QFileInfo(value).absoluteFilePath()).filePath("store"); }
             else if(option=="--verify-authoring") verifyAuthoringDir=value;
+            else if(option=="--verify-expressions") verifyExpressionsDir=value;
+            else if(option=="--verify-constraints") verifyConstraintsDir=value;
             else if(option=="--verify-worker-crash") verifyCrash=value;
             else if(option=="--verify-startup-failure") verifyStartup=value;
             else return 2;
@@ -139,6 +141,12 @@ int main(int argc, char **argv)
         });
         if(!verifyAuthoringDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyAuthoringDir,executable] {
             app.exit(verifyAuthoring(shell,*shell.engine,executable,verifyAuthoringDir));
+        });
+        if(!verifyExpressionsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyExpressionsDir,executable] {
+            app.exit(verifyExpressions(shell,*shell.engine,executable,verifyExpressionsDir));
+        });
+        if(!verifyConstraintsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyConstraintsDir,executable] {
+            app.exit(verifyConstraints(shell,*shell.engine,executable,verifyConstraintsDir));
         });
         if(!verifyCrash.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyCrash] {
             app.exit(verifyWorkerCrash(shell,*engine,verifyCrash));

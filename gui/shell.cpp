@@ -3,6 +3,7 @@
 #include "viewport.h"
 #include "snapshot.h"
 #include "engine.h"
+#include "authoring/editordocument.h"
 #include <QOpenGLContext>
 #include <QCloseEvent>
 #include <QFileDialog>
@@ -17,6 +18,7 @@
 #include <QMenuBar>
 #include <QStatusBar>
 #include <QToolBar>
+#include <QTemporaryDir>
 #include <QVBoxLayout>
 #include <QShortcut>
 #include <QToolButton>
@@ -137,7 +139,7 @@ Shell::Shell()
     tools->addAction("Reset layout",this,&Shell::resetLayout);
     tools->addAction("Focus console",this,focusConsole);
     auto help = menuBar()->addMenu("&Help");
-    auto info = help->addAction("Phase 03: fixture shell; no engine, model builder or program editor yet");
+    auto info = help->addAction("Surface Evolver desktop - Explore/Evolve and Author workspaces");
     info->setEnabled(false);
     statusBar()->showMessage("Fixture ready | Engine disconnected | Energy / volume / counts unavailable");
     resizeDocks({modelDock,inspectorDock},{230,290},Qt::Horizontal);
@@ -158,8 +160,10 @@ Shell::~Shell()
     }
     if(viewport) {
         viewport->picked=nullptr; viewport->submitCommand=nullptr;
-        viewport->cameraChanged=nullptr;
+        viewport->cameraChanged=nullptr; viewport->authorClicked=nullptr;
     }
+    delete authorDocument;
+    delete authorApplyDirectory;
 }
 
 void Shell::renderState()
@@ -380,7 +384,7 @@ void Shell::attachEngine(Engine *controller)
     findChild<QLabel *>("consoleCaption")->setText("Console - real engine");
     findChild<QTreeWidget *>()->setHeaderLabel("Fixture categories - runtime tree unavailable");
     menuBar()->actions().last()->menu()->actions().first()->setText(
-        "Model builder, program editor and model display are under development");
+        "Author vertex/edge tools are available; facet/body and visual program tools are under development");
     displayRequested=false; geometryShown=0; geometryGenerationShown=0;
     // A new engine process is a new world: no selection survives it.
     selection=ElementKey(); selectionEntry=QJsonObject(); selectionStale=false;
@@ -508,6 +512,7 @@ void Shell::attachEngine(Engine *controller)
         buildSourcePanel();
         buildFilesPanel();
         buildCheckpointsPanel();
+        buildAuthorPanel();
         // View actions share the engine's own camera operations, so each one is
         // the graphics command of the same name (src/grapher.c view_transform).
         QMenu *view=nullptr;

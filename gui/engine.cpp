@@ -88,6 +88,7 @@ void Engine::launch(const QString &executable,const QString &model,const QString
     }
 #endif
     this->directory=QFileInfo(directory).absoluteFilePath();
+    launchedExecutable=QFileInfo(executable).absoluteFilePath();
     session=QString("%1%2").arg(QRandomGenerator::system()->generate64(),16,16,QChar('0'))
                           .arg(QRandomGenerator::system()->generate64(),16,16,QChar('0'));
     if(!server.listen(QHostAddress::LocalHost,0)) { failure(server.errorString()); return; }

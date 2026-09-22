@@ -3,9 +3,27 @@
 The Qt shell now launches the real isolated C engine and sends console input
 through frozen protocol v1. Completion comes from the outer interpreter boundary,
 with structured request/execution IDs; stdout and stderr remain transcripts.
-The model categories, inspector and tetrahedron are still fixtures. Model builder,
-visual programs and real model geometry remain later work. Phase 06 adds prompt
-contexts, safe Stop, explicit force termination and fresh worker restart.
+The application now includes real model rendering and a dockable Author workspace.
+Author mode starts empty linear string or soap-film documents, places/snaps
+vertices on an X/Y workplane, edits exact coordinates in any dimension, connects
+edges, constructs and reverses oriented facet loops, assembles consistently
+oriented bodies, assigns target volume, and provides explicitly separate Author
+Undo/Redo. Facet normals and invalid incidence are overlaid before simulation;
+Preview uses a disposable engine and Apply is an explicit validated reload.
+An Expression builder dock (V06) builds typed expression trees from a
+symbol/function picker, exact literals, operators, conditionals and aggregates,
+shows them as a formula and as Evolver source, imports expression text, and
+commits a result to a parameter value, a body target volume or the console input.
+It checks arity and types but never evaluates: `--verify-expressions DIR` compares
+its generated source with handwritten text in a real engine. A Constraints and
+boundaries dock (V07) declares parameters, level-set constraints and parametric
+boundaries with exact formulas from the builder or checked text, states each
+one's dimension and domain, assigns the Author selection to them (boundary
+vertices by their parameter values), and lists each declaration's generated
+source span; `--verify-constraints DIR` builds a constrained model and compares
+its engine residuals with a handwritten datafile. Visual programs
+remain later work. The isolated engine remains the numerical authority and is
+never linked into the Qt process.
 
 Build the native C engine separately with the selected TDM-GCC 10.3 kit:
 

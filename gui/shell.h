@@ -7,6 +7,9 @@
 #include <QMap>
 #include <QString>
 #include <functional>
+namespace Authoring { class EditorDocument; class DisposableValidation; }
+class ExpressionPanel;
+class DeclarationPanel;
 struct ActionSpec;
 class ActionForm;
 class QAction;
@@ -24,6 +27,8 @@ class Viewport;
 class Engine;
 class QCloseEvent;
 class SolverPlot;
+class QTableWidget;
+class QTemporaryDir;
 
 class Shell : public QMainWindow
 {
@@ -46,6 +51,32 @@ public:
     // requested. Nothing else clears it.
     bool autoDisplay=true;
     std::function<void()> restartRequested;
+
+    // ---- V04: author vertex and edge workspace --------------------------
+    // This document and its undo history are GUI-owned and have no route to
+    // Engine::submit.  The labels intentionally say "Author" so they cannot
+    // be mistaken for the simulation's `u` command or for a checkpoint.
+    Authoring::EditorDocument *authorDocument=nullptr;
+    QDockWidget *authorDock=nullptr;
+    QTableWidget *authorVertexTable=nullptr,*authorEdgeTable=nullptr,
+                 *authorFacetTable=nullptr,*authorBodyTable=nullptr;
+    Authoring::DisposableValidation *authorValidation=nullptr;
+    QTemporaryDir *authorApplyDirectory=nullptr;
+    void buildAuthorPanel();
+    void renderAuthor();
+    void setAuthorMode(bool enabled);
+    void previewAuthor(bool applyAfterValidation=false);
+    bool authorMode=false;
+    // ---- V06: visual expression builder (gui/expressions.cpp) ----------
+    ExpressionPanel *expressionPanel=nullptr;
+    QDockWidget *expressionDock=nullptr;
+    void buildExpressionPanel();
+    // ---- V07: parameter, constraint and boundary declarations ------------
+    // (gui/declarations.cpp) Declarations and their element assignments are
+    // author-document edits; formulas come from the V06 builder or exact text.
+    DeclarationPanel *declarationPanel=nullptr;
+    QDockWidget *declarationDock=nullptr;
+    void buildDeclarationPanel();
 protected:
     void closeEvent(QCloseEvent *) override;
 public:
@@ -450,5 +481,7 @@ int verifySource(Shell &,Engine &,const QString &);
 int verifyFiles(Shell &,Engine &,const QString &);
 int verifyCheckpoints(Shell &,Engine &,const QString &);
 int verifyAuthoring(Shell &,Engine &,const QString &,const QString &);
+int verifyExpressions(Shell &,Engine &,const QString &,const QString &);
+int verifyConstraints(Shell &,Engine &,const QString &,const QString &);
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);

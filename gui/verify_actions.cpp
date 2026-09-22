@@ -341,7 +341,9 @@ int verifyActions(Shell &shell, Engine &engine, const QString &directory)
     runButton(refineForm)->click();
     check(ready() && counts("facets") == facetsHeld,
           "running the redefinition did not refine");
-    check(shell.transcript->toPlainText().mid(printed).contains("12345"),
+    // stdout is a separate transcript channel (D-009): the ready boundary can
+    // arrive before the drained output, so wait for the text itself.
+    check(wait([&] { return shell.transcript->toPlainText().mid(printed).contains("12345"); }),
           "the redefinition's own output arrived instead");
 
     // A reload clears redefinitions (doc/single.htm), and the published list

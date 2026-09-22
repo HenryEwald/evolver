@@ -1,0 +1,750 @@
+#include "editordocument.h"
+
+#include <QLocale>
+#include <QHash>
+#include <QQueue>
+#include <QRegularExpression>
+#include <QSet>
+#include <QtMath>
+#include <algorithm>
+
+namespace Authoring {
+
+EditorDocument::EditorDocument()
+{
+    newEmpty();
+}
+
+void EditorDocument::establish(ModelDocument document,const QString &name)
+{
+    current={document,{},document.emitCanonical().source,name};
+    history={current};
+    cursor=baseline=0;
+}
+
+void EditorDocument::newEmpty(const QString &representation,int dimension)
+{
+    auto document=representation=="string" ? ModelDocument::linearString()
+                                            : ModelDocument::linearSoapFilm();
+    document.settings.spaceDimension=qMax(2,dimension);
+    establish(document,"New "+representation+" document");
+}
+
+void EditorDocument::useTemplate(const QString &name)
+{
+    if(name=="Empty string") { newEmpty("string",3); return; }
+    if(name=="Empty soap film") { newEmpty("soapfilm",3); return; }
+    if(name=="String segment") {
+        newEmpty("string",3);
+        auto document=current.document;
+        document.vertices.append({newAuthorId(),"1",{"0","0","0"},{}});
+        document.vertices.append({newAuthorId(),"2",{"1","0","0"},{}});
+        document.edges.append({newAuthorId(),"1",document.vertices[0].authorId,
+                               document.vertices[1].authorId,{}});
+        establish(document,name);
+        return;
+    }
+    newEmpty("soapfilm",3);
+    auto document=current.document;
+    const QVector<QVector<QString>> xyz={
+        {"0","0","0"},{"1","0","0"},{"1","1","0"},{"0","1","0"},
+        {"0","0","1"},{"1","0","1"},{"1","1","1"},{"0","1","1"}};
+    for(int i=0;i<xyz.size();++i)
+        document.vertices.append({newAuthorId(),nextLabel(i),xyz[i],{}});
+    const int ends[][2]={{0,1},{1,2},{2,3},{3,0},{4,5},{5,6},
+                         {6,7},{7,4},{0,4},{1,5},{2,6},{3,7}};
+    for(int i=0;i<12;++i)
+        document.edges.append({newAuthorId(),nextLabel(i),
+            document.vertices[ends[i][0]].authorId,document.vertices[ends[i][1]].authorId,{}});
+    establish(document,"Cube wireframe");
+}
+
+void EditorDocument::setSnap(bool enabled,const QString &value)
+{
+    snapping=enabled;
+    bool ok=false;
+    const double parsed=QLocale::c().toDouble(value,&ok);
+    if(ok && qIsFinite(parsed) && parsed>0) spacing=value;
+}
+
+QVector<QString> EditorDocument::snapped(const QVector<QString> &coordinates) const
+{
+    if(!snapping) return coordinates;
+    bool spacingOk=false;
+    const double step=QLocale::c().toDouble(spacing,&spacingOk);
+    if(!spacingOk || !qIsFinite(step) || step<=0) return coordinates;
+    auto result=coordinates;
+    for(auto &coordinate:result) {
+        bool ok=false;
+        const double value=QLocale::c().toDouble(coordinate,&ok);
+        if(ok && qIsFinite(value))
+            coordinate=QString::number(qRound64(value/step)*step,'g',17);
+    }
+    return result;
+}
+
+QString EditorDocument::nextLabel(int count)
+{
+    return QString::number(count+1);
+}
+
+void EditorDocument::commit(ModelDocument document,Selection selected,const QString &action)
+{
+    while(history.size()>cursor+1) history.removeLast();
+    current={document,selected,document.emitCanonical().source,action};
+    history.append(current);
+    constexpr int limit=100;
+    if(history.size()>limit) {
+        history.removeFirst();
+        baseline=qMax(-1,baseline-1);
+    } else ++cursor;
+    cursor=history.size()-1;
+}
+
+AuthorId EditorDocument::addVertex(const QVector<QString> &coordinates)
+{
+    if(coordinates.size()!=current.document.settings.spaceDimension) return {};
+    for(const auto &value:coordinates) if(value.trimmed().isEmpty()) return {};
+    auto document=current.document;
+    const AuthorId id=newAuthorId();
+    document.vertices.append({id,nextLabel(document.vertices.size()),snapped(coordinates),{}});
+    Selection selected; selected.vertices={id};
+    commit(document,selected,"Place vertex "+document.vertices.last().sourceLabel);
+    return id;
+}
+
+bool EditorDocument::setVertexCoordinate(const AuthorId &id,int axis,const QString &value)
+{
+    if(value.trimmed().isEmpty()) return false;
+    auto document=current.document;
+    for(auto &vertex:document.vertices) if(vertex.authorId==id) {
+        if(axis<0 || axis>=vertex.coordinates.size() || vertex.coordinates[axis]==value) return false;
+        vertex.coordinates[axis]=value;
+        Selection selected; selected.vertices={id};
+        commit(document,selected,"Edit vertex "+vertex.sourceLabel+" coordinate");
+        return true;
+    }
+    return false;
+}
+
+AuthorId EditorDocument::connect(const AuthorId &tail,const AuthorId &head)
+{
+    if(tail.isEmpty() || head.isEmpty() || tail==head) return {};
+    bool haveTail=false,haveHead=false;
+    for(const auto &vertex:current.document.vertices) {
+        haveTail|=vertex.authorId==tail; haveHead|=vertex.authorId==head;
+    }
+    if(!haveTail || !haveHead) return {};
+    for(const auto &edge:current.document.edges)
+        if((edge.tail==tail && edge.head==head) || (edge.tail==head && edge.head==tail))
+            return {};
+    auto document=current.document;
+    const AuthorId id=newAuthorId();
+    document.edges.append({id,nextLabel(document.edges.size()),tail,head,{}});
+    Selection selected; selected.edges={id};
+    commit(document,selected,"Connect edge "+document.edges.last().sourceLabel);
+    return id;
+}
+
+void EditorDocument::setSelection(const Selection &selection)
+{
+    current.selection=selection;
+    history[cursor].selection=selection;
+}
+
+bool EditorDocument::removeSelection()
+{
+    if(current.selection.vertices.isEmpty() && current.selection.edges.isEmpty() &&
+            current.selection.facets.isEmpty() && current.selection.bodies.isEmpty()) return false;
+    auto document=current.document;
+    QSet<QString> vertices(current.selection.vertices.cbegin(),current.selection.vertices.cend());
+    QSet<QString> edges(current.selection.edges.cbegin(),current.selection.edges.cend());
+    QSet<QString> facets(current.selection.facets.cbegin(),current.selection.facets.cend());
+    QSet<QString> bodies(current.selection.bodies.cbegin(),current.selection.bodies.cend());
+    for(const auto &edge:document.edges)
+        if(vertices.contains(edge.tail) || vertices.contains(edge.head)) edges.insert(edge.authorId);
+    for(const auto &facet:document.facets)
+        for(const auto &reference:facet.boundary)
+            if(edges.contains(reference.target)) facets.insert(facet.authorId);
+    for(const auto &body:document.bodies)
+        for(const auto &reference:body.boundary)
+            if(facets.contains(reference.target)) bodies.insert(body.authorId);
+    for(int i=document.bodies.size()-1;i>=0;--i)
+        if(bodies.contains(document.bodies[i].authorId)) document.bodies.removeAt(i);
+    for(int i=document.facets.size()-1;i>=0;--i)
+        if(facets.contains(document.facets[i].authorId)) document.facets.removeAt(i);
+    for(int i=document.edges.size()-1;i>=0;--i)
+        if(edges.contains(document.edges[i].authorId)) document.edges.removeAt(i);
+    for(int i=document.vertices.size()-1;i>=0;--i)
+        if(vertices.contains(document.vertices[i].authorId)) document.vertices.removeAt(i);
+    commit(document,{},"Delete author selection");
+    return true;
+}
+
+AuthorId EditorDocument::makeFacet(const QVector<AuthorId> &selected,QString *why)
+{
+    if(selected.size()<3) {
+        if(why) *why="Select at least three distinct edges";
+        return {};
+    }
+    QHash<AuthorId,const Edge *> byId;
+    for(const auto &edge:current.document.edges) byId.insert(edge.authorId,&edge);
+    QSet<AuthorId> unique;
+    QHash<AuthorId,QVector<AuthorId>> incident;
+    for(const auto &id:selected) {
+        if(unique.contains(id)) { if(why) *why="An edge is selected more than once"; return {}; }
+        unique.insert(id);
+        const auto edge=byId.value(id,nullptr);
+        if(!edge) { if(why) *why="A selected edge no longer exists"; return {}; }
+        incident[edge->tail].append(id); incident[edge->head].append(id);
+    }
+    for(auto it=incident.cbegin();it!=incident.cend();++it)
+        if(it.value().size()!=2) {
+            if(why) *why="Selected edges do not form one closed loop: vertex incidence is "+
+                         QString::number(it.value().size())+", expected 2";
+            return {};
+        }
+    QVector<OrientedRef> loop;
+    QSet<AuthorId> used;
+    const auto first=byId.value(selected[0]);
+    AuthorId vertex=first->head, start=first->tail;
+    loop.append({first->authorId,false}); used.insert(first->authorId);
+    while(vertex!=start) {
+        AuthorId next;
+        for(const auto &candidate:incident.value(vertex))
+            if(!used.contains(candidate)) { next=candidate; break; }
+        if(next.isEmpty()) { if(why) *why="Selected edges contain a disconnected or open loop"; return {}; }
+        const auto edge=byId.value(next);
+        const bool reversed=edge->head==vertex;
+        if(!reversed && edge->tail!=vertex) { if(why) *why="Selected edge incidence is inconsistent"; return {}; }
+        loop.append({next,reversed}); used.insert(next);
+        vertex=reversed?edge->tail:edge->head;
+        if(loop.size()>selected.size()) { if(why) *why="Selected edges do not close"; return {}; }
+    }
+    if(used.size()!=selected.size()) {
+        if(why) *why="Selected edges contain more than one loop";
+        return {};
+    }
+    return makeFacetFromRefs(loop,why);
+}
+
+AuthorId EditorDocument::makeFacetFromRefs(const QVector<OrientedRef> &boundary,QString *why)
+{
+    if(boundary.size()<3) { if(why) *why="A facet needs at least three oriented edges"; return {}; }
+    auto document=current.document;
+    const AuthorId id=newAuthorId();
+    document.facets.append({id,nextLabel(document.facets.size()),boundary,{}});
+    Selection selected; selected.facets={id};
+    commit(document,selected,"Construct facet "+document.facets.last().sourceLabel);
+    return id;
+}
+
+bool EditorDocument::reverseFacet(const AuthorId &id)
+{
+    auto document=current.document;
+    for(auto &facet:document.facets) if(facet.authorId==id) {
+        std::reverse(facet.boundary.begin(),facet.boundary.end());
+        for(auto &reference:facet.boundary) reference.reversed=!reference.reversed;
+        Selection selected; selected.facets={id};
+        commit(document,selected,"Reverse facet "+facet.sourceLabel);
+        return true;
+    }
+    return false;
+}
+
+AuthorId EditorDocument::makeBody(const QVector<AuthorId> &selected,
+                                  const QString &targetVolume,QString *why)
+{
+    if(selected.size()<4) { if(why) *why="Select at least four distinct facets"; return {}; }
+    QHash<AuthorId,const Facet *> byId;
+    for(const auto &facet:current.document.facets) byId.insert(facet.authorId,&facet);
+    QSet<AuthorId> unique;
+    struct Use { AuthorId facet; bool reversed; };
+    QHash<AuthorId,QVector<Use>> uses;
+    for(const auto &id:selected) {
+        if(unique.contains(id)) { if(why) *why="A facet is selected more than once"; return {}; }
+        unique.insert(id);
+        const auto facet=byId.value(id,nullptr);
+        if(!facet) { if(why) *why="A selected facet no longer exists"; return {}; }
+        for(const auto &edge:facet->boundary) uses[edge.target].append({id,edge.reversed});
+    }
+    for(auto it=uses.cbegin();it!=uses.cend();++it)
+        if(it.value().size()!=2) {
+            if(why) *why="Selected facets are not a closed shell: each edge must occur exactly twice";
+            return {};
+        }
+    QHash<AuthorId,bool> orientation;
+    QQueue<AuthorId> pending;
+    orientation.insert(selected[0],false); pending.enqueue(selected[0]);
+    while(!pending.isEmpty()) {
+        const auto facet=pending.dequeue();
+        for(auto it=uses.cbegin();it!=uses.cend();++it) {
+            const auto pair=it.value();
+            int here=pair[0].facet==facet?0:(pair[1].facet==facet?1:-1);
+            if(here<0) continue;
+            const int other=1-here;
+            const bool wanted=!pair[here].reversed ^ orientation.value(facet) ^ pair[other].reversed;
+            if(orientation.contains(pair[other].facet)) {
+                if(orientation.value(pair[other].facet)!=wanted) {
+                    if(why) *why="Selected facets have inconsistent reversed incidence";
+                    return {};
+                }
+            } else { orientation.insert(pair[other].facet,wanted); pending.enqueue(pair[other].facet); }
+        }
+    }
+    if(orientation.size()!=selected.size()) {
+        if(why) *why="Selected facets form disconnected shells";
+        return {};
+    }
+    QVector<OrientedRef> boundary;
+    for(const auto &id:selected) boundary.append({id,orientation.value(id)});
+    return makeBodyFromRefs(boundary,targetVolume,why);
+}
+
+AuthorId EditorDocument::makeBodyFromRefs(const QVector<OrientedRef> &boundary,
+                                          const QString &targetVolume,QString *why)
+{
+    if(boundary.size()<4) { if(why) *why="A body needs at least four oriented facets"; return {}; }
+    if(!targetVolume.isEmpty() && targetVolume.trimmed().isEmpty()) {
+        if(why) *why="Target volume cannot contain only whitespace";
+        return {};
+    }
+    auto document=current.document;
+    const AuthorId id=newAuthorId();
+    std::optional<QString> volume;
+    if(!targetVolume.isEmpty()) volume=targetVolume;
+    document.bodies.append({id,nextLabel(document.bodies.size()),boundary,volume,{}});
+    Selection selected; selected.bodies={id};
+    commit(document,selected,"Assemble body "+document.bodies.last().sourceLabel);
+    return id;
+}
+
+bool EditorDocument::reverseBody(const AuthorId &id)
+{
+    auto document=current.document;
+    for(auto &body:document.bodies) if(body.authorId==id) {
+        for(auto &reference:body.boundary) reference.reversed=!reference.reversed;
+        Selection selected; selected.bodies={id};
+        commit(document,selected,"Reverse body "+body.sourceLabel);
+        return true;
+    }
+    return false;
+}
+
+AuthorId EditorDocument::setParameter(const QString &name,const QString &value)
+{
+    static const QRegularExpression identifier("^[A-Za-z_][A-Za-z0-9_]*$");
+    if(!identifier.match(name).hasMatch() || value.trimmed().isEmpty()) return {};
+    auto document=current.document;
+    for(auto &parameter:document.parameters) if(parameter.name==name) {
+        if(parameter.value==value) return {};
+        parameter.value=value;
+        const auto id=parameter.authorId;
+        return commitChecked(document,current.selection,"Set parameter "+name,{id},nullptr)?id:AuthorId();
+    }
+    Parameter parameter{newAuthorId(),name,value,false,{},{}};
+    document.parameters.append(parameter);
+    return commitChecked(document,current.selection,"Declare parameter "+name,{parameter.authorId},nullptr)
+        ?parameter.authorId:AuthorId();
+}
+
+bool EditorDocument::commitChecked(ModelDocument document,Selection selected,const QString &action,
+                                   const QStringList &owners,QString *why)
+{
+    for(const auto &diagnostic:document.validate())
+        if(diagnostic.severity==Diagnostic::Error &&
+                (owners.contains(diagnostic.authorId) || diagnostic.authorId.isEmpty())) {
+            if(why) *why=diagnostic.message;
+            return false;
+        }
+    commit(document,selected,action);
+    return true;
+}
+
+namespace {
+
+template<class T>
+QString nextFreeLabel(const QVector<T> &items)
+{
+    QSet<QString> used;
+    for(const auto &item:items) used.insert(item.sourceLabel);
+    int value=1;
+    while(used.contains(QString::number(value))) ++value;
+    return QString::number(value);
+}
+
+// A datafile value is one whitespace-separated list item; a value with
+// top-level spaces is parenthesized so it cannot split (V06 listSafe rule).
+QString listItem(QString text)
+{
+    text=text.trimmed();
+    int depth=0; bool spaced=false;
+    for(const QChar ch:text) {
+        if(ch=='(') ++depth; else if(ch==')') --depth;
+        else if(ch.isSpace() && depth==0) spaced=true;
+    }
+    return spaced?"("+text+")":text;
+}
+
+} // namespace
+
+AuthorId EditorDocument::declareConstraint(const QString &formula,const QString &label,
+                                           const ConstraintFlags &flags,QString *why)
+{
+    if(formula.trimmed().isEmpty()) { if(why) *why="A constraint needs a formula"; return {}; }
+    auto document=current.document;
+    Constraint item;
+    item.authorId=newAuthorId();
+    item.sourceLabel=label.trimmed().isEmpty()?nextFreeLabel(document.constraints):label.trimmed();
+    item.formula=formula.trimmed();
+    item.nonnegative=flags.nonnegative; item.nonpositive=flags.nonpositive; item.global=flags.global;
+    item.convex=flags.convex; item.nonwall=flags.nonwall;
+    document.constraints.append(item);
+    return commitChecked(document,current.selection,"Declare constraint "+item.sourceLabel,
+                         {item.authorId},why)?item.authorId:AuthorId();
+}
+
+bool EditorDocument::updateConstraint(const AuthorId &id,const QString &formula,
+                                      const ConstraintFlags &flags,QString *why)
+{
+    auto document=current.document;
+    for(auto &item:document.constraints) if(item.authorId==id) {
+        if(item.formula==formula.trimmed() && item.nonnegative==flags.nonnegative &&
+                item.nonpositive==flags.nonpositive && item.global==flags.global &&
+                item.convex==flags.convex && item.nonwall==flags.nonwall) {
+            if(why) *why="The constraint is unchanged";
+            return false;
+        }
+        item.formula=formula.trimmed();
+        item.nonnegative=flags.nonnegative; item.nonpositive=flags.nonpositive; item.global=flags.global;
+        item.convex=flags.convex; item.nonwall=flags.nonwall;
+        return commitChecked(document,current.selection,"Edit constraint "+item.sourceLabel,{id},why);
+    }
+    if(why) *why="The constraint no longer exists";
+    return false;
+}
+
+bool EditorDocument::setConstraintFormula(const AuthorId &id,const QString &formula,QString *why)
+{
+    auto document=current.document;
+    for(auto &item:document.constraints) if(item.authorId==id) {
+        if(item.formula==formula.trimmed()) { if(why) *why="The formula is unchanged"; return false; }
+        item.formula=formula.trimmed();
+        return commitChecked(document,current.selection,"Edit constraint "+item.sourceLabel+" formula",
+                             {id},why);
+    }
+    if(why) *why="The constraint no longer exists";
+    return false;
+}
+
+AuthorId EditorDocument::declareBoundary(int parameterCount,const QVector<QString> &components,
+                                         const QString &label,bool convex,bool nonwall,QString *why)
+{
+    auto document=current.document;
+    Boundary item;
+    item.authorId=newAuthorId();
+    item.sourceLabel=label.trimmed().isEmpty()?nextFreeLabel(document.boundaries):label.trimmed();
+    item.parameterCount=parameterCount;
+    for(const auto &component:components) item.components.append(component.trimmed());
+    item.convex=convex; item.nonwall=nonwall;
+    document.boundaries.append(item);
+    return commitChecked(document,current.selection,"Declare boundary "+item.sourceLabel,
+                         {item.authorId},why)?item.authorId:AuthorId();
+}
+
+bool EditorDocument::updateBoundary(const AuthorId &id,int parameterCount,
+                                    const QVector<QString> &components,bool convex,bool nonwall,
+                                    QString *why)
+{
+    auto document=current.document;
+    for(auto &item:document.boundaries) if(item.authorId==id) {
+        QVector<QString> trimmed;
+        for(const auto &component:components) trimmed.append(component.trimmed());
+        if(item.parameterCount==parameterCount && item.components==trimmed &&
+                item.convex==convex && item.nonwall==nonwall) {
+            if(why) *why="The boundary is unchanged";
+            return false;
+        }
+        item.parameterCount=parameterCount; item.components=trimmed;
+        item.convex=convex; item.nonwall=nonwall;
+        QStringList owners{id};
+        for(const auto &vertex:document.vertices)
+            if(vertex.properties.boundary==id) owners<<vertex.authorId;
+        return commitChecked(document,current.selection,"Edit boundary "+item.sourceLabel,owners,why);
+    }
+    if(why) *why="The boundary no longer exists";
+    return false;
+}
+
+bool EditorDocument::setBoundaryComponent(const AuthorId &id,int axis,const QString &formula,QString *why)
+{
+    auto document=current.document;
+    for(auto &item:document.boundaries) if(item.authorId==id) {
+        if(axis<0 || axis>=item.components.size()) { if(why) *why="No such coordinate function"; return false; }
+        if(item.components[axis]==formula.trimmed()) { if(why) *why="The component is unchanged"; return false; }
+        item.components[axis]=formula.trimmed();
+        return commitChecked(document,current.selection,"Edit boundary "+item.sourceLabel+" x"+
+                             QString::number(axis+1),{id},why);
+    }
+    if(why) *why="The boundary no longer exists";
+    return false;
+}
+
+bool EditorDocument::removeDeclaration(const AuthorId &id,QString *why)
+{
+    auto document=current.document;
+    auto usedByElement=[&](auto test) {
+        for(const auto &v:document.vertices) if(test(v.properties)) return "vertex "+v.sourceLabel;
+        for(const auto &e:document.edges) if(test(e.properties)) return "edge "+e.sourceLabel;
+        for(const auto &f:document.facets) if(test(f.properties)) return "facet "+f.sourceLabel;
+        return QString();
+    };
+    for(int i=0;i<document.constraints.size();++i) if(document.constraints[i].authorId==id) {
+        const auto user=usedByElement([&](const ElementProperties &p) { return p.constraints.contains(id); });
+        if(!user.isEmpty()) { if(why) *why="Constraint "+document.constraints[i].sourceLabel+
+                                           " is still assigned to "+user; return false; }
+        const auto label=document.constraints[i].sourceLabel;
+        document.constraints.removeAt(i);
+        commit(document,current.selection,"Remove constraint "+label);
+        return true;
+    }
+    for(int i=0;i<document.boundaries.size();++i) if(document.boundaries[i].authorId==id) {
+        const auto user=usedByElement([&](const ElementProperties &p) { return p.boundary==id; });
+        if(!user.isEmpty()) { if(why) *why="Boundary "+document.boundaries[i].sourceLabel+
+                                           " is still assigned to "+user; return false; }
+        const auto label=document.boundaries[i].sourceLabel;
+        document.boundaries.removeAt(i);
+        commit(document,current.selection,"Remove boundary "+label);
+        return true;
+    }
+    for(int i=0;i<document.parameters.size();++i) if(document.parameters[i].authorId==id) {
+        const auto name=document.parameters[i].name;
+        const QRegularExpression word("(^|[^A-Za-z0-9_])"+QRegularExpression::escape(name)+"($|[^A-Za-z0-9_])",
+                                      QRegularExpression::CaseInsensitiveOption);
+        QStringList texts;
+        for(int k=0;k<document.parameters.size();++k) if(k!=i) texts<<document.parameters[k].value;
+        for(const auto &c:document.constraints) texts<<c.formula;
+        for(const auto &b:document.boundaries) texts<<b.components.toList();
+        for(const auto &v:document.vertices) texts<<v.coordinates.toList();
+        for(const auto &b:document.bodies) { if(b.targetVolume) texts<<*b.targetVolume; if(b.density) texts<<*b.density; }
+        for(const auto &text:texts) if(word.match(text).hasMatch()) {
+            if(why) *why="Parameter "+name+" is still used in '"+text+"'";
+            return false;
+        }
+        document.parameters.removeAt(i);
+        commit(document,current.selection,"Remove parameter "+name);
+        return true;
+    }
+    if(why) *why="No such declaration";
+    return false;
+}
+
+bool EditorDocument::assignConstraint(const AuthorId &id,bool on,QString *why)
+{
+    auto document=current.document;
+    const auto *item=document.constraint(id);
+    if(!item) { if(why) *why="Choose a declared constraint"; return false; }
+    const auto label=item->sourceLabel;
+    const auto &selected=current.selection;
+    QStringList owners; int changed=0;
+    auto apply=[&](ElementProperties &properties,const AuthorId &owner) {
+        owners<<owner;
+        if(on && !properties.constraints.contains(id)) { properties.constraints.append(id); ++changed; }
+        if(!on && properties.constraints.removeAll(id)) ++changed;
+    };
+    for(auto &v:document.vertices) if(selected.vertices.contains(v.authorId)) apply(v.properties,v.authorId);
+    for(auto &e:document.edges) if(selected.edges.contains(e.authorId)) apply(e.properties,e.authorId);
+    for(auto &f:document.facets) if(selected.facets.contains(f.authorId)) apply(f.properties,f.authorId);
+    if(owners.isEmpty()) { if(why) *why="Select vertices, edges or facets first"; return false; }
+    if(!changed) { if(why) *why=on?"The selection is already on constraint "+label:
+                                  "The selection is not on constraint "+label; return false; }
+    return commitChecked(document,selected,(on?"Put selection on constraint ":"Take selection off constraint ")+
+                         label,owners,why);
+}
+
+bool EditorDocument::assignBoundary(const AuthorId &id,const QVector<QString> &parameters,QString *why)
+{
+    auto document=current.document;
+    const auto *item=document.boundary(id);
+    if(!item) { if(why) *why="Choose a declared boundary"; return false; }
+    const auto label=item->sourceLabel;
+    const int count=item->parameterCount;
+    const auto &selected=current.selection;
+    if(!selected.vertices.isEmpty() && parameters.size()!=count) {
+        if(why) *why="Boundary "+label+" has "+QString::number(count)+" parameter(s); give one value for each";
+        return false;
+    }
+    QVector<QString> values;
+    for(const auto &value:parameters) {
+        if(value.trimmed().isEmpty()) { if(why) *why="A boundary parameter value is empty"; return false; }
+        values<<listItem(value);
+    }
+    QStringList owners;
+    for(auto &v:document.vertices) if(selected.vertices.contains(v.authorId)) {
+        owners<<v.authorId; v.properties.boundary=id; v.coordinates=values;
+    }
+    for(auto &e:document.edges) if(selected.edges.contains(e.authorId)) {
+        owners<<e.authorId; e.properties.boundary=id;
+    }
+    for(auto &f:document.facets) if(selected.facets.contains(f.authorId)) {
+        owners<<f.authorId; f.properties.boundary=id;
+    }
+    if(owners.isEmpty()) { if(why) *why="Select vertices, edges or facets first"; return false; }
+    return commitChecked(document,selected,"Put selection on boundary "+label,owners,why);
+}
+
+bool EditorDocument::releaseBoundary(QString *why)
+{
+    auto document=current.document;
+    const auto &selected=current.selection;
+    QStringList owners;
+    for(auto &v:document.vertices) if(selected.vertices.contains(v.authorId) && !v.properties.boundary.isEmpty()) {
+        const auto position=current.document.vertexPosition(v);
+        if(position.size()!=document.settings.spaceDimension) {
+            if(why) *why="Vertex "+v.sourceLabel+"'s boundary point could not be stated as expressions";
+            return false;
+        }
+        owners<<v.authorId; v.coordinates=position; v.properties.boundary.clear();
+    }
+    for(auto &e:document.edges) if(selected.edges.contains(e.authorId) && !e.properties.boundary.isEmpty()) {
+        owners<<e.authorId; e.properties.boundary.clear();
+    }
+    for(auto &f:document.facets) if(selected.facets.contains(f.authorId) && !f.properties.boundary.isEmpty()) {
+        owners<<f.authorId; f.properties.boundary.clear();
+    }
+    if(owners.isEmpty()) { if(why) *why="No selected element is on a boundary"; return false; }
+    return commitChecked(document,selected,"Take selection off its boundary",owners,why);
+}
+
+bool EditorDocument::setFixed(bool fixed,QString *why)
+{
+    auto document=current.document;
+    const auto &selected=current.selection;
+    int changed=0;
+    auto apply=[&](ElementProperties &properties) {
+        if(properties.fixed!=fixed) { properties.fixed=fixed; ++changed; }
+    };
+    for(auto &v:document.vertices) if(selected.vertices.contains(v.authorId)) apply(v.properties);
+    for(auto &e:document.edges) if(selected.edges.contains(e.authorId)) apply(e.properties);
+    for(auto &f:document.facets) if(selected.facets.contains(f.authorId)) apply(f.properties);
+    if(!changed) { if(why) *why=fixed?"Nothing selected that is not already fixed":
+                                     "Nothing selected that is fixed"; return false; }
+    commit(document,selected,fixed?"Fix selection":"Unfix selection");
+    return true;
+}
+
+bool EditorDocument::setBodyVolume(const AuthorId &id,const QString &value)
+{
+    if(!value.isEmpty() && value.trimmed().isEmpty()) return false;
+    auto document=current.document;
+    for(auto &body:document.bodies) if(body.authorId==id) {
+        const std::optional<QString> next=value.isEmpty()?std::optional<QString>{}:
+                                                        std::optional<QString>{value};
+        if(body.targetVolume==next) return false;
+        body.targetVolume=next;
+        Selection selected; selected.bodies={id};
+        commit(document,selected,"Assign body "+body.sourceLabel+" volume");
+        return true;
+    }
+    return false;
+}
+
+EditorDocument::ValidityReport EditorDocument::report() const
+{
+    ValidityReport result;
+    result.diagnostics=current.document.validate();
+    QHash<AuthorId,const Vertex *> vertices;
+    QHash<AuthorId,const Edge *> edges;
+    for(const auto &vertex:current.document.vertices) vertices.insert(vertex.authorId,&vertex);
+    for(const auto &edge:current.document.edges) edges.insert(edge.authorId,&edge);
+    auto problem=[&](const AuthorId &id) {
+        QStringList messages;
+        for(const auto &diagnostic:result.diagnostics)
+            if(diagnostic.authorId==id && diagnostic.severity==Diagnostic::Error)
+                messages<<diagnostic.message;
+        return messages.join("; ");
+    };
+    for(const auto &facet:current.document.facets) {
+        FacetReport entry; entry.authorId=facet.authorId; entry.label=facet.sourceLabel;
+        entry.problem=problem(facet.authorId); entry.valid=entry.problem.isEmpty();
+        QVector<QVector3D> points;
+        for(const auto &reference:facet.boundary) {
+            const auto edge=edges.value(reference.target,nullptr);
+            if(!edge) { points.clear(); break; }
+            const auto vertex=vertices.value(reference.reversed?edge->head:edge->tail,nullptr);
+            if(!vertex || vertex->coordinates.size()<3) { points.clear(); break; }
+            double xyz[3]; bool all=true;
+            for(int axis=0;axis<3;++axis) {
+                bool ok=false; xyz[axis]=QLocale::c().toDouble(vertex->coordinates[axis],&ok);
+                all=all && ok && qIsFinite(xyz[axis]);
+            }
+            if(!all) { points.clear(); break; }
+            points.append(QVector3D(xyz[0],xyz[1],xyz[2]));
+        }
+        if(points.size()>=3) {
+            QVector3D normal,centroid;
+            for(int i=0;i<points.size();++i) {
+                const auto a=points[i],b=points[(i+1)%points.size()];
+                normal+=QVector3D((a.y()-b.y())*(a.z()+b.z()),
+                                  (a.z()-b.z())*(a.x()+b.x()),
+                                  (a.x()-b.x())*(a.y()+b.y()));
+                centroid+=a;
+            }
+            if(normal.lengthSquared()>1e-24f) {
+                entry.hasNormal=true; entry.normal=normal.normalized();
+                entry.centroid=centroid/points.size();
+            }
+        }
+        result.facets.append(entry);
+    }
+    for(const auto &body:current.document.bodies) {
+        BodyReport entry; entry.authorId=body.authorId; entry.label=body.sourceLabel;
+        entry.targetVolume=body.targetVolume.value_or(QString());
+        entry.problem=problem(body.authorId); entry.valid=entry.problem.isEmpty();
+        result.bodies.append(entry);
+    }
+    int errors=0;
+    for(const auto &diagnostic:result.diagnostics) errors+=diagnostic.severity==Diagnostic::Error;
+    result.valid=errors==0;
+    const int warnings=result.diagnostics.size()-errors;
+    result.summary=result.valid?QString("Valid author topology - ready to preview")+
+        (warnings?QString(" (%1 warning(s); the engine decides)").arg(warnings):QString()):
+        QString::number(errors)+" authoring error(s); Preview and Apply are blocked";
+    return result;
+}
+
+void EditorDocument::noteApplied(const QString &path)
+{
+    applied=current.source; appliedPath=path;
+}
+
+QString EditorDocument::undoText() const
+{
+    return canUndo()?history[cursor].action:QString();
+}
+
+QString EditorDocument::redoText() const
+{
+    return canRedo()?history[cursor+1].action:QString();
+}
+
+bool EditorDocument::undo()
+{
+    if(!canUndo()) return false;
+    current=history[--cursor]; return true;
+}
+
+bool EditorDocument::redo()
+{
+    if(!canRedo()) return false;
+    current=history[++cursor]; return true;
+}
+
+QStringList EditorDocument::historyActions() const
+{
+    QStringList result;
+    for(const auto &state:history) result<<state.action;
+    return result;
+}
+
+} // namespace Authoring

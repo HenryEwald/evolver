@@ -1,8 +1,300 @@
 # GUI validation evidence
 
-Updated: 2026-09-20. Values below are measured unless explicitly labeled as a
+Updated: 2026-09-22. Values below are measured unless explicitly labeled as a
 target. Raw stdout and stderr are retained; no mock substitutes for engine or
 graphics results.
+
+## Phase V07 - Constraints and boundaries authoring
+
+The native `--verify-constraints` route starts a **New empty** soap-film
+document in R^3 and builds a constrained, parameterized model through the real
+Author, Constraints-and-boundaries and Expression builder widgets: parameters
+`RMAX = 1` and `ZMAX = RMAX / 2`, constraints `z = ZMAX` and
+`x^2 + y^2 = RMAX^2`, a one-parameter boundary `x1: RMAX * cos(p1)`,
+`x2: RMAX * sin(p1)`, `x3: -ZMAX`, 12 vertices (6 on both constraints, 6 on the
+boundary by their `p1` values), 18 edges with the same assignments and 6 oriented
+quads. It checks the refusals of invalid names, values, formulas, components and
+assignments, the generated and imported source maps, and imports of the
+handwritten reference, `fe/cat.fe` and `fe/mound.fe`. Then it previews and
+applies the model, loads
+[`v07-catenoid-handwritten.fe`](fixtures/authoring/v07-catenoid-handwritten.fe)
+in a separate real engine, runs
+[`v07-residuals.cmd`](fixtures/authoring/v07-residuals.cmd) in both, and compares
+every printed value. The **74-check** transcript, residual table, source map,
+generated source, author JSON, CLI transcripts and screenshot are in
+[`V07-native`](validation/V07-native/checks.txt).
+
+Commands run from the repository root (`bin/` and `build-v05-wsl/` hold the V05
+engine builds; `src/` is unchanged):
+
+```powershell
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+cmake -S . -B build-v07-gui -G 'MinGW Makefiles' -DEVOLVER_BUILD_CLI=OFF `
+  -DEVOLVER_BUILD_GUI=ON '-DCMAKE_POLICY_VERSION_MINIMUM=3.5'
+cmake --build build-v07-gui --parallel 8
+& build-v07-gui/gui/bin/evolver-gui.exe --engine bin/evolver-engine.exe `
+  --model fe/cube.fe --directory . --verify-constraints planning/gui/validation/V07-native
+& build-v07-gui/gui/bin/evolver-gui.exe --engine bin/evolver-engine.exe `
+  --model fe/cube.fe --directory . --verify-authoring planning/gui/validation/V07-authoring
+& build-v07-gui/gui/bin/evolver-gui.exe --engine bin/evolver-engine.exe `
+  --model fe/cube.fe --directory . --verify-expressions planning/gui/validation/V07-expressions
+& build-v07-gui/gui/bin/evolver-gui.exe --engine bin/evolver-engine.exe `
+  --model fe/cube.fe --directory . --verify-actions planning/gui/validation/V07-actions
+& build-v07-gui/gui/bin/evolver-gui.exe --engine bin/evolver-engine.exe `
+  --model fe/cube.fe --directory . --verify-viewport planning/gui/validation/V07-viewport
+& build-v07-gui/gui/bin/evolver-gui.exe --engine bin/evolver-engine.exe `
+  --model fe/cube.fe --directory . --verify-selection planning/gui/validation/V07-selection
+& build-v07-gui/gui/bin/evolver-gui.exe --verify planning/gui/validation/V07-shell
+cmake -DEVOLVER_EXECUTABLE:FILEPATH="$PWD/bin/evolver.exe" -P scripts/smoke.cmake
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-v05-protocol --output-on-failure
+py -3 planning/gui/validation/V01-check-contracts.py
+git diff --check
+```
+
+```sh
+# Git Bash (native) and WSL; shell redirection, not a PowerShell pipe
+V=planning/gui/validation/V07-native
+bin/evolver.exe -p1 -x $V/v07-generated.fe < $V/v07-cli.cmd
+bin/evolver.exe -p1 -x planning/gui/fixtures/authoring/v07-catenoid-handwritten.fe < $V/v07-cli.cmd
+EVOLVERPATH="$PWD/fe:$PWD/doc" build-v05-wsl/bin/evolver -p1 -x $V/v07-generated.fe < $V/v07-cli.cmd
+EVOLVERPATH="$PWD/fe:$PWD/doc" build-v05-wsl/bin/evolver -p1 -x \
+  planning/gui/fixtures/authoring/v07-catenoid-handwritten.fe < $V/v07-cli.cmd
+```
+
+| Check | Result |
+| --- | --- |
+| native V07 gate | **74/74**, exit 0; real Qt widgets, active and separate real engines |
+| generated vs handwritten in the engine | **44/44** identical `%.17g` strings over 4 stages ([table](validation/V07-native/residuals.txt)) |
+| published declarations | `constraints`, `boundaries` and `counts` identical JSON in both engines |
+| residuals | c1 `0`, b1 `0`, c2 at most `5.1070259132757201e-15`; threshold 1e-12 absolute |
+| energy | `6` at load, `5.9667262782435158` after `r; g 10`, `5.9831309474453516` after `r; g 20` |
+| IR round trips | generated-source import and handwritten import both equal the visual IR by label |
+| native CLI | generated = handwritten = GUI engine, 44/44 ([generated](validation/V07-native/cli-native-v07-generated.txt), [handwritten](validation/V07-native/cli-native-v07-catenoid-handwritten.txt)) |
+| WSL CLI | generated = handwritten 44/44; 41/44 equal to native, last `r2g20` energy 2.1e-15 relative and c2 residual differ ([transcript](validation/V07-native/cli-wsl-v07-generated.txt)) |
+| V02-V05 authoring regression | **99/99** (the unparsable-value check is split; see session V07) |
+| V06 expressions / actions / viewport / selection / shell | **67/67**, **70/70**, **46/46**, **84/84**, **24/24** |
+| real-engine harness / protocol / smoke | 41 groups; 2/2; `6 -> 4.90465376266204` |
+| V01 inventory | **672/672**; 78 rows, 26 families, 9 continuation cards ([output](validation/V07-native/v01-contracts.txt)) |
+| numerical tolerance | exact strings within a platform; 1e-12 relative across platforms (measured 2.1e-15) |
+
+The engine and protocol v1 were not changed, so no engine rebuild is claimed.
+The recorded engine-lookahead finding (a syntax error reported on the next line)
+and the `fe/mound.fe` content-closed body are described in
+[session V07](sessions/V07.md); the latter is card [V07a](sessions/V07a.md).
+
+## Phase V06 - Visual expressions
+
+The native `--verify-expressions` route drives the real Expression builder
+widgets in the Author workspace and a separate real isolated engine. First it
+compares the function catalog with `mathfunc_keywords`/`mathfunc2_keywords` in
+`src/datafile.lex` and the emitter's precedence ladder with `src/command.yac`.
+Then it builds and commits the parameter `side = (3 + 2) / 4` and the body target
+volume `side ^ 3 / 1.953125` through the widgets, and builds arithmetic,
+attribute, aggregate and boolean expressions the same way. It adds a text import
+and 56 Builder/constructor cases. It writes the generated model and a `.cmd`
+fixture that prints each generated expression next to handwritten text. Then it
+loads that model in the separate engine and compares the printed values. The
+**67-check** transcript, the per-case table (`expressions.txt`), node trees,
+fixtures, CLI transcripts and screenshot are in
+[`V06-native`](validation/V06-native/checks.txt).
+
+Commands run from the repository root (`bin/` and `build-v05-wsl/` hold the fresh
+V05 engine builds; `src/` is unchanged):
+
+```powershell
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+cmake -S . -B build-v06-gui -G 'MinGW Makefiles' -DEVOLVER_BUILD_CLI=OFF `
+  -DEVOLVER_BUILD_GUI=ON '-DCMAKE_POLICY_VERSION_MINIMUM=3.5'
+cmake --build build-v06-gui --parallel 8
+& build-v06-gui/gui/bin/evolver-gui.exe --engine bin/evolver-engine.exe `
+  --model fe/cube.fe --directory . --verify-expressions planning/gui/validation/V06-native
+& build-v06-gui/gui/bin/evolver-gui.exe --engine bin/evolver-engine.exe `
+  --model fe/cube.fe --directory . --verify-authoring planning/gui/validation/V06-authoring
+& build-v06-gui/gui/bin/evolver-gui.exe --engine bin/evolver-engine.exe `
+  --model fe/cube.fe --directory . --verify-actions planning/gui/validation/V06-actions
+& build-v06-gui/gui/bin/evolver-gui.exe --engine bin/evolver-engine.exe `
+  --model fe/cube.fe --directory . --verify-viewport planning/gui/validation/V06-viewport
+& build-v06-gui/gui/bin/evolver-gui.exe --engine bin/evolver-engine.exe `
+  --model fe/cube.fe --directory . --verify-selection planning/gui/validation/V06-selection
+& build-v06-gui/gui/bin/evolver-gui.exe --verify planning/gui/validation/V06-shell
+cmake -DEVOLVER_EXECUTABLE:FILEPATH="$PWD/bin/evolver.exe" -P scripts/smoke.cmake
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-v05-protocol --output-on-failure
+py -3 planning/gui/validation/V01-check-contracts.py
+git diff --check
+```
+
+```sh
+# Git Bash (native) and WSL; shell redirection, not a PowerShell pipe
+bin/evolver.exe -p1 -x planning/gui/validation/V06-native/v06-expressions.fe \
+  < planning/gui/validation/V06-native/v06-expressions.cmd
+EVOLVERPATH="$PWD/fe:$PWD/doc" build-v05-wsl/bin/evolver -p1 -x \
+  planning/gui/validation/V06-native/v06-expressions.fe \
+  < planning/gui/validation/V06-native/v06-expressions.cmd
+```
+
+| Check | Result |
+| --- | --- |
+| native V06 gate | **67/67**, exit 0; real Qt widgets and isolated engine |
+| generated vs handwritten in the engine | **63/63** identical `%.17g` strings; 26/26 recorded values |
+| grouping proofs | `-2 ^ 2`=-4 / `(-2) ^ 2`=4; `1 < 2 < 3`=0 / `(1 < 2) < 3`=1; `2 ^ 3 ^ 2`=64 / `2 ^ (3 ^ 2)`=512; `!(0 == 2)`=1 / `(!0) == 2`=0 |
+| visually built model values | parameter `side` **1.25**, body target **1** |
+| native CLI reproduction | 63/63 identical to handwritten and to GUI-engine values ([transcript](validation/V06-native/cli-native.txt)) |
+| WSL CLI reproduction | 63/63 identical to handwritten; 62/63 equal to native ([transcript](validation/V06-native/cli-wsl.txt)) |
+| platform finding | `1.5D+2`: **150** native, **1.5** glibc (`atof`); lexeme kept, portability warning added |
+| catalog / grammar | 22 unary + 7 binary functions exact; precedence and associativity rows match |
+| V02-V05 authoring regression | **98/98** |
+| actions regression | 69/70 then **70/70** x3 after waiting for transcript output (pre-existing flake reproduced on the V05 build) |
+| viewport / selection / shell | **46/46**, **84/84**, **24/24** |
+| real-engine harness / protocol / smoke | 41 groups; 2/2; `6 -> 4.90465376266204` |
+| V01 inventory | **668/668**; 78 rows, 26 families, 8 continuation cards |
+| numerical tolerance | none needed: values are compared as exact engine-printed strings |
+
+The engine and protocol v1 were not changed, so no engine rebuild is claimed.
+A PowerShell pipe into `evolver.exe` prepends a byte-order mark and fails with
+`ERROR 3658`; that attempt is not counted, and the recorded CLI runs use `<`.
+
+## Phase V05 - Facet and body tools
+
+The native `--verify-authoring` route now runs V02-V05 in one real Qt window.
+Starting from the visually built V04 wireframe, it detects a deliberately broken
+edge loop without starting an engine, constructs and reverses six oriented
+facets, checks their normals, assembles one consistently oriented body, assigns
+target volume 1, and detects one deliberately reversed body incidence. It then
+previews in a disposable real engine, explicitly applies through the ordinary
+active-engine load route, evolves, refines, and proves the author source and
+history remain unchanged. The **98-check** transcript, generated source and real
+OpenGL overlay image are in [`V05-native`](validation/V05-native/checks.txt).
+
+Commands run from the repository root (fresh directories were used because the
+older caches name a previous checkout path):
+
+```powershell
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+cmake -S . -B build-v05-gui -G 'MinGW Makefiles' -DEVOLVER_BUILD_CLI=OFF `
+  -DEVOLVER_BUILD_GUI=ON '-DCMAKE_POLICY_VERSION_MINIMUM=3.5'
+cmake --build build-v05-gui --parallel 2
+cmake -S . -B build-v05-native -G 'MinGW Makefiles' -DEVOLVER_BUILD_CLI=ON `
+  -DEVOLVER_BUILD_ENGINE=ON -DEVOLVER_BUILD_GUI=OFF -DEVOLVER_HEADLESS=ON `
+  '-DCMAKE_POLICY_VERSION_MINIMUM=3.5'
+cmake --build build-v05-native --parallel 2
+& build-v05-gui/gui/bin/evolver-gui.exe --engine bin/evolver-engine.exe `
+  --model fe/cube.fe --directory . --verify-authoring planning/gui/validation/V05-native
+Get-Content planning/gui/fixtures/authoring/v05-cube-check.cmd | `
+  & bin/evolver.exe -p1 -x planning/gui/validation/V05-native/v05-authored-cube.fe
+cmake -DEVOLVER_EXECUTABLE:FILEPATH="$PWD/bin/evolver.exe" -P scripts/smoke.cmake
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+py -3 planning/gui/validation/V01-check-contracts.py
+ctest --test-dir build-v05-protocol --output-on-failure
+& build-v05-gui/gui/bin/evolver-gui.exe --engine bin/evolver-engine.exe `
+  --model fe/cube.fe --directory . --verify-viewport planning/gui/validation/V05-viewport
+& build-v05-gui/gui/bin/evolver-gui.exe --engine bin/evolver-engine.exe `
+  --model fe/cube.fe --directory . --verify-selection planning/gui/validation/V05-selection
+& build-v05-gui/gui/bin/evolver-gui.exe --verify planning/gui/validation/V05-shell
+git diff --check
+```
+
+```sh
+cmake -S . -B build-v05-wsl -DEVOLVER_BUILD_CLI=ON -DEVOLVER_BUILD_ENGINE=ON \
+  -DEVOLVER_BUILD_GUI=OFF -DEVOLVER_OUTPUT_DIRECTORY="$PWD/build-v05-wsl/bin"
+cmake --build build-v05-wsl --parallel 2
+EVOLVERPATH="$PWD/fe:$PWD/doc" cmake \
+  -DEVOLVER_EXECUTABLE="$PWD/build-v05-wsl/bin/evolver" -P scripts/smoke.cmake
+EVOLVERPATH="$PWD/fe:$PWD/doc" build-v05-wsl/bin/evolver -p1 -x \
+  planning/gui/validation/V05-native/v05-authored-cube.fe \
+  < planning/gui/fixtures/authoring/v05-cube-check.cmd
+python3 gui/protocol/test_real_engine.py build-v05-wsl/bin/evolver-engine
+ctest --test-dir build-v05-wsl-protocol --output-on-failure
+```
+
+| Check | Result |
+| --- | --- |
+| native combined V02-V05 gate | **98/98**, exit 0; real Qt window, OpenGL and isolated engines |
+| invalid author topology | broken loop and reversed body incidence detected before simulation; Preview/Apply blocked |
+| closed cube preview/apply | author V/E/F/B **8/12/6/1**; engine V/E/F/B **14/36/24/1**, target and initial volume **1** |
+| evolve and volume | energy **6 -> 5.1124931277273982**; native volume **1**, absolute threshold **1e-10** |
+| WSL CLI reproduction | energy **6 -> 5.1124931277273973**; volume **0.99999999999999978** |
+| runtime/author separation | runtime refine **50/144/96/1**; author source/history remain exact |
+| native and WSL fresh legacy build | pass; existing compiler warnings only |
+| native and WSL real-engine harness | pass, **41 groups** each |
+| native and WSL protocol | pass, **2/2** each |
+| native and WSL legacy smoke | pass; energy **6 -> 4.90465376266204** |
+| native viewport / selection / shell regressions | **46/46**, **84/84**, **24/24**; Intel Graphics OpenGL **4.6.0** |
+| V01 authoring inventory | **661/661**, 78 rows and 25 grammar families |
+| graphics | real Windows OpenGL author overlay inspected; normals and oriented faces visible |
+| protocol / engine source | unchanged; only the Qt client records the executable path needed for disposable preview |
+| paths / whitespace / diff | evidence links pass V01 audit; untracked V05 files have no trailing whitespace; `git diff --check` exit 0 with LF/CRLF advisories only |
+
+The first attempts to reuse `build-gui`, `build-protocol`, and `build-wsl` failed
+because their CMake caches refer to `C:/Users/Henry/Documents/evolver`, not this
+checkout. No result from those failed cache checks is represented as a passing
+test; the fresh V05 directories above are the recorded passes.
+
+## Phase V04 - Vertex and edge tools
+
+The native `--verify-authoring` route now runs the V02/V03 gates and the V04
+editor gate in one real Qt window. It constructs a string and cube wireframe from
+empty documents through placement/connection operations, tests exact coordinate
+and higher-dimensional entry, exercises deletion and exact undo/redo, validates
+both emitted files in disposable isolated engines, and confirms the active
+simulation identity and revision never move. The **76-check** transcript,
+generated models, author workplane screenshot, and preserved V02/V03 artifacts
+are in [`V04-native`](validation/V04-native/checks.txt).
+
+Commands run from the repository root:
+
+```powershell
+py -3 planning/gui/validation/V01-check-contracts.py
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+cmake --build build-gui --parallel 2
+cmake --build build-native --parallel 2
+$p=Start-Process build-gui/gui/bin/evolver-gui.exe -ArgumentList @(
+  '--engine', (Resolve-Path build-native/bin/evolver-engine.exe),
+  '--model', (Resolve-Path fe/cube.fe), '--directory', (Resolve-Path .),
+  '--verify-authoring', (Resolve-Path planning/gui/validation/V04-native)) `
+  -PassThru -Wait
+cmake -DEVOLVER_EXECUTABLE:FILEPATH="$((Resolve-Path `
+  'build-native/bin/evolver.exe').Path)" -P scripts/smoke.cmake
+ctest --test-dir build-protocol --output-on-failure
+git diff --check
+```
+
+```sh
+cmake --build build-wsl --parallel 2
+EVOLVERPATH="$PWD/fe:$PWD/doc" \
+  cmake -DEVOLVER_EXECUTABLE="$PWD/build-wsl/bin/evolver" -P scripts/smoke.cmake
+build-wsl/bin/evolver -p1 -x planning/gui/validation/V04-native/v04-string.fe \
+  < planning/gui/fixtures/authoring/v04-wire-check.cmd
+build-wsl/bin/evolver -p1 -x planning/gui/validation/V04-native/v04-cube-wireframe.fe \
+  < planning/gui/fixtures/authoring/v04-wire-check.cmd
+ctest --test-dir build-wsl-protocol --output-on-failure
+```
+
+Results:
+
+| Check | Result |
+| --- | --- |
+| V03 prerequisite | complete, prior real-engine **59/59** evidence inspected |
+| V01 inventory after coverage update | **661/661**, exit 0; 78 rows and 25 grammar families |
+| native combined V02-V04 gate | **76/76**, exit 0 |
+| string visual construction | real engine V/E/F/B **2/1/0/0**, energy **1** |
+| cube-wireframe visual construction | real engine V/E/F/B **8/12/0/0**, energy **0**; expected no-facet notices |
+| exact document undo | JSON, canonical source, AuthorIds, topology, values, and selection compare exactly; no tolerance |
+| active simulation isolation | PID, session, generation, and revision compare exactly before/after |
+| higher-dimensional coordinates | five expressions retained exactly; no binary64 conversion |
+| native GUI and engine build | pass, Qt 6.8.3 / MinGW-w64 GCC 13.1.0 |
+| native graphics regressions | viewport **46/46**, shared selection **84/84**, shell **24/24**; real OpenGL |
+| native and WSL protocol | **2/2** on each platform |
+| native and cached-WSL legacy build/smoke | pass; energy **6 -> 4.90465376266204** on both |
+| native and WSL CLI generated-model sample | exact printed string/cube counts and energies above; exit 0 |
+| protocol / engine source | unchanged; no new message or numerical path |
+| whitespace/path/diff | `git diff --check` exit 0; only Git's LF-to-CRLF checkout advisories |
+
+The author overlay image was visually inspected. It is the separate X/Y
+workplane, not an engine snapshot, while the exact coordinate table remains the
+authority for Z and higher dimensions. No headless result substitutes for the
+real-window checks.
 
 ## Phase V03 - Source import foundation
 
