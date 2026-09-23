@@ -284,6 +284,204 @@ parenthesized values, and links the same roles to exact source bytes. Formula
 text is taken from comment-free code. Energy and content integrands are opaque
 regions owned by `data.constraints`/`data.boundaries` (card V07a).
 
+### V08-01 quantities and method instances
+
+`ModelDocument` holds named `MethodInstance` records (`method_instance`) and
+`Quantity` records (role energy/fixed/conserved/info_only, fixed target,
+modulus, tolerance, volconst, and methods). A quantity's method is an inline
+instance, which the engine names `<quantity><n>_<method>`, or a reference to a
+named instance with an optional `global_method` flag. An instance has a method
+name, global, modulus, ignore_fixed, ignore_constraints, parameter_1,
+k_vector_order and a scalar, vector or 2-form integrand of exact expression
+text. `ElementProperties::quantities` lists the quantities and named instances
+an element names. JSON adds `method_instances`, `quantities` and the element
+`quantities` list as optional fields; `format_version` stays 1.
+
+`methodcatalog.inc` is generated from `src/quantity.c` `basic_gen_methods[]` by
+`generate_method_catalog.py`; `--check` compares it with the source, and the
+V08-01 gate re-reads the source at run time. Validation checks each instance
+against its catalog row and the model dimension as `read_instance_attr()` reads
+it: a scalar integrand over x1..xN (x1..x2N for `SPEC_EXTRADIM`, context
+`MethodIntegrand`), a vector q1..qN, a k-vector q1..q(N-k)N after
+k_vector_order, a 2-form q1..qN(N-1)/2. The engine's datafile errors (unknown
+method, missing or unexpected integrand, component counts, k-vector order,
+fixed target, nonpositive tolerance) are errors; a quantity named on an element
+none of its methods act on is a warning.
+
+Emission writes named instances, then quantities: the head line carries the
+settings and the first method, each further method starts its own line, and
+each integrand is a line of its own with one `qK:` line per component. Field
+spans: `name`, `role`, `target`, `modulus`, `tolerance`, `volconst`, and per
+method `method:i:method`, `method:i:modulus`, `method:i:scalar_formula`,
+`method:i:vector_formula:c`, `method:i:form_formula:c` (a named instance uses
+the same roles without the `method:i:` prefix). Elements name a quantity by its
+bare name and a named instance as `method NAME`; `quantity NAME` is imported but
+not emitted, because the engine rejects it on vertex and facet lines. The
+importer reads the same forms on the header or following lines and keeps a
+declaration using `function`, `lagrange_multiplier` or `element_modulus` as an
+opaque region owned by `data.quantities`/`data.methods` (card V08a).
+
+### V08-02 representation, element order and integration
+
+`ModelSettings` holds the representation (`string` or `soapfilm`;
+`simplex` is refused until V08-04), the element order (`linear`, `quadratic`
+or `lagrange` with `lagrangeOrder` 1..20) and the exact integer text of
+`integral_order`, `integral_order_1d` and `integral_order_2d` (empty is the
+engine default). JSON adds `lagrange_order`, the three integration orders and
+an edge's `midpoint` as optional fields; `format_version` stays 1.
+
+A quadratic datafile lists each edge's midpoint as a third vertex on the edge
+line; a missing one is engine error 1131 (measured), although the manual calls
+it optional. `Edge::midpoint` names an author vertex (a curved edge, or an
+imported explicit midpoint). An edge without one gets a generated midpoint
+vertex written after the author vertices, labelled from the largest numeric
+vertex label upward in edge order, at `(tail + head)/2` per coordinate as exact
+text, with the edge's `fixed` flag and level-set constraints, as
+`linear_to_quad()` places it. `quadraticMidpoints()` lists both kinds and
+`settingsDomain()` states the points per edge and facet. Validation refuses a
+midpoint in a non-quadratic model, a midpoint that is an edge endpoint or is
+shared, a quadratic boundary edge without an explicit midpoint, quadratic in
+R^N>3 (1807), `lagrange_order` without `lagrange`, Lagrange order outside 1..20
+(1799/3505), a Lagrange document with edges (card V08-02a) and a nonpositive or
+non-integer integration order (the engine ignores those with warnings
+1093-1098).
+
+A string model's face is an area bounded by one or more edges and need not
+close; its body is a set of faces (`fe/slidestr.fe`; `src/lexinit.c` errors
+1158/1159 are soap-film only). The loop and closed-shell rules apply to soap
+films only. Emission writes the representation before the order, because the
+header's `lagrange_order` converts according to the representation already
+read; the setting fields `representation`, `order`, `lagrange_order`,
+`space_dimension` and each integration keyword are spans owned by the
+document, and a generated midpoint's coordinates are `midpoint_coordinate:i`
+spans owned by its edge. The importer reads `string`, `soapfilm`, `linear`,
+`quadratic`, `lagrange`, `lagrange_order N` and the integration orders with the
+same roles, an edge's third label in a quadratic model as its `midpoint`, and
+keeps a Lagrange file's edge, facet and body lines as exact source owned by
+`data.model_order` (card V08-02a).
+
+### V08-03 periodic and symmetry models
+
+`ModelSettings::periodic` is empty, `torus` or `torus_filled`; `periods` and
+`displayPeriods` are empty (the engine's unit cell / no display cell) or N
+rows of N exact expressions, row i being period vector a_i as `periods` lists
+it; `symmetryGroup` is a name from `src/registry.c` `sym_register[]`, offered by
+`symmetrycatalog.h` and reconciled with that file by `--verify-periodic`. The
+globals a group's wrap function reads (`rotation_order`, `generator_power`,
+`screw_height`, `screw_angle`, `quarter_turn_period`) are ordinary parameters.
+`Edge::wrap` is one -1/0/+1 per axis (empty for no crossing); `Edge::wrapCode`
+is a symmetry group's `wrap` value as exact text. JSON adds `periodic`,
+`periods`, `display_periods`, `symmetry_group`, and an edge's `wrap` and
+`wrap_code` as optional fields; `format_version` stays 1.
+
+Emission writes the torus keyword and `symmetry_group "name"` after the
+integration orders, then each matrix one vector per line (`period:i:j` and
+`display_period:i:j` spans). A torus edge's `* + -` symbols follow its vertices
+(and quadratic midpoint), one per axis with a `wrap:axis` span; a wrap code is
+`wrap VALUE` (`wrap_code` span). A generated torus midpoint is halfway to the
+wrapped head. The importer reads `torus`, `torus_filled`, `symmetry_group`,
+`periods`/`torus_periods`/`display_periods` over any number of lines, wrap
+symbols (`**` counts twice) and `wrap` codes with the same roles, and keeps
+`#define` lines in any section as labelled source (`data.macros`).
+
+Validation refuses a torus with a symmetry group, an unregistered group (1073),
+a period matrix that is not N x N (3903/1670), a missing required group
+parameter (4008), an odd `flip_rotate` order (1618), a wrap on a non-quotient
+model (1133/1134), a wrong wrap count, a facet whose edge wraps do not cancel
+and two edges with the same vertices and crossing. A wrap that does not join
+the nearest copy of its head (|c_i + w_i| > 1/2 in period coordinates, plain
+numbers only) is a warning. In a quotient model a body may list a facet twice
+with opposite signs, and closure is checked as forward/backward edge-use
+balance (decision D-070).
+
+### V08-04 higher-dimensional coordinates and simplex incidence
+
+`ModelSettings::representation` may be `simplex`, with
+`ModelSettings::surfaceDimension` k (1..N; 2 for every other representation).
+A simplex facet is `Facet::vertices`, its k + 1 vertices in datafile order,
+and has no edge boundary; the order is its orientation, and an odd permutation
+of it is the opposite facet. `simplexOrientationText()` states the sign of the
+permutation that sorts the labels; `simplexContent()` and `bodyContent()` give
+the advisory oriented content (cone from the origin, det / N!) when every
+coordinate is a plain number and k = N - 1. JSON adds `surface_dimension` and a
+facet's `vertices` as optional fields; `format_version` stays 1.
+
+Emission writes `simplex_representation` (`representation` span) and
+`surface_dimension k` after `space_dimension`, omits the edges section of a
+simplex model, and writes each facet as its vertex labels with a `vertex:k`
+span each. The importer reads `simplex_representation` and `surface_dimension`
+in either order (without simplex, `surface_dimension 1` is a string model) and
+a simplex facet line as ordered vertex labels with the same roles.
+
+Validation refuses a surface dimension outside 1..N (1064) or above 2 without
+simplex (1107), a simplex facet whose vertex count is not k + 1 (1153/1155), a
+repeated or missing vertex, edges or a non-linear order or a torus/group in a
+simplex model, vertex-list facets in any other representation, a simplex body
+whose facets are not hypersurfaces (k != N - 1), and a simplex body whose
+ridges do not cancel: removing vertex i of an oriented facet induces
+(-1)^i times the permutation sign of the remaining labels, and every ridge's
+induced signs must sum to zero. `EditorDocument::makeSimplexFacet()` keeps the
+given order; Reverse facet swaps a simplex facet's first two vertices; and
+`makeBody()` orients the selected simplex facets across shared ridges
+(decision D-071). The engine reads too few vertices and a repeated vertex
+without an error (measured), so these refusals are the only protection.
+
+### V09 program IR and emitter
+
+`ProgramDocument` (`programdocument.h`) is the first concrete program IR: an
+AuthorId, the variables its assignments create and an ordered top-level block
+of statements.  V09 statements are `Action` (registry `action_id` plus typed
+argument values), `Assignment` (variable AuthorId, operator `:=`, `+=`, `-=`,
+`*=` or `/=`, exact expression), `Print` (one exact expression) and `Printf`
+(exact format text and one expression per conversion).  Order is execution
+order; move, insert and delete change it only through Program history.
+
+- **Variables** are records with AuthorIds.  An assignment binds its variable
+  by ID, so rename rewrites every assignment and every symbol node that reads
+  it.  A name the lexer resolves as something else (every entry of the
+  `src/datafile.lex` keyword, toggle, color, internal-variable, math-function
+  and constant tables, generated into `keywordcatalog.inc` by
+  `generate_keyword_catalog.py --check`), a single letter (read as a
+  single-letter command, engine error 3672) or a non-identifier is refused.
+  Reading a program variable before an earlier block assigns it is an error
+  (engine error 2381).  Other unknown names are warnings; the engine decides.
+- **Operation blocks** are edited with the same `ActionForm` as the menus, in
+  block mode: the button is "Use in block", it sends nothing, availability
+  does not gate authoring and the bare-letter choice is hidden.  The emitted
+  text is `Actions::preview` of the stored values.  `export.graphics_menu`
+  (interactive prompts) and `startup.load` (replaces the model) are refused.
+- **Emission** is canonical and deterministic.  A `.cmd` file starts with a
+  two-line header naming the program AuthorId and a blank line.  Each block is
+  one statement line with a trailing `// @author <id>` comment and one blank
+  line.  The two lines are spans `statement` and `separator`, so block k owns
+  lines 4+2(k-1) and 5+2(k-1).  Field spans are `action`, `argument:<id>`,
+  `variable`, `operator`, `expression`, `format` and `value:i`.  The engine
+  reports an error on the statement's line or, once it has read the newline,
+  on the next one (measured for runtime and parse errors), so both land in
+  the block.  A line outside every block maps to the nearest preceding block
+  and is labelled approximate.
+- **Read-section emission** appends the same block text to a datafile: after
+  the datafile's own read commands when it has a `read` section, otherwise
+  after a new `read` line.  Its spans carry datafile line numbers.
+- **Execution** is always the whole program through Evolver.  Check writes the
+  loaded datafile (or the Author model document) with the program as its read
+  section and loads it in a disposable `-x` engine.  Run writes the `.cmd` to
+  a private directory and sends the registry's `session.read` action to the
+  active simulation.  The parser reports a syntax error as 2408 while the file
+  is open and then its explanation (2381, ...) after it has closed the file,
+  naming the outer input; in the same execution the explanation stays with
+  the 2408 block.  A `-x` engine exits after the 2408.
+- **Persistence** is UTF-8 JSON, `kind: "evolver-program"`,
+  `format_version: 1`, with variables and `top_level` blocks.  An unknown
+  version is refused.
+- **Program Undo** is a bounded history (200 entries) separate from the model
+  document's Author history, the console and the simulation.  Adding an
+  assignment that creates a variable is one entry.
+
+Out of scope for V09: compound blocks and repetition (V10), control flow and
+selectors (V10), procedures, functions, locals and arrays (V11), and text
+import of programs and read sections (V12).
+
 ## Program and expression IR
 
 `ProgramDocument` owns ordered top-level statements and definition tabs.  Order
@@ -432,6 +630,7 @@ temporary and never changes a row to implemented.
 The lexer tables in `src/datafile.lex`, grammar families in `src/command.yac`,
 datafile readers in `src/lexinit.c`/`lexinit2.c`, manuals and both inventories were
 reviewed for V01.  Large families are split into bounded cards V06a, V06b (added
-by V06), V07a (added by V07), V08a-V08c,
+by V06), V07a (added by V07), the V08 family cards V08-01..V08-04 (added by
+V08) and V08-02a (added by V08-02), V08a-V08c,
 V10a, V11a and V12a.  Their gates must close the rows they name or create smaller
 numbered cards; they may not replace them with a generic raw-source block.

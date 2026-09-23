@@ -11,9 +11,12 @@ add_executable(evolver-gui WIN32 main.cpp shell.cpp viewport.cpp camera.cpp snap
   display.cpp sourceeditor.cpp files.cpp checkpoints.cpp
   authoring/modeldocument.cpp authoring/sourceimport.cpp authoring/validation.cpp
   authoring/editordocument.cpp authoring/expression.cpp author.cpp expressions.cpp declarations.cpp
+  authoring/methodcatalog.cpp quantities.cpp modelsettings.cpp authoring/symmetrycatalog.cpp
+  authoring/programdocument.cpp programs.cpp
   verify.cpp engine.cpp verify_bridge.cpp verify_viewport.cpp
   verify_workflow.cpp verify_actions.cpp verify_selection.cpp verify_evolution.cpp
-  verify_mesh.cpp verify_model.cpp verify_analysis.cpp verify_display.cpp verify_source.cpp verify_files.cpp verify_checkpoints.cpp verify_authoring.cpp verify_expressions.cpp verify_constraints.cpp
+  verify_mesh.cpp verify_model.cpp verify_analysis.cpp verify_display.cpp verify_source.cpp verify_files.cpp verify_checkpoints.cpp verify_authoring.cpp verify_expressions.cpp verify_constraints.cpp verify_quantities.cpp
+  verify_modelsettings.cpp verify_periodic.cpp verify_simplex.cpp verify_programs.cpp
   protocol/protocol.c protocol/vendor/cJSON.c)
 target_compile_features(evolver-gui PRIVATE cxx_std_17)
 target_link_libraries(evolver-gui PRIVATE Qt6::Widgets Qt6::OpenGLWidgets Qt6::Test Qt6::Network)

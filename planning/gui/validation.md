@@ -1,8 +1,322 @@
 # GUI validation evidence
 
-Updated: 2026-09-22. Values below are measured unless explicitly labeled as a
+Updated: 2026-09-23. Values below are measured unless explicitly labeled as a
 target. Raw stdout and stderr are retained; no mock substitutes for engine or
 graphics results.
+
+## Phase V09 - Program IR and emitter
+
+Phase V09 is **complete** (decision D-072). The native `--verify-programs`
+route builds a ten-block evolve/refine/report program through the real
+Program dock. It then checks emission, the source map, JSON persistence and
+the refusals, runs the program in the active engine and a handwritten file in
+a separate engine, runs the read-section Check in a disposable engine, and
+maps engine errors to blocks. Evidence is in
+[`V09-native`](validation/V09-native/checks.txt).
+
+```powershell
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+$env:EVOLVERPATH="$PWD\fe;$PWD\doc"
+cmake -S . -B build-v09-gui -G 'MinGW Makefiles' -DEVOLVER_BUILD_CLI=OFF `
+  -DEVOLVER_BUILD_GUI=ON '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' -DCMAKE_BUILD_TYPE=Release
+cmake --build build-v09-gui --parallel 16
+Start-Process -Wait -FilePath build-v09-gui/gui/bin/evolver-gui.exe -ArgumentList `
+  '--engine',"$PWD\bin\evolver-engine.exe",'--model','fe/cube.fe','--directory','.', `
+  '--verify-programs','planning/gui/validation/V09-native'
+# regressions: --verify-actions, --verify-authoring, --verify-expressions,
+# --verify-constraints, --verify-quantities, --verify-models, --verify-periodic,
+# --verify-simplex, --verify-viewport, --verify-selection into V09-<route>;
+# evolver-gui.exe --verify planning/gui/validation/V09-shell
+sh planning/gui/validation/V09-native/cli.sh bin/evolver.exe native     # Git Bash
+wsl -d Ubuntu -- sh planning/gui/validation/V09-native/cli.sh build-wsl/bin/evolver wsl
+cmake -DEVOLVER_EXECUTABLE:FILEPATH="$PWD/bin/evolver.exe" -P scripts/smoke.cmake
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+py -3 gui/authoring/generate_keyword_catalog.py --check
+py -3 gui/authoring/generate_method_catalog.py --check
+py -3 planning/gui/validation/V01-check-contracts.py
+```
+
+| Check | Result |
+| --- | --- |
+| native V09 gate | **41/41**, exit 0; real Qt widgets, active, separate and disposable real engines |
+| generated Run vs handwritten file | **23/23** output lines identical and in order ([table](validation/V09-native/output-compare.txt)); prompt echo removed, heap number masked |
+| read-section Check | accepted; the same 23 lines end its output |
+| native / WSL CLI, unthreaded, `-p1`, `-p2` | generated = handwritten = read section in all six ([cli-compare](validation/V09-native/cli-compare.txt)) |
+| GUI engine vs native CLI `-p1` | identical; final energy `4.9046161934329264` |
+| thread settings | unthreaded `4.9046161950138272`, `-p1` `4.9046161934329264`, `-p2` `4.9046537626644362` natively; native vs WSL 0, 3.6e-15, 7.7e-6 relative; each repeatable |
+| diagnostics | 1200 at the line after block 2 maps to block 2 (Run and Check); syntax 2408 and its 2381 explanation map to block 2 |
+| regressions | actions **70/70**, authoring **99/99**, expressions **67/67**, constraints **74/74**, quantities **62/62**, models **68/68**, periodic **65/65**, simplex **51/51**, viewport **46/46**, selection **84/84**, shell **24/24** |
+| real-engine harness / protocol / smoke | pass; 2/2; pass |
+| keyword and method catalogs / V01 inventory | 539 and 123 rows match source; **701/701** |
+
+## Phase V08 - Quantities and advanced models (family V08-04 and phase gate)
+
+Phase V08 is **complete**: V08-01, V08-02, V08-03 and V08-04 have passed, and
+the V08 phase gate reran all four representative routes on one build
+(decision D-071). The native `--verify-simplex` route re-reads the V08-03
+evidence. It then works as follows:
+1. It imports and re-emits `fe/simplex3.fe`.
+2. It builds a bipyramid in R^4 through the real Author and Model settings
+   widgets: 6 vertices, 8 tetrahedral facets as ordered vertex lists and a body
+   of volume 5/3.
+3. It previews that model, applies it to the active simulation and compares it
+   with a handwritten datafile in a separate real engine.
+4. It compares the original and re-emitted simplex3 the same way.
+
+The same route checks the projection, the exact x4 edit and the refusals before
+any engine. Evidence is in
+[`V08-04-native`](validation/V08-04-native/checks.txt).
+
+```powershell
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+$env:EVOLVERPATH="$PWD\fe;$PWD\doc"
+cmake --build build-v08-native --parallel 16      # bin/evolver.exe, bin/evolver-engine.exe (src/tmain.c fix)
+cmake --build build-v08-gui --parallel 16
+Start-Process -Wait -FilePath build-v08-gui/gui/bin/evolver-gui.exe -ArgumentList `
+  '--engine',"$PWD\bin\evolver-engine.exe",'--model','fe/cube.fe','--directory','.', `
+  '--verify-simplex','planning/gui/validation/V08-04-native'
+# phase gate and regressions: --verify-quantities, --verify-models, --verify-periodic,
+# --verify-authoring, --verify-expressions, --verify-constraints, --verify-actions,
+# --verify-viewport, --verify-selection into V08-04-<route>;
+# evolver-gui.exe --verify planning/gui/validation/V08-04-shell
+sh planning/gui/validation/V08-04-native/cli.sh bin/evolver.exe native     # Git Bash
+wsl -d Ubuntu -- sh planning/gui/validation/V08-04-native/cli.sh build-wsl/bin/evolver wsl
+cmake -DEVOLVER_EXECUTABLE:FILEPATH="$PWD/bin/evolver.exe" -P scripts/smoke.cmake
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+py -3 gui/authoring/generate_method_catalog.py --check
+py -3 planning/gui/validation/V01-check-contracts.py
+```
+
+| Check | Result |
+| --- | --- |
+| native V08-04 gate | **51/51**, exit 0; real Qt widgets, active and separate real engines |
+| bipyramid generated vs handwritten | **12/12** identical `%.17g` ([table](validation/V08-04-native/simplex.txt)); energy `12.757019150440028 -> 10.012776732209588`, volume `1.666666163293208` (5/3 within 1e-6) |
+| simplex3 original vs re-emitted | **12/12** identical; energy `0.99999999999999989 -> 0.635944689476862`, volume `0.040000000219216146` (.04 within 1e-8) |
+| published state | representation `simplex`, space dimension 4, surface dimension 3, model type and counts identical |
+| native CLI, unthreaded / `-p1` / `-p2` | generated = handwritten, re-emitted = original; native CLI = GUI engine 12/12 + 12/12 |
+| WSL CLI, unthreaded / `-p1` / `-p2` | the same equalities; WSL = native 12/12 + 12/12 identical strings |
+| `src/tmain.c` thread fix | old `-p1` simplex3 `g 1`: SIGSEGV; new: runs; cube, mound, twointor, quad identical old vs new in all three thread settings ([thread-fix](validation/V08-04-native/thread-fix.txt)) |
+| V08 phase gate | V08-01 **62/62**, V08-02 **68/68**, V08-03 **65/65**, V08-04 **51/51** |
+| authoring / expressions / constraints | **99/99**, **67/67**, **74/74** |
+| actions / viewport / selection / shell | **70/70**, **46/46**, **84/84**, **24/24** |
+| real-engine harness / protocol / smoke | 41 groups; 2/2; `6 -> 4.90465376266204` |
+| method catalog / V01 inventory | 123 rows; **698/698** |
+
+## Phase V08 - Quantities and advanced models (family V08-03)
+
+Phase V08 remains **incomplete**: V08-01, V08-02 and V08-03 have passed; V08-04
+is open. The native `--verify-periodic` route re-reads the V08-02 evidence and
+compares the symmetry-group chooser with `src/registry.c` `sym_register[]`
+(11 rows, names and flags). Through the real Author and Model settings widgets
+it builds a square tube in a 1 x 1 x 1.2 torus: 8 vertices, 24 edges with 20
+cell crossings set by the wrap controls, 16 triangles and a body of volume
+0.192. It checks the wrap/crossing tables, unwrapped normals, the viewport's
+period copies, display periods, the refusals and the source maps, and imports
+[`v08-periodic-handwritten.fe`](fixtures/authoring/v08-periodic-handwritten.fe).
+Then it previews and applies the tube, loads the handwritten file in a
+separate real engine and runs
+[`v08-periodic.cmd`](fixtures/authoring/v08-periodic.cmd) in both. The same is
+done for `fe/twointor.fe` and its canonical re-emission. The route also
+authors `symmetry_group "rotate"` with `rotation_order = 6` and imports
+`fe/symtest.fe` and `fe/100grain.fe`. The transcript, value table, source map,
+generated sources, author JSON, CLI transcripts, V01 output and screenshots are
+in [`V08-03-native`](validation/V08-03-native/checks.txt).
+
+Commands run from the repository root. `src/` and protocol v1 are unchanged;
+the engine binaries are the V08 rebuild (`build-v08-native`).
+
+```powershell
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+cmake --build build-v08-gui --parallel 16
+Start-Process -Wait -FilePath build-v08-gui/gui/bin/evolver-gui.exe -ArgumentList `
+  '--engine','bin/evolver-engine.exe','--model','fe/cube.fe','--directory','.', `
+  '--verify-periodic','planning/gui/validation/V08-03-native'
+# regressions: --verify-models, --verify-quantities, --verify-authoring,
+# --verify-expressions, --verify-constraints, --verify-actions, --verify-viewport,
+# --verify-selection into V08-03-<route>; --verify planning/gui/validation/V08-03-shell
+cmake -DEVOLVER_EXECUTABLE:FILEPATH="$PWD/bin/evolver.exe" -P scripts/smoke.cmake
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+py -3 gui/authoring/generate_method_catalog.py --check
+py -3 planning/gui/validation/V01-check-contracts.py
+git diff --check
+```
+
+```sh
+# Git Bash (native): each file with the shared script plus its extra line
+V=planning/gui/validation/V08-03-native
+bin/evolver.exe -p1 -x $V/v08-periodic-generated.fe < $V/v08-cli-tube.cmd
+bin/evolver.exe -p1 -x planning/gui/fixtures/authoring/v08-periodic-handwritten.fe < $V/v08-cli-tube.cmd
+bin/evolver.exe -p1 -x fe/twointor.fe < $V/v08-cli-twointor.cmd
+bin/evolver.exe -p1 -x $V/twointor-reemitted.fe < $V/v08-cli-twointor.cmd
+wsl -d Ubuntu -- sh planning/gui/validation/V08-03-native/wsl-cli.sh
+```
+
+| Check | Result |
+| --- | --- |
+| native V08-03 gate | **65/65**, exit 0; real Qt widgets, active and separate real engines |
+| registry | 11/11 `sym_register[]` rows equal to the chooser at run time |
+| tube generated vs handwritten | **22/22** identical `%.17g` ([table](validation/V08-03-native/periodic.txt)); energy `1.9199999999999997 -> 1.7475450645589505`, volume `0.19199999999999995` (threshold 1e-8) |
+| twointor original vs re-emitted | **22/22** identical; energy `3.3480762113533178 -> 3.3442984393093984`, volumes 0.5 |
+| published state | `torus`, `symmetry_group`, `torus_duplication`, representation, model type, dimension and counts identical; periods printed by the script (not in the snapshot) |
+| native CLI | generated = handwritten = GUI engine and original = re-emitted = GUI engine, 22/22 each |
+| WSL CLI | generated = handwritten, original = re-emitted; 20/22 and 21/22 equal to native, worst 2.3e-15 relative |
+| V08-02 / V08-01 / authoring / expressions / constraints | **68/68**, **62/62**, **99/99**, **67/67**, **74/74** |
+| actions / viewport / selection / shell | **70/70**, **46/46**, **84/84**, **24/24** |
+| real-engine harness / protocol / smoke | 41 groups; 2/2; `6 -> 4.90465376266204` |
+| method catalog / V01 inventory | 123 rows; **695/695** |
+
+## Phase V08 - Quantities and advanced models (family V08-02)
+
+Phase V08 remains **incomplete**: V08-01 and V08-02 have passed, V08-03 and
+V08-04 are open. The native `--verify-models` route re-reads the V08-01
+evidence, then builds two representatives through the real Author, Model
+settings, Constraints-and-boundaries and Quantities-and-methods widgets: the
+fe/cube.fe film in the quadratic model with `integral_order_2d 6` and 12
+generated chord midpoints (plus an explicit curved midpoint that is undone),
+and a closed string in R^2 with a face, a body, `integral_order_1d 3`,
+`TARGETAREA = 1` and the fixed quantity `enclosed` (global `edge_area`). It
+checks the refusals, source maps and imports (the generated sources, the
+handwritten references, `fe/quad.fe`, `fe/slidestr.fe` and a Lagrange header),
+then previews and applies each model, loads
+[`v08-quadratic-cube-handwritten.fe`](fixtures/authoring/v08-quadratic-cube-handwritten.fe)
+and [`v08-string-handwritten.fe`](fixtures/authoring/v08-string-handwritten.fe)
+in separate real engines, runs [`v08-models.cmd`](fixtures/authoring/v08-models.cmd)
+plus one representative value in both, and compares every printed value. The
+68-check transcript, value table, source map, generated sources, author JSON,
+CLI transcripts, V01 output and screenshot are in
+[`V08-02-native`](validation/V08-02-native/checks.txt).
+
+Commands run from the repository root. `src/` is unchanged; `bin/` holds the
+V08 rebuild of the unchanged source.
+
+```powershell
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+$env:EVOLVERPATH="$PWD\fe;$PWD\doc"
+cmake -S . -B build-v08-gui -G 'MinGW Makefiles' -DEVOLVER_BUILD_CLI=OFF `
+  -DEVOLVER_BUILD_GUI=ON '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' -DCMAKE_BUILD_TYPE=Release
+cmake --build build-v08-gui --parallel 8 --clean-first
+& build-v08-gui/gui/bin/evolver-gui.exe --engine bin/evolver-engine.exe `
+  --model fe/cube.fe --directory . --verify-models planning/gui/validation/V08-02-native
+# regressions: --verify-quantities, --verify-authoring, --verify-expressions,
+# --verify-constraints, --verify-actions, --verify-viewport, --verify-selection
+# into V08-02-<route>; --verify planning/gui/validation/V08-02-shell
+cmake -DEVOLVER_EXECUTABLE:FILEPATH="$PWD/bin/evolver.exe" -P scripts/smoke.cmake
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+py -3 gui/authoring/generate_method_catalog.py --check
+py -3 planning/gui/validation/V01-check-contracts.py
+git diff --check
+```
+
+```sh
+# Git Bash (native); WSL runs validation/V08-02-native/wsl-cli.sh from the root
+V=planning/gui/validation/V08-02-native; F=planning/gui/fixtures/authoring
+bin/evolver.exe -p1 -x $V/v08-quadratic-generated.fe < $V/v08-02-cube.cmd
+bin/evolver.exe -p1 -x $F/v08-quadratic-cube-handwritten.fe < $V/v08-02-cube.cmd
+bin/evolver.exe -p1 -x $V/v08-string-generated.fe < $V/v08-02-string.cmd
+bin/evolver.exe -p1 -x $F/v08-string-handwritten.fe < $V/v08-02-string.cmd
+wsl -d Ubuntu -- sh planning/gui/validation/V08-02-native/wsl-cli.sh
+py -3 planning/gui/validation/V08-02-native/compare-cli.py
+```
+
+| Check | Result |
+| --- | --- |
+| native V08-02 gate | **68/68**, exit 0; real Qt widgets, active and separate real engines |
+| published settings | `soapfilm`/`quadratic`/`lagrange_order` 2/dimension 3 and `string`/`linear`/1/2; counts and quantities identical JSON in both engines |
+| generated vs handwritten in the engine | cube **13/13**, string **13/13** identical `%.17g` strings over load, `g 5`, `r; g 10` ([table](validation/V08-02-native/models.txt)) |
+| quadratic cube | energy `5.9999999999999769 -> 4.8371633567188965`, 50 -> 194 vertices, volume `0.99999999938681172` (threshold 1e-8) |
+| string | length `4 -> 3.6407188844978187`, enclosed area `1` (threshold 1e-8) |
+| native CLI | generated = handwritten = GUI engine, 13/13 for both ([comparison](validation/V08-02-native/cli-compare.txt)) |
+| WSL CLI | generated = handwritten 13/13 for both; cube 11/13 equal to native, worst 1.1e-15 relative; string 13/13 |
+| V08-01 / authoring / expressions / constraints regressions | **62/62**, **99/99**, **67/67**, **74/74** |
+| actions / viewport / selection / shell | **70/70**, **46/46**, **84/84**, **24/24** (NVIDIA RTX 4080 SUPER, OpenGL 4.6) |
+| real-engine harness / protocol / smoke | 41 groups; 2/2; `6 -> 4.90465376266204` |
+| V01 inventory | **692/692**; 78 rows, 26 families, 14 continuation cards ([output](validation/V08-02-native/v01-contracts.txt)) |
+| numerical tolerance | exact strings within a platform; 1e-12 relative across platforms (measured 1.1e-15) |
+
+Not yet run, because their cards are open: the V08 phase gate's periodic
+(V08-03) and simplex (V08-04) representatives, and the Lagrange point-list
+representatives of V08-02a.
+
+## Phase V08 - Quantities and advanced models (family V08-01)
+
+Phase V08 is **incomplete**: of its four family cards only V08-01 (named
+quantities and method instances) has run. The native `--verify-quantities`
+route re-reads `src/quantity.c` and compares all 123 `basic_gen_methods[]`
+rows with the browser. From the Cube wireframe template it builds, through the
+real Author, Constraints-and-boundaries, Quantities-and-methods and Expression
+builder widgets, a film with `GRAV = 0.5`, `TARGETVOL = 1`, the named instance
+`cvol` (global `facet_vector_integral`, q3 = `z`), `vol fixed = TARGETVOL
+tolerance 1e-9 method cvol`, `pot energy modulus GRAV` (inline global
+`facet_vector_integral`, q3 = `z ^ 2 / 2`), `flux info_only`
+(`facet_2form_integral` x, y, z), `toplen` (`edge_scalar_integral 1`) on the
+top edges and `zsum` (`vertex_scalar_integral z`) on the top vertices. It
+checks the refusals, the generated and imported source maps, imports of the
+handwritten reference, `fe/qmound.fe` and `fe/knotty.fe`, then previews and
+applies the model, loads
+[`v08-quantities-handwritten.fe`](fixtures/authoring/v08-quantities-handwritten.fe)
+in a separate real engine, runs
+[`v08-quantities.cmd`](fixtures/authoring/v08-quantities.cmd) in both, and
+compares every printed value. The 62-check transcript, value table, source map,
+generated source, author JSON, CLI transcripts, V01 output and screenshot are in
+[`V08-native`](validation/V08-native/checks.txt).
+
+Commands run from the repository root. `src/` is unchanged; `bin/` had lost its
+engine, so the headless CLI and `evolver-engine` were rebuilt from the
+unchanged source ([build log](validation/V08-native/engine-build.txt)):
+
+```powershell
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+cmake -S . -B build-v08-native -G 'MinGW Makefiles' -DEVOLVER_BUILD_CLI=ON `
+  -DEVOLVER_HEADLESS=ON -DEVOLVER_BUILD_ENGINE=ON -DCMAKE_BUILD_TYPE=Release `
+  '-DCMAKE_POLICY_VERSION_MINIMUM=3.5'
+cmake --build build-v08-native --parallel 8
+cmake -S . -B build-v08-gui -G 'MinGW Makefiles' -DEVOLVER_BUILD_CLI=OFF `
+  -DEVOLVER_BUILD_GUI=ON '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' -DCMAKE_BUILD_TYPE=Release
+cmake --build build-v08-gui --parallel 8
+& build-v08-gui/gui/bin/evolver-gui.exe --engine bin/evolver-engine.exe `
+  --model fe/cube.fe --directory . --verify-quantities planning/gui/validation/V08-native
+# regressions: --verify-authoring, --verify-expressions, --verify-constraints,
+# --verify-actions, --verify-viewport, --verify-selection into V08-<route>;
+# --verify planning/gui/validation/V08-shell
+cmake -DEVOLVER_EXECUTABLE:FILEPATH="$PWD/bin/evolver.exe" -P scripts/smoke.cmake
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+py -3 gui/authoring/generate_method_catalog.py --check
+py -3 planning/gui/validation/V01-check-contracts.py
+git diff --check
+```
+
+```sh
+# Git Bash (native); WSL runs validation/V08-native/wsl-cli.sh from the root
+V=planning/gui/validation/V08-native
+bin/evolver.exe -p1 -x $V/v08-generated.fe < $V/v08-cli.cmd
+bin/evolver.exe -p1 -x planning/gui/fixtures/authoring/v08-quantities-handwritten.fe < $V/v08-cli.cmd
+wsl -d Ubuntu -- sh planning/gui/validation/V08-native/wsl-cli.sh
+```
+
+| Check | Result |
+| --- | --- |
+| native V08-01 gate | **62/62**, exit 0; real Qt widgets, active and separate real engines |
+| method catalog | 123/123 rows equal to `src/quantity.c` at run time; generator `--check` passes |
+| generated vs handwritten in the engine | **44/44** identical `%.17g` strings over 4 stages ([table](validation/V08-native/quantities.txt)) |
+| published quantities | `quantities` and `counts` identical JSON in both engines |
+| fixed volume | worst deviation `1.0654677140564672e-10`; threshold 1e-8 |
+| energy | `6.2499999999999991` at load, `4.9889975661045138` after `r; g 10; r; g 10` |
+| IR round trips | generated-source import and handwritten import both equal the visual IR |
+| native CLI | generated = handwritten = GUI engine, 44/44 ([generated](validation/V08-native/cli-native-v08-generated.txt), [handwritten](validation/V08-native/cli-native-v08-handwritten.txt)) |
+| WSL CLI | generated = handwritten 44/44; 19/44 equal to native, worst 4.3e-14 relative ([transcript](validation/V08-native/cli-wsl-v08-generated.txt)) |
+| authoring / expressions / constraints regressions | **99/99**, **67/67**, **74/74** |
+| actions / viewport / selection / shell | **70/70**, **46/46**, **84/84**, **24/24** (NVIDIA OpenGL) |
+| real-engine harness / protocol / smoke | 41 groups; 2/2; `6 -> 4.90465376266204` |
+| V01 inventory | **687/687**; 78 rows, 26 families, 13 continuation cards ([output](validation/V08-native/v01-contracts.txt)) |
+| numerical tolerance | exact strings within a platform; 1e-12 relative across platforms (measured 4.3e-14) |
+
+Not yet run, because their cards are open: the V08 phase gate's higher-order
+(V08-02), periodic (V08-03) and simplex (V08-04) representatives.
 
 ## Phase V07 - Constraints and boundaries authoring
 

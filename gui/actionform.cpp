@@ -215,11 +215,26 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
     run->setObjectName("runButton");
     connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
     connect(run,&QPushButton::clicked,this,[this] {
+        if(blockUse) {
+            if(previewText.isEmpty()) return;
+            blockUse(currentValues());
+            accept();
+            return;
+        }
         if(shell && shell->runAction(spec,currentValues(),"Form: "+spec.title,
                                      useDefinition && useDefinition->isChecked()))
             accept();
     });
     layout->addWidget(buttons);
+    refresh();
+}
+
+void ActionForm::setBlockMode(std::function<void(const QMap<QString,QString> &)> use)
+{
+    blockUse=std::move(use);
+    setWindowTitle(spec.title+" - program block");
+    if(useDefinition) { useDefinition->setChecked(false); useDefinition->setVisible(false); }
+    if(auto run=findChild<QPushButton *>("runButton")) run->setText("Use in block");
     refresh();
 }
 
@@ -279,9 +294,9 @@ void ActionForm::refresh()
     if(definition) effective.commandTemplate=spec.letterTemplate;
     QString problem;
     previewText=Actions::preview(effective,values,&problem);
+    const QString verb=blockUse?"Block emits":"Command to send";
     previewLabel->setText(previewText.isEmpty()?
-        QString("Command to send: (not valid yet)"):
-        "Command to send:  "+previewText);
+        verb+": (not valid yet)":verb+":  "+previewText);
     errorLabel->setText(problem);
 
     if(definition)
@@ -294,6 +309,11 @@ void ActionForm::refresh()
     disclosureLabel->setVisible(!disclosureLabel->text().isEmpty());
 
     if(auto run=findChild<QPushButton *>("runButton")) {
+        if(blockUse) {
+            run->setEnabled(!previewText.isEmpty());
+            run->setToolTip(previewText.isEmpty()?problem:"The block will emit: "+previewText);
+            return;
+        }
         run->setEnabled(!previewText.isEmpty() && status.usable());
         run->setToolTip(previewText.isEmpty()?problem:
             status.usable()?"Sends: "+previewText:status.explanation);

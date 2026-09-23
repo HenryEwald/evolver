@@ -17,6 +17,7 @@
 #include <QMap>
 #include <QString>
 #include <QStringList>
+#include <functional>
 
 struct ParamSpec
 {
@@ -125,8 +126,17 @@ public:
     QString command() const { return previewText; }
     void setValue(const QString &id,const QString &value);
     QString value(const QString &id) const;
+    QMap<QString,QString> values() const { return currentValues(); }
     void refresh();
+    // V09: the same form edits an operation block of a program.  The button
+    // becomes "Use in block" and hands the values to `use` instead of sending
+    // anything; the engine's current availability does not gate authoring,
+    // and the bare-letter choice is not offered (a block always emits the
+    // explicit form).
+    void setBlockMode(std::function<void(const QMap<QString,QString> &)> use);
+    bool blockMode() const { return bool(blockUse); }
 private:
+    std::function<void(const QMap<QString,QString> &)> blockUse;
     const ActionSpec &spec;
     Shell *shell;
     QMap<QString,QWidget *> fields;

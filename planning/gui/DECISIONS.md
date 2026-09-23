@@ -801,3 +801,130 @@ a new user decision.
   another can be attributed one declaration late; this is recorded, not hidden.
   Protocol v1 and the C engine are unchanged. Evidence:
   `planning/gui/validation/V07-native/checks.txt`.
+- D-068 (V08 is split into four representative family cards; V08-01 quantities
+  are author IR checked against the compiled method table): phase V08 is closed
+  by four family continuation cards, each with its own real-engine gate:
+  V08-01 named quantities and method instances, V08-02 representation and model
+  order, V08-03 periodic and symmetry models, V08-04 higher-dimensional
+  coordinates and simplex incidence. The V01 completion cards V08a, V08b and V08c
+  stay as they are and follow the V08 gate; they close the whole catalog,
+  settings and legacy families rather than one representative each. In V08-01,
+  `method_instance` declarations and quantities are `ModelDocument` records; a
+  quantity's method is either an inline instance (named by the engine
+  `<quantity><n>_<method>`) or a reference to a named instance, with
+  `global_method` kept as a flag. The method browser is generated from
+  `src/quantity.c` `basic_gen_methods[]` by
+  `gui/authoring/generate_method_catalog.py` and reconciled row by row with the
+  source at run time by the V08-01 gate. Integrand fields follow the method's
+  `SPEC_*` flags and the model dimension exactly as `read_instance_attr()` reads
+  them: a scalar over x1..xN (x1..x2N for `SPEC_EXTRADIM`), a vector q1..qN, a
+  k-vector q1..q(N-k)N after `k_vector_order`, a 2-form q1..qN(N-1)/2. Rules the
+  engine enforces while reading the datafile are errors and refuse the edit
+  (unknown method 1559, missing or unexpected integrands 1714/1716/1721/1725/
+  1726, component counts 1719/1723, k-vector order 1717/2862, fixed target 1735,
+  tolerance 2128); naming a quantity on an element of a type none of its methods
+  act on is only a warning, because `apply_method_num()` records it without a
+  type check. Elements name a quantity bare and a named instance as
+  `method NAME`: the `quantity NAME` keyword form fails on vertex and facet
+  lines (`src/lexinit.c` errors 1121 and 1179, measured), so it is imported but
+  never emitted. JSON additions are optional fields; format_version stays 1.
+  Protocol v1 and the C engine are unchanged. Evidence:
+  `planning/gui/validation/V08-native/checks.txt`.
+- D-069 (V08-02 model settings are author IR; quadratic midpoints are always
+  listed): representation, element order, Lagrange order and the three
+  integration orders are `ModelSettings` fields, changed as one Author history
+  entry each and emitted as header settings (the representation before the
+  order, because the header's `lagrange_order` converts according to the
+  representation already read), each with its own field span. The 2.30c reader
+  requires an edge midpoint after a `quadratic` header (error 1131, measured)
+  although the manual calls it optional, so every quadratic edge lists one: an
+  author vertex (`Edge::midpoint`, a curved or imported midpoint) or a vertex
+  the emitter generates after the author vertices at `(tail + head)/2` as
+  exact text, with the edge's fixed flag and level-set constraints as
+  `linear_to_quad()` gives them; imported midpoints are kept as author
+  vertices, never dropped. A string face is an area bounded by one or more
+  edges and need not close, and a string body is a set of faces
+  (`fe/slidestr.fe`); the soap-film loop and shell rules no longer apply to
+  strings. A Lagrange datafile lists every edge and facet interpolation point,
+  so generating and importing those lists is continuation V08-02a: until then
+  a Lagrange document with edges is refused and a Lagrange file's element
+  lines stay labelled source owned by `data.model_order`. JSON additions are
+  optional fields; format_version stays 1. Protocol v1 and the C engine are
+  unchanged. Evidence: `planning/gui/validation/V08-02-native/checks.txt`.
+- D-070 (V08-03 periodic and quotient models are author IR): `torus` /
+  `torus_filled`, the N x N `periods` and `display_periods` matrices of exact
+  expressions and `symmetry_group` are `ModelSettings` fields, changed with the
+  other model settings as one Author entry and emitted after the order and
+  integration settings, one period vector per line, each entry its own field
+  span (`period:i:j`). A symmetry group is chosen only from the names
+  `src/registry.c` `sym_register[]` registers (a GUI table reconciled with that
+  file at run time); the globals a group's wrap reads (`rotation_order`,
+  `generator_power`, `screw_height`, `screw_angle`, `quarter_turn_period`) are
+  ordinary document parameters, not extra settings. An edge carries either a
+  torus wrap (-1/0/+1 per axis, emitted as the `* + -` symbols that must follow
+  its vertices; no crossing is stored empty and written `*`) or a group wrap
+  code (exact text, `wrap VALUE`). Torus and symmetry group together, a wrap on
+  a non-quotient model, a period matrix that is not N x N, an unregistered
+  group, a facet whose wraps do not cancel and two edges with the same vertices
+  and crossing are refused before any engine; a wrap that does not join the
+  nearest copy of its head is a warning (the engine accepts it). In a quotient
+  model Connect accepts a second edge between the same vertices, Reverse edge
+  negates a torus wrap, and a body may list one facet twice with opposite
+  signs (fe/twointor.fe), so body closure is edge-use balance there. The
+  viewport draws a crossing to the translated copy of its head. JSON additions
+  are optional fields; format_version stays 1. Protocol v1 and the C engine
+  are unchanged. Evidence: `planning/gui/validation/V08-03-native/checks.txt`.
+- D-071 (V08-04 simplex models and higher-dimensional authoring are author IR;
+  one engine fix): `simplex_representation` is a `ModelSettings` representation
+  with `surfaceDimension` k (1..N, emitted as `surface_dimension k` after the
+  representation keyword; every other representation keeps 2 and emits
+  nothing). A simplex facet is `Facet::vertices`, its k + 1 vertices in datafile
+  order, with no edge boundary and no edges section: the engine derives the
+  edges. The vertex order is the facet's orientation; the GUI states it as the
+  sign of the permutation that sorts the labels and, for plain-number
+  hypersurfaces (k = N - 1), as the advisory oriented content det / N! of the
+  cone from the origin. Reverse facet swaps the first two vertices; a body over
+  simplex facets is closed when every ridge's induced signs cancel, and
+  `makeBody()` orients the selected facets across shared ridges from the first
+  one. A wrong vertex count (1153/1155), a repeated or missing vertex, a
+  surface dimension outside 1..N (1064) or above 2 without simplex (1107),
+  edges, a non-linear order or a torus/group in a simplex model, and a body over
+  non-hypersurface facets are refused before any engine; the 2.30c reader
+  accepts too few vertices and a repeated vertex silently (measured). Lagrange
+  simplices of order > 1, periodic simplices and view transforms stay out of
+  scope. For N > 3 the vertex table has one exact column per axis (x1..xN);
+  the author viewport shows a chosen projection (the space axis on each of its
+  X, Y, Z), which is display state of the shell, never document state or
+  source, and workplane clicks place on the projected X and Y axes. JSON adds
+  `surface_dimension` and a facet's `vertices` as optional fields;
+  format_version stays 1. Protocol v1 is unchanged. The engine had one defect
+  on this route: `src/tmain.c` `thread_stage_setup()` walked each facet's
+  facetedges, which a simplex facet does not have, so every threaded (`-p N`)
+  `g` on a simplex model crashed (SIGSEGV in `get_fe_edge`), and the GUI
+  starts every engine with `-p1`. The loop now reads a simplex facet's vertex
+  list; soap-film, torus and quadratic results are bit-identical before and
+  after in all thread settings, and threaded simplex runs equal unthreaded
+  ones exactly. Evidence: `planning/gui/validation/V08-04-native/checks.txt`,
+  `planning/gui/validation/V08-04-native/thread-fix.txt`.
+- D-072 (V09 programs are ordered author IR executed only as whole Evolver
+  programs): a `ProgramDocument` is an AuthorId, the variables its
+  assignments create and an ordered top-level block of operation, assignment,
+  print and printf blocks. List order is execution order. An operation block
+  stores a registry `action_id` and typed values and is edited with the
+  registry's own `ActionForm` in block mode, which sends nothing. An
+  assignment binds its variable by AuthorId, so a rename follows every read.
+  Names that `src/datafile.lex` resolves as anything else are refused from the
+  generated `keywordcatalog.inc`, as are single letters (engine error 3672).
+  Reading a variable before an earlier block assigns it is refused (2381).
+  Emission is canonical: each block is a statement line with its `@author`
+  comment plus one blank line, both owned by the block, because the engine
+  reports an error on the statement line or the next one (measured). The same
+  text is a `.cmd` file or a datafile read section. The GUI never evaluates a
+  block. Check loads the model with the program as its read section in a
+  disposable `-x` engine. Run sends the whole `.cmd` to the active simulation
+  through the registry's `read` action. Engine diagnostics that name the
+  emitted file map to blocks; the parser's explanation of a syntax error,
+  which the engine publishes after it has closed the file, stays with the
+  2408 block of the same execution. Program history is separate from the
+  model document's, the console and the simulation. Protocol v1 and the C
+  engine are unchanged. Evidence: `planning/gui/validation/V09-native/checks.txt`.

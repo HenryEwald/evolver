@@ -1,0 +1,11 @@
+11:09:58  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+11:09:58  [Form: Run iterations]  go 5  - ok at READY_MAIN
+11:09:58  [Form: Set motion scale]  set scale 0.0625  - ok at READY_MAIN
+11:09:59  [Form: Model order]  quadratic  - ok at READY_MAIN
+11:09:59  [Form: Model order]  linear  - ok at READY_MAIN
+11:09:59  [Form: List elements]  list edges where id == 1  - ok at READY_MAIN
+11:09:59  [Form: Save snapshot...]  dump "C:/Users/Henry/Documents/evolver/planning/gui/validation/V09-actions/actions-cube.dmp"  - ok at READY_MAIN
+11:09:59  [Console]  r :::= { print 12345 }  - ok at READY_MAIN
+11:09:59  [Refine]  'r'  - ok at READY_MAIN
+11:09:59  [Form: Refine whole mesh]  r  - ok at READY_MAIN
+11:09:59  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN

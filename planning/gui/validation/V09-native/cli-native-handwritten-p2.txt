@@ -1,0 +1,25 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+Created 2 worker threads on 32 processor machine.
+  5. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675
+  4. area:  5.11245608431459 energy:  5.11245608431459  scale: 0.219672
+  3. area:  5.11249312554370 energy:  5.11249312554370  scale: 0.204230
+  2. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.204285
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+Vertices: 50  Edges: 144  Facets: 96  Bodies: 1  Facetedges: 288
+Element memory: 47264
+Total data memory: <heap> bytes.
+ 10. area:  4.92205738125658 energy:  4.92205738125658  scale: 0.251747
+  9. area:  4.91071523935208 energy:  4.91071523935208  scale: 0.206577
+  8. area:  4.90934622716375 energy:  4.90934622716375  scale: 0.268828
+  7. area:  4.90835835066460 energy:  4.90835835066460  scale: 0.391154
+  6. area:  4.90749840243735 energy:  4.90749840243735  scale: 0.268962
+  5. area:  4.90675581344913 energy:  4.90675581344913  scale: 0.396395
+  4. area:  4.90611063468403 energy:  4.90611063468403  scale: 0.270931
+  3. area:  4.90555383639671 energy:  4.90555383639671  scale: 0.401215
+  2. area:  4.90507069042017 energy:  4.90507069042017  scale: 0.272425
+  1. area:  4.90465376266444 energy:  4.90465376266444  scale: 0.405622
+V09 energy 4.9046537626644362 drop 0.20783936506296374
+V09 counts 50 144 96
+Body             target volume        actual volume        pressure
+  1                         1       1.00000000429515     3.27089373812682
+  0.0813064623738095

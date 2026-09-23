@@ -2,6 +2,8 @@
 #include "authoring/editordocument.h"
 #include "authoring/validation.h"
 #include "declarations.h"
+#include "quantities.h"
+#include "modelsettings.h"
 #include "engine.h"
 
 #include <QAction>
@@ -51,7 +53,7 @@ void Shell::buildAuthorPanel()
     auto start=new QHBoxLayout;
     auto representation=new QComboBox;
     representation->setObjectName("authorRepresentation");
-    representation->addItems({"soapfilm","string"});
+    representation->addItems({"soapfilm","string","simplex"});
     auto dimension=new QSpinBox;
     dimension->setObjectName("authorDimension"); dimension->setRange(2,16); dimension->setValue(3);
     auto empty=new QPushButton("New empty"); empty->setObjectName("authorNewEmpty");
@@ -76,7 +78,7 @@ void Shell::buildAuthorPanel()
     place->addWidget(snap); place->addWidget(grid); place->addWidget(add);
     layout->addLayout(place);
 
-    auto instruction=new QLabel("Select two vertex rows, then Connect. Click the author workplane to place X/Y; use the table for exact and higher-dimensional coordinates.");
+    auto instruction=new QLabel("Select two vertex rows, then Connect. Click the author workplane to place on the projected X/Y axes; use the table for exact and higher-dimensional coordinates. A simplex model builds facets from vertex lists in Model settings.");
     instruction->setWordWrap(true); layout->addWidget(instruction);
     authorVertexTable=new QTableWidget;
     authorVertexTable->setObjectName("authorVertexTable");
@@ -87,7 +89,8 @@ void Shell::buildAuthorPanel()
     layout->addWidget(authorVertexTable,2);
     authorEdgeTable=new QTableWidget;
     authorEdgeTable->setObjectName("authorEdgeTable");
-    authorEdgeTable->setColumnCount(3); authorEdgeTable->setHorizontalHeaderLabels({"Edge","Tail","Head"});
+    authorEdgeTable->setColumnCount(4);
+    authorEdgeTable->setHorizontalHeaderLabels({"Edge","Tail","Head","Wrap / period crossing"});
     authorEdgeTable->setSelectionBehavior(QAbstractItemView::SelectRows);
     authorEdgeTable->setSelectionMode(QAbstractItemView::ExtendedSelection);
     authorEdgeTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
@@ -131,10 +134,12 @@ void Shell::buildAuthorPanel()
     auto operations=new QHBoxLayout;
     auto connectVertices=new QPushButton("Connect selected vertices");
     connectVertices->setObjectName("authorConnect");
+    auto reverseEdge=new QPushButton("Reverse selected edge");
+    reverseEdge->setObjectName("authorReverseEdge");
     auto remove=new QPushButton("Delete selection"); remove->setObjectName("authorDelete");
     auto undo=new QPushButton("Author Undo"); undo->setObjectName("authorUndo");
     auto redo=new QPushButton("Author Redo"); redo->setObjectName("authorRedo");
-    operations->addWidget(connectVertices); operations->addWidget(remove);
+    operations->addWidget(connectVertices); operations->addWidget(reverseEdge); operations->addWidget(remove);
     operations->addStretch(); operations->addWidget(undo); operations->addWidget(redo);
     layout->addLayout(operations);
     auto lifecycle=new QHBoxLayout;
@@ -173,16 +178,22 @@ void Shell::buildAuthorPanel()
         const auto values=coordinateText(coordinates->text());
         if(values.size()!=authorDocument->model().settings.spaceDimension ||
                 authorDocument->addVertex(values).isEmpty())
-            status->setText("Vertex refused: enter one non-empty coordinate per model dimension.");
+            status->setProperty("refusal","Vertex refused: enter one non-empty coordinate per model dimension.");
         renderAuthor();
     });
     connect(connectVertices,&QPushButton::clicked,this,[=] {
         const auto rows=authorVertexTable->selectionModel()->selectedRows();
-        if(rows.size()!=2) { status->setText("Select exactly two vertex rows to connect."); return; }
+        if(rows.size()!=2) { status->setProperty("refusal","Select exactly two vertex rows to connect."); renderAuthor(); return; }
         const auto &vertices=authorDocument->model().vertices;
         if(authorDocument->connect(vertices[rows[0].row()].authorId,
                                    vertices[rows[1].row()].authorId).isEmpty())
-            status->setText("Edge refused: endpoints must differ and cannot duplicate an existing edge.");
+            status->setProperty("refusal","Edge refused: endpoints must differ and cannot duplicate an existing edge.");
+        renderAuthor();
+    });
+    connect(reverseEdge,&QPushButton::clicked,this,[=] {
+        const auto rows=authorEdgeTable->selectionModel()->selectedRows();
+        if(rows.size()!=1 || !authorDocument->reverseEdge(authorDocument->model().edges[rows[0].row()].authorId))
+            status->setProperty("refusal","Select exactly one edge to reverse.");
         renderAuthor();
     });
     connect(makeFacet,&QPushButton::clicked,this,[=] {
@@ -191,14 +202,14 @@ void Shell::buildAuthorPanel()
             if(index.row()<authorDocument->model().edges.size())
                 ids<<authorDocument->model().edges[index.row()].authorId;
         QString why;
-        if(authorDocument->makeFacet(ids,&why).isEmpty()) status->setText("Facet refused: "+why);
+        if(authorDocument->makeFacet(ids,&why).isEmpty()) status->setProperty("refusal","Facet refused: "+why);
         renderAuthor();
     });
     connect(reverseFacet,&QPushButton::clicked,this,[=] {
         const auto rows=authorFacetTable->selectionModel()->selectedRows();
         if(rows.size()!=1 || !authorDocument->reverseFacet(
                 authorDocument->model().facets[rows[0].row()].authorId))
-            status->setText("Select exactly one facet to reverse.");
+            status->setProperty("refusal","Select exactly one facet to reverse.");
         renderAuthor();
     });
     connect(makeBody,&QPushButton::clicked,this,[=] {
@@ -208,14 +219,14 @@ void Shell::buildAuthorPanel()
                 ids<<authorDocument->model().facets[index.row()].authorId;
         QString why;
         if(authorDocument->makeBody(ids,volume->text(),&why).isEmpty())
-            status->setText("Body refused: "+why);
+            status->setProperty("refusal","Body refused: "+why);
         renderAuthor();
     });
     connect(reverseBody,&QPushButton::clicked,this,[=] {
         const auto rows=authorBodyTable->selectionModel()->selectedRows();
         if(rows.size()!=1 || !authorDocument->reverseBody(
                 authorDocument->model().bodies[rows[0].row()].authorId))
-            status->setText("Select exactly one body to reverse.");
+            status->setProperty("refusal","Select exactly one body to reverse.");
         renderAuthor();
     });
     connect(volume,&QLineEdit::editingFinished,this,[=] {
@@ -227,7 +238,7 @@ void Shell::buildAuthorPanel()
     connect(preview,&QPushButton::clicked,this,[this] { previewAuthor(false); });
     connect(apply,&QPushButton::clicked,this,[this] { previewAuthor(true); });
     connect(remove,&QPushButton::clicked,this,[this,status] {
-        if(!authorDocument->removeSelection()) status->setText("Nothing selected in the author document.");
+        if(!authorDocument->removeSelection()) status->setProperty("refusal","Nothing selected in the author document.");
         renderAuthor();
     });
     connect(undo,&QPushButton::clicked,this,[this] { authorDocument->undo(); renderAuthor(); });
@@ -262,9 +273,12 @@ void Shell::buildAuthorPanel()
     connect(authorBodyTable,&QTableWidget::itemSelectionChanged,this,select);
     viewport->authorClicked=[this](const QPointF &point) {
         if(!authorMode) return;
-        QVector<QString> values;
-        values<<QString::number(point.x(),'g',17)<<QString::number(point.y(),'g',17);
-        while(values.size()<authorDocument->model().settings.spaceDimension) values<<"0";
+        // V08-04: the workplane's X and Y are the space axes the projection
+        // shows there; every other coordinate starts at 0.
+        QVector<QString> values(authorDocument->model().settings.spaceDimension,"0");
+        const int x=authorProjection.value(0,0),y=authorProjection.value(1,1);
+        if(x>=0 && x<values.size()) values[x]=QString::number(point.x(),'g',17);
+        if(y>=0 && y<values.size()) values[y]=QString::number(point.y(),'g',17);
         authorDocument->addVertex(values); renderAuthor();
     };
     auto undoShortcut=new QShortcut(QKeySequence::Undo,this);
@@ -277,6 +291,9 @@ void Shell::buildAuthorPanel()
     });
     buildExpressionPanel();
     buildDeclarationPanel();
+    buildQuantityPanel();
+    buildModelSettingsPanel();
+    buildProgramPanel();
     setAuthorMode(false); renderAuthor();
 }
 
@@ -285,6 +302,9 @@ void Shell::setAuthorMode(bool enabled)
     authorMode=enabled; viewport->authorMode=enabled;
     if(expressionDock) expressionDock->setVisible(enabled);
     if(declarationDock) declarationDock->setVisible(enabled);
+    if(quantityDock) quantityDock->setVisible(enabled);
+    if(settingsDock) settingsDock->setVisible(enabled);
+    if(programDock) programDock->setVisible(enabled);
     if(authorDock) { authorDock->setVisible(enabled); if(enabled) authorDock->raise(); }
     if(!enabled) viewport->clearAuthorOverlay(); else renderAuthor();
     statusBar()->showMessage(enabled?
@@ -304,8 +324,10 @@ void Shell::renderAuthor()
     authorFacetTable->setProperty("refreshing",true);
     authorBodyTable->setProperty("refreshing",true);
     QStringList headers{"Vertex"};
+    // V08-04: above R^3 every axis is named x1..xN, as the datafile does.
+    const bool highDimension=document.settings.spaceDimension>3;
     for(int axis=0;axis<document.settings.spaceDimension;++axis)
-        headers<<(axis<3?QString(QChar('X'+axis)):"X"+QString::number(axis+1));
+        headers<<(!highDimension?QString(QChar('X'+axis)):"x"+QString::number(axis+1));
     headers<<"Domain / assignments";
     authorVertexTable->setColumnCount(headers.size());
     authorVertexTable->setHorizontalHeaderLabels(headers);
@@ -345,7 +367,11 @@ void Shell::renderAuthor()
         authorEdgeTable->setItem(row,0,new QTableWidgetItem(edge.sourceLabel));
         authorEdgeTable->setItem(row,1,new QTableWidgetItem(labels.value(edge.tail)));
         authorEdgeTable->setItem(row,2,new QTableWidgetItem(labels.value(edge.head)));
-        for(int col=0;col<3;++col) authorEdgeTable->item(row,col)->setFlags(
+        // V08-03: the crossing this edge's wrap encodes.
+        const bool wrapped=!edge.wrap.isEmpty() || !edge.wrapCode.isEmpty();
+        authorEdgeTable->setItem(row,3,new QTableWidgetItem(wrapped || document.torus()?
+                                                            document.edgeWrapText(edge):QString()));
+        for(int col=0;col<4;++col) authorEdgeTable->item(row,col)->setFlags(
             authorEdgeTable->item(row,col)->flags()&~Qt::ItemIsEditable);
         if(selected.edges.contains(edge.authorId))
             authorEdgeTable->selectionModel()->select(authorEdgeTable->model()->index(row,0),
@@ -361,8 +387,14 @@ void Shell::renderAuthor()
         for(const auto &reference:facet.boundary)
             loop<<(reference.reversed?"-":"+")+edgeLabels.value(reference.target,"?");
         const auto &item=report.facets[row];
-        const QString normal=item.hasNormal?QString("[%1, %2, %3]").arg(item.normal.x(),0,'g',4)
+        QString normal=item.hasNormal?QString("[%1, %2, %3]").arg(item.normal.x(),0,'g',4)
             .arg(item.normal.y(),0,'g',4).arg(item.normal.z(),0,'g',4):"not numeric/degenerate";
+        // V08-04: a simplex facet shows its ordered vertices and orientation.
+        if(document.simplex()) {
+            loop={"vertices "+item.vertices+" ("+item.orientation+")"};
+            if(item.content) normal="oriented content "+QString::number(*item.content,'g',6);
+            else if(!item.hasNormal) normal="orientation from vertex order";
+        }
         const QStringList values{facet.sourceLabel,loop.join(' '),normal,
                                  item.valid?"valid":item.problem};
         for(int col=0;col<values.size();++col) {
@@ -380,8 +412,9 @@ void Shell::renderAuthor()
         for(const auto &reference:body.boundary)
             shell<<(reference.reversed?"-":"+")+facetLabels.value(reference.target,"?");
         const auto &item=report.bodies[row];
-        const QStringList values{body.sourceLabel,shell.join(' '),item.targetVolume,
-                                 item.valid?"valid":item.problem};
+        QString validity=item.valid?"valid":item.problem;
+        if(item.content) validity+="; oriented content "+QString::number(*item.content,'g',6);
+        const QStringList values{body.sourceLabel,shell.join(' '),item.targetVolume,validity};
         for(int col=0;col<values.size();++col) {
             auto cell=new QTableWidgetItem(values[col]); cell->setFlags(cell->flags()&~Qt::ItemIsEditable);
             if(!item.valid) cell->setBackground(QColor(120,35,35));
@@ -399,7 +432,12 @@ void Shell::renderAuthor()
     undo->setEnabled(authorDocument->canUndo()); redo->setEnabled(authorDocument->canRedo());
     undo->setText(authorDocument->canUndo()?"Author Undo: "+authorDocument->undoText():"Author Undo");
     redo->setText(authorDocument->canRedo()?"Author Redo: "+authorDocument->redoText():"Author Redo");
-    findChild<QLabel *>("authorStatus")->setText(QString("%1 V/E/F/B %2/%3/%4/%5%6. %7")
+    // A refused tool action states why ahead of the summary until the next
+    // render, so the reason is not replaced by the refresh that follows it.
+    auto *statusLabel=findChild<QLabel *>("authorStatus");
+    const auto refusal=statusLabel->property("refusal").toString();
+    statusLabel->setProperty("refusal",QString());
+    statusLabel->setText((refusal.isEmpty()?QString():refusal+" ")+QString("%1 V/E/F/B %2/%3/%4/%5%6. %7")
         .arg(report.summary).arg(document.vertices.size()).arg(document.edges.size())
         .arg(document.facets.size()).arg(document.bodies.size())
         .arg(authorDocument->isDirty()?" - modified":" - baseline")
@@ -408,38 +446,116 @@ void Shell::renderAuthor()
     findChild<QPushButton *>("authorPreview")->setEnabled(report.valid && !authorValidation);
     findChild<QPushButton *>("authorApply")->setEnabled(report.valid && !authorValidation && engine && engine->ready);
 
+    // V08-04: the edge-loop tools do not apply to a simplex model, whose
+    // facets are vertex lists (Model settings - Simplex incidence).
+    for(const auto &name:{"authorConnect","authorMakeFacet","authorReverseEdge"})
+        if(auto *button=findChild<QPushButton *>(name)) button->setEnabled(!document.simplex());
     QVector<QVector3D> points; QVector<QPair<int,int>> edges;
     QVector<int> selectedVertices,selectedEdges; QHash<QString,int> indices;
     for(int i=0;i<document.vertices.size();++i) {
         const auto &vertex=document.vertices[i]; indices.insert(vertex.authorId,i);
+        // V08-04: each viewport axis shows the space axis the projection
+        // chooses (x1, x2, x3 by default); non-numeric text is drawn at 0.
         double xyz[3]={0,0,0};
-        for(int axis=0;axis<qMin(3,vertex.coordinates.size());++axis) {
+        for(int view=0;view<3;++view) {
+            const int axis=authorProjection.value(view,-1);
+            if(axis<0 || axis>=vertex.coordinates.size()) continue;
             bool ok=false; const double value=vertex.coordinates[axis].toDouble(&ok);
-            if(ok) xyz[axis]=value;
+            if(ok) xyz[view]=value;
         }
         points.append(QVector3D(xyz[0],xyz[1],xyz[2]));
         if(selected.vertices.contains(vertex.authorId)) selectedVertices<<i;
     }
+    // V08-03: in a torus model with numeric periods a wrapped edge is drawn to
+    // the translated copy of its head, and a facet through its edges' copies,
+    // so the viewport shows each crossing; the cell outline is the parallelogram
+    // of the first two period vectors.
+    const auto cell=document.torus()?document.numericPeriods():std::nullopt;
+    auto shift=[&](const QVector<int> &wrap,int sign) {
+        QVector3D offset;
+        if(!cell) return offset;
+        for(int i=0;i<wrap.size() && i<cell->size();++i)
+            for(int axis=0;axis<qMin(3,int((*cell)[i].size()));++axis)
+                offset[axis]+=float(sign*wrap[i]*(*cell)[i][axis]);
+        return offset;
+    };
+    const int firstCopy=points.size();
+    QVector<QString> copyLabels;
+    auto copyOf=[&](int vertex,const QVector3D &offset,const QString &label) {
+        if(vertex<0 || offset.isNull()) return vertex;
+        points.append(points[vertex]+offset); copyLabels<<label;
+        return int(points.size()-1);
+    };
+    auto crossingLabel=[&](const QVector<int> &wrap,int sign) {
+        QStringList parts;
+        for(int i=0;i<wrap.size();++i) if(wrap[i]) parts<<QString(sign*wrap[i]>0?"+":"-")+"a"+QString::number(i+1);
+        return parts.join(' ');
+    };
     for(int i=0;i<document.edges.size();++i) {
-        edges.append({indices.value(document.edges[i].tail,-1),indices.value(document.edges[i].head,-1)});
-        if(selected.edges.contains(document.edges[i].authorId)) selectedEdges<<i;
+        const auto &edge=document.edges[i];
+        const int tail=indices.value(edge.tail,-1),head=indices.value(edge.head,-1);
+        const auto offset=shift(edge.wrap,1);
+        edges.append({tail,copyOf(head,offset,labels.value(edge.head)+" "+crossingLabel(edge.wrap,1))});
+        if(selected.edges.contains(edge.authorId)) selectedEdges<<i;
     }
     QVector<Viewport::AuthorFacetOverlay> facets;
-    for(int i=0;i<document.facets.size();++i) {
+    // V08-04: a simplex model draws the projected edges of every facet (the
+    // engine derives these edges; they are not author edges) and a triangle
+    // for each 2-simplex.
+    if(document.simplex()) {
+        QSet<QPair<int,int>> drawn;
+        for(int i=0;i<document.facets.size();++i) {
+            const auto &facet=document.facets[i];
+            QVector<int> corners;
+            for(const auto &id:facet.vertices) corners<<indices.value(id,-1);
+            for(int a=0;a<corners.size();++a) for(int b=a+1;b<corners.size();++b) {
+                const auto pair=qMakePair(qMin(corners[a],corners[b]),qMax(corners[a],corners[b]));
+                if(pair.first<0 || drawn.contains(pair)) continue;
+                drawn.insert(pair); edges.append(pair);
+            }
+            if(corners.size()==3) {
+                Viewport::AuthorFacetOverlay overlay;
+                overlay.valid=report.facets[i].valid; overlay.hasNormal=report.facets[i].hasNormal;
+                overlay.normal=report.facets[i].normal; overlay.centroid=report.facets[i].centroid;
+                overlay.selected=selected.facets.contains(facet.authorId);
+                overlay.vertices=corners;
+                facets<<overlay;
+            }
+        }
+    }
+    for(int i=0;i<document.facets.size() && !document.simplex();++i) {
         Viewport::AuthorFacetOverlay overlay;
         overlay.valid=report.facets[i].valid; overlay.hasNormal=report.facets[i].hasNormal;
         overlay.normal=report.facets[i].normal; overlay.centroid=report.facets[i].centroid;
         overlay.selected=selected.facets.contains(document.facets[i].authorId);
+        QVector<int> net(document.settings.spaceDimension,0);
         for(const auto &reference:document.facets[i].boundary) {
             const auto edgeIndex=std::find_if(document.edges.cbegin(),document.edges.cend(),
                 [&](const auto &edge) { return edge.authorId==reference.target; });
             if(edgeIndex==document.edges.cend()) continue;
-            overlay.vertices<<indices.value(reference.reversed?edgeIndex->head:edgeIndex->tail,-1);
+            const auto &vertex=reference.reversed?edgeIndex->head:edgeIndex->tail;
+            overlay.vertices<<copyOf(indices.value(vertex,-1),shift(net,1),
+                                     labels.value(vertex)+" "+crossingLabel(net,1));
+            for(int k=0;k<net.size();++k) net[k]+=(reference.reversed?-1:1)*edgeIndex->wrap.value(k,0);
         }
         facets<<overlay;
     }
-    if(authorMode) viewport->setAuthorOverlay(points,edges,selectedVertices,selectedEdges,facets);
+    QVector<QVector3D> outline;
+    if(cell) {
+        const auto axis=[&](int i) {
+            QVector3D v;
+            for(int k=0;i<cell->size() && k<qMin(3,int((*cell)[i].size()));++k) v[k]=float((*cell)[i][k]);
+            return v;
+        };
+        outline={QVector3D(),axis(0),axis(0)+axis(1),axis(1)};
+    }
+    if(authorMode) {
+        viewport->setAuthorOverlay(points,edges,selectedVertices,selectedEdges,facets);
+        viewport->setAuthorPeriodic(cell?firstCopy:-1,copyLabels,outline);
+    }
     if(declarationPanel) declarationPanel->refresh();
+    if(quantityPanel) quantityPanel->refresh();
+    if(settingsPanel) settingsPanel->refresh();
 }
 
 void Shell::previewAuthor(bool applyAfterValidation)

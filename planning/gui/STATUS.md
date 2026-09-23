@@ -1,8 +1,201 @@
 # Integrated GUI implementation status
 
-Updated: 2026-09-22
+Updated: 2026-09-23
 
 ## Current state
+
+Phase **V09 - Program IR and emitter** is **complete** (2026-09-23). The
+exact next task is **phase V10 - Control flow and selectors**
+([session V09](sessions/V09.md), next-session prompt there).
+
+V09 adds a **Program** dock to the Author workspace (**D-072**). A program
+is an ordered list of blocks:
+- operation blocks, filled in with the registry's own forms in block mode;
+- assignments to variables bound by AuthorId (`:=`, `+=`, `-=`, `*=`, `/=`);
+- `print` and `printf` report blocks.
+
+Expressions come from the V06 builder or checked text. The emitter writes
+deterministic `.cmd` files and datafile read sections, with a source map
+from every line and field to its block. The document persists as JSON and
+has its own Program Undo history. Check runs the whole program as a read
+section in a disposable engine; Run sends the whole `.cmd` to the
+simulation with `read`. The GUI evaluates nothing.
+
+The real native gate passes **41/41**. A ten-block evolve/refine/report
+program on `fe/cube.fe` was built through the widgets. Its Run in the active
+engine and an independently handwritten command file in a separate engine
+print the same **23/23** output lines in the same order. The read-section
+Check prints the same lines. The original CLI reproduces it: generated =
+handwritten = read section, native and WSL, unthreaded, `-p1` and `-p2`;
+the GUI engine equals native `-p1`. Engine errors map to the block that
+caused them in a Run and in a Check. Variable names the lexer reads as
+something else are refused before any engine.
+
+Regressions pass: actions **70/70**, authoring **99/99**, expressions
+**67/67**, constraints **74/74**, V08-01..04 **62/62, 68/68, 65/65, 51/51**,
+viewport **46/46**, selection **84/84**, shell **24/24**, the real-engine
+harness, protocol 2/2, smoke and the V01 inventory **701/701**. `src/` and
+protocol v1 are unchanged. Finding: results depend on the thread setting
+(`-p2` native vs WSL 7.7e-6 relative); every comparison uses one platform
+and one setting. See [validation evidence](validation/V09-native/checks.txt).
+
+Phase **V08 - Quantities and advanced models** is **complete** (2026-09-22).
+It was split into four family cards (**D-068**), all complete:
+- [V08-01](sessions/V08-01.md) named quantities and method instances;
+- [V08-02](sessions/V08-02.md) representation and model order;
+- [V08-03](sessions/V08-03.md) periodic and symmetry models;
+- [V08-04](sessions/V08-04.md) higher-dimensional coordinates and simplex
+  incidence.
+
+The V08 phase gate reran the four representative routes on one build: V08-01
+**62/62**, V08-02 **68/68**, V08-03 **65/65** and V08-04 **51/51**. The
+remaining declaration families stay on explicit cards: the V01 completion
+cards V08a, V08b and V08c, and [V08-02a](sessions/V08-02a.md) (Lagrange point
+lists, **D-069**). Like V06a, V06b and V07a, they are not V09 prerequisites.
+Its recorded next task, V09, is complete above.
+
+V08-04 makes simplex models and R^N coordinates first-class authoring cases
+(**D-071**):
+- `simplex_representation` with `surface_dimension` is a model setting.
+- A simplex facet is an ordered vertex list with no edges. The Model settings
+  dock shows its orientation as the sign of the permutation of its labels,
+  and its oriented content when the coordinates are plain numbers.
+- Reverse facet swaps the first two vertices. A simplex body is assembled so
+  that every ridge cancels.
+- Above R^3 the vertex table has one exact x1..xN column per axis. The author
+  viewport shows a chosen projection (display state only), and workplane
+  clicks place on the projected axes.
+- A wrong vertex count, a repeated vertex, a wrong coordinate count, a bad
+  surface dimension and a quadratic or periodic simplex are refused before any
+  engine. The engine accepts the first three silently.
+
+The real native gate passes **51/51**. The widgets built a bipyramid in R^4:
+6 vertices, one x4 edited exactly in the table, 8 tetrahedral facets (one
+turned with Reverse facet) and a body of volume 5/3. Preview accepted it and
+Apply loaded it, and a separate real engine loaded a handwritten file. Both
+published simplex, dimensions 4/3 and identical counts. All **12/12** values
+are identical `%.17g` strings through `g 5; r; g 5` (energy
+`12.757019150440028 -> 10.012776732209588`). `fe/simplex3.fe` imports, and its
+re-emission prints **12/12** identical values to the original. Native CLI
+equals the GUI engine, and WSL equals native with no difference.
+
+One engine defect was fixed. `src/tmain.c` `thread_stage_setup()` walked each
+facet's facetedges, which a simplex facet does not have, so every threaded
+simplex `g` crashed. The GUI starts engines with `-p1`, so this blocked
+evolving any simplex model. Soap-film, torus and quadratic results are
+identical before and after in all thread settings
+([thread-fix](validation/V08-04-native/thread-fix.txt)). Protocol v1 is
+unchanged.
+
+Regressions: authoring **99/99**, expressions **67/67**, constraints **74/74**,
+actions **70/70**, viewport **46/46**, selection **84/84**, shell **24/24**, the
+41-group harness, protocol 2/2, smoke (`6 -> 4.90465376266204`) and the V01
+inventory **698/698**. See [card V08-04](sessions/V08-04.md) and
+[validation evidence](validation/V08-04-native/checks.txt).
+
+V08-03 adds a **Periodic and symmetry** section to the Model settings dock
+(**D-070**). It holds `torus`/`torus_filled`, the period and display-period
+matrices as N x N tables of exact expressions, and a symmetry group chosen only
+from `src/registry.c` `sym_register[]` (reconciled at run time) with the
+group's parameters as ordinary parameters. It also holds each edge's wrap (one
+- * + per axis) or group wrap code. The edge table states the crossing each wrap
+encodes. The author viewport draws a crossing to a labelled copy of the head
+and draws the cell dashed. The importer reads the same declarations and keeps
+`#define` lines as labelled source. In a torus or group model, a body may lie on
+both sides of a facet (`fe/twointor.fe`).
+
+The real native gate passes **65/65**. The widgets built a square tube in a
+1 x 1 x 1.2 torus: 24 edges, 20 of which cross the x, y or z cell faces, 16
+triangles and a body of volume 0.192. Preview accepted it and Apply loaded it,
+and a separate real engine loaded a datafile written independently. All
+**22/22** printed values (energy, counts, the nine `torus_periods` entries,
+volume) are identical `%.17g` strings through `g 5; r; g 10`: energy
+`1.9199999999999997 -> 1.7475450645589505`, volume 0.192 within 1e-8.
+`fe/twointor.fe` imports with every period, wrap and body. Its canonical
+re-emission and the original print **22/22** identical values in two real
+engines. The engine rejections (torus wrap on a non-periodic model, non-N x N
+periods 3903, unregistered group 1073, torus plus group, non-cancelling facet
+wraps, duplicate crossings, 1618, 4008) are refused before any engine.
+
+Cross-checks and regressions:
+- Native CLI equals the GUI engine.
+- WSL agrees with native within 2.3e-15 relative.
+- V08-02 **68/68**, V08-01 **62/62**, authoring **99/99**, expressions
+  **67/67**, constraints **74/74**, actions **70/70**, viewport **46/46**,
+  selection **84/84** and shell **24/24** pass.
+- The 41-group harness, protocol 2/2 and smoke (`6 -> 4.90465376266204`) pass.
+- The V01 inventory passes **695/695**.
+
+`src/` and protocol v1 were unchanged by V08-03. See
+[card V08-03](sessions/V08-03.md) and
+[validation evidence](validation/V08-03-native/checks.txt). V08-03 named card
+V08-04 as its next task; that card and the V08 phase gate are now complete.
+
+An earlier session was started as phase V09. Its prerequisite, V08, was incomplete,
+and GUI_PLAN section 10 runs V01-V14 in order, so the user chose card V08-02
+instead; V09 was not started ([session V09](sessions/V09.md)).
+
+V08-02 adds a dockable **Model settings** panel to the Author workspace:
+representation (`string`/`soapfilm`; `simplex_representation` is refused until
+V08-04), element order (`linear`, `quadratic`, `lagrange` with
+`lagrange_order`) and the three integration orders are author settings, one
+Author entry each, with their own source spans. A quadratic edge lists its
+midpoint as the engine requires (error 1131 without it, measured): an author
+vertex for a curved or imported midpoint, or a generated vertex on the chord,
+written as exact text with the edge's fixed flag and constraints. String faces
+and bodies follow the engine's string rules (`fe/slidestr.fe`). Invalid
+combinations are refused before any engine. A **Reverse selected edge** tool
+lets the widgets author either edge direction.
+
+The real native gate passes **68/68**. The widgets built the fe/cube.fe film
+in the quadratic model with `integral_order_2d 6` (12 generated midpoints) and
+a closed string in R^2 with a face, a body, `integral_order_1d 3` and the
+V08-01 fixed quantity `enclosed` (global `edge_area`). Preview accepted and
+Apply loaded each; separate real engines loaded handwritten equivalents. Both
+published identical representation, model type, Lagrange order, dimension,
+counts and quantities, and all **13/13 + 13/13** printed values are identical
+`%.17g` strings through `g 5`, `r; g 10` (cube `5.9999999999999769 ->
+4.8371633567188965`, volume within 6.1e-10 of 1; string length `4 ->
+3.6407188844978187`, area 1). Native CLI = GUI engine for both; WSL generated =
+handwritten, worst 1.1e-15 relative to native. `fe/quad.fe`, `fe/slidestr.fe`
+and a Lagrange header import with their settings. Regressions: V08-01
+**62/62**, authoring **99/99**, expressions **67/67**, constraints **74/74**,
+actions **70/70**, viewport **46/46**, selection **84/84**, shell **24/24**,
+the 41-group harness, protocol 2/2, smoke (`6 -> 4.90465376266204`) and the V01
+inventory **692/692**. `src/` and protocol v1 are unchanged. See
+[card V08-02](sessions/V08-02.md) and
+[validation evidence](validation/V08-02-native/checks.txt). V08-02 named card
+V08-03 as its next task; that card is now complete.
+
+V08-01 adds a dockable **Quantities and methods** panel to the Author
+workspace. Its method browser is generated from `src/quantity.c`
+`basic_gen_methods[]` and reconciled with it at run time (**123/123** rows).
+Named method instances and quantities (energy, fixed, conserved, info_only;
+target, modulus, tolerance, volconst; inline or named methods, `global_method`)
+are author IR. The integrand editor offers exactly the scalar, vector,
+k-vector or 2-form fields the chosen method reads in the model's dimension,
+filled from the Expression builder or checked text; the engine's datafile errors
+are refused before any engine. The selection can name a quantity or instance.
+Emission and import map every setting and integrand component to exact bytes.
+
+The real native gate passes **62/62**. From the Cube wireframe template the
+widgets built a film whose volume is held by `vol fixed = TARGETVOL` through
+the named instance `cvol`, with an energy quantity `pot` (modulus `GRAV`), a
+2-form `flux`, and edge and vertex integrals named on the top edges and
+vertices. Preview accepted it and Apply loaded it; a separate real engine loaded
+a handwritten datafile. Both published identical `quantities` and counts, and
+all **44/44** energies, counts and quantity values are identical `%.17g`
+strings through `g 5`, `r; g 10`, `r; g 10` (energy `6.2499999999999991 ->
+4.9889975661045138`; fixed volume within `1.07e-10` of 1, threshold 1e-8).
+Native CLI = GUI engine 44/44; WSL generated = handwritten 44/44, worst
+4.3e-14 relative to native. Regressions: authoring **99/99**, expressions
+**67/67**, constraints **74/74**, actions **70/70**, viewport **46/46**,
+selection **84/84**, shell **24/24**, the 41-group harness, protocol 2/2, smoke
+(`6 -> 4.90465376266204`) and the V01 inventory **687/687**. `src/` and
+protocol v1 are unchanged; the missing engine binaries were rebuilt from the
+unchanged source. See [session V08](sessions/V08.md) and
+[validation evidence](validation/V08-native/checks.txt). Its recorded next
+task, V08-02, is complete above.
 
 Phase **V07 - Constraints and boundaries authoring** is **complete**. A
 dockable **Constraints and boundaries** panel in the Author workspace declares
@@ -37,8 +230,8 @@ protocol 2/2, smoke (`6 -> 4.90465376266204`) and the V01 inventory
 [session V07](sessions/V07.md) and
 [validation evidence](validation/V07-native/checks.txt). New card
 [V07a](sessions/V07a.md) (constraint and boundary integrands) and V06a/V06b
-remain open and are not V08 prerequisites. The exact next task is **phase V08 -
-Quantities and advanced models**; V08 has not been started.
+remain open and are not V08 prerequisites. Its recorded next task, V08, is in
+progress above.
 
 Phase **V06 - Visual expressions** is **complete**. The Author workspace has a
 dockable **Expression builder**. It builds a typed expression tree from a
@@ -771,9 +964,12 @@ were preserved.
 
 ## Exact next task
 
-Start **phase V08 - Quantities and advanced models**: add quantity and
-method-instance declarations and integrands, representation/order,
-periodic/symmetry settings and higher-dimensional coordinate/incidence editing,
-splitting families into numbered cards where needed. Author and load
-representative named-quantity, periodic and higher-order/simplex cases. Stop
-before V09. Cards V06a, V06b and V07a stay open and are not V08 prerequisites.
+Implement **card V08-04 - Higher-dimensional coordinates and simplex
+incidence** from [`sessions/V08-04.md`](sessions/V08-04.md): N > 3 coordinates
+as a first-class authoring case and the simplex representation with oriented
+vertex-list facets, then run the V08 phase gate (V08-01 named-quantity, V08-02
+higher-order, V08-03 periodic and V08-04 simplex representatives). Phase V08
+stays incomplete until that gate passes; do not start V09. Cards V06a, V06b,
+V07a, V08-02a and V08a-V08c stay open.
+
+Copy/paste prompt: `Implement continuation V08-04 from planning/gui/sessions/V08-04.md after V08-03. Author and load higher-dimensional and simplex representatives in the real engine, run the V08 phase gate, update coverage/status, and stop.`

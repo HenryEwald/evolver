@@ -4,6 +4,7 @@
 #include "snapshot.h"
 #include "engine.h"
 #include "authoring/editordocument.h"
+#include "programs.h"
 #include <QOpenGLContext>
 #include <QCloseEvent>
 #include <QFileDialog>
@@ -447,6 +448,7 @@ void Shell::attachEngine(Engine *controller)
     engine->diagnostic=[this](const Engine::Diagnostic &item) {
         addSourceDiagnostic(item.severity,item.code,item.text,item.sourceFile,
                             item.line,item.sourceKind);
+        if(programPanel) programPanel->engineDiagnostic(item);
     };
     engine->exited=[this](int) { if(!isVisible()) return; if(closingEngine) close(); };
     engine->stateChanged=[this] {

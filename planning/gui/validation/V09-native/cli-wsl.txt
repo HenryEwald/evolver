@@ -1,0 +1,6 @@
+wsl generated = handwritten (23 program lines)
+wsl generated = read section
+wsl-p1 generated = handwritten (23 program lines)
+wsl-p1 generated = read section
+wsl-p2 generated = handwritten (23 program lines)
+wsl-p2 generated = read section

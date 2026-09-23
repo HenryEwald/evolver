@@ -21,8 +21,34 @@ boundaries with exact formulas from the builder or checked text, states each
 one's dimension and domain, assigns the Author selection to them (boundary
 vertices by their parameter values), and lists each declaration's generated
 source span; `--verify-constraints DIR` builds a constrained model and compares
-its engine residuals with a handwritten datafile. Visual programs
-remain later work. The isolated engine remains the numerical authority and is
+its engine residuals with a handwritten datafile. A Quantities and methods dock
+(V08-01) browses every compiled `basic_gen_methods[]` method, declares named
+method instances and quantities with integrand fields that follow the chosen
+method and dimension, and names them on the Author selection;
+`--verify-quantities DIR` reconciles the browser with `src/quantity.c` and
+compares a quantity model's published quantities and energies with a
+handwritten datafile. A Model settings dock (V08-02) sets the representation,
+element order and integration orders, lists each quadratic edge midpoint as an
+author vertex or a generated chord midpoint, and the Author tools reverse an
+edge; `--verify-models DIR` authors a quadratic cube and a string with a fixed
+area quantity and compares both with handwritten datafiles. The same dock's
+periodic and symmetry section (V08-03) sets `torus`/`torus_filled`, the period
+and display-period matrices, a registered symmetry group with its parameters
+and each edge's wrap; the edge table and viewport show the crossing each wrap
+encodes; `--verify-periodic DIR` authors a periodic tube, re-emits
+`fe/twointor.fe` and compares both in separate real engines. Its
+higher-dimensional and simplex section (V08-04) sets `surface_dimension`, the
+author viewport's projection of R^N onto three chosen axes and a simplex
+incidence table whose facets are ordered vertex lists with their permutation
+sign and oriented content; `--verify-simplex DIR` authors a bipyramid in R^4,
+re-emits `fe/simplex3.fe` and compares both in separate real engines. The
+Program dock (V09) holds an ordered list of operation, assignment, print and
+printf blocks over named variables. It emits a deterministic `.cmd` or
+datafile read section with a block source map, checks the whole program in a
+disposable engine and runs it in the simulation with `read`;
+`--verify-programs DIR` builds an evolve/refine/report program and compares it
+with a handwritten command file. Control flow, selectors and procedures are
+V10-V11. The isolated engine remains the numerical authority and is
 never linked into the Qt process.
 
 Build the native C engine separately with the selected TDM-GCC 10.3 kit:

@@ -10,6 +10,9 @@
 namespace Authoring { class EditorDocument; class DisposableValidation; }
 class ExpressionPanel;
 class DeclarationPanel;
+class QuantityPanel;
+class ModelSettingsPanel;
+class ProgramPanel;
 struct ActionSpec;
 class ActionForm;
 class QAction;
@@ -77,6 +80,29 @@ public:
     DeclarationPanel *declarationPanel=nullptr;
     QDockWidget *declarationDock=nullptr;
     void buildDeclarationPanel();
+    // ---- V08-01: named quantities and method instances -----------------
+    // (gui/quantities.cpp) The method browser, integrand editor and element
+    // naming are author-document edits; nothing is evaluated in the GUI.
+    QuantityPanel *quantityPanel=nullptr;
+    QDockWidget *quantityDock=nullptr;
+    void buildQuantityPanel();
+    // ---- V08-02: representation, element order and integration ----------
+    // (gui/modelsettings.cpp) Settings and quadratic midpoints are
+    // author-document edits.
+    ModelSettingsPanel *settingsPanel=nullptr;
+    QDockWidget *settingsDock=nullptr;
+    void buildModelSettingsPanel();
+    // ---- V08-04: the author viewport's 3D projection ---------------------
+    // The space axis (0-based) each viewport axis shows, or -1 for none.  A
+    // display choice only: it is not document state and is never emitted.
+    QVector<int> authorProjection{0,1,2};
+    // ---- V09: program documents (gui/programs.cpp) ------------------------
+    // An ordered block program with its own Program Undo history.  Check runs
+    // the whole emitted program in a disposable engine; Run sends the whole
+    // emitted .cmd to the simulation through the registry's `read` action.
+    ProgramPanel *programPanel=nullptr;
+    QDockWidget *programDock=nullptr;
+    void buildProgramPanel();
 protected:
     void closeEvent(QCloseEvent *) override;
 public:
@@ -483,5 +509,10 @@ int verifyCheckpoints(Shell &,Engine &,const QString &);
 int verifyAuthoring(Shell &,Engine &,const QString &,const QString &);
 int verifyExpressions(Shell &,Engine &,const QString &,const QString &);
 int verifyConstraints(Shell &,Engine &,const QString &,const QString &);
+int verifyQuantities(Shell &,Engine &,const QString &,const QString &);
+int verifyModelSettings(Shell &,Engine &,const QString &,const QString &);
+int verifyPeriodic(Shell &,Engine &,const QString &,const QString &);
+int verifySimplex(Shell &,Engine &,const QString &,const QString &);
+int verifyPrograms(Shell &,Engine &,const QString &,const QString &);
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);
