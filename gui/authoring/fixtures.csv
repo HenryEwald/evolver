@@ -16,18 +16,18 @@ expr.internal_variables,syntax-internals,src/datafile.lex,static_import,Every in
 expr.quantity_values,model-quantities,fe/knotty.fe,load_and_import,Quantity and method values preserve selected property
 program.variables,script-procedures,fe/equi.cmd,import_and_cli,Assignment lifetime and symbol binding are preserved
 program.arrays,script-arrays,fe/gaussmap.cmd,import_and_cli,Dimensions indexes initializers and assignment are preserved
-program.sequence,script-control,fe/equi.cmd;planning/gui/fixtures/authoring/v09-program-handwritten.cmd,import_and_cli,Statement order and compound block boundaries are unchanged
-program.if,script-control,fe/equi.cmd,import_and_cli,Then and else bodies retain nesting
-program.loops,script-control,fe/gaussmap.cmd,import_and_cli,While do-while for and foreach bodies retain order and scope
-program.flow,script-control,fe/equi.cmd,static_import,Break continue return and abort are accepted only in valid contexts
-program.selectors,script-selectors,fe/rewrap.cmd,import_and_cli,All element generators bindings and where predicates map visually
-program.element_ops,script-element-ops,fe/equi.cmd,import_and_cli,Selector operation and attributes emit in original order
+program.sequence,script-control,fe/equi.cmd;planning/gui/fixtures/authoring/v09-program-handwritten.cmd;planning/gui/fixtures/authoring/v10-control-handwritten.cmd,import_and_cli,Statement order and compound block boundaries are unchanged
+program.if,script-control,fe/equi.cmd;planning/gui/fixtures/authoring/v10-control-handwritten.cmd,import_and_cli,Then and else bodies retain nesting
+program.loops,script-control,fe/gaussmap.cmd;planning/gui/fixtures/authoring/v10-control-handwritten.cmd,import_and_cli,While do-while for and foreach bodies retain order and scope
+program.flow,script-control,fe/equi.cmd;planning/gui/fixtures/authoring/v10-control-handwritten.cmd,static_import,Break continue return and abort are accepted only in valid contexts
+program.selectors,script-selectors,fe/rewrap.cmd;planning/gui/fixtures/authoring/v10-control-handwritten.cmd,import_and_cli,All element generators bindings and where predicates map visually
+program.element_ops,script-element-ops,fe/equi.cmd;planning/gui/fixtures/authoring/v10-control-handwritten.cmd,import_and_cli,Selector operation and attributes emit in original order
 program.io,script-io,fe/orderlis.cmd;planning/gui/fixtures/authoring/v09-program-handwritten.cmd,import_and_cli,Print variants formatting arguments and output channel are preserved
 program.files,script-files,planning/gui/fixtures/commands/files.cmd,import_and_cli,Side-effecting file operations remain explicit ordered blocks
 program.procedures,script-procedures,fe/equi.cmd,import_and_cli,Definitions arguments locals calls and redefinitions bind correctly
 program.functions,script-functions,fe/gaussmap.cmd,import_and_cli,Function arguments return value scope and call expressions bind correctly
-program.macros,syntax-macros,src/command.yac,static_import,Single-letter redefinitions retain binding and spelling
-program.exec,syntax-dynamic,src/command.yac,static_import,Dynamic execution and backquoted commands remain labeled and ordered
+program.macros,syntax-macros,planning/gui/fixtures/authoring/v12-roundtrip-handwritten.cmd,import_and_cli,Single-letter redefinitions retain binding and spelling
+program.exec,syntax-dynamic,planning/gui/fixtures/authoring/v12-opaque-handwritten.cmd,static_import,Dynamic execution and backquoted commands remain labeled and ordered
 program.parallel,syntax-parallel,src/command.yac,static_import,MPI-gated constructs retain source and capability requirement
 data.representation,model-representations,fe/slidestr.fe;fe/cube.fe;fe/simplex3.fe;planning/gui/fixtures/authoring/v08-string-handwritten.fe;planning/gui/fixtures/authoring/v08-simplex-handwritten.fe,load_and_import,String soapfilm and simplex settings map without 3D assumptions
 data.model_order,model-orders,fe/cube.fe;fe/quad.fe;fe/simplex3.fe;planning/gui/fixtures/authoring/v08-quadratic-cube-handwritten.fe,load_and_import,Linear quadratic and Lagrange order are distinct
@@ -57,7 +57,7 @@ data.colors,syntax-colors,src/datafile.lex,static_import,All color aliases retai
 data.methods_catalog,method-catalog,src/quantity.c,static_import,Every basic_gen_methods registration is searchable and capability tagged
 roundtrip.valid,roundtrip-model,fe/cube.fe,preserving_roundtrip,Untouched bytes are identical and edited spans remain valid Evolver source
 roundtrip.invalid,roundtrip-invalid,planning/gui/fixtures/authoring/invalid.cmd,static_import,Invalid text and last-valid IR both survive with diagnostics
-roundtrip.opaque,roundtrip-opaque,planning/gui/fixtures/authoring/opaque.cmd,static_import,Opaque built-in text is byte-preserved and remains outstanding coverage
+roundtrip.opaque,roundtrip-opaque,planning/gui/fixtures/authoring/opaque.cmd;planning/gui/fixtures/authoring/v12-opaque-handwritten.cmd,static_import,Opaque built-in text is byte-preserved and remains outstanding coverage
 data.identity_metadata,model-metadata,fe/100grain.fe,load_and_import,Writable and read-only metadata are distinguished
 data.method_defaults,model-method-defaults,fe/cube.fe,load_and_import,Default method names and special normal vector map explicitly
 data.physical_settings,model-physical,fe/mound.fe;fe/knotty.fe,load_and_import,Every physical scalar vector or expression setting has a typed editor

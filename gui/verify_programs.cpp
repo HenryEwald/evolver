@@ -315,7 +315,8 @@ int verifyPrograms(Shell &shell,Engine &active,const QString &engineExecutable,c
     for(const auto &d: diagnostics) log<<"program_diagnostic "<<d.code<<": "<<d.message<<'\n';
 
     // ---- 2. emission, source map and persistence --------------------------------
-    const auto &program=editor.program();
+    // A copy: later gestures (New program, Open) replace the editor's history.
+    const auto program=editor.program();
     const auto emission=program.emitCommandFile();
     const auto text=QString::fromUtf8(emission.source);
     check(program.emitCommandFile().source==emission.source && editor.source()==emission.source &&

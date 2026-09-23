@@ -1,0 +1,396 @@
+===== redefine-procedure-between
+  | procedure pp ( real aa ) {
+  |   printf "first %g\n", aa;
+  | }
+  | pp(1)
+  | procedure pp ( real aa ) {
+  |   printf "second %g\n", aa;
+  | }
+  | pp(2)
+  --- output
+  first 1
+  second 2
+===== redefine-procedure-arity
+  | procedure pp ( real aa ) {
+  |   printf "first %g\n", aa;
+  | }
+  | procedure pp ( real aa, real bb ) {
+  |   printf "second %g %g\n", aa, bb;
+  | }
+  | pp(2, 3)
+  | pp(4)
+  --- output
+  second 2 3
+  redefine-procedure-arity.cmd Line 8:
+  ERROR 2623: Procedure "pp" needs 2 arguments; call has 1.
+    Input line so far: 
+  pp(4)
+===== redefine-function
+  | function real ff ( real xx ) {
+  |   return xx + 1;
+  | }
+  | print ff(1)
+  | function real ff ( real xx ) {
+  |   return xx * 10;
+  | }
+  | print ff(1)
+  --- output
+                     2
+                    10
+===== redefine-procedure-as-function
+  | procedure pp ( real aa ) {
+  |   print aa;
+  | }
+  | function real pp ( real xx ) {
+  |   return xx;
+  | }
+  | print pp(3)
+  --- output
+  redefine-procedure-as-function.cmd Line 4:
+  syntax error
+  ERROR 3704: Expected function name after datatype.
+    Input line so far: 
+  function real pp 
+===== redefine-call-inside-earlier
+  | procedure inner ( ) {
+  |   printf "inner one\n";
+  | }
+  | procedure outer ( ) {
+  |   inner();
+  | }
+  | outer()
+  | procedure inner ( ) {
+  |   printf "inner two\n";
+  | }
+  | outer()
+  --- output
+  inner one
+  inner two
+===== command-definition
+  | mycmd := { printf "mycmd ran %g\n", total_energy > 0 }
+  | mycmd
+  | mycmd; mycmd
+  | mycmd := { printf "mycmd redefined\n" }
+  | mycmd
+  --- output
+  mycmd ran 1
+  mycmd ran 1
+  mycmd ran 1
+  mycmd redefined
+===== command-definition-multiline
+  | mycmd := {
+  |   printf "line one\n";
+  |   printf "line two\n"
+  | }
+  | mycmd
+  --- output
+  line one
+  line two
+===== command-in-procedure
+  | mycmd := { printf "from macro\n" }
+  | procedure pp ( ) {
+  |   mycmd;
+  | }
+  | pp()
+  --- output
+  from macro
+===== command-as-variable
+  | mycmd := { printf "x\n" }
+  | mycmd := 5
+  | print mycmd
+  --- output
+  command-as-variable.cmd Line 2:
+  syntax error
+  ERROR 2383: Syntax: procedure_name := {command} 
+    Input line so far: 
+  mycmd := 5
+===== variable-then-command
+  | myv := 5
+  | myv := { printf "x\n" }
+  | myv
+  --- output
+  variable-then-command.cmd Line 2:
+  ERROR 3899: 'myv' is a variable; cannot be assigned a procedure.
+    Input line so far: 
+  myv := {
+  file variable-then-command.cmd at line 2
+===== letter-redefinition
+  | gg := 0
+  | y :::= { printf "letter y redefined\n" }
+  | y
+  | 'y'
+  --- output
+  letter y redefined
+  Torus model not in effect.
+===== letter-redefinition-g
+  | g :::= { printf "g redefined\n" }
+  | g
+  | g 2
+  --- output
+  g redefined
+  g redefined
+  g redefined
+===== top-level-semicolons
+  | aa := 1; bb := 2; printf "semis %g %g\n", aa, bb
+  --- output
+  semis 1 2
+===== continuation-operator
+  | aa := 1 +
+  |   2
+  | printf "cont %g\n", aa
+  --- output
+  cont 3
+===== continuation-comma
+  | printf "comma %g %g\n",
+  |   1, 2
+  --- output
+  comma 1 2
+===== header-next-line-toplevel
+  | procedure pp ( real aa )
+  | {
+  |   printf "brace next %g\n", aa;
+  | }
+  | pp(1)
+  --- output
+  brace next 1
+===== while-body-next-line
+  | kk := 0
+  | while kk < 2 do
+  |   kk := kk + 1
+  | printf "while next %g\n", kk
+  --- output
+  while next 2
+===== if-then-next-line
+  | kk := 1
+  | if kk == 1 then
+  |   printf "then next\n"
+  --- output
+  then next
+===== for-body-next-line-toplevel
+  | for ( kk := 0 ; kk < 2 ; kk += 1 )
+  |   printf "for next %g\n", kk
+  --- output
+  for-body-next-line-toplevel.cmd Line 2:
+  syntax error
+  ERROR 3988: Illegal command syntax.
+    Input line so far: 
+  for ( kk := 0 ; kk < 2 ; kk += 1 )
+===== block-comment-inside
+  | aa := /* inline */ 3
+  | { printf "a %g\n", aa; /* between */ printf "b\n" } // trailing
+  | /* whole
+  |    lines */
+  | printf "after\n"
+  --- output
+  a 3
+  b
+  after
+===== hash-comment
+  | # this is a hash line
+  | printf "after hash\n"
+  --- output
+  hash-comment.cmd Line 1:
+  ERROR 3681: Illegal # directive.
+===== case-keywords
+  | PRINTF "upper printf\n"
+  | Print 3
+  | IF 1 THEN printf "upper if\n"
+  --- output
+  upper printf
+                     3
+  upper if
+===== case-variables
+  | Abc := 1
+  | print abc
+  --- output
+                     1
+===== empty-statement-in-block
+  | { ; printf "empty first\n"; ; }
+  --- output
+  empty first
+===== block-last-without-semicolon
+  | { printf "a\n"; printf "b\n" }
+  | {
+  |   printf "c\n"
+  |   printf "d\n"
+  | }
+  --- output
+  a
+  b
+  block-last-without-semicolon.cmd Line 4:
+  syntax error
+  ERROR 2333: Missing semicolon?
+    Input line so far: 
+    printf 
+===== abort-command
+  | printf "before abort\n"
+  | abort
+  | printf "after abort\n"
+  --- output
+  before abort
+  abort-command.cmd Line 3:
+  ERROR 3234: Command aborted.
+  (source file abort-command.cmd, line 2)
+===== line-splice
+  | aa := 1 + \
+  |   2
+  | printf "splice %g\n", aa
+  --- output
+  splice 3
+===== else-next-line-in-braces
+  | kk := 1
+  | { if kk == 2 then printf "yes\n"
+  |   else printf "no\n" }
+  --- output
+  no
+===== redefine-operator-multiletter
+  | mycmd :::= { printf "triple colon multi\n" }
+  | mycmd
+  --- output
+  redefine-operator-multiletter.cmd Line 1:
+  syntax error
+  ERROR 2380: Syntax: variable := rexpr | {command} 
+    Input line so far: 
+  mycmd :::=
+===== single-letter-colon-equals
+  | y := { printf "single := \n" }
+  | y
+  --- output
+  single-letter-colon-equals.cmd Line 1:
+  syntax error
+  ERROR 3660: Expected argument after single letter command.
+    Input line so far: 
+  y :=
+===== undefined-bare-name
+  | nosuchcmd
+  | printf "after\n"
+  --- output
+  undefined-bare-name.cmd Line 2:
+  syntax error
+  ERROR 2380: Syntax: variable := rexpr | {command} 
+    Input line so far: 
+  nosuchcmd
+===== command-before-definition-in-procedure
+  | procedure pp ( ) {
+  |   latecmd;
+  | }
+  | latecmd := { printf "late\n" }
+  | pp()
+  --- output
+  command-before-definition-in-procedure.cmd Line 2:
+  syntax error
+  ERROR 2380: Syntax: variable := rexpr | {command} 
+    Input line so far: 
+    latecmd;
+===== command-body-local
+  | mycmd := { local tt; tt := 4; printf "tt %g\n", tt }
+  | mycmd
+  | print tt
+  --- output
+  tt 4
+  command-body-local.cmd Line 4:
+  syntax error
+  ERROR 2381: Syntax error: Unexpected new identifier 'tt'.
+    Input line so far: 
+  print tt
+===== letter-then-action-word
+  | g :::= { printf "g redefined\n" }
+  | go 1
+  | 'g' 1
+  | printf "energy %.6f\n", total_energy
+  --- output
+    1. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675
+    1. area:  5.11245608431459 energy:  5.11245608431459  scale: 0.219672
+  energy 5.112456
+===== command-called-with-args
+  | mycmd := { printf "x\n" }
+  | mycmd 3
+  | printf "after\n"
+  --- output
+  x
+  x
+  x
+  after
+===== bare-variable
+  | acc := 3
+  | acc
+  | printf "after\n"
+  --- output
+  bare-variable.cmd Line 3:
+  syntax error
+  ERROR 2377: Syntax: variable := expr
+    Input line so far: 
+  acc
+===== bare-internal
+  | total_energy
+  | printf "after\n"
+  --- output
+  bare-internal.cmd Line 2:
+  syntax error
+  ERROR 3988: Illegal command syntax.
+    Input line so far: 
+  total_energy
+===== datafile-command
+  | gogo 0
+  | printf "after gogo\n"
+  --- output
+  after gogo
+===== case-command-name
+  | MyCmd := { printf "case\n" }
+  | mycmd
+  --- output
+  case
+===== string-open-at-end
+  | printf "V12 before\n"
+  | printf "V12 unfinished
+  --- output
+  V12 before
+===== for-brace-next-line
+  | for ( kk := 0 ; kk < 2 ; kk += 1 )
+  | { printf "for brace next %g\n", kk }
+  --- output
+  for-brace-next-line.cmd Line 2:
+  syntax error
+  ERROR 3988: Illegal command syntax.
+    Input line so far: 
+  for ( kk := 0 ; kk < 2 ; kk += 1 )
+===== if-without-then
+  | kk := 1
+  | if kk == 1 printf "no then\n"
+  --- output
+  if-without-then.cmd Line 2:
+  syntax error
+  ERROR 2334: Syntax: IF rexpr THEN command [ ELSE command ]
+    Input line so far: 
+  if kk == 1 printf 
+===== else-after-simple-command-next-line
+  | kk := 1
+  | if kk == 2 then printf "yes\n"
+  | else printf "no\n"
+  --- output
+  else-after-simple-command-next-line.cmd Line 3:
+  syntax error
+  ERROR 2335: Illegal ELSE.  Don't use semicolon before ELSE.
+    Input line so far: 
+  else printf 
+===== prototype-then-definition
+  | procedure proto_p(real aa);
+  | procedure proto_p(real aa) { printf "proto %g\n", aa; }
+  | proto_p(4)
+  --- output
+  proto 4
+===== prototype-without-semicolon
+  | procedure proto_p(real aa)
+  | procedure proto_p(real aa) { printf "proto %g\n", aa; }
+  | proto_p(4)
+  --- output
+  prototype-without-semicolon.cmd Line 2:
+  ERROR 2624: Missing function body, or ';' after prototype.
+    Input line so far: 
+  procedure 
+  file prototype-without-semicolon.cmd at line 2
+===== string-across-lines
+  | printf "V12 two
+  | lines\n"
+  --- output
+  V12 twolines

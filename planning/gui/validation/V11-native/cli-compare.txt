@@ -1,0 +1,18 @@
+native generated = handwritten (16 program lines)
+native generated = read section
+native: V11 final 32.5 100 6
+native-p1 generated = handwritten (16 program lines)
+native-p1 generated = read section
+native-p1: V11 final 32.5 100 6
+native-p2 generated = handwritten (16 program lines)
+native-p2 generated = read section
+native-p2: V11 final 32.5 100 6
+wsl generated = handwritten (16 program lines)
+wsl generated = read section
+wsl: V11 final 32.5 100 6
+wsl-p1 generated = handwritten (16 program lines)
+wsl-p1 generated = read section
+wsl-p1: V11 final 32.5 100 6
+wsl-p2 generated = handwritten (16 program lines)
+wsl-p2 generated = read section
+wsl-p2: V11 final 32.5 100 6

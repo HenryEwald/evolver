@@ -29,7 +29,13 @@ enum class Kind {
     Conditional,      // cond ? then : else
     Call,             // registered math function
     Aggregate,        // sum/avg/max/min/count over an element generator
-    Opaque            // valid-looking text of a family not yet converted
+    Opaque,           // valid-looking text of a family not yet converted
+    // V11: a user-defined function call name(args) and an array element
+    // name[i][j].  Both are bound by name in the text; the program document
+    // resolves the name through its scopes (src/command.yac FUNCTION_IDENT_,
+    // ARRAYIDENT_ indexset).
+    FunctionCall,
+    ArrayElement
 };
 
 enum class ValueType { Unknown, Numeric, Boolean, String };
@@ -53,8 +59,8 @@ struct Expr {
     QString coverageId;   // Opaque: the authoring coverage row that owns it
     int begin=-1,end=-1;  // character span in the imported text, when imported
     // Unary [operand]; Binary [left,right]; Conditional [test,then,else];
-    // Call [arguments]; Attribute [index] when indexed;
-    // Aggregate [body] or [body,predicate].
+    // Call and FunctionCall [arguments]; Attribute [index] when indexed;
+    // Aggregate [body] or [body,predicate]; ArrayElement [indices].
     QVector<Expr> children;
 };
 
@@ -98,6 +104,17 @@ struct Context {
     int spaceDimension=0;          // coordinates x1..xN exist when N>0 (0: unchecked)
     int boundaryParameters=0;      // BoundaryComponent: p1..pk are in scope
     int integrandCoordinates=0;    // MethodIntegrand: coordinates in scope (0: spaceDimension)
+    // V10: element scopes that enclose the expression, outermost first, as
+    // (binding name, element).  A program foreach, set or element operation
+    // opens one; the name may be empty.  Inside, bare attributes refer to the
+    // innermost element and name.attr to the named one, exactly as the
+    // engine's element_gen scope (src/command.yac) resolves them.
+    QVector<QPair<QString,QString>> elements;
+    // V11: user-defined functions (name, argument count) and arrays (name,
+    // number of dimensions) in scope.  A name absent here is reported as an
+    // unknown function or array (a warning with allowUnknownSymbols).
+    QVector<QPair<QString,int>> functions;
+    QVector<QPair<QString,int>> arrays;
 };
 
 // V07 domain helpers.  A coordinate name (x, y, z, w or xN) gives its 1-based
@@ -125,6 +142,8 @@ Expr conditional(Expr test,Expr then,Expr otherwise);
 Expr call(const QString &function,QVector<Expr> arguments);
 Expr aggregate(const QString &function,const QString &generator,Expr body,
                std::optional<Expr> predicate={},const QString &binding={});
+Expr functionCall(const QString &name,QVector<Expr> arguments);   // V11
+Expr arrayElement(const QString &name,QVector<Expr> indices);     // V11
 void assignIds(Expr &expr);   // fills every missing AuthorId
 
 // ---- literals ---------------------------------------------------------------
@@ -187,6 +206,10 @@ public:
     bool wrapConditional();                             // selection is the test
     bool wrapAggregate(const QString &function,const QString &generator,
                        const QString &binding={},bool withPredicate=false);
+    // V11: the selection becomes the first argument of a user function
+    // (the others are holes), or the first index of an array element.
+    bool wrapFunctionCall(const QString &name,int arity);
+    bool wrapArrayElement(const QString &name,int dimensions);
     bool clearSelected();                               // back to a hole
     bool importText(const QString &text,const Context &context,QList<Diagnostic> *diagnostics);
     bool selectNextHole();

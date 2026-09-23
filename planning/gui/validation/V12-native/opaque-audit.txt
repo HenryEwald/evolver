@@ -1,0 +1,14 @@
+# text | coverage row | continuation card | coverage.csv implementation_status
+keep_me ::= 7 | program.variables | V11a | partial_v11
+define scalar_v real | program.variables | V11a | partial_v11
+exec "printf \"V12 exec %g\\n\", keep_me" | program.exec | V12a | planned
+procedure proto_p(real aa); | program.procedures | V11a | partial_v12
+errprintf "V12 errprintf %g\n", scalar_v | program.io | V12a | partial_v12
+local aa, bb | program.variables | V11a | partial_v11
+parallel_exec "print this_task" | program.parallel | V12a | inventory
+dump "out.dmp" | program.files | V12a | planned
+print 3 >> "out.txt" | program.files | V12a | planned
+abort | program.flow | V12a | partial_v12
+histogram(edge, length) | program.element_ops | V10a | partial_v10
+show facet where id < 3 | program.element_ops | V10a | partial_v10
+foreach facetedge fe do list fe | program.selectors | V10a | partial_v10

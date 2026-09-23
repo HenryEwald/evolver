@@ -347,6 +347,20 @@ Expr aggregate(const QString &function,const QString &generator,Expr body,
     return result;
 }
 
+Expr functionCall(const QString &name,QVector<Expr> arguments)
+{
+    auto result=node(Kind::FunctionCall,name);
+    result.children=std::move(arguments);
+    return result;
+}
+
+Expr arrayElement(const QString &name,QVector<Expr> indices)
+{
+    auto result=node(Kind::ArrayElement,name);
+    result.children=std::move(indices);
+    return result;
+}
+
 void assignIds(Expr &expr)
 {
     if(expr.authorId.isEmpty()) expr.authorId=newAuthorId();
@@ -391,7 +405,7 @@ struct Token {
 
 class Parser {
 public:
-    Parser(const QString &source,const Context &context):text(source),context(context) {}
+    Parser(const QString &source,const Context &context):text(source),context(context),bindings(context.elements) {}
     ParseResult run();
 private:
     const QString &text;
@@ -613,8 +627,38 @@ std::optional<Expr> Parser::identifier()
             }
         return opaqueFrom(start,"expr.quantity_values");
     }
-    if(isOp("(")) return opaqueFrom(start,"program.functions");
-    if(isOp("[")) return opaqueFrom(start,"program.arrays");
+    // V11: name(args) is a user-defined function call and name[i]... an
+    // array element (the lexer's FUNCTION_IDENT_ and ARRAYIDENT_).  An
+    // attribute keyword followed by '[' is extra-attribute array syntax,
+    // which stays labelled (card V10a).
+    if(isOp("(")) {
+        take();
+        QVector<Expr> arguments;
+        if(!isOp(")")) for(;;) {
+            auto argument=expression(EQUATION);
+            if(!argument) return std::nullopt;
+            arguments.append(*argument);
+            if(isOp(",")) { take(); continue; }
+            break;
+        }
+        if(!isOp(")")) { fail("Missing ')' after function arguments",peek().begin); return std::nullopt; }
+        take();
+        return located(functionCall(token.text,arguments));
+    }
+    if(isOp("[")) {
+        if(findAttribute(key) && !context.parameters.contains(token.text)) return opaqueFrom(start,"expr.attributes");
+        QVector<Expr> indices;
+        while(isOp("[")) {
+            take();
+            auto index=expression(EQUATION);
+            if(!index) return std::nullopt;
+            if(!isOp("]")) { fail("Missing ']' after array index",peek().begin); return std::nullopt; }
+            take();
+            indices.append(*index);
+        }
+        if(isOp(".")) { position=start; return opaqueFrom(start,"expr.attributes"); }
+        return located(arrayElement(token.text,indices));
+    }
     // Attribute words and coordinates are keywords in src/datafile.lex, so a
     // declared parameter cannot share their spelling.
     if(findAttribute(key) && !context.parameters.contains(token.text))
@@ -859,6 +903,16 @@ struct Printer {
             return wrap(t,levelOf(t)<=CONDITIONAL)+" ? "+wrap(a,levelOf(a)<=CONDITIONAL)+
                    " : "+wrap(b,levelOf(b)<CONDITIONAL);
         }
+        case Kind::FunctionCall: {
+            QStringList arguments;
+            for(const auto &child: e.children) arguments<<print(child);
+            return e.text+"("+arguments.join(", ")+")";
+        }
+        case Kind::ArrayElement: {
+            QString text=e.text;
+            for(const auto &child: e.children) text+="["+print(child)+"]";
+            return text;
+        }
         case Kind::Call: {
             QStringList arguments;
             for(const auto &child: e.children) arguments<<print(child);
@@ -892,7 +946,8 @@ void describeInto(const Expr &e,int depth,QStringList &lines)
         {int(Kind::InternalVariable),"InternalVariable"},{int(Kind::Attribute),"Attribute"},
         {int(Kind::Unary),"Unary"},{int(Kind::Binary),"Binary"},
         {int(Kind::Conditional),"Conditional"},{int(Kind::Call),"Call"},
-        {int(Kind::Aggregate),"Aggregate"},{int(Kind::Opaque),"Opaque"}};
+        {int(Kind::Aggregate),"Aggregate"},{int(Kind::Opaque),"Opaque"},
+        {int(Kind::FunctionCall),"FunctionCall"},{int(Kind::ArrayElement),"ArrayElement"}};
     QString line=QString(depth*2,' ')+names.value(int(e.kind))+" "+e.text;
     if(e.kind==Kind::Number) line+=" ["+e.numberClass+"]";
     if(!e.element.isEmpty()) line+=" of "+e.element;
@@ -1114,6 +1169,42 @@ struct Validator {
             error(e,"opaque","Not converted to a visual node; owned by coverage row "+e.coverageId+
                   ". The engine validates this text.",Diagnostic::Warning);
             return;
+        case Kind::FunctionCall: {
+            if(datafile()) error(e,"function_context","A user-defined function is called in commands, not in "
+                                 "datafile values");
+            int arity=-2;
+            for(const auto &f: context.functions) if(f.first.compare(e.text,Qt::CaseInsensitive)==0) arity=f.second;
+            if(arity==-2)
+                error(e,"unknown_function","'"+e.text+"' is not a function defined before this point; the "
+                      "engine reads it as an unexpected new identifier (engine error 2381)",
+                      context.allowUnknownSymbols?Diagnostic::Warning:Diagnostic::Error);
+            else if(arity>=0 && arity!=e.children.size())
+                error(e,"arity","Function '"+e.text+"' needs "+QString::number(arity)+" argument"+
+                      (arity==1?"":"s")+"; the call has "+QString::number(e.children.size())+" (engine error 2620)");
+            for(const auto &child: e.children) { visit(child); numeric(e,child,"argument"); }
+            return;
+        }
+        case Kind::ArrayElement: {
+            int dimensions=-2;
+            for(const auto &a: context.arrays) if(a.first.compare(e.text,Qt::CaseInsensitive)==0) dimensions=a.second;
+            if(dimensions==-2)
+                error(e,"unknown_array","'"+e.text+"' is not an array defined before this point; the engine "
+                      "reads it as an unexpected new identifier (engine error 2381)",
+                      context.allowUnknownSymbols?Diagnostic::Warning:Diagnostic::Error);
+            else if(dimensions>0 && dimensions!=e.children.size())
+                error(e,"array_indexes","Array '"+e.text+"' needs "+QString::number(dimensions)+" index"+
+                      (dimensions==1?"":"es")+"; this has "+QString::number(e.children.size())+" (engine error 3268)");
+            for(const auto &child: e.children) {
+                visit(child); numeric(e,child,"index");
+                // Indexing starts at 1 (engine error 2238 for 0, measured).
+                if(child.kind==Kind::Number && child.text.toDouble()<1)
+                    error(child,"array_index_positive","An array index starts at 1; "+child.text+
+                          " is not positive (engine error 2238)");
+                if(child.kind==Kind::Unary && child.text=="-")
+                    error(child,"array_index_positive","An array index must be positive (engine error 2238)");
+            }
+            return;
+        }
         }
     }
 };
@@ -1128,7 +1219,7 @@ void collectOpaque(const Expr &e,QStringList &rows)
 
 QList<Diagnostic> validate(const Expr &expr,const Context &context)
 {
-    Validator validator{context,{},{},&expr};
+    Validator validator{context,{},context.elements,&expr};
     validator.visit(expr);
     if(context.where!=Context::Command && typeOf(expr)==ValueType::String)
         validator.error(expr,"type_mismatch","A datafile value must be numeric");
@@ -1263,6 +1354,27 @@ bool Builder::wrapAggregate(const QString &function,const QString &generator,
     if(!replaceSelected(aggregate(lower(function),generator,*selected(),predicate,binding),
                         "Aggregate "+lower(function)+" over "+generator)) return false;
     if(withPredicate) { auto path=selection(); path.append(1); states[cursor].selection=path; }
+    return true;
+}
+
+bool Builder::wrapFunctionCall(const QString &name,int arity)
+{
+    if(name.trimmed().isEmpty() || !selected() || arity<0) return false;
+    QVector<Expr> arguments;
+    if(arity>0) arguments.append(*selected());
+    while(arguments.size()<arity) arguments.append(hole());
+    if(!replaceSelected(functionCall(name,arguments),"Call "+name)) return false;
+    if(arity>1) { auto path=selection(); path.append(1); states[cursor].selection=path; }
+    return true;
+}
+
+bool Builder::wrapArrayElement(const QString &name,int dimensions)
+{
+    if(name.trimmed().isEmpty() || !selected() || dimensions<1) return false;
+    QVector<Expr> indices={*selected()};
+    while(indices.size()<dimensions) indices.append(hole());
+    if(!replaceSelected(arrayElement(name,indices),"Index "+name)) return false;
+    if(dimensions>1) { auto path=selection(); path.append(1); states[cursor].selection=path; }
     return true;
 }
 

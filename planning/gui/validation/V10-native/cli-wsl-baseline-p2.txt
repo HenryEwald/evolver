@@ -1,0 +1,2 @@
+Surface Evolver Version 2.30c, January 15, 2008
+Created 2 worker threads.

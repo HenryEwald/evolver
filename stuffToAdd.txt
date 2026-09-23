@@ -1,0 +1,5 @@
+Switch the vertical navigation direction and add 3D nav tool in bottom left (and any other CAD style features)
+STL to mesh
+AI MCP server with full design access
+Built-in tutorial/walkthrough
+Tool icons

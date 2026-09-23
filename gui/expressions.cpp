@@ -1,5 +1,6 @@
 #include "expressions.h"
 #include "declarations.h"
+#include "programs.h"
 #include "quantities.h"
 #include "shell.h"
 #include "authoring/editordocument.h"
@@ -48,6 +49,8 @@ QString kindName(Kind kind)
     case Kind::Call: return "function";
     case Kind::Aggregate: return "aggregate";
     case Kind::Opaque: return "opaque (not converted)";
+    case Kind::FunctionCall: return "user function";
+    case Kind::ArrayElement: return "array element";
     }
     return QString();
 }
@@ -69,6 +72,8 @@ QString nodeLabel(const Expr &e)
                (e.hasPredicate?" where ...":"");
     case Kind::Conditional: return "if ? then : else";
     case Kind::Opaque: return e.text+"  [coverage "+e.coverageId+"]";
+    case Kind::FunctionCall: return e.text+"( ... )  user function";
+    case Kind::ArrayElement: return e.text+"[ ... ]  array element";
     default: return e.spelling.isEmpty()?e.text:e.spelling;
     }
 }
@@ -89,6 +94,8 @@ void addItem(QTreeWidgetItem *parent,QTreeWidget *tree,const Expr &e,const Path 
     if(e.kind==Kind::Conditional) roles={"test","then","else"};
     if(e.kind==Kind::Aggregate) roles={"expression","where"};
     if(e.kind==Kind::Attribute && !e.element.isEmpty()) roles={"index"};
+    if(e.kind==Kind::ArrayElement) for(int i=0;i<e.children.size();++i) roles<<"index "+QString::number(i+1);
+    if(e.kind==Kind::FunctionCall) for(int i=0;i<e.children.size();++i) roles<<"argument "+QString::number(i+1);
     for(int i=0;i<e.children.size();++i) {
         auto childPath=path; childPath.append(i);
         addItem(item,tree,e.children[i],childPath,selected,selectedItem);
@@ -284,6 +291,22 @@ Context ExpressionPanel::context() const
             if(const auto *boundary=model.boundary(shell->declarationPanel->selectedBoundary()))
                 result.boundaryParameters=boundary->parameterCount;
     }
+    // V11: the Program dock's functions and arrays, and the engine's
+    // published ones, are known to the builder's checks.
+    if(shell && shell->programPanel) {
+        const auto &program=shell->programPanel->editor.program();
+        for(const auto &v: program.variables) {
+            if(v.role=="function")
+                if(const auto *def=program.definitionOf(v.authorId))
+                    result.functions.append({v.name,int(def->parameters.size())});
+            if(const int dims=program.arrayDimensions(v.authorId)) result.arrays.append({v.name,dims});
+            if(v.role=="global" || v.role=="local" || v.role=="parameter") result.parameters<<v.name;
+        }
+        for(const auto &symbol: shell->programPanel->editor.engineSymbols) {
+            if(symbol.kind=="function") result.functions.append({symbol.name,symbol.argumentCount});
+            if(symbol.kind=="array") result.arrays.append({symbol.name,0});
+        }
+    }
     return result;
 }
 
@@ -314,6 +337,14 @@ void ExpressionPanel::populatePicker()
         add("attribute:"+a.name,"attribute  "+a.name,a.summary+"; applies to "+a.elements.join(", "));
     for(const auto &v: internalVariables())
         add("internal:"+v.name,"variable  "+v.name,v.summary+(v.mutableValue?"; read-write":"; read-only"));
+    // V11: user functions and arrays (the Program dock and the engine).
+    const auto current=context();
+    for(const auto &f: current.functions)
+        add(QString("userfunction:%1:%2").arg(f.first).arg(f.second),"user function  "+f.first+"( )",
+            f.second<0?QString("published by the engine"):QString("%1 argument(s)").arg(f.second));
+    for(const auto &a: current.arrays)
+        add(QString("array:%1:%2").arg(a.first).arg(a.second),"array  "+a.first+"[ ]",
+            a.second>0?QString("%1 dimension(s)").arg(a.second):QString("published by the engine"));
 }
 
 bool ExpressionPanel::pick(const QString &key)
@@ -326,6 +357,8 @@ bool ExpressionPanel::pick(const QString &key)
     else if(kind=="symbol") ok=builder.replaceSelected(symbol(name),"Insert "+name);
     else if(kind=="internal") ok=builder.replaceSelected(internalVariable(name),"Insert "+name);
     else if(kind=="attribute") ok=builder.replaceSelected(attribute(name),"Insert "+name);
+    else if(kind=="userfunction") ok=builder.wrapFunctionCall(name.section(':',0,0),qMax(0,name.section(':',1,1).toInt()));
+    else if(kind=="array") ok=builder.wrapArrayElement(name.section(':',0,0),qMax(1,name.section(':',1,1).toInt()));
     refresh();
     return ok;
 }
@@ -354,8 +387,12 @@ void ExpressionPanel::refresh()
     undo->setEnabled(builder.canUndo()); redo->setEnabled(builder.canRedo());
     commit->setEnabled(errors==0);
     refreshing=false;
-    if(picker->count()==0 || picker->property("parameters").toStringList()!=context().parameters) {
-        picker->setProperty("parameters",context().parameters); populatePicker();
+    // Repopulate when the names in scope change (V11: functions and arrays too).
+    QStringList names=context().parameters;
+    for(const auto &f: context().functions) names<<"f:"+f.first;
+    for(const auto &a: context().arrays) names<<"a:"+a.first;
+    if(picker->count()==0 || picker->property("parameters").toStringList()!=names) {
+        picker->setProperty("parameters",names); populatePicker();
     }
 }
 

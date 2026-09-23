@@ -928,3 +928,140 @@ a new user decision.
   2408 block of the same execution. Program history is separate from the
   model document's, the console and the simulation. Protocol v1 and the C
   engine are unchanged. Evidence: `planning/gui/validation/V09-native/checks.txt`.
+- D-073 (V10 control flow and selectors are nested program IR, emitted one
+  block per line): a `Statement` may hold inner blocks. A compound block
+  `{ }` with an optional repeat count, if with an optional else branch,
+  while, do-while, for (at most one simple initializer and one increment
+  command) and foreach hold ordered bodies; break and continue carry a level
+  count. The element blocks are set/unset of an attribute, the assignment of
+  one element's attribute (`name.attr op value` or `type[index].attr`) and an
+  element operation (list, refine, delete, fix, unfix, dissolve,
+  vertex_average, equiangulate, edgeswap, pop, reverse_orientation). Each
+  runs over an `ElementSelector`: every element of a type, `type[index]`,
+  `name.type` of an enclosing foreach, or that element itself. The enclosing
+  foreach is bound by its AuthorId, so renaming its element name follows every
+  inner selector and `name.attr`. Tree order is execution order. A block's
+  label is its path ("3", "3.2", "3.else.1", "6.init"). Emission is
+  canonical: one line per simple block and per compound header, else and
+  closing line, each ending in `// @author`, two spaces per level, `;` after
+  every inner block and none at the top level. `} else {`,
+  `} while test` and `} N` stay on one line. A newline after a top-level
+  `}` ends the command, so an `else` on the next line is engine error 2335
+  (measured). Each top-level block keeps its separator line. The
+  validator follows the parser's rules:
+  - Variables exist from their first assignment in text order; an assignment
+    in an untaken branch still creates the variable with value 0 (measured),
+    which is a warning.
+  - break and continue count only while, do, for and foreach, not a repeated
+    block (1388, 1389, measured).
+  - An element name is in scope only inside the block that binds it (2381
+    outside, 2404 for an unbound `name.type`). It must be new: a program
+    variable or model parameter is 1893, an enclosing name 3988.
+  - Attribute and operation element types come from a measured table (1482,
+    1487, 1304, 1493, 1485, 1484, 1489, 1492, 1488, 1395; 1241, 1392, 2230,
+    2881, 1238, 2501, 1394, 2433, 4392). Subelements come from
+    `src/yexparse.c`.
+  Structural refusals (a bad element name, a slot a block does not have)
+  record no history. Nesting and binding errors made by moving blocks are kept
+  in the document, explained and block Check and Run. A runtime error inside
+  a compound block is reported after its closing line, and the message names
+  the inner line ("(source file F, line N)"). The dock maps the error to the
+  inner block. JSON adds optional nested fields; format_version stays 1, and
+  V09 documents re-emit the same bytes. Expression contexts gained enclosing
+  element scopes. Protocol v1 and the C engine are unchanged. Evidence:
+  `planning/gui/validation/V10-native/checks.txt`.
+- D-074 (V11 procedures, functions and data are scope-resolved program IR
+  over named entities): every name a program declares is a `ProgramVariable`
+  entity bound by AuthorId with a role: `global` (created by its first
+  assignment or define), `local` (declared by a local block), `parameter`
+  (typed real or integer, owned by its definition block), `procedure` or
+  `function`. New blocks: procedure and function definitions (top level only;
+  a function has a return type; the body is the block's inner blocks), local,
+  define array (real or integer, one dimension expression each), return with
+  an optional value, and procedure call (bound to the program's procedure by
+  AuthorId, or naming a procedure the engine publishes). An assignment may
+  target an array element with one index per dimension, or a whole array.
+  Expressions gain `FunctionCall` and `ArrayElement` nodes; `name(...)` and
+  `name[...]` are no longer opaque. The validator resolves every name as the
+  parser does (measured): a compound block's body, an else body and a
+  definition's body each open a scope; parameters are one scope outside the
+  body; a local joins its scope after its own block, so an earlier use names
+  the global; an assignment to an undeclared name inside a body creates a
+  global. A block's explicit binding must agree with what the name resolves
+  to where it stands, or the block is marked (for example an assignment bound
+  to a local but moved above its declaration, which the engine silently
+  applies to the global). Definitions and arrays count from their block in
+  parse order; the body may call its own callable (recursion). Measured
+  engine rules cited: 2380 (unknown procedure or call before definition),
+  2381 (unknown function, array or out-of-scope local), 2623 and 2620
+  (arity), 2333 and 3893 (procedure in an expression), 3988 (function as a
+  command), 2613 (duplicate parameter or local), 3704/3706 (callable name
+  taken), 3605/3625 (keyword parameter), 3267/3268 (index count), 2238, 3289,
+  3756 and 2871. Integer parameter and return types do not truncate
+  (measured). A local at the top level covers only its own line and is
+  refused. A function without `return value` returns an undefined number
+  (measured) and is refused. An engine defect was measured and not fixed: a
+  local array whose size is not constant fails (3209 when the call ends, or
+  2046 on a later call), so a local array needs a constant size; `src/` is
+  unchanged. Renames are scope-aware: only references that resolve to the
+  renamed entity change, so a local that shadows a global keeps its name.
+  Engine-published callables (`symbols`, D-057; counts are decimal strings)
+  are guidance for the validator and the callable browser; a zero-argument
+  engine procedure is refused because the published row cannot tell a
+  `name := { }` macro (called as `name`) from `procedure name ( )` (called
+  as `name()`); card V11a owns it. Redefinition, prototypes, permanent
+  variables, initializers and macros are card V11a. JSON adds optional entity
+  and block fields; format_version stays 1 and V09/V10 documents re-emit the
+  same bytes. Protocol v1 and the C engine are unchanged. Evidence:
+  `planning/gui/validation/V11-native/checks.txt`.
+- D-075 (V12 program text is lossless source synchronized with the blocks):
+  a program's text is authoritative source kept byte for byte. Each Program
+  history state holds the document and its text; a program authored visually
+  has no text of its own and is its canonical emission, and stays canonical.
+  `importProgramText` (`gui/authoring/programsource.h/.cpp`) is an import
+  adapter over the V09-V11 IR, not a second interpreter: it follows the
+  engine's measured statement boundaries (a newline ends a top-level command
+  unless brackets are open, a procedure or function header is read or the
+  line ends in an operator or control keyword; inside braces commands need
+  ';'), binds every name through the validator's scopes, keeps every
+  expression's exact bytes and records a syntax map per block (its text,
+  owned leading comment lines, terminator, same-line comment, field spans and
+  inner-block regions). Keywords and names are case-insensitive (measured).
+  Text is invalid only for lexical and structural errors the engine always
+  rejects: unclosed brackets, strings or comments; if without then (2334);
+  else on a new line at the top level (2335); a missing ';' between commands
+  in braces (2333); a for loop's command on the next line at the top level
+  (3988). Invalid text never produces a document: Apply refuses it, the text
+  stays exactly as typed and saves byte for byte, the problems are listed,
+  and the blocks keep the last valid program read-only (Run, Check, Undo and
+  the block form wait). A visual edit on a program with its own text is
+  written by `patchProgramText`: an unchanged block keeps its bytes, a
+  changed field rewrites only its span (a rename only its identifier
+  tokens), inserted, moved and deleted blocks carry their comments, a
+  one-line braced body gains the ';' it needs, and a block whose shape
+  changes is written canonically in place. Every patch is re-imported and
+  must read back as the edited program, else the text becomes the canonical
+  emission and the history entry says so. Re-reading text keeps AuthorIds:
+  `// @author` and `// @program` comments restore them, identical structure
+  maps every block and entity to the previous document, and edited text
+  keeps the ids of matching blocks (longest common subsequence, then same
+  kind in order). Format is an explicit history entry. Redefinitions: a
+  later procedure or function definition of the same name binds the same
+  entity; calls are checked against the definition in effect where they are
+  read (measured: calls before a redefinition run the earlier body, calls
+  after it the later one, including calls inside earlier procedures; an
+  arity change makes the earlier count 2623; a function redefining a
+  procedure is 3704). Command definitions `name := { ... }` and
+  single-letter redefinitions `x :::= { ... }` are Command blocks over a
+  `command` entity, run as `name` or `name N` (N repetitions, measured); a
+  redefined letter is called as the command, not the registry action
+  (measured 2380, 3660, 3899, 2383, 2377). Registry actions import from any
+  of their command forms, compared token by token; the bare-letter form
+  (`g 5`, `r`, `v`) keeps its spelling. Valid syntax the IR does not model
+  is an Opaque block with its exact text, its coverage row and continuation
+  card (V10a, V11a, V12a); it runs unchanged and never counts as visual
+  coverage. A datafile's read section imports as a program. JSON adds
+  optional fields (`spelling`, `text`, `coverage`, a call's `verb` and
+  `repeat`, kinds `command` and `opaque`); format_version stays 1 and the
+  JSON does not carry the text (the `.cmd` does). Protocol v1 and the C
+  engine are unchanged. Evidence: `planning/gui/validation/V12-native/checks.txt`.

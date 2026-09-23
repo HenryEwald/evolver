@@ -482,6 +482,54 @@ Out of scope for V09: compound blocks and repetition (V10), control flow and
 selectors (V10), procedures, functions, locals and arrays (V11), and text
 import of programs and read sections (V12).
 
+### V12 program text round trip
+
+`programsource.h/.cpp` implements the lossless layer for programs (D-075).
+
+- **Import.** `importProgramText` lexes command text with every trivia token
+  (whitespace, newlines, `//` and `/* */` comments, line splices) and reads
+  it with the engine's measured boundaries: a newline ends a top-level
+  command unless brackets are open, a procedure or function header is being
+  read, or the line ends in an operator or control keyword; inside braces
+  commands need `;`.  Every V09-V11 block kind is recognised, plus `Command`
+  blocks (`name := { ... }`, `x :::= { ... }`) and their calls (`name`,
+  `name N`).  Names bind through the validator's scopes; a later procedure
+  or function definition of the same name is a redefinition of the same
+  entity.  Registry actions import from any of their command forms and keep
+  a bare-letter spelling.  Every expression keeps its exact bytes.
+- **Opaque blocks.** Valid syntax without a block kind is an `Opaque` block
+  with its exact text and coverage row (`opaqueCoverage`), whose card is
+  `continuationCard` (V10a, V11a or V12a).  It is emitted unchanged and
+  never counts as visual coverage.
+- **Invalid text** (unclosed brackets, strings or comments; control
+  statements without their keyword; the measured 2333, 2334, 2335 and 3988
+  layouts) returns diagnostics and no document.  This is the
+  `TEXT_INVALID` state: the text stays authoritative and the last valid
+  program is shown read-only.
+- **Syntax map.** Each block records its text, owned leading trivia (comment
+  and blank lines above it; the file header up to the last blank line before
+  the first block stays in place), terminator, same-line comment, field
+  spans and inner-block regions.  The emission of imported text has one span
+  per line (statement, else, close, separator) and field spans, so engine
+  diagnostics map to blocks as they do for canonical emission.
+- **Preserving emission.** `patchProgramText` writes a visual edit into the
+  existing text: unchanged blocks keep their bytes, a changed field rewrites
+  its span (a rename only its identifiers), inserted, moved and deleted
+  blocks carry their comments, and a block whose shape changed is written
+  canonically in place.  The result is re-imported and must equal the edited
+  program; otherwise the edit falls back to the canonical emission and says
+  so.  A program authored visually stays canonical; Format is an explicit
+  history entry.
+- **Identity.** `// @author` and `// @program` comments restore AuthorIds;
+  with a hint document, identical structure keeps every block and entity id,
+  and edited text keeps the ids of matching blocks.
+- **Editor.** `ProgramEditor` history states hold the document and its text
+  together; `importText` (one entry), `openText` (a baseline) and
+  `formatText` are the text operations, and `source()`, `emission()` and
+  `datafile()` feed Run, Check and export with the kept text.
+
+Remaining datafile grammar is card V12b; unconverted program syntax is V12a.
+
 ## Program and expression IR
 
 `ProgramDocument` owns ordered top-level statements and definition tabs.  Order

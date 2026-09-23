@@ -47,9 +47,31 @@ printf blocks over named variables. It emits a deterministic `.cmd` or
 datafile read section with a block source map, checks the whole program in a
 disposable engine and runs it in the simulation with `read`;
 `--verify-programs DIR` builds an evolve/refine/report program and compares it
-with a handwritten command file. Control flow, selectors and procedures are
-V10-V11. The isolated engine remains the numerical authority and is
-never linked into the Qt process.
+with a handwritten command file. The same dock (V10) nests blocks:
+- compound and repeated blocks, if/else, while, do-while, for, foreach,
+  break and continue;
+- set/unset, element attribute assignment and element operations over
+  element generators (all elements of a type, `type[index]`, or `name.type`
+  of an enclosing foreach).
+
+Invalid nesting and element-name scope are explained with the engine's error
+numbers. `--verify-control DIR` builds a nested program and compares it with
+a handwritten script. V11 adds procedure and function definition blocks
+with typed parameters, local variable, array definition, return and call
+blocks, array-element assignment, user function calls and array elements as
+expression nodes, and a callable browser (the program's callables and arrays,
+the engine's published symbols and the math functions). Every name is bound
+by AuthorId and checked against the engine's measured scope rules.
+`--verify-procedures DIR` builds a parameterized procedure and function
+visually and compares the run with a handwritten script. V12 makes the
+program text editable beside the blocks: Open .cmd text, Import read section
+and Apply read text into blocks with the exact bytes kept, a block edit
+rewrites only that block's bytes, invalid text stays as typed while the
+blocks show the last valid program, command definitions and redefinitions
+are blocks, and unmodelled built-in syntax is kept as labelled text.
+`--verify-roundtrip DIR` round-trips the V09-V12 handwritten scripts through
+blocks and compares them in real engines. The isolated engine
+remains the numerical authority and is never linked into the Qt process.
 
 Build the native C engine separately with the selected TDM-GCC 10.3 kit:
 

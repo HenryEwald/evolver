@@ -1,36 +1,113 @@
 #pragma once
 
 #include "modeldocument.h"
+#include "sourceimport.h"
 
 #include <QByteArray>
 #include <QJsonObject>
 #include <QMap>
+#include <QPair>
 #include <QString>
 #include <QStringList>
 #include <QVector>
+#include <functional>
 #include <optional>
 
 namespace Authoring {
 
-// V09 program IR.  A ProgramDocument is an ordered top-level block of
-// statements plus the variables those statements assign.  Order is semantic:
-// statements are emitted, and therefore executed by Evolver, exactly in list
-// order.  Nothing here evaluates a statement; the emitted source runs as one
-// ordinary Evolver program (`read` of a command file, or a datafile read
-// section) and the interpreter is the only execution authority.
+// V09 program IR, extended by V10 with nested control flow and element
+// selectors.  A ProgramDocument is an ordered top-level block of statements
+// plus the variables those statements assign.  Order is semantic: statements
+// are emitted, and therefore executed by Evolver, exactly in tree order.
+// Nothing here evaluates a statement; the emitted source runs as one ordinary
+// Evolver program (`read` of a command file, or a datafile read section) and
+// the interpreter is the only execution authority.
 //
 // V09 statement kinds are the top level of the `program.sequence`,
 // `program.variables` and `program.io` rows plus registry operation blocks
-// (`program.action_blocks`).  Control flow, selectors, procedures, arrays and
-// text import are V10-V12.
+// (`program.action_blocks`).  V10 adds compound and repeated blocks, if/else,
+// while, do-while, for and foreach loops, break and continue
+// (`program.sequence`, `program.if`, `program.loops`, `program.flow`), and the
+// element generator, set/unset, element-attribute assignment and element
+// operation blocks of `program.selectors` and `program.element_ops`.
+// V11 adds procedure and function definition blocks with typed parameters,
+// return, procedure call blocks, local variables, array definitions and
+// array-element assignment (`program.procedures`, `program.functions`,
+// `program.variables`, `program.arrays`, `program.flow`), with user function
+// calls and array elements as expression nodes.  Every name a block declares
+// is an entity bound by AuthorId; the validator resolves every name through
+// the engine's scopes (measured, D-074).  The rest of the selector and
+// mutation grammar is card V10a; prototypes, permanent variables and
+// initializers are card V11a.
+//
+// V12 (D-075) imports program text (programsource.h): a later procedure or
+// function definition of the same name is a redefinition bound to the same
+// entity; command definitions `name := { ... }` and single-letter
+// redefinitions `x :::= { ... }` are Command blocks called without an
+// argument list; and valid built-in syntax the IR does not model yet is an
+// Opaque block that keeps its exact text and names the coverage row (and so
+// the continuation card) that owns it.  Opaque blocks never count as visual
+// coverage.
 
+// A named entity of the program.
+//   global     a global variable or array; created by its first assignment or
+//              define (the engine creates it when it parses the block)
+//   local      declared by a `local` block; in scope from there to the end of
+//              the enclosing block (src/command.yac add_local_var)
+//   parameter  an argument of a procedure or function; in scope in its body
+//   procedure  a callable defined by a procedure block (called as a command)
+//   function   a callable defined by a function block (called in expressions)
+//   command    V12: a command defined by `name := { ... }` or a single letter
+//              redefined by `x :::= { ... }`; called as `name` or `name N`
 struct ProgramVariable {
     AuthorId authorId;
     QString name;
+    QString role="global";
+    QString type;        // parameter and function: "real" or "integer"
+    AuthorId owner;      // local: its Local block; parameter and callable: the definition block
+};
+
+// A callable or array the engine already knows (the state snapshot's
+// `symbols`, D-057), used as guidance only.  argumentCount -1 is unknown.
+struct EngineSymbol {
+    QString name;
+    QString kind;        // procedure, function, array, variable, ...
+    int argumentCount=-1;
+    QStringList argumentNames,argumentTypes;
+};
+
+// An element generator (src/command.yac `element_gen`).
+//   All       vertex                   every element of a type
+//   Index     vertex[<index>]          one element by its number
+//   Relative  <parent>.vertex          the vertices of an enclosing foreach's
+//                                      element, named by that foreach's binding
+//   Bound     <parent>                 the enclosing foreach's element itself
+//                                      (only as the target of an element
+//                                      attribute assignment)
+// `parent` is the AuthorId of the enclosing foreach block, so renaming its
+// binding renames every use.  `binding` names the generated element inside the
+// block that owns the selector; `where` is the predicate, evaluated with the
+// generated element in scope.
+struct ElementSelector {
+    enum class Source { All, Index, Relative, Bound };
+    QString element="vertex";          // vertex, edge, facet or body
+    Source source=Source::All;
+    QString index;
+    AuthorId parent;
+    QString binding;
+    QString where;
 };
 
 struct Statement {
-    enum class Kind { Action, Assignment, Print, Printf };
+    enum class Kind { Action, Assignment, Print, Printf,
+                      // V10 compound blocks
+                      Block, If, While, DoWhile, For, Foreach,
+                      // V10 element blocks and flow control
+                      SetAttribute, ElementAssign, ElementVerb, Break, Continue,
+                      // V11 definitions, declarations, calls and return
+                      Procedure, Function, Local, DefineArray, Return, Call,
+                      // V12 command definitions and imported text kept as written
+                      Command, Opaque };
     AuthorId authorId;
     Kind kind=Kind::Action;
     // Action: a foreign key into the accepted action registry
@@ -38,25 +115,118 @@ struct Statement {
     QString actionId;
     QMap<QString,QString> arguments;
     // Assignment: the variable, bound by its AuthorId, and the operator.
+    // ElementAssign uses the operator as well.
     AuthorId variable;
     QString assignOperator=":=";
-    // Assignment / Print: one exact Evolver expression (a V06 tree's source).
+    // Assignment / Print / SetAttribute / ElementAssign: one exact Evolver
+    // expression (a V06 tree's source).
     QString expression;
     // Printf: the text between the quotes of an Evolver string literal,
     // exactly as written (escapes such as \n are kept as typed), and one
     // exact expression per conversion.
     QString format;
     QVector<QString> values;
+
+    // ---- V10 ----------------------------------------------------------------
+    // If / While / DoWhile / For: the test.  Block: the repeat count, empty
+    // for a plain compound block `{ ... }`.
+    QString condition;
+    // Block, If (then), While, DoWhile, For and Foreach: the body, in order.
+    QVector<Statement> body;
+    // If: the else body; `hasElse` keeps an empty else distinct from none.
+    QVector<Statement> elseBody;
+    bool hasElse=false;
+    // For: at most one simple statement each (the grammar's `commandsemic`
+    // initializer and the increment command).
+    QVector<Statement> init,step;
+    // Foreach, SetAttribute, ElementVerb: the generator.  ElementAssign: the
+    // target element (Index or Bound).
+    ElementSelector selector;
+    // ElementVerb: list, refine, delete, ... (see elementVerbs()).
+    // SetAttribute: "set" or "unset".
+    QString verb;
+    // SetAttribute / ElementAssign: the attribute keyword (x, color, fixed...).
+    QString attribute;
+    // Break / Continue: how many enclosing loops.
+    int levels=1;
+
+    // ---- V11 ----------------------------------------------------------------
+    // Procedure / Function: `variable` is the callable, `parameters` its
+    // parameter entities in order, `dataType` a function's return type and
+    // `body` the definition's command block.  Local: `variable` is the local
+    // it declares.  DefineArray: `variable` is the array, `dataType` its
+    // element type and `values` one dimension expression each.  Return: an
+    // optional `expression`.  Call: `variable` is the program procedure, or
+    // `callee` names a procedure the engine defines outside the program;
+    // `values` are the argument expressions.  Assignment: `indices` holds one
+    // index expression per dimension when the target is an array element.
+    QVector<AuthorId> parameters;
+    QString dataType;
+    QVector<QString> indices;
+    QString callee;
+
+    // ---- V12 ----------------------------------------------------------------
+    // Command: `variable` is the command entity, `body` its command block.
+    // A single-letter name is emitted `x :::= {`, any other `name := {`.
+    // Call of a command (or, with `verb` "command", of an engine command
+    // named by `callee`): emitted without an argument list, `condition` is an
+    // optional repeat count (`name 3` runs it three times, measured).
+    // Action: `spelling` "letter" emits the registry's bare single-letter
+    // form (`g 5`, `r`) exactly as imported, instead of the explicit form.
+    // Opaque: `text` is the exact source of valid built-in syntax that has no
+    // visual editor yet and `coverage` the coverage row that owns it.
+    QString spelling;
+    QString text;
+    QString coverage;
+
+    bool isCompound() const {
+        return kind==Kind::Block || kind==Kind::If || kind==Kind::While || kind==Kind::DoWhile ||
+               kind==Kind::For || kind==Kind::Foreach || kind==Kind::Procedure || kind==Kind::Function ||
+               kind==Kind::Command;
+    }
+    bool isDefinition() const { return kind==Kind::Procedure || kind==Kind::Function; }
+    // A loop in the engine's sense: BREAK and CONTINUE count these
+    // (src/yexparse.c loopbase).  A repeated block is not one (measured:
+    // `{ ... break } 5` is engine error 1388).
+    bool isLoop() const {
+        return kind==Kind::While || kind==Kind::DoWhile || kind==Kind::For || kind==Kind::Foreach;
+    }
 };
 
-// The emitted source of a program.  Every statement owns two lines: its
-// statement line (role `statement`) and the blank line after it (role
-// `separator`).  The engine reports an error either on the statement's own
-// line or, when the parser has already consumed the newline, on the next one
-// (measured for runtime and syntax errors, V09); both lie inside the
-// statement's span, so a diagnostic maps to exactly one block.  Field spans
-// (`fields`) give sub-line roles: `action`, `argument:<id>`, `variable`,
-// `operator`, `expression`, `format`, `value:i`.
+// Where a block sits: its parent block (empty for the top level), the slot of
+// the parent ("body", "else", "init", "step") and its index there.
+struct StatementPath {
+    AuthorId parent;
+    QString slot="body";
+    int index=-1;
+};
+
+// Measured engine rules for V10 element blocks (see D-073).
+struct ElementVerbInfo { QString verb; QStringList elements; QString code; QString summary; };
+struct ElementAttributeInfo {
+    QString name; QStringList elements; bool takesValue=true; QString code; QString summary;
+};
+const QList<ElementVerbInfo> &elementVerbs();
+const QList<ElementAttributeInfo> &elementAttributes();
+const ElementVerbInfo *findElementVerb(const QString &verb);
+const ElementAttributeInfo *findElementAttribute(const QString &name);
+// Which element types an element of `parent` type generates as `p.<child>`
+// (src/yexparse.c INIT_SUBELEMENT_); empty when allowed, else the engine's
+// reason with its error number.
+QString subelementProblem(const QString &parent,const QString &child);
+
+// The emitted source of a program.  Every simple statement owns its
+// statement line (role `statement`); a compound block also owns its header
+// (`statement`), an `else` line and its closing line (`close`).  Each
+// top-level block also owns the blank line after it (`separator`): the
+// engine reports an error on the statement's own line or, when the parser has
+// already consumed the newline, on the next one, and it reports a runtime
+// error inside a compound block after the whole block was read, on the line
+// after its closing line (measured, V09/V10).  Field spans (`fields`) give
+// sub-line roles: `action`, `argument:<id>`, `variable`, `operator`,
+// `expression`, `format`, `value:i`, `condition`, `selector`, `index`,
+// `binding`, `where`, `verb`, `attribute`; V11 adds `name`, `return_type`,
+// `parameter:i`, `type`, `callee` and `index:i`.
 struct ProgramEmission {
     QByteArray source;
     QVector<GeneratedSpan> spans;
@@ -66,9 +236,10 @@ struct ProgramEmission {
 
 // Where an engine diagnostic lands in a program.
 struct ProgramLocation {
-    AuthorId statement;     // empty when the line is outside every statement
-    int index=-1;           // statement index in the top-level block
-    bool exact=false;       // inside the statement's own two-line span
+    AuthorId statement;     // the innermost block; empty when outside every block
+    int index=-1;           // index of its top-level block
+    QString label;          // the block's label in the dock ("3", "3.2", "3.else.1")
+    bool exact=false;       // inside the block's own lines
     QString explanation;
 };
 
@@ -83,20 +254,74 @@ public:
     static ProgramDocument empty();
 
     const ProgramVariable *variable(const AuthorId &id) const;
+    // A global variable, array or callable by name (locals and parameters
+    // are resolved through scopes with resolve()).
     const ProgramVariable *variableNamed(const QString &name) const;
+
+    // ---- V11 scopes ------------------------------------------------------
+    // The entity `name` denotes at position `index` of the parent's slot,
+    // resolved as the engine's parser does: the innermost local or parameter
+    // in scope, else a program global, array or callable.  nullptr when the
+    // program has none (a model parameter or a new name).
+    const ProgramVariable *resolve(const QString &name,const AuthorId &parent,const QString &slot,
+                                   int index) const;
+    // The same at the position of an existing block.
+    const ProgramVariable *resolveAt(const QString &name,const AuthorId &block) const;
+    // The definition block of a callable, or nullptr.
+    const Statement *definitionOf(const AuthorId &callable) const;
+    // Dimensions of an array from its first define block; 0 for a scalar.
+    int arrayDimensions(const AuthorId &variable) const;
+    // V12: every definition block of a callable (procedure, function or
+    // command) in parse order; the first is its declaration, later ones are
+    // redefinitions (the engine replaces the body, measured).
+    QVector<const Statement *> definitionsOf(const AuthorId &callable) const;
+    // "procedure fill ( real base, integer count )"
+    QString signature(const AuthorId &callable) const;
+    // Where an entity is visible, for the variables table.
+    QString scopeDescription(const ProgramVariable &v) const;
+    // Index of a top-level block, or of the top-level block containing a
+    // nested one; -1 when the id is unknown.
     int statementIndex(const AuthorId &id) const;
+
+    // ---- tree navigation (V10) ------------------------------------------
+    const Statement *find(const AuthorId &id) const;
+    Statement *find(const AuthorId &id);
+    std::optional<StatementPath> pathOf(const AuthorId &id) const;
+    // The container a path's slot names; nullptr when the parent does not
+    // exist or has no such slot.
+    QVector<Statement> *container(const AuthorId &parent,const QString &slot);
+    const QVector<Statement> *container(const AuthorId &parent,const QString &slot) const;
+    // Enclosing blocks, outermost first (not including the block itself).
+    QVector<const Statement *> ancestors(const AuthorId &id) const;
+    // Every block in execution (pre-)order with its depth and slot; a For's
+    // init and step come before its body.
+    struct Row { const Statement *statement; int depth; QString slot; AuthorId parent; };
+    QVector<Row> rows() const;
+    // "3", "3.2", "3.else.1", "4.init"
+    QString label(const AuthorId &id) const;
+    // Every exact expression text a block holds, with its field role.
+    static QVector<QPair<QString,QString>> expressionFields(const Statement &statement);
 
     // Guidance and refusals before any engine.  Errors block Check, Run and
     // export; warnings are left to the engine.  `modelParameters` are the
     // parameter names the target model declares.
-    QList<Diagnostic> validate(const QStringList &modelParameters={}) const;
+    QList<Diagnostic> validate(const QStringList &modelParameters={},
+                               const QVector<EngineSymbol> &engineSymbols={}) const;
     static bool hasErrors(const QList<Diagnostic> &diagnostics);
     // Why `name` cannot be a program variable, or empty when it can.
     static QString variableNameProblem(const QString &name);
+    // Why `name` cannot name a generated element, or empty.
+    static QString bindingNameProblem(const QString &name);
+    // V11: why `name` cannot be a parameter, local, array or callable name.
+    // V12: role "command" accepts a single letter (a letter redefinition).
+    static QString declarationNameProblem(const QString &name,const QString &role);
 
-    // The one Evolver statement a block emits, without comment or newline;
-    // empty with `error` set when the block is not complete.
+    // The one Evolver statement a simple block emits, without comment,
+    // terminator or newline; empty with `error` set when the block is not
+    // complete.  For a compound block it is the header line's text.
     QString statementSource(const Statement &statement,QString *error=nullptr) const;
+    // The generator text of a selector ("ff.vertex vv where vv.z > 0").
+    QString selectorSource(const ElementSelector &selector,bool withWhere=true) const;
     // A one-line human description for block lists.
     QString describe(const Statement &statement) const;
 
@@ -112,7 +337,12 @@ public:
     QByteArray emitDatafile(const QByteArray &modelSource,ProgramEmission *program) const;
 
     // Map an engine diagnostic line in the emitted file to its block.
-    ProgramLocation locate(const ProgramEmission &emission,int line) const;
+    // `detailLine` is the inner statement line the engine appends to a
+    // runtime error ("(source file F, line N)") when it names the same file,
+    // else 0.
+    ProgramLocation locate(const ProgramEmission &emission,int line,int detailLine=0) const;
+    // The "(source file F, line N)" suffix of an engine error message.
+    static bool sourceDetail(const QString &message,QString *file,int *line);
 
     QJsonObject toJson() const;
     QByteArray serialize() const;
@@ -126,33 +356,87 @@ private:
 // A program document with its own bounded author history, separate from the
 // model document's, from console history and from the simulation.  Each
 // completed gesture is one entry; a refused gesture records nothing.
+//
+// V12 (D-075): each history state also holds the program's text.  A program
+// authored visually has no text of its own and is its canonical emission; a
+// program imported from text keeps those exact bytes, and each visual edit
+// patches only the bytes of the blocks it changed (patchProgramText).  Undo
+// restores the document and its text together.
 class ProgramEditor {
 public:
     ProgramEditor();
 
     const ProgramDocument &program() const { return states[cursor].program; }
-    QByteArray source() const { return program().emitCommandFile().source; }
+    // The program's text: the imported and patched bytes, or the canonical
+    // emission of a program authored visually.
+    QByteArray source() const;
+    bool canonical() const { return states[cursor].text.isEmpty(); }
+    // The text with its line spans and field spans, for Run, Check, the
+    // source map and diagnostic mapping.
+    ProgramEmission emission() const;
+    // A datafile: the model followed by this program's text as its read
+    // section (see ProgramDocument::emitDatafile).
+    QByteArray datafile(const QByteArray &modelSource,ProgramEmission *program) const;
+    // How the last visual edit reached the text.
+    QString lastPatch;
 
     void newProgram();
     bool load(const QByteArray &json,QString *why);
+    // V12: replace the program with imported text as one history entry.  The
+    // text is kept exactly; blocks and entities that match the current
+    // program keep their AuthorIds.  Invalid text changes nothing and
+    // returns its diagnostics.
+    bool importText(const QByteArray &bytes,const QString &action,QString *why,
+                    QList<SourceDiagnostic> *diagnostics=nullptr,int firstLine=1);
+    // Open text as a new baseline (history starts here).
+    bool openText(const QByteArray &bytes,QString *why,QList<SourceDiagnostic> *diagnostics=nullptr);
+    // The explicit Format action: the canonical emission replaces the text,
+    // as one history entry.
+    bool formatText(QString *why);
 
     // Insert at `index` (-1 appends).  A new block gets a fresh AuthorId.
     // For an assignment, `variableName` names the variable: an existing one
     // is bound by its AuthorId, a new one is created in the same entry.
     bool insertStatement(Statement statement,int index,const QString &action,QString *why,
-                         const QString &variableName={});
+                         const QString &variableName={},const QVector<QPair<QString,QString>> &parameters={});
+    // V10: insert into a compound block's slot ("body", "else", "init",
+    // "step"); an empty parent is the top level.
+    // V11: `variableName` also names a local, an array or a callable; a
+    // definition's `parameters` are (name, type) pairs.
+    bool insertInto(const AuthorId &parent,const QString &slot,Statement statement,int index,
+                    const QString &action,QString *why,const QString &variableName={},
+                    const QVector<QPair<QString,QString>> &parameters={});
+    // Replace a block's own fields; a compound block keeps its inner blocks.
     bool replaceStatement(const AuthorId &id,Statement statement,const QString &action,QString *why,
-                          const QString &variableName={});
+                          const QString &variableName={},const QVector<QPair<QString,QString>> &parameters={});
     bool removeStatement(const AuthorId &id,QString *why);
+    // Move within its own container.
     bool moveStatement(const AuthorId &id,int delta,QString *why);
+    // Move to the end of the previous sibling compound block (its else body
+    // when it has one), or out of the parent to just after it.
+    bool indentStatement(const AuthorId &id,QString *why);
+    bool outdentStatement(const AuthorId &id,QString *why);
     // The variable named `name`, created (one history entry with the block
     // that first assigns it) when it does not exist yet.
     AuthorId variableForName(ProgramDocument &draft,const QString &name) const;
     bool renameVariable(const AuthorId &id,const QString &name,QString *why);
-    // Remove variables no statement assigns.
+    // Rename the element name a foreach block binds; every name.attr inside
+    // it and every selector that names it follows.
+    bool renameBinding(const AuthorId &foreach,const QString &name,QString *why);
+    // Remove entities no block declares, assigns or calls.
     void pruneVariables(ProgramDocument &draft) const;
 
+    // V11: set a definition block's parameters from (name, type) pairs.
+    // Existing parameters keep their AuthorIds by position; a renamed one is
+    // renamed in the body as renameVariable() does.
+    bool setParameters(ProgramDocument &draft,const AuthorId &definition,
+                       const QVector<QPair<QString,QString>> &parameters,QString *why) const;
+    // Rename an entity in `draft` and every reference that resolves to it,
+    // scope by scope; false with `why` when the new name is refused.
+    static bool renameEntity(ProgramDocument &draft,const AuthorId &id,const QString &name,QString *why);
+
     QStringList modelParameters;
+    QVector<EngineSymbol> engineSymbols;
 
     bool canUndo() const { return cursor>0; }
     bool canRedo() const { return cursor+1<states.size(); }
@@ -162,11 +446,15 @@ public:
     QStringList historyActions() const;
 
 private:
-    struct State { ProgramDocument program; QString action; };
+    struct State { ProgramDocument program; QString action; QByteArray text; };
     QVector<State> states;
     int cursor=0;
+    mutable QByteArray cachedKey;
+    mutable ProgramEmission cachedEmission;
     static constexpr int historyLimit=200;
     bool commit(ProgramDocument draft,const QString &action,QString *why);
+    bool bindVariables(ProgramDocument &draft,Statement &statement,const QString &variableName,QString *why,
+                       const AuthorId &parent,const QString &slot,int index) const;
 };
 
 } // namespace Authoring

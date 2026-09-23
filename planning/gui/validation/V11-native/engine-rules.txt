@@ -1,0 +1,487 @@
+===== basic-layout
+  | procedure pp ( real aa, integer bb ) {  // @author x
+  |   printf "pp %g %g\n", aa, bb;  // @author y
+  | }  // @author x
+  | 
+  | function real ff ( real xx ) {
+  |   local tt;
+  |   tt := xx * 2;
+  |   return tt + 1;
+  | }
+  | 
+  | pp(1.5, 2)
+  | pp(2.7, 3.9)
+  | print ff(3)
+  | print tt
+  --- output
+  pp 1.5 2
+  pp 2.7 3.9
+                     7
+  basic-layout.cmd Line 15:
+  syntax error
+  ERROR 2381: Syntax error: Unexpected new identifier 'tt'.
+    Input line so far: 
+  print tt
+===== brace-next-line
+  | procedure pq(real aa)
+  | { print aa; }
+  | pq(2)
+  --- output
+                     2
+===== procedure-arity
+  | procedure pp ( real aa ) {
+  |   print aa;
+  | }
+  | pp(1, 2)
+  --- output
+  procedure-arity.cmd Line 4:
+  ERROR 2623: Procedure "pp" needs 1 arguments; call has 2.
+    Input line so far: 
+  pp(1, 2)
+===== procedure-no-args
+  | procedure pp ( real aa ) {
+  |   print aa;
+  | }
+  | pp()
+  --- output
+  procedure-no-args.cmd Line 4:
+  ERROR 2623: Procedure "pp" needs 1 arguments; call has 0.
+    Input line so far: 
+  pp()
+===== function-arity
+  | function real ff ( real xx ) {
+  |   return xx + 1;
+  | }
+  | print ff(1,2)
+  --- output
+  function-arity.cmd Line 4:
+  ERROR 2620: Function "ff" needs 1 arguments; call has 2,
+    Input line so far: 
+  print ff(1,2)
+===== unknown-procedure
+  | qq(1)
+  --- output
+  unknown-procedure.cmd Line 1:
+  syntax error
+  ERROR 2380: Syntax: variable := rexpr | {command} 
+    Input line so far: 
+  qq(
+===== unknown-function
+  | print gg(1)
+  --- output
+  unknown-function.cmd Line 1:
+  syntax error
+  ERROR 2381: Syntax error: Unexpected new identifier 'gg'.
+    Input line so far: 
+  print gg(
+===== procedure-in-expression
+  | procedure pp ( real aa ) {
+  |   print aa;
+  | }
+  | print pp(1)
+  --- output
+  procedure-in-expression.cmd Line 4:
+  syntax error
+  ERROR 2333: Missing semicolon?
+    Input line so far: 
+  print pp(
+===== procedure-in-printf-arguments
+  | procedure pp ( real aa ) {
+  |   print aa;
+  | }
+  | printf "%g\n", pp(1)
+  --- output
+  procedure-in-printf-arguments.cmd Line 4:
+  syntax error
+  ERROR 3893: Missing expression after ','
+    Input line so far: 
+  printf "%g\n", pp(
+===== function-as-command
+  | function real ff ( real xx ) {
+  |   return xx + 1;
+  | }
+  | ff(1)
+  --- output
+  function-as-command.cmd Line 4:
+  syntax error
+  ERROR 3988: Illegal command syntax.
+    Input line so far: 
+  ff(
+===== procedure-without-list
+  | procedure pp ( real aa ) {
+  |   print aa;
+  | }
+  | pp
+  --- output
+  procedure-without-list.cmd Line 5:
+  syntax error
+  ERROR 2871: Procedure call needs argument list.
+    Input line so far: 
+  pp
+===== return-value-in-procedure
+  | procedure pp ( real aa ) {
+  |   return aa + 1;
+  | }
+  | pp(1)
+  | print 55
+  --- output
+                    55
+===== function-return-without-value
+  | function real ff ( real xx ) {
+  |   return;
+  | }
+  | print ff(2)
+  --- output
+                     2
+===== function-without-return
+  | function real ff ( real xx ) {
+  |   vq := xx;
+  | }
+  | print ff(2)
+  | print vq
+  --- output
+                     2
+                     2
+===== integer-types-do-not-truncate
+  | procedure pp ( integer bb ) {
+  |   print bb;
+  | }
+  | function integer fi ( real xx ) {
+  |   return xx;
+  | }
+  | pp(3.9)
+  | print fi(2.7)
+  --- output
+                   3.9
+                   2.7
+===== return-at-top-level
+  | { print 1; return; print 2 }
+  | print 68
+  --- output
+                     1
+                    68
+===== local-at-top-level
+  | local aa
+  | aa := 3
+  | print aa
+  --- output
+                     3
+===== local-out-of-inner-block
+  | procedure pp ( ) {
+  |   local aa;
+  |   aa := 3;
+  |   {
+  |     local bb;
+  |     bb := aa + 1;
+  |     printf "in %g %g\n", aa, bb;
+  |   };
+  |   print bb;
+  | }
+  | pp()
+  --- output
+  local-out-of-inner-block.cmd Line 9:
+  syntax error
+  ERROR 2381: Syntax error: Unexpected new identifier 'bb'.
+    Input line so far: 
+    print bb;
+===== parameter-shadows-global
+  | vv := 10
+  | procedure pp ( real vv ) {
+  |   vv := vv + 5;
+  |   printf "param %g\n", vv;
+  | }
+  | pp(1)
+  | print vv
+  --- output
+  param 6
+                    10
+===== local-scope-starts-at-declaration
+  | ww := 10
+  | procedure pp ( ) {
+  |   ww := 3;
+  |   local ww;
+  |   ww := 7;
+  |   printf "local %g\n", ww;
+  | }
+  | pp()
+  | print ww
+  --- output
+  local 7
+                     3
+===== assignment-in-body-creates-global
+  | procedure pp ( ) {
+  |   gnew := 42;
+  | }
+  | print 1
+  | pp()
+  | print gnew
+  --- output
+                     1
+                    42
+===== recursion
+  | function integer fact ( integer nn ) {
+  |   if nn <= 1 then { return 1 };
+  |   return nn * fact(nn - 1);
+  | }
+  | print fact(6)
+  --- output
+                   720
+===== argument-evaluation-order
+  | function real ff ( real xx ) {
+  |   printf "ff %g\n", xx;
+  |   return xx;
+  | }
+  | print ff(1) + ff(2) * ff(3)
+  --- output
+  ff 1
+  ff 2
+  ff 3
+                     7
+===== duplicate-parameter
+  | procedure pp ( real aa, real aa ) {
+  |   print aa;
+  | }
+  --- output
+  duplicate-parameter.cmd Line 1:
+  ERROR 2613: Local variable aa already declared in current block.
+    Input line so far: 
+  procedure pp ( real aa, real aa 
+===== local-shadows-parameter
+  | procedure pp ( real aa ) {
+  |   local aa;
+  |   aa := 5;
+  |   print aa;
+  | }
+  | pp(1)
+  --- output
+                     5
+===== duplicate-local
+  | procedure pp ( ) {
+  |   local bb;
+  |   local bb;
+  | }
+  --- output
+  duplicate-local.cmd Line 3:
+  ERROR 2613: Local variable bb already declared in current block.
+    Input line so far: 
+    local bb;
+===== procedure-named-like-variable
+  | vv := 1
+  | procedure vv ( ) {
+  |   print 3;
+  | }
+  --- output
+  procedure-named-like-variable.cmd Line 2:
+  syntax error
+  ERROR 3706: Expected name of procedure.
+    Input line so far: 
+  procedure vv 
+===== function-named-like-math-function
+  | function real sqrt ( real aa ) {
+  |   return aa;
+  | }
+  --- output
+  function-named-like-math-function.cmd Line 1:
+  syntax error
+  ERROR 3704: Expected function name after datatype.
+    Input line so far: 
+  function real sqrt 
+===== attribute-keyword-parameter
+  | procedure pp ( real length ) {
+  |   print length;
+  | }
+  --- output
+  attribute-keyword-parameter.cmd Line 1:
+  ERROR 3605: Expecting identifier after datatype.
+    Input line so far: 
+  procedure pp ( real length 
+  file attribute-keyword-parameter.cmd at line 1
+===== keyword-parameter
+  | procedure pp ( real base, integer count ) {
+  |   print base;
+  | }
+  --- output
+  keyword-parameter.cmd Line 1:
+  syntax error
+  ERROR 3625: Expecting identifier after datatype.
+    Input line so far: 
+  procedure pp ( real base, integer count 
+===== redefinition
+  | procedure pp ( real aa ) {
+  |   print aa;
+  | }
+  | procedure pp ( real aa ) {
+  |   print aa + 100;
+  | }
+  | pp(1)
+  --- output
+                   101
+===== macro-called-with-parentheses
+  | mymac := { print 5 }
+  | mymac()
+  --- output
+  macro-called-with-parentheses.cmd Line 2:
+  syntax error
+  ERROR 2401: Missing closing parenthesis?
+    Input line so far: 
+  mymac()
+===== array-basics
+  | define arr real[3]
+  | arr[1] := 5
+  | arr[2] += 2
+  | arr[3] := arr[1] * arr[2]
+  | print arr
+  | print arr[3]
+  --- output
+  { 5, 2,10}
+                    10
+===== array-bound
+  | define arr real[3]
+  | print arr[4]
+  --- output
+  array-bound.cmd Line 3:
+  ERROR 3023: Array index 1 of array arr is 4; exceeds bound of 3.
+  (source file array-bound.cmd, line 3)
+===== array-rvalue-index-count
+  | define arr real[3]
+  | print arr[1][1]
+  --- output
+  array-rvalue-index-count.cmd Line 3:
+  ERROR 3268: Array arr needs 1 indexes, has only 2.
+    Input line so far: 
+  print arr[1][1]
+  file array-rvalue-index-count.cmd at line 3
+===== array-lvalue-index-count
+  | define vals real[4]
+  | procedure pp ( integer kk ) {
+  |   vals[kk][1] := 2;
+  | }
+  --- output
+  array-lvalue-index-count.cmd Line 3:
+  ERROR 3267: Array vals needs 1 indexes, has 2.
+    Input line so far: 
+    vals[kk][1] :=
+  file array-lvalue-index-count.cmd at line 3
+===== array-index-zero
+  | define arr real[3]
+  | print arr[0]
+  --- output
+  array-index-zero.cmd Line 2:
+  ERROR 2238: Index 1 must be positive.
+    Input line so far: 
+  print arr[0]
+===== array-integer-truncates
+  | define mm integer[2][3]
+  | mm[2][3] := 7.9
+  | mm[1][2] := -1.5
+  | print mm
+  --- output
+  {{0,-1,0},
+   {0,0,7}}
+===== whole-array-assignment
+  | define arr real[3]
+  | arr := 4
+  | define brr real[3]
+  | brr := arr
+  | brr := 2 * arr
+  | print brr
+  --- output
+  { 8, 8, 8}
+===== array-to-scalar
+  | define arr real[2]
+  | vx := arr
+  --- output
+  array-to-scalar.cmd Line 3:
+  syntax error
+  ERROR 3756: Illegal right side of assignment.
+    Input line so far: 
+  vx := arr
+===== scalar-to-array
+  | aa2 := 3
+  | define aa2 real[2]
+  --- output
+  scalar-to-array.cmd Line 3:
+  ERROR 3289: Illegal to convert ordinary variable "aa2" into array.
+    Input line so far: 
+  define aa2 real[2]
+  file scalar-to-array.cmd at line 3
+===== undefined-array
+  | zz[1] := 3
+  --- output
+  undefined-array.cmd Line 1:
+  syntax error
+  ERROR 2380: Syntax: variable := rexpr | {command} 
+    Input line so far: 
+  zz[
+===== resize-keeps-values
+  | define arr real[3]
+  | arr := 1
+  | define arr real[5]
+  | print arr
+  --- output
+  { 1, 1, 1, 0, 0}
+===== local-array-constant-size
+  | procedure pp ( integer nn ) {
+  |   local la;
+  |   define la real[3];
+  |   la[2] := nn * 10;
+  |   printf "la %g\n", la[2];
+  | }
+  | pp(2)
+  | pp(4)
+  | print 12
+  --- output
+  la 20
+  la 40
+                    12
+===== local-array-parameter-size
+  | procedure pp ( integer nn ) {
+  |   local la;
+  |   define la real[nn];
+  |   la[1] := nn * 10;
+  |   printf "la %g\n", la[1];
+  | }
+  | pp(2)
+  | print 11
+  --- output
+  la 20
+  local-array-parameter-size.cmd Line 8:
+  ERROR 3209: Internal error: trying to free corrupt memory block.
+===== local-array-variable-size
+  | gsize := 3
+  | procedure pp ( ) {
+  |   local la;
+  |   define la real[gsize];
+  |   la[1] := 5;
+  |   printf "la %g\n", la[1];
+  | }
+  | pp()
+  | print 11
+  --- output
+  la 5
+  local-array-variable-size.cmd Line 9:
+  ERROR 3209: Internal error: trying to free corrupt memory block.
+===== global-array-defined-in-procedure
+  | procedure pp ( integer nn ) {
+  |   define ga real[nn];
+  |   ga[1] := nn;
+  | }
+  | pp(2)
+  | pp(3)
+  | print ga
+  --- output
+  { 3, 0, 0}
+===== runtime-error-in-procedure
+  | define arr real[2]
+  | procedure put ( integer ii ) {
+  |   print 1;
+  |   arr[ii] := 1;
+  | }
+  | 
+  | put(3)
+  | print 9
+  --- output
+                     1
+  runtime-error-in-procedure.cmd Line 8:
+  ERROR 2046: Array index 1 of array arr is 3; exceeds bound of 2.
+  (source file runtime-error-in-procedure.cmd, line 4)

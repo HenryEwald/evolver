@@ -1,0 +1,104 @@
+# v12-roundtrip-handwritten.cmd imported: line spans
+line 7 statement block 1
+line 8 statement block 2
+line 9 separator block 2
+line 10 separator block 2
+line 11 statement block 3.2
+line 12 statement block 4
+line 13 separator block 4
+line 14 statement block 5
+line 15 statement block 5
+line 16 statement block 5.1
+line 17 close block 5
+line 18 statement block 6
+line 19 separator block 6
+line 20 statement block 7
+line 21 statement block 7
+line 22 statement block 7.1
+line 23 close block 7
+line 24 statement block 8
+line 25 separator block 8
+line 26 statement block 9.1
+line 27 statement block 10
+line 28 statement block 11.1
+line 29 statement block 12
+line 30 separator block 12
+line 31 statement block 13.1
+line 32 statement block 14
+line 33 statement block 15.else.1
+line 34 statement block 16.2
+line 35 statement block 17.1
+line 36 statement block 18
+line 37 statement block 19
+
+# fields
+line 7 bytes 302-306 block 1 variable = base
+line 7 bytes 307-309 block 1 operator = :=
+line 7 bytes 310-311 block 1 expression = 2
+line 8 bytes 341-348 block 2 variable = total_v
+line 8 bytes 349-351 block 2 operator = :=
+line 8 bytes 352-353 block 2 expression = 0
+line 11 bytes 394-398 block 3 name = bump
+line 11 bytes 404-411 block 3.1 variable = total_v
+line 11 bytes 412-414 block 3.1 operator = +=
+line 11 bytes 415-419 block 3.1 expression = base
+line 11 bytes 429-442 block 3.2 format = V12 bump %g\n
+line 11 bytes 445-452 block 3.2 value:0 = total_v
+line 12 bytes 455-459 block 4 callee = bump
+line 12 bytes 460-461 block 4 condition = 3
+line 14 bytes 473-480 block 5 name = show_it
+line 14 bytes 481-485 block 5 ptype:0 = real
+line 14 bytes 486-489 block 5 parameter:0 = val
+line 16 bytes 504-518 block 5.1 format = V12 first %g\n
+line 16 bytes 521-524 block 5.1 value:0 = val
+line 18 bytes 548-555 block 6 callee = show_it
+line 18 bytes 556-563 block 6 value:0 = total_v
+line 20 bytes 633-640 block 7 name = show_it
+line 20 bytes 641-645 block 7 ptype:0 = real
+line 20 bytes 646-649 block 7 parameter:0 = val
+line 22 bytes 664-679 block 7.1 format = V12 second %g\n
+line 22 bytes 682-687 block 7.1 value:0 = val*2
+line 24 bytes 691-698 block 8 callee = show_it
+line 24 bytes 699-706 block 8 value:0 = total_v
+line 26 bytes 718-722 block 9 return_type = real
+line 26 bytes 723-728 block 9 name = twice
+line 26 bytes 729-733 block 9 ptype:0 = real
+line 26 bytes 734-736 block 9 parameter:0 = xx
+line 26 bytes 747-751 block 9.1 expression = 2*xx
+line 27 bytes 763-777 block 10 format = V12 twice %g\n
+line 27 bytes 780-791 block 10 value:0 = twice(base)
+line 28 bytes 801-805 block 11 return_type = real
+line 28 bytes 806-811 block 11 name = twice
+line 28 bytes 812-816 block 11 ptype:0 = real
+line 28 bytes 817-819 block 11 parameter:0 = xx
+line 28 bytes 830-834 block 11.1 expression = 3*xx
+line 29 bytes 861-876 block 12 format = V12 thrice %g\n
+line 29 bytes 879-890 block 12 value:0 = twice(base)
+line 31 bytes 892-893 block 13 name = y
+line 31 bytes 909-923 block 13.1 format = V12 letter y\n
+line 32 bytes 927-928 block 14 callee = y
+line 33 bytes 932-943 block 15 condition = total_v > 5
+line 33 bytes 957-969 block 15.1 format = V12 big %g\n
+line 33 bytes 972-979 block 15.1 value:0 = total_v
+line 33 bytes 980-984 block 15 else = else
+line 33 bytes 993-1004 block 15.else.1 format = V12 small\n
+line 34 bytes 1012-1014 block 16.init variable = ii
+line 34 bytes 1015-1017 block 16.init operator = :=
+line 34 bytes 1018-1019 block 16.init expression = 1
+line 34 bytes 1022-1029 block 16 condition = ii <= 2
+line 34 bytes 1032-1034 block 16.step variable = ii
+line 34 bytes 1035-1037 block 16.step operator = +=
+line 34 bytes 1038-1039 block 16.step expression = 1
+line 34 bytes 1044-1048 block 16.1 callee = bump
+line 34 bytes 1050-1057 block 16.2 callee = show_it
+line 34 bytes 1058-1060 block 16.2 value:0 = ii
+line 35 bytes 1072-1078 block 17 element = vertex
+line 35 bytes 1072-1078 block 17 selector = vertex
+line 35 bytes 1079-1081 block 17 binding = vv
+line 35 bytes 1088-1098 block 17 where = vv.id <= 2
+line 35 bytes 1110-1125 block 17.1 format = V12 v %d %.6f\n
+line 35 bytes 1128-1133 block 17.1 value:0 = vv.id
+line 35 bytes 1135-1139 block 17.1 value:1 = vv.x
+line 36 bytes 1140-1143 block 18 action = g 2
+line 37 bytes 1152-1170 block 19 format = V12 energy %.10f\n
+line 37 bytes 1173-1185 block 19 value:0 = total_energy

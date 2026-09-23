@@ -1,0 +1,20 @@
+Surface Evolver Version 2.30c, January 15, 2008
+V12 bump 3
+V12 bump 6
+V12 bump 9
+V12 first 9
+V12 second body 18
+V12 twice 6
+V12 thrice 9
+V12 letter y
+V12 big 9
+V12 bump 12
+V12 second body 2
+V12 inner 1
+V12 bump 15
+V12 second body 4
+V12 inner 2
+  2. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675
+  1. area:  5.11245608431459 energy:  5.11245608431459  scale: 0.219672
+V12 energy 5.1124560843
+V12 added 15

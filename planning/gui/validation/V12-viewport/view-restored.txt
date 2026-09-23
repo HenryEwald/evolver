@@ -1,0 +1,16 @@
+VM 2
+VM 0
+VM 0
+VM -1
+VM 0
+VM 2
+VM 0
+VM -1
+VM 0
+VM 0
+VM 2
+VM -1
+VM 0
+VM 0
+VM 0
+VM 1

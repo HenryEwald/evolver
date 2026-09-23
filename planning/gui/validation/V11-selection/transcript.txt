@@ -1,0 +1,140 @@
+[execution 1 completed: ok at READY_MAIN]
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 20 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+
+> autodisplay on
+[execution 2 completed: ok at READY_MAIN]
+Autodisplay ON. (was off)
+
+> load "C:/Users/Henry/Documents/Research/evolver/fe/cube.fe"
+[execution 3 completed: ok at READY_MAIN]
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+
+> 'r'
+[execution 4 completed: ok at READY_MAIN]
+Vertices: 50  Edges: 144  Facets: 96  Bodies: 1  Facetedges: 288
+Element memory: 46864
+Total data memory: 339938 bytes.
+
+> printf "AREA %.17g\n",facet[2].area
+[execution 5 completed: ok at READY_MAIN]
+AREA 0.0625
+
+[No change: already 1 at published precision; no command sent]
+> vertex[3].x := 0.375
+[execution 6 completed: ok at READY_MAIN]
+
+> printf "XCHECK %.17g\n",vertex[3].x
+[execution 7 completed: ok at READY_MAIN]
+XCHECK 0.375
+
+> vertex[3].y := 0.625
+[execution 8 completed: ok at READY_MAIN]
+
+> delete edge[4]
+[execution 9 completed: ok at READY_MAIN]
+Edges deleted: 1
+
+[Selection dropped: the element it named no longer exists; its storage slot was freed]
+> delete edge[6]; refine edges
+Edges deleted: 1
+Edges refined: 138
+[execution 10 completed: ok at READY_MAIN]
+
+[Selection dropped: the element it named no longer exists; its storage slot was freed]
+> load "fe/cube.fe"
+
+[Selection dropped: the model was replaced, so an element ID from generation 2 no longer names anything][execution 11 completed: ok at READY_MAIN]
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+
+> quadratic
+[execution 12 completed: ok at READY_MAIN]
+
+> linear
+[execution 13 completed: ok at READY_MAIN]
+
+> load "C:/Users/Henry/Documents/Research/evolver/fe/phelanc.fe"
+Enter command: set body target 1
+
+[Selection dropped: the model was replaced, so an element ID from generation 3 no longer names anything][execution 14 completed: ok at READY_MAIN]
+
+> transform_depth 2; transforms on; autodisplay on
+Enter command: column_color := {  /* colors bodies alike that are in same columns */
+more>   set facet frontcolor green where frontcolor==blue;
+more>   set facet backcolor green where backcolor==blue;
+more>   set facet frontcolor red where frontcolor==cyan;
+more>   set facet backcolor red where backcolor==cyan;
+more>   set facet frontcolor lightgray where frontcolor==darkgray;
+more>   set facet backcolor lightgray where backcolor==darkgray;
+more>   set facet frontcolor magenta where frontcolor==brown;
+more>   set facet backcolor magenta where backcolor==brown;
+more>   }
+Enter command: dodecs:= show facet ff where max(ff.body,id==1 or id==2)
+Enter command: column1:= show facet ff where max(ff.body,id==3 or id==4)
+Enter command: column2:= show facet ff where max(ff.body,id==5 or id==6)
+Enter command: column3:= show facet ff where max(ff.body,id==7 or id==8)
+Enter command: bunch := transform_expr "abc"
+Enter command: lots := transform_expr "abcdef"
+Enter command: few := transforms off
+Enter command: all := show facet
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Transform showing ON. (was on)
+Autodisplay ON. (was on)
+[execution 15 completed: ok at READY_MAIN]
+
+> view_matrix[1][1] := 0.29449659488312169; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -0.89868315847598024; view_matrix[2][1] := 0; view_matrix[2][2] := 0.29449659488312169; view_matrix[2][3] := 0; view_matrix[2][4] := -0.86814798453892872; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 0.29449659488312169; view_matrix[3][4] := -0.87724910730719685; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1
+[execution 16 completed: ok at READY_MAIN]
+
+> printf "SELECTED %d\n",facet[86].id
+[execution 17 completed: ok at READY_MAIN]
+SELECTED 86

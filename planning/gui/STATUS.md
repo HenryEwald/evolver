@@ -4,9 +4,209 @@ Updated: 2026-09-23
 
 ## Current state
 
-Phase **V09 - Program IR and emitter** is **complete** (2026-09-23). The
-exact next task is **phase V10 - Control flow and selectors**
-([session V09](sessions/V09.md), next-session prompt there).
+Phase **V12 - Program text round trip** is **complete** (2026-09-23).
+The exact next task is **phase V13** ([session V12](sessions/V12.md),
+next-session prompt there). Cards [V12a](sessions/V12a.md) (unconverted
+program syntax), [V12b](sessions/V12b.md) (datafile text round trip, new),
+[V11a](sessions/V11a.md) and [V10a](sessions/V10a.md) hold the outstanding
+coverage. None is a V13 prerequisite.
+
+V12 makes the program's text editable next to the blocks (**D-075**):
+- **Open .cmd text**, **Import read section** and **Apply text** read
+  command text into blocks. The exact bytes are kept: comments, blank
+  lines, spacing, several commands on one line, CRLF newlines.
+- A block edit rewrites only the bytes of the block it changes. A rename
+  changes only the identifiers. Inserted, moved and deleted blocks carry
+  their comments. Each patch is re-read and must equal the edited program.
+- Invalid typed text is refused by Apply and stays exactly as typed. It
+  saves byte for byte. Its problem is listed with the engine's error. The
+  blocks show the last valid program read-only.
+- A second procedure or function definition is a redefinition of the same
+  entity. `name := { ... }` and `x :::= { ... }` are command blocks, run as
+  `name` or `name N`. The rules come from 46 measured probes.
+- Valid syntax without a block kind is kept as written. It is labelled
+  with its coverage row and card, runs unchanged, and is not counted as
+  visual coverage.
+
+The real native gate passes **68/68** on five consecutive runs:
+- The V09, V10, V11 and V12 handwritten scripts import with no opaque
+  blocks and no errors. Each original and the canonical text of its blocks
+  print the same output in separate real engines: 23, 25, 16 and 18 lines.
+- Seven block edits on the commented V12 script each change only their
+  own bytes. Undo restores the original bytes and AuthorIds. The edited
+  text Run in the active engine equals its canonical form (19 lines).
+- Six invalid texts are refused and kept. Fresh engines give 2333, 2334,
+  2335 and 3988. An unclosed string is not sent, because the engine waits
+  for more input (measured).
+- The generated V11 file restores all 29 line-owning AuthorIds.
+- fe/cube.fe's read section imports as command blocks gogo and gogo2 with
+  23 operation blocks and no opaque text. Check accepts it.
+- A runtime error in applied handwritten text maps to block 2.2.
+
+CLI: in every pair, original = canonical byte for byte, native and WSL,
+unthreaded, `-p1` and `-p2` (36 pairs). Native = WSL unthreaded. Threaded
+native and WSL runs of V09/V10 differ in numbers only (at most 1.8e-4
+relative on report lines). This is engine threading, not V12; `src/` is
+unchanged.
+
+Regressions pass:
+
+| Route | Checks |
+| --- | --- |
+| procedures | **63/63** |
+| control | **56/56** |
+| programs | **41/41** |
+| actions | **70/70** |
+| authoring | **99/99** |
+| expressions | **68/68** |
+| constraints | **74/74** |
+| quantities | **62/62** |
+| models | **68/68** |
+| periodic | **65/65** |
+| simplex | **51/51** |
+| viewport | **46/46** |
+| selection | **84/84** |
+| shell | **24/24** |
+
+Also passing: smoke, ctest 2/2 and the V01 inventory **711/711** (V12b
+added). `src/` and protocol v1 are unchanged. See
+[validation evidence](validation/V12-native/checks.txt).
+
+Phase **V11 - Procedures, functions and data** is **complete** (2026-09-23).
+Its recorded next task, V12, is complete above. Card
+[V11a](sessions/V11a.md) bounds the rest of the data and binding grammar.
+
+V11 makes every name in a program an entity bound by AuthorId, with a role:
+global, local, parameter, procedure or function (**D-074**). New blocks:
+- procedure and function definitions with real/integer parameters (a
+  function also has a return type), return, and procedure calls;
+- local variables, array definitions (global or local), and assignment to an
+  array element or a whole array.
+
+Expressions gain user function calls and array elements as nodes. A
+**Callables and arrays** browser lists the program's signatures and arrays,
+the engine's published procedures, functions and arrays, and the math
+functions. It prepares a call block or places a function call or array
+element in the Expression builder with one gesture.
+
+The validator resolves every name as the engine's parser does. The rules come
+from 48 measured probes. A block's explicit binding must agree with the
+engine's resolution. Renames are scope-aware: a local that shadows a global
+keeps its name when the global is renamed.
+
+The real native gate passes **63/63** on five consecutive runs. On
+`fe/cube.fe`, the widgets built:
+- `procedure fill_vals ( real base, integer nvals )` with a local loop over
+  a global array;
+- `function real sum_vals ( integer upto )` with a local that shadows a
+  global, a local array and a return value;
+- calls of both, from the browser and from builder gestures.
+
+Its Run and a handwritten script in a separate engine print the same
+**16/16** lines. The read-section Check prints them too. The CLI reproduces
+them: generated = handwritten = read section, native and WSL, unthreaded,
+`-p1` and `-p2`. Native and WSL are identical, and the GUI engine equals
+native `-p1`.
+
+Nine invalid bindings made with dock gestures are explained before any
+engine, and a fresh engine confirms each one. A runtime error inside a
+procedure body maps to the inner block.
+
+An engine defect was found and not fixed: a local array with a non-constant
+size fails (3209 or 2046). The GUI refuses it, and card V11a owns it.
+
+Regressions pass:
+
+| Route | Checks |
+| --- | --- |
+| control | **56/56** |
+| programs | **41/41** |
+| actions | **70/70** |
+| authoring | **99/99** |
+| expressions | **68/68** |
+| constraints | **74/74** |
+| quantities | **62/62** |
+| models | **68/68** |
+| periodic | **65/65** |
+| simplex | **51/51** |
+| viewport | **46/46** |
+| selection | **84/84** |
+| shell | **24/24** |
+
+Also passing: smoke, ctest 2/2 and the V01 inventory **707/707**. `src/` and
+protocol v1 are unchanged. See
+[validation evidence](validation/V11-native/checks.txt).
+
+Phase **V10 - Control flow and selectors** is **complete** (2026-09-23). Its
+recorded next task, V11, is complete above. Card
+[V10a](sessions/V10a.md) bounds the rest of the selector and mutation
+grammar.
+
+V10 makes the Program dock's document a tree (**D-073**). New blocks:
+- control flow: compound and repeated blocks, if/else, while, do-while,
+  for, foreach, break N and continue N;
+- element blocks: set/unset, one element's attribute assignment, and 11
+  element operations.
+
+These blocks run over element generators: all elements of a type,
+`type[index]`, or `name.type` of an enclosing foreach, which is bound by
+AuthorId. Rows show labels such as 3.2 and 3.else.1. Blocks are placed
+after, inside or in an else branch, and move into or out of blocks.
+
+Emission is one line per block. The validator applies the parser's own
+rules (measured) and cites the engine's error:
+- `} else {` stays on one line (2335);
+- break and continue outside a loop (1388) or leaving too many (1389); a
+  repeated block is not a loop;
+- element names out of scope (2381, 2404), equal to a variable (1893) or
+  reused (3988);
+- measured element-type rules for 11 operations and 14 attributes.
+
+A runtime error inside a nested block maps to the inner block, from the
+"(source file F, line N)" in the engine's message.
+
+The real native gate passes **56/56** on five consecutive runs. A 16-block
+nested program built through the widgets on `fe/cube.fe` runs in the active
+engine. A handwritten script, with other spellings and layout, runs in a
+separate engine. They print the same **25/25** lines in the same order, which
+covers loop counts, continue, break 2, 5 vertex edits, 4 refined edges,
+fix/unfix and 8 red facets. The read-section Check prints them too. The CLI
+reproduces them: generated = handwritten = read section on native and WSL,
+unthreaded, `-p1` and `-p2`. The GUI engine equals native `-p1`.
+
+Nine invalid nestings and bindings made with dock gestures are explained
+before any engine. The engine gives the cited error for each.
+
+Fixes during V10:
+- nested edits no longer corrupt Undo history (copy-on-write detach);
+- hiding a form field no longer moves the block selection;
+- the V09 gate held a dangling reference;
+- stale pre-V08-04 `bin/` binaries were rebuilt from current `src/`
+  (`build-v10-native`).
+
+Regressions pass:
+
+| Route | Checks |
+| --- | --- |
+| programs | **41/41** |
+| actions | **70/70** |
+| authoring | **99/99** |
+| expressions | **67/67** |
+| constraints | **74/74** |
+| quantities | **62/62** |
+| models | **68/68** |
+| periodic | **65/65** |
+| simplex | **51/51** |
+| viewport | **46/46** |
+| selection | **84/84** |
+| shell | **24/24** |
+
+Also passing: the harness, ctest 2/2 (fresh tree), smoke and the V01
+inventory **707/707**. `src/` and protocol v1 are unchanged. See
+[validation evidence](validation/V10-native/checks.txt).
+
+Phase **V09 - Program IR and emitter** is **complete** (2026-09-23).
+Its recorded next task, V10, is complete above.
 
 V09 adds a **Program** dock to the Author workspace (**D-072**). A program
 is an ordered list of blocks:

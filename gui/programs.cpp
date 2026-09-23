@@ -1,12 +1,14 @@
-// V09 - the visual program editor.  See programs.h.
+// V09/V10/V11 - the visual program editor.  See programs.h.
 #include "programs.h"
 
 #include "actions.h"
 #include "authoring/editordocument.h"
+#include "authoring/programsource.h"
 #include "authoring/validation.h"
 #include "expressions.h"
 #include "shell.h"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
 #include <QDockWidget>
@@ -17,17 +19,26 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenuBar>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QScrollArea>
+#include <QScrollBar>
+#include <QSignalBlocker>
+#include <QSpinBox>
 #include <QTableWidget>
 #include <QTemporaryDir>
+#include <QTimer>
+#include <QTreeWidget>
 #include <QVBoxLayout>
+#include <tuple>
 
 using namespace Authoring;
 
@@ -36,6 +47,13 @@ namespace {
 QString severityWord(Diagnostic::Severity severity)
 {
     return severity==Diagnostic::Error?"error":"warning";
+}
+
+// The text pane shows lines; a file's CRLF newlines are kept in the
+// program's text and restored from the pane by typedText().
+QString paneText(const QByteArray &bytes)
+{
+    return QString::fromUtf8(bytes).replace(QStringLiteral("\r\n"),QStringLiteral("\n"));
 }
 
 bool writeBytes(const QString &path,const QByteArray &bytes,QString *why)
@@ -63,10 +81,14 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     auto top=new QHBoxLayout;
     newProgram=new QPushButton("New program"); newProgram->setObjectName("programNew");
     auto open=new QPushButton("Open..."); open->setObjectName("programOpen");
+    openText=new QPushButton("Open .cmd text..."); openText->setObjectName("programOpenText");
+    openText->setToolTip("Read a command file into blocks; its exact text is kept");
+    readSectionButton=new QPushButton("Import read section"); readSectionButton->setObjectName("programImportReadSection");
+    readSectionButton->setToolTip("Read the loaded datafile's read section into blocks as a new program");
     auto save=new QPushButton("Save..."); save->setObjectName("programSave");
     undo=new QPushButton("Program Undo"); undo->setObjectName("programUndo");
     redo=new QPushButton("Program Redo"); redo->setObjectName("programRedo");
-    for(auto *b: {newProgram,open,save,undo,redo}) top->addWidget(b);
+    for(auto *b: {newProgram,open,openText,readSectionButton,save,undo,redo}) top->addWidget(b);
     layout->addLayout(top);
     history=new QLabel; history->setObjectName("programHistory"); history->setWordWrap(true);
     layout->addWidget(history);
@@ -79,18 +101,149 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     moveUp=new QPushButton("Move up"); moveUp->setObjectName("programMoveUp");
     moveDown=new QPushButton("Move down"); moveDown->setObjectName("programMoveDown");
     deleteBlock=new QPushButton("Delete block"); deleteBlock->setObjectName("programDelete");
-    for(auto *b: {moveUp,moveDown,deleteBlock}) order->addWidget(b);
+    indentBlock=new QPushButton("Into block above"); indentBlock->setObjectName("programIndent");
+    indentBlock->setToolTip("Move the selected block to the end of the compound block above it (its else branch "
+                            "when it has one)");
+    outdentBlock=new QPushButton("Out of block"); outdentBlock->setObjectName("programOutdent");
+    outdentBlock->setToolTip("Move the selected block out of its enclosing block, to just after it");
+    for(auto *b: {moveUp,moveDown,indentBlock,outdentBlock,deleteBlock}) order->addWidget(b);
     layout->addLayout(order);
+    nestingHelp=new QLabel("Rows are in execution order. A label 3.2 is the second block inside block 3; "
+                           "3.else.1 is in its else branch; 4.init and 4.step are a for loop's own commands.");
+    nestingHelp->setObjectName("programNestingHelp"); nestingHelp->setWordWrap(true);
+    layout->addWidget(nestingHelp);
 
     // ---- the block form -----------------------------------------------------
-    auto formBox=new QGroupBox("Block");
-    auto form=new QFormLayout(formBox);
+    auto *blockBox=new QGroupBox("Block");
+    formBox=blockBox;
+    auto form=new QFormLayout(blockBox);
     blockKind=new QComboBox; blockKind->setObjectName("programBlockKind");
     blockKind->addItem("Operation (action registry)","action");
     blockKind->addItem("Assign variable","assignment");
     blockKind->addItem("Print value","print");
     blockKind->addItem("Print formatted (printf)","printf");
+    // V10 control flow and element blocks (src/command.yac).
+    blockKind->addItem("Block { } / repeat N times","block");
+    blockKind->addItem("If ... then ... else","if");
+    blockKind->addItem("While ... do","while");
+    blockKind->addItem("Do ... while","do_while");
+    blockKind->addItem("For ( init ; test ; step )","for");
+    blockKind->addItem("For each element (foreach)","foreach");
+    blockKind->addItem("Set / unset element attribute","set_attribute");
+    blockKind->addItem("Assign one element's attribute","element_assign");
+    blockKind->addItem("Element operation (refine, fix, ...)","element_verb");
+    blockKind->addItem("Break out of loops","break");
+    blockKind->addItem("Continue with next iteration","continue");
+    // V11 definitions, declarations, calls and return (src/command.yac).
+    blockKind->addItem("Define procedure (name, parameters, body)","procedure");
+    blockKind->addItem("Define function (name, parameters, return type, body)","function");
+    blockKind->addItem("Local variable","local");
+    blockKind->addItem("Define array","define_array");
+    blockKind->addItem("Return","return");
+    blockKind->addItem("Call procedure or run command","call");
+    // V12 command definitions (src/command.yac `name := { }`, `x :::= { }`).
+    blockKind->addItem("Define command (name := { ... }) or redefine a single letter","command");
     form->addRow("Kind:",blockKind);
+
+    // V11 definition fields.
+    callableName=new QLineEdit; callableName->setObjectName("programCallableName");
+    callableName->setPlaceholderText("procedure or function name");
+    form->addRow("Name:",callableName);
+    dataType=new QComboBox; dataType->setObjectName("programDataType");
+    dataType->addItem("real","real"); dataType->addItem("integer","integer");
+    form->addRow("Type:",dataType);
+    auto parametersRow=new QWidget; auto parametersLayout=new QVBoxLayout(parametersRow);
+    parametersLayout->setContentsMargins(0,0,0,0);
+    parameterList=new QListWidget; parameterList->setObjectName("programParameters");
+    parameterList->setMaximumHeight(70);
+    parameterList->setAccessibleName("Parameters, in order");
+    auto parameterEdit=new QHBoxLayout;
+    parameterType=new QComboBox; parameterType->setObjectName("programParameterType");
+    parameterType->addItem("real","real"); parameterType->addItem("integer","integer");
+    parameterName=new QLineEdit; parameterName->setObjectName("programParameterName");
+    parameterName->setPlaceholderText("parameter name");
+    addParameter=new QPushButton("Add parameter"); addParameter->setObjectName("programAddParameter");
+    removeParameter=new QPushButton("Remove"); removeParameter->setObjectName("programRemoveParameter");
+    parameterEdit->addWidget(parameterType); parameterEdit->addWidget(parameterName,1);
+    parameterEdit->addWidget(addParameter); parameterEdit->addWidget(removeParameter);
+    parametersLayout->addWidget(parameterList); parametersLayout->addLayout(parameterEdit);
+    form->addRow("Parameters:",parametersRow);
+    dimensions=new QPlainTextEdit; dimensions->setObjectName("programDimensions");
+    dimensions->setPlaceholderText("One size expression per line, one line per dimension");
+    dimensions->setMaximumHeight(50);
+    form->addRow("Dimensions:",dimensions);
+    callTarget=new QComboBox; callTarget->setObjectName("programCallTarget");
+    callTarget->setToolTip("A procedure of this program (bound by AuthorId) or one the engine publishes");
+    form->addRow("Procedure:",callTarget);
+    callArguments=new QPlainTextEdit; callArguments->setObjectName("programCallArguments");
+    callArguments->setPlaceholderText("One argument expression per line, in parameter order");
+    callArguments->setMaximumHeight(60);
+    argumentFromBuilder=new QPushButton("Append builder value"); argumentFromBuilder->setObjectName("programArgumentFromBuilder");
+    auto argumentsRow=new QWidget; auto argumentsLayout=new QHBoxLayout(argumentsRow);
+    argumentsLayout->setContentsMargins(0,0,0,0);
+    argumentsLayout->addWidget(callArguments,1); argumentsLayout->addWidget(argumentFromBuilder);
+    form->addRow("Arguments:",argumentsRow);
+
+    // Control flow fields.
+    condition=new QLineEdit; condition->setObjectName("programCondition");
+    conditionFromBuilder=new QPushButton("From builder"); conditionFromBuilder->setObjectName("programConditionFromBuilder");
+    auto conditionRow=new QWidget; auto conditionLayout=new QHBoxLayout(conditionRow);
+    conditionLayout->setContentsMargins(0,0,0,0);
+    conditionLayout->addWidget(condition,1); conditionLayout->addWidget(conditionFromBuilder);
+    conditionLabel=new QLabel("Test:");
+    form->addRow(conditionLabel,conditionRow);
+    hasElse=new QCheckBox("Has an else branch"); hasElse->setObjectName("programHasElse");
+    form->addRow(QString(),hasElse);
+    forInit=new QLineEdit; forInit->setObjectName("programForInit");
+    forInit->setPlaceholderText("initializer, for example k := 0 (may be empty)");
+    form->addRow("Initializer:",forInit);
+    forStep=new QLineEdit; forStep->setObjectName("programForStep");
+    forStep->setPlaceholderText("increment, for example k += 1 (may be empty)");
+    form->addRow("Increment:",forStep);
+    levels=new QSpinBox; levels->setObjectName("programLevels"); levels->setRange(0,9); levels->setValue(1);
+    form->addRow("Loops to leave:",levels);
+
+    // Element generator (element_gen).
+    selectorElement=new QComboBox; selectorElement->setObjectName("programSelectorElement");
+    for(const auto &e: {"vertex","edge","facet","body"}) selectorElement->addItem(e,e);
+    selectorSource=new QComboBox; selectorSource->setObjectName("programSelectorSource");
+    selectorSource->addItem("every element of the type","all");
+    selectorSource->addItem("one element by number: type[index]","index");
+    selectorSource->addItem("of an enclosing element: name.type","relative");
+    selectorSource->addItem("the enclosing element itself: name","bound");
+    auto selectorRow=new QWidget; auto selectorLayout=new QHBoxLayout(selectorRow);
+    selectorLayout->setContentsMargins(0,0,0,0);
+    selectorLayout->addWidget(selectorElement); selectorLayout->addWidget(selectorSource,1);
+    form->addRow("Elements:",selectorRow);
+    selectorIndex=new QLineEdit; selectorIndex->setObjectName("programSelectorIndex");
+    selectorIndex->setPlaceholderText("element number expression");
+    form->addRow("Index:",selectorIndex);
+    selectorParent=new QComboBox; selectorParent->setObjectName("programSelectorParent");
+    selectorParent->setToolTip("A foreach block that names its element; bound by the block's AuthorId");
+    form->addRow("Enclosing element:",selectorParent);
+    selectorBinding=new QLineEdit; selectorBinding->setObjectName("programSelectorBinding");
+    selectorBinding->setPlaceholderText("optional name for the element inside the block");
+    form->addRow("Name:",selectorBinding);
+    selectorWhere=new QLineEdit; selectorWhere->setObjectName("programSelectorWhere");
+    selectorWhere->setPlaceholderText("optional predicate, for example z > 0.5");
+    whereFromBuilder=new QPushButton("From builder"); whereFromBuilder->setObjectName("programWhereFromBuilder");
+    auto whereRow=new QWidget; auto whereLayout=new QHBoxLayout(whereRow);
+    whereLayout->setContentsMargins(0,0,0,0);
+    whereLayout->addWidget(selectorWhere,1); whereLayout->addWidget(whereFromBuilder);
+    form->addRow("Where:",whereRow);
+    elementVerb=new QComboBox; elementVerb->setObjectName("programElementVerb");
+    for(const auto &v: elementVerbs())
+        elementVerb->addItem(v.verb+" ("+v.elements.join(", ")+")",v.verb);
+    form->addRow("Operation:",elementVerb);
+    setMode=new QComboBox; setMode->setObjectName("programSetMode");
+    setMode->addItem("set","set"); setMode->addItem("unset (flags only)","unset");
+    elementAttribute=new QComboBox; elementAttribute->setObjectName("programElementAttribute");
+    for(const auto &a: elementAttributes())
+        elementAttribute->addItem(a.name+" ("+a.elements.join(", ")+")",a.name);
+    auto attributeRow=new QWidget; auto attributeLayout=new QHBoxLayout(attributeRow);
+    attributeLayout->setContentsMargins(0,0,0,0);
+    attributeLayout->addWidget(setMode); attributeLayout->addWidget(elementAttribute,1);
+    form->addRow("Attribute:",attributeRow);
 
     actionChoice=new QComboBox; actionChoice->setObjectName("programAction");
     for(const auto &a: Actions::all()) {
@@ -110,6 +263,10 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     assignOperator->addItems({":=","+=","-=","*=","/="});
     auto assignRow=new QHBoxLayout; assignRow->addWidget(variableName,1); assignRow->addWidget(assignOperator);
     form->addRow("Variable:",assignRow);
+    indices=new QPlainTextEdit; indices->setObjectName("programIndices");
+    indices->setPlaceholderText("Array element: one index expression per line (empty: the whole variable)");
+    indices->setMaximumHeight(50);
+    form->addRow("Indexes:",indices);
 
     expression=new QLineEdit; expression->setObjectName("programExpression");
     expression->setPlaceholderText("Evolver expression, or take it from the Expression builder");
@@ -128,19 +285,24 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     form->addRow("Values:",valuesRow);
 
     auto blockButtons=new QHBoxLayout;
+    insertWhere=new QComboBox; insertWhere->setObjectName("programInsertWhere");
+    insertWhere->addItem("after the selected block","after");
+    insertWhere->addItem("inside the selected block (body / then)","body");
+    insertWhere->addItem("inside the selected block's else branch","else");
+    blockButtons->addWidget(insertWhere,1);
     addBlock=new QPushButton("Add block"); addBlock->setObjectName("programAdd");
-    addBlock->setToolTip("Insert after the selected block, or at the end");
+    addBlock->setToolTip("Insert after the selected block (or at the end), or inside it");
     updateBlock=new QPushButton("Update selected"); updateBlock->setObjectName("programUpdate");
     blockButtons->addWidget(addBlock); blockButtons->addWidget(updateBlock);
     form->addRow(QString(),blockButtons);
-    layout->addWidget(formBox);
+    layout->addWidget(blockBox);
 
     // ---- variables ----------------------------------------------------------
     auto varBox=new QGroupBox("Variables");
     auto varLayout=new QVBoxLayout(varBox);
     variables=new QTableWidget; variables->setObjectName("programVariables");
-    variables->setColumnCount(3);
-    variables->setHorizontalHeaderLabels({"Name","Assigned by block","Read by block"});
+    variables->setColumnCount(4);
+    variables->setHorizontalHeaderLabels({"Name","Assigned or declared by block","Read by block","Kind and scope"});
     variables->horizontalHeader()->setStretchLastSection(true);
     variables->setSelectionBehavior(QAbstractItemView::SelectRows);
     variables->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -149,9 +311,34 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     auto renameRow=new QHBoxLayout;
     renameTo=new QLineEdit; renameTo->setObjectName("programRenameTo"); renameTo->setPlaceholderText("New name");
     renameVariable=new QPushButton("Rename"); renameVariable->setObjectName("programRename");
-    renameRow->addWidget(renameTo,1); renameRow->addWidget(renameVariable);
+    renameElement=new QPushButton("Rename element of selected foreach");
+    renameElement->setObjectName("programRenameElement");
+    renameElement->setToolTip("Rename the element a foreach block names; every name.attr inside it and every "
+                              "inner selector follow");
+    renameRow->addWidget(renameTo,1); renameRow->addWidget(renameVariable); renameRow->addWidget(renameElement);
     varLayout->addLayout(renameRow);
     layout->addWidget(varBox);
+
+    // ---- callable browser (V11) ---------------------------------------------------
+    auto callBox=new QGroupBox("Callables and arrays");
+    auto callLayout=new QVBoxLayout(callBox);
+    callables=new QTreeWidget; callables->setObjectName("programCallables");
+    callables->setColumnCount(2);
+    callables->setHeaderLabels({"Callable","Where"});
+    callables->header()->setSectionResizeMode(0,QHeaderView::ResizeToContents);
+    callables->setAccessibleName("Procedures, functions and arrays the program can call or index");
+    callables->setMinimumHeight(120);
+    callLayout->addWidget(callables);
+    auto callButtons=new QHBoxLayout;
+    callSelected=new QPushButton("Call in a new block"); callSelected->setObjectName("programCallSelected");
+    callSelected->setToolTip("Fill the block form with a call of the selected procedure");
+    useInBuilder=new QPushButton("Use in expression builder"); useInBuilder->setObjectName("programUseInBuilder");
+    useInBuilder->setToolTip("Wrap the builder's selection in a call of the selected function, or index the "
+                             "selected array with it");
+    goToDefinition=new QPushButton("Go to definition"); goToDefinition->setObjectName("programGoToDefinition");
+    for(auto *b: {callSelected,useInBuilder,goToDefinition}) callButtons->addWidget(b);
+    callLayout->addLayout(callButtons);
+    layout->addWidget(callBox);
 
     status=new QLabel; status->setObjectName("programStatus"); status->setWordWrap(true);
     layout->addWidget(status);
@@ -161,11 +348,27 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     layout->addWidget(problems);
 
     // ---- source, check and run ---------------------------------------------------
-    auto runBox=new QGroupBox("Emitted program and execution");
+    auto runBox=new QGroupBox("Program text and execution");
     auto runLayout=new QVBoxLayout(runBox);
-    sourceView=new QPlainTextEdit; sourceView->setObjectName("programSource"); sourceView->setReadOnly(true);
-    sourceView->setMinimumHeight(140);
+    auto textHelp=new QLabel("The program's text. Edit it and Apply to update the blocks; a block edit rewrites only "
+                             "that block's text. Text that is not applied, or invalid, stays exactly as typed while "
+                             "the blocks show the last valid program.");
+    textHelp->setWordWrap(true);
+    runLayout->addWidget(textHelp);
+    sourceView=new QPlainTextEdit; sourceView->setObjectName("programSource");
+    sourceView->setAccessibleName("Program text");
+    sourceView->setLineWrapMode(QPlainTextEdit::NoWrap);
+    sourceView->setMinimumHeight(160);
     runLayout->addWidget(sourceView);
+    textState=new QLabel; textState->setObjectName("programTextState"); textState->setWordWrap(true);
+    runLayout->addWidget(textState);
+    auto textRow=new QHBoxLayout;
+    applyTextButton=new QPushButton("Apply text"); applyTextButton->setObjectName("programApplyText");
+    discardTextButton=new QPushButton("Discard text edits"); discardTextButton->setObjectName("programDiscardText");
+    formatButton=new QPushButton("Format"); formatButton->setObjectName("programFormat");
+    formatButton->setToolTip("Replace the text with the canonical form (one Program history entry)");
+    for(auto *b: {applyTextButton,discardTextButton,formatButton}) textRow->addWidget(b);
+    runLayout->addLayout(textRow);
     sourceMap=new QListWidget; sourceMap->setObjectName("programSourceMap"); sourceMap->setMaximumHeight(90);
     runLayout->addWidget(sourceMap);
     auto exportRow=new QHBoxLayout;
@@ -197,40 +400,55 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     });
     connect(editAction,&QPushButton::clicked,this,[this] { editActionArguments(); });
     connect(blocks,&QListWidget::currentRowChanged,this,[this](int row) {
-        if(refreshing || row<0 || row>=editor.program().statements.size()) return;
-        loadForm(editor.program().statements[row]);
+        if(refreshing || row<0 || row>=rowIds.size()) return;
+        if(const auto *s=editor.program().find(rowIds[row])) loadForm(*s);
+        updateButtons();
     });
     connect(addBlock,&QPushButton::clicked,this,[this] {
         QString why;
-        auto statement=formStatement(&why);
-        if(!statement) { status->setText("Not added: "+why); return; }
-        const int at=blocks->currentRow()>=0?blocks->currentRow()+1:-1;
-        statement->authorId=newAuthorId();
-        const auto id=statement->authorId;
-        // One entry: the block and, for a first assignment, its variable.
-        if(!editor.insertStatement(*statement,at,"Add block",&why,
-                                   statement->kind==Statement::Kind::Assignment?
-                                       variableName->currentText().trimmed():QString())) {
-            status->setText("Not added: "+why); return;
-        }
-        status->setText("Added block "+QString::number(editor.program().statementIndex(id)+1)+
-                        " as one Program history entry.");
+        AuthorId id;
+        if(!insertFromForm("Add block",&why,&id)) { status->setText("Not added: "+why); return; }
+        status->setText("Added block "+editor.program().label(id)+" as one Program history entry.");
         refresh(); selectBlock(id);
     });
+    connect(indentBlock,&QPushButton::clicked,this,[this] {
+        const auto id=selectedBlock();
+        QString why;
+        if(!editor.indentStatement(id,&why)) { status->setText("Not moved: "+why); return; }
+        status->setText("Moved the block into the block above; it is now block "+editor.program().label(id)+".");
+        refresh(); selectBlock(id);
+    });
+    connect(outdentBlock,&QPushButton::clicked,this,[this] {
+        const auto id=selectedBlock();
+        QString why;
+        if(!editor.outdentStatement(id,&why)) { status->setText("Not moved: "+why); return; }
+        status->setText("Moved the block out; it is now block "+editor.program().label(id)+".");
+        refresh(); selectBlock(id);
+    });
+    connect(conditionFromBuilder,&QPushButton::clicked,this,[this] {
+        QString why; const auto text=builderSource(&why);
+        if(text.isEmpty()) { status->setText("Not taken: "+why); return; }
+        condition->setText(text);
+    });
+    connect(whereFromBuilder,&QPushButton::clicked,this,[this] {
+        QString why; const auto text=builderSource(&why);
+        if(text.isEmpty()) { status->setText("Not taken: "+why); return; }
+        selectorWhere->setText(text);
+    });
+    connect(selectorSource,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
+    connect(setMode,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
+    connect(elementAttribute,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
     connect(updateBlock,&QPushButton::clicked,this,[this] {
         const auto id=selectedBlock();
         if(id.isEmpty()) { status->setText("Not updated: select a block"); return; }
         QString why;
         auto statement=formStatement(&why);
         if(!statement) { status->setText("Not updated: "+why); return; }
-        if(!editor.replaceStatement(id,*statement,"Edit block "+
-                                    QString::number(editor.program().statementIndex(id)+1),&why,
-                                    statement->kind==Statement::Kind::Assignment?
-                                        variableName->currentText().trimmed():QString())) {
+        if(!editor.replaceStatement(id,*statement,"Edit block "+editor.program().label(id),&why,formName(),
+                                    formParameters)) {
             status->setText("Not updated: "+why); return;
         }
-        status->setText("Updated block "+QString::number(editor.program().statementIndex(id)+1)+
-                        " as one Program history entry.");
+        status->setText("Updated block "+editor.program().label(id)+" as one Program history entry.");
         refresh(); selectBlock(id);
     });
     connect(deleteBlock,&QPushButton::clicked,this,[this] {
@@ -280,11 +498,24 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
         status->setText("Renamed; every block that assigns or reads it follows the variable.");
         refresh();
     });
-    connect(problems,&QListWidget::currentRowChanged,this,[this](int row) {
-        if(row<0) return;
-        const auto id=problems->item(row)->data(Qt::UserRole).toString();
-        if(!id.isEmpty()) selectBlock(id);
+    connect(renameElement,&QPushButton::clicked,this,[this] {
+        const auto id=selectedBlock();
+        QString why;
+        if(!editor.renameBinding(id,renameTo->text().trimmed(),&why)) { status->setText("Not renamed: "+why); return; }
+        status->setText("Renamed the element; every reference inside block "+editor.program().label(id)+" follows.");
+        refresh(); selectBlock(id);
     });
+    // Only the user's choice of a problem selects its block (a click, or
+    // Enter).  The list's own current-row changes, such as the first row
+    // becoming current when focus passes to it after a field is hidden, must
+    // not move the block selection.
+    auto choose=[this](QListWidgetItem *item) {
+        if(refreshing || !item) return;
+        const auto id=item->data(Qt::UserRole).toString();
+        if(!id.isEmpty()) selectBlock(id);
+    };
+    connect(problems,&QListWidget::itemClicked,this,choose);
+    connect(problems,&QListWidget::itemActivated,this,choose);
     connect(open,&QPushButton::clicked,this,[this] {
         const auto path=QFileDialog::getOpenFileName(this,"Open program document",QString(),
                                                      "Evolver program documents (*.evprogram.json);;All files (*)");
@@ -310,15 +541,245 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
         if(!path.isEmpty() && !exportDatafile(path,&why)) status->setText("Not exported: "+why);
     });
     connect(check,&QPushButton::clicked,this,[this] { checkProgram(); });
+    parseTimer=new QTimer(this);
+    parseTimer->setSingleShot(true);
+    parseTimer->setInterval(300);
+    connect(parseTimer,&QTimer::timeout,this,[this] { parseTypedText(); refresh(); });
+    connect(sourceView,&QPlainTextEdit::textChanged,this,[this] {
+        if(refreshing) return;
+        parseTimer->start();
+        updateButtons();
+    });
+    connect(applyTextButton,&QPushButton::clicked,this,[this] {
+        QString why;
+        if(!applyText(&why)) status->setText("Not applied: "+why);
+    });
+    connect(discardTextButton,&QPushButton::clicked,this,[this] { discardText(); });
+    connect(formatButton,&QPushButton::clicked,this,[this] {
+        QString why;
+        if(!formatText(&why)) status->setText("Not formatted: "+why);
+    });
+    connect(openText,&QPushButton::clicked,this,[this] {
+        const auto path=QFileDialog::getOpenFileName(this,"Open command file text",QString(),
+                                                     "Evolver command files (*.cmd);;All files (*)");
+        QString why;
+        if(!path.isEmpty() && !openCommandFile(path,&why)) status->setText("Not opened: "+why);
+    });
+    connect(readSectionButton,&QPushButton::clicked,this,[this] {
+        QString why;
+        if(!importReadSection(&why)) status->setText("Not imported: "+why);
+    });
     connect(run,&QPushButton::clicked,this,[this] {
         QString why;
         if(!runProgram(&why)) runStatus->setText("Not run: "+why);
+    });
+
+    connect(addParameter,&QPushButton::clicked,this,[this] {
+        const auto name=parameterName->text().trimmed();
+        const auto problem=ProgramDocument::declarationNameProblem(name,"parameter");
+        if(!problem.isEmpty()) { status->setText("Parameter not added: "+problem); return; }
+        for(const auto &p: formParameters)
+            if(p.first.compare(name,Qt::CaseInsensitive)==0) {
+                status->setText("Parameter not added: another parameter is named '"+name+"' (engine error 2613)");
+                return;
+            }
+        formParameters.append({name,parameterType->currentData().toString()});
+        parameterName->clear();
+        showParameters();
+        status->setText("Parameter "+name+" added to the form; Add block or Update selected commits it.");
+    });
+    connect(removeParameter,&QPushButton::clicked,this,[this] {
+        const int row=parameterList->currentRow();
+        if(row<0 || row>=formParameters.size()) { status->setText("Select a parameter to remove"); return; }
+        formParameters.removeAt(row);
+        showParameters();
+    });
+    connect(argumentFromBuilder,&QPushButton::clicked,this,[this] {
+        QString why; const auto text=builderSource(&why);
+        if(text.isEmpty()) { status->setText("Not taken: "+why); return; }
+        auto current=callArguments->toPlainText();
+        if(!current.isEmpty() && !current.endsWith('\n')) current+='\n';
+        callArguments->setPlainText(current+text);
+    });
+    connect(callTarget,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
+    connect(callSelected,&QPushButton::clicked,this,[this] {
+        QString why;
+        if(!callSelectedCallable(&why)) status->setText("Not prepared: "+why);
+    });
+    connect(useInBuilder,&QPushButton::clicked,this,[this] {
+        QString why;
+        if(!useSelectedInBuilder(&why)) status->setText("Not placed: "+why);
+    });
+    connect(goToDefinition,&QPushButton::clicked,this,[this] {
+        auto *item=callables->currentItem();
+        const auto key=item?item->data(0,Qt::UserRole).toString():QString();
+        if(!key.startsWith("program:")) { status->setText("Select a procedure or function of this program"); return; }
+        if(const auto *v=editor.program().variable(key.mid(8))) selectBlock(v->owner);
     });
 
     if(const auto *spec=Actions::find(actionChoice->currentData().toString()))
         actionArguments=Actions::defaults(*spec);
     updateFormVisibility();
     refresh();
+}
+
+QString ProgramPanel::formName() const
+{
+    const auto kind=blockKind->currentData().toString();
+    if(kind=="procedure" || kind=="function" || kind=="command") return callableName->text().trimmed();
+    if(kind=="assignment" || kind=="local" || kind=="define_array") return variableName->currentText().trimmed();
+    return QString();
+}
+
+void ProgramPanel::showParameters()
+{
+    parameterList->clear();
+    for(const auto &p: formParameters) parameterList->addItem(p.second+" "+p.first);
+}
+
+QVector<EngineSymbol> ProgramPanel::engineSymbols() const
+{
+    QVector<EngineSymbol> list;
+    if(!shell || !shell->engine) return list;
+    for(const auto &value: shell->engine->stateValues.value("symbols").toArray()) {
+        const auto o=value.toObject();
+        EngineSymbol symbol;
+        symbol.name=o.value("name").toString();
+        symbol.kind=o.value("kind").toString();
+        // Counts are decimal strings on the wire (protocol v1 add_count).
+        const auto count=o.value("arg_count");
+        symbol.argumentCount=!o.contains("arg_count")?-1:count.isString()?count.toString().toInt():count.toInt();
+        for(const auto &a: o.value("arguments").toArray()) {
+            symbol.argumentNames<<a.toObject().value("name").toString();
+            symbol.argumentTypes<<a.toObject().value("type").toString();
+        }
+        if(!symbol.name.isEmpty()) list.append(symbol);
+    }
+    return list;
+}
+
+void ProgramPanel::refreshCallables()
+{
+    const auto &program=editor.program();
+    const auto targetChoice=callTarget->currentData().toString();
+    callTarget->clear();
+    QString selectedKey;
+    if(auto *item=callables->currentItem()) selectedKey=item->data(0,Qt::UserRole).toString();
+    callables->clear();
+    auto group=[&](const QString &title) {
+        auto *item=new QTreeWidgetItem(callables,{title});
+        item->setFirstColumnSpanned(true);
+        item->setExpanded(true);
+        return item;
+    };
+    auto *own=group("This program");
+    for(const auto &v: program.variables) {
+        if(v.role!="procedure" && v.role!="function" && v.role!="command") continue;
+        auto *item=new QTreeWidgetItem(own,{program.signature(v.authorId),
+                                            program.find(v.owner)?"block "+program.label(v.owner):QString("no definition")});
+        item->setData(0,Qt::UserRole,"program:"+v.authorId);
+        if(v.role=="procedure") callTarget->addItem(v.name+" (this program, block "+program.label(v.owner)+")",v.authorId);
+        if(v.role=="command") callTarget->addItem(v.name+" (command of this program, block "+program.label(v.owner)+")",
+                                                  v.authorId);
+    }
+    for(const auto &v: program.variables) {
+        const int dims=program.arrayDimensions(v.authorId);
+        if(dims==0) continue;
+        QString shape;
+        for(int i=0;i<dims;++i) shape+="[ ]";
+        auto *item=new QTreeWidgetItem(own,{"array "+v.name+shape,program.scopeDescription(v)});
+        item->setData(0,Qt::UserRole,QString("array:%1:%2").arg(v.name).arg(dims));
+    }
+    auto *engine=group("Engine (published symbols)");
+    for(const auto &symbol: editor.engineSymbols) {
+        if(symbol.kind!="procedure" && symbol.kind!="function" && symbol.kind!="array") continue;
+        if(program.variableNamed(symbol.name)) continue;   // the program's own, after a Run
+        QStringList arguments;
+        for(int i=0;i<symbol.argumentNames.size();++i)
+            arguments<<symbol.argumentTypes.value(i)+" "+symbol.argumentNames[i];
+        const auto text=symbol.kind=="array"?"array "+symbol.name:
+                        symbol.kind+" "+symbol.name+" ( "+(arguments.isEmpty()?QString():arguments.join(", ")+" ")+")";
+        auto *item=new QTreeWidgetItem(engine,{text,"engine"});
+        item->setData(0,Qt::UserRole,QString("engine:%1:%2:%3").arg(symbol.kind,symbol.name).arg(symbol.argumentCount));
+        if(symbol.kind=="procedure") callTarget->addItem(symbol.name+" (engine)","engine:"+symbol.name);
+    }
+    auto *math=group("Math functions");
+    for(const auto &f: Expressions::unaryFunctions()+Expressions::binaryFunctions()) {
+        auto *item=new QTreeWidgetItem(math,{f.name+(f.arity==1?"(x)":"(a, b)"),f.summary});
+        item->setData(0,Qt::UserRole,"math:"+f.name);
+    }
+    math->setExpanded(false);
+    const int target=callTarget->findData(targetChoice);
+    callTarget->setCurrentIndex(target>=0?target:0);
+    if(!selectedKey.isEmpty()) selectCallable(selectedKey);
+}
+
+bool ProgramPanel::selectCallable(const QString &key)
+{
+    for(int g=0;g<callables->topLevelItemCount();++g) {
+        auto *group=callables->topLevelItem(g);
+        for(int i=0;i<group->childCount();++i)
+            if(group->child(i)->data(0,Qt::UserRole).toString()==key) {
+                callables->setCurrentItem(group->child(i));
+                return true;
+            }
+    }
+    return false;
+}
+
+bool ProgramPanel::callSelectedCallable(QString *why)
+{
+    auto *item=callables->currentItem();
+    const auto key=item?item->data(0,Qt::UserRole).toString():QString();
+    QString data;
+    int count=-1;
+    if(key.startsWith("program:")) {
+        const auto *v=editor.program().variable(key.mid(8));
+        if(!v || (v->role!="procedure" && v->role!="command")) {
+            if(why) *why="a function is used in an expression; use it in the builder";
+            return false;
+        }
+        data=v->authorId;
+        if(const auto *def=editor.program().definitionOf(v->authorId)) count=int(def->parameters.size());
+    } else if(key.startsWith("engine:procedure:")) {
+        data="engine:"+key.section(':',2,2);
+        count=key.section(':',3,3).toInt();
+    } else {
+        if(why) *why="select a procedure";
+        return false;
+    }
+    blockKind->setCurrentIndex(blockKind->findData("call"));
+    callTarget->setCurrentIndex(callTarget->findData(data));
+    status->setText(QString("Call block prepared: enter %1 argument(s), one per line, then Add block.").arg(count));
+    return true;
+}
+
+bool ProgramPanel::useSelectedInBuilder(QString *why)
+{
+    if(!shell || !shell->expressionPanel) { if(why) *why="the Expression builder is not open"; return false; }
+    auto *item=callables->currentItem();
+    const auto key=item?item->data(0,Qt::UserRole).toString():QString();
+    auto &builder=shell->expressionPanel->builder;
+    bool ok=false;
+    if(key.startsWith("program:")) {
+        const auto *v=editor.program().variable(key.mid(8));
+        const auto *def=v?editor.program().definitionOf(v->authorId):nullptr;
+        if(!v || v->role!="function" || !def) { if(why) *why="a procedure is called with a call block"; return false; }
+        ok=builder.wrapFunctionCall(v->name,int(def->parameters.size()));
+    } else if(key.startsWith("engine:function:")) {
+        ok=builder.wrapFunctionCall(key.section(':',2,2),qMax(0,key.section(':',3,3).toInt()));
+    } else if(key.startsWith("array:")) {
+        ok=builder.wrapArrayElement(key.section(':',1,1),key.section(':',2,2).toInt());
+    } else if(key.startsWith("math:")) {
+        ok=builder.wrapCall(key.mid(5));
+    } else {
+        if(why) *why="select a function, an array or a math function";
+        return false;
+    }
+    shell->expressionPanel->refresh();
+    if(!ok) { if(why) *why="the builder has no selected operand"; return false; }
+    status->setText("Placed in the Expression builder: "+builder.source());
+    return true;
 }
 
 ProgramPanel::~ProgramPanel()=default;
@@ -343,13 +804,55 @@ void ProgramPanel::updateFormVisibility()
         if(auto *form=qobject_cast<QFormLayout *>(w->parentWidget()?w->parentWidget()->layout():nullptr))
             if(auto *label=form->labelForField(w)) label->setVisible(on);
     };
+    // A row of the form is a field widget or a container of several.
+    auto showRow=[&](QWidget *field,bool on) {
+        QWidget *row=field;
+        while(row->parentWidget() && !qobject_cast<QGroupBox *>(row->parentWidget())) row=row->parentWidget();
+        show(row,on);
+    };
+    const auto attribute=findElementAttribute(elementAttribute->currentData().toString());
+    const bool selectorKind=kind=="foreach" || kind=="set_attribute" || kind=="element_assign" || kind=="element_verb";
+    const auto source=selectorSource->currentData().toString();
+    const bool valued=(kind=="set_attribute" && setMode->currentData().toString()=="set" && attribute &&
+                       attribute->takesValue) || kind=="element_assign";
     show(actionChoice,kind=="action");
     editAction->setVisible(kind=="action"); actionPreview->setVisible(kind=="action");
-    variableName->setVisible(kind=="assignment"); assignOperator->setVisible(kind=="assignment");
-    expression->setVisible(kind=="assignment" || kind=="print");
-    expressionFromBuilder->setVisible(kind=="assignment" || kind=="print");
+    variableName->setVisible(kind=="assignment"); assignOperator->setVisible(kind=="assignment" || kind=="element_assign");
+    expression->setVisible(kind=="assignment" || kind=="print" || valued);
+    expressionFromBuilder->setVisible(kind=="assignment" || kind=="print" || valued);
     show(format,kind=="printf");
+    // V11 fields.
+    const bool definition=kind=="procedure" || kind=="function";
+    show(callableName,definition || kind=="command");
+    show(dataType,kind=="function" || kind=="define_array");
+    showRow(parameterList,definition);
+    show(dimensions,kind=="define_array");
+    show(callTarget,kind=="call");
+    showRow(callArguments,kind=="call");
+    show(indices,kind=="assignment");
+    if(kind=="local" || kind=="define_array") { variableName->setVisible(true); assignOperator->setVisible(false); }
+    if(kind=="return") { expression->setVisible(true); expressionFromBuilder->setVisible(true); }
     values->setVisible(kind=="printf"); valueFromBuilder->setVisible(kind=="printf");
+    // V10 fields.
+    const auto *called=kind=="call"?editor.program().variable(callTarget->currentData().toString()):nullptr;
+    const bool commandCall=called && called->role=="command";
+    const bool tested=kind=="block" || kind=="if" || kind=="while" || kind=="do_while" || kind=="for" || commandCall;
+    condition->setVisible(tested); conditionFromBuilder->setVisible(tested); conditionLabel->setVisible(tested);
+    conditionLabel->setText(kind=="block" || commandCall?"Repeat count:":"Test:");
+    condition->setPlaceholderText(commandCall?"empty: run the command once":
+                                  kind=="block"?"empty: run once as a compound block { }":
+                                  kind=="for"?"empty: loop until a break":"condition, for example total_energy > 5");
+    show(hasElse,kind=="if");
+    show(forInit,kind=="for"); show(forStep,kind=="for");
+    show(levels,kind=="break" || kind=="continue");
+    showRow(selectorElement,selectorKind);
+    show(selectorIndex,selectorKind && source=="index");
+    show(selectorParent,selectorKind && (source=="relative" || source=="bound"));
+    show(selectorBinding,selectorKind && kind!="element_assign" && source!="bound");
+    showRow(selectorWhere,selectorKind && kind!="element_assign");
+    show(elementVerb,kind=="element_verb");
+    showRow(elementAttribute,kind=="set_attribute" || kind=="element_assign");
+    setMode->setVisible(kind=="set_attribute");
     updateActionPreview();
 }
 
@@ -403,17 +906,163 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
         s.assignOperator=assignOperator->currentText();
         s.expression=expression->text().trimmed();
         if(s.expression.isEmpty()) { if(why) *why="enter the value"; return std::nullopt; }
+        for(const auto &line: indices->toPlainText().split('\n'))
+            if(!line.trimmed().isEmpty()) s.indices.append(line.trimmed());
+    } else if(kind=="procedure" || kind=="function") {
+        s.kind=kind=="procedure"?Statement::Kind::Procedure:Statement::Kind::Function;
+        const auto name=callableName->text().trimmed();
+        const auto problem=ProgramDocument::declarationNameProblem(name,kind);
+        if(!problem.isEmpty()) { if(why) *why=problem; return std::nullopt; }
+        if(kind=="function") s.dataType=dataType->currentData().toString();
+    } else if(kind=="command") {
+        s.kind=Statement::Kind::Command;
+        const auto problem=ProgramDocument::declarationNameProblem(callableName->text().trimmed(),"command");
+        if(!problem.isEmpty()) { if(why) *why=problem; return std::nullopt; }
+    } else if(kind=="local") {
+        s.kind=Statement::Kind::Local;
+        const auto problem=ProgramDocument::declarationNameProblem(variableName->currentText().trimmed(),"local");
+        if(!problem.isEmpty()) { if(why) *why=problem; return std::nullopt; }
+    } else if(kind=="define_array") {
+        s.kind=Statement::Kind::DefineArray;
+        if(variableName->currentText().trimmed().isEmpty()) { if(why) *why="enter the array name"; return std::nullopt; }
+        s.dataType=dataType->currentData().toString();
+        for(const auto &line: dimensions->toPlainText().split('\n'))
+            if(!line.trimmed().isEmpty()) s.values.append(line.trimmed());
+        if(s.values.isEmpty()) { if(why) *why="give at least one dimension"; return std::nullopt; }
+    } else if(kind=="return") {
+        s.kind=Statement::Kind::Return;
+        s.expression=expression->text().trimmed();
+    } else if(kind=="call") {
+        s.kind=Statement::Kind::Call;
+        const auto target=callTarget->currentData().toString();
+        if(target.isEmpty()) { if(why) *why="choose the procedure to call"; return std::nullopt; }
+        if(target.startsWith("engine:")) s.callee=target.mid(7); else s.variable=target;
+        for(const auto &line: callArguments->toPlainText().split('\n'))
+            if(!line.trimmed().isEmpty()) s.values.append(line.trimmed());
+        if(const auto *v=editor.program().variable(s.variable); v && v->role=="command") {
+            if(!s.values.isEmpty()) { if(why) *why="a command takes no arguments; give a repeat count"; return std::nullopt; }
+            s.condition=condition->text().trimmed();
+        }
     } else if(kind=="print") {
         s.kind=Statement::Kind::Print;
         s.expression=expression->text().trimmed();
         if(s.expression.isEmpty()) { if(why) *why="enter the value to print"; return std::nullopt; }
-    } else {
+    } else if(kind=="printf") {
         s.kind=Statement::Kind::Printf;
         s.format=format->text();
         for(const auto &line: values->toPlainText().split('\n'))
             if(!line.trimmed().isEmpty()) s.values.append(line.trimmed());
+    } else if(kind=="block" || kind=="if" || kind=="while" || kind=="do_while") {
+        s.kind=kind=="block"?Statement::Kind::Block:kind=="if"?Statement::Kind::If:
+               kind=="while"?Statement::Kind::While:Statement::Kind::DoWhile;
+        s.condition=condition->text().trimmed();
+        if(s.condition.isEmpty() && kind!="block") { if(why) *why="enter the test"; return std::nullopt; }
+        s.hasElse=kind=="if" && hasElse->isChecked();
+    } else if(kind=="for") {
+        s.kind=Statement::Kind::For;
+        s.condition=condition->text().trimmed();
+        // The initializer and increment are one assignment each; the
+        // variable is named here and bound by AuthorId on insertion.
+        static const QRegularExpression assignment("^([A-Za-z_][A-Za-z0-9_]*)\\s*(:=|\\+=|-=|\\*=|/=)\\s*(.+)$");
+        for(auto [field,slot,what]: {std::tuple{forInit,&s.init,QString("initializer")},
+                                     std::tuple{forStep,&s.step,QString("increment")}}) {
+            const auto text=field->text().trimmed();
+            if(text.isEmpty()) continue;
+            const auto match=assignment.match(text);
+            if(!match.hasMatch()) {
+                if(why) *why="the "+what+" must be one assignment such as k := 0 or k += 1";
+                return std::nullopt;
+            }
+            Statement part;
+            part.kind=Statement::Kind::Assignment;
+            const auto name=match.captured(1);
+            const auto problem=ProgramDocument::variableNameProblem(name);
+            if(!problem.isEmpty()) { if(why) *why=problem; return std::nullopt; }
+            const auto *existing=editor.program().variableNamed(name);
+            part.variable=existing?existing->authorId:name;
+            part.assignOperator=match.captured(2);
+            part.expression=match.captured(3).trimmed();
+            slot->append(part);
+        }
+    } else if(kind=="break" || kind=="continue") {
+        s.kind=kind=="break"?Statement::Kind::Break:Statement::Kind::Continue;
+        s.levels=levels->value();
+    } else {
+        s.kind=kind=="foreach"?Statement::Kind::Foreach:kind=="set_attribute"?Statement::Kind::SetAttribute:
+               kind=="element_assign"?Statement::Kind::ElementAssign:Statement::Kind::ElementVerb;
+        auto &sel=s.selector;
+        sel.element=selectorElement->currentData().toString();
+        const auto source=selectorSource->currentData().toString();
+        sel.source=source=="index"?ElementSelector::Source::Index:source=="relative"?ElementSelector::Source::Relative:
+                   source=="bound"?ElementSelector::Source::Bound:ElementSelector::Source::All;
+        if(sel.source==ElementSelector::Source::Index) {
+            sel.index=selectorIndex->text().trimmed();
+            if(sel.index.isEmpty()) { if(why) *why="enter the element number"; return std::nullopt; }
+        }
+        if(sel.source==ElementSelector::Source::Relative || sel.source==ElementSelector::Source::Bound) {
+            sel.parent=selectorParent->currentData().toString();
+            if(sel.parent.isEmpty()) { if(why) *why="choose the enclosing named element"; return std::nullopt; }
+        }
+        if(s.kind!=Statement::Kind::ElementAssign) {
+            if(sel.source!=ElementSelector::Source::Bound) sel.binding=selectorBinding->text().trimmed();
+            sel.where=selectorWhere->text().trimmed();
+        }
+        if(!sel.binding.isEmpty()) {
+            const auto problem=ProgramDocument::bindingNameProblem(sel.binding);
+            if(!problem.isEmpty()) { if(why) *why=problem; return std::nullopt; }
+        }
+        if(s.kind==Statement::Kind::ElementVerb) s.verb=elementVerb->currentData().toString();
+        if(s.kind==Statement::Kind::SetAttribute || s.kind==Statement::Kind::ElementAssign) {
+            s.attribute=elementAttribute->currentData().toString();
+            const auto *info=findElementAttribute(s.attribute);
+            if(s.kind==Statement::Kind::SetAttribute) s.verb=setMode->currentData().toString();
+            if(s.kind==Statement::Kind::ElementAssign) s.assignOperator=assignOperator->currentText();
+            const bool valued=s.kind==Statement::Kind::ElementAssign || (s.verb=="set" && info && info->takesValue);
+            if(valued) {
+                s.expression=expression->text().trimmed();
+                if(s.expression.isEmpty()) { if(why) *why="enter the value"; return std::nullopt; }
+            }
+        }
     }
     return s;
+}
+
+bool ProgramPanel::insertFromForm(const QString &action,QString *why,AuthorId *inserted)
+{
+    auto statement=formStatement(why);
+    if(!statement) return false;
+    statement->authorId=newAuthorId();
+    const auto name=formName();
+    const auto selected=selectedBlock();
+    const auto where=insertWhere->currentData().toString();
+    bool ok;
+    // One entry: the block and, for a first assignment, its variable.
+    if(selected.isEmpty()) ok=editor.insertStatement(*statement,-1,action,why,name,formParameters);
+    else if(where=="after") {
+        const auto path=editor.program().pathOf(selected);
+        if(path->slot=="init" || path->slot=="step") {
+            if(why) *why="a for loop has one "+QString(path->slot=="init"?"initializer":"increment")+
+                         "; select the loop to add after it";
+            return false;
+        }
+        ok=editor.insertInto(path->parent,path->slot,*statement,path->index+1,action,why,name,formParameters);
+    } else {
+        const auto *parent=editor.program().find(selected);
+        if(!parent || !parent->isCompound()) {
+            if(why) *why="the selected block is not a compound block; choose 'after the selected block'";
+            return false;
+        }
+        if(where=="else" && parent->kind!=Statement::Kind::If) {
+            if(why) *why="only an if block has an else branch";
+            return false;
+        }
+        ok=editor.insertInto(selected,where,*statement,-1,action,why,name,formParameters);
+    }
+    if(ok && inserted) {
+        // The inserted block kept the AuthorId given above unless it clashed.
+        *inserted=editor.program().find(statement->authorId)?statement->authorId:AuthorId();
+    }
+    return ok;
 }
 
 void ProgramPanel::loadForm(const Statement &s)
@@ -430,6 +1079,46 @@ void ProgramPanel::loadForm(const Statement &s)
         if(const auto *v=editor.program().variable(s.variable)) variableName->setCurrentText(v->name);
         assignOperator->setCurrentText(s.assignOperator);
         expression->setText(s.expression);
+        indices->setPlainText(QStringList(s.indices.begin(),s.indices.end()).join('\n'));
+        break;
+    case Statement::Kind::Procedure:
+    case Statement::Kind::Function: {
+        blockKind->setCurrentIndex(blockKind->findData(s.kind==Statement::Kind::Procedure?"procedure":"function"));
+        const auto &program=editor.program();
+        if(const auto *v=program.variable(s.variable)) callableName->setText(v->name);
+        if(s.kind==Statement::Kind::Function) dataType->setCurrentIndex(dataType->findData(s.dataType));
+        formParameters.clear();
+        for(const auto &id: s.parameters)
+            if(const auto *p=program.variable(id)) formParameters.append({p->name,p->type});
+        showParameters();
+        break;
+    }
+    case Statement::Kind::Local:
+        blockKind->setCurrentIndex(blockKind->findData("local"));
+        if(const auto *v=editor.program().variable(s.variable)) variableName->setCurrentText(v->name);
+        break;
+    case Statement::Kind::DefineArray:
+        blockKind->setCurrentIndex(blockKind->findData("define_array"));
+        if(const auto *v=editor.program().variable(s.variable)) variableName->setCurrentText(v->name);
+        dataType->setCurrentIndex(dataType->findData(s.dataType));
+        dimensions->setPlainText(QStringList(s.values.begin(),s.values.end()).join('\n'));
+        break;
+    case Statement::Kind::Return:
+        blockKind->setCurrentIndex(blockKind->findData("return"));
+        expression->setText(s.expression);
+        break;
+    case Statement::Kind::Call:
+        blockKind->setCurrentIndex(blockKind->findData("call"));
+        callTarget->setCurrentIndex(callTarget->findData(s.callee.isEmpty()?s.variable:"engine:"+s.callee));
+        callArguments->setPlainText(QStringList(s.values.begin(),s.values.end()).join('\n'));
+        condition->setText(s.condition);
+        break;
+    case Statement::Kind::Command:
+        blockKind->setCurrentIndex(blockKind->findData("command"));
+        if(const auto *v=editor.program().variable(s.variable)) callableName->setText(v->name);
+        break;
+    case Statement::Kind::Opaque:
+        // Kept as written: no form edits it; the text pane does.
         break;
     case Statement::Kind::Print:
         blockKind->setCurrentIndex(2);
@@ -440,6 +1129,53 @@ void ProgramPanel::loadForm(const Statement &s)
         format->setText(s.format);
         values->setPlainText(QStringList(s.values.begin(),s.values.end()).join('\n'));
         break;
+    case Statement::Kind::Block:
+    case Statement::Kind::If:
+    case Statement::Kind::While:
+    case Statement::Kind::DoWhile:
+        blockKind->setCurrentIndex(blockKind->findData(s.kind==Statement::Kind::Block?"block":
+                                   s.kind==Statement::Kind::If?"if":s.kind==Statement::Kind::While?"while":"do_while"));
+        condition->setText(s.condition);
+        hasElse->setChecked(s.hasElse);
+        break;
+    case Statement::Kind::For: {
+        blockKind->setCurrentIndex(blockKind->findData("for"));
+        condition->setText(s.condition);
+        QString error;
+        forInit->setText(s.init.isEmpty()?QString():editor.program().statementSource(s.init.first(),&error));
+        forStep->setText(s.step.isEmpty()?QString():editor.program().statementSource(s.step.first(),&error));
+        break;
+    }
+    case Statement::Kind::Break:
+    case Statement::Kind::Continue:
+        blockKind->setCurrentIndex(blockKind->findData(s.kind==Statement::Kind::Break?"break":"continue"));
+        levels->setValue(s.levels);
+        break;
+    case Statement::Kind::Foreach:
+    case Statement::Kind::SetAttribute:
+    case Statement::Kind::ElementAssign:
+    case Statement::Kind::ElementVerb: {
+        blockKind->setCurrentIndex(blockKind->findData(s.kind==Statement::Kind::Foreach?"foreach":
+            s.kind==Statement::Kind::SetAttribute?"set_attribute":
+            s.kind==Statement::Kind::ElementAssign?"element_assign":"element_verb"));
+        const auto &sel=s.selector;
+        selectorElement->setCurrentIndex(selectorElement->findData(sel.element));
+        selectorSource->setCurrentIndex(selectorSource->findData(
+            sel.source==ElementSelector::Source::Index?"index":sel.source==ElementSelector::Source::Relative?"relative":
+            sel.source==ElementSelector::Source::Bound?"bound":"all"));
+        selectorIndex->setText(sel.index);
+        selectorParent->setCurrentIndex(selectorParent->findData(sel.parent));
+        selectorBinding->setText(sel.binding);
+        selectorWhere->setText(sel.where);
+        if(s.kind==Statement::Kind::ElementVerb) elementVerb->setCurrentIndex(elementVerb->findData(s.verb));
+        if(s.kind==Statement::Kind::SetAttribute) setMode->setCurrentIndex(setMode->findData(s.verb));
+        if(s.kind==Statement::Kind::SetAttribute || s.kind==Statement::Kind::ElementAssign) {
+            elementAttribute->setCurrentIndex(elementAttribute->findData(s.attribute));
+            expression->setText(s.expression);
+        }
+        if(s.kind==Statement::Kind::ElementAssign) assignOperator->setCurrentText(s.assignOperator);
+        break;
+    }
     }
     refreshing=false;
     updateFormVisibility();
@@ -448,14 +1184,13 @@ void ProgramPanel::loadForm(const Statement &s)
 AuthorId ProgramPanel::selectedBlock() const
 {
     const int row=blocks->currentRow();
-    const auto &list=editor.program().statements;
-    return row>=0 && row<list.size()?list[row].authorId:AuthorId();
+    return row>=0 && row<rowIds.size()?rowIds[row]:AuthorId();
 }
 
 void ProgramPanel::selectBlock(const AuthorId &id)
 {
-    const int index=editor.program().statementIndex(id);
-    if(index>=0) blocks->setCurrentRow(index);
+    const int row=rowIds.indexOf(id);
+    if(row>=0) blocks->setCurrentRow(row);
 }
 
 void ProgramPanel::refresh()
@@ -469,87 +1204,176 @@ void ProgramPanel::refresh()
         return names;
     }():QStringList();
     editor.modelParameters=parameters;
-    const auto diagnostics=program.validate(parameters);
+    editor.engineSymbols=engineSymbols();
+    const auto diagnostics=program.validate(parameters,editor.engineSymbols);
     QHash<AuthorId,QString> worst;
     for(const auto &d: diagnostics)
         if(!d.authorId.isEmpty() && (d.severity==Diagnostic::Error || !worst.contains(d.authorId)))
             worst.insert(d.authorId,severityWord(d.severity));
 
     blocks->clear();
-    for(int i=0;i<program.statements.size();++i) {
-        const auto &s=program.statements[i];
+    rowIds.clear();
+    const auto rows=program.rows();
+    for(const auto &row: rows) {
+        const auto &s=*row.statement;
         const auto mark=worst.contains(s.authorId)?" ["+worst.value(s.authorId)+"]":QString();
-        auto *item=new QListWidgetItem(QString("%1. %2%3").arg(i+1).arg(program.describe(s),mark));
+        const QString slot=row.slot=="else"?"else: ":row.slot=="init"?"init: ":row.slot=="step"?"step: ":QString();
+        auto *item=new QListWidgetItem(QString(row.depth*4,' ')+program.label(s.authorId)+". "+slot+
+                                       program.describe(s)+mark);
         item->setData(Qt::UserRole,s.authorId);
         blocks->addItem(item);
+        rowIds.append(s.authorId);
     }
     if(previous>=0 && previous<blocks->count()) blocks->setCurrentRow(previous);
 
+    // Enclosing named elements an inner selector may refer to (by AuthorId).
+    const auto parentChoice=selectorParent->currentData().toString();
+    selectorParent->clear();
+    for(const auto &row: rows)
+        if(row.statement->kind==Statement::Kind::Foreach && !row.statement->selector.binding.isEmpty())
+            selectorParent->addItem(row.statement->selector.binding+" ("+row.statement->selector.element+
+                                    " of block "+program.label(row.statement->authorId)+")",
+                                    row.statement->authorId);
+    selectorParent->setCurrentIndex(qMax(0,selectorParent->findData(parentChoice)));
+
     const auto currentName=variableName->currentText();
     variableName->clear();
-    for(const auto &v: program.variables) variableName->addItem(v.name);
+    for(const auto &v: program.variables)
+        if(v.role!="procedure" && v.role!="function" && v.role!="command" && variableName->findText(v.name)<0)
+            variableName->addItem(v.name);
     variableName->setCurrentText(currentName);
     variables->setRowCount(program.variables.size());
     for(int r=0;r<program.variables.size();++r) {
         const auto &v=program.variables[r];
         QStringList assigns,reads;
-        for(int i=0;i<program.statements.size();++i) {
-            const auto &s=program.statements[i];
-            if(s.kind==Statement::Kind::Assignment && s.variable==v.authorId) assigns<<QString::number(i+1);
-            QStringList texts{s.expression}; for(const auto &x: s.values) texts<<x;
-            const QRegularExpression word("\\b"+QRegularExpression::escape(v.name)+"\\b",
-                                          QRegularExpression::CaseInsensitiveOption);
-            for(const auto &t: texts) if(word.match(t).hasMatch()) { reads<<QString::number(i+1); break; }
+        const QRegularExpression word("\\b"+QRegularExpression::escape(v.name)+"\\b",
+                                      QRegularExpression::CaseInsensitiveOption);
+        for(const auto &row: rows) {
+            const auto &s=*row.statement;
+            const auto label=program.label(s.authorId);
+            if((s.kind==Statement::Kind::Assignment || s.kind==Statement::Kind::Local ||
+                s.kind==Statement::Kind::DefineArray || s.isDefinition() || s.kind==Statement::Kind::Command) &&
+               s.variable==v.authorId) assigns<<label;
+            if(s.isDefinition() && s.parameters.contains(v.authorId)) assigns<<label;
+            for(const auto &field: ProgramDocument::expressionFields(s))
+                if(word.match(field.second).hasMatch()) {
+                    // V11: only where the name resolves to this entity.
+                    const auto *resolved=program.resolveAt(v.name,s.authorId);
+                    if(resolved && resolved->authorId==v.authorId) reads<<label;
+                    break;
+                }
         }
         variables->setItem(r,0,new QTableWidgetItem(v.name));
         variables->setItem(r,1,new QTableWidgetItem(assigns.join(", ")));
         variables->setItem(r,2,new QTableWidgetItem(reads.join(", ")));
+        variables->setItem(r,3,new QTableWidgetItem(program.scopeDescription(v)));
     }
 
+    const QSignalBlocker quietProblems(problems);
     problems->clear();
     for(const auto &d: diagnostics) {
-        const int index=program.statementIndex(d.authorId);
-        auto *item=new QListWidgetItem((index>=0?QString("Block %1: ").arg(index+1):QString())+
+        const auto label=program.find(d.authorId)?program.label(d.authorId):QString();
+        auto *item=new QListWidgetItem((label.isEmpty()?QString():QString("Block %1: ").arg(label))+
                                        severityWord(d.severity)+" - "+d.message);
-        item->setData(Qt::UserRole,index>=0?d.authorId:QString());
+        item->setData(Qt::UserRole,label.isEmpty()?QString():d.authorId);
         problems->addItem(item);
     }
+    if(textPending())
+        for(const auto &d: textDiagnostics) {
+            auto *item=new QListWidgetItem(QString("Text line %1, column %2: %3 - %4").arg(d.line).arg(d.column)
+                                           .arg(d.severity==Diagnostic::Error?"error":"warning",d.message));
+            problems->addItem(item);
+        }
     for(const auto &m: mapped) {
         auto *item=new QListWidgetItem(QString("%1 engine error %2, %3 line %4 -> %5: %6")
             .arg(m.origin,m.code,QFileInfo(m.file).fileName()).arg(m.line)
-            .arg(m.location.index>=0?QString("block %1").arg(m.location.index+1):QString("no block"),m.text.trimmed()));
+            .arg(!m.location.label.isEmpty()?QString("block %1").arg(m.location.label):QString("no block"),
+                 m.text.trimmed().section('\n',0,0)));
         item->setData(Qt::UserRole,m.location.statement);
         item->setToolTip(m.location.explanation);
         problems->addItem(item);
     }
 
-    const auto emission=program.emitCommandFile();
-    sourceView->setPlainText(QString::fromUtf8(emission.source));
+    refreshCallables();
+    const auto emission=editor.emission();
+    // The text pane follows the program unless it holds typed text that is
+    // not applied: that text is never overwritten.
+    if(!textPending()) {
+        shownText=paneText(emission.source);
+        if(sourceView->toPlainText()!=shownText) {
+            const auto scroll=sourceView->verticalScrollBar()?sourceView->verticalScrollBar()->value():0;
+            sourceView->setPlainText(shownText);
+            if(sourceView->verticalScrollBar()) sourceView->verticalScrollBar()->setValue(scroll);
+        }
+        textDiagnostics.clear(); typedValid=true;
+    }
     sourceMap->clear();
     for(const auto &span: emission.spans) {
-        const int index=program.statementIndex(span.authorId);
-        if(index<0) continue;
-        sourceMap->addItem(QString("line %1 %2 -> block %3").arg(span.line).arg(span.role).arg(index+1));
+        if(!program.find(span.authorId)) continue;
+        sourceMap->addItem(QString("line %1 %2 -> block %3").arg(span.line).arg(span.role,program.label(span.authorId)));
     }
     for(const auto &span: emission.fields) {
-        const int index=program.statementIndex(span.authorId);
         sourceMap->addItem(QString("line %1 bytes %2-%3 block %4 %5 = %6").arg(span.line).arg(span.byteBegin)
-            .arg(span.byteEnd).arg(index+1).arg(span.role,
+            .arg(span.byteEnd).arg(program.label(span.authorId)).arg(span.role,
                 QString::fromUtf8(emission.source.mid(span.byteBegin,span.byteEnd-span.byteBegin))));
     }
 
-    const bool blocked=ProgramDocument::hasErrors(diagnostics);
-    const bool haveBlocks=!program.statements.isEmpty();
-    check->setEnabled(haveBlocks && !blocked && !validation);
-    run->setEnabled(haveBlocks && !blocked && shell && shell->engine);
-    undo->setEnabled(editor.canUndo()); redo->setEnabled(editor.canRedo());
-    const int row=blocks->currentRow();
-    moveUp->setEnabled(row>0); moveDown->setEnabled(row>=0 && row+1<blocks->count());
-    deleteBlock->setEnabled(row>=0); updateBlock->setEnabled(row>=0);
+    updateButtons();
     const auto actions=editor.historyActions();
     history->setText(QString("Program history %1/%2: %3").arg(editor.historyCursor()+1).arg(actions.size())
                      .arg(actions.value(editor.historyCursor())));
     refreshing=false;
+}
+
+void ProgramPanel::updateButtons()
+{
+    const auto &program=editor.program();
+    // Typed text that is not applied keeps the blocks read-only: they show
+    // the last valid program, and a block edit would have to overwrite the
+    // typed text.
+    const bool pending=textPending();
+    formBox->setEnabled(!pending);
+    for(auto *w: std::initializer_list<QWidget *>{renameTo,renameVariable,renameElement,callSelected,newProgram})
+        w->setEnabled(!pending);
+    applyTextButton->setEnabled(pending);
+    discardTextButton->setEnabled(pending);
+    formatButton->setEnabled(!pending && !editor.canonical());
+    const auto diagnostics=program.validate(editor.modelParameters,editor.engineSymbols);
+    const bool blocked=ProgramDocument::hasErrors(diagnostics);
+    const bool haveBlocks=!program.statements.isEmpty();
+    check->setEnabled(haveBlocks && !blocked && !validation && !pending);
+    run->setEnabled(haveBlocks && !blocked && shell && shell->engine && !pending);
+    undo->setEnabled(editor.canUndo() && !pending); redo->setEnabled(editor.canRedo() && !pending);
+    int opaque=0;
+    for(const auto &row: program.rows()) opaque+=row.statement->kind==Statement::Kind::Opaque;
+    if(!pending)
+        textState->setText(QString("Text: %1%2.").arg(editor.canonical()?"the canonical form of the blocks":
+                                                    "kept exactly as written; block edits rewrite only their own text")
+                           .arg(opaque?QString("; %1 block(s) kept as written, not visually editable").arg(opaque):
+                                QString()));
+    else if(!typedValid) {
+        const auto d=textDiagnostics.value(0);
+        textState->setText(QString("Text not valid (line %1, column %2): %3. The text stays as typed; the blocks show "
+                                   "the last valid program, read-only.").arg(d.line).arg(d.column).arg(d.message));
+    } else
+        textState->setText(QString("Text edited and valid%1: Apply to update the blocks, or Discard. The blocks show "
+                                   "the last applied program, read-only.")
+                           .arg(typedOpaque?QString(" (%1 block(s) would be kept as written)").arg(typedOpaque):QString()));
+    const auto selected=selectedBlock();
+    const auto path=selected.isEmpty()?std::nullopt:program.pathOf(selected);
+    const auto *siblings=path?program.container(path->parent,path->slot):nullptr;
+    const bool header=path && (path->slot=="init" || path->slot=="step");
+    if(pending) {
+        for(auto *b: {moveUp,moveDown,indentBlock,outdentBlock,deleteBlock,updateBlock,renameElement}) b->setEnabled(false);
+        return;
+    }
+    moveUp->setEnabled(path && !header && path->index>0);
+    moveDown->setEnabled(path && !header && siblings && path->index+1<siblings->size());
+    indentBlock->setEnabled(path && !header && path->index>0 && (*siblings)[path->index-1].isCompound());
+    outdentBlock->setEnabled(path && !header && !path->parent.isEmpty());
+    deleteBlock->setEnabled(path.has_value()); updateBlock->setEnabled(path.has_value());
+    const auto *chosen=selected.isEmpty()?nullptr:program.find(selected);
+    renameElement->setEnabled(chosen && chosen->kind==Statement::Kind::Foreach);
 }
 
 bool ProgramPanel::saveProgram(const QString &path,QString *why)
@@ -572,11 +1396,19 @@ bool ProgramPanel::openProgram(const QString &path,QString *why)
 
 bool ProgramPanel::exportCommandFile(const QString &path,QString *why)
 {
-    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters))) {
+    if(textPending()) {
+        // Saving never loses typed text, valid or not.
+        if(!writeBytes(path,typedText(),why)) return false;
+        status->setText("Saved the typed text to "+QFileInfo(path).fileName()+" exactly as typed"+
+                        QString(typedValid?"; it is not applied to the blocks yet.":"; it is not valid, and the blocks "
+                                "still show the last valid program."));
+        return true;
+    }
+    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters,editor.engineSymbols))) {
         if(why) *why="the program has errors";
         return false;
     }
-    if(!writeBytes(path,editor.program().emitCommandFile().source,why)) return false;
+    if(!writeBytes(path,editor.source(),why)) return false;
     status->setText("Exported "+QFileInfo(path).fileName()+"; the plain CLI runs it with read \""+
                     QFileInfo(path).fileName()+"\".");
     return true;
@@ -600,13 +1432,14 @@ QByteArray ProgramPanel::checkModelSource(QString *why) const
 
 bool ProgramPanel::exportDatafile(const QString &path,QString *why)
 {
-    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters))) {
+    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters,editor.engineSymbols))) {
         if(why) *why="the program has errors";
         return false;
     }
     const auto model=checkModelSource(why);
     if(model.isEmpty()) return false;
-    if(!writeBytes(path,editor.program().emitDatafile(model,nullptr),why)) return false;
+    if(textPending()) { if(why) *why="apply or discard the typed text first"; return false; }
+    if(!writeBytes(path,editor.datafile(model,nullptr),why)) return false;
     status->setText("Exported "+QFileInfo(path).fileName()+": the model with this program as its read section.");
     return true;
 }
@@ -615,13 +1448,14 @@ void ProgramPanel::checkProgram()
 {
     if(validation) return;
     QString why;
-    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters))) {
+    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters,editor.engineSymbols))) {
         runStatus->setText("Not checked: the program has errors"); return;
     }
     const auto model=checkModelSource(&why);
     if(model.isEmpty()) { runStatus->setText("Not checked: "+why); return; }
     if(!shell || !shell->engine) { runStatus->setText("Not checked: no engine executable"); return; }
-    checkDatafile=editor.program().emitDatafile(model,&checkEmission);
+    if(textPending()) { runStatus->setText("Not checked: apply or discard the typed text first"); return; }
+    checkDatafile=editor.datafile(model,&checkEmission);
     checkFinished=false; checkAccepted=false; checkStdout.clear(); checkFailure.clear();
     mapped.erase(std::remove_if(mapped.begin(),mapped.end(),[](const MappedDiagnostic &m) {
         return m.origin=="check"; }),mapped.end());
@@ -646,7 +1480,15 @@ void ProgramPanel::checkFinishedWith(const ValidationResult &result)
         m.origin="check"; m.code=d.code; m.text=d.message; m.file=d.sourceFile; m.line=d.line;
         const bool inCandidate=!d.sourceFile.isEmpty() &&
             QFileInfo(d.sourceFile).fileName().compare(QFileInfo(result.candidatePath).fileName(),Qt::CaseInsensitive)==0;
-        if(inCandidate) m.location=editor.program().locate(checkEmission,d.line);
+        if(inCandidate) {
+            // A runtime error inside a compound block also names its inner
+            // statement's line in the message.
+            QString detailFile; int detail=0;
+            if(!ProgramDocument::sourceDetail(d.message,&detailFile,&detail) ||
+               QFileInfo(detailFile).fileName().compare(QFileInfo(result.candidatePath).fileName(),Qt::CaseInsensitive)!=0)
+                detail=0;
+            m.location=editor.program().locate(checkEmission,d.line,detail);
+        }
         else if(mapped.size()>errorsBefore && mapped.last().code=="2408") {
             // The second part of a syntax error, published after the parser
             // left the file (see engineDiagnostic).
@@ -661,8 +1503,8 @@ void ProgramPanel::checkFinishedWith(const ValidationResult &result)
     if(result.accepted)
         runStatus->setText("Check passed: the disposable engine loaded the model and ran every block.");
     else if(mapped.size()>errorsBefore && mapped.last().location.index>=0) {
-        runStatus->setText(QString("Check failed at block %1: %2").arg(mapped.last().location.index+1)
-                           .arg(mapped.last().text.trimmed()));
+        runStatus->setText(QString("Check failed at block %1: %2").arg(mapped.last().location.label)
+                           .arg(mapped.last().text.trimmed().section('\n',0,0)));
     } else runStatus->setText("Check failed: "+result.failure);
     refresh();
     if(mapped.size()>errorsBefore && !mapped.last().location.statement.isEmpty())
@@ -672,13 +1514,14 @@ void ProgramPanel::checkFinishedWith(const ValidationResult &result)
 bool ProgramPanel::runProgram(QString *why)
 {
     if(!shell || !shell->engine) { if(why) *why="there is no simulation"; return false; }
-    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters))) {
+    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters,editor.engineSymbols))) {
         if(why) *why="the program has errors";
         return false;
     }
     if(!runDirectory) runDirectory=std::make_unique<QTemporaryDir>();
     if(!runDirectory->isValid()) { if(why) *why="could not create a private directory"; return false; }
-    runEmission=editor.program().emitCommandFile();
+    if(textPending()) { if(why) *why="apply or discard the typed text first"; return false; }
+    runEmission=editor.emission();
     runPath=QDir(runDirectory->path()).filePath("program.cmd");
     if(!writeBytes(runPath,runEmission.source,why)) return false;
     mapped.erase(std::remove_if(mapped.begin(),mapped.end(),[](const MappedDiagnostic &m) {
@@ -721,12 +1564,132 @@ void ProgramPanel::engineDiagnostic(const Engine::Diagnostic &diagnostic)
     MappedDiagnostic m;
     m.origin="run"; m.code=diagnostic.code; m.text=diagnostic.text; m.file=diagnostic.sourceFile;
     m.line=diagnostic.line;
-    m.location=editor.program().locate(runEmission,diagnostic.line);
+    QString detailFile; int detail=0;
+    if(!ProgramDocument::sourceDetail(diagnostic.text,&detailFile,&detail) ||
+       QDir::cleanPath(detailFile).compare(QDir::cleanPath(runPath),Qt::CaseInsensitive)!=0)
+        detail=0;
+    m.location=editor.program().locate(runEmission,diagnostic.line,detail);
     mapped.append(m);
     runStatus->setText(QString("The simulation stopped the program at block %1 (line %2): %3")
-                       .arg(m.location.index+1).arg(m.line).arg(m.text.trimmed()));
+                       .arg(m.location.label).arg(detail>0?detail:m.line).arg(m.text.trimmed().section('\n',0,0)));
     refresh();
     if(!m.location.statement.isEmpty()) selectBlock(m.location.statement);
+}
+
+// ---- V12 program text --------------------------------------------------------------
+
+QByteArray ProgramPanel::typedText() const
+{
+    auto bytes=sourceView->toPlainText().toUtf8();
+    // The pane shows lines; the program's own newline style is kept.
+    if(editor.source().contains("\r\n")) bytes.replace("\n","\r\n");
+    return bytes;
+}
+
+bool ProgramPanel::textPending() const
+{
+    return sourceView && sourceView->toPlainText()!=shownText;
+}
+
+void ProgramPanel::parseTypedText()
+{
+    if(!textPending()) {
+        textDiagnostics.clear(); typedValid=true; typedOpaque=0;
+        return;
+    }
+    ProgramImportOptions options;
+    options.hint=&editor.program();
+    const auto result=importProgramText(typedText(),options);
+    textDiagnostics=result.diagnostics;
+    typedValid=result.valid;
+    typedOpaque=int(result.opaque.size());
+}
+
+bool ProgramPanel::applyText(QString *why)
+{
+    if(!textPending()) { if(why) *why="the text is unchanged"; return false; }
+    const auto bytes=typedText();
+    QList<SourceDiagnostic> diagnostics;
+    if(!editor.importText(bytes,"Edit program text",why,&diagnostics)) {
+        textDiagnostics=diagnostics; typedValid=false;
+        const auto d=diagnostics.value(0);
+        if(why) *why=QString("the text is not valid at line %1: %2. It stays as typed; the blocks keep the last valid "
+                             "program").arg(d.line).arg(d.message);
+        refresh();
+        return false;
+    }
+    textDiagnostics=diagnostics; typedValid=true;
+    shownText=sourceView->toPlainText();
+    mapped.clear();
+    int opaque=0;
+    for(const auto &row: editor.program().rows()) opaque+=row.statement->kind==Statement::Kind::Opaque;
+    status->setText(QString("Applied the text as one Program history entry: %1 block(s)%2.")
+                    .arg(editor.program().rows().size())
+                    .arg(opaque?QString(", %1 kept as written").arg(opaque):QString()));
+    refresh();
+    return true;
+}
+
+void ProgramPanel::discardText()
+{
+    const auto source=paneText(editor.source());
+    refreshing=true; sourceView->setPlainText(source); refreshing=false;
+    shownText=source;
+    textDiagnostics.clear(); typedValid=true; typedOpaque=0;
+    status->setText("Discarded the typed text; the pane shows the program's text again.");
+    refresh();
+}
+
+bool ProgramPanel::formatText(QString *why)
+{
+    if(textPending()) { if(why) *why="apply or discard the typed text first"; return false; }
+    if(!editor.formatText(why)) return false;
+    status->setText("Formatted: the text is now the canonical form (one Program history entry).");
+    refresh();
+    return true;
+}
+
+bool ProgramPanel::openCommandFile(const QString &path,QString *why)
+{
+    QFile file(path);
+    if(!file.open(QIODevice::ReadOnly)) { if(why) *why="Could not read "+path; return false; }
+    QList<SourceDiagnostic> diagnostics;
+    if(!editor.openText(file.readAll(),why,&diagnostics)) {
+        const auto d=diagnostics.value(0);
+        if(why) *why=QString("%1 is not valid at line %2: %3; nothing was changed").arg(QFileInfo(path).fileName())
+                        .arg(d.line).arg(d.message);
+        return false;
+    }
+    mapped.clear();
+    shownText=paneText(editor.source());
+    refreshing=true; sourceView->setPlainText(shownText); refreshing=false;
+    status->setText("Opened "+QFileInfo(path).fileName()+" as a program: its text is kept exactly; history starts here.");
+    refresh();
+    return true;
+}
+
+bool ProgramPanel::importReadSection(QString *why)
+{
+    if(!shell || shell->loadedModelPath.isEmpty()) { if(why) *why="no datafile is loaded"; return false; }
+    QFile file(shell->loadedModelPath);
+    if(!file.open(QIODevice::ReadOnly)) { if(why) *why="could not read "+shell->loadedModelPath; return false; }
+    const auto datafile=file.readAll();
+    int firstLine=1;
+    const auto start=readSectionStart(datafile,&firstLine);
+    if(start<0) { if(why) *why=QFileInfo(shell->loadedModelPath).fileName()+" has no read section"; return false; }
+    QList<SourceDiagnostic> diagnostics;
+    if(!editor.openText(datafile.mid(start),why,&diagnostics)) {
+        const auto d=diagnostics.value(0);
+        if(why) *why=QString("the read section is not valid at line %1: %2").arg(firstLine+d.line-1).arg(d.message);
+        return false;
+    }
+    mapped.clear();
+    shownText=paneText(editor.source());
+    refreshing=true; sourceView->setPlainText(shownText); refreshing=false;
+    status->setText(QString("Imported the read section of %1 (from line %2) as a new program; its text is kept exactly.")
+                    .arg(QFileInfo(shell->loadedModelPath).fileName()).arg(firstLine));
+    refresh();
+    return true;
 }
 
 void Shell::buildProgramPanel()

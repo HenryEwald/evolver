@@ -4,6 +4,180 @@ Updated: 2026-09-23. Values below are measured unless explicitly labeled as a
 target. Raw stdout and stderr are retained; no mock substitutes for engine or
 graphics results.
 
+## Phase V12 - Program text round trip
+
+Phase V12 is **complete** (decision D-075). The native `--verify-roundtrip`
+route works as follows:
+1. It opens the V09, V10, V11 and V12 handwritten scripts with Open .cmd
+   text, checks the kept bytes and the blocks, formats each to canonical
+   text and compares original and canonical text in separate real engines.
+2. It reads the V11 generated file back with its AuthorIds.
+3. It makes seven block edits on the commented V12 script and checks the
+   exact resulting text of each, runs the edited text in the active engine
+   against its canonical form in a separate engine, and undoes all seven.
+4. It types two text edits and applies them, keeping AuthorIds.
+5. It types six invalid texts, checks that each is refused and kept, saves
+   each byte for byte and confirms it in a fresh real engine.
+6. It builds redefinitions, a command with a repeat count and a letter
+   redefinition with dock gestures and runs them.
+7. It imports the opaque fixtures, audits their coverage rows and cards, and
+   runs the opaque fixture against its canonical text.
+8. It imports fe/cube.fe's read section and Checks it.
+9. It maps a runtime error in applied handwritten text to its inner block.
+
+Evidence is in [`V12-native`](validation/V12-native/checks.txt).
+
+```powershell
+# engine and CLI: bin/ from build-v10-native (src/ unchanged since)
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+$env:EVOLVERPATH="$PWD\fe;$PWD\doc"
+cmake -S . -B build-v12-gui -G 'MinGW Makefiles' -DEVOLVER_BUILD_CLI=OFF `
+  -DEVOLVER_BUILD_GUI=ON '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' -DCMAKE_BUILD_TYPE=Release
+cmake --build build-v12-gui --parallel 16
+Start-Process -Wait -FilePath build-v12-gui/gui/bin/evolver-gui.exe -ArgumentList `
+  '--engine',"$PWD\bin\evolver-engine.exe",'--model','fe/cube.fe','--directory','.', `
+  '--verify-roundtrip','planning/gui/validation/V12-native'
+planning/gui/validation/V12-native/regressions.ps1          # 13 routes into V12-<route>, then V12-shell
+sh planning/gui/validation/V12-native/cli.sh bin/evolver.exe native     # Git Bash, after the gate
+wsl -d Ubuntu -- sh planning/gui/validation/V12-native/cli.sh build-wsl/bin/evolver wsl
+py -3 planning/gui/validation/V12-native/cross-platform.py
+sh planning/gui/validation/V12-native/engine-rules.sh                   # 46 measured probes
+```
+
+| Check | Result |
+| --- | --- |
+| native V12 gate | **68/68**, exit 0, five consecutive runs; real Qt widgets, active, separate and fresh real engines |
+| handwritten V09/V10/V11/V12 vs canonical text of their blocks | 23, 25, 16 and 18 output lines identical ([table](validation/V12-native/output-compare.txt)) |
+| seven block edits on commented text | each changes only its expected bytes; the edited text Run equals its canonical form (19 lines); Undo restores the bytes |
+| invalid text | 6/6 refused and kept; fresh engines 2333, 2334, 2335, 2333, 3988; the unclosed string measured to wait for input and not sent |
+| redefinitions and commands | Run prints `V12 pr1 1`, `V12 pr2 20`, `V12 cm` twice, `V12 letter`; 3704 and 2623 confirmed |
+| opaque constructs | 13 kept forms, each on an outstanding row with card V10a, V11a or V12a ([audit](validation/V12-native/opaque-audit.txt)) |
+| native / WSL CLI, unthreaded, `-p1`, `-p2` | original = canonical in all 36 pairs ([native](validation/V12-native/cli-compare-native.txt), [WSL](validation/V12-native/cli-compare-wsl.txt)) |
+| native vs WSL | 28/36 identical; 8 threaded V09/V10 runs differ in numbers only, at most 1.8e-4 relative on report lines ([summary](validation/V12-native/cli-native-wsl.txt)) |
+| regressions | procedures 63, control 56, programs 41, actions 70, authoring 99, expressions 68, constraints 74, quantities 62, models 68, periodic 65, simplex 51, viewport 46, selection 84, shell 24 - all pass |
+| smoke / ctest / V01 | pass / 2/2 / 711/711 |
+
+## Phase V11 - Procedures, functions and data
+
+Phase V11 is **complete** (decision D-074). The native `--verify-procedures`
+route works as follows:
+1. It builds a 13-block program through the real Program dock, its callable
+   browser and the Expression builder on `fe/cube.fe`:
+   - a global and a global array;
+   - `procedure fill_vals ( real base, integer nvals )` with a local loop that
+     assigns array elements;
+   - `function real sum_vals ( integer upto )` with a shadowing local, a local
+     array and a return value;
+   - call blocks, and function calls placed with builder gestures.
+2. It checks explicit bindings, emission, spans, JSON, scope-aware renames and
+   Undo.
+3. It makes nine invalid bindings with dock gestures and checks that each is
+   explained. A fresh real engine confirms each one on the emitted text.
+4. It runs the program in the active engine and the handwritten
+   `v11-procedures-handwritten.cmd` in a separate engine, then runs the
+   read-section Check.
+5. It maps a runtime error inside a procedure body to the inner block.
+
+Evidence is in [`V11-native`](validation/V11-native/checks.txt).
+
+```powershell
+# engine and CLI: bin/ from build-v10-native (src/ unchanged since)
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+$env:EVOLVERPATH="$PWD\fe;$PWD\doc"
+cmake -S . -B build-v11-gui -G 'MinGW Makefiles' -DEVOLVER_BUILD_CLI=OFF `
+  -DEVOLVER_BUILD_GUI=ON '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' -DCMAKE_BUILD_TYPE=Release
+cmake --build build-v11-gui --parallel 16
+Start-Process -Wait -FilePath build-v11-gui/gui/bin/evolver-gui.exe -ArgumentList `
+  '--engine',"$PWD\bin\evolver-engine.exe",'--model','fe/cube.fe','--directory','.', `
+  '--verify-procedures','planning/gui/validation/V11-native'
+# regressions: --verify-control, --verify-programs, ... --verify-selection into V11-<route>;
+# evolver-gui.exe --verify planning/gui/validation/V11-shell
+sh planning/gui/validation/V11-native/cli.sh bin/evolver.exe native     # Git Bash
+wsl -d Ubuntu -- sh planning/gui/validation/V11-native/cli.sh build-wsl/bin/evolver wsl
+sh planning/gui/validation/V11-native/engine-rules.sh                   # 48 measured probes
+```
+
+| Check | Result |
+| --- | --- |
+| native V11 gate | **63/63**, exit 0, five consecutive runs; real Qt widgets, active, separate and fresh real engines |
+| generated Run vs handwritten file | **16/16** output lines identical and in order ([table](validation/V11-native/output-compare.txt)); prompt echo removed, heap number masked |
+| read-section Check | accepted; the same 16 lines end its output |
+| native / WSL CLI, unthreaded, `-p1`, `-p2` | generated = handwritten = read section in all six ([cli-compare](validation/V11-native/cli-compare.txt)); native = WSL byte-identical |
+| GUI engine vs native CLI `-p1` | identical; `V11 final 32.5 100 6` |
+| invalid bindings | 9/9 explained before any engine; fresh engines give 2380, 2623, 2620, 2381, 3267, 2046 (local array size), 3893 (procedure in printf), and the measured silent effects (global changed to 0; undefined return `3.4584595208887258e-323`) |
+| runtime error in a procedure body | 2046 reported after the call, body line in the message, mapped to block 2.2 in Run and in Check |
+| regressions | control 56, programs 41, actions 70, authoring 99, expressions 68, constraints 74, quantities 62, models 68, periodic 65, simplex 51, viewport 46, selection 84, shell 24 - all pass |
+| smoke / ctest / V01 | pass (`6 -> 4.90465376266204`) / 2/2 / 707/707 |
+
+## Phase V10 - Control flow and selectors
+
+Phase V10 is **complete** (decision D-073). The native `--verify-control` route
+works as follows:
+1. It builds a 16-block nested program through the real Program dock on
+   `fe/cube.fe`: a repeated block, if/else, while with break, do-while, for
+   with continue, a foreach editing each selected vertex, a nested foreach
+   over `ff.vertex` with break 2, and set/refine/fix/unfix over generators.
+2. It checks nested emission, spans, JSON and Undo.
+3. It makes nine invalid nestings and bindings with dock gestures, checks
+   that each is explained, and confirms each cited error on the emitted text
+   in a real engine.
+4. It runs the program in the active engine and the handwritten
+   `v10-control-handwritten.cmd` in a separate engine, then runs the
+   read-section Check.
+5. It maps a runtime error inside a nested block to the inner block.
+
+Evidence is in [`V10-native`](validation/V10-native/checks.txt).
+
+```powershell
+# engine and CLI from current src/ (the old build-native/build-protocol trees name a moved checkout)
+$env:PATH='C:\TDM-GCC-64\bin;'+$env:PATH
+cmake -S . -B build-v10-native -G 'MinGW Makefiles' '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' `
+  '-DCMAKE_BUILD_TYPE=Release' '-DEVOLVER_HEADLESS=ON' '-DEVOLVER_BUILD_ENGINE=ON' '-DEVOLVER_BUILD_GUI=OFF'
+cmake --build build-v10-native --parallel 16          # writes bin/evolver.exe, bin/evolver-engine.exe
+cmake -S gui/protocol -B build-v10-protocol -G 'MinGW Makefiles' -DCMAKE_BUILD_TYPE=Release
+cmake --build build-v10-protocol; ctest --test-dir build-v10-protocol --output-on-failure
+# GUI (Qt kit on PATH instead)
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+$env:EVOLVERPATH="$PWD\fe;$PWD\doc"
+cmake -S . -B build-v10-gui -G 'MinGW Makefiles' -DEVOLVER_BUILD_CLI=OFF `
+  -DEVOLVER_BUILD_GUI=ON '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' -DCMAKE_BUILD_TYPE=Release
+cmake --build build-v10-gui --parallel 16
+Start-Process -Wait -FilePath build-v10-gui/gui/bin/evolver-gui.exe -ArgumentList `
+  '--engine',"$PWD\bin\evolver-engine.exe",'--model','fe/cube.fe','--directory','.', `
+  '--verify-control','planning/gui/validation/V10-native'
+# regressions: --verify-programs, --verify-actions, ... --verify-selection into V10-<route>;
+# evolver-gui.exe --verify planning/gui/validation/V10-shell
+sh planning/gui/validation/V10-native/cli.sh bin/evolver.exe native     # Git Bash
+wsl -d Ubuntu -- sh planning/gui/validation/V10-native/cli.sh build-wsl/bin/evolver wsl
+sh planning/gui/validation/V10-native/engine-rules.sh                   # measured element rules
+```
+
+| Check | Result |
+| --- | --- |
+| native V10 gate | **56/56**, exit 0, five consecutive runs; real Qt widgets, active, separate and disposable real engines |
+| generated Run vs handwritten file | **25/25** output lines identical and in order ([table](validation/V10-native/output-compare.txt)); prompt echo removed, heap number masked |
+| read-section Check | accepted; the same 25 lines end its output |
+| native / WSL CLI, unthreaded, `-p1`, `-p2` | generated = handwritten = read section in all six ([cli-compare](validation/V10-native/cli-compare.txt)) |
+| GUI engine vs native CLI `-p1` | identical; `V10 final 5.4816333544676423 18 48 32` |
+| native vs WSL final energy | unthreaded 0, `-p1` 1.6e-16, `-p2` 3.5e-14 relative |
+| invalid nesting/bindings | 9/9 explained before any engine; the engine gives the cited error for each: 1388, 1389, 1388, 2404, 2381, 1893, 3988, 1487, 1241 |
+| nested runtime error | 1200 reported after the whole command (line 10), inner line 6 in the message, mapped to block 1.1.1 in Run and in Check |
+| measured element rules | 52 accepted / 52 refused combinations ([engine-rules](validation/V10-native/engine-rules.txt)); nesting probes ([engine-nesting](validation/V10-native/engine-nesting.txt)) |
+| regressions | programs **41/41**, actions **70/70**, authoring **99/99**, expressions **67/67**, constraints **74/74**, quantities **62/62**, models **68/68**, periodic **65/65**, simplex **51/51**, viewport **46/46**, selection **84/84**, shell **24/24** |
+| real-engine harness / protocol / smoke | pass; 2/2; pass |
+| keyword and method catalogs / V01 inventory | 539 and 123 rows match source; **707/707** |
+
+Failures along the way, all fixed:
+- Simplex 45/51 on the stale `bin/` binaries, which predated the V08-04
+  thread fix.
+- The V09 gate crashed after 41/41 (dangling reference).
+- The control gate failed 1 check, from Undo corruption and a focus-driven
+  selection jump.
+
+The last dock fix changed only `gui/programs.cpp`. The control and programs
+routes were rerun on the final build. The other routes ran on the build just
+before that fix.
+
 ## Phase V09 - Program IR and emitter
 
 Phase V09 is **complete** (decision D-072). The native `--verify-programs`

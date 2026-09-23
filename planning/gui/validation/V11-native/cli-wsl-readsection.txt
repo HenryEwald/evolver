@@ -1,0 +1,17 @@
+Surface Evolver Version 2.30c, January 15, 2008
+V11 fill 1.5 4 5
+{2.5, 4,5.5, 7}
+V11 sum_vals 3 -> 12 36
+V11 result 15.6 100
+V11 sum_vals 2 -> 6.5 13
+V11 sum_vals 4 -> 19 76
+V11 total 42.200000000000003
+V11 sum_vals 1 -> 2.5 2.5
+V11 v 1 2.7500000000
+V11 sum_vals 2 -> 6.5 13
+V11 v 2 7.8000000000
+V11 sum_vals 3 -> 12 36
+V11 v 3 15.6000000000
+V11 fill 6 2 3
+{ 7,13,5.5, 7}
+V11 final 32.5 100 6

@@ -1,0 +1,20 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+Created 1 worker threads on 20 processor machine.
+V12 bump 2
+V12 bump 4
+V12 bump 6
+V12 first 6
+V12 second 12
+V12 twice 4
+V12 thrice 6
+V12 letter y
+V12 big 6
+V12 bump 8
+V12 second 2
+V12 bump 10
+V12 second 4
+V12 v 1 0.000000
+V12 v 2 1.000000
+  2. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675
+  1. area:  5.11245608431459 energy:  5.11245608431459  scale: 0.219672
+V12 energy 5.1124560843

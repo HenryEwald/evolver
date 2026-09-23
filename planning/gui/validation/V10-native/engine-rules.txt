@@ -1,0 +1,106 @@
+# V10 element rules, measured: each command alone on a fresh fe/cube.fe (bin/evolver.exe -p1),
+# then 'print 99'. 'ok' = no error. Script: planning/gui/validation/V10-native/engine-rules.sh
+list vertex where id == 1 => ok
+list edge where id == 1 => ok
+list facet where id == 1 => ok
+list body where id == 1 => ok
+refine vertex where id == 1 => ERROR 1241: Can refine only edges or facets.
+refine edge where id == 1 => ok
+refine facet where id == 1 => ok
+refine body where id == 1 => ERROR 1241: Can refine only edges or facets.
+delete vertex where id == 1 => ERROR 1392: Can delete only edges or facets.
+delete edge where id == 1 => ok
+delete facet where id == 1 => ok
+delete body where id == 1 => ERROR 1392: Can delete only edges or facets.
+fix vertex where id == 1 => ok
+fix edge where id == 1 => ok
+fix facet where id == 1 => ok
+fix body where id == 1 => ERROR 2230: Cannot FIX bodies. To fix volume, do "set body target expr".
+unfix vertex where id == 1 => ok
+unfix edge where id == 1 => ok
+unfix facet where id == 1 => ok
+unfix body where id == 1 => ERROR 2881: Cannot UNFIX bodies. To unfix volume, "unset body target".
+dissolve vertex where id == 1 => ok
+dissolve edge where id == 1 => ok
+dissolve facet where id == 1 => ok
+dissolve body where id == 1 => ok
+vertex_average vertex where id == 1 => ok
+vertex_average edge where id == 1 => ERROR 1238: Can vertex_average only vertices.
+vertex_average facet where id == 1 => ERROR 1238: Can vertex_average only vertices.
+vertex_average body where id == 1 => ERROR 1238: Can vertex_average only vertices.
+equiangulate vertex where id == 1 => ERROR 2501: Can edgeswap only edges.
+equiangulate edge where id == 1 => ok
+equiangulate facet where id == 1 => ERROR 2501: Can edgeswap only edges.
+equiangulate body where id == 1 => ERROR 2501: Can edgeswap only edges.
+edgeswap vertex where id == 1 => ERROR 1394: Can edgeswap only edges.
+edgeswap edge where id == 1 => ok
+edgeswap facet where id == 1 => ERROR 1394: Can edgeswap only edges.
+edgeswap body where id == 1 => ERROR 1394: Can edgeswap only edges.
+pop vertex where id == 1 => ok
+pop edge where id == 1 => ok
+pop facet where id == 1 => ERROR 2433: Can pop only edges or vertices.
+pop body where id == 1 => ERROR 2433: Can pop only edges or vertices.
+reverse_orientation vertex where id == 1 => ERROR 4392: Can reverse_orientation only edges or facets.
+reverse_orientation edge where id == 1 => ok
+reverse_orientation facet where id == 1 => ok
+reverse_orientation body where id == 1 => ERROR 4392: Can reverse_orientation only edges or facets.
+set vertex x 0.5 where id == 1 => ok
+set edge x 0.5 where id == 1 => ERROR 1482: Coordinates only for vertices.
+set facet x 0.5 where id == 1 => ERROR 1482: Coordinates only for vertices.
+set body x 0.5 where id == 1 => ERROR 1482: Coordinates only for vertices.
+set vertex color red where id == 1 => ERROR 1487: Color only for edges or facets.
+set edge color red where id == 1 => ok
+set facet color red where id == 1 => ok
+set body color red where id == 1 => ERROR 1487: Color only for edges or facets.
+set vertex frontcolor red where id == 1 => ERROR 1304: Front or back color only for facets.
+set edge frontcolor red where id == 1 => ERROR 1304: Front or back color only for facets.
+set facet frontcolor red where id == 1 => ok
+set body frontcolor red where id == 1 => ERROR 1304: Front or back color only for facets.
+set vertex backcolor red where id == 1 => ERROR 1304: Front or back color only for facets.
+set edge backcolor red where id == 1 => ERROR 1304: Front or back color only for facets.
+set facet backcolor red where id == 1 => ok
+set body backcolor red where id == 1 => ERROR 1304: Front or back color only for facets.
+set vertex density 2 where id == 1 => ERROR 1493: No density for vertices.
+set edge density 2 where id == 1 => ok
+set facet density 2 where id == 1 => ok
+set body density 2 where id == 1 => ok
+set vertex opacity 0.5 where id == 1 => ERROR 1485: Opacity only for facets.
+set edge opacity 0.5 where id == 1 => ERROR 1485: Opacity only for facets.
+set facet opacity 0.5 where id == 1 => ok
+set body opacity 0.5 where id == 1 => ERROR 1485: Opacity only for facets.
+set vertex target 2 where id == 1 => ERROR 1489: Target volume only for bodies.
+set edge target 2 where id == 1 => ERROR 1489: Target volume only for bodies.
+set facet target 2 where id == 1 => ERROR 1489: Target volume only for bodies.
+set body target 2 where id == 1 => ok
+set vertex pressure 1 where id == 1 => ERROR 1492: Pressure only for bodies.
+set edge pressure 1 where id == 1 => ERROR 1492: Pressure only for bodies.
+set facet pressure 1 where id == 1 => ERROR 1492: Pressure only for bodies.
+set body pressure 1 where id == 1 => ok
+set vertex volconst 0.1 where id == 1 => ERROR 1488: Volconst only for bodies.
+set edge volconst 0.1 where id == 1 => ERROR 1488: Volconst only for bodies.
+set facet volconst 0.1 where id == 1 => ERROR 1488: Volconst only for bodies.
+set body volconst 0.1 where id == 1 => ok
+set vertex fixed where id == 1 => ok
+set edge fixed where id == 1 => ok
+set facet fixed where id == 1 => ok
+set body fixed where id == 1 => ok
+set vertex no_refine where id == 1 => ERROR 1395: No_refine only applies to edges or facets.
+set edge no_refine where id == 1 => ok
+set facet no_refine where id == 1 => ok
+set body no_refine where id == 1 => ERROR 1395: No_refine only applies to edges or facets.
+set vertex tag 3 where id == 1 => ERROR 1484: Tag only for facets now.
+set edge tag 3 where id == 1 => ERROR 1484: Tag only for facets now.
+set facet tag 3 where id == 1 => ok
+set body tag 3 where id == 1 => ERROR 1484: Tag only for facets now.
+unset vertex fixed where id == 1 => ok
+unset edge fixed where id == 1 => ok
+unset facet fixed where id == 1 => ok
+unset body fixed where id == 1 => ok
+unset vertex no_refine where id == 1 => ok
+unset edge no_refine where id == 1 => ok
+unset facet no_refine where id == 1 => ok
+unset body no_refine where id == 1 => ok
+unset vertex color where id == 1 => ERROR 3988: Illegal command syntax.
+unset edge color where id == 1 => ERROR 3988: Illegal command syntax.
+unset facet color where id == 1 => ERROR 3988: Illegal command syntax.
+unset body color where id == 1 => ERROR 3988: Illegal command syntax.

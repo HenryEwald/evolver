@@ -471,8 +471,8 @@ int verifyExpressions(Shell &shell,Engine &active,const QString &engineExecutabl
     const QList<Deferred> deferred={
         {"matrix_determinant(mm)","expr.matrix"},{"sizeof(arr) + 1","expr.misc"},
         {"is_defined(\"side\")","expr.misc"},{"q1.value * 2","expr.quantity_values"},
-        {"sum(edge[1].vertices, x)","expr.aggregate"},{"myfunc(2)","program.functions"},
-        {"arr[2] + 1","program.arrays"},{"`print 1`","program.exec"},{"aa dot_product bb","expr.matrix"},
+        {"sum(edge[1].vertices, x)","expr.aggregate"},
+        {"`print 1`","program.exec"},{"aa dot_product bb","expr.matrix"},
         {"usr1 + 1","expr.misc"},{"vertex[1].edges","expr.attributes"}};
     bool opaqueOk=true; QStringList opaqueLog;
     for(const auto &item: deferred) {
@@ -484,6 +484,23 @@ int verifyExpressions(Shell &shell,Engine &active,const QString &engineExecutabl
         if(parsed.expr) opaqueOk&=emitSource(*parsed.expr).contains(item.text.section(' ',0,0));
     }
     check(opaqueOk,"deferred grammar families import as labelled opaque nodes with coverage owners");
+    // V11 converted user function calls and array elements (D-074): they
+    // import as FunctionCall and ArrayElement nodes; an undeclared name is an
+    // error (a warning with allowUnknownSymbols) and a declared one is checked.
+    {
+        const auto call=parse("myfunc(2)",commandContext);
+        const auto element=parse("arr[2] + 1",commandContext);
+        const bool converted=call.expr && call.expr->kind==Kind::FunctionCall && call.expr->children.size()==1 &&
+            element.expr && element.expr->children.value(0).kind==Kind::ArrayElement &&
+            emitSource(*call.expr)=="myfunc(2)" && emitSource(*element.expr)=="arr[2] + 1" &&
+            hasErrors(validate(*call.expr,commandContext)) && hasErrors(validate(*element.expr,commandContext));
+        Context declared=commandContext;
+        declared.functions={{"myfunc",1}}; declared.arrays={{"arr",1}};
+        const bool bound=call.expr && element.expr && !hasErrors(validate(*call.expr,declared)) &&
+            !hasErrors(validate(*element.expr,declared)) && hasErrors(validate(*parse("myfunc(2, 3)",declared).expr,declared));
+        check(converted && bound,"V11: myfunc(2) and arr[2] import as FunctionCall and ArrayElement nodes (no longer "
+              "opaque); undeclared they are errors, declared they check arity");
+    }
     log<<"opaque "<<opaqueLog.join(" | ")<<'\n';
 
     // ---- 6. real engine evaluation -------------------------------------------

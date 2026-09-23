@@ -1,0 +1,186 @@
+# periodic tube settings and wrap fields
+line 22 bytes 708-709 wrap:0 = +
+line 22 bytes 710-711 wrap:1 = *
+line 22 bytes 712-713 wrap:2 = *
+line 23 bytes 772-773 wrap:0 = *
+line 23 bytes 774-775 wrap:1 = *
+line 23 bytes 776-777 wrap:2 = *
+line 24 bytes 836-837 wrap:0 = +
+line 24 bytes 838-839 wrap:1 = *
+line 24 bytes 840-841 wrap:2 = *
+line 25 bytes 900-901 wrap:0 = *
+line 25 bytes 902-903 wrap:1 = +
+line 25 bytes 904-905 wrap:2 = *
+line 26 bytes 964-965 wrap:0 = *
+line 26 bytes 966-967 wrap:1 = *
+line 26 bytes 968-969 wrap:2 = *
+line 27 bytes 1028-1029 wrap:0 = *
+line 27 bytes 1030-1031 wrap:1 = +
+line 27 bytes 1032-1033 wrap:2 = *
+line 28 bytes 1092-1093 wrap:0 = -
+line 28 bytes 1094-1095 wrap:1 = *
+line 28 bytes 1096-1097 wrap:2 = *
+line 29 bytes 1156-1157 wrap:0 = *
+line 29 bytes 1158-1159 wrap:1 = *
+line 29 bytes 1160-1161 wrap:2 = *
+line 30 bytes 1220-1221 wrap:0 = -
+line 30 bytes 1222-1223 wrap:1 = *
+line 30 bytes 1224-1225 wrap:2 = *
+line 31 bytes 1285-1286 wrap:0 = *
+line 31 bytes 1287-1288 wrap:1 = -
+line 31 bytes 1289-1290 wrap:2 = *
+line 32 bytes 1350-1351 wrap:0 = *
+line 32 bytes 1352-1353 wrap:1 = *
+line 32 bytes 1354-1355 wrap:2 = *
+line 33 bytes 1415-1416 wrap:0 = *
+line 33 bytes 1417-1418 wrap:1 = -
+line 33 bytes 1419-1420 wrap:2 = *
+line 34 bytes 1480-1481 wrap:0 = +
+line 34 bytes 1482-1483 wrap:1 = *
+line 34 bytes 1484-1485 wrap:2 = *
+line 35 bytes 1545-1546 wrap:0 = *
+line 35 bytes 1547-1548 wrap:1 = *
+line 35 bytes 1549-1550 wrap:2 = +
+line 36 bytes 1610-1611 wrap:0 = +
+line 36 bytes 1612-1613 wrap:1 = *
+line 36 bytes 1614-1615 wrap:2 = +
+line 37 bytes 1675-1676 wrap:0 = *
+line 37 bytes 1677-1678 wrap:1 = +
+line 37 bytes 1679-1680 wrap:2 = *
+line 38 bytes 1740-1741 wrap:0 = *
+line 38 bytes 1742-1743 wrap:1 = *
+line 38 bytes 1744-1745 wrap:2 = +
+line 39 bytes 1805-1806 wrap:0 = *
+line 39 bytes 1807-1808 wrap:1 = +
+line 39 bytes 1809-1810 wrap:2 = +
+line 40 bytes 1870-1871 wrap:0 = -
+line 40 bytes 1872-1873 wrap:1 = *
+line 40 bytes 1874-1875 wrap:2 = *
+line 41 bytes 1935-1936 wrap:0 = *
+line 41 bytes 1937-1938 wrap:1 = *
+line 41 bytes 1939-1940 wrap:2 = +
+line 42 bytes 2000-2001 wrap:0 = -
+line 42 bytes 2002-2003 wrap:1 = *
+line 42 bytes 2004-2005 wrap:2 = +
+line 43 bytes 2065-2066 wrap:0 = *
+line 43 bytes 2067-2068 wrap:1 = -
+line 43 bytes 2069-2070 wrap:2 = *
+line 44 bytes 2130-2131 wrap:0 = *
+line 44 bytes 2132-2133 wrap:1 = *
+line 44 bytes 2134-2135 wrap:2 = +
+line 45 bytes 2195-2196 wrap:0 = *
+line 45 bytes 2197-2198 wrap:1 = -
+line 45 bytes 2199-2200 wrap:2 = +
+
+# handwritten tube import signature
+settings soapfilm linear dim=3 periodic=torus group=
+period 1 1 0 0
+period 2 0 1 0
+period 3 0 0 1.2
+vertex 1 0.8 0.8 0
+vertex 2 0.2 0.8 0
+vertex 3 0.2 0.2 0
+vertex 4 0.8 0.2 0
+vertex 5 0.8 0.8 0.6
+vertex 6 0.2 0.8 0.6
+vertex 7 0.2 0.2 0.6
+vertex 8 0.8 0.2 0.6
+edge 1 1 2 + * *
+edge 2 1 5 * * *
+edge 3 1 6 + * *
+edge 4 2 3 * + *
+edge 5 2 6 * * *
+edge 6 2 7 * + *
+edge 7 3 4 - * *
+edge 8 3 7 * * *
+edge 9 3 8 - * *
+edge 10 4 1 * - *
+edge 11 4 8 * * *
+edge 12 4 5 * - *
+edge 13 5 6 + * *
+edge 14 5 1 * * +
+edge 15 5 2 + * +
+edge 16 6 7 * + *
+edge 17 6 2 * * +
+edge 18 6 3 * + +
+edge 19 7 8 - * *
+edge 20 7 3 * * +
+edge 21 7 4 - * +
+edge 22 8 5 * - *
+edge 23 8 4 * * +
+edge 24 8 1 * - +
+facet 1 1 5 -3
+facet 2 3 -13 -2
+facet 3 4 8 -6
+facet 4 6 -16 -5
+facet 5 7 11 -9
+facet 6 9 -19 -8
+facet 7 2 -12 10
+facet 8 12 -22 -11
+facet 9 13 17 -15
+facet 10 -14 15 -1
+facet 11 16 20 -18
+facet 12 -17 18 -4
+facet 13 19 23 -21
+facet 14 -20 21 -7
+facet 15 14 -24 22
+facet 16 -23 24 -10
+body 1 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 volume=0.192
+
+# fe/twointor.fe import signature
+settings soapfilm linear dim=3 periodic=torus_filled group=
+period 1 1.000000 0.000000 0.000000
+period 2 0.000000 1.000000 0.000000
+period 3 0.000000 0.000000 1.000000
+vertex 1 0.50 0.00 0.75
+vertex 2 0.25 0.00 0.50
+vertex 3 0.00 0.25 0.50
+vertex 4 0.75 0.00 0.50
+vertex 5 0.00 0.50 0.75
+vertex 6 0.50 0.00 0.25
+vertex 7 0.00 0.75 0.50
+vertex 8 0.50 0.25 0.00
+vertex 9 0.25 0.50 0.00
+vertex 10 0.00 0.50 0.25
+vertex 11 0.50 0.75 0.00
+vertex 12 0.75 0.50 0.00
+edge 1 1 2 * * *
+edge 2 2 3 * * *
+edge 3 1 4 * * *
+edge 4 3 5 * * *
+edge 5 2 6 * * *
+edge 6 2 7 * - *
+edge 7 1 8 * * +
+edge 8 4 6 * * *
+edge 9 5 9 * * +
+edge 10 3 10 * * *
+edge 11 3 4 - * *
+edge 12 6 8 * * *
+edge 13 6 11 * - *
+edge 14 7 4 - + *
+edge 15 8 12 * * *
+edge 16 9 8 * * *
+edge 17 9 11 * * *
+edge 18 10 7 * * *
+edge 19 11 1 * + -
+edge 20 12 5 + * -
+edge 21 5 7 * * *
+edge 22 11 12 * * *
+edge 23 10 12 - * *
+edge 24 9 10 * * *
+facet 1 1 2 4 9 16 -7
+facet 2 -2 5 12 -16 24 -10
+facet 3 -4 10 18 -21
+facet 4 7 15 20 -4 11 -3
+facet 5 -1 3 8 -5
+facet 6 6 14 -11 -2
+facet 7 5 13 -17 24 18 -6
+facet 8 -12 13 19 7
+facet 9 -16 17 22 -15
+facet 10 -10 11 8 12 15 -23
+facet 11 -21 9 17 19 1 6
+facet 12 -14 -18 23 -22 -13 -8
+facet 13 -24 -9 -20 -23
+facet 14 -19 22 20 21 14 -3
+body 1 -1 -2 -3 -4 -5 9 7 11 -9 10 12 5 14 3 volume=0.500
+body 2 2 -6 -7 8 -10 -12 -11 -13 1 13 -14 6 4 -8 volume=0.500

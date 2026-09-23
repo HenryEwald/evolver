@@ -514,5 +514,8 @@ int verifyModelSettings(Shell &,Engine &,const QString &,const QString &);
 int verifyPeriodic(Shell &,Engine &,const QString &,const QString &);
 int verifySimplex(Shell &,Engine &,const QString &,const QString &);
 int verifyPrograms(Shell &,Engine &,const QString &,const QString &);
+int verifyControl(Shell &,Engine &,const QString &,const QString &);
+int verifyProcedures(Shell &,Engine &,const QString &,const QString &);
+int verifyRoundtrip(Shell &,Engine &,const QString &,const QString &);
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);
