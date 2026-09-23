@@ -42,6 +42,11 @@ public:
         QVector3D normal;
         QVector3D centroid;
         QString problem;
+        // V08-04 simplex facets: the vertex list, the permutation sign it
+        // states and the advisory oriented content (cone from the origin).
+        QString vertices;
+        QString orientation;
+        std::optional<double> content;
     };
     struct BodyReport {
         AuthorId authorId;
@@ -49,6 +54,7 @@ public:
         bool valid=true;
         QString targetVolume;
         QString problem;
+        std::optional<double> content;   // V08-04: simplex hypersurface bodies
     };
     struct ValidityReport {
         bool valid=false;
@@ -74,13 +80,19 @@ public:
     AuthorId addVertex(const QVector<QString> &coordinates);
     bool setVertexCoordinate(const AuthorId &vertex,int axis,const QString &value);
     AuthorId connect(const AuthorId &tail,const AuthorId &head);
+    // V08-02: swap an edge's tail and head.  Facets that use the edge flip
+    // their reference, so every oriented loop is unchanged.  An edge's
+    // direction matters to oriented edge methods (edge_area) and strings.
+    bool reverseEdge(const AuthorId &edge);
     bool removeSelection();
     void setSelection(const Selection &selection);
 
     // ---- V05 facet and body construction --------------------------------
     // `makeFacet` orients the given edges into one closed loop itself and
     // refuses, with a reason, anything that is not a single closed loop: the
-    // oriented loop is computed, never guessed from click order.
+    // oriented loop is computed, never guessed from click order.  In a string
+    // model (V08-02) any other selection keeps its order as the facet's edges,
+    // and a body takes the selected facets as they are.
     AuthorId makeFacet(const QVector<AuthorId> &edges,QString *why=nullptr);
     // The explicit form. It keeps exactly the boundary it is given, including
     // a deliberately broken one, so an incidence error can be authored, seen
@@ -134,6 +146,56 @@ public:
     // exact expressions that only the engine evaluates.
     bool releaseBoundary(QString *why=nullptr);
     bool setFixed(bool fixed,QString *why=nullptr);
+
+    // ---- V08-01 quantities and method instances --------------------------
+    // Each successful call is one author-history entry, refused with `why`
+    // when validation reports an error on the declaration it changes (method
+    // name, integrand kind and component count, role/target, names).  Missing
+    // AuthorIds (the quantity and its inline instances) are assigned here.
+    AuthorId declareMethodInstance(MethodInstance instance,QString *why=nullptr);
+    bool updateMethodInstance(const AuthorId &instance,MethodInstance value,QString *why=nullptr);
+    AuthorId declareQuantity(Quantity quantity,QString *why=nullptr);
+    bool updateQuantity(const AuthorId &quantity,Quantity value,QString *why=nullptr);
+    // One integrand field: of a named instance (`method` is -1) or of a
+    // quantity's inline method `method`.  `kind` is scalar, vector or form;
+    // `component` is zero-based and may be one past the end to append.
+    bool setIntegrand(const AuthorId &owner,int method,const QString &kind,int component,
+                      const QString &text,QString *why=nullptr);
+    // The selected vertices, edges and facets name (or stop naming) a
+    // quantity or a named method instance.
+    bool assignQuantity(const AuthorId &target,bool on,QString *why=nullptr);
+    // ---- V08-02 representation, element order and integration -------------
+    // One author-history entry each.  Settings are refused, with `why`, when
+    // validation reports an error on the document or on an edge (for example
+    // lagrange_order without lagrange, a quadratic boundary edge without an
+    // explicit midpoint).  The space dimension is chosen with New empty.
+    bool setModelSettings(const ModelSettings &settings,QString *why=nullptr);
+    // A quadratic edge's midpoint: an author vertex (a curved edge), or empty
+    // for the generated chord midpoint.
+    bool setEdgeMidpoint(const AuthorId &edge,const AuthorId &vertex,QString *why=nullptr);
+    // ---- V08-03 periodic and symmetry models --------------------------------
+    // The periodic settings (torus, periods, display periods, symmetry group)
+    // are part of setModelSettings().  An edge's torus wrap (one -1/0/+1 per
+    // axis) or symmetry-group wrap code is one Author entry, refused with
+    // `why` on a non-periodic model, a wrong axis count, a duplicate crossing
+    // or a facet whose wraps would stop cancelling.  In a periodic model,
+    // Connect accepts a second edge between the same vertices, which is
+    // invalid until its wrap differs; Reverse edge negates a torus wrap.
+    bool setEdgeWrap(const AuthorId &edge,const QVector<int> &wrap,const QString &wrapCode,
+                     QString *why=nullptr);
+    // ---- V08-04 simplex incidence -----------------------------------------
+    // A simplex facet is its vertices in the given order; that order is its
+    // orientation and is never reordered here.  One Author entry, refused
+    // with `why` outside a simplex model, for a vertex count other than
+    // surface_dimension + 1, a repeated or missing vertex.  Reverse facet
+    // swaps a simplex facet's first two vertices (an odd permutation), and
+    // makeBody() orients selected simplex facets so every ridge cancels.
+    AuthorId makeSimplexFacet(const QVector<AuthorId> &vertices,QString *why=nullptr);
+    bool setSimplexFacetVertices(const AuthorId &facet,const QVector<AuthorId> &vertices,QString *why=nullptr);
+    // Vertex labels ("3 2 4 5") to AuthorIds, in order; nothing on an
+    // unknown label, with `why`.
+    std::optional<QVector<AuthorId>> verticesByLabel(const QString &labels,QString *why=nullptr) const;
+
     // Document validity plus per-facet normals, for the viewport overlay and
     // the author tables. Nothing here runs a command or reaches an engine.
     ValidityReport report() const;
@@ -159,6 +221,9 @@ public:
     bool isDirty() const { return cursor!=baseline; }
 
 private:
+    // The oriented loop of a closed edge selection, or nothing with `why`.
+    std::optional<QVector<OrientedRef>> orientLoop(const QVector<AuthorId> &edges,QString *why) const;
+    std::optional<QVector<OrientedRef>> orientSimplexShell(const QVector<AuthorId> &facets,QString *why) const;
     struct State {
         ModelDocument document;
         Selection selection;

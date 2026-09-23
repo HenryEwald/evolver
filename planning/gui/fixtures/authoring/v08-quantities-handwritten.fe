@@ -1,0 +1,73 @@
+// V08-01 handwritten reference: a unit cube soap film whose enclosed volume
+// is held by a named fixed quantity instead of a body, with a gravity-like
+// energy quantity, a 2-form flux, and element-assigned edge and vertex
+// integrals.  Written by hand after doc/quants.htm and fe/qmound.fe; the
+// visually authored V08-01 model must load to the same declarations,
+// quantity values and energies.
+
+parameter GRAV = 0.5
+parameter TARGETVOL = 1
+
+// A named method instance with a vector integrand, applied to every facet.
+method_instance cvol method facet_vector_integral global
+vector_integrand:
+q1: 0
+q2: 0
+q3: z
+
+quantity vol fixed = TARGETVOL tolerance 1e-9 method cvol
+
+// Potential energy density z^2/2 per unit facet normal: GRAV * integral of z dV.
+quantity pot energy modulus GRAV method facet_vector_integral global
+vector_integrand:
+q1: 0
+q2: 0
+q3: z^2/2
+
+// A 2-form integrand: three components in R^3.
+quantity flux info_only method facet_2form_integral global
+form_integrand:
+q1: x
+q2: y
+q3: z
+
+// Integrals only on the elements that name the quantity.
+quantity toplen info_only method edge_scalar_integral
+scalar_integrand: 1
+
+quantity zsum info_only method vertex_scalar_integral
+scalar_integrand: z
+
+vertices
+1  0  0  0
+2  1  0  0
+3  1  1  0
+4  0  1  0
+5  0  0  1  zsum
+6  1  0  1  zsum
+7  1  1  1  zsum
+8  0  1  1  zsum
+
+edges
+1  1  2
+2  2  3
+3  3  4
+4  4  1
+5  5  6  quantity toplen
+6  6  7  quantity toplen
+7  7  8  quantity toplen
+8  8  5  quantity toplen
+9  1  5
+10  2  6
+11  3  7
+12  4  8
+
+faces
+1  -4  -3  -2  -1
+2  5  6  7  8
+3  1  10  -5  -9
+4  2  11  -6  -10
+5  3  12  -7  -11
+6  4  9  -8  -12
+
+read

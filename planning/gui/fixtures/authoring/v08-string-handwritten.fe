@@ -1,0 +1,37 @@
+// V08-02 handwritten reference: a closed string in the plane enclosing a
+// fixed area.  The loop starts as the unit square; its length is the energy
+// (string tension 1) and the named fixed quantity `enclosed` holds the area
+// with the global edge_area method (doc/quants.htm).  As in fe/slidestr.fe, a
+// string face is an area bounded by edges and a body is a set of faces; this
+// body has no target volume, so only the quantity holds the area.  Edge
+// integrals use integral_order_1d 3.  Written by hand after fe/slidestr.fe and
+// doc/quants.htm; the visually authored string must load to the same
+// settings, counts, quantity values and energies.
+
+string
+space_dimension 2
+integral_order_1d 3
+
+parameter TARGETAREA = 1
+
+quantity enclosed fixed = TARGETAREA method edge_area global
+
+vertices
+1  0 0
+2  1 0
+3  1 1
+4  0 1
+
+edges
+1  1 2
+2  2 3
+3  3 4
+4  4 1
+
+faces
+1  1 2 3 4
+
+bodies
+1  1
+
+read

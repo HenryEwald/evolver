@@ -1,5 +1,6 @@
 #include "expressions.h"
 #include "declarations.h"
+#include "quantities.h"
 #include "shell.h"
 #include "authoring/editordocument.h"
 
@@ -114,7 +115,7 @@ ExpressionPanel::ExpressionPanel(Shell *owner,QWidget *parent):QWidget(parent),s
     views->addRow("Evolver source:",source);
     contextChoice=new QComboBox; contextChoice->setObjectName("expressionContext");
     contextChoice->addItems({"Command expression","Datafile value","Constraint formula",
-                             "Boundary coordinate function"});
+                             "Boundary coordinate function","Method integrand"});
     views->addRow("Checked as:",contextChoice);
     layout->addLayout(views);
 
@@ -195,7 +196,8 @@ ExpressionPanel::ExpressionPanel(Shell *owner,QWidget *parent):QWidget(parent),s
     auto commitRow=new QHBoxLayout;
     target=new QComboBox; target->setObjectName("expressionTarget");
     target->addItems({"Parameter value","Selected body target volume","Console input (print, not run)",
-                      "Selected constraint formula","Selected boundary component"});
+                      "Selected constraint formula","Selected boundary component",
+                      "Selected quantity/method integrand field"});
     parameterName=new QLineEdit("side"); parameterName->setObjectName("expressionParameterName");
     parameterName->setMaximumWidth(120);
     commit=new QPushButton("Commit"); commit->setObjectName("expressionCommit");
@@ -270,6 +272,7 @@ Context ExpressionPanel::context() const
     result.where=contextChoice && contextChoice->currentIndex()==1?Context::DatafileValue:
                  contextChoice && contextChoice->currentIndex()==2?Context::ConstraintFormula:
                  contextChoice && contextChoice->currentIndex()==3?Context::BoundaryComponent:
+                 contextChoice && contextChoice->currentIndex()==4?Context::MethodIntegrand:
                  Context::Command;
     if(shell && shell->authorDocument) {
         const auto &model=shell->authorDocument->model();
@@ -364,6 +367,7 @@ void ExpressionPanel::commitResult()
     if(choice<2) check.where=Context::DatafileValue;
     if(choice==3) check.where=Context::ConstraintFormula;
     if(choice==4) check.where=Context::BoundaryComponent;
+    if(choice==5) check.where=Context::MethodIntegrand;
     const auto found=validate(builder.root(),check);
     if(hasErrors(found)) {
         status->setText("Not committed: "+found.first().message); return;
@@ -404,6 +408,16 @@ void ExpressionPanel::commitResult()
         status->setText("Committed "+text+" to the "+(choice==3?QString("constraint formula"):
                         "boundary component x"+QString::number(panel->builderComponent->value()))+
                         " as one Author history entry.");
+    } else if(choice==5) {
+        // V08-01: the tree becomes one integrand field of the selected
+        // quantity's method or named instance, one Author history entry.
+        AuthorId owner; int method=-1,component=0; QString kind,why;
+        auto *panel=shell->quantityPanel;
+        const bool ok=panel && panel->integrandTarget(&owner,&method,&kind,&component,&why) &&
+                      shell->authorDocument->setIntegrand(owner,method,kind,component,text,&why);
+        if(!ok) { status->setText("Not committed: "+why+"."); return; }
+        status->setText("Committed "+text+" to the "+(kind=="scalar"?QString("scalar integrand"):
+                        kind+" component q"+QString::number(component+1))+" as one Author history entry.");
     } else {
         shell->input->setText("print "+text);
         shell->input->setFocus();

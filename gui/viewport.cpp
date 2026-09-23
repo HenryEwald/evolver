@@ -488,6 +488,13 @@ void Viewport::paintGL()
         const QPointF origin=authorPixel(QVector3D());
         painter.drawLine(QPointF(0,origin.y()),QPointF(width(),origin.y()));
         painter.drawLine(QPointF(origin.x(),0),QPointF(origin.x(),height()));
+        if(authorCell.size()>=2) {
+            QPolygonF cell;
+            for(const auto &corner:authorCell) cell<<authorPixel(corner);
+            painter.setBrush(Qt::NoBrush);
+            painter.setPen(QPen(QColor(150,120,230),1.5,Qt::DashLine));
+            painter.drawPolygon(cell);
+        }
         for(const auto &facet:authorFacets) {
             QPolygonF polygon;
             for(const auto vertex:facet.vertices)
@@ -521,6 +528,13 @@ void Viewport::paintGL()
         }
         for(int i=0;i<authorPoints.size();++i) {
             const QPointF at=authorPixel(authorPoints[i]);
+            if(authorFirstCopy>=0 && i>=authorFirstCopy) {
+                // A period copy of a vertex: hollow, labelled by its crossing.
+                painter.setBrush(Qt::NoBrush);
+                painter.setPen(QPen(QColor(190,160,255),1.5)); painter.drawEllipse(at,5,5);
+                painter.drawText(at+QPointF(7,-5),authorCopyLabels.value(i-authorFirstCopy));
+                continue;
+            }
             painter.setBrush(authorSelectedVertices.contains(i)?QColor(255,190,70):Qt::white);
             painter.setPen(Qt::NoPen); painter.drawEllipse(at,5,5);
             painter.setPen(QColor(210,215,225)); painter.drawText(at+QPointF(7,-5),QString::number(i+1));
@@ -794,8 +808,15 @@ void Viewport::setAuthorOverlay(const QVector<QVector3D> &points,
     update();
 }
 
+void Viewport::setAuthorPeriodic(int firstCopy,const QVector<QString> &copyLabels,const QVector<QVector3D> &cell)
+{
+    authorFirstCopy=firstCopy; authorCopyLabels=copyLabels; authorCell=cell;
+    update();
+}
+
 void Viewport::clearAuthorOverlay()
 {
+    authorFirstCopy=-1; authorCopyLabels.clear(); authorCell.clear();
     authorPoints.clear(); authorEdges.clear();
     authorFacets.clear();
     authorSelectedVertices.clear(); authorSelectedEdges.clear(); update();

@@ -1,13 +1,19 @@
 #include "modeldocument.h"
 #include "expression.h"
+#include "methodcatalog.h"
+#include "symmetrycatalog.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonParseError>
 #include <QHash>
+#include <QMap>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QSet>
 #include <QUuid>
+#include <algorithm>
+#include <cmath>
 
 namespace Authoring {
 
@@ -76,6 +82,11 @@ QJsonObject propertiesJson(const ElementProperties &properties)
     QJsonObject result{{"fixed",properties.fixed},{"no_refine",properties.noRefine},
                        {"constraints",constraints}};
     if(!properties.boundary.isEmpty()) result.insert("boundary",properties.boundary);
+    if(!properties.quantities.isEmpty()) {
+        QJsonArray quantities;
+        for(const auto &id: properties.quantities) quantities.append(id);
+        result.insert("quantities",quantities);
+    }
     return result;
 }
 
@@ -113,7 +124,8 @@ void appendParts(Emission &emission, const AuthorId &id, const QString &role,
 
 QString propertyText(const ElementProperties &properties,
                      const QHash<AuthorId,QString> &constraintLabels,
-                     const QHash<AuthorId,QString> &boundaryLabels)
+                     const QHash<AuthorId,QString> &boundaryLabels,
+                     const QHash<AuthorId,QString> &quantityWords={})
 {
     QStringList values;
     if(properties.fixed) values << "fixed";
@@ -122,7 +134,48 @@ QString propertyText(const ElementProperties &properties,
         values << "constraint " + constraintLabels.value(id,"<missing>");
     if(!properties.boundary.isEmpty())
         values << "boundary " + boundaryLabels.value(properties.boundary,"<missing>");
+    // V08-01: a quantity is named bare, which every element section accepts
+    // (QUANTITY_NAME_); `quantity NAME` fails on vertex and facet lines in
+    // src/lexinit.c (errors 1121/1179).  A named instance is `method NAME`.
+    for(const auto &id: properties.quantities) values << quantityWords.value(id,"<missing>");
     return values.isEmpty() ? QString() : "  " + values.join("  ");
+}
+
+QJsonObject instanceJson(const MethodInstance &item)
+{
+    QJsonObject object{{"author_id",item.authorId},{"method",item.method}};
+    if(!item.name.isEmpty()) object.insert("name",item.name);
+    if(!item.modulus.isEmpty()) object.insert("modulus",item.modulus);
+    if(item.global) object.insert("global",true);
+    if(item.ignoreFixed) object.insert("ignore_fixed",true);
+    if(item.ignoreConstraints) object.insert("ignore_constraints",true);
+    if(!item.parameter1.isEmpty()) object.insert("parameter_1",item.parameter1);
+    if(!item.kVectorOrder.isEmpty()) object.insert("k_vector_order",item.kVectorOrder);
+    if(!item.scalarIntegrand.isEmpty()) object.insert("scalar_integrand",item.scalarIntegrand);
+    QJsonArray vector,form;
+    for(const auto &value: item.vectorIntegrand) vector.append(value);
+    for(const auto &value: item.formIntegrand) form.append(value);
+    if(!vector.isEmpty()) object.insert("vector_integrand",vector);
+    if(!form.isEmpty()) object.insert("form_integrand",form);
+    return object;
+}
+
+MethodInstance readInstance(const QJsonObject &object)
+{
+    MethodInstance item;
+    item.authorId=object.value("author_id").toString();
+    item.name=object.value("name").toString();
+    item.method=object.value("method").toString();
+    item.modulus=object.value("modulus").toString();
+    item.global=object.value("global").toBool();
+    item.ignoreFixed=object.value("ignore_fixed").toBool();
+    item.ignoreConstraints=object.value("ignore_constraints").toBool();
+    item.parameter1=object.value("parameter_1").toString();
+    item.kVectorOrder=object.value("k_vector_order").toString();
+    item.scalarIntegrand=object.value("scalar_integrand").toString();
+    for(const auto &value: object.value("vector_integrand").toArray()) item.vectorIntegrand.append(value.toString());
+    for(const auto &value: object.value("form_integrand").toArray()) item.formIntegrand.append(value.toString());
+    return item;
 }
 
 namespace Ex=Expressions;
@@ -154,6 +207,8 @@ ElementProperties readProperties(const QJsonValue &value)
     for(const auto &entry: object.value("constraints").toArray())
         result.constraints.append(entry.toString());
     result.boundary=object.value("boundary").toString();
+    for(const auto &entry: object.value("quantities").toArray())
+        result.quantities.append(entry.toString());
     return result;
 }
 
@@ -165,6 +220,73 @@ QVector<OrientedRef> readRefs(const QJsonValue &value)
         result.append({object.value("target").toString(),object.value("reversed").toBool()});
     }
     return result;
+}
+
+// V08-03: a period matrix as JSON rows, and back.
+QJsonArray matrixJson(const QVector<QVector<QString>> &rows)
+{
+    QJsonArray result;
+    for(const auto &row: rows) result.append(stringsJson(row));
+    return result;
+}
+
+QVector<QVector<QString>> readMatrix(const QJsonValue &value)
+{
+    QVector<QVector<QString>> result;
+    for(const auto &row: value.toArray()) {
+        QVector<QString> values;
+        for(const auto &entry: row.toArray()) values.append(entry.toString());
+        result.append(values);
+    }
+    return result;
+}
+
+// One whitespace-separated datafile list item: text with top-level spaces is
+// parenthesized so the period or vertex list cannot split it (V06 rule).
+QString listValue(QString text)
+{
+    text=text.trimmed();
+    int depth=0; bool spaced=false;
+    for(const QChar ch: text) {
+        if(ch=='(') ++depth; else if(ch==')') --depth;
+        else if(ch.isSpace() && depth==0) spaced=true;
+    }
+    return spaced?"("+text+")":text;
+}
+
+// The `* + -` symbol of one torus wrap entry, as read_edges() reads it.
+QString wrapSymbol(int value)
+{
+    return value>0?"+":value<0?"-":"*";
+}
+
+std::optional<double> plainNumber(const QString &text)
+{
+    bool ok=false;
+    const double value=QLocale::c().toDouble(text.trimmed(),&ok);
+    if(!ok || !std::isfinite(value)) return std::nullopt;
+    return value;
+}
+
+// Solves M c = d for the coordinates c of d in the basis of the columns of M
+// (Gaussian elimination with partial pivoting); nothing when M is singular.
+std::optional<QVector<double>> solve(QVector<QVector<double>> m,QVector<double> d)
+{
+    const int n=d.size();
+    for(int col=0;col<n;++col) {
+        int pivot=col;
+        for(int row=col+1;row<n;++row) if(std::fabs(m[row][col])>std::fabs(m[pivot][col])) pivot=row;
+        if(std::fabs(m[pivot][col])<1e-14) return std::nullopt;
+        std::swap(m[pivot],m[col]); std::swap(d[pivot],d[col]);
+        for(int row=0;row<n;++row) {
+            if(row==col) continue;
+            const double f=m[row][col]/m[col][col];
+            for(int k=col;k<n;++k) m[row][k]-=f*m[col][k];
+            d[row]-=f*d[col];
+        }
+    }
+    for(int i=0;i<n;++i) d[i]/=m[i][i];
+    return d;
 }
 
 template<class T>
@@ -182,15 +304,105 @@ void checkLabels(const QVector<T> &items, const QString &kind, QList<Diagnostic>
     }
 }
 
+// V08-04: labels compare as the positive integers they are.
+bool labelLess(const QString &a,const QString &b)
+{
+    return a.size()!=b.size()?a.size()<b.size():a<b;
+}
+
+// The sign of the permutation that sorts `labels` ascending: +1 even, -1 odd,
+// 0 when a label repeats.
+int permutationSign(QVector<QString> labels)
+{
+    int sign=1;
+    for(int i=0;i<labels.size();++i)
+        for(int j=i+1;j<labels.size();++j) {
+            if(labels[i]==labels[j]) return 0;
+            if(labelLess(labels[j],labels[i])) sign=-sign;
+        }
+    return sign;
+}
+
+double determinant(QVector<QVector<double>> m)
+{
+    const int n=m.size();
+    double result=1;
+    for(int c=0;c<n;++c) {
+        int pivot=c;
+        for(int r=c+1;r<n;++r) if(std::fabs(m[r][c])>std::fabs(m[pivot][c])) pivot=r;
+        if(m[pivot][c]==0) return 0;
+        if(pivot!=c) { std::swap(m[pivot],m[c]); result=-result; }
+        result*=m[c][c];
+        for(int r=c+1;r<n;++r) {
+            const double f=m[r][c]/m[c][c];
+            for(int k=c;k<n;++k) m[r][k]-=f*m[c][k];
+        }
+    }
+    return result;
+}
+
 } // namespace
 
 QList<Diagnostic> ModelDocument::validate() const
 {
     QList<Diagnostic> result;
-    if((settings.representation!="soapfilm" && settings.representation!="string") ||
-            settings.order!="linear")
-        issue(result,"unsupported_model",
-              "V05 supports only linear soapfilm and string documents",authorId,"settings");
+    // V08-02: representation, element order and integration orders, with the
+    // rules src/lexinit.c and src/model.c apply while reading the header.
+    const bool stringModel=settings.representation=="string";
+    const bool quadratic=settings.order=="quadratic";
+    const bool simplexModel=settings.representation=="simplex";
+    if(!stringModel && !simplexModel && settings.representation!="soapfilm")
+        issue(result,"invalid_representation","Representation '"+settings.representation+
+              "' must be string, soapfilm or simplex",authorId,"representation");
+    // V08-04: surface_dimension belongs to the simplex representation
+    // (src/lexinit.c: error 1064 above the space dimension, 1107 for a
+    // surface dimension over 2 without simplex_representation).
+    if(simplexModel) {
+        if(settings.surfaceDimension<1 || settings.surfaceDimension>settings.spaceDimension)
+            issue(result,"surface_dimension","surface_dimension "+QString::number(settings.surfaceDimension)+
+                  " must be 1 to the space dimension "+QString::number(settings.spaceDimension)+
+                  " (engine error 1064)",authorId,"surface_dimension");
+        if(settings.order!="linear")
+            issue(result,"simplex_order","A simplex model is authored linear; simplex Lagrange elements are "
+                  "outside card V08-04 (the lagrange command converts a loaded simplex model)",authorId,"order");
+        if(!settings.periodic.isEmpty() || !settings.symmetryGroup.isEmpty())
+            issue(result,"simplex_periodic","Periodic and symmetry-group simplex models are outside card V08-04; "
+                  "clear the torus or symmetry group, or use soapfilm",authorId,"representation");
+        if(!edges.isEmpty())
+            issue(result,"simplex_edges","A simplex model lists facets as vertex lists and the engine derives "
+                  "their edges; this document has "+QString::number(edges.size())+" edge(s)",authorId,
+                  "representation");
+    } else if(settings.surfaceDimension!=2)
+        issue(result,"surface_dimension","surface_dimension "+QString::number(settings.surfaceDimension)+
+              " needs simplex_representation (engine error 1107); a "+settings.representation+
+              " model's dimension follows its representation",authorId,"surface_dimension");
+    if(settings.order!="linear" && !quadratic && settings.order!="lagrange")
+        issue(result,"invalid_order","Element order '"+settings.order+
+              "' must be linear, quadratic or lagrange",authorId,"order");
+    if(settings.order=="lagrange") {
+        if(settings.lagrangeOrder<1 || settings.lagrangeOrder>20)
+            issue(result,"lagrange_order","Lagrange order "+QString::number(settings.lagrangeOrder)+
+                  " must be 1 to 20 (engine errors 1799/3505; MAXLAGRANGE is 20)",authorId,"lagrange_order");
+        if(!edges.isEmpty())
+            issue(result,"lagrange_points","A Lagrange datafile lists every edge and facet interpolation "
+                  "point, and generated Lagrange point lists are card V08-02a; author the model linear or "
+                  "quadratic (the lagrange command converts it at run time)",authorId,"order");
+    } else if(settings.lagrangeOrder!=0)
+        issue(result,"lagrange_order_without_lagrange","lagrange_order "+QString::number(settings.lagrangeOrder)+
+              " is set, but the element order is "+settings.order+"; lagrange_order belongs to the "
+              "lagrange order only",authorId,"lagrange_order");
+    if(quadratic && settings.spaceDimension>3)
+        issue(result,"quadratic_dimension","A quadratic model in R^"+QString::number(settings.spaceDimension)+
+              " needs convert_to_quantities before the datafile is read (engine error 1807)",authorId,"order");
+    auto integrationOrder=[&](const QString &text,const QString &keyword) {
+        if(text.trimmed().isEmpty()) return;
+        bool ok=false; const int value=text.trimmed().toInt(&ok);
+        if(!ok || value<1) issue(result,"integration_order",keyword+" '"+text+"' must be a positive "
+            "integer; the engine ignores anything else with a warning (1093-1098)",authorId,keyword);
+    };
+    integrationOrder(settings.integralOrder,"integral_order");
+    integrationOrder(settings.integralOrder1D,"integral_order_1d");
+    integrationOrder(settings.integralOrder2D,"integral_order_2d");
     if(settings.spaceDimension<2)
         issue(result,"invalid_dimension","Space dimension must be at least 2",
               authorId,"space_dimension");
@@ -207,6 +419,11 @@ QList<Diagnostic> ModelDocument::validate() const
     for(const auto &item: parameters) id(item.authorId,"Parameter");
     for(const auto &item: constraints) id(item.authorId,"Constraint");
     for(const auto &item: boundaries) id(item.authorId,"Boundary");
+    for(const auto &item: methodInstances) id(item.authorId,"Method instance");
+    for(const auto &item: quantities) {
+        id(item.authorId,"Quantity");
+        for(const auto &use: item.methods) if(use.inlineInstance) id(use.instance.authorId,"Inline method instance");
+    }
     for(const auto &item: vertices) id(item.authorId,"Vertex");
     for(const auto &item: edges) id(item.authorId,"Edge");
     for(const auto &item: facets) id(item.authorId,"Facet");
@@ -317,13 +534,228 @@ QList<Diagnostic> ModelDocument::validate() const
                             "Boundary "+item.sourceLabel+" x"+QString::number(axis+1));
         }
     }
+    // ---- V08-01 named method instances and quantities -----------------------
+    // Names share the engine's global symbol table with parameters and named
+    // constraints.  Every method rule below is one the engine enforces while
+    // reading the datafile (src/lexinit2.c read_instance_attr(),
+    // read_named_quantity(), src/quantity.c new_method_instance()); the error
+    // numbers are the engine's.
+    auto declarationName=[&](const QString &kind,const QString &name,const AuthorId &owner) {
+        if(!identifier(name)) {
+            issue(result,"invalid_name",kind+" name '"+name+"' is not an Evolver identifier",owner,"name");
+            return;
+        }
+        if(reservedName(name)) issue(result,"reserved_name",kind+" name '"+name+
+            "' is an engine token (coordinate, boundary parameter or constant)",owner,"name");
+        if(declarationNames.contains(name.toLower())) issue(result,"duplicate_declaration",
+            "Declaration name '"+name+"' is duplicated",owner,"name");
+        declarationNames.insert(name.toLower());
+    };
+    const int n=settings.spaceDimension;
+    auto checkInstance=[&](const MethodInstance &item,const AuthorId &owner,const QString &what,
+                           const QString &prefix) {
+        if(item.method.trimmed().isEmpty()) {
+            issue(result,"missing_method",what+" needs a method from basic_gen_methods[]",owner,prefix+"method");
+            return;
+        }
+        const auto *info=findMethod(item.method);
+        if(!info) {
+            issue(result,"unknown_method",what+" uses '"+item.method+"', which is not a compiled method "
+                  "(engine error 1559: No method exists)",owner,prefix+"method");
+            return;
+        }
+        checkExpression(item.modulus,value,owner,prefix+"modulus",what+" modulus");
+        checkExpression(item.parameter1,value,owner,prefix+"parameter_1",what+" parameter_1");
+        auto integrand=value;
+        integrand.where=Ex::Context::MethodIntegrand;
+        integrand.integrandCoordinates=info->extraDimensions()?2*n:n;
+        const bool hasScalar=!item.scalarIntegrand.trimmed().isEmpty();
+        if(info->scalarIntegrand() && !hasScalar) issue(result,"missing_integrand",what+": "+info->name+
+            " needs a scalar_integrand (engine error 1725)",owner,prefix+"scalar");
+        if(!info->scalarIntegrand() && hasScalar) issue(result,"unexpected_integrand",what+": "+info->name+
+            " has no scalar integrand (engine error 1714)",owner,prefix+"scalar");
+        checkExpression(item.scalarIntegrand,integrand,owner,prefix+"scalar",what+" scalar integrand");
+
+        int vectorWanted=0;
+        if(info->vectorIntegrand()) vectorWanted=vectorComponents(n);
+        if(info->kVectorIntegrand()) {
+            bool ok=false;
+            const int order=item.kVectorOrder.trimmed().toInt(&ok);
+            if(!ok || order<1 || order>=n) issue(result,"k_vector_order",what+": "+info->name+
+                " needs k_vector_order k with 1 <= k < "+QString::number(n)+" (engine errors 1717/2862)",
+                owner,prefix+"k_vector_order");
+            else vectorWanted=kVectorComponents(n,order);
+        } else if(!item.kVectorOrder.trimmed().isEmpty())
+            result.append({Diagnostic::Warning,"unused_setting",what+": k_vector_order is read only by "
+                "k-vector methods; "+info->name+" ignores it",owner,prefix+"k_vector_order"});
+        const bool vectorMethod=info->vectorIntegrand() || info->kVectorIntegrand();
+        if(vectorMethod && item.vectorIntegrand.isEmpty()) issue(result,"missing_integrand",what+": "+
+            info->name+" needs a vector_integrand (engine error 1726)",owner,prefix+"vector");
+        if(!vectorMethod && !item.vectorIntegrand.isEmpty()) issue(result,"unexpected_integrand",what+": "+
+            info->name+" has no vector integrand (engine error 1716)",owner,prefix+"vector");
+        if(vectorWanted>0 && !item.vectorIntegrand.isEmpty() && item.vectorIntegrand.size()!=vectorWanted)
+            issue(result,"component_arity",what+" has "+QString::number(item.vectorIntegrand.size())+
+                  " vector components; "+info->name+" in R^"+QString::number(n)+" reads q1..q"+
+                  QString::number(vectorWanted)+" (engine error 1719)",owner,prefix+"vector");
+        for(int c=0;c<item.vectorIntegrand.size();++c) {
+            const QString field=prefix+"vector:"+QString::number(c);
+            if(item.vectorIntegrand[c].trimmed().isEmpty()) issue(result,"missing_expression",
+                what+" vector component q"+QString::number(c+1)+" is empty",owner,field);
+            checkExpression(item.vectorIntegrand[c],integrand,owner,field,
+                            what+" vector q"+QString::number(c+1));
+        }
+        const int formWanted=formComponents(n);
+        if(info->formIntegrand() && item.formIntegrand.isEmpty()) issue(result,"missing_integrand",what+": "+
+            info->name+" needs a form_integrand",owner,prefix+"form");
+        if(!info->formIntegrand() && !item.formIntegrand.isEmpty()) issue(result,"unexpected_integrand",what+": "+
+            info->name+" has no 2-form integrand (engine error 1721)",owner,prefix+"form");
+        if(info->formIntegrand() && !item.formIntegrand.isEmpty() && item.formIntegrand.size()!=formWanted)
+            issue(result,"component_arity",what+" has "+QString::number(item.formIntegrand.size())+
+                  " 2-form components; a 2-form in R^"+QString::number(n)+" has q1..q"+
+                  QString::number(formWanted)+" (engine error 1723)",owner,prefix+"form");
+        for(int c=0;c<item.formIntegrand.size();++c) {
+            const QString field=prefix+"form:"+QString::number(c);
+            if(item.formIntegrand[c].trimmed().isEmpty()) issue(result,"missing_expression",
+                what+" form component q"+QString::number(c+1)+" is empty",owner,field);
+            checkExpression(item.formIntegrand[c],integrand,owner,field,what+" form q"+QString::number(c+1));
+        }
+        // A string model's facets are areas bounded by edges (fe/slidestr.fe);
+        // the engine decides what a facet method computes there.
+        if(settings.representation=="string" && info->element=="facet")
+            result.append({Diagnostic::Warning,"method_representation",what+": "+info->name+" is a facet "
+                "method; in a string model it acts only on the model's facets (areas bounded by edges)",
+                owner,prefix+"method"});
+    };
+    QHash<AuthorId,const MethodInstance *> instanceById;
+    for(const auto &item: methodInstances) {
+        instanceById.insert(item.authorId,&item);
+        if(item.name.isEmpty()) issue(result,"invalid_name","A method_instance declaration needs a name",
+                                      item.authorId,"name");
+        else declarationName("Method instance",item.name,item.authorId);
+        checkInstance(item,item.authorId,"Method instance "+item.name,QString());
+    }
+    QHash<AuthorId,const Quantity *> quantityById;
+    QHash<AuthorId,QStringList> quantityElements;   // element types a quantity's methods act on
+    for(const auto &item: quantities) {
+        quantityById.insert(item.authorId,&item);
+        declarationName("Quantity",item.name,item.authorId);
+        const QString what="Quantity "+item.name;
+        static const QStringList roles={"energy","fixed","conserved","info_only"};
+        if(!roles.contains(item.role)) issue(result,"invalid_role",what+" role '"+item.role+
+            "' must be energy, fixed, conserved or info_only (engine error 1736)",item.authorId,"role");
+        if(item.role=="fixed" && item.target.trimmed().isEmpty()) issue(result,"missing_expression",
+            what+" is fixed and needs a target value (engine error 1735)",item.authorId,"target");
+        if(item.role!="fixed" && !item.target.trimmed().isEmpty()) issue(result,"unexpected_target",
+            what+" is "+item.role+"; only a fixed quantity has a target value",item.authorId,"target");
+        checkExpression(item.target,value,item.authorId,"target",what+" target");
+        checkExpression(item.modulus,value,item.authorId,"modulus",what+" modulus");
+        checkExpression(item.tolerance,value,item.authorId,"tolerance",what+" tolerance");
+        checkExpression(item.volconst,value,item.authorId,"volconst",what+" volconst");
+        bool numeric=false;
+        const double tolerance=item.tolerance.trimmed().toDouble(&numeric);
+        if(numeric && tolerance<=0) issue(result,"invalid_tolerance",what+" tolerance must be positive "
+            "(engine error 2128)",item.authorId,"tolerance");
+        if(item.methods.isEmpty()) result.append({Diagnostic::Warning,"no_methods",what+
+            " has no method; its value stays 0 until a method is added",item.authorId,"methods"});
+        QSet<AuthorId> referenced;
+        QStringList elements;
+        for(int i=0;i<item.methods.size();++i) {
+            const auto &use=item.methods[i];
+            const QString prefix="method:"+QString::number(i)+":";
+            if(use.inlineInstance) {
+                checkInstance(use.instance,item.authorId,what+" method "+QString::number(i+1),prefix);
+                if(const auto *info=findMethod(use.instance.method)) elements<<info->element;
+                continue;
+            }
+            const auto *named=instanceById.value(use.reference,nullptr);
+            if(!named) {
+                issue(result,"missing_reference",what+" references missing method instance "+use.reference,
+                      item.authorId,prefix+"method");
+                continue;
+            }
+            if(referenced.contains(use.reference)) issue(result,"duplicate_reference",what+
+                " lists method instance "+named->name+" twice",item.authorId,prefix+"method");
+            referenced.insert(use.reference);
+            if(const auto *info=findMethod(named->method)) elements<<info->element;
+        }
+        quantityElements.insert(item.authorId,elements);
+    }
+
+    // ---- V08-03 periodic and symmetry settings ------------------------------
+    // src/lexinit.c: TORUS_/TORUS_FILLED_ install the torus wrap, SYMMETRY_GROUP_
+    // looks the name up in sym_register[] (error 1073), and read_periods()
+    // parses exactly SDIM x SDIM expressions (error 3903 otherwise).
+    const bool torusModel=!settings.periodic.isEmpty();
+    const SymmetryGroupInfo *group=nullptr;
+    if(torusModel && settings.periodic!="torus" && settings.periodic!="torus_filled")
+        issue(result,"invalid_periodic","Periodic setting '"+settings.periodic+"' must be torus or torus_filled",
+              authorId,"periodic");
+    if(!settings.symmetryGroup.isEmpty()) {
+        group=findSymmetryGroup(settings.symmetryGroup);
+        if(!group) issue(result,"unknown_symmetry_group","Symmetry group '"+settings.symmetryGroup+
+            "' is not registered in src/registry.c sym_register[] (engine error 1073)",authorId,"symmetry_group");
+        if(torusModel) issue(result,"quotient_conflict","A model is either a torus or a symmetry-group quotient: "
+            "symmetry_group \""+settings.symmetryGroup+"\" would replace the "+settings.periodic+" wrap; use "
+            "symmetry_group \"torus\" or clear one of them",authorId,"symmetry_group");
+    }
+    auto periodMatrix=[&](const QVector<QVector<QString>> &rows,const QString &keyword,const QString &field) {
+        if(rows.isEmpty()) return;
+        bool shaped=rows.size()==n;
+        for(const auto &row: rows) shaped&=row.size()==n;
+        if(!shaped) {
+            QStringList sizes;
+            for(const auto &row: rows) sizes<<QString::number(row.size());
+            issue(result,"period_count",keyword+" has "+QString::number(rows.size())+" row(s) of "+
+                  sizes.join("/")+" value(s); a "+QString::number(n)+"-dimensional model reads exactly "+
+                  QString::number(n)+" period vectors of "+QString::number(n)+" values (engine error "+
+                  (keyword=="periods"?"3903":"1670")+")",authorId,field);
+        }
+        for(int i=0;i<rows.size();++i) for(int j=0;j<rows[i].size();++j) {
+            const QString where=field+":"+QString::number(i)+":"+QString::number(j);
+            if(rows[i][j].trimmed().isEmpty()) issue(result,"missing_expression",keyword+" row "+
+                QString::number(i+1)+" value "+QString::number(j+1)+" is empty",authorId,where);
+            checkExpression(rows[i][j],value,authorId,where,keyword+" ["+QString::number(i+1)+"]["+
+                            QString::number(j+1)+"]");
+        }
+    };
+    periodMatrix(settings.periods,"periods","period");
+    periodMatrix(settings.displayPeriods,"display_periods","display_period");
+    // A torus or a declared group: the model is a quotient space.
+    const bool quotient=torusModel || !settings.symmetryGroup.isEmpty();
+    const bool periodsRead=torusModel || (group && group->usesPeriods);
+    if(!settings.periods.isEmpty() && !periodsRead)
+        result.append({Diagnostic::Warning,"unused_periods","periods are read, but only a torus model or the "
+            "torus symmetry group uses them",authorId,"period"});
+    if(!settings.displayPeriods.isEmpty() && !torusModel)
+        result.append({Diagnostic::Warning,"unused_periods","display_periods only affects the display of a torus "
+            "model",authorId,"display_period"});
+    if(group) {
+        // A group's parameters are the globals its wrap function looks up.
+        auto parameterValue=[&](const QString &name) -> const Parameter * {
+            for(const auto &item: parameters) if(item.name.compare(name,Qt::CaseInsensitive)==0) return &item;
+            return nullptr;
+        };
+        for(const auto &needed: group->parameters) {
+            const auto *declared=parameterValue(needed.name);
+            if(!declared && needed.engineDefault.isEmpty())
+                issue(result,"missing_group_parameter","Symmetry group "+group->name+" needs the parameter "+
+                      needed.name+" ("+needed.meaning+")",authorId,"symmetry_group");
+            else if(!declared)
+                result.append({Diagnostic::Warning,"group_parameter_default","Symmetry group "+group->name+
+                    " uses "+needed.name+" = "+needed.engineDefault+" (engine default); declare the parameter to "
+                    "choose it",authorId,"symmetry_group"});
+        }
+        if(group->name=="flip_rotate")
+            if(const auto *order=parameterValue("rotation_order"))
+                if(const auto number=plainNumber(order->value); number && (int(*number)%2)!=0)
+                    issue(result,"odd_rotation_order","flip_rotate needs an even rotation_order, not "+order->value+
+                          " (engine error 1618)",authorId,"symmetry_group");
+    }
+
     checkLabels(vertices,"vertex",result);
     checkLabels(edges,"edge",result);
     checkLabels(facets,"facet",result);
     checkLabels(bodies,"body",result);
-    if(settings.representation=="string" && (!facets.isEmpty() || !bodies.isEmpty()))
-        issue(result,"invalid_representation",
-              "String documents cannot contain facets or bodies",authorId,"settings");
 
     QHash<AuthorId,const Vertex *> vertexById;
     for(const auto &vertex: vertices) {
@@ -366,6 +798,33 @@ QList<Diagnostic> ModelDocument::validate() const
                 what+" repeats constraint "+reference,owner,"constraints");
             seen.insert(reference);
         }
+        // V08-01: the engine applies a quantity's methods of this element's
+        // type; a name whose methods all act on other elements does nothing.
+        const auto element=what.section(' ',0,0).toLower();
+        QSet<AuthorId> named;
+        for(const auto &reference: value.quantities) {
+            if(named.contains(reference)) issue(result,"duplicate_reference",
+                what+" names the same quantity or method instance twice",owner,"quantities");
+            named.insert(reference);
+            if(quantityById.contains(reference)) {
+                const auto *item=quantityById.value(reference);
+                const auto elements=quantityElements.value(reference);
+                if(!elements.isEmpty() && !elements.contains(element))
+                    result.append({Diagnostic::Warning,"quantity_element",what+" names quantity "+item->name+
+                        ", whose methods act on "+QStringList(elements).join("/")+" elements; nothing is "
+                        "applied to a "+element,owner,"quantities"});
+            } else if(instanceById.contains(reference)) {
+                const auto *item=instanceById.value(reference);
+                const auto *info=findMethod(item->method);
+                // apply_method_num() records it without a type check; the
+                // method's own element loop never reaches this element.
+                if(info && info->element!=element)
+                    result.append({Diagnostic::Warning,"method_element",what+" names method instance "+
+                        item->name+", but "+info->name+" is a "+info->element+" method; it does not act on a "+
+                        element,owner,"quantities"});
+            } else issue(result,"missing_reference",what+" references missing quantity or method instance "+
+                         reference,owner,"quantities");
+        }
         if(value.boundary.isEmpty()) return;
         if(!boundaryById.contains(value.boundary)) issue(result,"missing_reference",
             what+" references missing boundary "+value.boundary,owner,"boundary");
@@ -377,6 +836,9 @@ QList<Diagnostic> ModelDocument::validate() const
         properties(vertex.properties,vertex.authorId,"Vertex "+vertex.sourceLabel);
 
     QHash<AuthorId,const Edge *> edgeById;
+    QSet<AuthorId> endpoints;
+    QHash<AuthorId,AuthorId> midpointOwner;
+    for(const auto &edge: edges) endpoints<<edge.tail<<edge.head;
     for(const auto &edge: edges) {
         edgeById.insert(edge.authorId,&edge);
         if(!vertexById.contains(edge.tail)) issue(result,"missing_reference",
@@ -389,6 +851,50 @@ QList<Diagnostic> ModelDocument::validate() const
             "Edge "+edge.sourceLabel+" must have two distinct endpoints",
             edge.authorId,"endpoints");
         properties(edge.properties,edge.authorId,"Edge "+edge.sourceLabel);
+        // V08-02: a quadratic edge lists its midpoint as a third vertex
+        // (src/lexinit.c read_edges, error 1131 when it is missing).
+        if(!edge.midpoint.isEmpty() && !quadratic)
+            issue(result,"midpoint_order","Edge "+edge.sourceLabel+" has a midpoint vertex, but only a "
+                  "quadratic model lists edge midpoints (order is "+settings.order+")",edge.authorId,"midpoint");
+        if(!edge.midpoint.isEmpty() && quadratic) {
+            if(!vertexById.contains(edge.midpoint)) issue(result,"missing_reference","Edge "+edge.sourceLabel+
+                " midpoint references missing vertex "+edge.midpoint,edge.authorId,"midpoint");
+            else if(endpoints.contains(edge.midpoint)) issue(result,"midpoint_endpoint","Edge "+
+                edge.sourceLabel+" midpoint vertex "+vertexById.value(edge.midpoint)->sourceLabel+
+                " is also an edge endpoint; a midpoint belongs to its edge only",edge.authorId,"midpoint");
+            if(midpointOwner.contains(edge.midpoint) && midpointOwner.value(edge.midpoint)!=edge.authorId)
+                issue(result,"duplicate_midpoint","Edge "+edge.sourceLabel+" shares its midpoint vertex with "
+                      "another edge",edge.authorId,"midpoint");
+            midpointOwner.insert(edge.midpoint,edge.authorId);
+        }
+        // V08-03: a torus edge's crossing of the cell, or a group element.
+        // read_edges() reads the `* + -` symbols only when torus_flag is set
+        // and a `wrap` value only with a torus or symmetry group (error 1134).
+        const QString edgeName="Edge "+edge.sourceLabel;
+        if(!edge.wrap.isEmpty()) {
+            if(!torusModel) issue(result,"wrap_without_torus",edgeName+" crosses a period, but the model is not a "
+                "torus; wraps need torus or torus_filled (engine errors 1133/1134)",edge.authorId,"wrap");
+            else if(edge.wrap.size()!=n) issue(result,"wrap_count",edgeName+" lists "+QString::number(edge.wrap.size())+
+                " wrap entries; a "+QString::number(n)+"-dimensional torus reads one per axis",edge.authorId,"wrap");
+            for(const int entry: edge.wrap) if(entry<-1 || entry>1) {
+                issue(result,"wrap_value",edgeName+" wrap entry "+QString::number(entry)+" must be -1, 0 or +1 "
+                      "(the - * + symbols)",edge.authorId,"wrap");
+                break;
+            }
+            if(!edge.wrapCode.isEmpty()) issue(result,"wrap_conflict",edgeName+" has both torus wrap symbols and "
+                "a wrap code; the engine reads one",edge.authorId,"wrap");
+        }
+        if(!edge.wrapCode.isEmpty()) {
+            if(!torusModel && !group) issue(result,"wrap_without_torus",edgeName+" has wrap "+edge.wrapCode+
+                ", but the model has no torus or symmetry group (engine error 1134)",edge.authorId,"wrap_code");
+            checkExpression(edge.wrapCode,value,edge.authorId,"wrap_code",edgeName+" wrap");
+            if(quadratic && edge.midpoint.isEmpty()) issue(result,"midpoint_wrap_code",edgeName+" is wrapped by a "
+                "group element; a quadratic edge with a wrap code needs an explicit midpoint vertex",
+                edge.authorId,"midpoint");
+        }
+        if(quadratic && edge.midpoint.isEmpty() && !edge.properties.boundary.isEmpty())
+            issue(result,"midpoint_boundary","Edge "+edge.sourceLabel+" is on a boundary; a quadratic boundary "
+                  "edge needs an explicit midpoint vertex with its boundary parameter",edge.authorId,"midpoint");
         if(!edge.properties.boundary.isEmpty() && boundaryById.contains(edge.properties.boundary))
             for(const auto &end: {edge.tail,edge.head}) {
                 const auto *vertex=vertexById.value(end,nullptr);
@@ -399,12 +905,105 @@ QList<Diagnostic> ModelDocument::validate() const
                         "endpoints' boundary parameters",edge.authorId,"boundary"});
             }
     }
+    // V08-03: in a periodic model two edges may join the same vertices by
+    // different crossings; the same pair with the same crossing is one edge
+    // twice.  A reversed edge crosses by the negated wrap.
+    if(torusModel || group) {
+        QHash<QString,const Edge *> seen;
+        for(const auto &edge: edges) {
+            QVector<int> wrap=edge.wrap;
+            wrap.resize(n);
+            AuthorId a=edge.tail,b=edge.head;
+            if(b<a && edge.wrapCode.isEmpty()) { std::swap(a,b); for(auto &entry: wrap) entry=-entry; }
+            QStringList key{a,b,edge.wrapCode};
+            for(const int entry: wrap) key<<QString::number(entry);
+            const auto text=key.join('|');
+            if(const auto *other=seen.value(text,nullptr))
+                issue(result,"duplicate_edge","Edge "+edge.sourceLabel+" joins the same vertices as edge "+
+                      other->sourceLabel+" with the same crossing; give it a different wrap",edge.authorId,"wrap");
+            else seen.insert(text,&edge);
+        }
+    }
+    // V08-03: advisory cell check.  With plain-number coordinates and
+    // periods, an edge's head displacement in period coordinates c plus its
+    // wrap w should satisfy |c_i + w_i| <= 1/2: the wrap then picks the copy
+    // of the head nearest the tail, as an edge crossing one cell face does.
+    if(torusModel) if(const auto cell=numericPeriods()) {
+        QVector<QVector<double>> columns(n,QVector<double>(n));
+        for(int i=0;i<n;++i) for(int k=0;k<n;++k) columns[k][i]=(*cell)[i][k];
+        auto point=[&](const AuthorId &id) -> std::optional<QVector<double>> {
+            const auto *vertex=vertexById.value(id,nullptr);
+            if(!vertex || !vertex->properties.boundary.isEmpty() || vertex->coordinates.size()!=n) return std::nullopt;
+            QVector<double> x;
+            for(const auto &text: vertex->coordinates) {
+                const auto number=plainNumber(text);
+                if(!number) return std::nullopt;
+                x.append(*number);
+            }
+            return x;
+        };
+        for(const auto &edge: edges) {
+            if(!edge.wrapCode.isEmpty() || (!edge.wrap.isEmpty() && edge.wrap.size()!=n)) continue;
+            const auto a=point(edge.tail),b=point(edge.head);
+            if(!a || !b) continue;
+            QVector<double> delta(n);
+            for(int k=0;k<n;++k) delta[k]=(*b)[k]-(*a)[k];
+            const auto c=solve(columns,delta);
+            if(!c) continue;
+            for(int i=0;i<n;++i) {
+                const double crossing=(*c)[i]+edge.wrap.value(i,0);
+                if(std::fabs(crossing)>0.5+1e-9) {
+                    result.append({Diagnostic::Warning,"wrap_cell","Edge "+edge.sourceLabel+" spans "+
+                        QString::number(crossing,'g',6)+" of period "+QString::number(i+1)+" with wrap "+
+                        wrapSymbol(edge.wrap.value(i,0))+"; a wrap of "+wrapSymbol(-int(std::lround((*c)[i])))+
+                        " would join the nearest copy of its head",edge.authorId,"wrap"});
+                    break;
+                }
+            }
+        }
+    }
 
     QHash<AuthorId,const Facet *> facetById;
     for(const auto &facet: facets) {
         facetById.insert(facet.authorId,&facet);
         properties(facet.properties,facet.authorId,"Facet "+facet.sourceLabel);
-        if(facet.boundary.size()<3) issue(result,"invalid_incidence",
+        // V08-04: a simplex facet is an ordered list of surface_dimension + 1
+        // distinct vertices.  The engine reads too few without an error and
+        // accepts a repeated vertex (measured), so both are refused here.
+        if(simplexModel || !facet.vertices.isEmpty()) {
+            const QString facetName="Facet "+facet.sourceLabel;
+            if(!simplexModel) {
+                issue(result,"facet_vertices",facetName+" is a vertex list, which only a simplex model reads; a "+
+                      settings.representation+" facet is an oriented edge loop",facet.authorId,"vertices");
+                continue;
+            }
+            if(!facet.boundary.isEmpty())
+                issue(result,"simplex_facet_edges",facetName+" lists edges; a simplex facet lists its vertices",
+                      facet.authorId,"boundary");
+            const int wanted=settings.surfaceDimension+1;
+            if(facet.vertices.size()!=wanted)
+                issue(result,"simplex_vertex_count",facetName+" lists "+QString::number(facet.vertices.size())+
+                      " vertices; a "+QString::number(settings.surfaceDimension)+"-simplex has exactly "+
+                      QString::number(wanted)+" (engine errors 1153/1155)",facet.authorId,"vertices");
+            QSet<AuthorId> used;
+            for(int k=0;k<facet.vertices.size();++k) {
+                const auto &vertex=facet.vertices[k];
+                if(!vertexById.contains(vertex)) issue(result,"missing_reference",facetName+
+                    " vertex "+QString::number(k+1)+" references missing vertex "+vertex,facet.authorId,
+                    "vertex:"+QString::number(k));
+                else if(used.contains(vertex)) issue(result,"simplex_repeated_vertex",facetName+
+                    " repeats vertex "+vertexById.value(vertex)->sourceLabel+"; a simplex's vertices are distinct",
+                    facet.authorId,"vertex:"+QString::number(k));
+                used.insert(vertex);
+            }
+            continue;
+        }
+        // A string model's facet is an area bounded by one or more edges and
+        // need not close (src/lexinit.c errors 1158/1159 are soapfilm only).
+        if(stringModel && facet.boundary.isEmpty()) issue(result,"invalid_incidence",
+            "Facet "+facet.sourceLabel+" needs at least one oriented edge (engine error 1158)",
+            facet.authorId,"boundary");
+        if(!stringModel && facet.boundary.size()<3) issue(result,"invalid_incidence",
             "Facet "+facet.sourceLabel+" needs at least three oriented edges",
             facet.authorId,"boundary");
         QSet<AuthorId> seen;
@@ -423,7 +1022,23 @@ QList<Diagnostic> ModelDocument::validate() const
             directed.append(reference.reversed ? qMakePair(edge->head,edge->tail)
                                                : qMakePair(edge->tail,edge->head));
         }
-        if(directed.size()==facet.boundary.size() && directed.size()>=3)
+        // V08-03: a torus facet closes in the covering space only when its
+        // edges' crossings cancel; otherwise its last edge ends at a copy of
+        // its first vertex one or more periods away.
+        if(torusModel && !stringModel && directed.size()==facet.boundary.size()) {
+            QVector<int> net(n,0);
+            bool coded=false;
+            for(const auto &reference: facet.boundary) {
+                const auto *edge=edgeById.value(reference.target);
+                coded|=!edge->wrapCode.isEmpty();
+                for(int k=0;k<n;++k) net[k]+=(reference.reversed?-1:1)*edge->wrap.value(k,0);
+            }
+            QStringList crossing;
+            for(int k=0;k<n;++k) if(net[k]) crossing<<QString("%1%2 x period %3").arg(net[k]>0?"+":"").arg(net[k]).arg(k+1);
+            if(!coded && !crossing.isEmpty()) issue(result,"facet_wrap","Facet "+facet.sourceLabel+"'s edge wraps "
+                "do not cancel ("+crossing.join(", ")+"); the loop does not close in the cell",facet.authorId,"boundary");
+        }
+        if(!stringModel && directed.size()==facet.boundary.size() && directed.size()>=3)
             for(int n=0;n<directed.size();++n)
                 if(directed[n].second!=directed[(n+1)%directed.size()].first) {
                     issue(result,"open_facet_loop","Facet "+facet.sourceLabel+
@@ -434,11 +1049,69 @@ QList<Diagnostic> ModelDocument::validate() const
     }
 
     for(const auto &body: bodies) {
-        if(body.boundary.size()<4) issue(result,"invalid_incidence",
+        // V08-04: a simplex body is bounded by (N-1)-simplices, and it is
+        // closed when every ridge (a facet with one vertex left out) is used
+        // with both induced orientations equally often.  Removing vertex i
+        // of an oriented facet induces the sign (-1)^i times the permutation
+        // sign of the remaining vertices relative to ascending labels.
+        if(simplexModel) {
+            const QString bodyName="Body "+body.sourceLabel;
+            if(settings.surfaceDimension!=n-1)
+                issue(result,"simplex_body_dimension",bodyName+" needs hypersurface facets: surface_dimension "+
+                      QString::number(settings.surfaceDimension)+" bounds no volume in R^"+QString::number(n)+
+                      " (it must be "+QString::number(n-1)+")",body.authorId,"boundary");
+            if(body.boundary.size()<settings.surfaceDimension+2)
+                issue(result,"invalid_incidence",bodyName+" needs at least "+
+                      QString::number(settings.surfaceDimension+2)+" oriented facets, as the boundary of one "
+                      "simplex has",body.authorId,"boundary");
+            QMap<QString,int> ridges;
+            QSet<AuthorId> seen;
+            bool complete=true;
+            for(const auto &reference: body.boundary) {
+                const auto *facet=facetById.value(reference.target,nullptr);
+                if(!facet) {
+                    issue(result,"missing_reference",bodyName+" references missing facet "+reference.target,
+                          body.authorId,"boundary");
+                    complete=false; continue;
+                }
+                if(seen.contains(reference.target)) issue(result,"duplicate_reference",bodyName+" repeats facet "+
+                    facet->sourceLabel,body.authorId,"boundary");
+                seen.insert(reference.target);
+                QVector<QString> labels;
+                for(const auto &vertex: facet->vertices) {
+                    const auto *item=vertexById.value(vertex,nullptr);
+                    labels<<(item?item->sourceLabel:vertex);
+                }
+                if(labels.size()!=settings.surfaceDimension+1) { complete=false; continue; }
+                for(int i=0;i<labels.size();++i) {
+                    auto ridge=labels; ridge.removeAt(i);
+                    const int sign=(reference.reversed?-1:1)*(i%2?-1:1)*permutationSign(ridge);
+                    std::sort(ridge.begin(),ridge.end(),labelLess);
+                    ridges[QStringList(ridge.cbegin(),ridge.cend()).join(' ')]+=sign;
+                }
+            }
+            if(complete)
+                for(auto it=ridges.cbegin();it!=ridges.cend();++it) if(it.value()) {
+                    issue(result,"invalid_body_orientation",bodyName+" uses ridge ("+it.key()+") "+
+                          QString::number(qAbs(it.value()))+" more time(s) with one orientation than the other; "
+                          "its facets do not close one consistently oriented hypersurface",body.authorId,"boundary");
+                    break;
+                }
+            if(body.targetVolume && body.targetVolume->trimmed().isEmpty()) issue(result,
+                "missing_expression",bodyName+" has an empty target volume",body.authorId,"target_volume");
+            if(body.targetVolume) checkExpression(*body.targetVolume,value,body.authorId,"target_volume",
+                                                  bodyName+" target volume");
+            if(body.density) checkExpression(*body.density,value,body.authorId,"density",bodyName+" density");
+            continue;
+        }
+        if(!stringModel && body.boundary.size()<4) issue(result,"invalid_incidence",
             "Body "+body.sourceLabel+" needs at least four oriented facets",
             body.authorId,"boundary");
-        QSet<AuthorId> seen;
+        if(stringModel && body.boundary.isEmpty()) issue(result,"invalid_incidence",
+            "Body "+body.sourceLabel+" needs at least one oriented facet",body.authorId,"boundary");
+        QHash<AuthorId,QVector<bool>> seen;
         QHash<AuthorId,QVector<QPair<AuthorId,AuthorId>>> edgeUses;
+        QHash<AuthorId,int> edgeBalance;   // V08-03: forward minus backward uses
         bool missing=false;
         for(const auto &reference: body.boundary) {
             if(!facetById.contains(reference.target)) {
@@ -446,10 +1119,15 @@ QList<Diagnostic> ModelDocument::validate() const
                     " references missing facet "+reference.target,body.authorId,"boundary");
                 missing=true; continue;
             }
-            if(seen.contains(reference.target)) issue(result,"duplicate_reference",
-                "Body "+body.sourceLabel+" repeats facet "+reference.target,
-                body.authorId,"boundary");
-            seen.insert(reference.target);
+            // V08-03: in a torus or symmetry-group quotient a body can lie on
+            // both sides of one facet (fe/twointor.fe body 1 lists 9 and -9),
+            // so a facet may appear twice with opposite orientations.
+            const auto &uses=seen[reference.target];
+            const bool bothSides=quotient && uses.size()==1 && uses[0]!=reference.reversed;
+            if(!uses.isEmpty() && !bothSides) issue(result,"duplicate_reference",
+                "Body "+body.sourceLabel+" repeats facet "+facetById.value(reference.target)->sourceLabel+
+                (quotient?" with the same orientation":""),body.authorId,"boundary");
+            seen[reference.target].append(reference.reversed);
             const auto facet=facetById.value(reference.target);
             for(const auto &edgeReference: facet->boundary) {
                 if(!edgeById.contains(edgeReference.target)) { missing=true; continue; }
@@ -457,9 +1135,21 @@ QList<Diagnostic> ModelDocument::validate() const
                 bool reversed=edgeReference.reversed != reference.reversed;
                 edgeUses[edgeReference.target].append(reversed ? qMakePair(edge->head,edge->tail)
                                                                : qMakePair(edge->tail,edge->head));
+                edgeBalance[edgeReference.target]+=reversed?-1:1;
             }
         }
-        if(!missing)
+        // V08-03: a quotient body is closed when every edge is used as often
+        // forward as backward (a facet on both sides of the body adds a
+        // cancelling pair); elsewhere each edge is used exactly twice.
+        if(!missing && !stringModel && quotient)
+            for(auto it=edgeBalance.cbegin();it!=edgeBalance.cend();++it) {
+                if(it.value()==0) continue;
+                issue(result,"invalid_body_orientation","Body "+body.sourceLabel+" uses edge "+
+                      edgeById.value(it.key())->sourceLabel+" "+QString::number(qAbs(it.value()))+" more time(s) "+
+                      (it.value()>0?"forward than backward":"backward than forward"),body.authorId,"boundary");
+            }
+        // A string body is a set of facet areas; its edges bound it once.
+        if(!missing && !stringModel && !quotient)
             for(auto it=edgeUses.cbegin();it!=edgeUses.cend();++it) {
                 const auto uses=it.value();
                 if(uses.size()!=2 || uses[0].first!=uses[1].second ||
@@ -486,9 +1176,44 @@ Emission ModelDocument::emitCanonical() const
     appendLine(result,authorId,"document","// Generated by Surface Evolver GUI authoring document v1");
     appendLine(result,authorId,"identity","// @author "+authorId);
     if(settings.spaceDimension!=3)
-        appendLine(result,authorId,"setting","space_dimension "+QString::number(settings.spaceDimension));
-    appendLine(result,authorId,"setting",settings.representation);
-    appendLine(result,authorId,"setting","linear");
+        appendParts(result,authorId,"setting",{{"space_dimension ",{}},
+            {QString::number(settings.spaceDimension),"space_dimension"}});
+    // V08-02: the representation precedes the order, because the header's
+    // lagrange_order converts according to the representation already read.
+    // V08-04: simplex_representation, then its surface_dimension.
+    if(simplex()) {
+        appendParts(result,authorId,"setting",{{"simplex_representation","representation"}});
+        appendParts(result,authorId,"setting",{{"surface_dimension ",{}},
+            {QString::number(settings.surfaceDimension),"surface_dimension"}});
+    } else appendParts(result,authorId,"setting",{{settings.representation,"representation"}});
+    if(settings.order=="lagrange")
+        appendParts(result,authorId,"setting",{{"lagrange_order ",{}},
+            {QString::number(settings.lagrangeOrder),"lagrange_order"}});
+    else appendParts(result,authorId,"setting",{{settings.order,"order"}});
+    for(const auto &[keyword,value]: std::initializer_list<std::pair<QString,QString>>{{"integral_order",settings.integralOrder},
+                                      {"integral_order_1d",settings.integralOrder1D},
+                                      {"integral_order_2d",settings.integralOrder2D}})
+        if(!value.isEmpty()) appendParts(result,authorId,"setting",{{keyword+" ",{}},{value,keyword}});
+    // V08-03: the quotient, then the period vectors one per line, each value
+    // its own mapped field (period:i:j); space_dimension is already set.
+    if(!settings.periodic.isEmpty()) appendParts(result,authorId,"setting",{{settings.periodic,"periodic"}});
+    if(!settings.symmetryGroup.isEmpty())
+        appendParts(result,authorId,"setting",{{"symmetry_group \"",{}},{settings.symmetryGroup,"symmetry_group"},
+                                               {"\"",{}}});
+    auto matrix=[&](const QString &keyword,const QString &field,const QVector<QVector<QString>> &rows) {
+        if(rows.isEmpty()) return;
+        appendLine(result,authorId,"setting",keyword);
+        for(int i=0;i<rows.size();++i) {
+            QVector<Part> parts;
+            for(int j=0;j<rows[i].size();++j) {
+                if(j) parts.append(Part{"  ",{}});
+                parts.append(Part{listValue(rows[i][j]),field+":"+QString::number(i)+":"+QString::number(j)});
+            }
+            appendParts(result,authorId,keyword+":"+QString::number(i),parts);
+        }
+    };
+    matrix("periods","period",settings.periods);
+    matrix("display_periods","display_period",settings.displayPeriods);
     result.source.append('\n');
 
     for(const auto &parameter: parameters) {
@@ -534,6 +1259,92 @@ Emission ModelDocument::emitCanonical() const
     }
     if(!boundaries.isEmpty()) result.source.append('\n');
 
+    // V08-01: named method instances first (a quantity can only reference
+    // an instance declared above it), then quantities.  An instance's flags
+    // follow its method name on the head line; each integrand is its own
+    // line, and each vector or form component is one `qK:` line with its own
+    // mapped span, as doc/quants.htm writes them.
+    QHash<AuthorId,QString> quantityWords;
+    auto instanceParts=[&](const MethodInstance &item,const QString &prefix,QVector<Part> &parts) {
+        parts.append(Part{" method ",{}});
+        parts.append(Part{item.method,prefix+"method"});
+        if(item.global) parts.append(Part{" global",{}});
+        if(!item.modulus.isEmpty()) {
+            parts.append(Part{" modulus ",{}}); parts.append(Part{item.modulus,prefix+"modulus"});
+        }
+        if(item.ignoreFixed) parts.append(Part{" ignore_fixed",{}});
+        if(item.ignoreConstraints) parts.append(Part{" ignore_constraints",{}});
+        if(!item.parameter1.isEmpty()) {
+            parts.append(Part{" parameter_1 ",{}}); parts.append(Part{item.parameter1,prefix+"parameter_1"});
+        }
+        if(!item.kVectorOrder.isEmpty()) {
+            parts.append(Part{" k_vector_order ",{}}); parts.append(Part{item.kVectorOrder,prefix+"k_vector_order"});
+        }
+    };
+    auto integrandLines=[&](const MethodInstance &item,const AuthorId &owner,const QString &prefix) {
+        if(!item.scalarIntegrand.isEmpty())
+            appendParts(result,owner,prefix+"scalar",{{"scalar_integrand: ",{}},
+                                                       {item.scalarIntegrand,prefix+"scalar_formula"}});
+        auto components=[&](const QString &keyword,const QString &kind,const QVector<QString> &values) {
+            if(values.isEmpty()) return;
+            appendLine(result,owner,prefix+kind+"_head",keyword+":");
+            for(int c=0;c<values.size();++c)
+                appendParts(result,owner,prefix+kind+":"+QString::number(c),
+                    {{"q"+QString::number(c+1)+": ",{}},{values[c],prefix+kind+"_formula:"+QString::number(c)}});
+        };
+        components("vector_integrand","vector",item.vectorIntegrand);
+        components("form_integrand","form",item.formIntegrand);
+    };
+    for(const auto &item: methodInstances) {
+        quantityWords.insert(item.authorId,"method "+item.name);
+        QVector<Part> parts{{"method_instance ",{}},{item.name,"name"}};
+        instanceParts(item,QString(),parts);
+        parts.append(Part{"  // @author "+item.authorId,{}});
+        appendParts(result,item.authorId,"declaration",parts);
+        integrandLines(item,item.authorId,QString());
+    }
+    if(!methodInstances.isEmpty()) result.source.append('\n');
+    QHash<AuthorId,QString> instanceNames;
+    for(const auto &item: methodInstances) instanceNames.insert(item.authorId,item.name);
+    for(const auto &item: quantities) {
+        quantityWords.insert(item.authorId,item.name);
+        QVector<Part> parts{{"quantity ",{}},{item.name,"name"},{" ",{}},{item.role,"role"}};
+        if(item.role=="fixed") { parts.append(Part{" = ",{}}); parts.append(Part{item.target,"target"}); }
+        auto setting=[&](const QString &keyword,const QString &text) {
+            if(text.isEmpty()) return;
+            parts.append(Part{" "+keyword+" ",{}}); parts.append(Part{text,keyword});
+        };
+        setting("modulus",item.modulus);
+        setting("tolerance",item.tolerance);
+        setting("volconst",item.volconst);
+        // The first method shares the head line; each further method starts
+        // its own line.  Integrand lines follow the method they belong to.
+        for(int i=0;i<item.methods.size();++i) {
+            const auto &use=item.methods[i];
+            const QString prefix="method:"+QString::number(i)+":";
+            QVector<Part> methodParts;
+            if(use.inlineInstance) instanceParts(use.instance,prefix,methodParts);
+            else {
+                methodParts.append(Part{use.globalMethod?" global_method ":" method ",{}});
+                methodParts.append(Part{instanceNames.value(use.reference,"<missing>"),prefix+"method"});
+            }
+            if(i==0) {
+                parts.append(methodParts);
+                parts.append(Part{"  // @author "+item.authorId,{}});
+                appendParts(result,item.authorId,"declaration",parts);
+            } else {
+                methodParts.prepend(Part{" ",{}});
+                appendParts(result,item.authorId,prefix+"line",methodParts);
+            }
+            if(use.inlineInstance) integrandLines(use.instance,item.authorId,prefix);
+        }
+        if(item.methods.isEmpty()) {
+            parts.append(Part{"  // @author "+item.authorId,{}});
+            appendParts(result,item.authorId,"declaration",parts);
+        }
+    }
+    if(!quantities.isEmpty()) result.source.append('\n');
+
     QHash<AuthorId,QString> vertexLabels,edgeLabels,facetLabels;
     for(const auto &vertex: vertices) vertexLabels.insert(vertex.authorId,vertex.sourceLabel);
     for(const auto &edge: edges) edgeLabels.insert(edge.authorId,edge.sourceLabel);
@@ -549,29 +1360,85 @@ Emission ModelDocument::emitCanonical() const
             parts.append(Part{"  ",{}});
             parts.append(Part{vertex.coordinates[axis],role+QString::number(axis)});
         }
-        parts.append(Part{propertyText(vertex.properties,constraintLabels,boundaryLabels),"properties"});
+        parts.append(Part{propertyText(vertex.properties,constraintLabels,boundaryLabels,quantityWords),"properties"});
         parts.append(Part{"  // @author "+vertex.authorId,{}});
         appendParts(result,vertex.authorId,"geometry",parts);
     }
+    // V08-02: a quadratic edge without an author midpoint gets a generated
+    // midpoint vertex, owned by the edge, on the chord as linear_to_quad()
+    // places it, with the edge's fixed flag and level-set constraints.
+    const auto midpoints=quadraticMidpoints();
+    QHash<AuthorId,QString> midpointLabels;
+    for(const auto &midpoint: midpoints) {
+        midpointLabels.insert(midpoint.edge,midpoint.label);
+        if(!midpoint.generated) continue;
+        const Edge *edge=nullptr;
+        for(const auto &item: edges) if(item.authorId==midpoint.edge) edge=&item;
+        ElementProperties inherited;
+        if(edge) { inherited.fixed=edge->properties.fixed; inherited.constraints=edge->properties.constraints; }
+        QVector<Part> parts{{midpoint.label,{}}};
+        for(int axis=0;axis<midpoint.coordinates.size();++axis) {
+            parts.append(Part{"  ",{}});
+            parts.append(Part{midpoint.coordinates[axis],"midpoint_coordinate:"+QString::number(axis)});
+        }
+        parts.append(Part{propertyText(inherited,constraintLabels,boundaryLabels),{}});
+        parts.append(Part{"  // midpoint of edge "+(edge?edge->sourceLabel:QString("?"))+" @author "+midpoint.edge,{}});
+        appendParts(result,midpoint.edge,"midpoint",parts);
+    }
     result.source.append('\n');
-    appendLine(result,authorId,"section","edges");
-    for(const auto &edge: edges)
-        appendLine(result,edge.authorId,"geometry",edge.sourceLabel+"  "+
-            vertexLabels.value(edge.tail,"<missing>")+"  "+vertexLabels.value(edge.head,"<missing>")+
-            propertyText(edge.properties,constraintLabels,boundaryLabels)+"  // @author "+edge.authorId);
+    // V08-04: a simplex model has no edges section; the engine derives them.
+    if(!simplex() || !edges.isEmpty()) appendLine(result,authorId,"section","edges");
+    // V08-03: a torus edge's wrap symbols immediately follow its vertices,
+    // one per axis (`*` for no crossing), and each is a mapped field; a wrap
+    // code is `wrap VALUE` in the same place.
+    for(const auto &edge: edges) {
+        QVector<Part> parts{{edge.sourceLabel+"  "+vertexLabels.value(edge.tail,"<missing>")+"  "+
+            vertexLabels.value(edge.head,"<missing>")+
+            (midpointLabels.contains(edge.authorId)?"  "+midpointLabels.value(edge.authorId):QString()),{}}};
+        if(!edge.wrapCode.isEmpty()) {
+            parts.append(Part{"  wrap ",{}});
+            parts.append(Part{listValue(edge.wrapCode),"wrap_code"});
+        } else if(torus()) {
+            parts.append(Part{"  ",{}});
+            for(int axis=0;axis<settings.spaceDimension;++axis) {
+                if(axis) parts.append(Part{" ",{}});
+                parts.append(Part{wrapSymbol(edge.wrap.value(axis,0)),"wrap:"+QString::number(axis)});
+            }
+        }
+        parts.append(Part{propertyText(edge.properties,constraintLabels,boundaryLabels,quantityWords),{}});
+        parts.append(Part{"  // @author "+edge.authorId,{}});
+        appendParts(result,edge.authorId,"geometry",parts);
+    }
     result.source.append('\n');
-    if(settings.representation=="soapfilm") {
+    // A string model's faces are areas bounded by edges; its bodies are sets
+    // of faces (fe/slidestr.fe).  Empty sections are omitted for strings.
+    if(settings.representation!="string" || !facets.isEmpty()) {
         appendLine(result,authorId,"section","faces");
         for(const auto &facet: facets) {
+            // V08-04: a simplex facet lists its vertices in order, each a
+            // mapped field (vertex:k); the order is its orientation.
+            if(!facet.vertices.isEmpty()) {
+                QVector<Part> parts{{facet.sourceLabel,{}}};
+                for(int k=0;k<facet.vertices.size();++k) {
+                    parts.append(Part{"  ",{}});
+                    parts.append(Part{vertexLabels.value(facet.vertices[k],"<missing>"),"vertex:"+QString::number(k)});
+                }
+                parts.append(Part{propertyText(facet.properties,constraintLabels,boundaryLabels,quantityWords),{}});
+                parts.append(Part{"  // @author "+facet.authorId,{}});
+                appendParts(result,facet.authorId,"geometry",parts);
+                continue;
+            }
             QStringList references;
             for(const auto &reference: facet.boundary)
                 references << (reference.reversed?"-":"")+
                     edgeLabels.value(reference.target,"<missing>");
             appendLine(result,facet.authorId,"geometry",facet.sourceLabel+"  "+
-                references.join("  ")+propertyText(facet.properties,constraintLabels,boundaryLabels)+
+                references.join("  ")+propertyText(facet.properties,constraintLabels,boundaryLabels,quantityWords)+
                 "  // @author "+facet.authorId);
         }
         result.source.append('\n');
+    }
+    if(settings.representation=="soapfilm" || !bodies.isEmpty()) {
         appendLine(result,authorId,"section","bodies");
         for(const auto &body: bodies) {
             QStringList references;
@@ -607,15 +1474,56 @@ QJsonObject ModelDocument::toJson() const
         {"components",stringsJson(item.components)},{"convex",item.convex},{"nonwall",item.nonwall}});
     QJsonObject declarationObject{{"parameters",parameterArray},{"constraints",constraintArray}};
     if(!boundaries.isEmpty()) declarationObject.insert("boundaries",boundaryArray);
+    // V08-01, additive: format_version stays 1.
+    if(!methodInstances.isEmpty()) {
+        QJsonArray instanceArray;
+        for(const auto &item: methodInstances) instanceArray.append(instanceJson(item));
+        declarationObject.insert("method_instances",instanceArray);
+    }
+    if(!quantities.isEmpty()) {
+        QJsonArray quantityArray;
+        for(const auto &item: quantities) {
+            QJsonArray methodArray;
+            for(const auto &use: item.methods) {
+                QJsonObject method;
+                if(use.inlineInstance) method.insert("inline",instanceJson(use.instance));
+                else method.insert("reference",use.reference);
+                if(use.globalMethod) method.insert("global_method",true);
+                methodArray.append(method);
+            }
+            QJsonObject object{{"author_id",item.authorId},{"name",item.name},{"role",item.role},
+                               {"methods",methodArray}};
+            if(!item.target.isEmpty()) object.insert("target",item.target);
+            if(!item.modulus.isEmpty()) object.insert("modulus",item.modulus);
+            if(!item.tolerance.isEmpty()) object.insert("tolerance",item.tolerance);
+            if(!item.volconst.isEmpty()) object.insert("volconst",item.volconst);
+            quantityArray.append(object);
+        }
+        declarationObject.insert("quantities",quantityArray);
+    }
     for(const auto &item: vertices) vertexArray.append(QJsonObject{{"author_id",item.authorId},
         {"source_label",item.sourceLabel},{"coordinates",stringsJson(item.coordinates)},
         {"properties",propertiesJson(item.properties)}});
-    for(const auto &item: edges) edgeArray.append(QJsonObject{{"author_id",item.authorId},
-        {"source_label",item.sourceLabel},{"tail",item.tail},{"head",item.head},
-        {"properties",propertiesJson(item.properties)}});
-    for(const auto &item: facets) facetArray.append(QJsonObject{{"author_id",item.authorId},
-        {"source_label",item.sourceLabel},{"boundary",refsJson(item.boundary)},
-        {"properties",propertiesJson(item.properties)}});
+    for(const auto &item: edges) {
+        QJsonObject object{{"author_id",item.authorId},
+            {"source_label",item.sourceLabel},{"tail",item.tail},{"head",item.head},
+            {"properties",propertiesJson(item.properties)}};
+        if(!item.midpoint.isEmpty()) object.insert("midpoint",item.midpoint);   // V08-02, additive
+        if(!item.wrap.isEmpty()) {                                               // V08-03, additive
+            QJsonArray wrap;
+            for(const int entry: item.wrap) wrap.append(entry);
+            object.insert("wrap",wrap);
+        }
+        if(!item.wrapCode.isEmpty()) object.insert("wrap_code",item.wrapCode);
+        edgeArray.append(object);
+    }
+    for(const auto &item: facets) {
+        QJsonObject object{{"author_id",item.authorId},
+            {"source_label",item.sourceLabel},{"boundary",refsJson(item.boundary)},
+            {"properties",propertiesJson(item.properties)}};
+        if(!item.vertices.isEmpty()) object.insert("vertices",stringsJson(item.vertices));   // V08-04, additive
+        facetArray.append(object);
+    }
     for(const auto &item: bodies) {
         QJsonObject object{{"author_id",item.authorId},{"source_label",item.sourceLabel},
                            {"boundary",refsJson(item.boundary)}};
@@ -623,10 +1531,23 @@ QJsonObject ModelDocument::toJson() const
         if(item.density) object.insert("density",*item.density);
         bodyArray.append(object);
     }
+    QJsonObject settingsObject{{"representation",settings.representation},
+                               {"order",settings.order},
+                               {"space_dimension",settings.spaceDimension}};
+    // V08-02, additive: optional fields; format_version stays 1.
+    if(settings.lagrangeOrder!=0) settingsObject.insert("lagrange_order",settings.lagrangeOrder);
+    if(!settings.integralOrder.isEmpty()) settingsObject.insert("integral_order",settings.integralOrder);
+    if(!settings.integralOrder1D.isEmpty()) settingsObject.insert("integral_order_1d",settings.integralOrder1D);
+    if(!settings.integralOrder2D.isEmpty()) settingsObject.insert("integral_order_2d",settings.integralOrder2D);
+    // V08-03, additive: optional fields; format_version stays 1.
+    if(!settings.periodic.isEmpty()) settingsObject.insert("periodic",settings.periodic);
+    if(!settings.periods.isEmpty()) settingsObject.insert("periods",matrixJson(settings.periods));
+    if(!settings.displayPeriods.isEmpty()) settingsObject.insert("display_periods",matrixJson(settings.displayPeriods));
+    if(!settings.symmetryGroup.isEmpty()) settingsObject.insert("symmetry_group",settings.symmetryGroup);
+    // V08-04, additive: optional field; format_version stays 1.
+    if(settings.surfaceDimension!=2) settingsObject.insert("surface_dimension",settings.surfaceDimension);
     return {{"format_version",FormatVersion},{"author_id",authorId},
-        {"settings",QJsonObject{{"representation",settings.representation},
-                                {"order",settings.order},
-                                {"space_dimension",settings.spaceDimension}}},
+        {"settings",settingsObject},
         {"declarations",declarationObject},
         {"geometry",QJsonObject{{"vertices",vertexArray},{"edges",edgeArray},
                                 {"facets",facetArray},{"bodies",bodyArray}}}};
@@ -661,6 +1582,15 @@ std::optional<ModelDocument> ModelDocument::deserialize(const QByteArray &bytes,
     document.settings.representation=settings.value("representation").toString();
     document.settings.order=settings.value("order").toString();
     document.settings.spaceDimension=settings.value("space_dimension").toInt();
+    document.settings.lagrangeOrder=settings.value("lagrange_order").toInt();
+    document.settings.integralOrder=settings.value("integral_order").toString();
+    document.settings.integralOrder1D=settings.value("integral_order_1d").toString();
+    document.settings.integralOrder2D=settings.value("integral_order_2d").toString();
+    document.settings.periodic=settings.value("periodic").toString();
+    document.settings.periods=readMatrix(settings.value("periods"));
+    document.settings.displayPeriods=readMatrix(settings.value("display_periods"));
+    document.settings.symmetryGroup=settings.value("symmetry_group").toString();
+    document.settings.surfaceDimension=settings.value("surface_dimension").toInt(2);
     const auto declarations=root.value("declarations").toObject();
     for(const auto &entry: declarations.value("parameters").toArray()) {
         const auto item=entry.toObject();
@@ -687,6 +1617,27 @@ std::optional<ModelDocument> ModelDocument::deserialize(const QByteArray &bytes,
         boundary.nonwall=item.value("nonwall").toBool();
         document.boundaries.append(boundary);
     }
+    for(const auto &entry: declarations.value("method_instances").toArray())
+        document.methodInstances.append(readInstance(entry.toObject()));
+    for(const auto &entry: declarations.value("quantities").toArray()) {
+        const auto item=entry.toObject(); Quantity quantity;
+        quantity.authorId=item.value("author_id").toString();
+        quantity.name=item.value("name").toString();
+        quantity.role=item.value("role").toString();
+        quantity.target=item.value("target").toString();
+        quantity.modulus=item.value("modulus").toString();
+        quantity.tolerance=item.value("tolerance").toString();
+        quantity.volconst=item.value("volconst").toString();
+        for(const auto &methodEntry: item.value("methods").toArray()) {
+            const auto method=methodEntry.toObject(); QuantityMethod use;
+            use.inlineInstance=method.contains("inline");
+            if(use.inlineInstance) use.instance=readInstance(method.value("inline").toObject());
+            else use.reference=method.value("reference").toString();
+            use.globalMethod=method.value("global_method").toBool();
+            quantity.methods.append(use);
+        }
+        document.quantities.append(quantity);
+    }
     const auto geometry=root.value("geometry").toObject();
     for(const auto &entry: geometry.value("vertices").toArray()) {
         const auto item=entry.toObject(); QVector<QString> coordinates;
@@ -696,15 +1647,20 @@ std::optional<ModelDocument> ModelDocument::deserialize(const QByteArray &bytes,
     }
     for(const auto &entry: geometry.value("edges").toArray()) {
         const auto item=entry.toObject();
+        QVector<int> wrap;
+        for(const auto &value: item.value("wrap").toArray()) wrap.append(value.toInt());
         document.edges.append({item.value("author_id").toString(),
             item.value("source_label").toString(),item.value("tail").toString(),
-            item.value("head").toString(),readProperties(item.value("properties"))});
+            item.value("head").toString(),readProperties(item.value("properties")),
+            item.value("midpoint").toString(),wrap,item.value("wrap_code").toString()});
     }
     for(const auto &entry: geometry.value("facets").toArray()) {
         const auto item=entry.toObject();
+        QVector<AuthorId> facetVertices;
+        for(const auto &vertex: item.value("vertices").toArray()) facetVertices.append(vertex.toString());
         document.facets.append({item.value("author_id").toString(),
             item.value("source_label").toString(),readRefs(item.value("boundary")),
-            readProperties(item.value("properties"))});
+            readProperties(item.value("properties")),facetVertices});
     }
     for(const auto &entry: geometry.value("bodies").toArray()) {
         const auto item=entry.toObject(); Body body;
@@ -739,6 +1695,59 @@ const Boundary *ModelDocument::boundary(const AuthorId &id) const
 {
     for(const auto &item: boundaries) if(item.authorId==id) return &item;
     return nullptr;
+}
+
+const Quantity *ModelDocument::quantity(const AuthorId &id) const
+{
+    for(const auto &item: quantities) if(item.authorId==id) return &item;
+    return nullptr;
+}
+
+const MethodInstance *ModelDocument::methodInstance(const AuthorId &id) const
+{
+    for(const auto &item: methodInstances) if(item.authorId==id) return &item;
+    return nullptr;
+}
+
+QString ModelDocument::quantityTargetName(const AuthorId &id) const
+{
+    if(const auto *item=quantity(id)) return item->name;
+    if(const auto *item=methodInstance(id)) return "method "+item->name;
+    return {};
+}
+
+namespace {
+
+QString roleSentence(const Quantity &item)
+{
+    if(item.role=="energy") return "energy: modulus x value is added to the total energy";
+    if(item.role=="fixed") return "fixed: held at "+item.target+" by a Lagrange multiplier";
+    if(item.role=="conserved") return "conserved: its gradient is projected out of the motion; no target";
+    if(item.role=="info_only") return "info_only: computed and reported, no effect on the motion";
+    return "unknown role "+item.role;
+}
+
+} // namespace
+
+QString ModelDocument::instanceDomain(const MethodInstance &item) const
+{
+    const auto *info=findMethod(item.method);
+    if(!info) return "method '"+item.method+"' is not compiled";
+    return "sum over "+QString(item.global?"every ":"assigned ")+info->element+" ("+info->name+
+           "): "+info->integrandSummary(settings.spaceDimension)+
+           (info->orientable()?"; orientable: a reversed element subtracts":"");
+}
+
+QString ModelDocument::quantityDomain(const Quantity &item) const
+{
+    QStringList methods;
+    for(const auto &use: item.methods) {
+        if(use.inlineInstance) methods<<instanceDomain(use.instance);
+        else if(const auto *named=methodInstance(use.reference))
+            methods<<named->name+": "+instanceDomain(*named)+(use.globalMethod?" (global_method)":"");
+        else methods<<"missing method instance";
+    }
+    return roleSentence(item)+(methods.isEmpty()?QString("; no method"):"; "+methods.join("; "));
 }
 
 QVector<QString> ModelDocument::vertexPosition(const Vertex &vertex) const
@@ -814,6 +1823,237 @@ QString ModelDocument::vertexDomain(const Vertex &vertex) const
     return QString::number(levelSets)+" level set(s): "+manifold(n-levelSets)+" in R^"+QString::number(n);
 }
 
+QVector<EmittedMidpoint> ModelDocument::quadraticMidpoints() const
+{
+    QVector<EmittedMidpoint> result;
+    if(settings.order!="quadratic") return result;
+    QHash<AuthorId,const Vertex *> vertexById;
+    int next=0;
+    for(const auto &vertex: vertices) {
+        vertexById.insert(vertex.authorId,&vertex);
+        bool ok=false; const int label=vertex.sourceLabel.toInt(&ok);
+        if(ok) next=qMax(next,label);
+    }
+    // A value is one whitespace-separated datafile item; a sum is
+    // parenthesized so the vertex line cannot split it.
+    auto item=[](const QString &text) {
+        static const QRegularExpression plain("^[A-Za-z0-9_.]+$");
+        return plain.match(text.trimmed()).hasMatch()?text.trimmed():"("+text.trimmed()+")";
+    };
+    for(const auto &edge: edges) {
+        EmittedMidpoint midpoint; midpoint.edge=edge.authorId;
+        if(!edge.midpoint.isEmpty()) {
+            midpoint.vertex=edge.midpoint;
+            if(const auto *vertex=vertexById.value(edge.midpoint,nullptr)) {
+                midpoint.label=vertex->sourceLabel; midpoint.coordinates=vertexPosition(*vertex);
+            }
+            result.append(midpoint);
+            continue;
+        }
+        midpoint.generated=true;
+        midpoint.label=QString::number(++next);
+        const auto *tail=vertexById.value(edge.tail,nullptr),*head=vertexById.value(edge.head,nullptr);
+        const auto a=tail?vertexPosition(*tail):QVector<QString>(),b=head?vertexPosition(*head):QVector<QString>();
+        // V08-03: a torus edge's midpoint lies halfway to the wrapped head,
+        // x = (t + wrap(h))/2 as read_edges() adjusts it.
+        for(int axis=0;axis<qMin(a.size(),b.size());++axis) {
+            QString head=item(b[axis]);
+            for(int i=0;torus() && i<edge.wrap.size();++i) {
+                if(!edge.wrap[i]) continue;
+                const QString period=settings.periods.isEmpty()?QString(i==axis?"1":"0")
+                                                               :settings.periods.value(i).value(axis);
+                if(period.trimmed()!="0") head+=(edge.wrap[i]>0?" + ":" - ")+item(period);
+            }
+            midpoint.coordinates.append("("+item(a[axis])+" + "+head+")/2");
+        }
+        result.append(midpoint);
+    }
+    return result;
+}
+
+QString ModelDocument::settingsDomain() const
+{
+    const int n=settings.spaceDimension;
+    const bool film=settings.representation=="soapfilm";
+    QString text=film?"Soap film: 2-dimensional facets bounded by closed edge loops in R^"+QString::number(n):
+        settings.representation=="string"?"String: 1-dimensional edges in R^"+QString::number(n)+
+            "; facets are optional areas bounded by edges":
+        simplex()?"Simplex: "+QString::number(settings.surfaceDimension)+"-dimensional simplex facets in R^"+
+            QString::number(n)+", each an ordered list of "+QString::number(settings.surfaceDimension+1)+
+            " vertices whose permutation sign is its orientation; the engine derives the edges"+
+            (settings.surfaceDimension==n-1?QString("; bodies are bounded by these hypersurface facets"):
+                                            QString("; no body volume (facets are not hypersurfaces)")):
+        "Representation "+settings.representation;
+    if(simplex()) text+="; linear";
+    else if(settings.order=="linear") text+="; linear: 2 points per edge"+QString(film?", 3 per facet":"");
+    else if(settings.order=="quadratic") {
+        int generated=0;
+        for(const auto &edge: edges) generated+=edge.midpoint.isEmpty();
+        text+="; quadratic: 3 points per edge (tail, head, midpoint)"+QString(film?", 6 per facet":"")+
+              "; "+QString::number(edges.size()-generated)+" author midpoint(s), "+QString::number(generated)+
+              " generated on the chord";
+    } else if(settings.order=="lagrange") {
+        const int k=settings.lagrangeOrder;
+        text+="; Lagrange order "+QString::number(k)+": "+QString::number(k+1)+" points per edge"+
+              (film?", "+QString::number((k+1)*(k+2)/2)+" per facet":QString());
+    }
+    QStringList orders;
+    if(!settings.integralOrder.isEmpty()) orders<<"integral_order "+settings.integralOrder;
+    if(!settings.integralOrder1D.isEmpty()) orders<<"integral_order_1d "+settings.integralOrder1D;
+    if(!settings.integralOrder2D.isEmpty()) orders<<"integral_order_2d "+settings.integralOrder2D;
+    text+="; integration: "+(orders.isEmpty()?QString("engine default"):orders.join(", "));
+    if(torus() || !settings.symmetryGroup.isEmpty()) text+="; "+periodicDomain();
+    return text;
+}
+
+QString ModelDocument::dimensionDomain() const
+{
+    const int n=settings.spaceDimension;
+    QStringList axes;
+    for(int axis=0;axis<n;++axis) axes<<"x"+QString::number(axis+1);
+    QString text="R^"+QString::number(n)+": every vertex has "+QString::number(n)+" exact coordinates ("+
+        axes.join(", ")+")";
+    if(simplex()) text+="; facets are "+QString::number(settings.surfaceDimension)+"-simplices of "+
+        QString::number(settings.surfaceDimension+1)+" vertices";
+    else text+="; "+settings.representation+" facets are "+QString(settings.representation=="string"?"areas":
+        "2-dimensional")+" and edges 1-dimensional";
+    if(n>3) text+="; a 3D view shows a projection, and the table holds every coordinate";
+    return text;
+}
+
+QString ModelDocument::simplexVertexText(const Facet &facet) const
+{
+    QStringList labels;
+    for(const auto &id: facet.vertices) {
+        QString label="?";
+        for(const auto &vertex: vertices) if(vertex.authorId==id) label=vertex.sourceLabel;
+        labels<<label;
+    }
+    return labels.join(' ');
+}
+
+int ModelDocument::simplexPermutationSign(const Facet &facet) const
+{
+    return permutationSign(simplexVertexText(facet).split(' ',Qt::SkipEmptyParts).toVector());
+}
+
+QString ModelDocument::simplexOrientationText(const Facet &facet) const
+{
+    const int sign=simplexPermutationSign(facet);
+    auto sorted=simplexVertexText(facet).split(' ',Qt::SkipEmptyParts);
+    std::sort(sorted.begin(),sorted.end(),labelLess);
+    if(sign==0) return "no orientation (a vertex repeats)";
+    return QString(sign>0?"+ even":"- odd")+" permutation of ("+sorted.join(' ')+")";
+}
+
+std::optional<double> ModelDocument::simplexContent(const Facet &facet) const
+{
+    const int n=settings.spaceDimension;
+    if(!simplex() || settings.surfaceDimension!=n-1 || facet.vertices.size()!=n) return std::nullopt;
+    QVector<QVector<double>> rows;
+    for(const auto &id: facet.vertices) {
+        const Vertex *vertex=nullptr;
+        for(const auto &item: vertices) if(item.authorId==id) vertex=&item;
+        if(!vertex || !vertex->properties.boundary.isEmpty() || vertex->coordinates.size()!=n) return std::nullopt;
+        QVector<double> row;
+        for(const auto &text: vertex->coordinates) {
+            const auto number=plainNumber(text);
+            if(!number) return std::nullopt;
+            row<<*number;
+        }
+        rows<<row;
+    }
+    double factorial=1;
+    for(int k=2;k<=n;++k) factorial*=k;
+    return determinant(rows)/factorial;
+}
+
+std::optional<double> ModelDocument::bodyContent(const Body &body) const
+{
+    double total=0;
+    for(const auto &reference: body.boundary) {
+        const Facet *facet=nullptr;
+        for(const auto &item: facets) if(item.authorId==reference.target) facet=&item;
+        const auto content=facet?simplexContent(*facet):std::nullopt;
+        if(!content) return std::nullopt;
+        total+=(reference.reversed?-1:1)**content;
+    }
+    return body.boundary.isEmpty()?std::nullopt:std::optional<double>(total);
+}
+
+std::optional<QVector<QVector<double>>> ModelDocument::numericPeriods() const
+{
+    const int n=settings.spaceDimension;
+    QVector<QVector<double>> result(n,QVector<double>(n,0.0));
+    if(settings.periods.isEmpty()) {
+        for(int i=0;i<n;++i) result[i][i]=1.0;
+        return result;
+    }
+    if(settings.periods.size()!=n) return std::nullopt;
+    for(int i=0;i<n;++i) {
+        if(settings.periods[i].size()!=n) return std::nullopt;
+        for(int j=0;j<n;++j) {
+            const auto number=plainNumber(settings.periods[i][j]);
+            if(!number) return std::nullopt;
+            result[i][j]=*number;
+        }
+    }
+    return result;
+}
+
+QString ModelDocument::edgeWrapText(const Edge &edge) const
+{
+    if(!edge.wrapCode.isEmpty()) return "wrap "+edge.wrapCode+" (group element code)";
+    if(!torus()) return edge.wrap.isEmpty()?QString("no wrap"):"wrap on a non-periodic model";
+    QStringList symbols,crossings;
+    for(int axis=0;axis<settings.spaceDimension;++axis) {
+        const int value=edge.wrap.value(axis,0);
+        symbols<<wrapSymbol(value);
+        if(value) crossings<<QString(value>0?"+":"-")+"period "+QString::number(axis+1);
+    }
+    return symbols.join(' ')+(crossings.isEmpty()?QString(" - inside the cell"):
+                              " - head is the copy at "+crossings.join(", "));
+}
+
+QString ModelDocument::periodicDomain() const
+{
+    const int n=settings.spaceDimension;
+    if(!torus() && settings.symmetryGroup.isEmpty()) return "Not periodic: no torus and no symmetry group";
+    QStringList parts;
+    if(torus()) {
+        QString cell;
+        if(settings.periods.isEmpty()) cell="the unit cell (no periods listed; the engine uses the identity)";
+        else {
+            QStringList vectors;
+            for(int i=0;i<settings.periods.size();++i)
+                vectors<<"a"+QString::number(i+1)+" = ("+settings.periods[i].toList().join(", ")+")";
+            cell="the cell spanned by "+vectors.join(", ");
+        }
+        int crossing=0;
+        for(const auto &edge: edges) {
+            bool any=!edge.wrapCode.isEmpty();
+            for(const int value: edge.wrap) any|=value!=0;
+            crossing+=any;
+        }
+        parts<<QString(settings.periodic=="torus_filled"?"Torus, filled (bodies fill the cell)":"Torus")+
+               ": R^"+QString::number(n)+" modulo "+cell+"; "+QString::number(crossing)+" of "+
+               QString::number(edges.size())+" edge(s) cross a cell face";
+    }
+    if(!settings.symmetryGroup.isEmpty()) {
+        const auto *group=findSymmetryGroup(settings.symmetryGroup);
+        QString text="Symmetry group "+settings.symmetryGroup+": "+(group?group->summary:QString("not registered"));
+        if(group) for(const auto &needed: group->parameters) {
+            QString value;
+            for(const auto &item: parameters) if(item.name.compare(needed.name,Qt::CaseInsensitive)==0) value=item.value;
+            text+="; "+needed.name+" = "+(value.isEmpty()?(needed.engineDefault.isEmpty()?QString("undeclared (required)"):
+                                                          needed.engineDefault+" (engine default)"):value);
+        }
+        parts<<text;
+    }
+    if(!settings.displayPeriods.isEmpty()) parts<<"display_periods set";
+    return parts.join("; ");
+}
+
 QString ModelDocument::propertySummary(const ElementProperties &properties) const
 {
     QStringList parts;
@@ -821,6 +2061,10 @@ QString ModelDocument::propertySummary(const ElementProperties &properties) cons
     for(const auto &id: properties.constraints)
         if(const auto *item=constraint(id)) parts<<"constraint "+item->sourceLabel;
     if(const auto *on=boundary(properties.boundary)) parts<<"boundary "+on->sourceLabel;
+    for(const auto &id: properties.quantities) {
+        const auto name=quantityTargetName(id);
+        if(!name.isEmpty()) parts<<(name.startsWith("method ")?name:"quantity "+name);
+    }
     return parts.join(", ");
 }
 

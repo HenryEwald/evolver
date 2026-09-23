@@ -1,5 +1,7 @@
 #include "editordocument.h"
 
+#include <QJsonDocument>
+
 #include <QLocale>
 #include <QHash>
 #include <QQueue>
@@ -27,6 +29,11 @@ void EditorDocument::newEmpty(const QString &representation,int dimension)
     auto document=representation=="string" ? ModelDocument::linearString()
                                             : ModelDocument::linearSoapFilm();
     document.settings.spaceDimension=qMax(2,dimension);
+    // V08-04: a new simplex document starts as hypersurfaces of R^N.
+    if(representation=="simplex") {
+        document.settings.representation="simplex";
+        document.settings.surfaceDimension=document.settings.spaceDimension-1;
+    }
     establish(document,"New "+representation+" document");
 }
 
@@ -40,7 +47,7 @@ void EditorDocument::useTemplate(const QString &name)
         document.vertices.append({newAuthorId(),"1",{"0","0","0"},{}});
         document.vertices.append({newAuthorId(),"2",{"1","0","0"},{}});
         document.edges.append({newAuthorId(),"1",document.vertices[0].authorId,
-                               document.vertices[1].authorId,{}});
+                               document.vertices[1].authorId,{},{}});
         establish(document,name);
         return;
     }
@@ -55,7 +62,7 @@ void EditorDocument::useTemplate(const QString &name)
                          {6,7},{7,4},{0,4},{1,5},{2,6},{3,7}};
     for(int i=0;i<12;++i)
         document.edges.append({newAuthorId(),nextLabel(i),
-            document.vertices[ends[i][0]].authorId,document.vertices[ends[i][1]].authorId,{}});
+            document.vertices[ends[i][0]].authorId,document.vertices[ends[i][1]].authorId,{},{}});
     establish(document,"Cube wireframe");
 }
 
@@ -135,15 +142,39 @@ AuthorId EditorDocument::connect(const AuthorId &tail,const AuthorId &head)
         haveTail|=vertex.authorId==tail; haveHead|=vertex.authorId==head;
     }
     if(!haveTail || !haveHead) return {};
+    // V08-03: a periodic model may join two vertices by different crossings;
+    // the new edge starts with no wrap and validation reports a duplicate
+    // crossing until its wrap is set.
+    const bool periodic=current.document.torus() || !current.document.settings.symmetryGroup.isEmpty();
     for(const auto &edge:current.document.edges)
-        if((edge.tail==tail && edge.head==head) || (edge.tail==head && edge.head==tail))
+        if(!periodic && ((edge.tail==tail && edge.head==head) || (edge.tail==head && edge.head==tail)))
             return {};
     auto document=current.document;
     const AuthorId id=newAuthorId();
-    document.edges.append({id,nextLabel(document.edges.size()),tail,head,{}});
+    document.edges.append({id,nextLabel(document.edges.size()),tail,head,{},{}});
     Selection selected; selected.edges={id};
     commit(document,selected,"Connect edge "+document.edges.last().sourceLabel);
     return id;
+}
+
+bool EditorDocument::reverseEdge(const AuthorId &id)
+{
+    auto document=current.document;
+    for(auto &edge:document.edges) if(edge.authorId==id) {
+        // V08-03: the reversed edge crosses by the negated torus wrap; a
+        // group element's inverse is the group's business, so a wrap code
+        // stays with the edge's direction.
+        if(!edge.wrapCode.isEmpty()) return false;
+        std::swap(edge.tail,edge.head);
+        for(auto &value:edge.wrap) value=-value;
+        for(auto &facet:document.facets)
+            for(auto &reference:facet.boundary)
+                if(reference.target==id) reference.reversed=!reference.reversed;
+        Selection selected; selected.edges={id};
+        commit(document,selected,"Reverse edge "+edge.sourceLabel);
+        return true;
+    }
+    return false;
 }
 
 void EditorDocument::setSelection(const Selection &selection)
@@ -163,9 +194,13 @@ bool EditorDocument::removeSelection()
     QSet<QString> bodies(current.selection.bodies.cbegin(),current.selection.bodies.cend());
     for(const auto &edge:document.edges)
         if(vertices.contains(edge.tail) || vertices.contains(edge.head)) edges.insert(edge.authorId);
-    for(const auto &facet:document.facets)
+    for(const auto &facet:document.facets) {
         for(const auto &reference:facet.boundary)
             if(edges.contains(reference.target)) facets.insert(facet.authorId);
+        // V08-04: a simplex facet goes with any of its vertices.
+        for(const auto &vertex:facet.vertices)
+            if(vertices.contains(vertex)) facets.insert(facet.authorId);
+    }
     for(const auto &body:document.bodies)
         for(const auto &reference:body.boundary)
             if(facets.contains(reference.target)) bodies.insert(body.authorId);
@@ -177,11 +212,32 @@ bool EditorDocument::removeSelection()
         if(edges.contains(document.edges[i].authorId)) document.edges.removeAt(i);
     for(int i=document.vertices.size()-1;i>=0;--i)
         if(vertices.contains(document.vertices[i].authorId)) document.vertices.removeAt(i);
+    // V08-02: an edge whose midpoint vertex is deleted falls back to the
+    // generated chord midpoint.
+    for(auto &edge:document.edges) if(vertices.contains(edge.midpoint)) edge.midpoint.clear();
     commit(document,{},"Delete author selection");
     return true;
 }
 
 AuthorId EditorDocument::makeFacet(const QVector<AuthorId> &selected,QString *why)
+{
+    QString reason;
+    const auto loop=orientLoop(selected,&reason);
+    if(loop) return makeFacetFromRefs(*loop,why);
+    // V08-02: a string model's facet is an area bounded by any edges
+    // (fe/slidestr.fe); a selection that is not one closed loop keeps its
+    // order and each edge its own direction.
+    if(current.document.settings.representation=="string" && !selected.isEmpty()) {
+        QVector<OrientedRef> refs;
+        for(const auto &id:selected) refs.append({id,false});
+        return makeFacetFromRefs(refs,why);
+    }
+    if(why) *why=reason;
+    return {};
+}
+
+std::optional<QVector<OrientedRef>> EditorDocument::orientLoop(const QVector<AuthorId> &selected,
+                                                               QString *why) const
 {
     if(selected.size()<3) {
         if(why) *why="Select at least three distinct edges";
@@ -225,12 +281,16 @@ AuthorId EditorDocument::makeFacet(const QVector<AuthorId> &selected,QString *wh
         if(why) *why="Selected edges contain more than one loop";
         return {};
     }
-    return makeFacetFromRefs(loop,why);
+    return loop;
 }
 
 AuthorId EditorDocument::makeFacetFromRefs(const QVector<OrientedRef> &boundary,QString *why)
 {
-    if(boundary.size()<3) { if(why) *why="A facet needs at least three oriented edges"; return {}; }
+    const bool stringModel=current.document.settings.representation=="string";
+    if(boundary.size()<(stringModel?1:3)) {
+        if(why) *why=stringModel?"A facet needs at least one oriented edge":"A facet needs at least three oriented edges";
+        return {};
+    }
     auto document=current.document;
     const AuthorId id=newAuthorId();
     document.facets.append({id,nextLabel(document.facets.size()),boundary,{}});
@@ -243,6 +303,9 @@ bool EditorDocument::reverseFacet(const AuthorId &id)
 {
     auto document=current.document;
     for(auto &facet:document.facets) if(facet.authorId==id) {
+        // V08-04: swapping two vertices is an odd permutation, the opposite
+        // orientation of the same simplex.
+        if(facet.vertices.size()>=2) std::swap(facet.vertices[0],facet.vertices[1]);
         std::reverse(facet.boundary.begin(),facet.boundary.end());
         for(auto &reference:facet.boundary) reference.reversed=!reference.reversed;
         Selection selected; selected.facets={id};
@@ -255,6 +318,23 @@ bool EditorDocument::reverseFacet(const AuthorId &id)
 AuthorId EditorDocument::makeBody(const QVector<AuthorId> &selected,
                                   const QString &targetVolume,QString *why)
 {
+    // V08-02: a string body is a set of facet areas, taken as selected.
+    if(current.document.settings.representation=="string") {
+        QVector<OrientedRef> boundary;
+        for(const auto &id:selected) {
+            for(const auto &other:boundary) if(other.target==id) {
+                if(why) *why="A facet is selected more than once";
+                return {};
+            }
+            boundary.append({id,false});
+        }
+        if(boundary.isEmpty()) { if(why) *why="Select at least one facet"; return {}; }
+        return makeBodyFromRefs(boundary,targetVolume,why);
+    }
+    if(current.document.simplex()) {
+        const auto shell=orientSimplexShell(selected,why);
+        return shell?makeBodyFromRefs(*shell,targetVolume,why):AuthorId();
+    }
     if(selected.size()<4) { if(why) *why="Select at least four distinct facets"; return {}; }
     QHash<AuthorId,const Facet *> byId;
     for(const auto &facet:current.document.facets) byId.insert(facet.authorId,&facet);
@@ -304,7 +384,11 @@ AuthorId EditorDocument::makeBody(const QVector<AuthorId> &selected,
 AuthorId EditorDocument::makeBodyFromRefs(const QVector<OrientedRef> &boundary,
                                           const QString &targetVolume,QString *why)
 {
-    if(boundary.size()<4) { if(why) *why="A body needs at least four oriented facets"; return {}; }
+    const bool stringModel=current.document.settings.representation=="string";
+    if(!current.document.simplex() && boundary.size()<(stringModel?1:4)) {
+        if(why) *why=stringModel?"A body needs at least one oriented facet":"A body needs at least four oriented facets";
+        return {};
+    }
     if(!targetVolume.isEmpty() && targetVolume.trimmed().isEmpty()) {
         if(why) *why="Target volume cannot contain only whitespace";
         return {};
@@ -315,6 +399,10 @@ AuthorId EditorDocument::makeBodyFromRefs(const QVector<OrientedRef> &boundary,
     if(!targetVolume.isEmpty()) volume=targetVolume;
     document.bodies.append({id,nextLabel(document.bodies.size()),boundary,volume,{}});
     Selection selected; selected.bodies={id};
+    // V08-04: a simplex body is refused when its ridges do not cancel or its
+    // facets are not hypersurfaces.
+    if(document.simplex())
+        return commitChecked(document,selected,"Assemble body "+document.bodies.last().sourceLabel,{id},why)?id:AuthorId();
     commit(document,selected,"Assemble body "+document.bodies.last().sourceLabel);
     return id;
 }
@@ -517,6 +605,30 @@ bool EditorDocument::removeDeclaration(const AuthorId &id,QString *why)
         commit(document,current.selection,"Remove boundary "+label);
         return true;
     }
+    // V08-01: a quantity or named instance still named by an element, or an
+    // instance still listed by a quantity, stays.
+    auto namedBy=[&](const AuthorId &target) {
+        for(const auto &v:document.vertices) if(v.properties.quantities.contains(target)) return "vertex "+v.sourceLabel;
+        for(const auto &e:document.edges) if(e.properties.quantities.contains(target)) return "edge "+e.sourceLabel;
+        for(const auto &f:document.facets) if(f.properties.quantities.contains(target)) return "facet "+f.sourceLabel;
+        for(const auto &q:document.quantities) for(const auto &use:q.methods)
+            if(!use.inlineInstance && use.reference==target) return "quantity "+q.name;
+        return QString();
+    };
+    for(int i=0;i<document.quantities.size();++i) if(document.quantities[i].authorId==id) {
+        const auto name=document.quantities[i].name,user=namedBy(id);
+        if(!user.isEmpty()) { if(why) *why="Quantity "+name+" is still named by "+user; return false; }
+        document.quantities.removeAt(i);
+        commit(document,current.selection,"Remove quantity "+name);
+        return true;
+    }
+    for(int i=0;i<document.methodInstances.size();++i) if(document.methodInstances[i].authorId==id) {
+        const auto name=document.methodInstances[i].name,user=namedBy(id);
+        if(!user.isEmpty()) { if(why) *why="Method instance "+name+" is still used by "+user; return false; }
+        document.methodInstances.removeAt(i);
+        commit(document,current.selection,"Remove method instance "+name);
+        return true;
+    }
     for(int i=0;i<document.parameters.size();++i) if(document.parameters[i].authorId==id) {
         const auto name=document.parameters[i].name;
         const QRegularExpression word("(^|[^A-Za-z0-9_])"+QRegularExpression::escape(name)+"($|[^A-Za-z0-9_])",
@@ -527,6 +639,14 @@ bool EditorDocument::removeDeclaration(const AuthorId &id,QString *why)
         for(const auto &b:document.boundaries) texts<<b.components.toList();
         for(const auto &v:document.vertices) texts<<v.coordinates.toList();
         for(const auto &b:document.bodies) { if(b.targetVolume) texts<<*b.targetVolume; if(b.density) texts<<*b.density; }
+        auto instanceTexts=[&](const MethodInstance &m) {
+            texts<<m.modulus<<m.parameter1<<m.scalarIntegrand<<m.vectorIntegrand.toList()<<m.formIntegrand.toList();
+        };
+        for(const auto &m:document.methodInstances) instanceTexts(m);
+        for(const auto &q:document.quantities) {
+            texts<<q.target<<q.modulus<<q.tolerance<<q.volconst;
+            for(const auto &use:q.methods) if(use.inlineInstance) instanceTexts(use.instance);
+        }
         for(const auto &text:texts) if(word.match(text).hasMatch()) {
             if(why) *why="Parameter "+name+" is still used in '"+text+"'";
             return false;
@@ -633,6 +753,131 @@ bool EditorDocument::setFixed(bool fixed,QString *why)
     return true;
 }
 
+namespace {
+
+void trimInstance(MethodInstance &item)
+{
+    if(item.authorId.isEmpty()) item.authorId=newAuthorId();
+    item.name=item.name.trimmed(); item.method=item.method.trimmed();
+    item.modulus=item.modulus.trimmed(); item.parameter1=item.parameter1.trimmed();
+    item.kVectorOrder=item.kVectorOrder.trimmed(); item.scalarIntegrand=item.scalarIntegrand.trimmed();
+    for(auto &value: item.vectorIntegrand) value=value.trimmed();
+    for(auto &value: item.formIntegrand) value=value.trimmed();
+}
+
+void trimQuantity(Quantity &item)
+{
+    if(item.authorId.isEmpty()) item.authorId=newAuthorId();
+    item.name=item.name.trimmed(); item.role=item.role.trimmed();
+    item.target=item.target.trimmed(); item.modulus=item.modulus.trimmed();
+    item.tolerance=item.tolerance.trimmed(); item.volconst=item.volconst.trimmed();
+    for(auto &use: item.methods) if(use.inlineInstance) trimInstance(use.instance);
+}
+
+} // namespace
+
+AuthorId EditorDocument::declareMethodInstance(MethodInstance instance,QString *why)
+{
+    instance.authorId.clear();
+    trimInstance(instance);
+    auto document=current.document;
+    document.methodInstances.append(instance);
+    return commitChecked(document,current.selection,"Declare method instance "+instance.name,
+                         {instance.authorId},why)?instance.authorId:AuthorId();
+}
+
+bool EditorDocument::updateMethodInstance(const AuthorId &id,MethodInstance value,QString *why)
+{
+    auto document=current.document;
+    for(auto &item:document.methodInstances) if(item.authorId==id) {
+        value.authorId=id; trimInstance(value);
+        const auto before=QJsonDocument(document.toJson()).toJson();
+        item=value;
+        if(QJsonDocument(document.toJson()).toJson()==before) { if(why) *why="The method instance is unchanged"; return false; }
+        return commitChecked(document,current.selection,"Edit method instance "+value.name,{id},why);
+    }
+    if(why) *why="The method instance no longer exists";
+    return false;
+}
+
+AuthorId EditorDocument::declareQuantity(Quantity quantity,QString *why)
+{
+    quantity.authorId.clear();
+    for(auto &use: quantity.methods) use.instance.authorId.clear();
+    trimQuantity(quantity);
+    auto document=current.document;
+    document.quantities.append(quantity);
+    return commitChecked(document,current.selection,"Declare quantity "+quantity.name,
+                         {quantity.authorId},why)?quantity.authorId:AuthorId();
+}
+
+bool EditorDocument::updateQuantity(const AuthorId &id,Quantity value,QString *why)
+{
+    auto document=current.document;
+    for(auto &item:document.quantities) if(item.authorId==id) {
+        value.authorId=id; trimQuantity(value);
+        const auto before=QJsonDocument(document.toJson()).toJson();
+        item=value;
+        if(QJsonDocument(document.toJson()).toJson()==before) { if(why) *why="The quantity is unchanged"; return false; }
+        return commitChecked(document,current.selection,"Edit quantity "+value.name,{id},why);
+    }
+    if(why) *why="The quantity no longer exists";
+    return false;
+}
+
+bool EditorDocument::setIntegrand(const AuthorId &owner,int method,const QString &kind,int component,
+                                  const QString &text,QString *why)
+{
+    auto document=current.document;
+    MethodInstance *target=nullptr; QString label;
+    for(auto &item:document.methodInstances) if(item.authorId==owner && method<0) {
+        target=&item; label="method instance "+item.name;
+    }
+    for(auto &item:document.quantities) if(item.authorId==owner) {
+        if(method<0 || method>=item.methods.size() || !item.methods[method].inlineInstance) {
+            if(why) *why="Quantity "+item.name+" has no inline method "+QString::number(method+1);
+            return false;
+        }
+        target=&item.methods[method].instance;
+        label="quantity "+item.name+(item.methods.size()>1?" method "+QString::number(method+1):QString());
+    }
+    if(!target) { if(why) *why="Select a quantity or method instance row"; return false; }
+    const auto value=text.trimmed();
+    QString field;
+    if(kind=="scalar") {
+        if(target->scalarIntegrand==value) { if(why) *why="The integrand is unchanged"; return false; }
+        target->scalarIntegrand=value; field="scalar integrand";
+    } else if(kind=="vector" || kind=="form") {
+        auto &values=kind=="vector"?target->vectorIntegrand:target->formIntegrand;
+        if(component<0 || component>values.size()) { if(why) *why="No such integrand component"; return false; }
+        if(component==values.size()) values.append(value);
+        else if(values[component]==value) { if(why) *why="The component is unchanged"; return false; }
+        else values[component]=value;
+        field=kind+" q"+QString::number(component+1);
+    } else { if(why) *why="Unknown integrand kind "+kind; return false; }
+    return commitChecked(document,current.selection,"Edit "+label+" "+field,{owner},why);
+}
+
+bool EditorDocument::assignQuantity(const AuthorId &id,bool on,QString *why)
+{
+    auto document=current.document;
+    const auto name=document.quantityTargetName(id);
+    if(name.isEmpty()) { if(why) *why="Choose a declared quantity or method instance"; return false; }
+    const auto &selected=current.selection;
+    QStringList owners; int changed=0;
+    auto apply=[&](ElementProperties &properties,const AuthorId &owner) {
+        owners<<owner;
+        if(on && !properties.quantities.contains(id)) { properties.quantities.append(id); ++changed; }
+        if(!on && properties.quantities.removeAll(id)) ++changed;
+    };
+    for(auto &v:document.vertices) if(selected.vertices.contains(v.authorId)) apply(v.properties,v.authorId);
+    for(auto &e:document.edges) if(selected.edges.contains(e.authorId)) apply(e.properties,e.authorId);
+    for(auto &f:document.facets) if(selected.facets.contains(f.authorId)) apply(f.properties,f.authorId);
+    if(owners.isEmpty()) { if(why) *why="Select vertices, edges or facets first"; return false; }
+    if(!changed) { if(why) *why=on?"The selection already names "+name:"The selection does not name "+name; return false; }
+    return commitChecked(document,selected,(on?"Selection names ":"Selection stops naming ")+name,owners,why);
+}
+
 bool EditorDocument::setBodyVolume(const AuthorId &id,const QString &value)
 {
     if(!value.isEmpty() && value.trimmed().isEmpty()) return false;
@@ -649,6 +894,217 @@ bool EditorDocument::setBodyVolume(const AuthorId &id,const QString &value)
     return false;
 }
 
+bool EditorDocument::setModelSettings(const ModelSettings &settings,QString *why)
+{
+    auto document=current.document;
+    ModelSettings value=settings;
+    value.spaceDimension=document.settings.spaceDimension;
+    // V08-04: only a simplex model states its surface dimension.
+    if(value.representation!="simplex") value.surfaceDimension=2;
+    value.integralOrder=value.integralOrder.trimmed();
+    value.integralOrder1D=value.integralOrder1D.trimmed();
+    value.integralOrder2D=value.integralOrder2D.trimmed();
+    value.symmetryGroup=value.symmetryGroup.trimmed();
+    for(auto *matrix:{&value.periods,&value.displayPeriods})
+        for(auto &row:*matrix) for(auto &entry:row) entry=entry.trimmed();
+    const auto &old=document.settings;
+    if(value.representation==old.representation && value.order==old.order &&
+            value.lagrangeOrder==old.lagrangeOrder && value.integralOrder==old.integralOrder &&
+            value.integralOrder1D==old.integralOrder1D && value.integralOrder2D==old.integralOrder2D &&
+            value.periodic==old.periodic && value.periods==old.periods &&
+            value.displayPeriods==old.displayPeriods && value.symmetryGroup==old.symmetryGroup &&
+            value.surfaceDimension==old.surfaceDimension) {
+        if(why) *why="The model settings are unchanged";
+        return false;
+    }
+    document.settings=value;
+    // V08-03: edges and facets own wrap diagnostics, so a periodic setting
+    // that would strand a wrap (or break a facet's crossings) is refused.
+    QStringList owners{document.authorId};
+    for(const auto &edge:document.edges) owners<<edge.authorId;
+    for(const auto &facet:document.facets) owners<<facet.authorId;
+    for(const auto &body:document.bodies) owners<<body.authorId;
+    QString order=value.order=="lagrange"?"lagrange_order "+QString::number(value.lagrangeOrder):value.order;
+    if(value.representation=="simplex") order="surface_dimension "+QString::number(value.surfaceDimension)+" "+order;
+    QString quotient=value.periodic;
+    if(!value.symmetryGroup.isEmpty()) quotient+=(quotient.isEmpty()?"":" ")+QString("symmetry_group ")+value.symmetryGroup;
+    return commitChecked(document,current.selection,"Model settings "+value.representation+" "+order+
+                         (quotient.isEmpty()?QString():" "+quotient),owners,why);
+}
+
+bool EditorDocument::setEdgeMidpoint(const AuthorId &edgeId,const AuthorId &vertex,QString *why)
+{
+    auto document=current.document;
+    for(auto &edge:document.edges) if(edge.authorId==edgeId) {
+        if(edge.midpoint==vertex) { if(why) *why="The edge already has this midpoint"; return false; }
+        edge.midpoint=vertex;
+        QString label="generated";
+        for(const auto &item:document.vertices) if(item.authorId==vertex) label="vertex "+item.sourceLabel;
+        Selection selected; selected.edges={edgeId};
+        return commitChecked(document,selected,"Edge "+edge.sourceLabel+" midpoint "+label,
+                             {document.authorId,edgeId},why);
+    }
+    if(why) *why="Select one edge";
+    return false;
+}
+
+bool EditorDocument::setEdgeWrap(const AuthorId &edgeId,const QVector<int> &wrap,const QString &wrapCode,
+                                 QString *why)
+{
+    auto document=current.document;
+    for(auto &edge:document.edges) if(edge.authorId==edgeId) {
+        QVector<int> value=wrap;
+        if(std::all_of(value.cbegin(),value.cend(),[](int entry) { return entry==0; })) value.clear();
+        const auto code=wrapCode.trimmed();
+        if(edge.wrap==value && edge.wrapCode==code) { if(why) *why="The edge already has this wrap"; return false; }
+        edge.wrap=value; edge.wrapCode=code;
+        // The edge, every facet that uses it and every edge joining the same
+        // two vertices own the diagnostics this change can cause.
+        QStringList owners{edgeId};
+        for(const auto &other:document.edges)
+            if((other.tail==edge.tail && other.head==edge.head) || (other.tail==edge.head && other.head==edge.tail))
+                owners<<other.authorId;
+        for(const auto &facet:document.facets)
+            for(const auto &reference:facet.boundary) if(reference.target==edgeId) owners<<facet.authorId;
+        QString text=code.isEmpty()?QString():"wrap "+code;
+        if(code.isEmpty()) {
+            QStringList symbols;
+            for(int axis=0;axis<document.settings.spaceDimension;++axis) {
+                const int entry=value.value(axis,0);
+                symbols<<(entry>0?"+":entry<0?"-":"*");
+            }
+            text=symbols.join(' ');
+        }
+        Selection selected; selected.edges={edgeId};
+        return commitChecked(document,selected,"Edge "+edge.sourceLabel+" wrap "+text,owners,why);
+    }
+    if(why) *why="Select one edge";
+    return false;
+}
+
+std::optional<QVector<AuthorId>> EditorDocument::verticesByLabel(const QString &labels,QString *why) const
+{
+    QVector<AuthorId> result;
+    for(const auto &label:labels.split(QRegularExpression("[\\s,]+"),Qt::SkipEmptyParts)) {
+        AuthorId id;
+        for(const auto &vertex:current.document.vertices) if(vertex.sourceLabel==label) id=vertex.authorId;
+        if(id.isEmpty()) { if(why) *why="There is no vertex "+label; return std::nullopt; }
+        result<<id;
+    }
+    return result;
+}
+
+AuthorId EditorDocument::makeSimplexFacet(const QVector<AuthorId> &vertices,QString *why)
+{
+    if(!current.document.simplex()) {
+        if(why) *why="Only a simplex model states facets as vertex lists; this document is "+
+                     current.document.settings.representation;
+        return {};
+    }
+    auto document=current.document;
+    const AuthorId id=newAuthorId();
+    Facet facet; facet.authorId=id; facet.sourceLabel=nextLabel(document.facets.size()); facet.vertices=vertices;
+    document.facets.append(facet);
+    Selection selected; selected.facets={id};
+    return commitChecked(document,selected,"Simplex facet "+facet.sourceLabel+" ("+
+                         document.simplexVertexText(document.facets.last())+")",{id},why)?id:AuthorId();
+}
+
+bool EditorDocument::setSimplexFacetVertices(const AuthorId &id,const QVector<AuthorId> &vertices,QString *why)
+{
+    if(!current.document.simplex()) { if(why) *why="The document is not a simplex model"; return false; }
+    auto document=current.document;
+    for(auto &facet:document.facets) if(facet.authorId==id) {
+        if(facet.vertices==vertices) { if(why) *why="The facet already lists these vertices"; return false; }
+        facet.vertices=vertices;
+        QStringList owners{id};
+        for(const auto &body:document.bodies)
+            for(const auto &reference:body.boundary) if(reference.target==id) owners<<body.authorId;
+        Selection selected; selected.facets={id};
+        return commitChecked(document,selected,"Simplex facet "+facet.sourceLabel+" ("+
+                             document.simplexVertexText(facet)+")",owners,why);
+    }
+    if(why) *why="Select one facet";
+    return false;
+}
+
+std::optional<QVector<OrientedRef>> EditorDocument::orientSimplexShell(const QVector<AuthorId> &selected,
+                                                                       QString *why) const
+{
+    const auto &document=current.document;
+    const int k=document.settings.surfaceDimension;
+    if(selected.size()<k+2) {
+        if(why) *why="Select at least "+QString::number(k+2)+" distinct simplex facets";
+        return std::nullopt;
+    }
+    QHash<AuthorId,const Facet *> byId;
+    QHash<AuthorId,QString> labels;
+    for(const auto &facet:document.facets) byId.insert(facet.authorId,&facet);
+    for(const auto &vertex:document.vertices) labels.insert(vertex.authorId,vertex.sourceLabel);
+    auto less=[](const QString &a,const QString &b) { return a.size()!=b.size()?a.size()<b.size():a<b; };
+    auto sign=[&](QVector<QString> list) {
+        int result=1;
+        for(int i=0;i<list.size();++i) for(int j=i+1;j<list.size();++j) if(less(list[j],list[i])) result=-result;
+        return result;
+    };
+    // Each ridge (sorted labels) with the facets using it and the sign each
+    // induces on it in the facet's own orientation.
+    struct Use { AuthorId facet; int sign; };
+    QHash<QString,QVector<Use>> ridges;
+    QSet<AuthorId> unique;
+    for(const auto &id:selected) {
+        if(unique.contains(id)) { if(why) *why="A facet is selected more than once"; return std::nullopt; }
+        unique.insert(id);
+        const auto *facet=byId.value(id,nullptr);
+        if(!facet || facet->vertices.size()!=k+1) {
+            if(why) *why="Every selected facet must be a simplex of "+QString::number(k+1)+" vertices";
+            return std::nullopt;
+        }
+        QVector<QString> names;
+        for(const auto &vertex:facet->vertices) names<<labels.value(vertex);
+        for(int i=0;i<names.size();++i) {
+            auto ridge=names; ridge.removeAt(i);
+            const int induced=(i%2?-1:1)*sign(ridge);
+            std::sort(ridge.begin(),ridge.end(),less);
+            ridges[QStringList(ridge.cbegin(),ridge.cend()).join(' ')].append({id,induced});
+        }
+    }
+    for(auto it=ridges.cbegin();it!=ridges.cend();++it)
+        if(it.value().size()!=2) {
+            if(why) *why="Selected facets are not a closed hypersurface: ridge ("+it.key()+") is used "+
+                         QString::number(it.value().size())+" time(s), expected 2";
+            return std::nullopt;
+        }
+    // Keep the first facet's orientation and propagate: two facets sharing
+    // a ridge must induce opposite signs on it.
+    QHash<AuthorId,int> orientation;
+    QQueue<AuthorId> pending;
+    orientation.insert(selected[0],1); pending.enqueue(selected[0]);
+    while(!pending.isEmpty()) {
+        const auto facet=pending.dequeue();
+        for(auto it=ridges.cbegin();it!=ridges.cend();++it) {
+            const auto &pair=it.value();
+            const int here=pair[0].facet==facet?0:(pair[1].facet==facet?1:-1);
+            if(here<0) continue;
+            const auto &other=pair[1-here];
+            const int wanted=-orientation.value(facet)*pair[here].sign*other.sign;
+            if(orientation.contains(other.facet)) {
+                if(orientation.value(other.facet)!=wanted) {
+                    if(why) *why="Selected facets are not orientable consistently across ridge ("+it.key()+")";
+                    return std::nullopt;
+                }
+            } else { orientation.insert(other.facet,wanted); pending.enqueue(other.facet); }
+        }
+    }
+    if(orientation.size()!=selected.size()) {
+        if(why) *why="Selected facets form disconnected hypersurfaces";
+        return std::nullopt;
+    }
+    QVector<OrientedRef> boundary;
+    for(const auto &id:selected) boundary.append({id,orientation.value(id)<0});
+    return boundary;
+}
+
 EditorDocument::ValidityReport EditorDocument::report() const
 {
     ValidityReport result;
@@ -657,6 +1113,7 @@ EditorDocument::ValidityReport EditorDocument::report() const
     QHash<AuthorId,const Edge *> edges;
     for(const auto &vertex:current.document.vertices) vertices.insert(vertex.authorId,&vertex);
     for(const auto &edge:current.document.edges) edges.insert(edge.authorId,&edge);
+    const auto cell=current.document.torus()?current.document.numericPeriods():std::nullopt;
     auto problem=[&](const AuthorId &id) {
         QStringList messages;
         for(const auto &diagnostic:result.diagnostics)
@@ -667,7 +1124,38 @@ EditorDocument::ValidityReport EditorDocument::report() const
     for(const auto &facet:current.document.facets) {
         FacetReport entry; entry.authorId=facet.authorId; entry.label=facet.sourceLabel;
         entry.problem=problem(facet.authorId); entry.valid=entry.problem.isEmpty();
+        // V08-04: a simplex facet's vertex list, orientation and content;
+        // a triangle in R^3 also has the normal its vertex order gives.
+        if(current.document.simplex()) {
+            entry.vertices=current.document.simplexVertexText(facet);
+            entry.orientation=current.document.simplexOrientationText(facet);
+            entry.content=current.document.simplexContent(facet);
+            QVector<QVector3D> corners;
+            for(const auto &id:facet.vertices) {
+                const auto vertex=vertices.value(id,nullptr);
+                if(!vertex || vertex->coordinates.size()!=3) break;
+                double xyz[3]; bool all=true;
+                for(int axis=0;axis<3;++axis) {
+                    bool ok=false; xyz[axis]=QLocale::c().toDouble(vertex->coordinates[axis],&ok);
+                    all=all && ok && qIsFinite(xyz[axis]);
+                }
+                if(!all) break;
+                corners<<QVector3D(xyz[0],xyz[1],xyz[2]);
+            }
+            if(corners.size()==3 && facet.vertices.size()==3) {
+                const auto normal=QVector3D::crossProduct(corners[1]-corners[0],corners[2]-corners[0]);
+                if(normal.lengthSquared()>1e-24f) {
+                    entry.hasNormal=true; entry.normal=normal.normalized();
+                    entry.centroid=(corners[0]+corners[1]+corners[2])/3;
+                }
+            }
+            result.facets.append(entry);
+            continue;
+        }
         QVector<QVector3D> points;
+        // V08-03: a torus facet's vertices are unwrapped along its edges'
+        // crossings, so the normal is the covering-space polygon's.
+        QVector3D offset;
         for(const auto &reference:facet.boundary) {
             const auto edge=edges.value(reference.target,nullptr);
             if(!edge) { points.clear(); break; }
@@ -679,7 +1167,10 @@ EditorDocument::ValidityReport EditorDocument::report() const
                 all=all && ok && qIsFinite(xyz[axis]);
             }
             if(!all) { points.clear(); break; }
-            points.append(QVector3D(xyz[0],xyz[1],xyz[2]));
+            points.append(QVector3D(xyz[0],xyz[1],xyz[2])+offset);
+            if(cell) for(int i=0;i<edge->wrap.size() && i<cell->size();++i)
+                for(int axis=0;axis<3 && axis<(*cell)[i].size();++axis)
+                    offset[axis]+=float((reference.reversed?-1:1)*edge->wrap[i]*(*cell)[i][axis]);
         }
         if(points.size()>=3) {
             QVector3D normal,centroid;
@@ -701,6 +1192,7 @@ EditorDocument::ValidityReport EditorDocument::report() const
         BodyReport entry; entry.authorId=body.authorId; entry.label=body.sourceLabel;
         entry.targetVolume=body.targetVolume.value_or(QString());
         entry.problem=problem(body.authorId); entry.valid=entry.problem.isEmpty();
+        if(current.document.simplex()) entry.content=current.document.bodyContent(body);
         result.bodies.append(entry);
     }
     int errors=0;

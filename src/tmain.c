@@ -1240,15 +1240,22 @@ void thread_stage_setup()
          int topband = -1;
          int lowband = 1000000;
          int vproc,vstage,vband;
+         /* A simplex facet has no facetedges; it lists its vertices. */
+         vertex_id *fv = NULL;
+         int nverts = FACET_VERTS;
 
-         for ( i = 0 ; i < FACET_VERTS ; i++ )
-         { v_id = get_fe_headv(fe); 
+         if ( web.representation == SIMPLEX )
+         { fv = get_facet_vertices(f_id);
+           nverts = web.skel[FACET].ctrlpts;
+         }
+         for ( i = 0 ; i < nverts ; i++ )
+         { v_id = fv ? fv[i] : get_fe_headv(fe);
            vproc = *(int*)get_extra(v_id,v_partition_proc_attr);
            vstage = *(int*)get_extra(v_id,v_partition_stage_attr);
            vband = vstage + max_thread_stages*vproc;
            if ( vband < lowband ) lowband = vband;
            if ( vband > topband ) topband = vband;
-           fe = get_next_edge(fe);
+           if ( !fv ) fe = get_next_edge(fe);
          }
 
          if ( topband-lowband <= 1 )

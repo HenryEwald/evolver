@@ -6,6 +6,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QStringDecoder>
+#include <algorithm>
 #include <limits>
 
 namespace Authoring {
@@ -185,6 +186,17 @@ AuthorId retainedId(const ModelDocument *previous, const QString &kind,
         if(item.sourceLabel==label) return item.authorId;
     if(kind=="body") for(const auto &item:previous->bodies)
         if(item.sourceLabel==label) return item.authorId;
+    if(kind=="quantity") for(const auto &item:previous->quantities)
+        if(item.name==label) return item.authorId;
+    if(kind=="method_instance") for(const auto &item:previous->methodInstances)
+        if(item.name==label) return item.authorId;
+    // An inline instance keeps its ID by quantity name and method position.
+    if(kind=="inline") for(const auto &item:previous->quantities)
+        if(item.name==label.section(':',0,0)) {
+            const int index=label.section(':',1).toInt();
+            if(index>=0 && index<item.methods.size() && item.methods[index].inlineInstance)
+                return item.methods[index].instance.authorId;
+        }
     return newAuthorId();
 }
 
@@ -272,7 +284,8 @@ bool elementPropertyWord(const QByteArray &word)
         "bare","density","tension","color","colour","tag","original","efixed","no_display",
         "nodisplay","hit_partner","volume","energy","content","frontcolor","backcolor",
         "orientation","noncontent","wrap","phase","area_fixed","fixed_area","ignore_constraints",
-        "ignore_fixed","opacity","method","lagrange_multiplier","volconst","pressure","actual_volume"};
+        "ignore_fixed","opacity","method","lagrange_multiplier","volconst","pressure","actual_volume",
+        "quantity"};
     return words.contains(word.toLower());
 }
 
@@ -283,19 +296,47 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     ParseResult result;
     result.document=ModelDocument::linearSoapFilm();
     if(previous) result.document.authorId=previous->authorId;
-    result.document.settings={3,"soapfilm","linear"};
+    result.document.settings=ModelSettings{};   // R^3 linear soapfilm until the header says otherwise
     addLink(result,file,result.document.authorId,0,file.bytes.size(),"primary");
     auto sourceLines=lines(file.bytes,result.diagnostics,file.authorId);
     enum Section { Header, Vertices, Edges, Facets, Bodies, Read } section=Header;
     QHash<QString,AuthorId> vertexIds,edgeIds,facetIds,constraintIds,boundaryIds;
+    // V08-01: quantity and named method instance names, lower case (the
+    // engine's global symbol lookup ignores case).
+    QHash<QString,AuthorId> quantityIds,instanceIds;
     // V07: multi-line declarations.  A constraint header may carry its
     // formula on the next line, and a boundary header is followed by its
     // x1..xN coordinate-function lines.
-    enum class Pending { None, Constraint, Boundary } pending=Pending::None;
+    // V08-01 adds a quantity or method instance header, whose integrand and
+    // further method lines follow, and Opaque: continuation lines of a
+    // declaration that is kept as exact labelled source.
+    // V08-03 adds Periods: the N x N values of `periods` / `display_periods`,
+    // which may span any number of lines.
+    enum class Pending { None, Constraint, Boundary, Quantity, Instance, Opaque, Periods } pending=Pending::None;
     int pendingIndex=-1;
     bool pendingFormula=false;
     qsizetype pendingOffset=0;
+    int pendingMethod=-1;          // Quantity: index of the inline method being read
+    QString integrandKind;         // "vector" or "form" while qK: lines are expected
+    QString opaqueCoverage;
+    QString periodField;           // Periods: "period" or "display_period"
+    auto periodMatrix=[&]() -> QVector<QVector<QString>> & {
+        return periodField=="display_period"?result.document.settings.displayPeriods:result.document.settings.periods;
+    };
+    auto periodValues=[&]() {
+        int total=0;
+        for(const auto &row: periodMatrix()) total+=row.size();
+        return total;
+    };
     auto closePending=[&]() {
+        if(pending==Pending::Periods) {
+            const int n=result.document.settings.spaceDimension;
+            if(periodValues()!=n*n)
+                issue(result,file,"period_count",QString(periodField=="period"?"periods":"display_periods")+
+                      " lists "+QString::number(periodValues())+" value(s); a "+QString::number(n)+
+                      "-dimensional model reads "+QString::number(n*n)+" (engine error "+
+                      (periodField=="period"?"3903":"1670")+")",pendingOffset,result.document.authorId);
+        }
         if(pending==Pending::Constraint && pendingFormula)
             issue(result,file,"missing_expression","Constraint "+
                   result.document.constraints[pendingIndex].sourceLabel+" has no formula line",
@@ -309,6 +350,177 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                       pendingOffset,boundary.authorId);
         }
         pending=Pending::None; pendingIndex=-1; pendingFormula=false;
+        pendingMethod=-1; integrandKind.clear(); opaqueCoverage.clear(); periodField.clear();
+    };
+
+    // ---- V08-01 quantities and method instances ----------------------------
+    using Words=QVector<QPair<QByteArray,QPair<qsizetype,qsizetype>>>;
+    static const QSet<QByteArray> attributeWords={"global","modulus","element_modulus","ignore_fixed",
+        "ignore_constraints","k_vector_order","parameter_1","scalar_integrand","scalar_integrand:",
+        "vector_integrand","vector_integrand:","form_integrand","form_integrand:","method","global_method",
+        "tolerance","volconst","lagrange_multiplier","function","function:"};
+    static const QRegularExpression componentWord("^q([1-9][0-9]*)(:?)$",QRegularExpression::CaseInsensitiveOption);
+    // The exact code text of words n.. up to the next attribute keyword.
+    auto valueAt=[&](const Line &line,const Words &w,int &n,QString &text,const AuthorId &owner,
+                     const QString &role) {
+        int end=n;
+        while(end<w.size() && !attributeWords.contains(w[end].first.toLower())) ++end;
+        if(end==n) return false;
+        text=codeText(line,w[n].second.first,w[end-1].second.second);
+        addLink(result,file,owner,w[n].second.first,w[end-1].second.second,role);
+        n=end;
+        return true;
+    };
+    auto currentInstance=[&]() -> MethodInstance * {
+        if(pending==Pending::Instance) return &result.document.methodInstances[pendingIndex];
+        if(pending==Pending::Quantity && pendingMethod>=0) {
+            auto &use=result.document.quantities[pendingIndex].methods[pendingMethod];
+            return use.inlineInstance?&use.instance:nullptr;
+        }
+        return nullptr;
+    };
+    auto currentOwner=[&]() {
+        return pending==Pending::Instance?result.document.methodInstances[pendingIndex].authorId
+                                         :result.document.quantities[pendingIndex].authorId;
+    };
+    auto currentPrefix=[&]() {
+        return pending==Pending::Instance?QString():"method:"+QString::number(pendingMethod)+":";
+    };
+    // Instance attributes from word n: 1 = the line is consumed, 0 = stopped
+    // at a word that is not an instance attribute, -1 = not converted.
+    auto readInstanceWords=[&](const Line &line,const Words &w,int &n) {
+        auto *item=currentInstance();
+        if(!item) return n<w.size()?0:1;
+        const auto owner=currentOwner();
+        const auto prefix=currentPrefix();
+        while(n<w.size()) {
+            const auto word=w[n].first.toLower();
+            const bool colon=n+1<w.size() && w[n+1].first==":";
+            auto starts=[&](const QByteArray &name) { return word==name+":" || (word==name && colon); };
+            if(word=="global") { item->global=true; ++n; }
+            else if(word=="ignore_fixed") { item->ignoreFixed=true; ++n; }
+            else if(word=="ignore_constraints") { item->ignoreConstraints=true; ++n; }
+            else if(word=="modulus" || word=="parameter_1" || word=="k_vector_order") {
+                ++n; QString text;
+                if(!valueAt(line,w,n,text,owner,prefix+QString::fromLatin1(word))) return -1;
+                (word=="modulus"?item->modulus:word=="parameter_1"?item->parameter1:item->kVectorOrder)=text;
+            } else if(starts("scalar_integrand")) {
+                n+=word.endsWith(':')?1:2;
+                if(n>=w.size()) return -1;
+                const auto begin=w[n].second.first,end=codeEnd(line);
+                item->scalarIntegrand=codeText(line,begin,end);
+                addLink(result,file,owner,begin,end,prefix+"scalar_formula");
+                integrandKind.clear();
+                n=w.size();
+                return 1;
+            } else if(starts("vector_integrand") || starts("form_integrand")) {
+                integrandKind=word.startsWith("vector")?"vector":"form";
+                n+=word.endsWith(':')?1:2;
+                // Components on the keyword line itself are not converted.
+                return n<w.size()?-1:1;
+            } else return 0;
+        }
+        return 1;
+    };
+    // One `qK: expression` line of the vector or form integrand being read.
+    auto componentLine=[&](const Line &line,const Words &w) {
+        auto *item=currentInstance();
+        if(!item || integrandKind.isEmpty() || w.isEmpty()) return false;
+        const auto match=componentWord.match(QString::fromUtf8(w[0].first));
+        if(!match.hasMatch()) return false;
+        const int at=!match.captured(2).isEmpty()?1:(w.size()>1 && w[1].first==":"?2:-1);
+        auto &values=integrandKind=="vector"?item->vectorIntegrand:item->formIntegrand;
+        if(at<0 || at>=w.size() || match.captured(1).toInt()!=values.size()+1) return false;
+        const auto begin=w[at].second.first,end=codeEnd(line);
+        const auto component=QString::number(values.size());
+        values.append(codeText(line,begin,end));
+        addLink(result,file,currentOwner(),line.begin,line.contentEnd,"continuation");
+        addLink(result,file,currentOwner(),begin,end,currentPrefix()+integrandKind+"_formula:"+component);
+        return true;
+    };
+    // Quantity settings and methods from word n: 1 = consumed, -1 = not converted.
+    auto readQuantityWords=[&](const Line &line,const Words &w,int &n) {
+        while(n<w.size()) {
+            if(pendingMethod>=0) {
+                if(readInstanceWords(line,w,n)<0) return -1;
+                if(n>=w.size()) return 1;
+            }
+            auto &item=result.document.quantities[pendingIndex];
+            const auto word=w[n].first.toLower();
+            if(word=="modulus" || word=="tolerance" || word=="volconst") {
+                ++n; QString text;
+                if(!valueAt(line,w,n,text,item.authorId,QString::fromLatin1(word))) return -1;
+                (word=="modulus"?item.modulus:word=="tolerance"?item.tolerance:item.volconst)=text;
+            } else if((word=="method" || word=="global_method") && n+1<w.size()) {
+                const auto name=QString::fromUtf8(w[n+1].first);
+                const int index=item.methods.size();
+                QuantityMethod use;
+                if(instanceIds.contains(name.toLower())) {
+                    use.inlineInstance=false;
+                    use.reference=instanceIds.value(name.toLower());
+                    use.globalMethod=word=="global_method";
+                } else {
+                    // read_named_quantity() instantiates an unknown name inline;
+                    // global_method applies it to every element, like `global`.
+                    use.instance.authorId=retainedId(previous,"inline",item.name+":"+QString::number(index));
+                    use.instance.method=name;
+                    use.instance.global=word=="global_method";
+                }
+                addLink(result,file,item.authorId,w[n+1].second.first,w[n+1].second.second,
+                        "method:"+QString::number(index)+":method");
+                item.methods.append(use);
+                pendingMethod=use.inlineInstance?index:-1;
+                integrandKind.clear();
+                n+=2;
+            } else return -1;
+        }
+        return 1;
+    };
+    // V08-03: period values from word `from`, row by row, each linked as
+    // period:i:j (or display_period:i:j).  A parenthesized value may contain
+    // spaces.  Returns the index of the first word not consumed.
+    auto readPeriodWords=[&](const Line &line,const Words &w,int from) {
+        const int n=result.document.settings.spaceDimension;
+        auto &target=periodMatrix();
+        int k=from;
+        while(k<w.size() && periodValues()<n*n) {
+            int depth=0;
+            auto count=[&](const QByteArray &text) {
+                for(const char ch: text) { if(ch=='(') ++depth; else if(ch==')') --depth; }
+            };
+            const auto begin=w[k].second.first; auto end=w[k].second.second;
+            count(w[k].first); ++k;
+            while(depth>0 && k<w.size()) { count(w[k].first); end=w[k].second.second; ++k; }
+            if(target.isEmpty() || target.last().size()==n) target.append(QVector<QString>());
+            const int row=target.size()-1,column=target.last().size();
+            target.last().append(codeText(line,begin,end));
+            addLink(result,file,result.document.authorId,begin,end,
+                    periodField+":"+QString::number(row)+":"+QString::number(column));
+        }
+        return k;
+    };
+    auto keepOpaque=[&](const Line &line,const QString &label,const QString &coverage) {
+        opaque(result,file,line.begin,line.end,label,coverage);
+        pending=Pending::Opaque; pendingIndex=-1; pendingMethod=-1; integrandKind.clear();
+        opaqueCoverage=coverage;
+    };
+    // An element names a quantity bare or as `quantity NAME`, a named
+    // instance bare or as `method NAME`.
+    auto quantityWord=[&](const Words &w,int &n,ElementProperties &properties) {
+        const auto word=w[n].first.toLower();
+        const bool keyword=(word=="quantity" || word=="method") && n+1<w.size();
+        const auto name=QString::fromUtf8(w[keyword?n+1:n].first).toLower();
+        AuthorId id;
+        if(word!="method") id=quantityIds.value(name);
+        if(id.isEmpty() && word!="quantity") id=instanceIds.value(name);
+        if(id.isEmpty()) return false;
+        properties.quantities.append(id);
+        if(keyword) ++n;
+        return true;
+    };
+    auto quantityName=[&](const QByteArray &word) {
+        const auto key=QString::fromUtf8(word).toLower();
+        return quantityIds.contains(key) || instanceIds.contains(key);
     };
     // Constraint and boundary references on an element: labels or names.
     auto declarationReference=[&](const QHash<QString,AuthorId> &ids,const QByteArray &word) {
@@ -319,9 +531,11 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     auto isDeclarationWord=[&](const QHash<QString,AuthorId> &ids,const QByteArray &word) {
         return signedLabel(word) || ids.contains(QString::fromUtf8(word));
     };
-    struct PendingEdge { int index; QString tail; QString head; qsizetype offset; };
+    struct PendingEdge { int index; QString tail; QString head; qsizetype offset; QString midpoint={}; };
     struct PendingFacet { int index; QVector<QPair<QString,bool>> refs; qsizetype offset; };
     struct PendingBody { int index; QVector<QPair<QString,bool>> refs; qsizetype offset; };
+    struct PendingSimplex { int index; QVector<QString> labels; qsizetype offset; };   // V08-04
+    QVector<PendingSimplex> pendingSimplices;
     QVector<PendingEdge> pendingEdges;
     QVector<PendingFacet> pendingFacets;
     QVector<PendingBody> pendingBodies;
@@ -333,6 +547,21 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         const auto first=fields[0].first.toLower();
         if(section==Read) continue;
         if(section==Header && pending!=Pending::None) {
+            // V08-03: further lines of a period matrix, until N x N values.
+            if(pending==Pending::Periods) {
+                static const QSet<QByteArray> sections={"vertices","edges","faces","facets","bodies","read"};
+                if(!sections.contains(first)) {
+                    const int next=readPeriodWords(line,fields,0);
+                    addLink(result,file,result.document.authorId,line.begin,line.contentEnd,"continuation");
+                    const int n=result.document.settings.spaceDimension;
+                    if(periodValues()==n*n) {
+                        if(next<fields.size()) issue(result,file,"period_count","Text follows the "+
+                            QString::number(n*n)+" period values",fields[next].second.first,result.document.authorId);
+                        closePending();
+                    }
+                    continue;
+                }
+            }
             if(pending==Pending::Constraint && pendingFormula) {
                 int at=-1;
                 if(first=="formula:" || first=="function:") at=1;
@@ -367,6 +596,35 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                     continue;
                 }
             }
+            // V08-01: integrand, component and further method lines of a
+            // quantity or instance.  A line the importer does not convert is
+            // kept as exact labelled source of the declaration's family.
+            if(pending==Pending::Quantity || pending==Pending::Instance) {
+                if(componentLine(line,fields)) continue;
+                const auto word=fields[0].first.toLower();
+                if(attributeWords.contains(word)) {
+                    int n=0;
+                    const int status=pending==Pending::Instance?readInstanceWords(line,fields,n)
+                                                               :readQuantityWords(line,fields,n);
+                    if(status==1) {
+                        addLink(result,file,currentOwner(),line.begin,line.contentEnd,"continuation");
+                        continue;
+                    }
+                    opaque(result,file,line.begin,line.end,pending==Pending::Instance?
+                           "Method instance setting not converted in V08-01":
+                           "Quantity setting not converted in V08-01 (function, lagrange_multiplier, "
+                           "element_modulus)",pending==Pending::Instance?"data.methods":"data.quantities");
+                    continue;
+                }
+            }
+            if(pending==Pending::Opaque) {
+                const auto word=fields[0].first.toLower();
+                if(attributeWords.contains(word) || componentWord.match(QString::fromUtf8(fields[0].first)).hasMatch()) {
+                    opaque(result,file,line.begin,line.end,"Continuation of a declaration kept as source",
+                           opaqueCoverage);
+                    continue;
+                }
+            }
             // Energy and content integrands belong to the declaration above
             // but are not visual yet: they stay exact opaque source (V07a).
             static const QRegularExpression integrand(
@@ -391,6 +649,13 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             closePending();
             section=first=="vertices"?Vertices:first=="edges"?Edges:
                     (first=="faces"||first=="facets")?Facets:Bodies;
+            continue;
+        }
+        // V08-03: a #define macro line (fe/symtest.fe puts them between the
+        // vertices and edges) is lexer input, kept as exact labelled source.
+        if(first=="#define" || (first=="#" && fields.size()>1 && fields[1].first.toLower()=="define")) {
+            opaque(result,file,line.begin,line.end,"Macro definition (#define; not visually editable, V12)",
+                   "data.macros");
             continue;
         }
         if(first=="#include" || (first=="#" && fields.size()>1 &&
@@ -419,8 +684,81 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             continue;
         }
         if(section==Header) {
-            if(first=="soapfilm") { result.document.settings.representation="soapfilm"; continue; }
-            if(first=="linear") { result.document.settings.order="linear"; continue; }
+            // V08-02: representation, element order and integration orders,
+            // each mapped to its own setting field.
+            auto &settings=result.document.settings;
+            auto settingLink=[&](int index,const QString &role) {
+                addLink(result,file,result.document.authorId,fields[index].second.first,
+                        fields[index].second.second,role);
+            };
+            if(first=="soapfilm" || first=="string") {
+                settings.representation=QString::fromLatin1(first); settingLink(0,"representation"); continue;
+            }
+            // V08-04: simplex_representation and surface_dimension, in either
+            // order.  Without simplex, surface_dimension 1 is a string model
+            // (src/lexinit.c) and 2 is the soap film default.
+            if(first=="simplex_representation" && fields.size()==1) {
+                settings.representation="simplex"; settingLink(0,"representation"); continue;
+            }
+            if(first=="surface_dimension" && fields.size()==2) {
+                bool ok=false; const int dimension=fields[1].first.toInt(&ok);
+                if(!ok) issue(result,file,"surface_dimension","surface_dimension needs an integer (engine error 1063)",
+                              fields[1].second.first);
+                else if(settings.representation!="simplex" && dimension==1) settings.representation="string";
+                else settings.surfaceDimension=dimension;
+                settingLink(1,"surface_dimension");
+                continue;
+            }
+            if(first=="linear" || first=="quadratic") {
+                settings.order=QString::fromLatin1(first); settings.lagrangeOrder=0;
+                settingLink(0,"order"); continue;
+            }
+            if(first=="lagrange" && fields.size()==1) {
+                settings.order="lagrange"; settings.lagrangeOrder=1; settingLink(0,"order"); continue;
+            }
+            if(first=="lagrange_order" && fields.size()==2) {
+                bool ok=false; const int order=fields[1].first.toInt(&ok);
+                if(!ok) issue(result,file,"lagrange_order","lagrange_order needs an integer (engine error 2100)",
+                              fields[1].second.first);
+                else { settings.order="lagrange"; settings.lagrangeOrder=order; settingLink(1,"lagrange_order"); }
+                continue;
+            }
+            if((first=="integral_order" || first=="integral_order_1d" || first=="integral_order_2d") &&
+                    fields.size()==2) {
+                const auto value=QString::fromLatin1(fields[1].first);
+                if(first=="integral_order") settings.integralOrder=value;
+                else if(first=="integral_order_1d") settings.integralOrder1D=value;
+                else settings.integralOrder2D=value;
+                settingLink(1,QString::fromLatin1(first));
+                continue;
+            }
+            // V08-03: torus, torus_filled, symmetry_group "name" and the
+            // period matrices.
+            if((first=="torus" || first=="torus_filled") && fields.size()==1) {
+                settings.periodic=QString::fromLatin1(first); settingLink(0,"periodic"); continue;
+            }
+            if(first=="symmetry_group" && fields.size()==2 && fields[1].first.size()>=2 &&
+                    fields[1].first.startsWith('"') && fields[1].first.endsWith('"')) {
+                settings.symmetryGroup=QString::fromUtf8(fields[1].first.mid(1,fields[1].first.size()-2));
+                addLink(result,file,result.document.authorId,fields[1].second.first+1,fields[1].second.second-1,
+                        "symmetry_group");
+                continue;
+            }
+            if(first=="periods" || first=="torus_periods" || first=="display_periods") {
+                periodField=first=="display_periods"?"display_period":"period";
+                periodMatrix().clear();
+                pending=Pending::Periods; pendingOffset=line.begin;
+                addLink(result,file,result.document.authorId,line.begin,line.contentEnd,
+                        first=="display_periods"?"display_periods":"periods");
+                const int next=readPeriodWords(line,fields,1);
+                const int n=result.document.settings.spaceDimension;
+                if(periodValues()==n*n) {
+                    if(next<fields.size()) issue(result,file,"period_count","Text follows the "+
+                        QString::number(n*n)+" period values",fields[next].second.first,result.document.authorId);
+                    closePending();
+                }
+                continue;
+            }
             if(first=="space_dimension" && fields.size()==2) {
                 bool ok=false; const int dimension=fields[1].first.toInt(&ok);
                 if(ok) result.document.settings.spaceDimension=dimension;
@@ -507,11 +845,75 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                     continue;
                 }
             }
+            if(first=="method_instance" && fields.size()>=4 && fields[2].first.toLower()=="method") {
+                MethodInstance item;
+                item.name=QString::fromUtf8(fields[1].first);
+                item.authorId=retainedId(previous,"method_instance",item.name);
+                item.method=QString::fromUtf8(fields[3].first);
+                result.document.methodInstances.append(item);
+                pending=Pending::Instance; pendingIndex=result.document.methodInstances.size()-1;
+                pendingMethod=-1; integrandKind.clear(); pendingOffset=line.begin;
+                addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+                addLink(result,file,item.authorId,fields[1].second.first,fields[1].second.second,"name");
+                addLink(result,file,item.authorId,fields[3].second.first,fields[3].second.second,"method");
+                int n=4;
+                if(readInstanceWords(line,fields,n)==1) {
+                    instanceIds.insert(item.name.toLower(),item.authorId);
+                    continue;
+                }
+                result.links.remove(item.authorId);
+                result.document.methodInstances.removeLast();
+                keepOpaque(line,"Method instance with syntax not converted in V08-01 (element_modulus, "
+                           "integrand on the keyword line)","data.methods");
+                continue;
+            }
+            if(first=="quantity" && fields.size()>=3) {
+                static const QSet<QByteArray> roles={"energy","fixed","conserved","info_only"};
+                const auto role=fields[2].first.toLower();
+                if(roles.contains(role)) {
+                    Quantity item;
+                    item.name=QString::fromUtf8(fields[1].first);
+                    item.authorId=retainedId(previous,"quantity",item.name);
+                    item.role=QString::fromLatin1(role);
+                    addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+                    addLink(result,file,item.authorId,fields[1].second.first,fields[1].second.second,"name");
+                    addLink(result,file,item.authorId,fields[2].second.first,fields[2].second.second,"role");
+                    int n=3; bool converted=true;
+                    if(role=="fixed") {
+                        if(n<fields.size() && fields[n].first=="=") {
+                            ++n; converted=valueAt(line,fields,n,item.target,item.authorId,"target");
+                        } else converted=false;
+                    }
+                    result.document.quantities.append(item);
+                    pending=Pending::Quantity; pendingIndex=result.document.quantities.size()-1;
+                    pendingMethod=-1; integrandKind.clear(); pendingOffset=line.begin;
+                    if(converted) converted=readQuantityWords(line,fields,n)==1;
+                    if(converted) {
+                        quantityIds.insert(item.name.toLower(),item.authorId);
+                        continue;
+                    }
+                    result.links.remove(item.authorId);
+                    result.document.quantities.removeLast();
+                    keepOpaque(line,"Quantity declaration with syntax not converted in V08-01 (function, "
+                               "lagrange_multiplier, element_modulus)","data.quantities");
+                    continue;
+                }
+            }
             opaque(result,file,line.begin,line.end,"Unsupported datafile header syntax",
                    "data.unsupported_header");
             continue;
         }
 
+        // V08-02: a Lagrange datafile's edge and facet lines carry every
+        // interpolation point (and facets a `vertices` list; bodies name those
+        // facets).  Generated and imported Lagrange point lists are card
+        // V08-02a, so these lines stay exact labelled source rather than being
+        // read as linear elements.
+        if(result.document.settings.order=="lagrange" && (section==Edges || section==Facets || section==Bodies)) {
+            opaque(result,file,line.begin,line.end,"Lagrange element point list (card V08-02a; not visually "
+                   "editable)","data.model_order");
+            continue;
+        }
         if(!positiveLabel(fields[0].first)) {
             issue(result,file,"invalid_element","Expected a positive element label",
                   fields[0].second.first);
@@ -528,7 +930,8 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                                           :result.document.settings.spaceDimension;
             QVector<QPair<qsizetype,qsizetype>> values;
             int n=1;
-            while(n<fields.size() && values.size()<wanted && !elementPropertyWord(fields[n].first)) {
+            while(n<fields.size() && values.size()<wanted && !elementPropertyWord(fields[n].first) &&
+                  !quantityName(fields[n].first)) {
                 int depth=0;
                 auto count=[&](const QByteArray &text) {
                     for(const char ch: text) { if(ch=='(') ++depth; else if(ch==')') --depth; }
@@ -568,6 +971,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                     if(id.isEmpty()) issue(result,file,"missing_reference","Vertex "+label+
                         " references an unknown boundary",fields[n].second.first,item.authorId);
                     else item.properties.boundary=id;
+                } else if(quantityWord(fields,n,item.properties)) {
                 } else { supported=false; break; }
             }
             result.document.vertices.append(item); vertexIds.insert(label,item.authorId);
@@ -581,9 +985,43 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             }
             Edge item; item.authorId=retainedId(previous,"edge",label); item.sourceLabel=label;
             bool supported=true;
-            for(int n=3;n<fields.size();++n) {
+            int propertiesAt=3;
+            QString midpointLabel;
+            if(result.document.settings.order=="quadratic" && fields.size()>3 && positiveLabel(fields[3].first)) {
+                midpointLabel=QString::fromLatin1(fields[3].first);
+                addLink(result,file,item.authorId,fields[3].second.first,fields[3].second.second,"midpoint");
+                propertiesAt=4;
+            }
+            // V08-03: a torus edge's `* + -` wrap symbols follow its vertices,
+            // one per axis; `**` is two symbols as the lexer reads it.  Each
+            // symbol is linked as wrap:axis.  No crossing is stored as empty.
+            if(!result.document.settings.periodic.isEmpty()) {
+                static const QRegularExpression symbols("^[-+*]+$");
+                const int dimension=result.document.settings.spaceDimension;
+                QVector<int> wrap;
+                while(propertiesAt<fields.size() && wrap.size()<dimension &&
+                      symbols.match(QString::fromLatin1(fields[propertiesAt].first)).hasMatch()) {
+                    const auto &word=fields[propertiesAt];
+                    for(int c=0;c<word.first.size() && wrap.size()<dimension;++c) {
+                        addLink(result,file,item.authorId,word.second.first+c,word.second.first+c+1,
+                                "wrap:"+QString::number(wrap.size()));
+                        wrap.append(word.first[c]=='+'?1:word.first[c]=='-'?-1:0);
+                    }
+                    ++propertiesAt;
+                }
+                if(!wrap.isEmpty() && wrap.size()!=dimension)
+                    issue(result,file,"wrap_count","Edge "+label+" lists "+QString::number(wrap.size())+
+                          " wrap symbol(s); a "+QString::number(dimension)+"-dimensional torus reads one per axis",
+                          line.begin,item.authorId);
+                if(std::any_of(wrap.cbegin(),wrap.cend(),[](int value) { return value!=0; })) item.wrap=wrap;
+            }
+            for(int n=propertiesAt;n<fields.size();++n) {
                 const auto property=fields[n].first.toLower();
-                if(property=="fixed") item.properties.fixed=true;
+                if(property=="wrap" && n+1<fields.size()) {
+                    item.wrapCode=codeText(line,fields[n+1].second.first,fields[n+1].second.second);
+                    addLink(result,file,item.authorId,fields[n+1].second.first,fields[n+1].second.second,"wrap_code");
+                    ++n;
+                } else if(property=="fixed") item.properties.fixed=true;
                 else if(property=="no_refine") item.properties.noRefine=true;
                 else if((property=="constraint" || property=="constraints") && n+1<fields.size() &&
                         isDeclarationWord(constraintIds,fields[n+1].first)) {
@@ -598,15 +1036,47 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                     if(id.isEmpty()) issue(result,file,"missing_reference","Edge "+label+
                         " references an unknown boundary",fields[n].second.first,item.authorId);
                     else item.properties.boundary=id;
+                } else if(quantityWord(fields,n,item.properties)) {
                 } else supported=false;
             }
             result.document.edges.append(item); edgeIds.insert(label,item.authorId);
             pendingEdges.append({int(result.document.edges.size()-1),QString::fromLatin1(fields[1].first),
-                QString::fromLatin1(fields[2].first),line.begin});
+                QString::fromLatin1(fields[2].first),line.begin,midpointLabel});
             addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
-            if(!supported) opaque(result,file,fields[3].second.first,line.end,
+            if(!supported) opaque(result,file,fields[propertiesAt].second.first,line.end,
                 "Unsupported edge properties (not visually editable)",
                 "data.element_qualifiers");
+        } else if(section==Facets && result.document.settings.representation=="simplex") {
+            // V08-04: a simplex facet is its vertex labels in order, each
+            // linked as vertex:k; properties follow as for any facet.
+            Facet item; item.authorId=retainedId(previous,"facet",label); item.sourceLabel=label;
+            PendingSimplex pending{int(result.document.facets.size()),{},line.begin};
+            int n=1;
+            while(n<fields.size() && positiveLabel(fields[n].first)) {
+                addLink(result,file,item.authorId,fields[n].second.first,fields[n].second.second,
+                        "vertex:"+QString::number(pending.labels.size()));
+                pending.labels.append(QString::fromLatin1(fields[n].first)); ++n;
+            }
+            bool supported=true;
+            for(int property=n;property<fields.size();++property) {
+                const auto word=fields[property].first.toLower();
+                if(word=="fixed") item.properties.fixed=true;
+                else if(word=="no_refine") item.properties.noRefine=true;
+                else if((word=="constraint" || word=="constraints") && property+1<fields.size() &&
+                        isDeclarationWord(constraintIds,fields[property+1].first)) {
+                    while(property+1<fields.size() && isDeclarationWord(constraintIds,fields[property+1].first)) {
+                        const auto id=declarationReference(constraintIds,fields[++property].first);
+                        if(id.isEmpty()) issue(result,file,"missing_reference","Facet "+label+
+                            " references an unknown constraint",fields[property].second.first,item.authorId);
+                        else item.properties.constraints.append(id);
+                    }
+                } else if(quantityWord(fields,property,item.properties)) {
+                } else supported=false;
+            }
+            result.document.facets.append(item); facetIds.insert(label,item.authorId); pendingSimplices.append(pending);
+            addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+            if(!supported) opaque(result,file,fields[n].second.first,line.end,
+                "Unsupported facet properties (not visually editable)","data.element_qualifiers");
         } else if(section==Facets) {
             PendingFacet pending{int(result.document.facets.size()),{},line.begin};
             int n=1;
@@ -614,8 +1084,11 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 const auto text=QString::fromLatin1(fields[n].first);
                 pending.refs.append({text.startsWith('-')?text.mid(1):text,text.startsWith('-')}); ++n;
             }
-            if(pending.refs.size()<3) {
-                issue(result,file,"invalid_facet","Facet "+label+" needs at least three edge labels",line.begin);
+            // A string model's facet may be bounded by any number of edges.
+            const int fewest=result.document.settings.representation=="string"?1:3;
+            if(pending.refs.size()<fewest) {
+                issue(result,file,"invalid_facet","Facet "+label+" needs at least "+
+                      QString(fewest==1?"one edge label":"three edge labels"),line.begin);
                 continue;
             }
             Facet item; item.authorId=retainedId(previous,"facet",label); item.sourceLabel=label;
@@ -637,6 +1110,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                     if(id.isEmpty()) issue(result,file,"missing_reference","Facet "+label+
                         " references an unknown boundary",fields[property].second.first,item.authorId);
                     else item.properties.boundary=id;
+                } else if(quantityWord(fields,property,item.properties)) {
                 } else supported=false;
             }
             result.document.facets.append(item); facetIds.insert(label,item.authorId); pendingFacets.append(pending);
@@ -651,8 +1125,10 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 const auto text=QString::fromLatin1(fields[n].first);
                 pending.refs.append({text.startsWith('-')?text.mid(1):text,text.startsWith('-')}); ++n;
             }
-            if(pending.refs.size()<4) {
-                issue(result,file,"invalid_body","Body "+label+" needs at least four facet labels",line.begin);
+            const int fewest=result.document.settings.representation=="soapfilm"?4:1;
+            if(pending.refs.size()<fewest) {
+                issue(result,file,"invalid_body","Body "+label+" needs at least "+
+                      QString(fewest==1?"one facet label":"four facet labels"),line.begin);
                 continue;
             }
             Body item; item.authorId=retainedId(previous,"body",label); item.sourceLabel=label;
@@ -679,6 +1155,11 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         edge.tail=vertexIds.value(pending.tail); edge.head=vertexIds.value(pending.head);
         if(edge.tail.isEmpty() || edge.head.isEmpty()) issue(result,file,"missing_reference",
             "Edge "+edge.sourceLabel+" references a missing vertex",pending.offset,edge.authorId);
+        if(!pending.midpoint.isEmpty()) {
+            edge.midpoint=vertexIds.value(pending.midpoint);
+            if(edge.midpoint.isEmpty()) issue(result,file,"missing_reference","Edge "+edge.sourceLabel+
+                " midpoint references missing vertex "+pending.midpoint,pending.offset,edge.authorId);
+        }
     }
     for(const auto &pending:pendingFacets) {
         auto &facet=result.document.facets[pending.index];
@@ -687,6 +1168,15 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             if(id.isEmpty()) issue(result,file,"missing_reference","Facet "+facet.sourceLabel+
                 " references missing edge "+reference.first,pending.offset,facet.authorId);
             else facet.boundary.append({id,reference.second});
+        }
+    }
+    for(const auto &pending:pendingSimplices) {
+        auto &facet=result.document.facets[pending.index];
+        for(const auto &label:pending.labels) {
+            const auto id=vertexIds.value(label);
+            if(id.isEmpty()) issue(result,file,"missing_reference","Facet "+facet.sourceLabel+
+                " references missing vertex "+label,pending.offset,facet.authorId);
+            else facet.vertices.append(id);
         }
     }
     for(const auto &pending:pendingBodies) {

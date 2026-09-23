@@ -88,11 +88,16 @@ struct Context {
     // V07 adds BoundaryComponent: one coordinate function x_i(p1..pk) of a
     // parametric boundary, read by src/lexinit2.c read_boundary() with
     // boundary_expr_flag set so p1..p9 are the boundary's own parameters.
-    enum Where { Command, DatafileValue, ConstraintFormula, BoundaryComponent } where=Command;
+    // V08-01 adds MethodIntegrand: a method instance's scalar, vector or form
+    // integrand component, parsed with exparse(SDIM) (or 2*SDIM for
+    // SPEC_EXTRADIM methods), so coordinates x1..xN are in scope.
+    enum Where { Command, DatafileValue, ConstraintFormula, BoundaryComponent,
+                 MethodIntegrand } where=Command;
     QStringList parameters;        // declared user symbols in scope
     bool allowUnknownSymbols=false; // report an unknown name as a warning only
     int spaceDimension=0;          // coordinates x1..xN exist when N>0 (0: unchecked)
     int boundaryParameters=0;      // BoundaryComponent: p1..pk are in scope
+    int integrandCoordinates=0;    // MethodIntegrand: coordinates in scope (0: spaceDimension)
 };
 
 // V07 domain helpers.  A coordinate name (x, y, z, w or xN) gives its 1-based

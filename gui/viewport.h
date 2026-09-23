@@ -127,6 +127,15 @@ public:
                           const QVector<int> &selectedEdges,
                           const QVector<AuthorFacetOverlay> &facets={});
     void clearAuthorOverlay();
+    // V08-03 periodic author overlay.  Points from `firstCopy` on are
+    // translated copies of author vertices (the wrapped head of an edge that
+    // crosses a cell face), drawn hollow with `copyLabels` such as "4 +a1";
+    // `cell` is the closed outline of the period cell.  -1: not periodic.
+    void setAuthorPeriodic(int firstCopy,const QVector<QString> &copyLabels,const QVector<QVector3D> &cell);
+    int authorCopyStart() const { return authorFirstCopy; }
+    const QVector<QString> &authorCopyText() const { return authorCopyLabels; }
+    const QVector<QVector3D> &authorOverlayPoints() const { return authorPoints; }
+    const QVector<QPair<int,int>> &authorOverlayEdges() const { return authorEdges; }
     QPointF authorCoordinate(const QPoint &pixel) const;
     std::function<void(const QPointF &)> authorClicked;
     bool authorMode=false;
@@ -178,6 +187,9 @@ private:
     QVector<QPair<int,int>> authorEdges;
     QVector<AuthorFacetOverlay> authorFacets;
     QVector<int> authorSelectedVertices,authorSelectedEdges;
+    int authorFirstCopy=-1;
+    QVector<QString> authorCopyLabels;
+    QVector<QVector3D> authorCell;
     QPointF authorPixel(const QVector3D &) const;
     void rebuild();
     void draw(int offsetFloats, int count, unsigned mode);

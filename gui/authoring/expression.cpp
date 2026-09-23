@@ -996,12 +996,15 @@ struct Validator {
             }
         } else if(!scope.isEmpty()) {
             element=scope.last().second;
-        } else if(context.where==Context::ConstraintFormula && isCoordinate(e.text)) {
+        } else if((context.where==Context::ConstraintFormula || context.where==Context::MethodIntegrand) &&
+                  isCoordinate(e.text)) {
             const int axis=coordinateIndex(e.text);
-            if(context.spaceDimension>0 && axis>context.spaceDimension)
+            const int limit=context.where==Context::MethodIntegrand && context.integrandCoordinates>0
+                            ?context.integrandCoordinates:context.spaceDimension;
+            if(limit>0 && axis>limit)
                 error(e,"coordinate_dimension","'"+e.text+"' is coordinate "+QString::number(axis)+
-                      ", but the model has only "+QString::number(context.spaceDimension)+
-                      " coordinates (x1..x"+QString::number(context.spaceDimension)+")");
+                      ", but the "+(limit==context.spaceDimension?QString("model has"):QString("integrand has"))+
+                      " only "+QString::number(limit)+" coordinates (x1..x"+QString::number(limit)+")");
             return;
         } else if(context.where==Context::BoundaryComponent && isCoordinate(e.text)) {
             error(e,"boundary_coordinate","A boundary coordinate function depends only on its "

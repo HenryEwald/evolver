@@ -1,0 +1,591 @@
+{
+    "author_id": "05a7d1cd-c53d-4b44-8b9c-c760ea912b71",
+    "declarations": {
+        "constraints": [
+        ],
+        "method_instances": [
+            {
+                "author_id": "255527ce-84b2-4dd1-9b43-1ccc3356b535",
+                "global": true,
+                "method": "facet_vector_integral",
+                "name": "cvol",
+                "vector_integrand": [
+                    "0",
+                    "0",
+                    "z"
+                ]
+            }
+        ],
+        "parameters": [
+            {
+                "author_id": "35ee5bea-12c7-41dc-baa6-027242fe999a",
+                "delta": "",
+                "name": "GRAV",
+                "optimizing": false,
+                "scale": "",
+                "value": "0.5"
+            },
+            {
+                "author_id": "196b05d4-1a50-467a-a9ec-727956d4c466",
+                "delta": "",
+                "name": "TARGETVOL",
+                "optimizing": false,
+                "scale": "",
+                "value": "1"
+            }
+        ],
+        "quantities": [
+            {
+                "author_id": "e5a6d8a4-d524-4f58-b966-abe959b64001",
+                "methods": [
+                    {
+                        "reference": "255527ce-84b2-4dd1-9b43-1ccc3356b535"
+                    }
+                ],
+                "name": "vol",
+                "role": "fixed",
+                "target": "TARGETVOL",
+                "tolerance": "1e-9"
+            },
+            {
+                "author_id": "267e8f04-005f-4fe6-8536-91f0422398e3",
+                "methods": [
+                    {
+                        "inline": {
+                            "author_id": "c3eea369-57b1-4af6-a578-b46cb7ff5d0d",
+                            "global": true,
+                            "method": "facet_vector_integral",
+                            "vector_integrand": [
+                                "0",
+                                "0",
+                                "z ^ 2 / 2"
+                            ]
+                        }
+                    }
+                ],
+                "modulus": "GRAV",
+                "name": "pot",
+                "role": "energy"
+            },
+            {
+                "author_id": "5ba7170e-1d09-4f7a-874d-8019e62b61f4",
+                "methods": [
+                    {
+                        "inline": {
+                            "author_id": "309ed308-2bf8-47a8-b785-514ea5261d06",
+                            "form_integrand": [
+                                "x",
+                                "y",
+                                "z"
+                            ],
+                            "global": true,
+                            "method": "facet_2form_integral"
+                        }
+                    }
+                ],
+                "name": "flux",
+                "role": "info_only"
+            },
+            {
+                "author_id": "1f320f90-a888-405f-882e-869450922782",
+                "methods": [
+                    {
+                        "inline": {
+                            "author_id": "d5d3033a-6f79-417c-9332-6f000b27e044",
+                            "method": "edge_scalar_integral",
+                            "scalar_integrand": "1"
+                        }
+                    }
+                ],
+                "name": "toplen",
+                "role": "info_only"
+            },
+            {
+                "author_id": "9e052008-94f0-44bb-954a-b318f26b1748",
+                "methods": [
+                    {
+                        "inline": {
+                            "author_id": "29631246-99ac-4d53-901b-9057d88ce49d",
+                            "method": "vertex_scalar_integral",
+                            "scalar_integrand": "z"
+                        }
+                    }
+                ],
+                "name": "zsum",
+                "role": "info_only"
+            }
+        ]
+    },
+    "format_version": 1,
+    "geometry": {
+        "bodies": [
+        ],
+        "edges": [
+            {
+                "author_id": "612f53cc-c126-4413-8ab9-12cd803315b1",
+                "head": "320fd13f-e6a3-4f30-97e5-92aa6086ba99",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "1",
+                "tail": "0a61cba5-5d73-4e6c-b21e-549141e28314"
+            },
+            {
+                "author_id": "2c7d427a-d1a0-4ff8-bb02-1736e0e5f302",
+                "head": "759e24d0-a45e-44ef-aa21-06e84b25b97f",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "2",
+                "tail": "320fd13f-e6a3-4f30-97e5-92aa6086ba99"
+            },
+            {
+                "author_id": "57c08fbd-248f-4f66-8cc9-1696967dd7e1",
+                "head": "8bdc4be6-abd3-467b-9077-ad95d1c3bcb8",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "3",
+                "tail": "759e24d0-a45e-44ef-aa21-06e84b25b97f"
+            },
+            {
+                "author_id": "527c8790-04cd-4353-84d7-f1b55e924c04",
+                "head": "0a61cba5-5d73-4e6c-b21e-549141e28314",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "4",
+                "tail": "8bdc4be6-abd3-467b-9077-ad95d1c3bcb8"
+            },
+            {
+                "author_id": "d94a9427-aaa9-4fc6-94ba-0325476e8c65",
+                "head": "4b1677a6-874f-4414-8899-f3d807663db7",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false,
+                    "quantities": [
+                        "1f320f90-a888-405f-882e-869450922782"
+                    ]
+                },
+                "source_label": "5",
+                "tail": "05a430e1-8cab-4144-9663-a6eab5ebb586"
+            },
+            {
+                "author_id": "284ea733-0297-4b37-bba1-29b65a77e189",
+                "head": "1f048e99-26a4-43cc-bafc-fb087b22f745",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false,
+                    "quantities": [
+                        "1f320f90-a888-405f-882e-869450922782"
+                    ]
+                },
+                "source_label": "6",
+                "tail": "4b1677a6-874f-4414-8899-f3d807663db7"
+            },
+            {
+                "author_id": "b2a86439-78ba-4dca-b582-ebfc55af1897",
+                "head": "2b2e5d99-f326-4fd4-9965-876a167972f7",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false,
+                    "quantities": [
+                        "1f320f90-a888-405f-882e-869450922782"
+                    ]
+                },
+                "source_label": "7",
+                "tail": "1f048e99-26a4-43cc-bafc-fb087b22f745"
+            },
+            {
+                "author_id": "ec2c0574-3ff9-456c-9404-bdd35069e3f6",
+                "head": "05a430e1-8cab-4144-9663-a6eab5ebb586",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false,
+                    "quantities": [
+                        "1f320f90-a888-405f-882e-869450922782"
+                    ]
+                },
+                "source_label": "8",
+                "tail": "2b2e5d99-f326-4fd4-9965-876a167972f7"
+            },
+            {
+                "author_id": "63cd839e-a605-4b37-bbca-b20dbb933601",
+                "head": "05a430e1-8cab-4144-9663-a6eab5ebb586",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "9",
+                "tail": "0a61cba5-5d73-4e6c-b21e-549141e28314"
+            },
+            {
+                "author_id": "16031f40-7674-4f86-b190-f56bfbf8bab6",
+                "head": "4b1677a6-874f-4414-8899-f3d807663db7",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "10",
+                "tail": "320fd13f-e6a3-4f30-97e5-92aa6086ba99"
+            },
+            {
+                "author_id": "80bb2726-aa79-452a-a9a4-83fb26928bec",
+                "head": "1f048e99-26a4-43cc-bafc-fb087b22f745",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "11",
+                "tail": "759e24d0-a45e-44ef-aa21-06e84b25b97f"
+            },
+            {
+                "author_id": "325cbef8-761c-4515-bbcc-c581ec284b49",
+                "head": "2b2e5d99-f326-4fd4-9965-876a167972f7",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "12",
+                "tail": "8bdc4be6-abd3-467b-9077-ad95d1c3bcb8"
+            }
+        ],
+        "facets": [
+            {
+                "author_id": "80d4f649-d728-4e54-9194-f2141e395784",
+                "boundary": [
+                    {
+                        "reversed": true,
+                        "target": "527c8790-04cd-4353-84d7-f1b55e924c04"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "57c08fbd-248f-4f66-8cc9-1696967dd7e1"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "2c7d427a-d1a0-4ff8-bb02-1736e0e5f302"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "612f53cc-c126-4413-8ab9-12cd803315b1"
+                    }
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "1"
+            },
+            {
+                "author_id": "200221f6-8773-41ce-b279-03818948ff62",
+                "boundary": [
+                    {
+                        "reversed": false,
+                        "target": "d94a9427-aaa9-4fc6-94ba-0325476e8c65"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "284ea733-0297-4b37-bba1-29b65a77e189"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "b2a86439-78ba-4dca-b582-ebfc55af1897"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "ec2c0574-3ff9-456c-9404-bdd35069e3f6"
+                    }
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "2"
+            },
+            {
+                "author_id": "b85401e2-0ca1-4acf-a516-e7f4266d02d5",
+                "boundary": [
+                    {
+                        "reversed": false,
+                        "target": "612f53cc-c126-4413-8ab9-12cd803315b1"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "16031f40-7674-4f86-b190-f56bfbf8bab6"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "d94a9427-aaa9-4fc6-94ba-0325476e8c65"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "63cd839e-a605-4b37-bbca-b20dbb933601"
+                    }
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "3"
+            },
+            {
+                "author_id": "aeb166a2-9642-4b00-a55a-b160b3fad951",
+                "boundary": [
+                    {
+                        "reversed": false,
+                        "target": "2c7d427a-d1a0-4ff8-bb02-1736e0e5f302"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "80bb2726-aa79-452a-a9a4-83fb26928bec"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "284ea733-0297-4b37-bba1-29b65a77e189"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "16031f40-7674-4f86-b190-f56bfbf8bab6"
+                    }
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "4"
+            },
+            {
+                "author_id": "d25a3577-d46f-400d-a64e-c86ecd77f6c9",
+                "boundary": [
+                    {
+                        "reversed": false,
+                        "target": "57c08fbd-248f-4f66-8cc9-1696967dd7e1"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "325cbef8-761c-4515-bbcc-c581ec284b49"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "b2a86439-78ba-4dca-b582-ebfc55af1897"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "80bb2726-aa79-452a-a9a4-83fb26928bec"
+                    }
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "5"
+            },
+            {
+                "author_id": "09bb2789-0238-4d2b-b525-ea41a7cef415",
+                "boundary": [
+                    {
+                        "reversed": false,
+                        "target": "527c8790-04cd-4353-84d7-f1b55e924c04"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "63cd839e-a605-4b37-bbca-b20dbb933601"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "ec2c0574-3ff9-456c-9404-bdd35069e3f6"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "325cbef8-761c-4515-bbcc-c581ec284b49"
+                    }
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "6"
+            }
+        ],
+        "vertices": [
+            {
+                "author_id": "0a61cba5-5d73-4e6c-b21e-549141e28314",
+                "coordinates": [
+                    "0",
+                    "0",
+                    "0"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "1"
+            },
+            {
+                "author_id": "320fd13f-e6a3-4f30-97e5-92aa6086ba99",
+                "coordinates": [
+                    "1",
+                    "0",
+                    "0"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "2"
+            },
+            {
+                "author_id": "759e24d0-a45e-44ef-aa21-06e84b25b97f",
+                "coordinates": [
+                    "1",
+                    "1",
+                    "0"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "3"
+            },
+            {
+                "author_id": "8bdc4be6-abd3-467b-9077-ad95d1c3bcb8",
+                "coordinates": [
+                    "0",
+                    "1",
+                    "0"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "4"
+            },
+            {
+                "author_id": "05a430e1-8cab-4144-9663-a6eab5ebb586",
+                "coordinates": [
+                    "0",
+                    "0",
+                    "1"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false,
+                    "quantities": [
+                        "9e052008-94f0-44bb-954a-b318f26b1748"
+                    ]
+                },
+                "source_label": "5"
+            },
+            {
+                "author_id": "4b1677a6-874f-4414-8899-f3d807663db7",
+                "coordinates": [
+                    "1",
+                    "0",
+                    "1"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false,
+                    "quantities": [
+                        "9e052008-94f0-44bb-954a-b318f26b1748"
+                    ]
+                },
+                "source_label": "6"
+            },
+            {
+                "author_id": "1f048e99-26a4-43cc-bafc-fb087b22f745",
+                "coordinates": [
+                    "1",
+                    "1",
+                    "1"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false,
+                    "quantities": [
+                        "9e052008-94f0-44bb-954a-b318f26b1748"
+                    ]
+                },
+                "source_label": "7"
+            },
+            {
+                "author_id": "2b2e5d99-f326-4fd4-9965-876a167972f7",
+                "coordinates": [
+                    "0",
+                    "1",
+                    "1"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false,
+                    "quantities": [
+                        "9e052008-94f0-44bb-954a-b318f26b1748"
+                    ]
+                },
+                "source_label": "8"
+            }
+        ]
+    },
+    "settings": {
+        "order": "linear",
+        "representation": "soapfilm",
+        "space_dimension": 3
+    }
+}

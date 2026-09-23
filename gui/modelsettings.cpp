@@ -1,0 +1,549 @@
+#include "modelsettings.h"
+#include "shell.h"
+#include "authoring/editordocument.h"
+#include "authoring/symmetrycatalog.h"
+
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDockWidget>
+#include <QFormLayout>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
+#include <QMenuBar>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QSpinBox>
+#include <QTableWidget>
+#include <QVBoxLayout>
+
+using namespace Authoring;
+
+ModelSettingsPanel::ModelSettingsPanel(Shell *owner,QWidget *parent):QWidget(parent),shell(owner)
+{
+    setObjectName("modelSettingsPanel");
+    auto layout=new QVBoxLayout(this);
+
+    auto form=new QGroupBox("Representation, element order and integration");
+    auto fields=new QFormLayout(form);
+    representation=new QComboBox; representation->setObjectName("settingsRepresentation");
+    representation->addItem("soapfilm - 2-dimensional facets","soapfilm");
+    representation->addItem("string - 1-dimensional edges","string");
+    representation->addItem("simplex_representation - k-simplex facets","simplex");
+    order=new QComboBox; order->setObjectName("settingsOrder");
+    order->addItem("linear - straight edges, flat facets","linear");
+    order->addItem("quadratic - edge midpoints","quadratic");
+    order->addItem("lagrange - lagrange_order points","lagrange");
+    lagrangeOrder=new QSpinBox; lagrangeOrder->setObjectName("settingsLagrangeOrder");
+    lagrangeOrder->setRange(1,20); lagrangeOrder->setToolTip("lagrange_order 1..20 (MAXLAGRANGE)");
+    integralOrder=new QLineEdit; integralOrder->setObjectName("settingsIntegralOrder");
+    integralOrder1D=new QLineEdit; integralOrder1D->setObjectName("settingsIntegralOrder1D");
+    integralOrder2D=new QLineEdit; integralOrder2D->setObjectName("settingsIntegralOrder2D");
+    for(auto edit:{integralOrder,integralOrder1D,integralOrder2D}) edit->setPlaceholderText("engine default");
+    fields->addRow("Representation:",representation);
+    surfaceDimension=new QSpinBox; surfaceDimension->setObjectName("settingsSurfaceDimension");
+    surfaceDimension->setToolTip("surface_dimension k: facets are k-simplices of k + 1 vertices (simplex only)");
+    fields->addRow("surface_dimension:",surfaceDimension);
+    fields->addRow("Element order:",order);
+    fields->addRow("Lagrange order:",lagrangeOrder);
+    fields->addRow("integral_order:",integralOrder);
+    fields->addRow("integral_order_1d:",integralOrder1D);
+    fields->addRow("integral_order_2d:",integralOrder2D);
+    applySettings=new QPushButton("Apply model settings"); applySettings->setObjectName("settingsApply");
+    fields->addRow(applySettings);
+    layout->addWidget(form);
+
+    domain=new QLabel; domain->setObjectName("settingsDomain"); domain->setWordWrap(true);
+    layout->addWidget(domain);
+
+    auto midpoints=new QGroupBox("Quadratic edge midpoints");
+    auto midpointLayout=new QVBoxLayout(midpoints);
+    midpointTable=new QTableWidget; midpointTable->setObjectName("settingsMidpointTable");
+    midpointTable->setColumnCount(5);
+    midpointTable->setHorizontalHeaderLabels({"Edge","Tail - head","Midpoint","Kind","Position"});
+    midpointTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    midpointTable->setSelectionMode(QAbstractItemView::NoSelection);
+    midpointTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    midpointTable->setMinimumHeight(110);
+    auto buttons=new QHBoxLayout;
+    useVertexAsMidpoint=new QPushButton("Selected vertex is the selected edge's midpoint");
+    useVertexAsMidpoint->setObjectName("settingsUseVertexMidpoint");
+    generatedMidpoint=new QPushButton("Selected edge uses the generated midpoint");
+    generatedMidpoint->setObjectName("settingsGeneratedMidpoint");
+    buttons->addWidget(useVertexAsMidpoint); buttons->addWidget(generatedMidpoint);
+    midpointLayout->addWidget(new QLabel("Author vertices are listed as they are; a generated midpoint is "
+                                         "written on the chord with the edge's fixed flag and constraints."));
+    midpointLayout->addWidget(midpointTable); midpointLayout->addLayout(buttons);
+    layout->addWidget(midpoints);
+
+    // ---- V08-03 periodic and symmetry models ----------------------------
+    auto quotient=new QGroupBox("Periodic and symmetry (quotient space)");
+    auto quotientLayout=new QVBoxLayout(quotient);
+    auto quotientFields=new QFormLayout;
+    periodic=new QComboBox; periodic->setObjectName("settingsPeriodic");
+    periodic->addItem("not periodic","");
+    periodic->addItem("torus - R^n modulo the period vectors","torus");
+    periodic->addItem("torus_filled - bodies fill the cell","torus_filled");
+    symmetryGroup=new QComboBox; symmetryGroup->setObjectName("settingsSymmetryGroup");
+    symmetryGroup->addItem("(no symmetry group)","");
+    for(const auto &group: symmetryGroups()) {
+        symmetryGroup->addItem(group.name,group.name);
+        symmetryGroup->setItemData(symmetryGroup->count()-1,group.summary,Qt::ToolTipRole);
+    }
+    quotientFields->addRow("Torus:",periodic);
+    quotientFields->addRow("symmetry_group (src/registry.c):",symmetryGroup);
+    quotientLayout->addLayout(quotientFields);
+    quotientLayout->addWidget(new QLabel("periods - row i is period vector a_i; each cell is exact expression text"));
+    periodTable=new QTableWidget; periodTable->setObjectName("settingsPeriodTable");
+    periodTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    periodTable->setMinimumHeight(90);
+    quotientLayout->addWidget(periodTable);
+    displayPeriods=new QCheckBox("display_periods (display cell only)");
+    displayPeriods->setObjectName("settingsDisplayPeriods");
+    quotientLayout->addWidget(displayPeriods);
+    displayPeriodTable=new QTableWidget; displayPeriodTable->setObjectName("settingsDisplayPeriodTable");
+    displayPeriodTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    displayPeriodTable->setMinimumHeight(90);
+    quotientLayout->addWidget(displayPeriodTable);
+    applyPeriodic=new QPushButton("Apply periodic settings"); applyPeriodic->setObjectName("settingsApplyPeriodic");
+    quotientLayout->addWidget(applyPeriodic);
+    quotientLayout->addWidget(new QLabel("Group parameters - ordinary parameters the group's wrap reads"));
+    groupParameters=new QTableWidget; groupParameters->setObjectName("settingsGroupParameters");
+    groupParameters->setColumnCount(4);
+    groupParameters->setHorizontalHeaderLabels({"Parameter","Value","Engine default","Meaning"});
+    groupParameters->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    groupParameters->setMinimumHeight(70);
+    quotientLayout->addWidget(groupParameters);
+    setGroupParameters=new QPushButton("Set group parameters"); setGroupParameters->setObjectName("settingsSetGroupParameters");
+    quotientLayout->addWidget(setGroupParameters);
+    periodicDomain=new QLabel; periodicDomain->setObjectName("settingsPeriodicDomain"); periodicDomain->setWordWrap(true);
+    quotientLayout->addWidget(periodicDomain);
+    quotientLayout->addWidget(new QLabel("Selected edge's wrap: one symbol per axis (- * +), or a group wrap code"));
+    wrapAxisRow=new QWidget; wrapAxisRow->setLayout(new QHBoxLayout); wrapAxisRow->layout()->setContentsMargins(0,0,0,0);
+    quotientLayout->addWidget(wrapAxisRow);
+    auto codeRow=new QHBoxLayout;
+    wrapCode=new QLineEdit; wrapCode->setObjectName("settingsWrapCode");
+    wrapCode->setPlaceholderText("symmetry group: wrap code (integer expression)");
+    setWrap=new QPushButton("Set selected edge's wrap"); setWrap->setObjectName("settingsSetWrap");
+    codeRow->addWidget(wrapCode,1); codeRow->addWidget(setWrap);
+    quotientLayout->addLayout(codeRow);
+    wrapTable=new QTableWidget; wrapTable->setObjectName("settingsWrapTable");
+    wrapTable->setColumnCount(4);
+    wrapTable->setHorizontalHeaderLabels({"Edge","Tail - head","Wrap / crossing","Cell check"});
+    wrapTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    wrapTable->setSelectionMode(QAbstractItemView::NoSelection);
+    wrapTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    wrapTable->setMinimumHeight(120);
+    quotientLayout->addWidget(wrapTable);
+    layout->addWidget(quotient);
+
+    // ---- V08-04 higher-dimensional coordinates and simplex incidence ------
+    auto higher=new QGroupBox("Higher-dimensional coordinates and simplex incidence");
+    auto higherLayout=new QVBoxLayout(higher);
+    dimensionDomain=new QLabel; dimensionDomain->setObjectName("settingsDimensionDomain");
+    dimensionDomain->setWordWrap(true);
+    higherLayout->addWidget(dimensionDomain);
+    higherLayout->addWidget(new QLabel("Author viewport projection - the space axis each viewport axis shows"));
+    projectionRow=new QWidget; projectionRow->setLayout(new QHBoxLayout);
+    projectionRow->layout()->setContentsMargins(0,0,0,0);
+    higherLayout->addWidget(projectionRow);
+    projectionText=new QLabel; projectionText->setObjectName("settingsProjectionText"); projectionText->setWordWrap(true);
+    higherLayout->addWidget(projectionText);
+    higherLayout->addWidget(new QLabel("Simplex facet: vertex labels in order; the order is the orientation"));
+    auto simplexRow=new QHBoxLayout;
+    simplexVertices=new QLineEdit; simplexVertices->setObjectName("settingsSimplexVertices");
+    simplexVertices->setPlaceholderText("e.g. 3 2 4 5");
+    useSelectedVertices=new QPushButton("Selected vertices"); useSelectedVertices->setObjectName("settingsUseSelectedVertices");
+    useSelectedVertices->setToolTip("Fill the list from the selected vertex rows in ascending label order");
+    addSimplexFacet=new QPushButton("Add simplex facet"); addSimplexFacet->setObjectName("settingsAddSimplexFacet");
+    setSimplexFacet=new QPushButton("Set selected facet"); setSimplexFacet->setObjectName("settingsSetSimplexFacet");
+    simplexRow->addWidget(simplexVertices,1); simplexRow->addWidget(useSelectedVertices);
+    simplexRow->addWidget(addSimplexFacet); simplexRow->addWidget(setSimplexFacet);
+    higherLayout->addLayout(simplexRow);
+    simplexTable=new QTableWidget; simplexTable->setObjectName("settingsSimplexTable");
+    simplexTable->setColumnCount(5);
+    simplexTable->setHorizontalHeaderLabels({"Facet","Vertices in order","Orientation","Oriented content","Validity"});
+    simplexTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    simplexTable->setSelectionMode(QAbstractItemView::NoSelection);
+    simplexTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    simplexTable->setMinimumHeight(140);
+    higherLayout->addWidget(simplexTable);
+    higherLayout->addWidget(new QLabel("Reverse selected facet (Author dock) swaps a simplex facet's first two "
+                                       "vertices; Assemble body orients the selected facets so every ridge cancels."));
+    layout->addWidget(higher);
+
+    layout->addWidget(new QLabel("Settings diagnostics"));
+    diagnostics=new QListWidget; diagnostics->setObjectName("settingsDiagnostics"); diagnostics->setMaximumHeight(90);
+    layout->addWidget(diagnostics);
+    layout->addWidget(new QLabel("Generated settings source map"));
+    sourceMap=new QListWidget; sourceMap->setObjectName("settingsSourceMap"); sourceMap->setMaximumHeight(90);
+    layout->addWidget(sourceMap);
+    status=new QLabel; status->setObjectName("settingsStatus"); status->setWordWrap(true);
+    layout->addWidget(status);
+    layout->addStretch();
+
+    connect(representation,&QComboBox::currentIndexChanged,this,[this](int) {
+        if(!refreshing) surfaceDimension->setEnabled(representation->currentData().toString()=="simplex");
+    });
+    connect(useSelectedVertices,&QPushButton::clicked,this,[this] {
+        const auto &model=shell->authorDocument->model();
+        QStringList labels;
+        for(const auto &vertex: model.vertices)
+            if(shell->authorDocument->selection().vertices.contains(vertex.authorId)) labels<<vertex.sourceLabel;
+        simplexVertices->setText(labels.join(' '));
+    });
+    connect(addSimplexFacet,&QPushButton::clicked,this,[this] {
+        QString why;
+        const auto vertices=shell->authorDocument->verticesByLabel(simplexVertices->text(),&why);
+        const bool ok=vertices && !shell->authorDocument->makeSimplexFacet(*vertices,&why).isEmpty();
+        report(ok,"Simplex facet added as one Author entry",why);
+    });
+    connect(setSimplexFacet,&QPushButton::clicked,this,[this] {
+        QString why;
+        const auto &selection=shell->authorDocument->selection();
+        bool ok=false;
+        if(selection.facets.size()!=1) why="Select exactly one facet";
+        else if(const auto vertices=shell->authorDocument->verticesByLabel(simplexVertices->text(),&why))
+            ok=shell->authorDocument->setSimplexFacetVertices(selection.facets.first(),*vertices,&why);
+        report(ok,"Simplex facet vertices set as one Author entry",why);
+    });
+    connect(order,&QComboBox::currentIndexChanged,this,[this](int) {
+        if(!refreshing) lagrangeOrder->setEnabled(order->currentData().toString()=="lagrange");
+    });
+    connect(applySettings,&QPushButton::clicked,this,[this] {
+        QString why;
+        const bool ok=shell->authorDocument->setModelSettings(editorSettings(),&why);
+        report(ok,"Model settings applied as one Author entry",why);
+    });
+    auto selectedEdge=[this](QString *why) {
+        const auto &selection=shell->authorDocument->selection();
+        if(selection.edges.size()!=1) { *why="Select exactly one edge"; return AuthorId(); }
+        return AuthorId(selection.edges.first());
+    };
+    connect(useVertexAsMidpoint,&QPushButton::clicked,this,[this,selectedEdge] {
+        QString why;
+        const auto edge=selectedEdge(&why);
+        const auto &selection=shell->authorDocument->selection();
+        bool ok=false;
+        if(!edge.isEmpty() && selection.vertices.size()!=1) why="Select exactly one vertex and one edge";
+        else if(!edge.isEmpty()) ok=shell->authorDocument->setEdgeMidpoint(edge,selection.vertices.first(),&why);
+        report(ok,"Edge midpoint set to the selected vertex",why);
+    });
+    connect(generatedMidpoint,&QPushButton::clicked,this,[this,selectedEdge] {
+        QString why;
+        const auto edge=selectedEdge(&why);
+        const bool ok=!edge.isEmpty() && shell->authorDocument->setEdgeMidpoint(edge,{},&why);
+        report(ok,"Edge uses the generated chord midpoint",why);
+    });
+    // V08-03
+    connect(applyPeriodic,&QPushButton::clicked,this,[this] {
+        QString why;
+        const bool ok=shell->authorDocument->setModelSettings(editorSettings(),&why);
+        report(ok,"Periodic settings applied as one Author entry",why);
+    });
+    connect(symmetryGroup,&QComboBox::currentIndexChanged,this,[this](int) {
+        if(!refreshing) loadGroupParameters(symmetryGroup->currentData().toString());
+    });
+    connect(displayPeriods,&QCheckBox::toggled,this,[this](bool on) { displayPeriodTable->setEnabled(on); });
+    connect(setGroupParameters,&QPushButton::clicked,this,[this] {
+        int changed=0; QString failed;
+        for(int row=0;row<groupParameters->rowCount();++row) {
+            const auto name=groupParameters->item(row,0)->text();
+            const auto value=groupParameters->item(row,1)?groupParameters->item(row,1)->text().trimmed():QString();
+            if(value.isEmpty()) continue;
+            bool same=false;
+            for(const auto &item: shell->authorDocument->model().parameters)
+                same|=item.name.compare(name,Qt::CaseInsensitive)==0 && item.value==value;
+            if(same) continue;
+            if(shell->authorDocument->setParameter(name,value).isEmpty()) failed=name;
+            else ++changed;
+        }
+        report(failed.isEmpty() && changed>0,QString("%1 group parameter(s) set, one Author entry each").arg(changed),
+               failed.isEmpty()?"No group parameter value changed":"Parameter "+failed+" was refused");
+    });
+    connect(setWrap,&QPushButton::clicked,this,[this,selectedEdge] {
+        QString why;
+        const auto edge=selectedEdge(&why);
+        QVector<int> wrap;
+        for(auto *axis: wrapAxes) wrap<<axis->currentData().toInt();
+        const bool ok=!edge.isEmpty() && shell->authorDocument->setEdgeWrap(edge,wrap,wrapCode->text(),&why);
+        report(ok,"Edge wrap set as one Author entry",why);
+    });
+}
+
+void ModelSettingsPanel::shapeTables(int n)
+{
+    QStringList columns,rows;
+    for(int axis=0;axis<n;++axis) columns<<(n<=3?QString(QChar('x'+axis)):"x"+QString::number(axis+1));
+    for(int i=0;i<n;++i) rows<<"a"+QString::number(i+1);
+    for(auto *table:{periodTable,displayPeriodTable}) {
+        if(table->columnCount()==n && table->rowCount()==n) continue;
+        table->setColumnCount(n); table->setRowCount(n);
+        table->setHorizontalHeaderLabels(columns); table->setVerticalHeaderLabels(rows);
+    }
+    if(wrapAxes.size()==n) return;
+    for(auto *axis: wrapAxes) delete axis;
+    wrapAxes.clear();
+    for(int axis=0;axis<n;++axis) {
+        auto *choice=new QComboBox; choice->setObjectName("settingsWrapAxis"+QString::number(axis));
+        choice->addItem("* "+columns[axis]+": no crossing",0);
+        choice->addItem("+ "+columns[axis]+": head + a"+QString::number(axis+1),1);
+        choice->addItem("- "+columns[axis]+": head - a"+QString::number(axis+1),-1);
+        wrapAxisRow->layout()->addWidget(choice);
+        wrapAxes<<choice;
+    }
+}
+
+void ModelSettingsPanel::shapeProjection(int n)
+{
+    auto &projection=shell->authorProjection;
+    // A projection naming an axis the space does not have is reset.
+    bool fits=projection.size()==3;
+    for(const int axis: projection) fits&=axis<n;
+    if(!fits) projection={0,1,n>2?2:-1};
+    if(projectionAxes.size()==3 && projectionAxes[0]->count()==n) {
+        for(int view=0;view<3;++view)
+            projectionAxes[view]->setCurrentIndex(qMax(0,projectionAxes[view]->findData(projection[view])));
+        return;
+    }
+    for(auto *axis: projectionAxes) delete axis;
+    projectionAxes.clear();
+    const char *names[3]={"X","Y","Z"};
+    for(int view=0;view<3;++view) {
+        auto *choice=new QComboBox; choice->setObjectName(QString("settingsProjection")+names[view]);
+        if(view==2) choice->addItem("viewport Z: (none, 0)",-1);
+        for(int axis=0;axis<n;++axis)
+            choice->addItem(QString("viewport %1: x%2").arg(names[view]).arg(axis+1),axis);
+        choice->setCurrentIndex(qMax(0,choice->findData(projection[view])));
+        connect(choice,&QComboBox::currentIndexChanged,this,[this,view,choice](int) {
+            if(refreshing) return;
+            shell->authorProjection[view]=choice->currentData().toInt();
+            shell->renderAuthor();
+        });
+        projectionRow->layout()->addWidget(choice);
+        projectionAxes<<choice;
+    }
+}
+
+void ModelSettingsPanel::loadGroupParameters(const QString &name)
+{
+    const auto *group=findSymmetryGroup(name);
+    const auto parameters=group?group->parameters:QList<SymmetryGroupParameter>();
+    groupParameters->setRowCount(parameters.size());
+    for(int row=0;row<parameters.size();++row) {
+        const auto &needed=parameters[row];
+        QString value;
+        for(const auto &item: shell->authorDocument->model().parameters)
+            if(item.name.compare(needed.name,Qt::CaseInsensitive)==0) value=item.value;
+        const QStringList cells{needed.name,value,needed.engineDefault.isEmpty()?QString("required"):needed.engineDefault,
+                                needed.meaning};
+        for(int column=0;column<cells.size();++column) {
+            auto *item=new QTableWidgetItem(cells[column]);
+            if(column!=1) item->setFlags(item->flags()&~Qt::ItemIsEditable);
+            groupParameters->setItem(row,column,item);
+        }
+    }
+    setGroupParameters->setEnabled(!parameters.isEmpty());
+}
+
+ModelSettings ModelSettingsPanel::editorSettings() const
+{
+    ModelSettings result=shell->authorDocument->model().settings;
+    result.representation=representation->currentData().toString();
+    result.order=order->currentData().toString();
+    result.lagrangeOrder=result.order=="lagrange"?lagrangeOrder->value():0;
+    result.integralOrder=integralOrder->text();
+    result.integralOrder1D=integralOrder1D->text();
+    result.integralOrder2D=integralOrder2D->text();
+    result.surfaceDimension=result.representation=="simplex"?surfaceDimension->value():2;
+    // V08-03: the period table is written whenever a torus (or a group that
+    // reads the periods) is chosen; display periods only when ticked.
+    auto matrix=[](QTableWidget *table) {
+        QVector<QVector<QString>> rows;
+        for(int i=0;i<table->rowCount();++i) {
+            QVector<QString> row;
+            for(int j=0;j<table->columnCount();++j) row<<(table->item(i,j)?table->item(i,j)->text():QString());
+            rows<<row;
+        }
+        return rows;
+    };
+    result.periodic=periodic->currentData().toString();
+    result.symmetryGroup=symmetryGroup->currentData().toString();
+    const auto *group=findSymmetryGroup(result.symmetryGroup);
+    result.periods=!result.periodic.isEmpty() || (group && group->usesPeriods)?matrix(periodTable)
+                                                                               :QVector<QVector<QString>>();
+    result.displayPeriods=displayPeriods->isChecked()?matrix(displayPeriodTable):QVector<QVector<QString>>();
+    return result;
+}
+
+void ModelSettingsPanel::loadSettings(const ModelSettings &settings)
+{
+    representation->setCurrentIndex(qMax(0,representation->findData(settings.representation)));
+    order->setCurrentIndex(qMax(0,order->findData(settings.order)));
+    lagrangeOrder->setValue(qMax(1,settings.lagrangeOrder));
+    lagrangeOrder->setEnabled(settings.order=="lagrange");
+    integralOrder->setText(settings.integralOrder);
+    integralOrder1D->setText(settings.integralOrder1D);
+    integralOrder2D->setText(settings.integralOrder2D);
+    // V08-03: an empty period list shows the engine's unit cell.
+    const int n=settings.spaceDimension;
+    surfaceDimension->setRange(1,n);
+    surfaceDimension->setValue(settings.representation=="simplex"?settings.surfaceDimension:qMin(2,n));
+    surfaceDimension->setEnabled(settings.representation=="simplex");
+    shapeProjection(n);
+    shapeTables(n);
+    auto fill=[n](QTableWidget *table,const QVector<QVector<QString>> &rows) {
+        for(int i=0;i<n;++i) for(int j=0;j<n;++j) {
+            const QString text=rows.isEmpty()?QString(i==j?"1":"0"):rows.value(i).value(j);
+            table->setItem(i,j,new QTableWidgetItem(text));
+        }
+    };
+    periodic->setCurrentIndex(qMax(0,periodic->findData(settings.periodic)));
+    symmetryGroup->setCurrentIndex(qMax(0,symmetryGroup->findData(settings.symmetryGroup)));
+    fill(periodTable,settings.periods);
+    fill(displayPeriodTable,settings.displayPeriods.isEmpty()?settings.periods:settings.displayPeriods);
+    displayPeriods->setChecked(!settings.displayPeriods.isEmpty());
+    displayPeriodTable->setEnabled(!settings.displayPeriods.isEmpty());
+    loadGroupParameters(settings.symmetryGroup);
+}
+
+void ModelSettingsPanel::report(bool ok,const QString &done,const QString &why)
+{
+    shell->renderAuthor();
+    status->setText(ok?done:"Refused: "+why);
+}
+
+void ModelSettingsPanel::refresh()
+{
+    if(!shell->authorDocument) return;
+    refreshing=true;
+    const auto &model=shell->authorDocument->model();
+    loadSettings(model.settings);
+    domain->setText(model.settingsDomain());
+
+    QHash<AuthorId,QString> labels;
+    for(const auto &vertex: model.vertices) labels.insert(vertex.authorId,vertex.sourceLabel);
+    const auto midpoints=model.quadraticMidpoints();
+    midpointTable->setRowCount(midpoints.size());
+    for(int row=0;row<midpoints.size();++row) {
+        const auto &midpoint=midpoints[row];
+        const Edge *edge=nullptr;
+        for(const auto &item: model.edges) if(item.authorId==midpoint.edge) edge=&item;
+        const QStringList values{edge?edge->sourceLabel:QString("?"),
+            edge?labels.value(edge->tail,"?")+" - "+labels.value(edge->head,"?"):QString(),
+            midpoint.label,midpoint.generated?"generated on the chord":"author vertex",
+            midpoint.coordinates.join(", ")};
+        for(int column=0;column<values.size();++column) {
+            auto item=new QTableWidgetItem(values[column]); item->setToolTip(values[column]);
+            midpointTable->setItem(row,column,item);
+        }
+    }
+    const bool quadratic=model.settings.order=="quadratic";
+    useVertexAsMidpoint->setEnabled(quadratic); generatedMidpoint->setEnabled(quadratic);
+
+    // V08-03: every edge's wrap and the crossing it encodes, with the cell
+    // check; the wrap controls show the selected edge's current wrap.
+    const auto validation=model.validate();
+    periodicDomain->setText(model.periodicDomain());
+    const bool periodicModel=model.torus() || !model.settings.symmetryGroup.isEmpty();
+    wrapTable->setRowCount(periodicModel?model.edges.size():0);
+    for(int row=0;periodicModel && row<model.edges.size();++row) {
+        const auto &edge=model.edges[row];
+        QStringList problems;
+        for(const auto &diagnostic: validation)
+            if(diagnostic.authorId==edge.authorId && (diagnostic.field=="wrap" || diagnostic.field=="wrap_code"))
+                problems<<QString(diagnostic.severity==Diagnostic::Error?"error: ":"warning: ")+diagnostic.message;
+        const QStringList values{edge.sourceLabel,labels.value(edge.tail,"?")+" - "+labels.value(edge.head,"?"),
+                                 model.edgeWrapText(edge),problems.isEmpty()?QString("consistent"):problems.join("; ")};
+        for(int column=0;column<values.size();++column) {
+            auto item=new QTableWidgetItem(values[column]); item->setToolTip(values[column]);
+            wrapTable->setItem(row,column,item);
+        }
+    }
+    const auto &selection=shell->authorDocument->selection();
+    const Edge *chosen=nullptr;
+    if(selection.edges.size()==1) for(const auto &edge: model.edges) if(edge.authorId==selection.edges.first()) chosen=&edge;
+    for(int axis=0;axis<wrapAxes.size();++axis)
+        wrapAxes[axis]->setCurrentIndex(qMax(0,wrapAxes[axis]->findData(chosen?chosen->wrap.value(axis,0):0)));
+    wrapCode->setText(chosen?chosen->wrapCode:QString());
+    for(auto *axis: wrapAxes) axis->setEnabled(model.torus());
+    setWrap->setEnabled(periodicModel);
+
+    // V08-04: the space, the projection and every simplex facet.
+    dimensionDomain->setText(model.dimensionDomain());
+    {
+        QStringList shown,hidden;
+        const char *names[3]={"X","Y","Z"};
+        for(int view=0;view<3;++view) {
+            const int axis=shell->authorProjection.value(view,-1);
+            shown<<QString("%1 = %2").arg(names[view],axis<0?QString("0"):"x"+QString::number(axis+1));
+        }
+        for(int axis=0;axis<model.settings.spaceDimension;++axis)
+            if(!shell->authorProjection.contains(axis)) hidden<<"x"+QString::number(axis+1);
+        projectionText->setText("Viewport "+shown.join(", ")+(hidden.isEmpty()?QString("; every axis is shown"):
+            "; not shown: "+hidden.join(", ")+" (edited exactly in the vertex table)"));
+    }
+    const bool simplexModel=model.simplex();
+    const auto facetReport=shell->authorDocument->report();
+    simplexTable->setRowCount(simplexModel?model.facets.size():0);
+    for(int row=0;simplexModel && row<model.facets.size();++row) {
+        const auto &item=facetReport.facets.value(row);
+        const QStringList values{model.facets[row].sourceLabel,item.vertices,item.orientation,
+            item.content?QString::number(*item.content,'g',6):QString("not numeric / not a hypersurface"),
+            item.valid?QString("valid"):item.problem};
+        for(int column=0;column<values.size();++column) {
+            auto cell=new QTableWidgetItem(values[column]); cell->setToolTip(values[column]);
+            simplexTable->setItem(row,column,cell);
+        }
+    }
+    for(auto *button:{addSimplexFacet,setSimplexFacet,useSelectedVertices}) button->setEnabled(simplexModel);
+
+    diagnostics->clear();
+    QSet<AuthorId> edges,facets;
+    for(const auto &edge: model.edges) edges.insert(edge.authorId);
+    if(simplexModel) {
+        for(const auto &facet: model.facets) facets.insert(facet.authorId);
+        for(const auto &body: model.bodies) facets.insert(body.authorId);
+    }
+    for(const auto &diagnostic: validation) {
+        if(diagnostic.authorId!=model.authorId && !facets.contains(diagnostic.authorId) &&
+                !(edges.contains(diagnostic.authorId) &&
+                (diagnostic.field=="midpoint" || diagnostic.field=="wrap" || diagnostic.field=="wrap_code"))) continue;
+        diagnostics->addItem(QString(diagnostic.severity==Diagnostic::Error?"error: ":"warning: ")+
+                             diagnostic.message);
+    }
+    if(diagnostics->count()==0) diagnostics->addItem("No settings diagnostics");
+
+    sourceMap->clear();
+    const auto emission=model.emitCanonical();
+    for(const auto &span: emission.fields) {
+        if(span.authorId!=model.authorId && !span.role.startsWith("midpoint_coordinate:") &&
+                !span.role.startsWith("wrap") && !span.role.startsWith("vertex:")) continue;
+        sourceMap->addItem(QString("line %1 bytes %2-%3 %4 = %5").arg(span.line).arg(span.byteBegin)
+            .arg(span.byteEnd).arg(span.role,QString::fromUtf8(emission.source.mid(span.byteBegin,
+                                                             span.byteEnd-span.byteBegin))));
+    }
+    refreshing=false;
+}
+
+void Shell::buildModelSettingsPanel()
+{
+    if(settingsDock) return;
+    settingsPanel=new ModelSettingsPanel(this);
+    auto scroll=new QScrollArea;
+    scroll->setWidgetResizable(true);
+    scroll->setWidget(settingsPanel);
+    settingsDock=new QDockWidget("Model settings - author document",this);
+    settingsDock->setObjectName("modelSettings");
+    settingsDock->setWidget(scroll);
+    addDockWidget(Qt::LeftDockWidgetArea,settingsDock);
+    if(authorDock) tabifyDockWidget(authorDock,settingsDock);
+    for(auto action:menuBar()->actions()) if(action->menu() && action->text()=="&Window")
+        action->menu()->insertAction(action->menu()->actions().isEmpty()?nullptr:
+                                     action->menu()->actions().first(),settingsDock->toggleViewAction());
+    settingsDock->setVisible(false);
+}

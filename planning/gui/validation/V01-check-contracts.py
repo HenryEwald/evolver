@@ -79,7 +79,8 @@ for row in families:
         card = ROOT / "planning" / "gui" / "sessions" / f"{row['continuation_card']}.md"
         check(card.exists(), f"{row['family_id']}: missing continuation {card.name}")
 
-cards = ["V06a", "V06b", "V07a", "V08a", "V08b", "V08c", "V10a", "V11a", "V12a"]
+cards = ["V06a", "V06b", "V07a", "V08-01", "V08-02", "V08-02a", "V08-03", "V08-04",
+         "V08a", "V08b", "V08c", "V10a", "V11a", "V12a"]
 for name in cards:
     text = (ROOT / "planning" / "gui" / "sessions" / f"{name}.md").read_text(encoding="utf-8")
     check("Scope bound:" in text, f"{name}: no scope bound")

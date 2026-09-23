@@ -1,0 +1,119 @@
+PASS acceptance run identifies the active simulation explicitly
+PASS structured cube has valid oriented incidence
+PASS stable author IDs are typed document identity, not runtime element labels
+PASS canonical .fe emission is byte deterministic
+PASS emission preserves the handwritten cube's oriented facets and body target
+PASS generated source records deterministic node and section spans
+PASS generated cube fixture saved as acceptance evidence
+PASS versioned author document JSON round-trips
+PASS serialization preserves stable IDs and orientation separately
+PASS round-trip preserves canonical .fe output byte for byte
+PASS serialized author document saved as acceptance evidence
+PASS duplicate author ID reports the conflicting stable ID
+PASS missing endpoint reports the element, role, and missing reference
+PASS wrong edge orientation reports the broken facet loop
+PASS wrong facet orientation reports the non-orientable body incidence
+PASS duplicate incidence reports its owning facet
+PASS basic parameters, constraints, and assignments emit by declaration ID
+PASS basic declarations and assignments survive author JSON serialization
+PASS basic-declaration fixture saved as acceptance evidence
+PASS hand-authored cube fixture is readable
+PASS active comparison simulation reaches a published ready boundary
+PASS generated cube validation completes in a disposable engine
+PASS real engine accepts generated cube without diagnostics
+PASS hand-authored cube validation completes in a second disposable engine
+PASS real engine accepts the hand-authored comparison fixture
+PASS generated and hand-authored cube publish identical V/E/F/B counts
+PASS generated and hand-authored cube energies agree within 1e-15
+PASS generated and hand-authored cube publish identical body volume constraint state
+PASS candidate validation leaves the active simulation process and revisions untouched
+PASS basic-declaration fixture validation completes
+PASS real engine accepts emitted parameter, constraint, and assignment declarations
+PASS an unparsable parameter value is refused by authoring validation before an engine starts
+PASS engine-rejected source validation completes without touching the active engine
+PASS engine syntax diagnostic maps to its generated node or document when the parser supplies no line
+invalid_failure_json ["The disposable engine exited before accepting the candidate"]
+invalid_stderr_json ["\r\nC:/Users/Henry/AppData/Local/Temp/evolver-gui-lYQjIi/candidate.fe Line 6:\r\nERROR 2381: Syntax error: Unexpected new identifier 'undeclared_v07_name'.\r\n  Input line so far: \r\nparameter broken = undeclared_v07_name + \r\nfile C:/Users/Henry/AppData/Local/Temp/evolver-gui-lYQjIi/candidate.fe at line 6\r\n"]
+invalid_diagnostic 6 00000000-0000-4000-8000-00000000005a Syntax error: Unexpected new identifier 'undeclared_v07_name'.
+
+PASS V03 lossless source fixture is readable
+PASS initial subset imports completely into a valid structured document
+PASS opening a document preserves every source byte
+PASS source store records decoded text, encoding, and newline observation
+PASS lossless token stream retains comments and whitespace as tokens
+PASS include is an explicit distinct source-file reference without inlining
+PASS unsupported read program is labeled opaque and remains outside visual coverage
+PASS imported vertex has primary and field source spans with token anchors
+PASS located root diagnostic maps to the smallest enclosing author node
+PASS located include diagnostic maps to the referenced file without guessed author identity
+PASS visual coordinate edit commits as one lossless source patch
+PASS visual patch changes only the owned coordinate bytes and preserves all untouched regions
+PASS successful reimport retains stable identity and updates the structured field
+PASS source-file and opaque-region identities survive a preserving edit
+PASS losslessly edited source saves and reads back byte-identically
+PASS losslessly edited import validation completes in a disposable engine
+PASS real engine accepts the preserved and patched imported fixture
+PASS invalid text is retained and reported instead of accepted partially
+PASS invalid source leaves the complete last-valid document unchanged
+PASS invalid import is located without navigating through stale author spans
+PASS visual editing refuses an invalid buffer and cannot overwrite it
+PASS invalid current source can still be saved intentionally
+PASS saved invalid evidence is byte-identical to the user's text
+PASS corrected text atomically replaces the projection and retains unambiguous identity
+PASS V02 parameters, constraints, and element assignments import into structured records
+PASS V03 import and disposable validation leave the active simulation untouched
+PASS empty string is constructed through vertex placement and edge connection
+PASS placement snaps numeric coordinates to the requested author grid
+PASS coordinate table path retains exact text beyond binary64 precision
+PASS Author Undo/Redo restores exact document source IDs values and selection
+PASS visually constructed string source saved as evidence
+PASS visually constructed string validation completes in a disposable engine
+PASS real engine accepts the visual string with V/E 2/1
+PASS cube wireframe is constructed visually as 8 vertices and 12 edges
+PASS deleting a vertex removes incident edges and one Author Undo restores exact topology and selection
+PASS visually constructed cube wireframe source saved as evidence
+PASS cube wireframe validation completes in a disposable engine
+PASS real engine accepts the visual cube wireframe with V/E/F 8/12/0
+PASS all V04 author edits and undo leave the active simulation and its history untouched
+PASS deliberately broken oriented loop is retained and highlighted before simulation
+PASS broken loop is refused locally and no disposable or active simulation is mutated
+PASS Author Undo removes the broken facet and restores the exact wireframe
+PASS six cube facets are constructed from unordered edge selections with computed orientation
+PASS facet reversal is an explicit author-document operation
+PASS normal overlay reverses direction with the oriented facet and undo restores it
+PASS closed cube facets assemble into one consistently oriented body with target volume 1
+PASS deliberately reversed facet incidence is highlighted before simulation
+PASS undo removes invalid body incidence without changing the valid closed cube
+PASS visually authored closed cube source saved as evidence
+PASS closed cube preview completes in a disposable real engine
+PASS disposable engine accepts the closed cube and publishes its fixed target volume
+PASS explicit Preview uses a disposable engine and leaves active simulation and author source unchanged
+PASS explicit Apply validates then reloads the selected active simulation
+PASS applied cube starts at energy 6 and body volume 1 within 1e-12
+PASS applied authored cube evolves in the active real engine
+PASS evolution lowers energy while preserving assigned body volume within 1e-10
+PASS engine refinement changes runtime topology without rewriting authoring source or history
+PASS real OpenGL Author workspace shows facet/body validity and normal overlays
+PASS higher-dimensional numerical path keeps all exact coordinate expressions
+PASS dockable Author workspace exposes explicitly labelled document Undo/Redo
+PASS Author workspace renders cube template tables and overlay without reloading simulation
+PASS real OpenGL Author workspace screenshot saved as evidence
+PASS facet tool retains a multi-row edge selection in the visible table
+PASS facet construction button turns the selected table rows into a valid oriented loop
+PASS later author template edits also leave applied runtime topology untouched
+generated_counts {"bodies":"1","boundaries":"0","constraints":"0","edges":"36","facetedges":"72","facets":"24","parameters":"0","quantities":"0","vertices":"14"}
+handwritten_counts {"bodies":"1","boundaries":"0","constraints":"0","edges":"36","facetedges":"72","facets":"24","parameters":"1","quantities":"0","vertices":"14"}
+declaration_failure_json [""]
+declaration_stdout_json ["Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless\r\n\r\nCreated 1 worker threads on 32 processor machine.\r\nConverting to all named quantities...Done.\r\n"]
+declaration_stderr_json [""]
+generated_energy 6
+handwritten_energy 6
+energy_tolerance 1e-15
+v04_string_counts {"bodies":"0","boundaries":"0","constraints":"0","edges":"1","facetedges":"1","facets":"0","parameters":"0","quantities":"0","vertices":"2"}
+v04_wire_counts {"bodies":"0","boundaries":"0","constraints":"0","edges":"12","facetedges":"0","facets":"0","parameters":"0","quantities":"0","vertices":"8"}
+v05_cube_counts {"bodies":"1","boundaries":"0","constraints":"0","edges":"36","facetedges":"72","facets":"24","parameters":"0","quantities":"0","vertices":"14"}
+v05_applied_energy 6
+v05_evolved_energy 5.1124931277273982
+v05_evolved_volume 1
+checks 99
+RESULT PASS

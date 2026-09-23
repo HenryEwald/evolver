@@ -1,0 +1,72 @@
+// V08-03 handwritten periodic film: a square tube around the cell's z edge,
+// crossing the x, y and z cell faces of a 1 x 1 x 1.2 torus, enclosing one body.
+// Written independently of the GUI after doc/datafile.htm (torus, periods, edge
+// wraps) and fe/twointor.fe; the edge and facet tables were enumerated with a
+// scratch script from the tube's corners and cell shifts and checked by hand.
+// Wraps: an edge's head is the head vertex plus (+1/-1) times each marked period.
+
+torus
+
+periods
+1  0  0
+0  1  0
+0  0  1.2
+
+vertices
+1  0.8  0.8  0
+2  0.2  0.8  0
+3  0.2  0.2  0
+4  0.8  0.2  0
+5  0.8  0.8  0.6
+6  0.2  0.8  0.6
+7  0.2  0.2  0.6
+8  0.8  0.2  0.6
+
+edges
+1  1  2  + * *
+2  1  5  * * *
+3  1  6  + * *
+4  2  3  * + *
+5  2  6  * * *
+6  2  7  * + *
+7  3  4  - * *
+8  3  7  * * *
+9  3  8  - * *
+10  4  1  * - *
+11  4  8  * * *
+12  4  5  * - *
+13  5  6  + * *
+14  5  1  * * +
+15  5  2  + * +
+16  6  7  * + *
+17  6  2  * * +
+18  6  3  * + +
+19  7  8  - * *
+20  7  3  * * +
+21  7  4  - * +
+22  8  5  * - *
+23  8  4  * * +
+24  8  1  * - +
+
+faces
+1  1  5  -3
+2  3  -13  -2
+3  4  8  -6
+4  6  -16  -5
+5  7  11  -9
+6  9  -19  -8
+7  2  -12  10
+8  12  -22  -11
+9  13  17  -15
+10  -14  15  -1
+11  16  20  -18
+12  -17  18  -4
+13  19  23  -21
+14  -20  21  -7
+15  14  -24  22
+16  -23  24  -10
+
+bodies
+1  1  2  3  4  5  6  7  8  9  10  11  12  13  14  15  16  volume 0.192
+
+read

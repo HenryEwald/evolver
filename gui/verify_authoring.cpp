@@ -46,7 +46,7 @@ ModelDocument cubeDocument()
     for(int n=0;n<12;++n)
         document.edges.append({fixtureId(30+n),QString::number(n+1),
             document.vertices[endpoint[n][0]-1].authorId,
-            document.vertices[endpoint[n][1]-1].authorId,{}});
+            document.vertices[endpoint[n][1]-1].authorId,{},{},{},{}});
     const int loops[][4]={{1,10,-5,-9},{2,11,-6,-10},{3,12,-7,-11},
                           {4,9,-8,-12},{5,6,7,8},{-4,-3,-2,-1}};
     for(int n=0;n<6;++n) {

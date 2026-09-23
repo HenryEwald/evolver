@@ -1,0 +1,71 @@
+PASS prerequisite V08-03 evidence records RESULT PASS
+PASS active simulation reaches a ready boundary
+PASS the Model settings dock carries the surface dimension, projection and simplex incidence form
+simplex3_opaque data.startup_program: Startup/read program (not visually editable)
+PASS fe/simplex3.fe imports as a simplex model in R^4 with surface_dimension 3: 5 vertices, no edges, 5 facets of 4 vertices and a body of volume .04 whose ridges all cancel; only its read section is opaque
+PASS SIMPLEX_REPRESENTATION, surface_dimension 3 and facet 2's ordered vertices map to their exact bytes
+PASS each facet's orientation is stated as the permutation sign of its vertex list (facet 1 even, facet 2 odd); the advisory body content is the simplex's 1/24
+PASS the re-emitted simplex3 lists space_dimension, simplex_representation and surface_dimension, has no edges section and imports to the same vertices, facet vertex lists and body
+PASS re-emitted simplex3 saved as evidence
+PASS New empty simplex in R^4 starts with surface_dimension 3 (hypersurfaces) and states it in the header
+PASS in a simplex model the edge Connect and edge-loop facet tools are off; the simplex incidence tools are on
+PASS the form states the space, the coordinates and the facets' dimension
+PASS a vertex with 3 coordinates in R^4 is refused by Place vertex; nothing is recorded
+PASS six vertices placed in R^4; the vertex table has one exact column per axis, x1..x4
+PASS vertex 5's x4 is edited to 1.5 in its table cell as one Author entry
+PASS the projection chooser shows (x1, x2, x4): vertex 5 is drawn at (0, 0, 1.5), and x3 is stated as not shown
+PASS a workplane click places its X and Y on the projected axes (x1, x2), or (x1, x4) when Y shows x4; the rest are 0
+PASS facet 1 is built from the selected vertex rows as 2 3 4 5 (even, content < 0); Reverse facet swaps its first two vertices to 3 2 4 5 (odd), negating its oriented content
+PASS eight tetrahedral facets are listed in the incidence table, each with positive oriented content (outward)
+refusal facet 2 3 4: Refused: Facet 9 lists 3 vertices; a 3-simplex has exactly 4 (engine errors 1153/1155)
+refusal facet 2 3 4 4: Refused: Facet 9 repeats vertex 4; a simplex's vertices are distinct
+refusal facet 2 3 4 9: Refused: There is no vertex 9
+PASS a facet of 3 vertices (engine 1153/1155), a repeated vertex and an unknown vertex are refused; the source and history are unchanged
+refusal open body: Body refused: Selected facets are not a closed hypersurface: ridge (2 3 6) is used 1 time(s), expected 2 Valid author topology - ready to preview V/E/F/B 6/0/8/0 - modified. Simulation is separate; Preview/Apply is explicit.
+PASS seven of the eight facets are refused as a body: they do not close a hypersurface
+PASS one body of volume 5/3 is assembled from the eight facets, every ridge cancelling; its advisory oriented content is 5/3
+PASS the bipyramid validates with no errors
+refusal reversed facet in body: Body 1 uses ridge (2 3 4) 2 more time(s) with one orientation than the other; its facets do not close one consistently oriented hypersurface
+PASS setting facet 1 back to 2 3 4 5 is refused: the body's ridges would no longer cancel
+refusal surface 5: surface_dimension 5 must be 1 to the space dimension 4 (engine error 1064)
+refusal surface 2: Facet 1 lists 4 vertices; a 2-simplex has exactly 3 (engine errors 1153/1155)
+refusal quadratic simplex: A simplex model is authored linear; simplex Lagrange elements are outside card V08-04 (the lagrange command converts a loaded simplex model)
+refusal torus simplex: Periodic and symmetry-group simplex models are outside card V08-04; clear the torus or symmetry group, or use soapfilm
+refusal soapfilm with simplex facets: Facet 1 is a vertex list, which only a simplex model reads; a soapfilm facet is an oriented edge loop
+PASS surface_dimension 5 in R^4 (1064), surface_dimension 2 with tetrahedral facets, a quadratic simplex, a periodic simplex and a soapfilm with vertex-list facets are refused (the surface dimension also from the form)
+PASS generated field spans map simplex_representation, surface_dimension, each facet vertex and each coordinate to its owner
+PASS the dock lists the generated simplex source map
+PASS the viewport draws the 14 projected edges the eight tetrahedra share (6 base, 8 to the apexes)
+PASS author viewport screenshot of the projected bipyramid saved
+PASS Model settings dock screenshot of the simplex incidence table saved
+PASS importing the generated source reproduces the settings, vertices, facet vertex lists and body
+handwritten_signature_differences 
+PASS the handwritten bipyramid imports to the same settings, vertices, facets and body; only its read section is opaque
+PASS handwritten SIMPLEX_REPRESENTATION, SURFACE_DIMENSION, facet vertices and coordinates map to their bytes
+PASS author JSON keeps the surface dimension and every facet vertex list exactly
+PASS generated simplex source and author JSON saved as evidence
+PASS authoring and simplex edits left the active simulation untouched
+PASS the shared simplex command script is readable (15 commands)
+PASS simplex3: a real engine loads the original fe/simplex3.fe
+PASS simplex3: a separate real engine loads simplex3-reemitted.fe
+simplex3_published {"counts":{"bodies":"1","boundaries":"0","constraints":"0","edges":"0","facetedges":"0","facets":"5","parameters":"0","quantities":"0","vertices":"5"},"model_type":"linear","representation":"simplex","space_dimension":"4","surface_dimension":"3"}
+PASS simplex3: both engines publish the simplex representation, space dimension 4, surface dimension 3, model type and identical counts
+PASS simplex3: all 15 script commands run in both engines
+simplex3_values 12 identical 12
+simplex3_energy_load 0.99999999999999989 energy_final 0.635944689476862 volume_final 0.040000000219216146
+PASS simplex3: all 12 energies, counts and volumes print identically (%.17g)
+PASS simplex3 starts at area 1 and volume 1/24, and after g 5; r; g 5 holds volume .04 within 1e-8 on 40 facets
+PASS bipyramid: Preview accepts the generated simplex model in a disposable engine; active simulation unchanged
+PASS bipyramid: Apply loads the generated simplex model into the active simulation
+PASS bipyramid: a separate real engine loads v08-simplex-handwritten.fe
+bipyramid_published {"counts":{"bodies":"1","boundaries":"0","constraints":"0","edges":"0","facetedges":"0","facets":"8","parameters":"0","quantities":"0","vertices":"6"},"model_type":"linear","representation":"simplex","space_dimension":"4","surface_dimension":"3"}
+PASS bipyramid: both engines publish the simplex representation, space dimension 4, surface dimension 3, model type and identical counts
+PASS bipyramid: all 15 script commands run in both engines
+bipyramid_values 12 identical 12
+bipyramid_energy_load 12.757019150440028 energy_final 10.012776732209588 volume_final 1.666666163293208
+PASS bipyramid: all 12 energies, counts and volumes print identically (%.17g)
+PASS the bipyramid loads as 6 vertices and 8 tetrahedra of 3-volume 12.757 enclosing 5/3; after g 5; r; g 5 it has 64 facets, lower energy and volume within 1e-6 of 5/3
+PASS a soap film in R^4 keeps four exact coordinates per vertex, edited in the x4 cell; surface_dimension is the simplex's only
+PASS a vertex with 3 coordinates in R^4 is an import error and a validation error before any engine
+checks 51
+RESULT PASS

@@ -1,0 +1,35 @@
+Surface Evolver Version 2.30c, January 15, 2008
+
+Created 1 worker threads.
+Enter command: Enter command: V08M load energy 5.9999999999999769
+Enter command: V08M load vertices 50
+Enter command: V08M load edges 36
+Enter command: V08M load facets 24
+Enter command: V08M load order 2
+Enter command: V08M load integral_1d 5
+Enter command: V08M load integral_2d 6
+Enter command:   5. area:  5.22505666321299 energy:  5.22505666321299  scale: 0.135416
+  4. area:  4.97498036557518 energy:  4.97498036557518  scale: 0.337198
+  3. area:  4.87827614724219 energy:  4.87827614724219  scale: 0.136382
+  2. area:  4.85990658911957 energy:  4.85990658911957  scale: 0.300401
+  1. area:  4.85356415442904 energy:  4.85356415442904  scale: 0.169318
+Enter command: V08M g5 energy 4.8535641544290424
+Enter command: Vertices: 194  Edges: 144  Facets: 96  Bodies: 1  Facetedges: 288
+Element memory: 82616
+Total data memory: 319417 bytes.
+Enter command:  10. area:  4.84174024847836 energy:  4.84174024847836  scale: 0.159292
+  9. area:  4.83955796377988 energy:  4.83955796377988  scale: 0.191347
+  8. area:  4.83870903686369 energy:  4.83870903686368  scale: 0.192402
+  7. area:  4.83820866107023 energy:  4.83820866107023  scale: 0.207820
+  6. area:  4.83787981568114 energy:  4.83787981568114  scale: 0.194279
+  5. area:  4.83765173060155 energy:  4.83765173060155  scale: 0.210907
+  4. area:  4.83748464128332 energy:  4.83748464128332  scale: 0.196956
+  3. area:  4.83735575960860 energy:  4.83735575960859  scale: 0.215789
+  2. area:  4.83725142497089 energy:  4.83725142497089  scale: 0.200596
+  1. area:  4.83716335671890 energy:  4.83716335671890  scale: 0.220326
+Enter command: V08M r1g10 energy 4.8371633567189019
+Enter command: V08M r1g10 vertices 194
+Enter command: V08M r1g10 edges 144
+Enter command: V08M r1g10 facets 96
+Enter command: V08M r1g10 extra 0.99999999938681206
+Enter command: Enter new datafile name (none to continue, q to quit): 

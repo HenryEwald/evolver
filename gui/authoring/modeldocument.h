@@ -63,11 +63,55 @@ struct Boundary {
     bool nonwall=false;
 };
 
+// V08-01: one method instance, a src/quantity.c basic_gen_methods[] method
+// with its own modulus, flags and integrand.  A named instance is a
+// `method_instance` declaration; an inline one (empty name) lives inside one
+// quantity, as `method NAME ...` on the quantity, and the engine names it
+// <quantity><n>_<method>.  Every value is exact text the engine evaluates.
+struct MethodInstance {
+    AuthorId authorId;
+    QString name;                  // empty for an inline instance
+    QString method;                // basic_gen_methods[] spelling
+    QString modulus;               // constant expression; empty is the default 1
+    bool global=false;             // applies to every element of its type
+    bool ignoreFixed=false;
+    bool ignoreConstraints=false;
+    QString parameter1;            // parameter_1 constant expression, or empty
+    QString kVectorOrder;          // k_vector_order integer, or empty
+    QString scalarIntegrand;       // scalar_integrand expression
+    QVector<QString> vectorIntegrand;   // vector_integrand q1..
+    QVector<QString> formIntegrand;     // form_integrand q1..
+};
+
+// A quantity's method: an inline instance, or a reference to a named
+// `method_instance`.  `globalMethod` is the `global_method` spelling, which
+// applies a referenced instance to every element of its type.
+struct QuantityMethod {
+    bool inlineInstance=true;
+    MethodInstance instance;       // inline only
+    AuthorId reference;            // named instance, when not inline
+    bool globalMethod=false;
+};
+
+struct Quantity {
+    AuthorId authorId;
+    QString name;
+    QString role="energy";         // energy, fixed, conserved or info_only
+    QString target;                // fixed only: the `= value` constant expression
+    QString modulus;               // constant expressions; empty = engine default
+    QString tolerance;
+    QString volconst;
+    QVector<QuantityMethod> methods;
+};
+
 struct ElementProperties {
     bool fixed=false;
     bool noRefine=false;
     QVector<AuthorId> constraints;
     AuthorId boundary;       // V07: empty when the element is not on a boundary
+    // V08-01: quantities and named method instances this element names.  The
+    // engine applies a quantity's methods whose element type matches.
+    QVector<AuthorId> quantities;
 };
 
 struct Vertex {
@@ -83,6 +127,19 @@ struct Edge {
     AuthorId tail;
     AuthorId head;
     ElementProperties properties;
+    // V08-02: quadratic model only.  The vertex listed as this edge's third
+    // point (its midpoint, which may be off the chord for a curved edge).
+    // Empty means the emitter writes a generated midpoint vertex at the
+    // chord midpoint, as the engine's linear_to_quad() would place it.
+    AuthorId midpoint;
+    // V08-03: torus model only.  One entry per space axis, -1, 0 or +1: the
+    // head is the head vertex translated by sum(wrap[i] * period i), so the
+    // edge crosses the cell face of period i (the `* + -` symbols that follow
+    // an edge's vertices, src/lexinit.c read_edges()).  Empty is no crossing.
+    QVector<int> wrap;
+    // V08-03: a symmetry group's `wrap` value, exact integer expression text
+    // encoding a group element (src/quotient.c); empty for the identity.
+    QString wrapCode;
 };
 
 struct Facet {
@@ -90,6 +147,11 @@ struct Facet {
     QString sourceLabel;
     QVector<OrientedRef> boundary;
     ElementProperties properties;
+    // V08-04: simplex model only.  The facet's surface_dimension + 1 vertices
+    // in datafile order (src/lexinit.c read_faces); the order is the facet's
+    // orientation, and an odd permutation of it is the opposite facet.  A
+    // simplex facet has no edge boundary: the engine derives its edges.
+    QVector<AuthorId> vertices;
 };
 
 struct Body {
@@ -100,10 +162,46 @@ struct Body {
     std::optional<QString> density;
 };
 
+// V08-02: representation, element order and integration orders.  Every
+// value is a datafile header setting (src/lexinit.c) and is emitted only when
+// it differs from the engine default, except the representation and order
+// keywords, which are always written.
 struct ModelSettings {
     int spaceDimension=3;
-    QString representation="soapfilm";
-    QString order="linear";
+    QString representation="soapfilm";   // string, soapfilm or simplex (V08-04)
+    // V08-04: simplex only, `surface_dimension`: facets are k-simplices of
+    // k + 1 vertices in R^N, 1 <= k <= N.  A soap film is k = 2 and a string
+    // k = 1 without the keyword; any other representation keeps 2.
+    int surfaceDimension=2;
+    QString order="linear";              // linear, quadratic or lagrange
+    int lagrangeOrder=0;                 // lagrange only: 1..20 (MAXLAGRANGE)
+    // integral_order, integral_order_1d, integral_order_2d: exact integer
+    // text, empty for the engine default.
+    QString integralOrder;
+    QString integralOrder1D;
+    QString integralOrder2D;
+    // V08-03: periodic and quotient-space models.  `periodic` is empty,
+    // "torus" or "torus_filled"; `periods` is empty (the engine's unit cell)
+    // or N period vectors of N exact expressions each, row i being period i
+    // as `periods` lists it.  `displayPeriods` is the optional display cell.
+    // `symmetryGroup` is a src/registry.c sym_register[] name or empty; the
+    // group's own parameters (rotation_order, screw_angle, ...) are ordinary
+    // document parameters.
+    QString periodic;
+    QVector<QVector<QString>> periods;
+    QVector<QVector<QString>> displayPeriods;
+    QString symmetryGroup;
+};
+
+// V08-02: a quadratic edge's midpoint as emitted.  `generated` midpoints have
+// no author record; the emitter writes them after the author vertices, owned
+// by their edge, with the label given here.
+struct EmittedMidpoint {
+    AuthorId edge;
+    AuthorId vertex;            // author vertex, or empty when generated
+    QString label;
+    QVector<QString> coordinates;
+    bool generated=false;
 };
 
 struct GeneratedSpan {
@@ -132,6 +230,8 @@ public:
     QVector<Parameter> parameters;
     QVector<Constraint> constraints;
     QVector<Boundary> boundaries;
+    QVector<MethodInstance> methodInstances;   // V08-01: named instances only
+    QVector<Quantity> quantities;               // V08-01
     QVector<Vertex> vertices;
     QVector<Edge> edges;
     QVector<Facet> facets;
@@ -146,6 +246,15 @@ public:
     // ---- V07 declaration lookup and domain description ----------------------
     const Constraint *constraint(const AuthorId &id) const;
     const Boundary *boundary(const AuthorId &id) const;
+    // ---- V08-01 quantities and method instances -----------------------------
+    const Quantity *quantity(const AuthorId &id) const;
+    const MethodInstance *methodInstance(const AuthorId &id) const;
+    // The name an element line uses for a quantity or named instance.
+    QString quantityTargetName(const AuthorId &id) const;
+    // What a quantity or instance computes, stated from the method catalog:
+    // role, element types and integrand domain.
+    QString quantityDomain(const Quantity &quantity) const;
+    QString instanceDomain(const MethodInstance &instance) const;
     // Exact coordinate expressions of a vertex: its own coordinates, or for a
     // boundary vertex the boundary components with p1..pk replaced by its
     // parameter values.  Nothing is evaluated.  Empty if text does not parse.
@@ -156,6 +265,39 @@ public:
     QString boundaryDomain(const Boundary &boundary) const;
     QString vertexDomain(const Vertex &vertex) const;
     QString propertySummary(const ElementProperties &properties) const;
+    // ---- V08-02 representation and element order ---------------------------
+    // What the settings mean for this document: the representation's element
+    // kinds, the order's points per edge/facet and which the engine creates.
+    QString settingsDomain() const;
+    // Quadratic only: every edge's midpoint in emission order, author or
+    // generated.  Empty for linear and Lagrange documents.
+    QVector<EmittedMidpoint> quadraticMidpoints() const;
+    // ---- V08-03 periodic and symmetry models ------------------------------
+    bool torus() const { return !settings.periodic.isEmpty(); }
+    // The cell and quotient the settings declare, and what an edge's wrap
+    // means: the period crossing it encodes, or the group element code.
+    QString periodicDomain() const;
+    QString edgeWrapText(const Edge &edge) const;
+    // The torus period vectors as numbers when every entry is a plain number
+    // (the unit cell when `periods` is empty); advisory, never sent anywhere.
+    std::optional<QVector<QVector<double>>> numericPeriods() const;
+    // ---- V08-04 higher-dimensional coordinates and simplex incidence --------
+    bool simplex() const { return settings.representation=="simplex"; }
+    // The dimension of a facet: surface_dimension for a simplex, else 2.
+    int facetDimension() const { return simplex()?settings.surfaceDimension:2; }
+    // The space and the elements it holds, for the higher-dimensional form.
+    QString dimensionDomain() const;
+    // A simplex facet's vertex labels in order, its orientation as the sign
+    // of the permutation that sorts them (relative to ascending labels), and,
+    // when every coordinate is a plain number and the facet is a hypersurface
+    // (k = N - 1), its oriented content as the cone from the origin:
+    // det(v0..vN-1) / N!.  A body's content is the sum over its oriented
+    // facets.  Advisory only; the engine is the numerical authority.
+    QString simplexVertexText(const Facet &facet) const;
+    int simplexPermutationSign(const Facet &facet) const;
+    QString simplexOrientationText(const Facet &facet) const;
+    std::optional<double> simplexContent(const Facet &facet) const;
+    std::optional<double> bodyContent(const Body &body) const;
     Emission emitCanonical() const;
     QJsonObject toJson() const;
     QByteArray serialize() const;

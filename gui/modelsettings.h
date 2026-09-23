@@ -1,0 +1,80 @@
+#pragma once
+// V08-02 - representation, element order and integration orders.
+//
+// The model settings are fields of the GUI-owned author document, changed as
+// one Author history entry each; nothing here submits a command.  The form
+// states what each setting means for the document: the representation's
+// element kinds, the points per edge and facet of the chosen order, and which
+// quadratic midpoints are author vertices and which the emitter generates on
+// the chord.  A Lagrange model's point lists are card V08-02a.
+//
+// V08-03 adds the periodic and symmetry form: torus / torus_filled, the
+// period matrix, display periods, a symmetry group chosen from the engine's
+// registry with its parameters, and each edge's wrap with the crossing it
+// encodes.
+//
+// V08-04 adds the higher-dimensional and simplex form: surface_dimension, the
+// author viewport's projection of R^N onto three chosen axes, and the simplex
+// incidence table, where each facet is an ordered vertex list whose
+// permutation sign is its orientation.
+#include "authoring/modeldocument.h"
+
+#include <QWidget>
+
+class QCheckBox;
+class QComboBox;
+class QLabel;
+class QLineEdit;
+class QListWidget;
+class QPushButton;
+class QSpinBox;
+class QTableWidget;
+class Shell;
+
+class ModelSettingsPanel : public QWidget
+{
+public:
+    ModelSettingsPanel(Shell *shell,QWidget *parent=nullptr);
+    void refresh();
+    // The form's fields as settings (dimension from the document).
+    Authoring::ModelSettings editorSettings() const;
+
+    QComboBox *representation=nullptr,*order=nullptr;
+    QSpinBox *lagrangeOrder=nullptr;
+    QLineEdit *integralOrder=nullptr,*integralOrder1D=nullptr,*integralOrder2D=nullptr;
+    QPushButton *applySettings=nullptr,*useVertexAsMidpoint=nullptr,*generatedMidpoint=nullptr;
+    QLabel *domain=nullptr,*status=nullptr;
+    QTableWidget *midpointTable=nullptr;
+    QListWidget *diagnostics=nullptr,*sourceMap=nullptr;
+    // V08-03: the quotient (torus / torus_filled, a registered symmetry
+    // group), the period and display-period matrices as N x N tables of exact
+    // expressions, the chosen group's parameters, and the selected edge's wrap
+    // (one - * + per axis, or a group wrap code) with every edge's crossing.
+    QComboBox *periodic=nullptr,*symmetryGroup=nullptr;
+    QTableWidget *periodTable=nullptr,*displayPeriodTable=nullptr,*groupParameters=nullptr,*wrapTable=nullptr;
+    QCheckBox *displayPeriods=nullptr;
+    QPushButton *applyPeriodic=nullptr,*setGroupParameters=nullptr,*setWrap=nullptr;
+    QLabel *periodicDomain=nullptr;
+    QVector<QComboBox *> wrapAxes;
+    QLineEdit *wrapCode=nullptr;
+    // V08-04: surface_dimension (simplex only), the viewport projection (the
+    // space axis each of the viewport's X, Y, Z shows) and the simplex
+    // incidence tools: an ordered vertex-label list, a facet from it or from
+    // the selected vertex rows, and the incidence table.
+    QSpinBox *surfaceDimension=nullptr;
+    QVector<QComboBox *> projectionAxes;
+    QLabel *dimensionDomain=nullptr,*projectionText=nullptr;
+    QLineEdit *simplexVertices=nullptr;
+    QPushButton *useSelectedVertices=nullptr,*addSimplexFacet=nullptr,*setSimplexFacet=nullptr;
+    QTableWidget *simplexTable=nullptr;
+
+private:
+    Shell *shell;
+    bool refreshing=false;
+    QWidget *wrapAxisRow=nullptr,*projectionRow=nullptr;
+    void shapeProjection(int dimension);
+    void loadSettings(const Authoring::ModelSettings &settings);
+    void loadGroupParameters(const QString &group);
+    void shapeTables(int dimension);
+    void report(bool ok,const QString &done,const QString &why);
+};

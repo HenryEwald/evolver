@@ -1,0 +1,20 @@
+# src/tmain.c thread_stage_setup() simplex fix: before/after
+## before (unpatched bin/evolver.exe): fe/simplex3.fe with -p1, command g 1
+exit status 139 (139 = SIGSEGV; gdb: get_fe_edge <- thread_stage_setup <- thread_launch <- iterate)
+## after (patched): same run
+Enter command:   1. area: 0.882640962415935 energy: 0.882640962415935  scale: 1.00000
+exit status 0
+## regression: g 10; r; g 10 energy and counts, old vs new binary (unthreaded, -p1, -p2)
+cube : REG 4.9046537626620408 50 144 96|cube : REG 4.9046537626620408 50 144 96
+cube -p1: REG 4.9046537626615123 50 144 96|cube -p1: REG 4.9046537626615123 50 144 96
+cube -p2: REG 4.9046537626644362 50 144 96|cube -p2: REG 4.9046537626644362 50 144 96
+mound : REG 3.8915064799379624 50 132 84|mound : REG 3.8915064799379624 50 132 84
+mound -p1: REG 3.8915064799379642 50 132 84|mound -p1: REG 3.8915064799379642 50 132 84
+mound -p2: REG 3.8915064799379642 50 132 84|mound -p2: REG 3.8915064799379642 50 132 84
+twointor : REG 3.3442984393094024 122 408 288|twointor : REG 3.3442984393094024 122 408 288
+twointor -p1: REG 3.3442984393093984 122 408 288|twointor -p1: REG 3.3442984393093984 122 408 288
+twointor -p2: REG 3.3442984428026983 122 408 288|twointor -p2: REG 3.3442984428026983 122 408 288
+quad : REG 4.3526132947286067 13 28 16|quad : REG 4.3526132947286067 13 28 16
+quad -p1: REG 4.3526132947286049 13 28 16|quad -p1: REG 4.3526132947286049 13 28 16
+quad -p2: REG 4.3526132947286058 13 28 16|quad -p2: REG 4.3526132947286058 13 28 16
+RESULT identical %.17g strings for cube, mound, twointor and quad in all three thread settings
