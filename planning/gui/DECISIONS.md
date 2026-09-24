@@ -1065,3 +1065,48 @@ a new user decision.
   `repeat`, kinds `command` and `opaque`); format_version stays 1 and the
   JSON does not carry the text (the `.cmd` does). Protocol v1 and the C
   engine are unchanged. Evidence: `planning/gui/validation/V12-native/checks.txt`.
+- D-076 (V13 author/run integration: explicit transitions, whole-program
+  Stop, sessions the CLI reproduces): the Author model, the program and the
+  simulation stay separate documents joined only by explicit transitions.
+  The Author model is saved with Save model .fe (its saved baseline); Apply
+  validates it in a disposable engine and then loads the saved file itself
+  when the document is unchanged since the save, else a private candidate
+  file. The shell records where the simulation's model came from and which
+  History record loaded it (`ModelOrigin`: datafile, Author Apply, or
+  snapshot - a dump or a restored checkpoint, an evolved surface and never a
+  generator). A program checked against the Author model runs only when the
+  simulation holds that document's last Apply and the document has not
+  changed since. Run stays one whole-program `read` of the exact text
+  (D-074, D-075); each Run is remembered with its History record, bytes and
+  outcome. Stop is the toolbar's cooperative Stop. Engine change, bridge
+  builds only (`src/bridge.c`, `src/iterate.c`): when the cancel mailbox is
+  observed while a `read` command file executes, `bridge_cancel_point`
+  returns BREAKFULL, the legacy interrupt level (`catcher()` in
+  `src/utility.c`), so error 2073 at the next node aborts the command and,
+  like any recoverable error, the rest of the command files; a typed command
+  keeps BREAKREPEAT, so D-024 and D-046 are unchanged. Measured: before V13
+  a Stop in a command file broke only the iteration and the file ran on;
+  the 2073 node line is the line the parser had read ahead to, so a mapped
+  line outside the block's own code lines falls back to the block's first
+  line. The outcome stays `cancelled`; protocol v1 is unchanged. Run can
+  first write a checkpoint (Checkpoint before Run) and sends the program
+  only once it validates; Restore pre-run checkpoint loads it, reports the
+  phase-20 fidelity and leaves the simulation holding a snapshot, after
+  which Save for CLI and Import read section are refused rather than
+  reconstructing a generator. Engine errors map to blocks from Run and Check
+  (D-073), and from a typed command that fails in code the last Run defined
+  (the message names the program file and line); choosing a mapped error
+  selects its block and its line in the text pane. History to program
+  appends the chosen records to the program's text as one Program history
+  entry (existing bytes and AuthorIds kept, D-075) and skips, by name, errors,
+  stopped or unfinished commands, model loads, program Runs, checkpoint
+  dumps, prompt answers, camera commits and exports. Author and Program
+  documents track their saved state; New, Open, Open .cmd text, Import read
+  section, New empty and Use template ask before replacing unsaved changes.
+  Save .fe + .cmd for CLI writes `<base>.fe` (the loaded model's exact
+  bytes), `<base>.cmd` (the program text), `<base>-run-N.cmd` for an
+  earlier Run's different text, and `<base>-session.cmd`: every History
+  record after the model load, each Run as `read "<file>"`, errors, stops
+  and checkpoint dumps as comments; `evolver -f <base>-session.cmd
+  <base>.fe` reproduces the session. Evidence:
+  `planning/gui/validation/V13-native/checks.txt`.

@@ -219,6 +219,11 @@ public:
     int historyCursor() const { return cursor; }
     QStringList historyActions() const;
     bool isDirty() const { return cursor!=baseline; }
+    // V13: the document was saved to `path` (a .fe file) and is its baseline
+    // now; isDirty() is false until the next edit.  A new or template
+    // document has no saved path.
+    void markSaved(const QString &path) { baseline=cursor; savedPath=path; }
+    QString savedModelPath() const { return savedPath; }
 
 private:
     // The oriented loop of a closed edge selection, or nothing with `why`.
@@ -236,7 +241,7 @@ private:
     bool snapping=false;
     QString spacing="0.25";
     QByteArray applied;
-    QString appliedPath;
+    QString appliedPath,savedPath;
 
     void establish(ModelDocument document,const QString &name);
     void commit(ModelDocument document,Selection selection,const QString &action);

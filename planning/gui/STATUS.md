@@ -4,12 +4,53 @@ Updated: 2026-09-23
 
 ## Current state
 
+Phase **V13 - Author/run integration** is **complete** (2026-09-23).
+The exact next task is **phase V14** ([session V13](sessions/V13.md),
+next-session prompt there). New card [V13a](sessions/V13a.md) holds a
+pre-existing regression the V13 sweep found: the phase-16 histogram form
+(2 `--verify-analysis` checks fail, the same at HEAD before V13). Cards
+V12a, V12b, V11a and V10a still hold outstanding coverage. None is a V14
+prerequisite.
+
+V13 joins the Author model, the program and the simulation with explicit
+transitions (**D-076**):
+- Save model .fe gives the Author model a saved file; Apply loads it. The
+  shell records where the simulation's model came from: a datafile, an
+  Author Apply, or a snapshot (an evolved surface, never a generator).
+- Run stays one whole-program `read`. It is refused unless the simulation
+  holds the model the program was checked against.
+- Stop program ends the whole program. Engine change (bridge builds only):
+  a Stop inside a `read` command file takes the legacy interrupt route
+  (error 2073), so the rest of the file does not run. Measured: before V13
+  the rest of the file ran. Typed commands keep the D-024/D-046 behavior.
+- Checkpoint before Run and Restore pre-run checkpoint. After a restore the
+  CLI save and read-section import are refused.
+- Engine errors from Run, Check and typed calls into program code select
+  their block and its text line.
+- History imports into blocks as one Program history entry, skipping
+  errors, loads, Runs, checkpoints and prompt answers by name.
+- Unsaved Author and Program documents are never replaced without consent.
+- Save .fe + .cmd for CLI writes the model, the program and a session
+  script that `evolver -f <base>-session.cmd <base>.fe` replays.
+
+The real native gate passes **51/51** on five consecutive runs. A model and
+a procedure-based program built with dock widgets run with typed commands
+mixed in. The saved session replays in the plain CLI: 36 lines identical
+with native `-p1` (the GUI engine's threading). Native unthreaded and WSL
+give the same lines with energies within 3.09e-11 relative.
+
+Regressions on the V13 build and engine pass: bridge 48, state 36,
+geometry 28, viewport 46, actions 70, selection 84, evolution 97, mesh 101,
+model 100, display 74, source 27, files 84, checkpoints 113, authoring 99,
+expressions 68, constraints 74, quantities 62, models 68, periodic 65,
+simplex 51, programs 41, control 56, procedures 63, roundtrip 68, workflow
+62, shell 24. Analysis fails 2 checks (card V13a, pre-existing). Also
+passing: real-engine protocol harness 41/41 native and WSL, ctest 2/2
+native and WSL, smoke native and WSL, V01 inventory **727/727**. Protocol
+v1 is unchanged. See [validation evidence](validation/V13-native/checks.txt).
+
 Phase **V12 - Program text round trip** is **complete** (2026-09-23).
-The exact next task is **phase V13** ([session V12](sessions/V12.md),
-next-session prompt there). Cards [V12a](sessions/V12a.md) (unconverted
-program syntax), [V12b](sessions/V12b.md) (datafile text round trip, new),
-[V11a](sessions/V11a.md) and [V10a](sessions/V10a.md) hold the outstanding
-coverage. None is a V13 prerequisite.
+Its recorded next task, V13, is complete above.
 
 V12 makes the program's text editable next to the blocks (**D-075**):
 - **Open .cmd text**, **Import read section** and **Apply text** read

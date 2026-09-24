@@ -1,0 +1,30 @@
+PASS real native Windows window exposed
+PASS actual OpenGL widget drawing
+GL renderer Intel(R) Graphics version 4.6.0 - Build 32.0.101.8724
+PASS hardware GL context
+PASS real engine startup at READY_MAIN
+PASS no geometry is published before a display
+PASS autodisplay command completes
+PASS the real engine publishes a committed geometry snapshot
+PASS the snapshot declares the frozen primitive encoding
+PASS the manifest declares the coordinate space and element type
+PASS the manifest declares the primitives a rendering approximation
+PASS the manifest reports the engine's representation and model type
+PASS the joined snapshot size matches the manifest counts exactly
+PASS the snapshot carries its encoding magic
+PASS no primitive was dropped or truncated
+PASS the snapshot belongs to the published state's generation
+PASS the linear soapfilm capture emits one primitive per engine facet
+PASS refine completes
+PASS a mesh change publishes a new snapshot with a higher revision
+PASS the refined capture has four primitives per original facet
+PASS the multi-chunk transaction joins to exactly its declared bytes
+PASS the induced capture failure recovers
+PASS a failed capture publishes no snapshot at all
+PASS the recoverable error reached the transcript
+PASS a valid show expression completes
+PASS a later command still works
+PASS its output reached the transcript
+PASS capture resumes after the failure
+PASS clean shutdown and child exit
+RESULT PASS

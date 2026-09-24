@@ -70,7 +70,17 @@ rewrites only that block's bytes, invalid text stays as typed while the
 blocks show the last valid program, command definitions and redefinitions
 are blocks, and unmodelled built-in syntax is kept as labelled text.
 `--verify-roundtrip DIR` round-trips the V09-V12 handwritten scripts through
-blocks and compares them in real engines. The isolated engine
+blocks and compares them in real engines. V13 joins the documents to the
+simulation with explicit transitions: the Author dock saves its model as a
+`.fe` and Apply loads that file; the Program dock's session box shows which
+model the simulation holds, runs the whole program only on the model it was
+checked against, stops it (the engine ends the rest of the program), can
+checkpoint before a Run and restore it, imports History into blocks, maps
+errors (also from typed commands that call program code) to a block and its
+text line, never replaces unsaved documents silently, and saves the model,
+the program and a session script that the plain CLI replays.
+`--verify-integration DIR` builds a model and a program visually, runs them
+with typed commands mixed in and reproduces the session in the CLI. The isolated engine
 remains the numerical authority and is never linked into the Qt process.
 
 Build the native C engine separately with the selected TDM-GCC 10.3 kit:

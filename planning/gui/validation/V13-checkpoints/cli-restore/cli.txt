@@ -1,0 +1,53 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 20 processor machine.
+Enter command: //Procedures and functions forward declarations:
+Enter command: gogo := {}
+Enter command: gogo2 := {}
+Enter command: // Procedures without arguments:
+Enter command: gogo := { g 5; 
+more>   r ; 
+more>   g 5; 
+more>   hessian ; 
+more>   r ; 
+more>   g 5; 
+more>   hessian 
+more> }
+Enter command: gogo2 := { g 5; 
+more>   r ; 
+more>   g 5; 
+more>   hessian ; 
+more>   r ; 
+more>   g 5; 
+more>   hessian ; 
+more>   lagrange 2; 
+more>   g 5; 
+more>   hessian ; 
+more>   lagrange 4; 
+more>   g 5; 
+more>   hessian ; 
+more>   lagrange 6; 
+more>   g 5; 
+more>   hessian ; 
+more>   ideal_rad := (3*body[1].volume/4/pi)**0.333333333333333; 
+more>   printf "Area error: %g\n",total_area - 12.5663706143592*(ideal_rad)^2; 
+more>   printf "Vertex radius spread: %g\n" 
+more>   ,max(vertices ,sqrt((x - 0.5)^2 + (y - 0.5)^2 + (z - 0.5)^2)) -  
+more>     min(vertices ,sqrt((x - 0.5)^2 + (y - 0.5)^2 + (z - 0.5)^2))
+more> }
+Enter command: 
+Enter command: augmented_hessian on
+augmented Hessian ON. (was on)
+Enter command: metric_conversion off
+Metric conversion OFF. (was off)
+Enter command: autorecalc on
+Autorecalc ON. (was on)
+Enter command: gv_binary off
+Geomview binary mode OFF. (was off)
+Enter command: gravity off
+Gravity OFF. (was off)
+Enter command: 
+Enter command: 
+Enter command: printf "CHECKPOINT %.17g\n", total_energy
+CHECKPOINT 4.9046537626615176
+Enter command: 

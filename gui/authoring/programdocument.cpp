@@ -2456,12 +2456,14 @@ std::optional<ProgramDocument> ProgramDocument::deserialize(const QByteArray &by
 ProgramEditor::ProgramEditor()
 {
     states.append({ProgramDocument::empty(),"New program",QByteArray()});
+    markSaved();
 }
 
 void ProgramEditor::newProgram()
 {
     states={{ProgramDocument::empty(),"New program",QByteArray()}};
     cursor=0;
+    markSaved();
 }
 
 bool ProgramEditor::load(const QByteArray &json,QString *why)
@@ -2471,6 +2473,7 @@ bool ProgramEditor::load(const QByteArray &json,QString *why)
     if(!program) { if(why) *why=diagnostics.value(0).message; return false; }
     states={{*program,"Open program",QByteArray()}};
     cursor=0;
+    markSaved();
     return true;
 }
 
@@ -2551,7 +2554,24 @@ bool ProgramEditor::openText(const QByteArray &bytes,QString *why,QList<SourceDi
     states={baseline};
     cursor=0;
     lastPatch.clear();
+    markSaved();
     return true;
+}
+
+bool ProgramEditor::appendText(const QByteArray &bytes,const QString &action,QString *why,
+                               QList<SourceDiagnostic> *diagnostics)
+{
+    // The program's own bytes stay as they are; the added commands follow on
+    // new lines in the program's newline style, so re-reading the whole text
+    // matches every existing block and keeps its AuthorId.
+    QByteArray text=source();
+    const QByteArray newline=text.contains("\r\n")?"\r\n":"\n";
+    if(!text.isEmpty() && !text.endsWith('\n')) text.append(newline);
+    QByteArray added=bytes;
+    added.replace("\r\n","\n");
+    if(newline!="\n") added.replace("\n",newline);
+    if(!added.endsWith('\n')) added.append(newline);
+    return importText(text+added,action,why,diagnostics);
 }
 
 bool ProgramEditor::formatText(QString *why)

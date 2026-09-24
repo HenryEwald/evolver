@@ -1,0 +1,130 @@
+# v11-procedures-generated.cmd line spans
+line 1 header block 
+line 2 header block 
+line 4 statement block 1
+line 5 separator block 1
+line 6 statement block 2
+line 7 separator block 2
+line 8 statement block 3
+line 9 statement block 3.1
+line 10 statement block 3.2
+line 11 statement block 3.2.1
+line 12 close block 3.2
+line 13 statement block 3.3
+line 14 close block 3
+line 15 separator block 3
+line 16 statement block 4
+line 17 statement block 4.1
+line 18 statement block 4.2
+line 19 statement block 4.3
+line 20 statement block 4.4
+line 21 statement block 4.5
+line 22 statement block 4.6
+line 23 statement block 4.6.1
+line 24 close block 4.6
+line 25 statement block 4.7
+line 26 statement block 4.8
+line 27 statement block 4.9
+line 28 statement block 4.10
+line 29 close block 4
+line 30 separator block 4
+line 31 statement block 5
+line 32 separator block 5
+line 33 statement block 6
+line 34 separator block 6
+line 35 statement block 7
+line 36 separator block 7
+line 37 statement block 8
+line 38 separator block 8
+line 39 statement block 9
+line 40 separator block 9
+line 41 statement block 10
+line 42 statement block 10.1
+line 43 close block 10
+line 44 separator block 10
+line 45 statement block 11
+line 46 separator block 11
+line 47 statement block 12
+line 48 separator block 12
+line 49 statement block 13
+line 50 separator block 13
+
+# fields
+line 4 bytes 106-109 block 1 variable = acc
+line 4 bytes 110-112 block 1 operator = :=
+line 4 bytes 113-116 block 1 expression = 100
+line 6 bytes 174-178 block 2 variable = vals
+line 6 bytes 179-183 block 2 type = real
+line 6 bytes 184-185 block 2 value:0 = 4
+line 8 bytes 247-256 block 3 name = fill_vals
+line 8 bytes 264-268 block 3 parameter:0 = base
+line 8 bytes 278-283 block 3 parameter:1 = nvals
+line 9 bytes 345-347 block 3.1 variable = kk
+line 10 bytes 406-413 block 3.2.init init = kk := 1
+line 10 bytes 416-427 block 3.2 condition = kk <= nvals
+line 10 bytes 430-437 block 3.2.step step = kk += 1
+line 11 bytes 495-499 block 3.2.1 variable = vals
+line 11 bytes 500-502 block 3.2.1 index:0 = kk
+line 11 bytes 504-506 block 3.2.1 operator = :=
+line 11 bytes 507-528 block 3.2.1 expression = base * kk + acc / 100
+line 13 bytes 643-662 block 3.3 format = V11 fill %g %g %g\n
+line 13 bytes 665-669 block 3.3 value:0 = base
+line 13 bytes 671-676 block 3.3 value:1 = nvals
+line 13 bytes 678-680 block 3.3 value:2 = kk
+line 16 bytes 792-796 block 4 return_type = real
+line 16 bytes 797-805 block 4 name = sum_vals
+line 16 bytes 816-820 block 4 parameter:0 = upto
+line 17 bytes 882-885 block 4.1 variable = acc
+line 18 bytes 944-946 block 4.2 variable = jj
+line 19 bytes 1005-1009 block 4.3 variable = pair
+line 20 bytes 1069-1073 block 4.4 variable = pair
+line 20 bytes 1074-1078 block 4.4 type = real
+line 20 bytes 1079-1080 block 4.4 value:0 = 2
+line 21 bytes 1134-1137 block 4.5 variable = acc
+line 21 bytes 1138-1140 block 4.5 operator = :=
+line 21 bytes 1141-1142 block 4.5 expression = 0
+line 22 bytes 1201-1208 block 4.6.init init = jj := 1
+line 22 bytes 1211-1221 block 4.6 condition = jj <= upto
+line 22 bytes 1224-1231 block 4.6.step step = jj += 1
+line 23 bytes 1289-1292 block 4.6.1 variable = acc
+line 23 bytes 1293-1295 block 4.6.1 operator = +=
+line 23 bytes 1296-1304 block 4.6.1 expression = vals[jj]
+line 25 bytes 1411-1415 block 4.7 variable = pair
+line 25 bytes 1416-1417 block 4.7 index:0 = 1
+line 25 bytes 1419-1421 block 4.7 operator = :=
+line 25 bytes 1422-1425 block 4.7 expression = acc
+line 26 bytes 1478-1482 block 4.8 variable = pair
+line 26 bytes 1483-1484 block 4.8 index:0 = 2
+line 26 bytes 1486-1488 block 4.8 operator = :=
+line 26 bytes 1489-1499 block 4.8 expression = acc * upto
+line 27 bytes 1560-1586 block 4.9 format = V11 sum_vals %g -> %g %g\n
+line 27 bytes 1589-1593 block 4.9 value:0 = upto
+line 27 bytes 1595-1602 block 4.9 value:1 = pair[1]
+line 27 bytes 1604-1611 block 4.9 value:2 = pair[2]
+line 28 bytes 1671-1693 block 4.10 expression = pair[1] + pair[2] / 10
+line 31 bytes 1796-1805 block 5 callee = fill_vals
+line 31 bytes 1806-1809 block 5 value:0 = 1.5
+line 31 bytes 1811-1812 block 5 value:1 = 4
+line 33 bytes 1870-1874 block 6 expression = vals
+line 35 bytes 1933-1954 block 7 format = V11 result %.17g %g\n
+line 35 bytes 1957-1968 block 7 value:0 = sum_vals(3)
+line 35 bytes 1970-1973 block 7 value:1 = acc
+line 37 bytes 2024-2029 block 8 variable = grand
+line 37 bytes 2030-2032 block 8 operator = :=
+line 37 bytes 2033-2062 block 8 expression = sum_vals(2) * 2 + sum_vals(4)
+line 39 bytes 2121-2138 block 9 format = V11 total %.17g\n
+line 39 bytes 2141-2146 block 9 value:0 = grand
+line 41 bytes 2205-2214 block 10 selector = vertex vt
+line 41 bytes 2212-2214 block 10 binding = vt
+line 41 bytes 2221-2231 block 10 where = vt.id <= 3
+line 42 bytes 2296-2312 block 10.1 format = V11 v %d %.10f\n
+line 42 bytes 2315-2320 block 10.1 value:0 = vt.id
+line 42 bytes 2322-2337 block 10.1 value:1 = sum_vals(vt.id)
+line 45 bytes 2440-2449 block 11 callee = fill_vals
+line 45 bytes 2450-2462 block 11 value:0 = total_energy
+line 45 bytes 2464-2465 block 11 value:1 = 2
+line 47 bytes 2523-2527 block 12 expression = vals
+line 49 bytes 2586-2612 block 13 format = V11 final %.17g %g %.17g\n
+line 49 bytes 2615-2652 block 13 value:0 = vals[1] + vals[2] + vals[3] + vals[4]
+line 49 bytes 2654-2657 block 13 value:1 = acc
+line 49 bytes 2659-2671 block 13 value:2 = total_energy

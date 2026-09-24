@@ -22,6 +22,7 @@ void EditorDocument::establish(ModelDocument document,const QString &name)
     current={document,{},document.emitCanonical().source,name};
     history={current};
     cursor=baseline=0;
+    savedPath.clear();
 }
 
 void EditorDocument::newEmpty(const QString &representation,int dimension)
@@ -97,6 +98,9 @@ QString EditorDocument::nextLabel(int count)
 
 void EditorDocument::commit(ModelDocument document,Selection selected,const QString &action)
 {
+    // V13: a redo branch that held the saved state is discarded, so no
+    // reachable state is the saved document any more.
+    if(baseline>cursor) baseline=-1;
     while(history.size()>cursor+1) history.removeLast();
     current={document,selected,document.emitCanonical().source,action};
     history.append(current);

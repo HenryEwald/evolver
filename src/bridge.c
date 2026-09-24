@@ -1671,13 +1671,20 @@ void bridge_error(int code,const char *text,int mode)
   cJSON_AddStringToObject(body(j),"text",text); emit_locked(j); UNLOCK();
 }
 /* Called only by the interpreter owner between complete iterations. The
-   receiver only writes the mailbox; no C state or recovery path crosses it. */
+   receiver only writes the mailbox; no C state or recovery path crosses it.
+   Returns 0, or the break level the caller sets: BREAKREPEAT ends the
+   repetition of a typed command (D-024, D-046); while a `read` command file
+   is executing, BREAKFULL takes the legacy interrupt route (catcher() in
+   utility.c): error 2073 at the next node aborts the command and, as any
+   recoverable error does, the rest of the command files (D-076). */
 int bridge_cancel_point(void)
 {
   int observed=0; cJSON *j;
   LOCK();
   if(bridge.active && bridge.cancel_pending) {
-    bridge.cancel_pending=0; bridge.cancelled=observed=1;
+    bridge.cancel_pending=0; bridge.cancelled=1;
+    observed=(read_depth>0 && cmdfile_stack[read_depth-1].fd!=stdin)?
+      BREAKFULL:BREAKREPEAT;
     j=event_locked("cancel_ack",1);
     cJSON_AddStringToObject(body(j),"status","observed"); emit_locked(j);
   }

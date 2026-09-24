@@ -103,6 +103,28 @@ public:
     ProgramPanel *programPanel=nullptr;
     QDockWidget *programDock=nullptr;
     void buildProgramPanel();
+    // ---- V13: author/run integration --------------------------------------
+    // Asked before a document with unsaved changes would be replaced; true
+    // discards them.  Unset, a dialog asks.  Nothing is replaced silently.
+    std::function<bool(const QString &what)> confirmDiscard;
+    bool askDiscard(const QString &what);
+    // Save the Author model document as a .fe file; it becomes the
+    // document's baseline, and Apply then loads that file.
+    bool saveAuthorModel(const QString &path,QString *why);
+    // Where the model the simulation holds came from, recorded when it was
+    // loaded: a datafile, the Author document's Apply, or a snapshot (a
+    // dump or a restored checkpoint: an evolved surface, not a generator).
+    enum class ModelOrigin { None, Datafile, Author, Snapshot };
+    ModelOrigin modelOrigin=ModelOrigin::None;
+    // The historyRecords index of the command that loaded it (-1: loaded
+    // at launch) and the exact bytes that were loaded.
+    int modelLoadRecord=-1;
+    QByteArray modelLoadBytes;
+    QString modelOriginText() const;
+    void noteModelLoaded(const QString &path,int record);
+    // The toolbar's Stop, shared by the Program dock.
+    void requestStop();
+    QString lastCheckpointManifest;
 protected:
     void closeEvent(QCloseEvent *) override;
 public:
@@ -362,6 +384,9 @@ public:
     QJsonObject pendingWorkspace;
     void pumpWorkspace();
     struct HistoryRecord { QString command,origin,outcome; };
+    // The History list's rows carry their record index in this role; a
+    // [Stop] row is not a record and has none.
+    static constexpr int historyRecordRole=Qt::UserRole+1;
     QList<HistoryRecord> historyRecords;
     QString lastExportPath,lastWorkspacePath,lastScriptPath,lastImagePath;
     QString lastSourceSavePath,lastExportFormat;
@@ -517,5 +542,6 @@ int verifyPrograms(Shell &,Engine &,const QString &,const QString &);
 int verifyControl(Shell &,Engine &,const QString &,const QString &);
 int verifyProcedures(Shell &,Engine &,const QString &,const QString &);
 int verifyRoundtrip(Shell &,Engine &,const QString &,const QString &);
+int verifyIntegration(Shell &,Engine &,const QString &,const QString &);
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);

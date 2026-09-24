@@ -393,6 +393,15 @@ public:
     // The explicit Format action: the canonical emission replaces the text,
     // as one history entry.
     bool formatText(QString *why);
+    // V13: append command text (console history) after the program's text as
+    // one history entry.  The existing text keeps its bytes and its blocks
+    // keep their AuthorIds; invalid text changes nothing.
+    bool appendText(const QByteArray &bytes,const QString &action,QString *why,
+                    QList<SourceDiagnostic> *diagnostics=nullptr);
+    // V13: unsaved changes.  A new, opened or saved program is the saved
+    // state; any history move that changes its text or document is modified.
+    bool modified() const { return savedKey!=stateKey(); }
+    void markSaved() { savedKey=stateKey(); }
 
     // Insert at `index` (-1 appends).  A new block gets a fresh AuthorId.
     // For an assignment, `variableName` names the variable: an existing one
@@ -450,6 +459,8 @@ private:
     QVector<State> states;
     int cursor=0;
     mutable QByteArray cachedKey;
+    QByteArray savedKey;
+    QByteArray stateKey() const { return source()+'\0'+program().serialize(); }
     mutable ProgramEmission cachedEmission;
     static constexpr int historyLimit=200;
     bool commit(ProgramDocument draft,const QString &action,QString *why);

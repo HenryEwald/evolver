@@ -27,7 +27,7 @@ int main(int argc, char **argv)
         QTimer::singleShot(1000,&shell,[&] { app.exit(verifyShell(shell,args[2])); });
     } else {
         QString executable=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-engine.exe");
-        QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir;
+        QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir;
         for(int i=1;i<args.size();i++) {
             if(i+1>=args.size()) return 2;
             const auto option=args[i],value=args[++i];
@@ -67,12 +67,13 @@ int main(int argc, char **argv)
             else if(option=="--verify-control") verifyControlDir=value;
             else if(option=="--verify-procedures") verifyProceduresDir=value;
             else if(option=="--verify-roundtrip") verifyRoundtripDir=value;
+            else if(option=="--verify-integration") verifyIntegrationDir=value;
             else if(option=="--verify-worker-crash") verifyCrash=value;
             else if(option=="--verify-startup-failure") verifyStartup=value;
             else return 2;
         }
         auto engine=new Engine(&shell); shell.attachEngine(engine);
-        if(!model.isEmpty()) shell.loadedModelPath=QFileInfo(model).absoluteFilePath();
+        if(!model.isEmpty()) shell.noteModelLoaded(model,-1);
         // Phase 19: a workspace records the engine's own command-line options,
         // which `src/tmain.c` reads once at startup, so applying a recorded
         // launch profile means starting a fresh isolated engine with it.
@@ -84,8 +85,7 @@ int main(int argc, char **argv)
             next->options=options;
             shell.attachEngine(next);
             old->deleteLater();
-            shell.loadedModelPath=wanted.isEmpty()?QString():
-                QFileInfo(wanted).absoluteFilePath();
+            shell.noteModelLoaded(wanted,int(shell.historyRecords.size())-1);
             next->launch(enginePath,wanted,directory);
         };
         shell.restartRequested=[&,model,directory,enginePath=executable]() mutable {
@@ -179,6 +179,9 @@ int main(int argc, char **argv)
         });
         if(!verifyRoundtripDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyRoundtripDir,executable] {
             app.exit(verifyRoundtrip(shell,*shell.engine,executable,verifyRoundtripDir));
+        });
+        if(!verifyIntegrationDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyIntegrationDir,executable] {
+            app.exit(verifyIntegration(shell,*shell.engine,executable,verifyIntegrationDir));
         });
         if(!verifyCrash.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyCrash] {
             app.exit(verifyWorkerCrash(shell,*engine,verifyCrash));

@@ -469,6 +469,7 @@ void Shell::pumpCheckpoint()
         return;
     }
     checkpointPending=false; pendingCheckpoint=QJsonObject();
+    lastCheckpointManifest=manifestPath;
     if(automatic) {
         autosaveLast=QDateTime::currentDateTimeUtc();
         autosaveRevision=engine->stateRevision;

@@ -744,7 +744,11 @@ Phase 06 uses the existing v1 `cancel_request`/`cancel_ack` messages. The receiv
 sets a synchronized mailbox; only the C interpreter owner observes it between
 complete `iterate()` calls or while waiting for a prompt reply. It emits
 `cancel_ack(observed)` separately from `command_finished(cancelled)`. Cancellation
-discards unconsumed lines in an assembled submission. The GUI offers explicit
+discards unconsumed lines in an assembled submission. V13 (D-076): observed while a
+`read` command file executes, the owner sets the legacy interrupt level
+(BREAKFULL) instead of BREAKREPEAT, so error 2073 at the next node ends the
+command and the rest of the command files; the execution still finishes
+`cancelled`. Wire messages, fields and states are unchanged. The GUI offers explicit
 force termination after 10 seconds without completion. A fresh process/session,
 not replay, is the recovery path after a worker crash.
 

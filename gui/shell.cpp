@@ -441,6 +441,8 @@ void Shell::attachEngine(Engine *controller)
     };
     engine->commandFinished=[this](const QString &outcome,const QString &at) {
         finishHistory(outcome,at);
+        // V13: a program Run learns its outcome from the same record.
+        if(programPanel) programPanel->commandFinished(outcome,at);
         // A boundary snapshot arrives before the engine is ready again, so a
         // query queued while it was busy gets its turn here.
         QTimer::singleShot(0,this,[this] { pumpElementQueries(); });

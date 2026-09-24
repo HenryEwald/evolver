@@ -111,12 +111,65 @@ public:
     void engineDiagnostic(const Engine::Diagnostic &diagnostic);
 
     struct MappedDiagnostic {
-        QString origin;              // "run" or "check"
+        QString origin;              // "run", "check" or "call" (V13: a typed command ran program code)
         QString code,text,file;
         int line=0;
+        int textLine=0;              // V13: the line in the program's text, 0 when outside it
         Authoring::ProgramLocation location;
     };
     QList<MappedDiagnostic> mapped;
+    // V13: select the diagnostic's block and its line in the text pane.
+    void navigate(const MappedDiagnostic &diagnostic);
+
+    // ---- V13: author/run integration ----------------------------------------
+    // Run is one whole-program `read` of the program's exact text (D-074/75);
+    // it never dispatches blocks one at a time.  Each Run is remembered with
+    // the history record that sent it and the bytes it read, so a session
+    // save can name the program file instead of a private temporary path.
+    struct ProgramRun { int record=-1; QByteArray bytes; QString outcome,checkpoint; };
+    QList<ProgramRun> runs;
+    bool runPending() const { return !runs.isEmpty() && runs.last().outcome.isEmpty() && runs.last().record>=0; }
+    // Stop the running program: the toolbar's cooperative Stop.  While a
+    // command file runs, the engine ends it at the next iteration boundary
+    // and abandons the rest of the file (engine error 2073, D-076).
+    bool stopProgram(QString *why);
+    // Called with every completed execution (after History records it).
+    void commandFinished(const QString &outcome,const QString &boundary);
+    // Called on every workflow update: a Run waiting on its pre-run
+    // checkpoint proceeds, or is refused, here.
+    void pump();
+    bool awaitingCheckpoint=false;
+    QString pendingRunCheckpoint;      // the manifest the pending Run waits for
+    QString lastRunCheckpoint;         // the valid checkpoint taken before the last Run
+    bool restorePreRun(QString *why);
+
+    // The explicit transitions, in words: which model the simulation holds and
+    // whether it is the Author document as it is now, whether this program
+    // has unsaved changes, and what the last Run did.
+    QString transitionText() const;
+    // Refuse to replace a program with unsaved changes unless the user says
+    // to discard them.
+    bool keepUnsavedProgram(const QString &replacing);
+
+    // History to program: the commands of History records, appended to the
+    // program's text as one Program history entry.  A record is skipped, and
+    // named in `skipped`, when it is not a command a program can repeat: an
+    // error or a stopped command, a model load, a program Run, a checkpoint,
+    // an answer to a prompt, a camera commit or a file export.
+    static QString historySkipReason(const QString &command,const QString &origin,const QString &outcome);
+    QList<int> historySinceModel() const;
+    bool importHistory(const QList<int> &records,QString *why,QStringList *skipped=nullptr);
+
+    // Save the session for the plain CLI: <base>.fe (the model the simulation
+    // loaded, byte for byte), <base>.cmd (the program's text) and
+    // <base>-session.cmd (every command sent since that model was loaded,
+    // with each program Run naming <base>.cmd, or a <base>-run-N.cmd holding
+    // what an earlier Run read).  Refused when the simulation holds a
+    // snapshot: an evolved surface is not a generator, and nothing is
+    // reconstructed from it.  Existing files are replaced only with `overwrite`.
+    bool saveForCli(const QString &directory,const QString &base,bool overwrite,QString *why,
+                    QStringList *written=nullptr);
+    QString lastSessionScript;
 
     // The last Run: the exact emission written, where, and the engine's
     // stdout offset at dispatch.
@@ -160,6 +213,12 @@ public:
     ActionForm *actionForm=nullptr;
     QMap<QString,QString> actionArguments;   // the operation block being edited
 
+    // V13 widgets.
+    QLabel *transitions=nullptr;
+    QPushButton *applyModel=nullptr,*stop=nullptr,*restoreCheckpoint=nullptr,*importHistoryButton=nullptr,
+                *importSelectedHistory=nullptr,*saveCli=nullptr;
+    QCheckBox *checkpointFirst=nullptr;
+
     // V11 widgets.
     QLineEdit *callableName=nullptr,*parameterName=nullptr;
     QComboBox *dataType=nullptr,*parameterType=nullptr,*callTarget=nullptr;
@@ -196,4 +255,6 @@ private:
     void checkFinishedWith(const Authoring::ValidationResult &result);
     QString builderSource(QString *why) const;
     bool insertFromForm(const QString &action,QString *why,Authoring::AuthorId *inserted);
+    // V13: send the program's text to the simulation (after any checkpoint).
+    bool dispatchRun(QString *why);
 };

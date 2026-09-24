@@ -31,8 +31,9 @@ void iterate()
   REAL old_energy = web.total_energy; /* for estimate */
 
 #ifdef EVOLVER_BRIDGE
-  if ( bridge_cancel_point() )
-  { breakflag = BREAKREPEAT; return; }
+  { int level = bridge_cancel_point();
+    if ( level ) { breakflag = level; return; }
+  }
 #endif
 
 #ifndef MPI_EVOLVER

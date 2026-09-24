@@ -34,7 +34,11 @@
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QTableWidget>
+#include <QDateTime>
 #include <QTemporaryDir>
+#include <QTextBlock>
+#include <QTextCursor>
+#include <algorithm>
 #include <QTimer>
 #include <QTreeWidget>
 #include <QVBoxLayout>
@@ -54,6 +58,23 @@ QString severityWord(Diagnostic::Severity severity)
 QString paneText(const QByteArray &bytes)
 {
     return QString::fromUtf8(bytes).replace(QStringLiteral("\r\n"),QStringLiteral("\n"));
+}
+
+// V13: the text line to show for a diagnostic in a block.  The engine's line
+// is kept when it falls on the block's own lines; otherwise (a node's line can
+// be the line the parser had read ahead to, measured for 2073) the block's
+// first line.
+int lineInBlock(const ProgramEmission &emission,const AuthorId &block,int line)
+{
+    int first=0,last=0;
+    for(const auto &span: emission.spans) {
+        // Separator and comment lines a block owns are not its code.
+        if(span.authorId!=block || span.role=="separator" || span.role=="comment") continue;
+        if(!first || span.line<first) first=span.line;
+        if(span.line>last) last=span.line;
+    }
+    if(!first) return line;
+    return line>=first && line<=last?line:first;
 }
 
 bool writeBytes(const QString &path,const QByteArray &bytes,QString *why)
@@ -388,6 +409,39 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     runStatus=new QLabel; runStatus->setObjectName("programRunStatus"); runStatus->setWordWrap(true);
     runLayout->addWidget(runStatus);
     layout->addWidget(runBox);
+
+    // ---- V13: author -> apply -> run, history, checkpoints, CLI ------------------
+    auto sessionBox=new QGroupBox("Model, program and session");
+    auto sessionLayout=new QVBoxLayout(sessionBox);
+    transitions=new QLabel; transitions->setObjectName("programTransitions"); transitions->setWordWrap(true);
+    transitions->setAccessibleName("Author, apply and run state");
+    sessionLayout->addWidget(transitions);
+    auto sessionRow=new QHBoxLayout;
+    applyModel=new QPushButton("Apply Author model"); applyModel->setObjectName("programApplyModel");
+    applyModel->setToolTip("Validate the Author model document in a disposable engine, then load it into the "
+                           "simulation (the Author dock's Apply)");
+    stop=new QPushButton("Stop program"); stop->setObjectName("programStop");
+    stop->setToolTip("Cooperative Stop: the engine ends the program at its next iteration boundary and does not "
+                     "run the rest of it");
+    checkpointFirst=new QCheckBox("Checkpoint before Run"); checkpointFirst->setObjectName("programCheckpointFirst");
+    restoreCheckpoint=new QPushButton("Restore pre-run checkpoint"); restoreCheckpoint->setObjectName("programRestore");
+    restoreCheckpoint->setToolTip("Load the checkpoint taken before the last Run. It restores the surface only.");
+    for(auto *w: std::initializer_list<QWidget *>{applyModel,stop,checkpointFirst,restoreCheckpoint})
+        sessionRow->addWidget(w);
+    sessionLayout->addLayout(sessionRow);
+    auto historyRow=new QHBoxLayout;
+    importHistoryButton=new QPushButton("Import history since model load");
+    importHistoryButton->setObjectName("programImportHistory");
+    importHistoryButton->setToolTip("Append the commands sent since the model was loaded (typed or from the "
+                                    "docks) to this program as blocks");
+    importSelectedHistory=new QPushButton("Import selected history");
+    importSelectedHistory->setObjectName("programImportSelectedHistory");
+    saveCli=new QPushButton("Save .fe + .cmd for CLI..."); saveCli->setObjectName("programSaveCli");
+    saveCli->setToolTip("Write the loaded model, this program and the session's commands so the plain CLI "
+                        "reproduces them");
+    for(auto *w: {importHistoryButton,importSelectedHistory,saveCli}) historyRow->addWidget(w);
+    sessionLayout->addLayout(historyRow);
+    layout->addWidget(sessionBox);
     layout->addStretch(1);
 
     // ---- behaviour -------------------------------------------------------------
@@ -473,7 +527,49 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
         if(editor.redo()) { status->setText("Program Redo: the program document only."); refresh(); selectBlock(id); }
     });
     connect(newProgram,&QPushButton::clicked,this,[this] {
-        editor.newProgram(); status->setText("New empty program."); refresh();
+        if(keepUnsavedProgram("a new program")) return;
+        editor.newProgram(); mapped.clear(); status->setText("New empty program."); refresh();
+    });
+    connect(applyModel,&QPushButton::clicked,this,[this] {
+        if(!shell || !shell->authorDocument) return;
+        shell->previewAuthor(true);
+        runStatus->setText("Applying the Author model: it is validated in a disposable engine first.");
+    });
+    connect(stop,&QPushButton::clicked,this,[this] {
+        QString why;
+        if(!stopProgram(&why)) runStatus->setText("Not stopped: "+why);
+    });
+    connect(restoreCheckpoint,&QPushButton::clicked,this,[this] {
+        QString why;
+        if(!restorePreRun(&why)) runStatus->setText("Not restored: "+why);
+    });
+    connect(importHistoryButton,&QPushButton::clicked,this,[this] {
+        QString why; QStringList skipped;
+        if(!importHistory(historySinceModel(),&why,&skipped)) status->setText("Not imported: "+why);
+    });
+    connect(importSelectedHistory,&QPushButton::clicked,this,[this] {
+        QList<int> records;
+        if(shell && shell->historyList)
+            for(auto *item: shell->historyList->selectedItems()) {
+                const auto record=item->data(Shell::historyRecordRole);
+                if(record.isValid()) records<<record.toInt();
+            }
+        std::sort(records.begin(),records.end());
+        QString why; QStringList skipped;
+        if(!importHistory(records,&why,&skipped)) status->setText("Not imported: "+why);
+    });
+    connect(saveCli,&QPushButton::clicked,this,[this] {
+        const auto path=QFileDialog::getSaveFileName(this,"Save model and program for the CLI","session.fe",
+                                                     "Evolver datafiles (*.fe)");
+        if(path.isEmpty()) return;
+        const QFileInfo info(path);
+        QString why;
+        if(!saveForCli(info.absolutePath(),info.completeBaseName(),false,&why)) {
+            if(!why.contains("exists") ||
+               !shell->askDiscard("Saving for the CLI replaces existing files: "+why) ||
+               !saveForCli(info.absolutePath(),info.completeBaseName(),true,&why))
+                status->setText("Not saved: "+why);
+        }
     });
     connect(expressionFromBuilder,&QPushButton::clicked,this,[this] {
         QString why; const auto text=builderSource(&why);
@@ -511,12 +607,18 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     // not move the block selection.
     auto choose=[this](QListWidgetItem *item) {
         if(refreshing || !item) return;
+        // V13: an engine diagnostic also shows its line in the text pane.
+        const auto engineRow=item->data(Qt::UserRole+1);
+        if(engineRow.isValid() && engineRow.toInt()>=0 && engineRow.toInt()<mapped.size()) {
+            navigate(mapped[engineRow.toInt()]); return;
+        }
         const auto id=item->data(Qt::UserRole).toString();
         if(!id.isEmpty()) selectBlock(id);
     };
     connect(problems,&QListWidget::itemClicked,this,choose);
     connect(problems,&QListWidget::itemActivated,this,choose);
     connect(open,&QPushButton::clicked,this,[this] {
+        if(keepUnsavedProgram("another program document")) return;
         const auto path=QFileDialog::getOpenFileName(this,"Open program document",QString(),
                                                      "Evolver program documents (*.evprogram.json);;All files (*)");
         QString why;
@@ -560,12 +662,14 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
         if(!formatText(&why)) status->setText("Not formatted: "+why);
     });
     connect(openText,&QPushButton::clicked,this,[this] {
+        if(keepUnsavedProgram("a command file's text")) return;
         const auto path=QFileDialog::getOpenFileName(this,"Open command file text",QString(),
                                                      "Evolver command files (*.cmd);;All files (*)");
         QString why;
         if(!path.isEmpty() && !openCommandFile(path,&why)) status->setText("Not opened: "+why);
     });
     connect(readSectionButton,&QPushButton::clicked,this,[this] {
+        if(keepUnsavedProgram("the loaded datafile's read section")) return;
         QString why;
         if(!importReadSection(&why)) status->setText("Not imported: "+why);
     });
@@ -1284,15 +1388,18 @@ void ProgramPanel::refresh()
                                            .arg(d.severity==Diagnostic::Error?"error":"warning",d.message));
             problems->addItem(item);
         }
-    for(const auto &m: mapped) {
+    for(int row=0;row<mapped.size();++row) {
+        const auto &m=mapped[row];
         auto *item=new QListWidgetItem(QString("%1 engine error %2, %3 line %4 -> %5: %6")
             .arg(m.origin,m.code,QFileInfo(m.file).fileName()).arg(m.line)
             .arg(!m.location.label.isEmpty()?QString("block %1").arg(m.location.label):QString("no block"),
                  m.text.trimmed().section('\n',0,0)));
         item->setData(Qt::UserRole,m.location.statement);
+        item->setData(Qt::UserRole+1,row);
         item->setToolTip(m.location.explanation);
         problems->addItem(item);
     }
+    transitions->setText(transitionText());
 
     refreshCallables();
     const auto emission=editor.emission();
@@ -1342,7 +1449,12 @@ void ProgramPanel::updateButtons()
     const bool blocked=ProgramDocument::hasErrors(diagnostics);
     const bool haveBlocks=!program.statements.isEmpty();
     check->setEnabled(haveBlocks && !blocked && !validation && !pending);
-    run->setEnabled(haveBlocks && !blocked && shell && shell->engine && !pending);
+    run->setEnabled(haveBlocks && !blocked && shell && shell->engine && !pending && !runPending() &&
+                    !awaitingCheckpoint);
+    stop->setEnabled(runPending() || awaitingCheckpoint);
+    restoreCheckpoint->setEnabled(!lastRunCheckpoint.isEmpty() && !runPending() && !awaitingCheckpoint);
+    applyModel->setEnabled(shell && shell->authorDocument && !shell->authorValidation && !runPending());
+    saveCli->setEnabled(!pending);
     undo->setEnabled(editor.canUndo() && !pending); redo->setEnabled(editor.canRedo() && !pending);
     int opaque=0;
     for(const auto &row: program.rows()) opaque+=row.statement->kind==Statement::Kind::Opaque;
@@ -1379,6 +1491,7 @@ void ProgramPanel::updateButtons()
 bool ProgramPanel::saveProgram(const QString &path,QString *why)
 {
     if(!writeBytes(path,editor.program().serialize(),why)) return false;
+    editor.markSaved();
     status->setText("Saved program document "+QFileInfo(path).fileName()+" (JSON; the .cmd is exported separately).");
     return true;
 }
@@ -1409,6 +1522,7 @@ bool ProgramPanel::exportCommandFile(const QString &path,QString *why)
         return false;
     }
     if(!writeBytes(path,editor.source(),why)) return false;
+    editor.markSaved();
     status->setText("Exported "+QFileInfo(path).fileName()+"; the plain CLI runs it with read \""+
                     QFileInfo(path).fileName()+"\".");
     return true;
@@ -1488,6 +1602,10 @@ void ProgramPanel::checkFinishedWith(const ValidationResult &result)
                QFileInfo(detailFile).fileName().compare(QFileInfo(result.candidatePath).fileName(),Qt::CaseInsensitive)!=0)
                 detail=0;
             m.location=editor.program().locate(checkEmission,d.line,detail);
+            m.textLine=(detail>0?detail:d.line)-checkEmission.firstLine+1;
+            if(m.textLine<1) m.textLine=0;
+            if(!m.location.statement.isEmpty())
+                m.textLine=lineInBlock(editor.emission(),m.location.statement,m.textLine);
         }
         else if(mapped.size()>errorsBefore && mapped.last().code=="2408") {
             // The second part of a syntax error, published after the parser
@@ -1508,7 +1626,7 @@ void ProgramPanel::checkFinishedWith(const ValidationResult &result)
     } else runStatus->setText("Check failed: "+result.failure);
     refresh();
     if(mapped.size()>errorsBefore && !mapped.last().location.statement.isEmpty())
-        selectBlock(mapped.last().location.statement);
+        navigate(mapped.last());
 }
 
 bool ProgramPanel::runProgram(QString *why)
@@ -1518,9 +1636,42 @@ bool ProgramPanel::runProgram(QString *why)
         if(why) *why="the program has errors";
         return false;
     }
+    if(textPending()) { if(why) *why="apply or discard the typed text first"; return false; }
+    if(runPending() || awaitingCheckpoint) { if(why) *why="the program is already running"; return false; }
+    // V13: the transition is explicit.  A program checked against the Author
+    // model runs only on that model as it is now: the simulation must hold
+    // the document's last Apply, and the document must not have changed.
+    if(checkModel->currentData().toString()=="author") {
+        if(!shell->authorDocument || shell->modelOrigin!=Shell::ModelOrigin::Author ||
+           !shell->authorDocument->appliedMatchesDocument()) {
+            if(why) *why=QString("the simulation does not hold the Author model document as it is now (it holds %1); "
+                                 "Apply the Author model first").arg(shell->modelOriginText());
+            return false;
+        }
+    }
+    if(!shell->engine->ready || shell->engine->busy() || !shell->engine->inputContext().isEmpty()) {
+        if(why) *why="the simulation is busy or waiting for input";
+        return false;
+    }
+    if(checkpointFirst->isChecked()) {
+        QString problem;
+        if(!shell->beginCheckpoint("Before program run",false,&problem)) {
+            if(why) *why="the pre-run checkpoint was refused: "+problem;
+            return false;
+        }
+        awaitingCheckpoint=true;
+        pendingRunCheckpoint=shell->pendingCheckpoint.value("manifest_path").toString();
+        runStatus->setText("Writing a checkpoint of the live surface; the program runs when it is validated.");
+        refresh();
+        return true;
+    }
+    return dispatchRun(why);
+}
+
+bool ProgramPanel::dispatchRun(QString *why)
+{
     if(!runDirectory) runDirectory=std::make_unique<QTemporaryDir>();
     if(!runDirectory->isValid()) { if(why) *why="could not create a private directory"; return false; }
-    if(textPending()) { if(why) *why="apply or discard the typed text first"; return false; }
     runEmission=editor.emission();
     runPath=QDir(runDirectory->path()).filePath("program.cmd");
     if(!writeBytes(runPath,runEmission.source,why)) return false;
@@ -1532,6 +1683,8 @@ bool ProgramPanel::runProgram(QString *why)
         if(why) *why="the simulation did not accept the read command (busy, or no model)";
         return false;
     }
+    runs.append({int(shell->historyRecords.size())-1,runEmission.source,QString(),pendingRunCheckpoint});
+    pendingRunCheckpoint.clear();
     runStatus->setText("Running the whole program in the simulation: read \""+runPath+"\".");
     refresh();
     return true;
@@ -1539,11 +1692,16 @@ bool ProgramPanel::runProgram(QString *why)
 
 void ProgramPanel::engineDiagnostic(const Engine::Diagnostic &diagnostic)
 {
-    if(runPath.isEmpty() || diagnostic.severity!="error" || diagnostic.sourceFile.isEmpty()) return;
-    const QFileInfo named(diagnostic.sourceFile),ours(runPath);
-    const bool same=named.absoluteFilePath().compare(ours.absoluteFilePath(),Qt::CaseInsensitive)==0 ||
-                    QDir::cleanPath(diagnostic.sourceFile).compare(QDir::cleanPath(runPath),Qt::CaseInsensitive)==0;
-    if(!same) {
+    if(runPath.isEmpty() || diagnostic.severity!="error") return;
+    auto samePath=[](const QString &a,const QString &b) {
+        return QFileInfo(a).absoluteFilePath().compare(QFileInfo(b).absoluteFilePath(),Qt::CaseInsensitive)==0 ||
+               QDir::cleanPath(a).compare(QDir::cleanPath(b),Qt::CaseInsensitive)==0;
+    };
+    QString detailFile; int detail=0;
+    const bool haveDetail=ProgramDocument::sourceDetail(diagnostic.text,&detailFile,&detail) &&
+                          samePath(detailFile,runPath);
+    const bool named=!diagnostic.sourceFile.isEmpty() && samePath(diagnostic.sourceFile,runPath);
+    if(!named) {
         // The parser reports a syntax error in two parts: 2408 "syntax error"
         // while the command file is open, then the rule's own explanation
         // (2381, 2385, ...) after the file has been closed, so the engine names
@@ -1557,23 +1715,328 @@ void ProgramPanel::engineDiagnostic(const Engine::Diagnostic &diagnostic)
                                            "had already closed the program file").arg(mapped.last().line);
             mapped.append(m);
             refresh();
+            return;
         }
+        // V13: a typed command that runs code the last Run defined (a
+        // procedure, function or command) fails inside the program's text:
+        // the engine names the typed input, and the message names the
+        // program file and line where the failing node was read.
+        if(!haveDetail || runPending()) return;
+        MappedDiagnostic m;
+        m.origin="call"; m.code=diagnostic.code; m.text=diagnostic.text; m.file=diagnostic.sourceFile;
+        m.line=diagnostic.line; m.textLine=detail;
+        m.location=editor.program().locate(runEmission,detail,detail);
+        if(!m.location.statement.isEmpty()) m.textLine=lineInBlock(runEmission,m.location.statement,detail);
+        const bool changed=editor.emission().source!=runEmission.source;
+        m.location.explanation=QString("a typed command ran code the last Run defined; the error is at line %1 of that "
+                                       "program%2").arg(detail)
+                               .arg(changed?"; the program has changed since that Run":"");
+        mapped.append(m);
+        runStatus->setText(QString("A typed command failed in program code: block %1 (line %2): %3")
+                           .arg(m.location.label).arg(detail).arg(m.text.trimmed().section('\n',0,0)));
+        refresh();
+        if(!m.location.statement.isEmpty()) navigate(m);
         return;
     }
     runExecution=diagnostic.execution;
     MappedDiagnostic m;
     m.origin="run"; m.code=diagnostic.code; m.text=diagnostic.text; m.file=diagnostic.sourceFile;
     m.line=diagnostic.line;
-    QString detailFile; int detail=0;
-    if(!ProgramDocument::sourceDetail(diagnostic.text,&detailFile,&detail) ||
-       QDir::cleanPath(detailFile).compare(QDir::cleanPath(runPath),Qt::CaseInsensitive)!=0)
-        detail=0;
+    if(!haveDetail) detail=0;
+    m.textLine=detail>0?detail:m.line;
     m.location=editor.program().locate(runEmission,diagnostic.line,detail);
+    if(!m.location.statement.isEmpty()) m.textLine=lineInBlock(runEmission,m.location.statement,m.textLine);
     mapped.append(m);
-    runStatus->setText(QString("The simulation stopped the program at block %1 (line %2): %3")
-                       .arg(m.location.label).arg(detail>0?detail:m.line).arg(m.text.trimmed().section('\n',0,0)));
+    // V13: 2073 is the engine's interrupt error; during a Run it is the Stop.
+    if(diagnostic.code=="2073")
+        runStatus->setText(QString("Stopped: the engine ended the program in block %1 (line %2); the rest of the "
+                                   "program did not run.").arg(m.location.label).arg(m.textLine));
+    else
+        runStatus->setText(QString("The simulation stopped the program at block %1 (line %2): %3")
+                           .arg(m.location.label).arg(m.textLine).arg(m.text.trimmed().section('\n',0,0)));
     refresh();
-    if(!m.location.statement.isEmpty()) selectBlock(m.location.statement);
+    if(!m.location.statement.isEmpty()) navigate(m);
+}
+
+void ProgramPanel::navigate(const MappedDiagnostic &diagnostic)
+{
+    if(!diagnostic.location.statement.isEmpty()) selectBlock(diagnostic.location.statement);
+    // The text pane shows the program's lines; typed text that is not applied
+    // is left where the user has it.
+    if(diagnostic.textLine<1 || textPending()) return;
+    const auto block=sourceView->document()->findBlockByNumber(diagnostic.textLine-1);
+    if(!block.isValid()) return;
+    QTextCursor cursor(block);
+    cursor.movePosition(QTextCursor::EndOfBlock,QTextCursor::KeepAnchor);
+    sourceView->setTextCursor(cursor);
+    sourceView->centerCursor();
+}
+
+// ---- V13 author/run integration ----------------------------------------------------
+
+bool ProgramPanel::keepUnsavedProgram(const QString &replacing)
+{
+    if(!editor.modified() && !textPending()) return false;
+    return !(shell && shell->askDiscard("The program has changes that are not saved; opening "+replacing+
+                                        " would replace them."));
+}
+
+QString ProgramPanel::transitionText() const
+{
+    QStringList lines;
+    if(!shell) return QString();
+    lines<<"Simulation: "+shell->modelOriginText()+".";
+    if(shell->authorDocument) {
+        const auto *author=shell->authorDocument;
+        QString state=author->isDirty()?"modified, not saved":
+                      author->savedModelPath().isEmpty()?"not saved to a file":
+                      "saved as "+QFileInfo(author->savedModelPath()).fileName();
+        if(shell->modelOrigin==Shell::ModelOrigin::Author)
+            state+=author->appliedMatchesDocument()?"; the simulation holds it as it is now":
+                   "; changed since its Apply - Apply again to run on it";
+        else state+="; not applied";
+        lines<<"Author model: "+state+".";
+    }
+    lines<<QString("Program: %1%2.").arg(editor.modified()?"changes not saved":"saved or unchanged since opened")
+           .arg(textPending()?", typed text not applied":"");
+    if(awaitingCheckpoint) lines<<"Run: waiting for the pre-run checkpoint.";
+    else if(runPending()) lines<<"Run: running in the simulation.";
+    else if(!runs.isEmpty())
+        lines<<QString("Last Run: %1%2.").arg(runs.last().outcome.isEmpty()?QString("not sent"):runs.last().outcome)
+               .arg(runs.last().checkpoint.isEmpty()?QString():"; a checkpoint was taken before it");
+    return lines.join(' ');
+}
+
+bool ProgramPanel::stopProgram(QString *why)
+{
+    if(!shell || !shell->engine) { if(why) *why="there is no simulation"; return false; }
+    if(awaitingCheckpoint) {
+        // The program has not been sent yet: it simply is not sent.
+        awaitingCheckpoint=false; pendingRunCheckpoint.clear();
+        runStatus->setText("Run cancelled before it started; the checkpoint being written is kept.");
+        refresh();
+        return true;
+    }
+    if(!runPending()) { if(why) *why="no program Run is executing"; return false; }
+    shell->requestStop();
+    runStatus->setText("Stop requested: the engine ends the program at its next iteration boundary.");
+    refresh();
+    return true;
+}
+
+void ProgramPanel::commandFinished(const QString &outcome,const QString &boundary)
+{
+    if(!runPending() || !shell) return;
+    auto &run=runs.last();
+    // History has just recorded the outcome of the command that finished.
+    if(run.record<0 || run.record>=shell->historyRecords.size() ||
+       shell->historyRecords[run.record].outcome=="sent") return;
+    run.outcome=outcome;
+    if(!run.checkpoint.isEmpty() && Shell::readCheckpoint(run.checkpoint).valid) lastRunCheckpoint=run.checkpoint;
+    int errors=0;
+    for(const auto &m: mapped) errors+=m.origin=="run";
+    if(outcome=="ok" && !errors)
+        runStatus->setText("Run finished at "+boundary+": the simulation ran the whole program.");
+    else if(outcome=="cancelled" && errors==0)
+        runStatus->setText("Run stopped at "+boundary+".");
+    // An error or a mapped Stop already says where it happened.
+    refresh();
+}
+
+void ProgramPanel::pump()
+{
+    // The transitions follow the engine: a load or a restore changes them.
+    if(transitions && shell) {
+        const auto text=transitionText();
+        if(transitions->text()!=text) transitions->setText(text);
+    }
+    if(!awaitingCheckpoint || !shell || shell->checkpointPending) return;
+    awaitingCheckpoint=false;
+    const auto manifest=pendingRunCheckpoint;
+    if(!Shell::readCheckpoint(manifest).valid) {
+        pendingRunCheckpoint.clear();
+        runStatus->setText("Not run: the pre-run checkpoint was not written ("+shell->checkpointNote+").");
+        refresh();
+        return;
+    }
+    // Sent from the event loop, not from inside the workflow update that
+    // noticed the checkpoint.
+    QTimer::singleShot(0,this,[this] {
+        QString why;
+        if(!dispatchRun(&why)) { pendingRunCheckpoint.clear(); runStatus->setText("Not run: "+why); refresh(); }
+    });
+}
+
+bool ProgramPanel::restorePreRun(QString *why)
+{
+    if(!shell) return false;
+    if(lastRunCheckpoint.isEmpty()) { if(why) *why="no checkpoint was taken before a Run"; return false; }
+    if(runPending()) { if(why) *why="the program is still running"; return false; }
+    QString problem;
+    if(!shell->beginRestore(lastRunCheckpoint,&problem)) { if(why) *why=problem; return false; }
+    runStatus->setText("Restoring the checkpoint taken before the last Run. It reloads the surface; it does not "
+                       "reverse anything the program wrote outside it. The simulation then holds a snapshot.");
+    refresh();
+    return true;
+}
+
+QString ProgramPanel::historySkipReason(const QString &command,const QString &origin,const QString &outcome)
+{
+    if(command.trimmed().isEmpty()) return "empty";
+    if(outcome=="error") return "the engine reported an error";
+    if(outcome=="cancelled") return "it was stopped before it finished";
+    if(outcome=="sent") return "it has not finished";
+    if(origin.startsWith("Open")) return "a model load, not a program command";
+    if(origin=="Program: Run") return "a Run of a program; its blocks are in a program already";
+    if(origin=="Checkpoint" || origin=="Autosave") return "a checkpoint dump for the GUI's store";
+    if(origin.startsWith("Reply")) return "an answer to a prompt, meaningless without the command that asked";
+    if(origin=="Camera") return "a viewport camera commit, not model work";
+    if(origin.startsWith("Export")) return "a graphics export driven through the engine's prompts";
+    return QString();
+}
+
+QList<int> ProgramPanel::historySinceModel() const
+{
+    QList<int> records;
+    if(!shell) return records;
+    for(int i=qMax(0,shell->modelLoadRecord+1);i<shell->historyRecords.size();++i) records<<i;
+    return records;
+}
+
+bool ProgramPanel::importHistory(const QList<int> &records,QString *why,QStringList *skipped)
+{
+    if(!shell) return false;
+    if(textPending()) { if(why) *why="apply or discard the typed text first"; return false; }
+    QStringList commands,skips;
+    for(int index: records) {
+        if(index<0 || index>=shell->historyRecords.size()) continue;
+        const auto &record=shell->historyRecords[index];
+        const auto reason=historySkipReason(record.command,record.origin,record.outcome);
+        if(!reason.isEmpty()) { skips<<record.command.trimmed()+" ("+reason+")"; continue; }
+        commands<<record.command;
+    }
+    if(skipped) *skipped=skips;
+    if(commands.isEmpty()) {
+        if(why) *why="no command to import"+(skips.isEmpty()?QString():": skipped "+skips.join("; "));
+        return false;
+    }
+    QList<SourceDiagnostic> diagnostics;
+    const int before=int(editor.program().rows().size());
+    if(!editor.appendText(commands.join('\n').toUtf8(),QString("Import %1 history command(s)").arg(commands.size()),
+                          why,&diagnostics)) {
+        const auto d=diagnostics.value(0);
+        if(why) *why=QString("the history commands do not read as program text (line %1: %2); the program is "
+                             "unchanged").arg(d.line).arg(d.message);
+        return false;
+    }
+    mapped.clear();
+    status->setText(QString("Imported %1 history command(s) as %2 new block(s), one Program history entry%3.")
+                    .arg(commands.size()).arg(int(editor.program().rows().size())-before)
+                    .arg(skips.isEmpty()?QString():QString("; skipped %1: %2").arg(skips.size()).arg(skips.join("; "))));
+    refresh();
+    return true;
+}
+
+bool ProgramPanel::saveForCli(const QString &directory,const QString &base,bool overwrite,QString *why,
+                              QStringList *written)
+{
+    if(!shell) return false;
+    if(base.trimmed().isEmpty()) { if(why) *why="no file name"; return false; }
+    if(textPending()) { if(why) *why="apply or discard the typed text first"; return false; }
+    if(runPending() || awaitingCheckpoint) { if(why) *why="a program Run is still executing"; return false; }
+    // Never reconstruct a generator from an evolved surface: a snapshot has
+    // no source history, and the commands after it did not start from a
+    // datafile the CLI could load.
+    if(shell->modelOrigin==Shell::ModelOrigin::Snapshot) {
+        if(why) *why="the simulation holds "+shell->modelOriginText()+". Its generator history is not reconstructed; "
+                     "load or Apply a model, then run the program and save again";
+        return false;
+    }
+    if(shell->modelLoadBytes.isEmpty()) { if(why) *why="no model has been loaded"; return false; }
+    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters,editor.engineSymbols))) {
+        if(why) *why="the program has errors";
+        return false;
+    }
+    const QDir dir(directory);
+    const auto model=dir.filePath(base+".fe"),program=dir.filePath(base+".cmd"),
+               session=dir.filePath(base+"-session.cmd");
+    // Every Run's bytes: the current program's text is <base>.cmd; an earlier
+    // Run that read other text gets its own file.
+    const auto programBytes=editor.source();
+    QMap<QString,QByteArray> files;   // path -> bytes
+    files.insert(model,shell->modelLoadBytes);
+    files.insert(program,programBytes);
+    QMap<int,QString> runFile;        // history record -> file name it read
+    int extra=0;
+    for(const auto &run: runs) {
+        if(run.record<=shell->modelLoadRecord || run.record>=shell->historyRecords.size()) continue;
+        if(run.bytes==programBytes) { runFile.insert(run.record,QFileInfo(program).fileName()); continue; }
+        QString name;
+        for(auto it=files.cbegin();it!=files.cend();++it)
+            if(it.value()==run.bytes && it.key()!=model) name=QFileInfo(it.key()).fileName();
+        if(name.isEmpty()) {
+            name=QString("%1-run-%2.cmd").arg(base).arg(++extra);
+            files.insert(dir.filePath(name),run.bytes);
+        }
+        runFile.insert(run.record,name);
+    }
+    QStringList lines;
+    lines<<"// Surface Evolver GUI session for the plain CLI (V13)."
+         <<"// Written "+QDateTime::currentDateTimeUtc().toString(Qt::ISODate)+" UTC."
+         <<"// Run it from this directory with:"
+         <<"//     evolver -f "+QFileInfo(session).fileName()+" "+QFileInfo(model).fileName()
+         <<"// "+QFileInfo(model).fileName()+" is "+shell->modelOriginText()+", byte for byte."
+         <<"// Every line below is a command the session sent after loading it, in order;"
+         <<"// each program Run reads the program file it ran.";
+    if(shell->engine && !shell->engine->options.isEmpty())
+        lines<<"// Engine options in the GUI: "+shell->engine->options.join(' ');
+    QStringList body;
+    int commented=0;
+    for(int i=qMax(0,shell->modelLoadRecord+1);i<shell->historyRecords.size();++i) {
+        const auto &record=shell->historyRecords[i];
+        if(record.command.trimmed().isEmpty()) continue;
+        if(record.origin=="Checkpoint" || record.origin=="Autosave") {
+            body<<"// [checkpoint dump, not replayed] "+record.command; ++commented; continue;
+        }
+        if(record.outcome=="error" || record.outcome=="cancelled") {
+            body<<"// [not replayed: the engine reported "+QString(record.outcome=="error"?"an error":"a Stop")+
+                  "] "+(runFile.contains(i)?"read \""+runFile.value(i)+"\"":record.command);
+            ++commented; continue;
+        }
+        if(runFile.contains(i)) { body<<"read \""+runFile.value(i)+"\""; continue; }
+        body<<record.command;
+    }
+    lines<<QString("// Commands: %1; commented out: %2.").arg(body.size()-commented).arg(commented)<<""<<body;
+    files.insert(session,(lines.join('\n')+'\n').toUtf8());
+    if(!overwrite) {
+        QStringList existing;
+        for(auto it=files.cbegin();it!=files.cend();++it)
+            if(QFileInfo::exists(it.key())) existing<<QFileInfo(it.key()).fileName();
+        if(!existing.isEmpty()) { if(why) *why=existing.join(", ")+" already exists"; return false; }
+    }
+    for(auto it=files.cbegin();it!=files.cend();++it) {
+        // A save never writes over a file of another kind (phase 19).
+        const auto kind=Shell::fileKind(it.key());
+        const bool isModel=it.key()==model;
+        if(kind!=Shell::FileKind::Unknown &&
+           (isModel?kind!=Shell::FileKind::Datafile:
+                    kind!=Shell::FileKind::CommandFile && kind!=Shell::FileKind::HistoryScript)) {
+            if(why) *why=QFileInfo(it.key()).fileName()+" is "+Shell::fileKindName(kind)+"; nothing was written";
+            return false;
+        }
+    }
+    for(auto it=files.cbegin();it!=files.cend();++it) {
+        if(!writeBytes(it.key(),it.value(),why)) return false;
+        if(written) *written<<it.key();
+    }
+    editor.markSaved();
+    lastSessionScript=session;
+    status->setText(QString("Saved for the CLI in %1: %2, %3 and %4%5. Run: evolver -f %4 %2")
+                    .arg(QDir::toNativeSeparators(directory),QFileInfo(model).fileName(),QFileInfo(program).fileName(),
+                         QFileInfo(session).fileName())
+                    .arg(extra?QString(" (and %1 earlier Run file(s))").arg(extra):QString()));
+    refresh();
+    return true;
 }
 
 // ---- V12 program text --------------------------------------------------------------
@@ -1671,6 +2134,12 @@ bool ProgramPanel::openCommandFile(const QString &path,QString *why)
 bool ProgramPanel::importReadSection(QString *why)
 {
     if(!shell || shell->loadedModelPath.isEmpty()) { if(why) *why="no datafile is loaded"; return false; }
+    // V13: a snapshot's text is an evolved surface, not the program that
+    // produced it; nothing is reconstructed from it.
+    if(shell->modelOrigin==Shell::ModelOrigin::Snapshot) {
+        if(why) *why="the simulation holds "+shell->modelOriginText();
+        return false;
+    }
     QFile file(shell->loadedModelPath);
     if(!file.open(QIODevice::ReadOnly)) { if(why) *why="could not read "+shell->loadedModelPath; return false; }
     const auto datafile=file.readAll();

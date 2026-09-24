@@ -9,11 +9,13 @@
 #include "shell.h"
 #include "actions.h"
 #include "engine.h"
+#include "programs.h"
 #include <QAction>
 #include <QDateTime>
 #include <QDir>
 #include <QDockWidget>
 #include <QFileDialog>
+#include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -22,6 +24,7 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QSettings>
 #include <QSpinBox>
@@ -112,18 +115,7 @@ void Shell::buildWorkflow()
     stopAction=bar->addAction("Stop");
     stopAction->setObjectName("stopAction");
     stopAction->setToolTip("Request a safe stop of the running engine command");
-    connect(stopAction,&QAction::triggered,this,[this] {
-        if(!engine) return;
-        // An input line that is submitted but whose execution the engine has
-        // not started yet is already the user's "running command". Hold the
-        // request and deliver it the moment there is an execution to cancel,
-        // rather than telling the user there is nothing to stop.
-        stopRequest=true;
-        pumpStop();
-        if(stopRequest) transcript->appendPlainText(
-            "[Stop requested; waiting for the engine to start the command]");
-        updateWorkflow();
-    });
+    connect(stopAction,&QAction::triggered,this,[this] { requestStop(); });
 
     forceAction=bar->addAction("Force terminate");
     forceAction->setObjectName("forceTerminateAction");
@@ -152,6 +144,8 @@ void Shell::buildWorkflow()
     historyList->setAccessibleName("Command history");
     historyList->setAlternatingRowColors(true);
     historyList->setToolTip("Every command this session sent to the engine, with its outcome");
+    // V13: several rows can be chosen for the Program dock's history import.
+    historyList->setSelectionMode(QAbstractItemView::ExtendedSelection);
     // Double-clicking replays the recorded command through the same dispatcher.
     connect(historyList,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item) {
         const auto command=item->data(Qt::UserRole).toString();
@@ -192,6 +186,42 @@ void Shell::buildWorkflow()
     refresh->setObjectName("workflowRefresh");
     connect(refresh,&QTimer::timeout,this,&Shell::updateWorkflow);
     refresh->start(100);
+}
+
+void Shell::requestStop()
+{
+    if(!engine) return;
+    // An input line that is submitted but whose execution the engine has
+    // not started yet is already the user's "running command". Hold the
+    // request and deliver it the moment there is an execution to cancel,
+    // rather than telling the user there is nothing to stop.
+    stopRequest=true;
+    pumpStop();
+    if(stopRequest) transcript->appendPlainText(
+        "[Stop requested; waiting for the engine to start the command]");
+    updateWorkflow();
+}
+
+bool Shell::askDiscard(const QString &what)
+{
+    if(confirmDiscard) return confirmDiscard(what);
+    return QMessageBox::question(this,"Unsaved changes",what+"\n\nDiscard the unsaved changes?",
+        QMessageBox::Discard|QMessageBox::Cancel,QMessageBox::Cancel)==QMessageBox::Discard;
+}
+
+QString Shell::modelOriginText() const
+{
+    const auto name=QDir::toNativeSeparators(loadedModelPath);
+    switch(modelOrigin) {
+    case ModelOrigin::Author:
+        return "the Author model document, applied from "+name;
+    case ModelOrigin::Snapshot:
+        return "a snapshot of an evolved surface ("+name+"); it is not the generator that produced it";
+    case ModelOrigin::Datafile:
+        return "the datafile "+name;
+    case ModelOrigin::None: break;
+    }
+    return loadedModelPath.isEmpty()?QString("no model"):"the datafile "+name;
 }
 
 bool Shell::dispatch(const QString &command,const QString &origin)
@@ -235,8 +265,24 @@ bool Shell::openModel(const QString &path)
     }
     else transcript->appendPlainText("[Open needs a ready engine boundary or the "
              "startup file-name prompt]");
-    if(sent) { noteRecent(absolute); loadedModelPath=absolute; }
+    if(sent) {
+        noteRecent(absolute);
+        noteModelLoaded(absolute,int(historyRecords.size())-1);
+    }
     return sent;
+}
+
+void Shell::noteModelLoaded(const QString &path,int record)
+{
+    loadedModelPath=path.isEmpty()?QString():QFileInfo(path).absoluteFilePath();
+    // V13: what was loaded, and by which history record. A dump is an evolved
+    // surface: it is recorded as a snapshot so nothing later presents it, or
+    // the commands after it, as a model's generator.
+    modelLoadRecord=record;
+    modelOrigin=loadedModelPath.isEmpty()?ModelOrigin::None:
+        fileKind(loadedModelPath)==FileKind::Snapshot?ModelOrigin::Snapshot:ModelOrigin::Datafile;
+    QFile file(loadedModelPath);
+    modelLoadBytes=!loadedModelPath.isEmpty() && file.open(QIODevice::ReadOnly)?file.readAll():QByteArray();
 }
 
 bool Shell::saveSnapshot(const QString &path)
@@ -378,6 +424,8 @@ void Shell::updateWorkflow()
     refreshActionAvailability();
     // The console itself is never disabled: answering a prompt is exactly what
     // it is for, and a visible usable console is a phase-06 recovery property.
+    // V13: the Program dock's Run waits on a pre-run checkpoint here.
+    if(programPanel) programPanel->pump();
     if(input) input->setPlaceholderText(prompting?
         "Input needed ("+context+") - this line answers the engine's prompt":
         ready?"Enter an Evolver command":
@@ -400,6 +448,7 @@ void Shell::recordHistory(const QString &command,const QString &origin)
     // reported, so a reproduction script never claims a command succeeded.
     historyRecords.append({command,origin,QString("sent")});
     item->setData(Qt::UserRole,command);
+    item->setData(historyRecordRole,int(historyRecords.size())-1);
     item->setToolTip("Sent from "+origin+": "+command);
     historyList->addItem(item);
     historyList->scrollToBottom();

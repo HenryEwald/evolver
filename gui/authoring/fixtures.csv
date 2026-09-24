@@ -77,3 +77,5 @@ undo.document,contract-undo,planning/gui/validation/V04-native/checks.txt,visual
 execution.engine_authority,contract-authority,gui/authoring/README.md,static_contract,Generated source executes only through the isolated Evolver interpreter
 source.includes,roundtrip-model,planning/gui/fixtures/authoring/v03-lossless.fe,preserving_roundtrip,Include spelling span and distinct referenced file identity survive without inlining
 program.action_blocks,registry-actions,gui/commands/coverage.csv;planning/gui/fixtures/authoring/v09-program-handwritten.cmd,static_contract,Operation blocks foreign-key the complete accepted action registry
+integration.run_session,v13-session,planning/gui/validation/V13-native/cli/v13-session.cmd,gui_and_cli,The GUI session and the plain CLI replay of the saved .fe and .cmd print the same lines
+integration.history_import,v13-history,planning/gui/validation/V13-native/v13-program-P2.cmd,gui_and_cli,Typed History appends as blocks; earlier blocks keep bytes and AuthorIds; a failed command is skipped

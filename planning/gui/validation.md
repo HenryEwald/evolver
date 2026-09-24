@@ -4,6 +4,55 @@ Updated: 2026-09-23. Values below are measured unless explicitly labeled as a
 target. Raw stdout and stderr are retained; no mock substitutes for engine or
 graphics results.
 
+## Phase V13 - Author/run integration
+
+Phase V13 is **complete** (decision D-076). The native `--verify-integration`
+route:
+1. builds a closed cube with the Author dock's widgets, checks the unsaved
+   guard, saves it as `v13-model.fe` and applies it;
+2. builds a procedure-based program with the Program dock's widgets and
+   Checks it; Run is refused before Apply;
+3. stops a long iteration inside a Run taken after a pre-run checkpoint, and
+   measures the Stop rule in the V13 and pre-V13 engines;
+4. restores the checkpoint and checks the snapshot refusals;
+5. maps a Run error, a problem-list click and a typed call's error to block
+   2.1 and its text line;
+6. re-applies the model, runs the program, types commands, imports History
+   and runs the edited program;
+7. checks the unsaved-program guard, saves `.fe`/`.cmd`/session and replays
+   the session in the native CLI (`-p1` and unthreaded).
+
+Evidence is in [`V13-native`](validation/V13-native/checks.txt).
+
+```powershell
+# engine and CLI: bin/ from build-v10-native, rebuilt with the V13 src/ change
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+$env:EVOLVERPATH="$PWD\fe;$PWD\doc"
+cmake --build build-v10-native --parallel 4
+cmake -S . -B build-v13-gui -G 'MinGW Makefiles' -DEVOLVER_BUILD_CLI=OFF `
+  -DEVOLVER_BUILD_GUI=ON '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' -DCMAKE_BUILD_TYPE=Release
+cmake --build build-v13-gui --parallel 16
+$env:EVOLVER_PRE_V13_ENGINE='<copy of bin/evolver-engine.exe built at 945a047>'   # optional
+planning/gui/validation/V13-native/gate.ps1 5              # five gate runs -> gate-runs.txt
+planning/gui/validation/V13-native/regressions.ps1         # 25 routes, workflow, shell
+wsl -d Ubuntu -- sh planning/gui/validation/V13-native/wsl.sh   # Linux build, smoke, harness, ctest, CLI replay
+py -3 planning/gui/validation/V13-native/compare.py         # CLI replays vs GUI session
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-v10-protocol
+cmake "-DEVOLVER_EXECUTABLE=$PWD/bin/evolver.exe" -P scripts/smoke.cmake
+py -3 planning/gui/validation/V01-check-contracts.py
+git diff --check
+```
+
+| Check | Result |
+| --- | --- |
+| native V13 gate | **51/51**, exit 0, five consecutive runs ([runs](validation/V13-native/gate-runs.txt)) |
+| Stop in a command file | V13 engine: 2073, the next line does not run; pre-V13 engine: the next line ran |
+| CLI replay of the saved session (36 lines) | native `-p1` identical; native unthreaded, WSL `-p1`, WSL unthreaded: same lines, energies within 3.09e-11 relative ([compare](validation/V13-native/cli-compare.txt)) |
+| regressions | 25 routes, workflow and shell pass; `--verify-analysis` fails 2 histogram checks, the same at HEAD before V13 (card V13a) |
+| real-engine harness / ctest / smoke | 41/41 native and WSL / 2/2 native and WSL / pass native and WSL |
+| V01 inventory | 727/727 |
+
 ## Phase V12 - Program text round trip
 
 Phase V12 is **complete** (decision D-075). The native `--verify-roundtrip`

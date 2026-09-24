@@ -1,0 +1,75 @@
+// cube.fe
+// Evolver data for cube of prescribed volume.
+
+vertices
+1  0.0 0.0 0.0 
+2  1.0 0.0 0.0
+3  1.0 1.0 0.0
+4  0.0 1.0 0.0
+5  0.0 0.0 1.0
+6  1.0 0.0 1.0
+7  1.0 1.0 1.0
+8  0.0 1.0 1.0
+
+edges  /* given by endpoints and attribute */
+1   1 2   
+2   2 3   
+3   3 4  
+4   4 1 
+5   5 6
+6   6 7  
+7   7 8 
+8   8 5
+9   1 5   
+10  2 6  
+11  3 7 
+12  4 8
+
+faces  /* given by oriented edge loop */
+1   1 10 -5  -9
+2   2 11 -6 -10
+3   3 12 -7 -11
+4   4  9 -8 -12
+5   5  6  7   8
+6  -4 -3 -2  -1
+
+bodies  /* one body, defined by its oriented faces */
+1   1 2 3 4 5 6  volume 1
+
+read
+
+// Typical evolution to sphere
+gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+
+// Evolution to very high accuracy, using higher-order Lagrange elements.
+// To be run on original datafile.
+gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+           lagrange 2; g 5; hessian; 
+           lagrange 4; g 5; hessian; 
+           lagrange 6; g 5; hessian; 
+           ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+           printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+           printf "Vertex radius spread: %g\n",
+             max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+               - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+}
+go 5  // @author 7135d67b-a51a-4af7-818b-1c128b92dec2
+
+e_first := total_energy  // @author 82917d19-7d21-4b05-bc57-c2b174371182
+
+'r'  // @author 7943667d-aa79-4d20-bd64-233c7c86c928
+
+go 10  // @author 6485e980-4050-4cb2-9cd9-575a98cec8d1
+
+e_drop := e_first - total_energy  // @author 45b0eb91-1032-4017-aabc-864e52d92c65
+
+printf "V09 energy %.17g drop %.17g\n", total_energy, e_drop  // @author cedb2eae-40af-4599-8985-cd401defdc7d
+
+printf "V09 counts %d %d %d\n", vertex_count, edge_count, facet_count  // @author e544349c-7f1d-400e-9801-c226b0c01ecc
+
+show_vol  // @author 8fc648a7-84b0-458b-ad6b-205cf0e5ae8e
+
+e_drop *= 2  // @author 0b41aa52-4e14-4906-adfb-4aa76ec3c686
+
+print e_drop / e_first  // @author bfa59171-51bf-4eef-9bfa-9648f7eefc15
+

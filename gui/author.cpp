@@ -12,6 +12,9 @@
 #include <QColor>
 #include <QDir>
 #include <QDockWidget>
+#include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QHeaderView>
 #include <QItemSelectionModel>
@@ -145,7 +148,12 @@ void Shell::buildAuthorPanel()
     auto lifecycle=new QHBoxLayout;
     auto preview=new QPushButton("Preview in disposable engine"); preview->setObjectName("authorPreview");
     auto apply=new QPushButton("Apply to simulation"); apply->setObjectName("authorApply");
-    lifecycle->addWidget(preview); lifecycle->addWidget(apply); lifecycle->addStretch();
+    // V13: the document saved as a datafile; Apply then loads that file, so
+    // the session's history names a model the plain CLI can load.
+    auto saveModel=new QPushButton("Save model .fe..."); saveModel->setObjectName("authorSaveModel");
+    saveModel->setToolTip("Write the document's datafile source; it becomes the document's saved baseline");
+    lifecycle->addWidget(preview); lifecycle->addWidget(apply); lifecycle->addWidget(saveModel);
+    lifecycle->addStretch();
     layout->addLayout(lifecycle);
     auto status=new QLabel; status->setObjectName("authorStatus"); status->setWordWrap(true);
     layout->addWidget(status);
@@ -163,12 +171,29 @@ void Shell::buildAuthorPanel()
     findChild<QToolBar *>("workspace")->addWidget(mode);
     connect(mode,&QComboBox::currentIndexChanged,this,[this](int index) { setAuthorMode(index==1); });
 
+    // V13: a new document never replaces unsaved author edits silently.
+    auto keepUnsaved=[this] {
+        return authorDocument->isDirty() &&
+            !askDiscard("The Author model document has changes that are not saved to a .fe file.");
+    };
+    connect(saveModel,&QPushButton::clicked,this,[this] {
+        const auto suggestion=authorDocument->savedModelPath().isEmpty()?
+            QDir(QDir::currentPath()).filePath("model.fe"):authorDocument->savedModelPath();
+        const auto path=QFileDialog::getSaveFileName(this,"Save Author model",suggestion,
+                                                     "Evolver datafiles (*.fe)");
+        QString why;
+        if(!path.isEmpty() && !saveAuthorModel(path,&why))
+            findChild<QLabel *>("authorStatus")->setProperty("refusal","Not saved: "+why);
+        renderAuthor();
+    });
     connect(empty,&QPushButton::clicked,this,[=] {
+        if(keepUnsaved()) return;
         authorDocument->newEmpty(representation->currentText(),dimension->value());
         QStringList zero; for(int i=0;i<dimension->value();++i) zero<<"0";
         coordinates->setText(zero.join(", ")); renderAuthor();
     });
     connect(useTemplate,&QPushButton::clicked,this,[=] {
+        if(keepUnsaved()) return;
         authorDocument->useTemplate(templates->currentText()); renderAuthor();
     });
     auto setSnap=[=] { authorDocument->setSnap(snap->isChecked(),grid->text()); };
@@ -440,7 +465,9 @@ void Shell::renderAuthor()
     statusLabel->setText((refusal.isEmpty()?QString():refusal+" ")+QString("%1 V/E/F/B %2/%3/%4/%5%6. %7")
         .arg(report.summary).arg(document.vertices.size()).arg(document.edges.size())
         .arg(document.facets.size()).arg(document.bodies.size())
-        .arg(authorDocument->isDirty()?" - modified":" - baseline")
+        .arg(authorDocument->isDirty()?QString(" - modified, not saved"):
+             !authorDocument->savedModelPath().isEmpty()?
+                 " - saved as "+QFileInfo(authorDocument->savedModelPath()).fileName():QString(" - baseline"))
         .arg(authorDocument->appliedMatchesDocument()?"Applied source matches this document.":
              "Simulation is separate; Preview/Apply is explicit."));
     findChild<QPushButton *>("authorPreview")->setEnabled(report.valid && !authorValidation);
@@ -583,15 +610,29 @@ void Shell::previewAuthor(bool applyAfterValidation)
             findChild<QLabel *>("authorStatus")->setText("Disposable preview accepted. Active simulation unchanged.");
             validation->deleteLater(); return;
         }
-        delete authorApplyDirectory;
-        authorApplyDirectory=new QTemporaryDir;
-        const auto path=authorApplyDirectory->isValid()
-            ? QDir(authorApplyDirectory->path()).filePath("authored-model.fe"):QString();
-        QSaveFile file(path);
-        const bool applied=!path.isEmpty() && file.open(QIODevice::WriteOnly) &&
-                file.write(authorDocument->source())==authorDocument->source().size() && file.commit() &&
-                openModel(path);
+        // V13: a document saved and unchanged since is applied from its own
+        // file, so the load in History names a datafile the CLI can open;
+        // otherwise a private candidate file holds the exact source.
+        const auto source=authorDocument->source();
+        const auto saved=authorDocument->savedModelPath();
+        QFile savedFile(saved);
+        const bool fromSaved=!saved.isEmpty() && !authorDocument->isDirty() &&
+            savedFile.open(QIODevice::ReadOnly) && savedFile.readAll()==source;
+        QString path=saved;
+        bool written=fromSaved;
+        if(!fromSaved) {
+            delete authorApplyDirectory;
+            authorApplyDirectory=new QTemporaryDir;
+            path=authorApplyDirectory->isValid()
+                ? QDir(authorApplyDirectory->path()).filePath("authored-model.fe"):QString();
+            QSaveFile file(path);
+            written=!path.isEmpty() && file.open(QIODevice::WriteOnly) &&
+                    file.write(source)==source.size() && file.commit();
+        }
+        const bool applied=written && openModel(path);
         if(applied) {
+            modelOrigin=ModelOrigin::Author;
+            modelLoadBytes=source;
             authorDocument->noteApplied(path);
             transcript->appendPlainText("[Author Apply: disposable preview passed; loading generated source. "
                                         "Author history remains separate from simulation topology.]\n");
@@ -606,4 +647,26 @@ void Shell::previewAuthor(bool applyAfterValidation)
         findChild<QLabel *>("authorStatus")->setText(applyAfterValidation?
             "Validating in a disposable engine before Apply...":"Validating in a disposable engine; active simulation unchanged...");
     }
+}
+
+bool Shell::saveAuthorModel(const QString &path,QString *why)
+{
+    if(!authorDocument || path.isEmpty()) { if(why) *why="there is no Author document"; return false; }
+    const auto absolute=QFileInfo(path).absoluteFilePath();
+    // A save refuses to write over a file of another kind (phase 19).
+    const auto found=fileKind(absolute);
+    if(found!=FileKind::Unknown && found!=FileKind::Datafile) {
+        if(why) *why=QFileInfo(absolute).fileName()+" is "+fileKindName(found)+", not an Evolver datafile";
+        return false;
+    }
+    const auto source=authorDocument->source();
+    QSaveFile file(absolute);
+    if(!file.open(QIODevice::WriteOnly) || file.write(source)!=source.size() || !file.commit()) {
+        if(why) *why="could not write "+absolute;
+        return false;
+    }
+    authorDocument->markSaved(absolute);
+    transcript->appendPlainText("[Author model saved to "+QDir::toNativeSeparators(absolute)+
+                                "; Apply now loads this file]");
+    return true;
 }
