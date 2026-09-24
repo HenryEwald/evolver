@@ -530,6 +530,45 @@ import of programs and read sections (V12).
 
 Remaining datafile grammar is card V12b; unconverted program syntax is V12a.
 
+### 21a model text, files and synchronization
+
+The Author dock opens a datafile (Open .fe) or an author document (Open author
+document) as the editable model and shows the model text in a pane with Apply
+text, Discard text edits, Format, Reload from disk and Compare with disk
+(D-079).  An opened datafile's text is kept exactly (`EditorDocument` state
+`preserved`); a template, New empty or Format gives generated text.
+
+- A widget edit of a field that the importer links to one token (roles
+  `coordinate:k`, `boundary_parameter:k`, a parameter's `value`, a
+  constraint's `formula`, a boundary's `component_formula:k`, a body's
+  `volume`) rewrites only that token.  The patched text is imported again
+  with the current model as the hint and must equal the edited model;
+  otherwise the patch is not used.
+- Any other edit of kept text regenerates the canonical text when the text
+  has no source-only region.  With a source-only region the edit is refused
+  with the reason (`takeRefusal()`), because the generated text would drop
+  that source; a value the model itself rejects is refused as not valid.
+  Structural patch ownership for kept datafile text belongs to card 21c.
+- Open is the baseline entry of the Author history.  Apply text and Format
+  are ordinary entries of the same bounded history as widget gestures;
+  invalid text is refused, stays in the pane as typed and changes nothing.
+  Saves wait until typed text is applied or discarded, as in the Program
+  dock.
+- The author document is `ModelDocument::toJson()` plus an optional
+  `source` object (`encoding: base64`, `bytes`) holding kept text;
+  `format_version` stays 1.  Opening it imports that text with the saved
+  nodes as the label hint, so every AuthorId persists.  The model importer
+  reads a trailing `// @author <uuid>` comment as its line's node ID (each ID
+  once), so a generated .fe keeps its AuthorIds when opened again; a plain
+  datafile carries none.
+- The document remembers the bytes of the file it last opened or saved.  A
+  change on disk is reported in the text state; Reload replaces the document
+  (a new baseline, asking first when there are unsaved changes), Compare puts
+  the file's text in the pane as typed text, and a save over the changed file
+  asks first.
+- Preview and Apply validate kept text as it is (`startDatafile`); an opened
+  or saved file that is unchanged is applied from its own path.
+
 ## Program and expression IR
 
 `ProgramDocument` owns ordered top-level statements and definition tabs.  Order
@@ -682,3 +721,12 @@ by V06), V07a (added by V07), the V08 family cards V08-01..V08-04 (added by
 V08) and V08-02a (added by V08-02), V08a-V08c,
 V10a, V11a and V12a.  Their gates must close the rows they name or create smaller
 numbered cards; they may not replace them with a generic raw-source block.
+
+V14 (D-077) reviewed every row against the sample corpus and split the open
+scope of those cards into numbered phase-21 cards `21a`-`21ac`.  The column
+`continuation_card` names the card that closes each outstanding row (empty for
+implemented and classified rows); `planning/gui/coverage-authoring.md` publishes
+the denominator separately from the operational inventory.  Every source-only
+region the importer keeps names a row of this file: an unconverted datafile
+header line is labelled by its first word (`headerCoverage` in
+`sourceimport.cpp`), falling back to `roundtrip.opaque`.

@@ -1,0 +1,120 @@
+PASS prerequisite V11 gate evidence records RESULT PASS
+PASS active simulation reaches a ready boundary
+PASS the active simulation loaded fe/cube.fe
+PASS the Program dock carries the V12 controls: an editable program text pane, Apply text, Discard text edits, Format, Open .cmd text, Import read section, the text state line and the command block kind
+V09 source-equal 1 canonical 0 pane-equal 1 cursor 0
+V09 blocks 10 rows 10 opaque 0 errors  why 
+V09 kinds Run iterations, Assign, Refine whole mesh, Run iterations, Assign, Print formatted, Print formatted, Show body volumes, Assign, Print
+PASS V09: Open .cmd text reads v09-program-handwritten.cmd into 10 top-level blocks (10 in all), none kept as opaque text, no errors; the program keeps the file's exact bytes (CRLF newlines too) and the pane shows them; history starts there
+V09 format canonical 1 emit-equal 1 same 1  cursor 1 ids 1
+PASS V09: Format replaces the text with the canonical form as one history entry, keeping every block's AuthorId; the canonical text reads back as the same program
+V09 output lines 23 / 23 identical 23 codes  / 
+PASS V09: in separate real engines the handwritten text and the canonical text of its blocks print the same 23 output lines in the same order, with no engine error
+V10 source-equal 1 canonical 0 pane-equal 1 cursor 0
+V10 blocks 16 rows 35 opaque 0 errors  why 
+V10 kinds Assign, Repeat 3 times, If, While, Do ... while counter > 2, For, For each, For each, Set, Set, Element operation, Element operation, Run iterations, Element operation, Print formatted, Print
+PASS V10: Open .cmd text reads v10-control-handwritten.cmd into 16 top-level blocks (35 in all), none kept as opaque text, no errors; the program keeps the file's exact bytes (CRLF newlines too) and the pane shows them; history starts there
+V10 format canonical 1 emit-equal 1 same 1  cursor 1 ids 1
+PASS V10: Format replaces the text with the canonical form as one history entry, keeping every block's AuthorId; the canonical text reads back as the same program
+V10 output lines 25 / 25 identical 25 codes  / 
+PASS V10: in separate real engines the handwritten text and the canonical text of its blocks print the same 25 output lines in the same order, with no engine error
+V11 source-equal 1 canonical 0 pane-equal 1 cursor 0
+V11 blocks 13 rows 33 opaque 0 errors  why 
+V11 kinds Assign, Define array, Define procedure, Define function, Call procedure, Print, Print formatted, Assign, Print formatted, For each, Call procedure, Print, Print formatted
+PASS V11: Open .cmd text reads v11-procedures-handwritten.cmd into 13 top-level blocks (33 in all), none kept as opaque text, no errors; the program keeps the file's exact bytes (CRLF newlines too) and the pane shows them; history starts there
+V11 format canonical 1 emit-equal 1 same 1  cursor 1 ids 1
+PASS V11: Format replaces the text with the canonical form as one history entry, keeping every block's AuthorId; the canonical text reads back as the same program
+V11 output lines 16 / 16 identical 16 codes  / 
+PASS V11: in separate real engines the handwritten text and the canonical text of its blocks print the same 16 output lines in the same order, with no engine error
+V12 source-equal 1 canonical 0 pane-equal 1 cursor 0
+V12 blocks 19 rows 33 opaque 0 errors  why 
+V12 kinds Assign, Assign, Define command, Run command, Define procedure, Call procedure, Define procedure, Call procedure, Define function, Print formatted, Define function, Print formatted, Redefine single letter, Run command, If, For, For each, Run iterations, Print formatted
+PASS V12: Open .cmd text reads v12-roundtrip-handwritten.cmd into 19 top-level blocks (33 in all), none kept as opaque text, no errors; the program keeps the file's exact bytes (CRLF newlines too) and the pane shows them; history starts there
+V12 format canonical 1 emit-equal 1 same 1  cursor 1 ids 1
+PASS V12: Format replaces the text with the canonical form as one history entry, keeping every block's AuthorId; the canonical text reads back as the same program
+V12 output lines 18 / 18 identical 18 codes  / 
+PASS V12: in separate real engines the handwritten text and the canonical text of its blocks print the same 18 output lines in the same order, with no engine error
+PASS V11 text imports with the engine's bindings: inside sum_vals 'acc := 0' and 'acc += vals[jj]' bind to its local acc, fill_vals reads the global acc, and fill_vals's second parameter is an integer
+FAIL the V11 generated command file read over its own program document is the same document (byte-identical JSON, every AuthorId kept) and its text is exactly the canonical emission
+generated restored 29 of 29 own-line blocks; fresh restoredIds 29
+PASS without the document, the generated text alone restores the program's AuthorId from its @program comment and all 29 blocks that own a line from their @author comments
+PASS E1: Update selected on block 1 changes one number; every other byte, including the block's own comment '// the starting value' and its spacing, is kept
+PASS E2: renaming total_v to running rewrites exactly its seven uses; the surrounding spellings (val*2, 2*xx, total_v += base) keep their spacing
+FAIL E3: a printf block added after the last block appends exactly its one line
+FAIL E4: Move up swaps the 'g 2' line with the foreach line above it; nothing else moves
+FAIL E5: Delete block removes the foreach's line only
+PASS E6: a block added inside the for loop's braces is written after its last inner command, which gains the ';' it now needs; the rest of the line and file is kept
+PASS E7: editing the format of block 7.1 inside the redefinition's braces changes only the text between its quotes
+patch E1 rewrote only 1; every other byte is kept
+patch E2 rewrote only 2, 3.1, 3.2, 6, 8, 15, 15.1; every other byte is kept
+patch E3 rewrote only 20, the top level; every other byte is kept
+patch E4 rewrote only the top level; every other byte is kept
+patch E5 rewrote only the top level; every other byte is kept
+patch E6 rewrote only 16, 16.3; every other byte is kept
+patch E7 rewrote only 7.1; every other byte is kept
+PASS the edited program has no errors
+PASS authoring and text import left the active simulation untouched
+PASS Run sends the kept text through the registry's read action and the simulation finishes it
+edited run lines 19 identical 19 codes 
+PASS the edited text Run in the active engine and its canonical form in a separate engine print the same 19 lines; they show each edit: base 3, the new format, the inner printf, no foreach
+PASS Program Undo of the seven edits restores the original bytes and the same document with the same AuthorIds
+PASS typing in the pane marks the text edited and valid; Run, Check and the block form wait for Apply
+FAIL Apply reads the typed text as one history entry; the edited call keeps its AuthorId with repeat count 4 and every other block keeps its AuthorId
+PASS a typed new line becomes a new block 3 with a new AuthorId; all 19 existing top-level blocks and their inner blocks keep theirs
+PASS Program Undo restores the text and the blocks before the typed edits
+V01 invalid.cmd: The brace of this if is never closed line 3
+PASS the V01 invalid.cmd fixture (an unclosed procedure body) is invalid text with a located diagnostic and produces no document
+invalid an unclosed procedure body: Text line 25, column 1: error - A ';' is missing between two commands inside braces (engine error 2333, missing semicolon) | Text not valid (line 25, column 1): A ';' is missing between two commands inside braces (engine error 2333, missing semicolon). The text stays as typed; the blocks show the last valid program, read-only.
+FAIL invalid text (an unclosed procedure body) is refused by Apply and kept exactly as typed; its problem is listed citing 2333; the blocks keep the last valid program read-only, Run, Check and Undo wait, and Export .cmd saves the typed bytes exactly
+engine an unclosed procedure body: 2408,2333
+PASS a fresh real engine rejects the same text (an unclosed procedure body): error 2408,2333
+PASS Discard text edits restores the program's text and the block controls
+invalid a string never closed: Text line 38, column 8: error - The string is never closed: the engine would read everything after it, and then wait for more input, as part of the string (measured) | Text not valid (line 38, column 8): The string is never closed: the engine would read everything after it, and then wait for more input, as part of the string (measured). The text stays as typed; the blocks show the last valid program, read-only.
+FAIL invalid text (a string never closed) is refused by Apply and kept exactly as typed; its problem is listed; the blocks keep the last valid program read-only, Run, Check and Undo wait, and Export .cmd saves the typed bytes exactly
+engine a string never closed: not sent; measured in engine-rules.txt (string-open-at-end): the engine reads the following input into the string and waits for more
+PASS Discard text edits restores the program's text and the block controls
+invalid an if without then: Text line 33, column 39: error - An if needs 'then' after its test (engine error 2334) | Text not valid (line 33, column 39): An if needs 'then' after its test (engine error 2334). The text stays as typed; the blocks show the last valid program, read-only.
+FAIL invalid text (an if without then) is refused by Apply and kept exactly as typed; its problem is listed; the blocks keep the last valid program read-only, Run, Check and Undo wait, and Export .cmd saves the typed bytes exactly
+engine an if without then: 2408,2334
+PASS a fresh real engine rejects the same text (an if without then): error 2408,2334
+PASS Discard text edits restores the program's text and the block controls
+invalid else on a new line at the top level: Text line 34, column 1: error - 'else' on a new line ends the if at the top level (engine error 2335, measured); put the else on the if's last line | Text not valid (line 34, column 1): 'else' on a new line ends the if at the top level (engine error 2335, measured); put the else on the if's last line. The text stays as typed; the blocks show the last valid program, read-only.
+FAIL invalid text (else on a new line at the top level) is refused by Apply and kept exactly as typed; its problem is listed citing 2335; the blocks keep the last valid program read-only, Run, Check and Undo wait, and Export .cmd saves the typed bytes exactly
+engine else on a new line at the top level: 2408,2335
+PASS a fresh real engine rejects the same text (else on a new line at the top level): error 2408,2335
+PASS Discard text edits restores the program's text and the block controls
+invalid a missing ';' inside braces: Text line 12, column 2: error - A ';' is missing between two commands inside braces (engine error 2333, missing semicolon) | Text not valid (line 12, column 2): A ';' is missing between two commands inside braces (engine error 2333, missing semicolon). The text stays as typed; the blocks show the last valid program, read-only.
+FAIL invalid text (a missing ';' inside braces) is refused by Apply and kept exactly as typed; its problem is listed citing 2333; the blocks keep the last valid program read-only, Run, Check and Undo wait, and Export .cmd saves the typed bytes exactly
+engine a missing ';' inside braces: 2408,2333
+PASS a fresh real engine rejects the same text (a missing ';' inside braces): error 2408,2333
+PASS Discard text edits restores the program's text and the block controls
+invalid a for loop body on the next line: Text line 35, column 1: error - A for loop's command must start on the line of its header at the top level (engine error 3988, measured) | Text not valid (line 35, column 1): A for loop's command must start on the line of its header at the top level (engine error 3988, measured). The text stays as typed; the blocks show the last valid program, read-only.
+FAIL invalid text (a for loop body on the next line) is refused by Apply and kept exactly as typed; its problem is listed citing 3988; the blocks keep the last valid program read-only, Run, Check and Undo wait, and Export .cmd saves the typed bytes exactly
+engine a for loop body on the next line: 2408,3988
+PASS a fresh real engine rejects the same text (a for loop body on the next line): error 2408,3988
+PASS Discard text edits restores the program's text and the block controls
+PASS typing the missing brace back makes the text valid again (and identical to the program's text)
+redefinition errors 
+PASS a second procedure named pr made with the dock binds the same entity (one variable row, two definitions); command cm := { ... }, its call 'cm 2' with a repeat count, and the letter redefinition y :::= { ... } and its call are blocks; no errors
+redefinition output V12 pr1 1 | V12 pr2 20 | V12 cm | V12 cm | V12 letter
+PASS Run in the active engine: the first body runs before the redefinition and the second after it (V12 pr1 1, V12 pr2 20), 'cm 2' runs the command twice and y runs the letter's new definition
+PASS a function named like the procedure pr is refused with the engine's reason (3704) and records nothing
+redefine kind: 'pk' is already a procedure (block 1); a function cannot redefine it (engine error 3704) engine 2408,3704
+redefine arity: Redefines 'pa' of block 1 with 2 parameter(s) instead of 1; from here on every call, including calls inside earlier procedures, needs the new count (engine error 2623, measured) / Procedure 'pa' needs 2 argument(s); the call has 1 (engine error 2623) engine 2623
+PASS imported redefinitions are checked as the engine reads them: a function redefining a procedure cites 3704 and a call with the earlier argument count after a redefinition cites 2623; fresh real engines give 3704 and 2623
+opaque kept: keep_me ::= 7 -> program.variables ; define scalar_v real -> program.variables ; exec "printf \"V12 exec %g\\n\", keep_me" -> program.exec ; procedure proto_p(real aa); -> program.procedures ; errprintf "V12 errprintf %g\n", scalar_v -> program.io ; local aa, bb -> program.variables
+PASS the opaque fixture keeps six commands exactly as written - a permanent assignment, a scalar define, exec, a prototype, errprintf and a local list - each labelled with its coverage row, while the assignment, the definition, the call and the printf around them are ordinary blocks
+PASS every kept command's coverage row is still outstanding in coverage.csv and its continuation card (V11a or V12a) exists
+static opaque: program.parallel, program.files, program.files, program.flow, program.element_ops, program.selectors
+FAIL static forms are kept too: parallel_exec (also the V01 opaque.cmd fixture), dump, a redirection, abort, histogram, show and a facetedge generator, each on an outstanding row with a continuation card; a letter redefinition beside them is a command block
+PASS editing the printf block beside the kept commands leaves every kept byte in place
+PASS the kept commands run unchanged: the opaque fixture and its canonical text print the same lines in separate real engines (V12 exec 7, V12 proto 4, ...)
+read section: blocks 28 actions 23 opaque 0 why 
+PASS Import read section reads fe/cube.fe's read section, comments kept, as the command blocks gogo and gogo2 whose bodies hold 23 registry operation blocks (g 5, r, hessian, lagrange 2, ...) and ordinary blocks; nothing is kept as opaque text
+PASS Check runs fe/cube.fe with the imported read section appended in a disposable engine and it is accepted
+mapped run code 2046 line 9 -> block 2.2 exact: line 6 is block 2.2's statement; the engine read block 4 whole and reports the error after it (line 9), naming the inner line in its message
+PASS a run error in handwritten, applied text (errarr[ii] := 1 inside put_one, raised by put_one(3)) maps through the kept text's line map to block 2.2, which is selected
+PASS the imported program persists as JSON (command blocks, the letter spelling of g 2, the repeat count of bump 3; format_version 1 with optional fields) and reopens byte-identical
+PASS screenshot saved
+checks 68
+RESULT FAIL

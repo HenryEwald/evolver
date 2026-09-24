@@ -1,8 +1,94 @@
 # GUI validation evidence
 
-Updated: 2026-09-23. Values below are measured unless explicitly labeled as a
+Updated: 2026-09-23 (phase 21, card V13a). Values below are measured unless explicitly labeled as a
 target. Raw stdout and stderr are retained; no mock substitutes for engine or
 graphics results.
+
+## Phase 21 - Coverage closure: coordinator and card V13a
+
+Date: 2026-09-23. Phase 21 is **in progress**; card V13a passed its gate.
+Build `build-21-gui` (MinGW 13.1, Qt 6.8.3, Release) with the unchanged
+engine `bin/evolver-engine.exe`. Windows ran off the desktop, and the models
+route ran minimized (it hangs off the desktop, as in V14).
+
+| Check | Result |
+| --- | --- |
+| `--verify-analysis` (V13a gate) | **40/40**; the histogram form sends `histogram(edges,length)`, bins are in the transcript, `area` over edges is refused before sending |
+| CLI scope audit | [V13a-cli-scope.txt](validation/21-native/V13a-cli-scope.txt): 8 registry numbers are evaluated per element; `vertex[1].x := x` gives error 1896 |
+| Other routes | 28 routes pass (bridge 48, state 36, geometry 28, viewport 46, actions 70, selection 84, evolution 97, mesh 101, model 100, display 74, source 27, files 84, checkpoints 113, authoring 99, expressions 68, constraints 74, quantities 62, periodic 65, simplex 51, programs 41, control 56, procedures 63, integration 50, acceptance 42, workflow 62, shell 24, models 68 minimized, roundtrip 69) |
+| Roundtrip in this CRLF checkout | 58/69; the same 11 failures V14 recorded |
+| First bridge run | 8 failures of "output preserves input focus" (window focus); the rerun passes |
+| Smoke (native) | pass, energy 6 -> 4.90465376266204 |
+| `V14-coverage.py`, `V01-check-contracts.py` | pass; 1314/1314 |
+| `git diff --check` | clean |
+
+Not run: WSL build, smoke and harness, and ctest, because `src/` and
+`gui/protocol/` are unchanged since the V14 evidence. Summary:
+[21-native/checks.txt](validation/21-native/checks.txt).
+
+## Phase V14 - Authoring acceptance and gaps
+
+Phase V14 is **complete** (decision D-077). The native `--verify-acceptance`
+route:
+1. builds a cube from New empty with the Author and Constraints docks
+   (parameter `side`, constraint `z = 0`, typed coordinate expressions,
+   edges, facets, body, assignment), compares it with the handwritten
+   `planning/gui/fixtures/authoring/v14-blank-cube.fe` in separate real
+   engines, and records the inward-body gap before Reverse body;
+2. builds a string from New empty and previews it in a disposable engine;
+3. builds a program from New program with the Program dock (procedure,
+   function, for, if/else, while, printf), Checks, Applies and Runs it, types
+   commands, saves for the CLI and replays the session in `bin/evolver.exe -p1`;
+4. reloads and edits the program, re-imports and patches the model and
+   loads the patch in a real engine; records that the Author dock has no Open;
+5. imports every `fe/*.fe`, read section and `fe/*.cmd` and the four lexer
+   catalogs, tallies source-only text by coverage row and fails if an
+   implemented row keeps any;
+6. times imports, Check, Apply, a one-block patch, Author gestures and a
+   long formula.
+
+Evidence is in [`V14-native`](validation/V14-native/checks.txt).
+`V14-coverage.py` writes [coverage-authoring.md](coverage-authoring.md) and
+[coverage-operational.md](coverage-operational.md).
+
+```powershell
+# engine and CLI: bin/ from build-v14-native (src/ unchanged since V13)
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+$env:EVOLVERPATH="$PWD\fe;$PWD\doc"
+cmake -S . -B build-v14-native -G 'MinGW Makefiles' '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' `
+  '-DCMAKE_BUILD_TYPE=Release' '-DEVOLVER_HEADLESS=ON' '-DEVOLVER_BUILD_GUI=OFF' '-DEVOLVER_BUILD_ENGINE=ON'
+cmake --build build-v14-native --parallel 12
+cmake -S . -B build-v14-gui -G 'MinGW Makefiles' -DEVOLVER_BUILD_CLI=OFF -DEVOLVER_BUILD_GUI=ON `
+  '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' -DCMAKE_BUILD_TYPE=Release '-DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/mingw_64'
+cmake --build build-v14-gui --parallel 12
+planning/gui/validation/V14-native/gate.ps1 5                  # five gate runs, minimized -> gate-runs.txt
+planning/gui/validation/V14-native/regressions.ps1             # 26 routes, workflow, shell; windows off the desktop
+planning/gui/validation/V14-native/regressions.ps1 -Minimized -Routes models
+py -3 planning/gui/validation/V14-coverage.py                   # the two coverage reports
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol
+cmake "-DEVOLVER_EXECUTABLE=$PWD/bin/evolver.exe" -P scripts/smoke.cmake
+py -3 planning/gui/validation/V01-check-contracts.py
+git diff --check
+```
+
+| Check | Result |
+| --- | --- |
+| native V14 gate | **42/42**, exit 0, five consecutive runs ([runs](validation/V14-native/gate-runs.txt)) |
+| blank cube vs handwritten | inward as built (volume -1, energy 11.60 vs 5.11 after g 10; card 21k); after Reverse body within 9.99e-16 relative on load, g 10, r, g 10 |
+| blank program, CLI replay | 21 lines identical with `-p1` |
+| coverage | authoring 19/80 visual; operational 140/196 implemented; disjoint; 61 outstanding authoring rows on cards 21a-21ac |
+| corpus | datafiles 25 (18 valid); programs 73 (61 valid, 13 entirely visual, 61/61 byte-exact); 10 valid sample programs refused (card 21v) |
+| performance | imports <= 173 ms; Check 130-133 ms; Apply 104-119 ms; one-block patch 373-394 ms (**misses** 100 ms, card 21ab); gesture 12.6 ms at 600 vertices; 400-term formula 1.7-2.0 ms |
+| regressions | 26 routes, workflow and shell pass; `--verify-analysis` keeps its 2 V13a failures |
+| roundtrip and line endings | 68/68 with the fixtures' committed LF bytes; 11 failures with this checkout's CRLF working copies (`core.autocrlf=true`, [record](validation/V14-roundtrip/checks-crlf-worktree.txt)) |
+| real-engine harness / ctest / smoke | 41/41 native / 2/2 native / pass native |
+| V01 inventory | 986/986 |
+
+GUI windows: the gate runs minimized; the regressions run with the window
+placed off the desktop (`-qwindowgeometry 1400x900+-4000+-4000`) because a
+minimized window is not exposed; the models route hangs off the desktop and
+passes minimized. WSL was not run (`src/` unchanged since V13).
 
 ## Phase V13 - Author/run integration
 

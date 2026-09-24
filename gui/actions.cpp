@@ -105,6 +105,12 @@ ParamSpec numberParam(const QString &id,const QString &label,const QString &help
     ParamSpec p; p.id=id; p.label=label; p.help=help; p.kind=ParamSpec::Number;
     p.defaultValue=value; return p;
 }
+// V13a. A number evaluated on each element the `selector` parameter generates.
+ParamSpec elementNumberParam(const QString &id,const QString &label,const QString &help,
+                             const QString &value,const QString &selector)
+{
+    auto p=numberParam(id,label,help,value); p.scopeFrom=selector; return p;
+}
 ParamSpec enumParam(const QString &id,const QString &label,const QString &help,
                     const QStringList &choices)
 {
@@ -481,7 +487,7 @@ QList<ActionSpec> build()
         "histograms","", "{mode}({selector},{expression})",
         {enumParam("mode","Scale","Linear or logarithmic bins.",{"histogram","loghistogram"}),
          selectorParam("selector","Elements","The element generator.","edges"),
-         numberParam("expression","Value","Expression evaluated on each generated element.","length")});
+         elementNumberParam("expression","Value","Expression evaluated on each generated element.","length","selector")});
 
     const QList<QPair<QString,QString>> hessianToggles={
         {"normal","hessian_normal"},{"normal_one","hessian_normal_one"},
@@ -757,9 +763,9 @@ QList<ActionSpec> build()
         "set {body} target {value}",
         {selectorParam("body","Body","A body generator, normally `body[k]`. "
                        "The Model panel fills this from the row.","body[1]"),
-         numberParam("value","Target volume",
-                     "A number, or any Evolver expression that evaluates to "
-                     "one.","1")});
+         elementNumberParam("value","Target volume",
+                            "A number, or any Evolver expression that evaluates to "
+                            "one.","1","body")});
 
     list << make("model.body_unfix","Release target volume","Model",
         "Remove a body's fixed-volume constraint, so its volume is free to "
@@ -780,9 +786,9 @@ QList<ActionSpec> build()
         "set {body} pressure {value}",
         {selectorParam("body","Body","A body generator, normally `body[k]`.",
                        "body[1]"),
-         numberParam("value","Pressure",
-                     "A number, or any Evolver expression that evaluates to "
-                     "one.","1")});
+         elementNumberParam("value","Pressure",
+                            "A number, or any Evolver expression that evaluates to "
+                            "one.","1","body")});
 
     list << make("model.body_unpressure","Release prescribed pressure","Model",
         "Remove a body's prescribed pressure.",
@@ -801,9 +807,9 @@ QList<ActionSpec> build()
         "set {body} volconst {value}",
         {selectorParam("body","Body","A body generator, normally `body[k]`.",
                        "body[1]"),
-         numberParam("value","Volconst",
-                     "A number, or any Evolver expression that evaluates to "
-                     "one.","0")});
+         elementNumberParam("value","Volconst",
+                            "A number, or any Evolver expression that evaluates to "
+                            "one.","0","body")});
 
     list << make("model.constraint_set","Put elements on a constraint...","Model",
         "Add a declared level-set constraint to the elements the generator "
@@ -815,8 +821,8 @@ QList<ActionSpec> build()
         {selectorParam("selector","Elements",
                        "An element generator, for example `vertex[3]`. The "
                        "Model panel fills this from the selection.","vertex[1]"),
-         numberParam("constraint","Constraint",
-                     "The constraint's number, as the engine published it.","1")});
+         elementNumberParam("constraint","Constraint",
+                            "The constraint's number, as the engine published it.","1","selector")});
 
     list << make("model.constraint_unset","Take elements off a constraint...","Model",
         "Remove a declared constraint from the elements the generator names. "
@@ -827,8 +833,8 @@ QList<ActionSpec> build()
         "unset {selector} constraint {constraint}",
         {selectorParam("selector","Elements",
                        "An element generator, for example `vertex[3]`.","vertex[1]"),
-         numberParam("constraint","Constraint",
-                     "The constraint's number, as the engine published it.","1")});
+         elementNumberParam("constraint","Constraint",
+                            "The constraint's number, as the engine published it.","1","selector")});
 
     list << make("model.constraint_global","Make a constraint global","Model",
         "Make a declared constraint global, so it applies to every vertex "
@@ -858,8 +864,8 @@ QList<ActionSpec> build()
         "set {selector} boundary {boundary}",
         {selectorParam("selector","Elements",
                        "An element generator, for example `vertex[3]`.","vertex[1]"),
-         numberParam("boundary","Boundary",
-                     "The boundary's number, as the engine published it.","1")});
+         elementNumberParam("boundary","Boundary",
+                            "The boundary's number, as the engine published it.","1","selector")});
 
     list << make("model.boundary_unset","Take elements off a boundary...","Model",
         "Remove a declared parametric boundary from the elements the "
@@ -869,8 +875,8 @@ QList<ActionSpec> build()
         "unset {selector} boundary {boundary}",
         {selectorParam("selector","Elements",
                        "An element generator, for example `vertex[3]`.","vertex[1]"),
-         numberParam("boundary","Boundary",
-                     "The boundary's number, as the engine published it.","1")});
+         elementNumberParam("boundary","Boundary",
+                            "The boundary's number, as the engine published it.","1","selector")});
 
     list << make("model.boundary_parameter","Set a boundary parameter...","Model",
         "Set one boundary parameter of a vertex on a parametric boundary. The "
@@ -1237,7 +1243,8 @@ Status availability(const ActionSpec &action,const QJsonObject &values,bool have
     return status;
 }
 
-QString validate(const ParamSpec &parameter,const QString &value)
+QString validate(const ParamSpec &parameter,const QString &value,
+                 const QMap<QString,QString> &values)
 {
     const auto text=value.trimmed();
     switch(parameter.kind) {
@@ -1262,6 +1269,15 @@ QString validate(const ParamSpec &parameter,const QString &value)
         // cannot resolve here are left to the engine, the final authority.
         Authoring::Expressions::Context context;
         context.allowUnknownSymbols=true;
+        // V13a: an expression the engine evaluates on each generated element
+        // has that element in scope, so `length` over edges is valid and
+        // `area` over edges is still explained before sending.
+        if(!parameter.scopeFrom.isEmpty()) {
+            const auto generator=values.value(parameter.scopeFrom).trimmed();
+            const auto element=Authoring::Expressions::elementOfGenerator(
+                generator.section(QRegularExpression("[\\s\\[]"),0,0));
+            if(!element.isEmpty()) context.elements << qMakePair(QString(),element);
+        }
         const auto parsed=Authoring::Expressions::parse(text,context);
         if(!parsed.expr) return "Not an Evolver expression: "+parsed.diagnostics.value(0).message+".";
         for(const auto &d: Authoring::Expressions::validate(*parsed.expr,context))
@@ -1347,7 +1363,7 @@ QString preview(const ActionSpec &action,const QMap<QString,QString> &values,
         const QString token="{"+parameter.id+"}";
         if(!applies(parameter,values)) { text.replace(token,QString()); continue; }
         const auto value=values.value(parameter.id);
-        const auto problem=validate(parameter,value);
+        const auto problem=validate(parameter,value,values);
         if(!problem.isEmpty()) {
             if(error) *error=parameter.label+": "+problem;
             return QString();

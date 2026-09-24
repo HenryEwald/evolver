@@ -1,0 +1,13 @@
+{
+    "clean_exit": false,
+    "engine_options": [
+        "-p1"
+    ],
+    "kind": "evolver-gui-recovery",
+    "model_path": "C:/Users/Henry/Documents/evolver/planning/gui/validation/V14-checkpoints/store/cp-20260924-012937675-before-the-crash.dmp",
+    "newest_valid_checkpoint": "C:/Users/Henry/Documents/evolver/planning/gui/validation/V14-checkpoints/store/cp-20260924-012937675-before-the-crash.evc",
+    "origin_model": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+    "recovery_version": 1,
+    "session": "b06e499e-cb90-48da-93c3-65987681a398",
+    "updated_utc": "2026-09-24T01:29:37Z"
+}

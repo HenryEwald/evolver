@@ -5,13 +5,16 @@
 #include "quantities.h"
 #include "modelsettings.h"
 #include "engine.h"
+#include "actions.h"
 
 #include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QColor>
 #include <QDir>
+#include <QDesktopServices>
 #include <QDockWidget>
+#include <QGroupBox>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -30,6 +33,7 @@
 #include <QStatusBar>
 #include <QTableWidget>
 #include <QToolBar>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <algorithm>
 
@@ -68,6 +72,18 @@ void Shell::buildAuthorPanel()
     start->addWidget(new QLabel("dimensions:")); start->addWidget(dimension);
     start->addWidget(empty); start->addWidget(templates); start->addWidget(useTemplate);
     layout->addLayout(start);
+
+    // 21a: open a datafile or an author document as the editable model.
+    auto files=new QHBoxLayout;
+    auto openModel=new QPushButton("Open .fe..."); openModel->setObjectName("authorOpenModel");
+    openModel->setToolTip("Open a datafile as the Author model: its text is kept exactly and widget edits rewrite "
+                          "only the tokens they change");
+    auto openDocument=new QPushButton("Open author document..."); openDocument->setObjectName("authorOpenDocument");
+    auto saveDocument=new QPushButton("Save author document..."); saveDocument->setObjectName("authorSaveDocument");
+    saveDocument->setToolTip("Save the model with its AuthorIds (and its kept text) as a versioned JSON document");
+    files->addWidget(openModel); files->addWidget(openDocument); files->addWidget(saveDocument);
+    files->addStretch();
+    layout->addLayout(files);
 
     auto place=new QHBoxLayout;
     auto coordinates=new QLineEdit("0, 0, 0");
@@ -158,6 +174,69 @@ void Shell::buildAuthorPanel()
     auto status=new QLabel; status->setObjectName("authorStatus"); status->setWordWrap(true);
     layout->addWidget(status);
 
+    // 21a: the model text, synchronized with the tables and forms.
+    auto textBox=new QGroupBox("Model text");
+    auto textLayout=new QVBoxLayout(textBox);
+    auto textHelp=new QLabel("The model's datafile text. Edit it and Apply text to update the tables and forms "
+                             "(one Author history entry); text that is not applied, or invalid, stays exactly as "
+                             "typed while the editors keep the last valid model. A widget edit rewrites only the "
+                             "token it changes.");
+    textHelp->setWordWrap(true); textLayout->addWidget(textHelp);
+    authorSourceView=new QPlainTextEdit; authorSourceView->setObjectName("authorSource");
+    authorSourceView->setAccessibleName("Model text");
+    authorSourceView->setLineWrapMode(QPlainTextEdit::NoWrap);
+    authorSourceView->setMinimumHeight(140);
+    textLayout->addWidget(authorSourceView,2);
+    auto textState=new QLabel; textState->setObjectName("authorTextState"); textState->setWordWrap(true);
+    textLayout->addWidget(textState);
+    auto textRow=new QHBoxLayout;
+    auto applyText=new QPushButton("Apply text"); applyText->setObjectName("authorApplyText");
+    auto discardText=new QPushButton("Discard text edits"); discardText->setObjectName("authorDiscardText");
+    auto format=new QPushButton("Format"); format->setObjectName("authorFormat");
+    format->setToolTip("Replace kept text with the generated form (one Author history entry)");
+    ActionSpec datafileManual;
+    datafileManual.manualFile="datafile.htm";
+    const auto manual=Actions::manualUrl(datafileManual,Actions::documentationRoot());
+    auto help=new QPushButton("Datafile manual"); help->setObjectName("authorManual");
+    help->setProperty("manualUrl",manual); help->setEnabled(!manual.isEmpty());
+    help->setToolTip(manual.isEmpty()?QString("No local manual page found for datafile.htm"):manual);
+    connect(help,&QPushButton::clicked,this,[manual] {
+        if(!manual.isEmpty()) QDesktopServices::openUrl(QUrl(manual));
+    });
+    // An external change to the file: Reload replaces the document (a new
+    // baseline), Compare shows the file's text here as typed text to Apply
+    // or Discard, and doing nothing keeps the document.
+    auto reload=new QPushButton("Reload from disk"); reload->setObjectName("authorReload");
+    auto compare=new QPushButton("Compare with disk"); compare->setObjectName("authorCompare");
+    for(auto *b: {applyText,discardText,format,reload,compare}) textRow->addWidget(b);
+    textRow->addStretch(); textRow->addWidget(help);
+    textLayout->addLayout(textRow);
+    layout->addWidget(textBox,2);
+    connect(authorSourceView,&QPlainTextEdit::textChanged,this,[this] {
+        if(!authorSourceView->property("refreshing").toBool()) renderAuthor();
+    });
+    connect(applyText,&QPushButton::clicked,this,[this,status] {
+        QString why;
+        if(!applyAuthorText(&why)) status->setProperty("refusal","Text not applied: "+why+".");
+        renderAuthor();
+    });
+    connect(discardText,&QPushButton::clicked,this,[this] { discardAuthorText(); });
+    connect(reload,&QPushButton::clicked,this,[this,status] {
+        QString why;
+        if(!reloadAuthorFile(&why)) status->setProperty("refusal","Not reloaded: "+why+".");
+        renderAuthor();
+    });
+    connect(compare,&QPushButton::clicked,this,[this,status] {
+        QString why;
+        if(!compareAuthorFile(&why)) status->setProperty("refusal","Nothing to compare: "+why+".");
+        renderAuthor();
+    });
+    connect(format,&QPushButton::clicked,this,[this,status] {
+        QString why;
+        if(!formatAuthorText(&why)) status->setProperty("refusal","Not formatted: "+why+".");
+        renderAuthor();
+    });
+
     authorDock=new QDockWidget("Author - document tools",this);
     authorDock->setObjectName("author"); authorDock->setWidget(panel);
     addDockWidget(Qt::LeftDockWidgetArea,authorDock);
@@ -184,6 +263,29 @@ void Shell::buildAuthorPanel()
         QString why;
         if(!path.isEmpty() && !saveAuthorModel(path,&why))
             findChild<QLabel *>("authorStatus")->setProperty("refusal","Not saved: "+why);
+        renderAuthor();
+    });
+    connect(openModel,&QPushButton::clicked,this,[this,status] {
+        const auto path=QFileDialog::getOpenFileName(this,"Open datafile as Author model",QString(),
+                                                     "Evolver datafiles (*.fe);;All files (*)");
+        QString why;
+        if(!path.isEmpty() && !openAuthorModel(path,&why)) status->setProperty("refusal","Not opened: "+why);
+        renderAuthor();
+    });
+    connect(openDocument,&QPushButton::clicked,this,[this,status] {
+        const auto path=QFileDialog::getOpenFileName(this,"Open author document",QString(),
+                                                     "Author documents (*.evmodel.json *.json)");
+        QString why;
+        if(!path.isEmpty() && !openAuthorDocument(path,&why)) status->setProperty("refusal","Not opened: "+why);
+        renderAuthor();
+    });
+    connect(saveDocument,&QPushButton::clicked,this,[this,status] {
+        const auto suggestion=authorDocument->savedDocumentPath().isEmpty()?
+            QDir(QDir::currentPath()).filePath("model.evmodel.json"):authorDocument->savedDocumentPath();
+        const auto path=QFileDialog::getSaveFileName(this,"Save author document",suggestion,
+                                                     "Author documents (*.evmodel.json)");
+        QString why;
+        if(!path.isEmpty() && !saveAuthorDocument(path,&why)) status->setProperty("refusal","Not saved: "+why);
         renderAuthor();
     });
     connect(empty,&QPushButton::clicked,this,[=] {
@@ -460,16 +562,71 @@ void Shell::renderAuthor()
     // A refused tool action states why ahead of the summary until the next
     // render, so the reason is not replaced by the refresh that follows it.
     auto *statusLabel=findChild<QLabel *>("authorStatus");
-    const auto refusal=statusLabel->property("refusal").toString();
+    // 21a: a gesture the kept text cannot take says why, ahead of the
+    // gesture's own generic message.
+    const auto kept=authorDocument->takeRefusal();
+    const auto refusal=kept.isEmpty()?statusLabel->property("refusal").toString():"Refused: "+kept;
     statusLabel->setProperty("refusal",QString());
     statusLabel->setText((refusal.isEmpty()?QString():refusal+" ")+QString("%1 V/E/F/B %2/%3/%4/%5%6. %7")
         .arg(report.summary).arg(document.vertices.size()).arg(document.edges.size())
         .arg(document.facets.size()).arg(document.bodies.size())
         .arg(authorDocument->isDirty()?QString(" - modified, not saved"):
+             !authorFilePath.isEmpty()?" - saved as "+QFileInfo(authorFilePath).fileName():
              !authorDocument->savedModelPath().isEmpty()?
                  " - saved as "+QFileInfo(authorDocument->savedModelPath()).fileName():QString(" - baseline"))
         .arg(authorDocument->appliedMatchesDocument()?"Applied source matches this document.":
              "Simulation is separate; Preview/Apply is explicit."));
+    // 21a: the model text pane follows the document unless text is typed.
+    const bool pending=authorTextPending();
+    if(authorSourceView && !pending) {
+        const auto text=QString::fromUtf8(authorDocument->source()).replace("\r\n","\n");
+        if(authorSourceView->toPlainText()!=text) {
+            authorSourceView->setProperty("refreshing",true);
+            authorSourceView->setPlainText(text);
+            authorSourceView->setProperty("refreshing",false);
+        }
+        authorShownText=text;
+    }
+    if(auto *textState=findChild<QLabel *>("authorTextState")) {
+        const auto &regions=authorDocument->sourceOnlyRegions();
+        QStringList labels;
+        for(const auto &region:regions) if(!labels.contains(region.label)) labels<<region.label;
+        QString text;
+        if(pending) {
+            const auto typed=Authoring::SourceDocument::importRoot(authorSourceView->toPlainText().toUtf8(),{},
+                                                                   &authorDocument->model());
+            if(typed.currentTextValid())
+                text=QString("Text edited and valid (%1 vertices, %2 edges, %3 facets, %4 bodies): Apply text to "
+                             "update the editors, or Discard.")
+                     .arg(typed.document().vertices.size()).arg(typed.document().edges.size())
+                     .arg(typed.document().facets.size()).arg(typed.document().bodies.size());
+            else {
+                const auto d=typed.diagnostics().value(0);
+                text=QString("Text not valid (line %1, column %2): %3. It stays as typed; the editors show the last "
+                             "valid model.").arg(d.line).arg(d.column).arg(d.message);
+            }
+        } else if(authorDocument->textPreserved())
+            text=QString("Text kept exactly as opened or typed; widget edits rewrite only the tokens they change.%1")
+                 .arg(regions.isEmpty()?QString():
+                      QString(" %1 region(s) are kept as source-only text, edited here: %2.")
+                          .arg(regions.size()).arg(labels.join("; ")));
+        else text="Text generated from the editors.";
+        if(authorFileChangedOnDisk())
+            text+=" "+QFileInfo(authorFilePath).fileName()+" has changed on disk since it was opened or saved here: "
+                  "Reload, Compare, or keep this document (a save over it asks first).";
+        textState->setText(text);
+    }
+    const bool changedOnDisk=authorFileChangedOnDisk();
+    if(auto *b=findChild<QPushButton *>("authorReload")) b->setEnabled(changedOnDisk);
+    if(auto *b=findChild<QPushButton *>("authorCompare"))
+        b->setEnabled(changedOnDisk && !pending && QFileInfo(authorFilePath).suffix().toLower()=="fe");
+    // Typed text is applied or discarded before a save, as in the Program dock.
+    for(const auto &name:{"authorSaveModel","authorSaveDocument"})
+        if(auto *b=findChild<QPushButton *>(name)) b->setEnabled(!pending);
+    if(auto *b=findChild<QPushButton *>("authorApplyText")) b->setEnabled(pending);
+    if(auto *b=findChild<QPushButton *>("authorDiscardText")) b->setEnabled(pending);
+    if(auto *b=findChild<QPushButton *>("authorFormat"))
+        b->setEnabled(!pending && authorDocument->textPreserved() && authorDocument->sourceOnlyRegions().isEmpty());
     findChild<QPushButton *>("authorPreview")->setEnabled(report.valid && !authorValidation);
     findChild<QPushButton *>("authorApply")->setEnabled(report.valid && !authorValidation && engine && engine->ready);
 
@@ -641,7 +798,11 @@ void Shell::previewAuthor(bool applyAfterValidation)
         if(!applied)
             findChild<QLabel *>("authorStatus")->setText("Preview passed, but Apply could not load the candidate.");
     };
-    validation->start(authorDocument->model(),engine->executablePath(),engine->workingDirectory());
+    // 21a: kept text is validated as it is; generated text from the model.
+    if(authorDocument->textPreserved())
+        validation->startDatafile(authorDocument->source(),engine->executablePath(),engine->workingDirectory());
+    else
+        validation->start(authorDocument->model(),engine->executablePath(),engine->workingDirectory());
     if(authorValidation) {
         renderAuthor();
         findChild<QLabel *>("authorStatus")->setText(applyAfterValidation?
@@ -660,13 +821,165 @@ bool Shell::saveAuthorModel(const QString &path,QString *why)
         return false;
     }
     const auto source=authorDocument->source();
-    QSaveFile file(absolute);
-    if(!file.open(QIODevice::WriteOnly) || file.write(source)!=source.size() || !file.commit()) {
-        if(why) *why="could not write "+absolute;
-        return false;
-    }
+    if(!writeAuthorFile(absolute,source,why)) return false;
     authorDocument->markSaved(absolute);
     transcript->appendPlainText("[Author model saved to "+QDir::toNativeSeparators(absolute)+
                                 "; Apply now loads this file]");
+    return true;
+}
+
+// ---- 21a: open, save and text/visual synchronization ------------------------------
+
+bool Shell::authorFileChangedOnDisk() const
+{
+    if(authorFilePath.isEmpty()) return false;
+    QFile file(authorFilePath);
+    if(!file.open(QIODevice::ReadOnly)) return true;
+    return file.size()!=authorFileBytes.size() || file.readAll()!=authorFileBytes;
+}
+
+bool Shell::writeAuthorFile(const QString &path,const QByteArray &bytes,QString *why)
+{
+    const auto absolute=QFileInfo(path).absoluteFilePath();
+    // A file another program changed since this document last read or wrote
+    // it is not replaced without consent.
+    if(absolute==authorFilePath && QFileInfo::exists(absolute) && authorFileChangedOnDisk() &&
+       !askDiscard(QFileInfo(absolute).fileName()+" has changed on disk since it was opened or saved here; "
+                   "saving replaces those external changes.")) {
+        if(why) *why=QFileInfo(absolute).fileName()+" changed on disk; it was not overwritten";
+        return false;
+    }
+    QSaveFile file(absolute);
+    if(!file.open(QIODevice::WriteOnly) || file.write(bytes)!=bytes.size() || !file.commit()) {
+        if(why) *why="could not write "+absolute;
+        return false;
+    }
+    authorFilePath=absolute; authorFileBytes=bytes;
+    return true;
+}
+
+bool Shell::openAuthorModel(const QString &path,QString *why)
+{
+    if(!authorDocument) buildAuthorPanel();
+    const auto absolute=QFileInfo(path).absoluteFilePath();
+    QFile file(absolute);
+    if(!file.open(QIODevice::ReadOnly)) { if(why) *why="could not read "+absolute; return false; }
+    const auto bytes=file.readAll();
+    if(authorDocument->isDirty() &&
+       !askDiscard("The Author model document has changes that are not saved; opening "+
+                   QFileInfo(absolute).fileName()+" would replace them.")) {
+        if(why) *why="the unsaved Author changes were kept";
+        return false;
+    }
+    QString problem;
+    if(!authorDocument->openSource(bytes,absolute,&problem)) {
+        if(why) *why=QFileInfo(absolute).fileName()+" is not a valid model at "+problem+"; nothing was changed";
+        return false;
+    }
+    // The opened file is the saved baseline: Apply loads it by its own path.
+    authorDocument->markSaved(absolute);
+    authorFilePath=absolute; authorFileBytes=bytes;
+    discardAuthorText();
+    transcript->appendPlainText("[Author model opened from "+QDir::toNativeSeparators(absolute)+
+                                "; its text is kept exactly]");
+    return true;
+}
+
+bool Shell::openAuthorDocument(const QString &path,QString *why)
+{
+    if(!authorDocument) buildAuthorPanel();
+    const auto absolute=QFileInfo(path).absoluteFilePath();
+    QFile file(absolute);
+    if(!file.open(QIODevice::ReadOnly)) { if(why) *why="could not read "+absolute; return false; }
+    const auto bytes=file.readAll();
+    if(authorDocument->isDirty() &&
+       !askDiscard("The Author model document has changes that are not saved; opening "+
+                   QFileInfo(absolute).fileName()+" would replace them.")) {
+        if(why) *why="the unsaved Author changes were kept";
+        return false;
+    }
+    QString problem;
+    if(!authorDocument->openDocument(bytes,&problem)) {
+        if(why) *why=QFileInfo(absolute).fileName()+": "+problem+"; nothing was changed";
+        return false;
+    }
+    authorDocument->markDocumentSaved(absolute);
+    authorFilePath=absolute; authorFileBytes=bytes;
+    discardAuthorText();
+    return true;
+}
+
+bool Shell::saveAuthorDocument(const QString &path,QString *why)
+{
+    if(!authorDocument || path.isEmpty()) { if(why) *why="there is no Author document"; return false; }
+    const auto absolute=QFileInfo(path).absoluteFilePath();
+    // A save refuses to write over a file of another kind (phase 19).
+    const auto found=fileKind(absolute);
+    if(found!=FileKind::Unknown) {
+        if(why) *why=QFileInfo(absolute).fileName()+" is "+fileKindName(found)+", not an author document";
+        return false;
+    }
+    if(!writeAuthorFile(absolute,authorDocument->serializeDocument(),why)) return false;
+    authorDocument->markDocumentSaved(absolute);
+    transcript->appendPlainText("[Author document saved to "+QDir::toNativeSeparators(absolute)+"]");
+    return true;
+}
+
+bool Shell::reloadAuthorFile(QString *why)
+{
+    if(authorFilePath.isEmpty()) { if(why) *why="the document has no file"; return false; }
+    const auto path=authorFilePath;
+    return QFileInfo(path).suffix().toLower()=="fe"?openAuthorModel(path,why):openAuthorDocument(path,why);
+}
+
+bool Shell::compareAuthorFile(QString *why)
+{
+    if(!authorFileChangedOnDisk()) { if(why) *why="the file has not changed on disk"; return false; }
+    if(QFileInfo(authorFilePath).suffix().toLower()!="fe") { if(why) *why="the file is not a datafile"; return false; }
+    if(authorTextPending()) { if(why) *why="apply or discard the typed text first"; return false; }
+    QFile file(authorFilePath);
+    if(!file.open(QIODevice::ReadOnly)) { if(why) *why="could not read "+authorFilePath; return false; }
+    authorSourceView->setPlainText(QString::fromUtf8(file.readAll()).replace("\r\n","\n"));
+    renderAuthor();
+    return true;
+}
+
+bool Shell::authorTextPending() const
+{
+    return authorSourceView && authorSourceView->toPlainText()!=authorShownText;
+}
+
+bool Shell::applyAuthorText(QString *why)
+{
+    if(!authorTextPending()) { if(why) *why="the text is unchanged"; return false; }
+    auto bytes=authorSourceView->toPlainText().toUtf8();
+    // The pane shows lines; the text's own newline style is kept.
+    if(authorDocument->source().contains("\r\n")) bytes.replace("\n","\r\n");
+    QString problem;
+    if(!authorDocument->applyText(bytes,&problem)) {
+        if(why) *why="the text is not valid at "+problem+"; it stays as typed and the editors keep the last "
+                     "valid model";
+        return false;
+    }
+    authorShownText=authorSourceView->toPlainText();
+    renderAuthor();
+    return true;
+}
+
+void Shell::discardAuthorText()
+{
+    if(!authorSourceView) return;
+    authorSourceView->setProperty("refreshing",true);
+    authorSourceView->setPlainText(QString::fromUtf8(authorDocument->source()).replace("\r\n","\n"));
+    authorSourceView->setProperty("refreshing",false);
+    authorShownText=authorSourceView->toPlainText();
+    renderAuthor();
+}
+
+bool Shell::formatAuthorText(QString *why)
+{
+    if(authorTextPending()) { if(why) *why="apply or discard the typed text first"; return false; }
+    if(!authorDocument->formatText(why)) return false;
+    renderAuthor();
     return true;
 }

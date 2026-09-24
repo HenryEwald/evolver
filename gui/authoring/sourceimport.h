@@ -7,6 +7,8 @@
 #include <QString>
 #include <QVector>
 
+#include <optional>
+
 namespace Authoring {
 
 struct SourceToken {
@@ -78,7 +80,10 @@ struct MappedDiagnostic {
 // them. A failed text import changes sourceBytes(), but not document().
 class SourceDocument {
 public:
-    static SourceDocument importRoot(const QByteArray &bytes, const QString &path={});
+    // 21a: `hint` is a previous projection of this text (an opened author
+    // document); nodes it names by label keep their AuthorIds.
+    static SourceDocument importRoot(const QByteArray &bytes, const QString &path={},
+                                     const ModelDocument *hint=nullptr);
 
     bool replaceText(const QByteArray &bytes);
     bool editVertexCoordinate(const AuthorId &vertexId, int coordinate,
@@ -109,6 +114,7 @@ private:
     QVector<IncludeReference> includeRecords;
     QVector<OpaqueRegion> opaqueRecords;
     QList<SourceDiagnostic> currentDiagnostics;
+    std::optional<ModelDocument> hint;
 };
 
 } // namespace Authoring

@@ -1968,11 +1968,16 @@ QString opaqueCoverage(const QString &text)
 
 QString continuationCard(const QString &coverage)
 {
-    if(coverage=="program.selectors" || coverage=="program.element_ops" || coverage=="expr.aggregate") return "V10a";
-    if(coverage=="program.variables" || coverage=="program.arrays" || coverage=="program.procedures" ||
-       coverage=="program.functions")
-        return "V11a";
-    return "V12a";
+    // V14 (D-077): the numbered phase-21 cards that close each row; the column
+    // continuation_card of gui/authoring/coverage.csv holds the same mapping.
+    static const QHash<QString,QString> cards={
+        {"program.selectors","21v"},{"expr.aggregate","21v"},{"program.element_ops","21w"},
+        {"program.variables","21x"},{"program.arrays","21x"},{"program.procedures","21y"},
+        {"program.functions","21y"},{"program.macros","21y"},{"program.io","21z"},{"program.flow","21z"},
+        {"program.files","21aa"},{"program.exec","21aa"},{"program.action_blocks","21aa"},
+        {"program.parallel","21ac"},{"roundtrip.opaque","21ac"},{"expr.matrix","21g"},{"expr.misc","21g"},
+        {"expr.quantity_values","21i"},{"expr.attributes","21i"},{"lex.strings","21h"}};
+    return cards.value(coverage,"21ac");
 }
 
 } // namespace Authoring

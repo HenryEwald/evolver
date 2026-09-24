@@ -1,0 +1,105 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: counter := 0  // @author da2e11a2-8357-4440-98ea-845c76d696e3
+Enter command: 
+Enter command: {  // @author da1d597c-82ee-4ef1-b4e8-8ccf38f94c1b
+more>   go 1;  // @author d8b962f3-9621-4846-80a5-5d12dbf05de9
+more>   counter += 1;  // @author d0d6e4ae-fdd1-4b3a-8784-575d57e01d0e
+more> } 3  // @author da1d597c-82ee-4ef1-b4e8-8ccf38f94c1b
+  1. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675
+  1. area:  5.11245608431459 energy:  5.11245608431459  scale: 0.219672
+  1. area:  5.11249312554369 energy:  5.11249312554369  scale: 0.204230
+Enter command: 
+Enter command: if total_energy > 5.5 then {  // @author d6c96e93-7f83-4176-b22e-18451f57d2ff
+more>   printf "V10 high %.10f\n", total_energy;  // @author 33178a13-464b-4296-816d-cd6b31577ffe
+more> } else {  // @author d6c96e93-7f83-4176-b22e-18451f57d2ff
+more>   printf "V10 low %.10f\n", total_energy;  // @author e354aa3e-5fd9-4cca-a04f-af0b6ba0bc15
+more> }  // @author d6c96e93-7f83-4176-b22e-18451f57d2ff
+V10 low 5.1124931255
+Enter command: 
+Enter command: while counter < 10 do {  // @author 06028867-fc28-4733-a086-37b6a4f31d70
+more>   counter += 1;  // @author 0619584c-d3bc-40de-a8ba-e439e31953e8
+more>   if counter == 6 then {  // @author 6223731d-f8e9-4da0-bd62-11a6043ef382
+more>     break;  // @author 28427db8-0284-495b-9a36-0d816f03298f
+more>   };  // @author 6223731d-f8e9-4da0-bd62-11a6043ef382
+more> }  // @author 06028867-fc28-4733-a086-37b6a4f31d70
+Enter command: 
+Enter command: do {  // @author a2180ba4-a8c9-415e-97d5-a3f31a1818aa
+more>   counter -= 1;  // @author 016928ed-aab2-4314-abe2-a946678b9dc7
+more> } while counter > 2  // @author a2180ba4-a8c9-415e-97d5-a3f31a1818aa
+Enter command: 
+Enter command: for ( kk := 0 ; kk < 4 ; kk += 1 ) {  // @author f64a39e0-dbd1-41c5-a6dd-06c7d2086b6e
+more>   if kk == 1 then {  // @author 104aa117-491f-4dab-a1a9-3a41a9305040
+more>     continue;  // @author 95677e7c-447f-49e6-86e3-cc7f34e4d593
+more>   };  // @author 104aa117-491f-4dab-a1a9-3a41a9305040
+more>   printf "V10 kk %g counter %g\n", kk, counter;  // @author 74575806-8b87-48a0-8efd-759b101c9980
+more> }  // @author f64a39e0-dbd1-41c5-a6dd-06c7d2086b6e
+V10 kk 0 counter 2
+V10 kk 2 counter 2
+V10 kk 3 counter 2
+Enter command: 
+Enter command: foreach vertex vt where vt.z > 0.5 do {  // @author 1f7ba79e-98d2-4ee5-9861-17287767ebb5
+more>   vt.z := vt.z * 1.05;  // @author 556c9f41-8d35-424a-9d8e-a2e7b25735db
+more>   printf "V10 v %d z %.10f\n", vt.id, vt.z;  // @author 99cda7ab-7e12-447c-87ab-8410d9e4c959
+more> }  // @author 1f7ba79e-98d2-4ee5-9861-17287767ebb5
+V10 v 5 z 0.9775226943
+V10 v 6 z 0.9775226943
+V10 v 7 z 0.9775226943
+V10 v 8 z 0.9775226943
+V10 v 13 z 1.2316383145
+Enter command: 
+Enter command: foreach facet ff where ff.id <= 2 do {  // @author 28c4c9cf-d0c0-4e1a-9704-913d18ebfaa1
+more>   foreach ff.vertex vv2 do {  // @author 298431ff-2776-49a0-9883-86529100b21f
+more>     if vv2.id > 9 then {  // @author 013aad50-f2e8-4588-b6fe-c8480a651564
+more>       break 2;  // @author 5b65f415-7a02-4155-b04f-c43b808e6135
+more>     };  // @author 013aad50-f2e8-4588-b6fe-c8480a651564
+more>     printf "V10 f %d v %d\n", ff.id, vv2.id;  // @author 7512970e-ec4a-4a5c-aa29-9d7b69edd2a2
+more>   };  // @author 298431ff-2776-49a0-9883-86529100b21f
+more> }  // @author 28c4c9cf-d0c0-4e1a-9704-913d18ebfaa1
+V10 f 1 v 9
+V10 f 1 v 5
+V10 f 1 v 1
+Enter command: 
+Enter command: set facet color red where id <= 4  // @author 035b074a-685c-46a0-837b-df31285f7ebd
+Enter command: 
+Enter command: set edge density 1.2 where id <= 3  // @author d142700b-ee6c-43a6-9ac5-cc9e59bf8426
+Enter command: 
+Enter command: refine edge where length > 0.9  // @author 80f24834-d88f-4fef-8897-e1c1a87677c9
+Edges refined: 4
+Enter command: 
+Enter command: fix vertex where z < 0.001  // @author e3b571c6-cc5f-4db9-a160-d24b6ccfa9e5
+Fixed: 1
+Enter command: 
+Enter command: go 5  // @author bd934029-a7dc-4405-b9f9-e62f7d268dcc
+  5. area:  5.24360362797176 energy:  6.53894572787458  scale: 0.250635
+  4. area:  5.20016226170253 energy:  5.80625312177330  scale: 0.208242
+  3. area:  5.23979819023421 energy:  5.63861067046729  scale: 0.0584434
+  2. area:  5.19095852775479 energy:  5.53548204869393  scale: 0.0259980
+  1. area:  5.20525975263509 energy:  5.48163335446764  scale: 0.0170251
+Enter command: 
+Enter command: unfix vertex where z < 0.001  // @author 6b0c8f5d-4935-478d-8d8e-e26d96c3ffff
+Unfixed: 1
+Enter command: 
+Enter command: printf "V10 final %.17g %d %d %d\n", total_energy, vertex_count, edge_count, facet_count  // @author 69bcbf22-2c67-441d-bf11-f31bd9e10c71
+V10 final 5.4816333544676423 18 48 32
+Enter command: 
+Enter command: print count(facet where color == red, 1)  // @author d8cd24e1-62a0-4792-b025-ad629246d0b3
+                   8
+Enter command: 

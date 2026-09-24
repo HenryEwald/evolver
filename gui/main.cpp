@@ -27,7 +27,7 @@ int main(int argc, char **argv)
         QTimer::singleShot(1000,&shell,[&] { app.exit(verifyShell(shell,args[2])); });
     } else {
         QString executable=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-engine.exe");
-        QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir;
+        QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir,verifyAcceptanceDir,verifyModelTextDir;
         for(int i=1;i<args.size();i++) {
             if(i+1>=args.size()) return 2;
             const auto option=args[i],value=args[++i];
@@ -68,6 +68,8 @@ int main(int argc, char **argv)
             else if(option=="--verify-procedures") verifyProceduresDir=value;
             else if(option=="--verify-roundtrip") verifyRoundtripDir=value;
             else if(option=="--verify-integration") verifyIntegrationDir=value;
+            else if(option=="--verify-acceptance") verifyAcceptanceDir=value;
+            else if(option=="--verify-model-text") verifyModelTextDir=value;
             else if(option=="--verify-worker-crash") verifyCrash=value;
             else if(option=="--verify-startup-failure") verifyStartup=value;
             else return 2;
@@ -182,6 +184,12 @@ int main(int argc, char **argv)
         });
         if(!verifyIntegrationDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyIntegrationDir,executable] {
             app.exit(verifyIntegration(shell,*shell.engine,executable,verifyIntegrationDir));
+        });
+        if(!verifyAcceptanceDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyAcceptanceDir,executable] {
+            app.exit(verifyAcceptance(shell,*shell.engine,executable,verifyAcceptanceDir));
+        });
+        if(!verifyModelTextDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyModelTextDir,executable] {
+            app.exit(verifyModelText(shell,*shell.engine,executable,verifyModelTextDir));
         });
         if(!verifyCrash.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyCrash] {
             app.exit(verifyWorkerCrash(shell,*engine,verifyCrash));

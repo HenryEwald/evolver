@@ -4,9 +4,101 @@ Updated: 2026-09-23
 
 ## Current state
 
+Phase **21 - Coverage closure batches** is **in progress** (2026-09-23).
+The exact next task is card **[21b](sessions/21b.md)** (Authoring identity
+and runtime binding); its copy/paste prompt is in
+[session 21](sessions/21.md). **Full release remains incomplete.**
+
+Card [21a](sessions/21a.md) is closed (**D-079**). The Author dock now opens
+a .fe or a saved author document (JSON) as the editable model. An opened
+file's text is kept exactly in a model text pane; a coordinate, parameter,
+formula or volume edit rewrites only its own token. Apply text, Discard,
+Format, Reload from disk and Compare with disk work as in the Program dock;
+Apply text and Format are Author history entries. A change on disk is
+reported and a save over it asks first. The importer reads `// @author`
+comments, so a generated .fe keeps its AuthorIds. Gate
+`--verify-model-text` 63/63: for cube.fe, cat.fe and the V14 blank model the
+saved file differs only in the edited tokens, AuthorIds persist, and Apply
+prints the same energy strings as the plain CLI. Rows `sync.text_visual`
+and `undo.document` are implemented: visual authoring **21 of 80**,
+operational **140 of 196**. Remainder: structural edits of kept text that
+has a source-only region (every sample's `read` section) are refused and
+belong to card 21c. Regressions pass (roundtrip keeps V14's 11
+CRLF-checkout failures); smoke, V01 1314/1314 and `git diff --check` pass.
+`src/` and protocol v1 are unchanged. See
+[validation summary](validation/21a-native/summary.txt).
+
+Earlier in phase 21, the coordinator session (**D-078**) did two things:
+- Generated the operational cards. The 56 outstanding rows of
+  `gui/commands/coverage.csv` (25 partial, 31 not started) are split into 24
+  cards, [21ad](sessions/21ad.md) to [21ba](sessions/21ba.md), one family
+  each. The new column `continuation_card` maps every outstanding row to one
+  card. `V14-coverage.py` and `V01-check-contracts.py` fail if a row has no
+  card. The run order is in [session 21](sessions/21.md): V13a, 21a, 21b to
+  21ac (21ab last), then 21ad to 21ba. Cards 21ag, 21ay, 21az and 21ba may
+  propose scope exclusions; each needs a user decision.
+- Closed card [V13a](sessions/V13a.md), the first batch. The histogram
+  form's expression now has the generated element in scope, so
+  `histogram(edges,length)` is sent and its bins are printed, and `area` over
+  edges is still refused before sending. A CLI audit found seven more
+  registry numbers that the engine evaluates on each element: body target,
+  pressure and volconst, and the constraint and boundary numbers of set and
+  unset. They take the same scope. A vertex parameter assignment has no
+  element scope (engine error 1896) and is unchanged.
+
+Coverage is unchanged by count: operational **140 of 196**, visual
+authoring **19 of 80**. `--verify-analysis` passes 40/40. All 29 routes pass
+on the new build, including acceptance 42/42. Roundtrip passes 69/69 with its
+fixtures at LF bytes; this CRLF checkout keeps V14's 11 failures. Smoke
+passes and `git diff --check` is clean. `src/` and protocol v1 are
+unchanged. See [validation evidence](validation/21-native/checks.txt).
+
+Phase **V14 - Authoring acceptance and gaps** is **complete** (2026-09-23).
+The exact next task is **phase 21** ([session V14](sessions/V14.md),
+next-session prompt there): the coordinator [session 21](sessions/21.md)
+generates the operational cards from 21ad on, then one card per session,
+V13a first. **Full release remains incomplete.**
+
+V14 accepts the authoring sequence by measurement, not by new features
+(**D-077**):
+- Coverage is published as two separate reports:
+  [visual authoring](coverage-authoring.md) **19 of 80** rows visual (38
+  partial, 3 source-only, 20 not started; 1 classified non-action outside
+  the denominator), and [operational UI](coverage-operational.md) **140 of
+  196** rows implemented (25 partial, 31 not started; 2 reviewed exclusions
+  and 2 language rows counted in authoring are outside it).
+- Every outstanding authoring row names a numbered card, 21a to 21ac (new
+  column `continuation_card` in `gui/authoring/coverage.csv`). The open
+  scope of V06a, V06b, V07a, V08a-V08c, V08-02a, V10a, V11a, V12a and V12b
+  moved into them. Card 21ab holds the authoring performance miss.
+- Blank-document journeys run through the real docks. A cube from New empty
+  (parameter, constraint, typed coordinates, edges, facets, body) matches a
+  handwritten file within 9.99e-16 after Reverse body. A program from New
+  program (procedure, function, for, if/else, while) runs and the plain CLI
+  replays the session exactly (21 lines).
+- Gaps measured and carded: the Author dock cannot open a .fe (21a);
+  parameter-valued coordinates give no normals and an inward body without
+  warning (21k); for-loop init/step blocks lose AuthorIds on reload (21b);
+  10 valid sample programs are refused at indexed subelement generators
+  (21v); a one-block patch of the largest sample program takes 373-394 ms
+  against a 100 ms target (21ab).
+- Corpus audit: 25 datafiles, 73 programs, 4 lexer catalogs imported by the
+  real importers. A source-only label named no inventory row; the importer
+  now labels header lines by their first word, and the missing family has
+  row `data.evolution_settings` (21o).
+
+The native gate `--verify-acceptance` passes **42/42** on five consecutive
+runs. Regressions on the V14 build pass (26 routes, workflow, shell); the
+analysis route keeps its 2 known V13a failures. Harness 41/41, ctest 2/2,
+smoke, V01 inventory **986/986**, `git diff --check` clean. The roundtrip
+route passes only when its byte-exact fixtures have their committed LF
+bytes: this checkout's `core.autocrlf=true` makes them CRLF and 11 checks
+fail (see [session V14](sessions/V14.md) findings; a `.gitattributes`
+choice is left to the user). `src/` and protocol v1 are unchanged. See
+[validation evidence](validation/V14-native/checks.txt).
+
 Phase **V13 - Author/run integration** is **complete** (2026-09-23).
-The exact next task is **phase V14** ([session V13](sessions/V13.md),
-next-session prompt there). New card [V13a](sessions/V13a.md) holds a
+Its recorded next task, V14, is complete above. New card [V13a](sessions/V13a.md) holds a
 pre-existing regression the V13 sweep found: the phase-16 histogram form
 (2 `--verify-analysis` checks fail, the same at HEAD before V13). Cards
 V12a, V12b, V11a and V10a still hold outstanding coverage. None is a V14

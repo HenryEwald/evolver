@@ -1,0 +1,43 @@
+// V14 handwritten reference for the blank-document journey: a cube of side
+// `side` with its bottom vertices on the plane z = 0 and volume 1.
+// Written by hand, independently of the Author dock's emitter.
+
+parameter side = 1
+
+constraint 1
+formula: z = 0
+
+vertices
+1  0    0    0     constraint 1
+2  side 0    0     constraint 1
+3  side side 0     constraint 1
+4  0    side 0     constraint 1
+5  0    0    side
+6  side 0    side
+7  side side side
+8  0    side side
+
+edges
+1   1 2
+2   2 3
+3   3 4
+4   4 1
+5   5 6
+6   6 7
+7   7 8
+8   8 5
+9   1 5
+10  2 6
+11  3 7
+12  4 8
+
+faces
+1  -4 -3 -2 -1
+2   5  6  7  8
+3   1 10 -5 -9
+4   2 11 -6 -10
+5   3 12 -7 -11
+6   4  9 -8 -12
+
+bodies
+1  1 2 3 4 5 6  volume 1

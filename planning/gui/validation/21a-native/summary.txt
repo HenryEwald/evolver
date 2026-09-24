@@ -1,0 +1,32 @@
+Phase 21, card 21a (2026-09-23): Author model open, save and text/visual synchronization
+Build: build-21-gui (MinGW 13.1, Qt 6.8.3, Release). Engine: bin/evolver-engine.exe; CLI bin/evolver.exe (src/ unchanged).
+Routes run with planning/gui/validation/21-native/regressions.ps1 -Prefix 21a: off the desktop
+(-qwindowgeometry 1400x900+-4000+-4000); the models route minimized (it hangs off-desktop, as in V14).
+
+21a gate
+PASS --verify-model-text 63/63 (checks.txt in this directory; in/, out/ and cli/ hold the inputs, saved files and CLI output)
+     fe/cube.fe, fe/cat.fe, V14-native/v14-model-final.fe: open keeps bytes; one coordinate and one parameter
+     (cube: body volume) edit change only their tokens; AuthorIds kept; invalid cell and invalid typed text refused
+     and kept; external change detected, Compare/Discard/declined save/consented save; author document reopens with
+     text and all AuthorIds (28/41/30); generated .fe reopens with all 30 AuthorIds; Apply = CLI -p1 exact strings:
+       cube 5.88083481135265 / g10 5.93257957377108
+       cat  18.5992256284656 / g10 18.5992255263638
+       blank 7.59039667184826 / g10 5.11762091478698
+     Apply text and Format are Author entries, undo/redo exact; Reload from disk is a new baseline; saves wait
+     while typed text is pending; Place vertex on kept text with a read section is refused (remainder: card 21c)
+
+Regressions
+First build (before Reload/Compare), all 28 routes: regressions-offdesktop-first-build.txt
+  27 pass; roundtrip 58/11 with this checkout's CRLF working tree: the same 11 failures V14 and V13a recorded
+  (identical FAIL lines to 21-native/roundtrip-checks-crlf-worktree.txt). Not rerun with LF fixtures this session.
+Final build (author.cpp, shell.h, verify_modeltext.cpp changed): regressions-final-build.txt
+  authoring 99, expressions 68, constraints 74, quantities 62, periodic 65, simplex 51, programs 41, procedures 63,
+  integration 50, acceptance 42 (its V14 gap check now asserts the Open control and this gate), files, source: all pass;
+  models 68/0 (minimized)
+
+Other checks
+PASS smoke native bin/evolver.exe: energy 6 -> 4.90465376266204
+PASS V14-coverage.py: authoring 21/80 visual (was 19), 27 cards (+21ab); operational 140/196, 24 cards
+PASS V01-check-contracts.py 1314/1314
+PASS git diff --check (tracked); new files checked for trailing whitespace
+Not run: WSL build/smoke/harness and ctest (src/ and gui/protocol/ unchanged).

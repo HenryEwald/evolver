@@ -1,6 +1,8 @@
 #include "editordocument.h"
 
+#include <QFileInfo>
 #include <QJsonDocument>
+#include <QJsonObject>
 
 #include <QLocale>
 #include <QHash>
@@ -19,10 +21,17 @@ EditorDocument::EditorDocument()
 
 void EditorDocument::establish(ModelDocument document,const QString &name)
 {
-    current={document,{},document.emitCanonical().source,name};
+    State state;
+    state.document=document; state.source=document.emitCanonical().source; state.action=name;
+    establishState(state);
+}
+
+void EditorDocument::establishState(const State &state)
+{
+    current=state;
     history={current};
     cursor=baseline=0;
-    savedPath.clear();
+    savedPath.clear(); documentPath.clear(); refusal.clear();
 }
 
 void EditorDocument::newEmpty(const QString &representation,int dimension)
@@ -96,13 +105,105 @@ QString EditorDocument::nextLabel(int count)
     return QString::number(count+1);
 }
 
-void EditorDocument::commit(ModelDocument document,Selection selected,const QString &action)
+bool EditorDocument::commit(ModelDocument document,Selection selected,const QString &action)
+{
+    State next;
+    next.document=document; next.selection=selected; next.action=action;
+    if(current.preserved) {
+        // 21a: kept text takes the change as token patches when it can.
+        if(const auto patched=fieldPatch(document)) {
+            next.source=*patched; next.preserved=true;
+            next.opaque=SourceDocument::importRoot(*patched,{},&document).opaqueRegions();
+        } else if(current.opaque.isEmpty()) {
+            next.source=document.emitCanonical().source;
+            next.action+=" (text regenerated)";
+        } else {
+            // A value the model itself refuses is named as that, not as a
+            // structural change.
+            QStringList was;
+            for(const auto &diagnostic:current.document.validate()) was<<diagnostic.message;
+            for(const auto &diagnostic:document.validate())
+                if(diagnostic.severity==Diagnostic::Error && !was.contains(diagnostic.message)) {
+                    refusal="\""+action+"\" is not valid: "+diagnostic.message;
+                    return false;
+                }
+            QStringList labels;
+            for(const auto &region:current.opaque)
+                if(!labels.contains(region.label)) labels<<region.label;
+            refusal=QString("\"%1\" would regenerate this model's text, which keeps %2 source-only region(s) "
+                            "that generated text would drop (%3). Edit the model text instead.")
+                    .arg(action).arg(current.opaque.size()).arg(labels.join("; "));
+            return false;
+        }
+    } else next.source=document.emitCanonical().source;
+    push(next);
+    return true;
+}
+
+// 21a: one linked field changes per token; everything else must be equal.
+// The patched text is imported again and must give exactly `document`.
+std::optional<QByteArray> EditorDocument::fieldPatch(const ModelDocument &document) const
+{
+    const auto &from=current.document;
+    if(document.toJson()==from.toJson()) return current.source;
+    const auto base=SourceDocument::importRoot(current.source,{},&from);
+    if(!base.currentTextValid() || base.document().toJson()!=from.toJson()) return std::nullopt;
+    struct Replacement { qsizetype begin,end; QByteArray text; };
+    QVector<Replacement> edits;
+    bool linked=true;
+    auto field=[&](const AuthorId &id,const QString &role,const QString &old,QString &probe) {
+        if(old==probe) return;
+        QVector<SourceLink> found;
+        for(const auto &link:base.links(id)) if(link.role==role) found<<link;
+        const auto text=probe.toUtf8();
+        if(found.size()!=1 || text.trimmed().isEmpty() || text.contains('\n') || text.contains('\r')) {
+            linked=false; return;
+        }
+        edits.append({found[0].byteBegin,found[0].byteEnd,text});
+        probe=old;
+    };
+    ModelDocument probe=document;
+    for(int i=0;i<qMin(probe.parameters.size(),from.parameters.size());++i)
+        if(probe.parameters[i].authorId==from.parameters[i].authorId)
+            field(from.parameters[i].authorId,"value",from.parameters[i].value,probe.parameters[i].value);
+    for(int i=0;i<qMin(probe.constraints.size(),from.constraints.size());++i)
+        if(probe.constraints[i].authorId==from.constraints[i].authorId)
+            field(from.constraints[i].authorId,"formula",from.constraints[i].formula,probe.constraints[i].formula);
+    for(int i=0;i<qMin(probe.boundaries.size(),from.boundaries.size());++i) {
+        auto &to=probe.boundaries[i]; const auto &was=from.boundaries[i];
+        if(to.authorId!=was.authorId || to.components.size()!=was.components.size()) continue;
+        for(int k=0;k<to.components.size();++k)
+            field(was.authorId,"component_formula:"+QString::number(k),was.components[k],to.components[k]);
+    }
+    for(int i=0;i<qMin(probe.vertices.size(),from.vertices.size());++i) {
+        auto &to=probe.vertices[i]; const auto &was=from.vertices[i];
+        if(to.authorId!=was.authorId || to.coordinates.size()!=was.coordinates.size() ||
+           to.properties.boundary!=was.properties.boundary) continue;
+        const QString role=was.properties.boundary.isEmpty()?"coordinate:":"boundary_parameter:";
+        for(int k=0;k<to.coordinates.size();++k)
+            field(was.authorId,role+QString::number(k),was.coordinates[k],to.coordinates[k]);
+    }
+    for(int i=0;i<qMin(probe.bodies.size(),from.bodies.size());++i) {
+        auto &to=probe.bodies[i]; const auto &was=from.bodies[i];
+        if(to.authorId!=was.authorId || !to.targetVolume || !was.targetVolume) continue;
+        field(was.authorId,"volume",*was.targetVolume,*to.targetVolume);
+    }
+    if(!linked || edits.isEmpty() || probe.toJson()!=from.toJson()) return std::nullopt;
+    std::sort(edits.begin(),edits.end(),[](const Replacement &a,const Replacement &b) { return a.begin>b.begin; });
+    QByteArray text=current.source;
+    for(const auto &edit:edits) text.replace(edit.begin,edit.end-edit.begin,edit.text);
+    const auto check=SourceDocument::importRoot(text,{},&from);
+    if(!check.currentTextValid() || check.document().toJson()!=document.toJson()) return std::nullopt;
+    return text;
+}
+
+void EditorDocument::push(const State &state)
 {
     // V13: a redo branch that held the saved state is discarded, so no
     // reachable state is the saved document any more.
     if(baseline>cursor) baseline=-1;
     while(history.size()>cursor+1) history.removeLast();
-    current={document,selected,document.emitCanonical().source,action};
+    current=state;
     history.append(current);
     constexpr int limit=100;
     if(history.size()>limit) {
@@ -120,7 +221,7 @@ AuthorId EditorDocument::addVertex(const QVector<QString> &coordinates)
     const AuthorId id=newAuthorId();
     document.vertices.append({id,nextLabel(document.vertices.size()),snapped(coordinates),{}});
     Selection selected; selected.vertices={id};
-    commit(document,selected,"Place vertex "+document.vertices.last().sourceLabel);
+    if(!commit(document,selected,"Place vertex "+document.vertices.last().sourceLabel)) return {};
     return id;
 }
 
@@ -132,7 +233,7 @@ bool EditorDocument::setVertexCoordinate(const AuthorId &id,int axis,const QStri
         if(axis<0 || axis>=vertex.coordinates.size() || vertex.coordinates[axis]==value) return false;
         vertex.coordinates[axis]=value;
         Selection selected; selected.vertices={id};
-        commit(document,selected,"Edit vertex "+vertex.sourceLabel+" coordinate");
+        if(!commit(document,selected,"Edit vertex "+vertex.sourceLabel+" coordinate")) return {};
         return true;
     }
     return false;
@@ -157,7 +258,7 @@ AuthorId EditorDocument::connect(const AuthorId &tail,const AuthorId &head)
     const AuthorId id=newAuthorId();
     document.edges.append({id,nextLabel(document.edges.size()),tail,head,{},{}});
     Selection selected; selected.edges={id};
-    commit(document,selected,"Connect edge "+document.edges.last().sourceLabel);
+    if(!commit(document,selected,"Connect edge "+document.edges.last().sourceLabel)) return {};
     return id;
 }
 
@@ -175,7 +276,7 @@ bool EditorDocument::reverseEdge(const AuthorId &id)
             for(auto &reference:facet.boundary)
                 if(reference.target==id) reference.reversed=!reference.reversed;
         Selection selected; selected.edges={id};
-        commit(document,selected,"Reverse edge "+edge.sourceLabel);
+        if(!commit(document,selected,"Reverse edge "+edge.sourceLabel)) return {};
         return true;
     }
     return false;
@@ -219,7 +320,7 @@ bool EditorDocument::removeSelection()
     // V08-02: an edge whose midpoint vertex is deleted falls back to the
     // generated chord midpoint.
     for(auto &edge:document.edges) if(vertices.contains(edge.midpoint)) edge.midpoint.clear();
-    commit(document,{},"Delete author selection");
+    if(!commit(document,{},"Delete author selection")) return {};
     return true;
 }
 
@@ -299,7 +400,7 @@ AuthorId EditorDocument::makeFacetFromRefs(const QVector<OrientedRef> &boundary,
     const AuthorId id=newAuthorId();
     document.facets.append({id,nextLabel(document.facets.size()),boundary,{}});
     Selection selected; selected.facets={id};
-    commit(document,selected,"Construct facet "+document.facets.last().sourceLabel);
+    if(!commit(document,selected,"Construct facet "+document.facets.last().sourceLabel)) return {};
     return id;
 }
 
@@ -313,7 +414,7 @@ bool EditorDocument::reverseFacet(const AuthorId &id)
         std::reverse(facet.boundary.begin(),facet.boundary.end());
         for(auto &reference:facet.boundary) reference.reversed=!reference.reversed;
         Selection selected; selected.facets={id};
-        commit(document,selected,"Reverse facet "+facet.sourceLabel);
+        if(!commit(document,selected,"Reverse facet "+facet.sourceLabel)) return {};
         return true;
     }
     return false;
@@ -407,7 +508,7 @@ AuthorId EditorDocument::makeBodyFromRefs(const QVector<OrientedRef> &boundary,
     // facets are not hypersurfaces.
     if(document.simplex())
         return commitChecked(document,selected,"Assemble body "+document.bodies.last().sourceLabel,{id},why)?id:AuthorId();
-    commit(document,selected,"Assemble body "+document.bodies.last().sourceLabel);
+    if(!commit(document,selected,"Assemble body "+document.bodies.last().sourceLabel)) return {};
     return id;
 }
 
@@ -417,7 +518,7 @@ bool EditorDocument::reverseBody(const AuthorId &id)
     for(auto &body:document.bodies) if(body.authorId==id) {
         for(auto &reference:body.boundary) reference.reversed=!reference.reversed;
         Selection selected; selected.bodies={id};
-        commit(document,selected,"Reverse body "+body.sourceLabel);
+        if(!commit(document,selected,"Reverse body "+body.sourceLabel)) return {};
         return true;
     }
     return false;
@@ -449,7 +550,10 @@ bool EditorDocument::commitChecked(ModelDocument document,Selection selected,con
             if(why) *why=diagnostic.message;
             return false;
         }
-    commit(document,selected,action);
+    if(!commit(document,selected,action)) {
+        if(why) { *why=refusal; refusal.clear(); }
+        return false;
+    }
     return true;
 }
 
@@ -597,7 +701,7 @@ bool EditorDocument::removeDeclaration(const AuthorId &id,QString *why)
                                            " is still assigned to "+user; return false; }
         const auto label=document.constraints[i].sourceLabel;
         document.constraints.removeAt(i);
-        commit(document,current.selection,"Remove constraint "+label);
+        if(!commit(document,current.selection,"Remove constraint "+label)) return {};
         return true;
     }
     for(int i=0;i<document.boundaries.size();++i) if(document.boundaries[i].authorId==id) {
@@ -606,7 +710,7 @@ bool EditorDocument::removeDeclaration(const AuthorId &id,QString *why)
                                            " is still assigned to "+user; return false; }
         const auto label=document.boundaries[i].sourceLabel;
         document.boundaries.removeAt(i);
-        commit(document,current.selection,"Remove boundary "+label);
+        if(!commit(document,current.selection,"Remove boundary "+label)) return {};
         return true;
     }
     // V08-01: a quantity or named instance still named by an element, or an
@@ -623,14 +727,14 @@ bool EditorDocument::removeDeclaration(const AuthorId &id,QString *why)
         const auto name=document.quantities[i].name,user=namedBy(id);
         if(!user.isEmpty()) { if(why) *why="Quantity "+name+" is still named by "+user; return false; }
         document.quantities.removeAt(i);
-        commit(document,current.selection,"Remove quantity "+name);
+        if(!commit(document,current.selection,"Remove quantity "+name)) return {};
         return true;
     }
     for(int i=0;i<document.methodInstances.size();++i) if(document.methodInstances[i].authorId==id) {
         const auto name=document.methodInstances[i].name,user=namedBy(id);
         if(!user.isEmpty()) { if(why) *why="Method instance "+name+" is still used by "+user; return false; }
         document.methodInstances.removeAt(i);
-        commit(document,current.selection,"Remove method instance "+name);
+        if(!commit(document,current.selection,"Remove method instance "+name)) return {};
         return true;
     }
     for(int i=0;i<document.parameters.size();++i) if(document.parameters[i].authorId==id) {
@@ -656,7 +760,7 @@ bool EditorDocument::removeDeclaration(const AuthorId &id,QString *why)
             return false;
         }
         document.parameters.removeAt(i);
-        commit(document,current.selection,"Remove parameter "+name);
+        if(!commit(document,current.selection,"Remove parameter "+name)) return {};
         return true;
     }
     if(why) *why="No such declaration";
@@ -753,7 +857,7 @@ bool EditorDocument::setFixed(bool fixed,QString *why)
     for(auto &f:document.facets) if(selected.facets.contains(f.authorId)) apply(f.properties);
     if(!changed) { if(why) *why=fixed?"Nothing selected that is not already fixed":
                                      "Nothing selected that is fixed"; return false; }
-    commit(document,selected,fixed?"Fix selection":"Unfix selection");
+    if(!commit(document,selected,fixed?"Fix selection":"Unfix selection")) return {};
     return true;
 }
 
@@ -892,7 +996,7 @@ bool EditorDocument::setBodyVolume(const AuthorId &id,const QString &value)
         if(body.targetVolume==next) return false;
         body.targetVolume=next;
         Selection selected; selected.bodies={id};
-        commit(document,selected,"Assign body "+body.sourceLabel+" volume");
+        if(!commit(document,selected,"Assign body "+body.sourceLabel+" volume")) return {};
         return true;
     }
     return false;
@@ -1207,6 +1311,110 @@ EditorDocument::ValidityReport EditorDocument::report() const
         (warnings?QString(" (%1 warning(s); the engine decides)").arg(warnings):QString()):
         QString::number(errors)+" authoring error(s); Preview and Apply are blocked";
     return result;
+}
+
+namespace {
+
+QString firstProblem(const QList<SourceDiagnostic> &diagnostics)
+{
+    for(const auto &diagnostic:diagnostics)
+        if(diagnostic.severity==Diagnostic::Error)
+            return QString("line %1: %2").arg(diagnostic.line).arg(diagnostic.message);
+    return QString("the text is not a valid model");
+}
+
+}
+
+bool EditorDocument::openSource(const QByteArray &bytes,const QString &path,QString *why,
+                                QList<SourceDiagnostic> *diagnostics)
+{
+    const auto imported=SourceDocument::importRoot(bytes,path);
+    if(diagnostics) *diagnostics=imported.diagnostics();
+    if(!imported.currentTextValid()) {
+        if(why) *why=firstProblem(imported.diagnostics());
+        return false;
+    }
+    State state;
+    state.document=imported.document(); state.source=bytes; state.preserved=true;
+    state.opaque=imported.opaqueRegions();
+    state.action="Open "+(path.isEmpty()?QString("model text"):QFileInfo(path).fileName());
+    establishState(state);
+    applied.clear(); appliedPath.clear();
+    return true;
+}
+
+bool EditorDocument::applyText(const QByteArray &bytes,QString *why,QList<SourceDiagnostic> *diagnostics)
+{
+    if(bytes==current.source) { if(why) *why="the text is unchanged"; return false; }
+    // Nodes keep their AuthorIds by `// @author` comment or label match.
+    const auto imported=SourceDocument::importRoot(bytes,{},&current.document);
+    if(diagnostics) *diagnostics=imported.diagnostics();
+    if(!imported.currentTextValid()) {
+        if(why) *why=firstProblem(imported.diagnostics());
+        return false;
+    }
+    State state;
+    state.document=imported.document(); state.source=bytes; state.preserved=true;
+    state.opaque=imported.opaqueRegions(); state.action="Edit model text";
+    push(state);
+    return true;
+}
+
+bool EditorDocument::formatText(QString *why)
+{
+    if(!current.preserved) { if(why) *why="the text is already the generated form"; return false; }
+    if(!current.opaque.isEmpty()) {
+        if(why) *why=QString("%1 source-only region(s) would be dropped; the generated text holds only "
+                             "what the editors show").arg(current.opaque.size());
+        return false;
+    }
+    State state;
+    state.document=current.document; state.selection=current.selection;
+    state.source=current.document.emitCanonical().source; state.action="Format model text";
+    push(state);
+    return true;
+}
+
+QByteArray EditorDocument::serializeDocument() const
+{
+    auto json=current.document.toJson();
+    // Additive, optional field: format_version stays 1.
+    if(current.preserved)
+        json.insert("source",QJsonObject{{"encoding","base64"},
+                                         {"bytes",QString::fromLatin1(current.source.toBase64())}});
+    return QJsonDocument(json).toJson(QJsonDocument::Indented);
+}
+
+bool EditorDocument::openDocument(const QByteArray &json,QString *why)
+{
+    QList<Diagnostic> problems;
+    const auto document=ModelDocument::deserialize(json,&problems);
+    if(!document) {
+        if(why) *why=problems.isEmpty()?QString("not an author document"):problems[0].message;
+        return false;
+    }
+    const auto source=QJsonDocument::fromJson(json).object().value("source").toObject();
+    if(source.isEmpty()) {
+        establish(*document,"Open author document");
+        applied.clear(); appliedPath.clear();
+        return true;
+    }
+    if(source.value("encoding").toString()!="base64") {
+        if(why) *why="the document's source encoding is not base64";
+        return false;
+    }
+    const auto bytes=QByteArray::fromBase64(source.value("bytes").toString().toLatin1());
+    const auto imported=SourceDocument::importRoot(bytes,{},&*document);
+    if(!imported.currentTextValid()) {
+        if(why) *why="its model text is not valid: "+firstProblem(imported.diagnostics());
+        return false;
+    }
+    State state;
+    state.document=imported.document(); state.source=bytes; state.preserved=true;
+    state.opaque=imported.opaqueRegions(); state.action="Open author document";
+    establishState(state);
+    applied.clear(); appliedPath.clear();
+    return true;
 }
 
 void EditorDocument::noteApplied(const QString &path)

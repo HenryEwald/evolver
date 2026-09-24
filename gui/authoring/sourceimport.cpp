@@ -289,6 +289,54 @@ bool elementPropertyWord(const QByteArray &word)
     return words.contains(word.toLower());
 }
 
+// V14: the coverage row that owns a datafile header line the importer does
+// not convert, by its first word, so every source-only region names a row of
+// gui/authoring/coverage.csv (the audit found one catch-all label that named
+// none).  An unknown word falls back to roundtrip.opaque; a line that starts
+// with a number or a coordinate/integrand label continues the previous
+// unconverted declaration.
+QString headerCoverage(const QByteArray &first, const QString &previous)
+{
+    static const QHash<QByteArray,QString> rows={
+        {"autopop","data.evolution_settings"},{"autochop","data.evolution_settings"},
+        {"area_normalization","data.evolution_settings"},{"scale","data.evolution_settings"},
+        {"conj_grad","data.evolution_settings"},{"effective_area","data.evolution_settings"},
+        {"jiggle","data.evolution_settings"},{"runge_kutta","data.evolution_settings"},
+        {"diffusion","data.evolution_settings"},{"approximate_curvature","data.legacy_energy_aliases"},
+        {"approx_curvature","data.legacy_energy_aliases"},{"define","data.attributes"},
+        {"gravity_constant","data.legacy_energies"},{"gravity","data.legacy_energies"},
+        {"wulff","data.legacy_energies"},{"surface_energy","data.legacy_energies"},
+        {"square_curvature","data.legacy_energies"},{"mean_curvature_integral","data.legacy_energies"},
+        {"gauss_curvature","data.legacy_energies"},{"knot_energy","data.legacy_energies"},
+        {"metric","data.metric"},{"klein_metric","data.metric"},{"conformal_metric","data.metric"},
+        {"view_transforms","data.symmetry"},{"view_transform_generators","data.symmetry"},
+        {"swap_colors","data.symmetry"},{"symmetric_content","data.element_qualifiers"},
+        {"spring_constant","data.physical_settings"},{"gap_constant","data.physical_settings"},
+        {"temperature","data.physical_settings"},{"merit_factor","data.physical_settings"},
+        {"mobility","data.physical_settings"},{"mobility_tensor","data.physical_settings"},
+        {"homothety","data.physical_settings"},{"constraint_tolerance","data.tolerances"},
+        {"scale_limit","data.tolerances"},{"suppress_warning","data.warning_control"},
+        {"unsuppress_warning","data.warning_control"},{"boundary","data.boundaries"},
+        {"constraint","data.constraints"},{"vertices:","data.aliases"},{"edges:","data.aliases"},
+        {"faces:","data.aliases"},{"facets:","data.aliases"},{"bodies:","data.aliases"},
+        {"area_method_name","data.method_defaults"},{"length_method_name","data.method_defaults"},
+        {"volume_method_name","data.method_defaults"},{"keep_macros","data.macros"},
+        {"keep_originals","data.macros"},{"load_library","data.startup_program"},
+        {"parameter_file","data.startup_program"},{"view_matrix","data.view"},
+        {"clip_coeff","data.view"},{"slice_coeff","data.view"},{"display_origin","data.view"},
+        {"high_boundary","data.display_defaults"},{"high_constraint","data.display_defaults"},
+        {"zoom_vertex","data.display_defaults"},{"zoom_radius","data.display_defaults"},
+        {"interp_bdry_param","data.display_defaults"},{"evolver_version","data.identity_metadata"},
+        {"phasefile","data.identity_metadata"},{"parameter","data.parameters"},
+        {"optimizing_parameter","data.parameters"},{"quantity","data.quantities"},
+        {"method_instance","data.methods"}};
+    const auto key=first.toLower();
+    if(rows.contains(key)) return rows.value(key);
+    static const QRegularExpression continuation("^([-+.0-9]|x[0-9]+:?$|[ec][0-9]+:?$)");
+    if(!previous.isEmpty() && continuation.match(QString::fromUtf8(key)).hasMatch()) return previous;
+    return "roundtrip.opaque";
+}
+
 ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                   const QVector<IncludeReference> *previousIncludes=nullptr,
                   const QVector<OpaqueRegion> *previousOpaque=nullptr)
@@ -297,8 +345,33 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     result.document=ModelDocument::linearSoapFilm();
     if(previous) result.document.authorId=previous->authorId;
     result.document.settings=ModelSettings{};   // R^3 linear soapfilm until the header says otherwise
-    addLink(result,file,result.document.authorId,0,file.bytes.size(),"primary");
     auto sourceLines=lines(file.bytes,result.diagnostics,file.authorId);
+    // 21a: a `// @author <uuid>` comment ending a line (the canonical emission
+    // writes one per declaration and element) names that node's AuthorId, so
+    // a saved generated model keeps its identities when it is opened again.
+    // Each ID is used once; the previous projection's label match is the
+    // fallback.  The document's own ID is a comment line before any code.
+    static const QRegularExpression annotation(
+        "//\\s*@author\\s+([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\s*$");
+    auto annotated=[&](const Line &line) {
+        const auto match=annotation.match(QString::fromUtf8(file.bytes.mid(line.begin,line.contentEnd-line.begin)));
+        return match.hasMatch()?AuthorId(match.captured(1)):AuthorId();
+    };
+    QSet<AuthorId> usedIds;
+    for(const auto &line:sourceLines) {
+        if(!line.code.trimmed().isEmpty()) break;
+        const auto id=annotated(line);
+        if(!id.isEmpty()) { result.document.authorId=id; break; }
+    }
+    usedIds.insert(result.document.authorId);
+    auto idFor=[&](const Line &line,const QString &kind,const QString &label) {
+        auto id=annotated(line);
+        if(id.isEmpty() || usedIds.contains(id)) id=retainedId(previous,kind,label);
+        if(usedIds.contains(id)) id=newAuthorId();
+        usedIds.insert(id);
+        return id;
+    };
+    addLink(result,file,result.document.authorId,0,file.bytes.size(),"primary");
     enum Section { Header, Vertices, Edges, Facets, Bodies, Read } section=Header;
     QHash<QString,AuthorId> vertexIds,edgeIds,facetIds,constraintIds,boundaryIds;
     // V08-01: quantity and named method instance names, lower case (the
@@ -539,6 +612,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     QVector<PendingEdge> pendingEdges;
     QVector<PendingFacet> pendingFacets;
     QVector<PendingBody> pendingBodies;
+    QString unconvertedHeader;   // V14: the row of the last unconverted header line
 
     for(int lineIndex=0;lineIndex<sourceLines.size();++lineIndex) {
         const auto &line=sourceLines[lineIndex];
@@ -770,7 +844,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                fields[2].first=="=") {
                 Parameter item;
                 item.name=QString::fromUtf8(fields[1].first);
-                item.authorId=retainedId(previous,"parameter",item.name);
+                item.authorId=idFor(line,"parameter",item.name);
                 item.optimizing=first=="optimizing_parameter";
                 int end=fields.size(),delta=-1,scale=-1;
                 for(int n=3;n<fields.size();++n) {
@@ -802,7 +876,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 if(n==fields.size() || (formula>=0 && formula<fields.size())) {
                     Constraint item;
                     item.sourceLabel=QString::fromUtf8(fields[1].first);
-                    item.authorId=retainedId(previous,"constraint",item.sourceLabel);
+                    item.authorId=idFor(line,"constraint",item.sourceLabel);
                     for(int k=2;k<n;++k) {
                         const auto flag=fields[k].first.toLower();
                         item.convex|=flag=="convex"; item.nonnegative|=flag=="nonnegative";
@@ -830,7 +904,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 if(ok && n==fields.size()) {
                     Boundary item;
                     item.sourceLabel=QString::fromUtf8(fields[1].first);
-                    item.authorId=retainedId(previous,"boundary",item.sourceLabel);
+                    item.authorId=idFor(line,"boundary",item.sourceLabel);
                     item.parameterCount=count;
                     for(int k=4;k<n;++k) {
                         const auto flag=fields[k].first.toLower();
@@ -848,7 +922,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             if(first=="method_instance" && fields.size()>=4 && fields[2].first.toLower()=="method") {
                 MethodInstance item;
                 item.name=QString::fromUtf8(fields[1].first);
-                item.authorId=retainedId(previous,"method_instance",item.name);
+                item.authorId=idFor(line,"method_instance",item.name);
                 item.method=QString::fromUtf8(fields[3].first);
                 result.document.methodInstances.append(item);
                 pending=Pending::Instance; pendingIndex=result.document.methodInstances.size()-1;
@@ -873,7 +947,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 if(roles.contains(role)) {
                     Quantity item;
                     item.name=QString::fromUtf8(fields[1].first);
-                    item.authorId=retainedId(previous,"quantity",item.name);
+                    item.authorId=idFor(line,"quantity",item.name);
                     item.role=QString::fromLatin1(role);
                     addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
                     addLink(result,file,item.authorId,fields[1].second.first,fields[1].second.second,"name");
@@ -899,8 +973,9 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                     continue;
                 }
             }
+            unconvertedHeader=headerCoverage(first,unconvertedHeader);
             opaque(result,file,line.begin,line.end,"Unsupported datafile header syntax",
-                   "data.unsupported_header");
+                   unconvertedHeader);
             continue;
         }
 
@@ -946,7 +1021,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                       QString::number(result.document.settings.spaceDimension)+" coordinates",line.begin);
                 continue;
             }
-            Vertex item; item.authorId=retainedId(previous,"vertex",label); item.sourceLabel=label;
+            Vertex item; item.authorId=idFor(line,"vertex",label); item.sourceLabel=label;
             const QString role=boundaryAt>0?"boundary_parameter:":"coordinate:";
             for(int k=0;k<values.size();++k) {
                 item.coordinates.append(codeText(line,values[k].first,values[k].second));
@@ -983,7 +1058,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 issue(result,file,"invalid_edge","Edge "+label+" needs two positive vertex labels",line.begin);
                 continue;
             }
-            Edge item; item.authorId=retainedId(previous,"edge",label); item.sourceLabel=label;
+            Edge item; item.authorId=idFor(line,"edge",label); item.sourceLabel=label;
             bool supported=true;
             int propertiesAt=3;
             QString midpointLabel;
@@ -1049,7 +1124,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         } else if(section==Facets && result.document.settings.representation=="simplex") {
             // V08-04: a simplex facet is its vertex labels in order, each
             // linked as vertex:k; properties follow as for any facet.
-            Facet item; item.authorId=retainedId(previous,"facet",label); item.sourceLabel=label;
+            Facet item; item.authorId=idFor(line,"facet",label); item.sourceLabel=label;
             PendingSimplex pending{int(result.document.facets.size()),{},line.begin};
             int n=1;
             while(n<fields.size() && positiveLabel(fields[n].first)) {
@@ -1091,7 +1166,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                       QString(fewest==1?"one edge label":"three edge labels"),line.begin);
                 continue;
             }
-            Facet item; item.authorId=retainedId(previous,"facet",label); item.sourceLabel=label;
+            Facet item; item.authorId=idFor(line,"facet",label); item.sourceLabel=label;
             bool supported=true;
             for(int property=n;property<fields.size();++property) {
                 const auto word=fields[property].first.toLower();
@@ -1131,11 +1206,14 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                       QString(fewest==1?"one facet label":"four facet labels"),line.begin);
                 continue;
             }
-            Body item; item.authorId=retainedId(previous,"body",label); item.sourceLabel=label;
+            Body item; item.authorId=idFor(line,"body",label); item.sourceLabel=label;
             while(n<fields.size()) {
                 const auto property=fields[n].first.toLower();
                 if((property=="volume" || property=="density") && n+1<fields.size()) {
-                    if(property=="volume") item.targetVolume=QString::fromUtf8(fields[n+1].first);
+                    if(property=="volume") {
+                        item.targetVolume=QString::fromUtf8(fields[n+1].first);
+                        addLink(result,file,item.authorId,fields[n+1].second.first,fields[n+1].second.second,"volume");
+                    }
                     else item.density=QString::fromUtf8(fields[n+1].first);
                     n+=2;
                 } else {
@@ -1216,13 +1294,16 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
 
 } // namespace
 
-SourceDocument SourceDocument::importRoot(const QByteArray &bytes, const QString &path)
+SourceDocument SourceDocument::importRoot(const QByteArray &bytes, const QString &path,
+                                          const ModelDocument *hint)
 {
     SourceDocument result;
     result.root.authorId=newAuthorId();
     result.root.path=path.isEmpty()?QString():QFileInfo(path).absoluteFilePath();
     result.root.generation=1;
+    if(hint) result.hint=*hint;
     result.replaceText(bytes);
+    result.hint.reset();
     return result;
 }
 
@@ -1235,7 +1316,7 @@ bool SourceDocument::replaceText(const QByteArray &bytes)
     QStringDecoder decoder(QStringDecoder::Utf8);
     root.text=decoder(bytes);
     root.encoding=decoder.hasError()?"invalid UTF-8":"UTF-8";
-    const auto parsed=parse(root,haveValid?&lastValid:nullptr,&includeRecords,&opaqueRecords);
+    const auto parsed=parse(root,haveValid?&lastValid:hint?&*hint:nullptr,&includeRecords,&opaqueRecords);
     currentDiagnostics=parsed.diagnostics;
     currentValid=currentDiagnostics.isEmpty();
     includeRecords=parsed.includes;

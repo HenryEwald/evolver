@@ -1,0 +1,88 @@
+PASS prerequisite V06 evidence records RESULT PASS
+PASS active simulation reaches a ready boundary
+PASS Constraints and boundaries dock is part of the Author workspace
+PASS New empty soap-film document in R^3 starts the model
+PASS the declaration dock states the model space and offers x1..x3 coordinate functions
+PASS parameter RMAX = 1 declared through the declaration widgets
+PASS parameter ZMAX = RMAX / 2 built in the Expression builder and committed
+PASS reserved names p1, x2 and pi are refused as parameters (lexer PARAM_/COORD_/constant tokens)
+PASS a syntax error, an equation and a runtime aggregate are refused as parameter values
+PASS refused parameters leave the author source and history unchanged
+PASS constraint formula z = ZMAX built in the builder checks cleanly as a constraint formula
+PASS constraint 1 declared from the builder with the next free label
+PASS constraint 2 x^2 + y^2 = RMAX^2 declared from exact text
+PASS constraint rows state their level-set domain in R^3 and codimension
+PASS a coordinate beyond the model dimension (x4 in R^3) is refused with the dimension named
+PASS a boundary parameter in a level-set formula is refused
+PASS syntax errors, a nested equation and a wrong function arity are refused
+PASS nonnegative together with nonpositive is refused
+PASS refused constraints add no Author history entry
+PASS boundary 1 with one parameter and three coordinate functions declared
+PASS boundary x3 = -ZMAX built in the builder and committed to the selected boundary component
+PASS the boundary row states its domain: a curve p1 in R^1 -> R^3
+PASS a component using p2 on a one-parameter boundary is refused
+PASS a space coordinate inside a boundary function is refused
+PASS two coordinate functions in R^3 are refused
+PASS more than MAXPARAM (4) boundary parameters is refused
+PASS refused boundaries add no history
+PASS twelve vertices placed with exact coordinate expressions
+PASS vertices 7-12 are put on boundary 1 with exact p1 values 0 .. 5*pi/3
+PASS the vertex table shows a boundary vertex by its parameter and its domain, not by coordinates
+PASS vertices 1-6 are put on constraints 1 and 2, one Author entry per constraint
+PASS two level sets on a vertex in R^3 are stated as a curve
+PASS 18 edges connected from selected vertex rows with their authored direction
+PASS upper ring edges are on both constraints and lower ring edges on boundary 1
+PASS six oriented quadrilateral facets are built from edge selections (loops as in fe/cat.fe)
+PASS the visually built model validates with no errors or warnings
+PASS a constrained vertex cannot also be put on a boundary (engine error 1126)
+PASS a boundary vertex cannot also be put on a constraint
+PASS two parameter values for a one-parameter boundary are refused
+PASS an assigned constraint cannot be removed
+PASS a parameter still used by formulas cannot be removed
+PASS every refused assignment leaves source and history unchanged
+PASS release keeps the same point as exact expressions: the boundary functions at p1 = pi/3
+PASS Author Undo restores the boundary assignment exactly
+PASS an edge put on a boundary whose endpoints are not on it is accepted with a warning only
+PASS Author Undo removes the warned edge assignment
+PASS generated field spans map parameter values, formulas, components and vertex values to their owners
+PASS each boundary coordinate function is its own generated line span
+PASS the dock lists the selected constraint's generated source span
+PASS importing the generated source reproduces the same declarations, values, assignments and topology
+PASS the handwritten reference datafile is readable
+signature_differences 
+PASS the handwritten datafile imports to the same IR as the visually built model
+PASS handwritten multi-line declarations map formulas, components and parameters to exact source bytes
+PASS fe/cat.fe imports two boundaries, 12 parameterized vertices and 12 boundary edges
+PASS fe/mound.fe's multi-line constraint imports with 4 vertex and 4 edge assignments; its energy integrand stays labelled opaque (V07a)
+PASS author JSON keeps boundaries, assignments and constraint flags exactly
+PASS an undeclared name in a formula is a warning in authoring, not a guess
+PASS disposable validation of the unresolved name completes
+PASS the engine rejects the undeclared name and its diagnostic maps back to boundary 1
+unresolved_boundary_diagnostic line 17 author boundary1 Syntax error: Unexpected new identifier 'UNDECLARED_V07'.
+lookahead_constraint_diagnostic line 10 author constraint2 syntax error
+mound_constraints 1 valid 1
+PASS authoring all declarations and assignments left the active simulation untouched
+PASS generated source saved as evidence
+PASS Preview accepts the generated model in a disposable engine; active simulation unchanged
+PASS Apply loads the generated model into the active simulation
+PASS a separate real engine loads the handwritten datafile
+PASS both engines publish identical constraint and boundary declarations (engine-printed formulas)
+PASS both engines load identical element counts
+published_constraints [{"content":false,"content_rank":"0","convex":false,"energy":false,"formula":"z = ZMAX","global":false,"nonnegative":false,"nonpositive":false,"nonwall":false,"number":"1","quantity_energy":false},{"content":false,"content_rank":"0","convex":false,"energy":false,"formula":"(x)^2 + (y)^2 = (RMAX)^2","global":false,"nonnegative":false,"nonpositive":false,"nonwall":false,"number":"2","quantity_energy":false}]
+published_boundaries [{"content":false,"content_rank":"0","convex":false,"coordinates":[{"formula":"RMAX*cos(P1)","index":"1"},{"formula":"RMAX*sin(P1)","index":"2"},{"formula":"-ZMAX","index":"3"}],"energy":false,"nonwall":false,"number":"1","parameters":"1","partner_hitting":false}]
+published_counts {"bodies":"0","boundaries":"1","constraints":"2","edges":"42","facetedges":"72","facets":"24","parameters":"2","quantities":"0","vertices":"18"}
+PASS the shared residual command script is readable
+PASS all 49 residual commands run in both engines
+residual_values 44 identical 44
+worst_residual 5.1070259132757201e-15
+PASS all 44 energies, counts and residuals print identically (%.17g) for generated and handwritten source
+PASS refinement keeps the new ring vertices on their constraints and boundary (24 each)
+PASS every constraint and boundary residual stays below 1e-12 absolute
+energy_load 6 energy_final 5.9831309474453516
+PASS the constrained film starts at area 6 and evolves below it after refinement
+active_stderr_tail_json [""]
+PASS every declaration, formula commit and assignment is a named Author history entry
+PASS Constraints and boundaries dock screenshot saved as evidence
+released_coordinates (RMAX * cos(pi / 3)) | (RMAX * sin(pi / 3)) | (-ZMAX)
+checks 74
+RESULT PASS

@@ -1110,3 +1110,89 @@ a new user decision.
   and checkpoint dumps as comments; `evolver -f <base>-session.cmd
   <base>.fe` reproduces the session. Evidence:
   `planning/gui/validation/V13-native/checks.txt`.
+- D-077 (V14 authoring acceptance: measured gaps become numbered phase-21
+  cards; two separate coverage denominators): V14 closes the V01-V14
+  sequence with an acceptance route (`--verify-acceptance`) instead of new
+  authoring features. It runs a blank-document construction journey and a
+  blank-document programming journey through the real docks, import/edit/
+  reload cases, an import of the whole sample corpus (`fe/*.fe`, every read
+  section, `fe/*.cmd`) and of the four lexer catalogs one name at a time,
+  and authoring timings. A row counts as visual only when the corpus shows
+  no source-only text for it and its constructs are authored with visual
+  editors against a real engine; a source-only region, an opaque block or a
+  raw-text box never counts. Every outstanding row of
+  `gui/authoring/coverage.csv` names, in the new `continuation_card` column,
+  one of the numbered cards `21a`-`21ac` that phase 21 must close before
+  release; the open scope of the older cards V06a, V06b, V07a, V08a-V08c,
+  V08-02a, V10a, V11a, V12a and V12b moved into them (those files stay as
+  background, marked superseded). Card 21ab holds the measured authoring
+  performance miss, which has no inventory row. The phase-21 coordinator
+  generates the operational cards; V13a stays the operational regression
+  card. Visual-authoring coverage (`planning/gui/coverage-authoring.md`) and
+  operational UI coverage (`planning/gui/coverage-operational.md`) are
+  generated separately by `planning/gui/validation/V14-coverage.py`, which
+  fails if the inventories share a counted row. The operational rows
+  `program.io` and `program.control_flow` are language constructs owned by
+  authoring rows, so they move out of the operational denominator (status
+  `authoring_row`); this is a reclassification, not a scope exclusion. The
+  corpus audit found a source-only label that named no inventory row
+  (`data.unsupported_header`): the importer now labels each unconverted
+  datafile header line by its first word (`headerCoverage`), falling back to
+  `roundtrip.opaque`, and the missing family gets row
+  `data.evolution_settings` (card 21o). Reviewed contract rows
+  `author.model_ir` and `author.program_ir` become implemented; identity
+  and runtime binding stay open (card 21b). Full release remains incomplete.
+  Protocol v1 and the C engine are unchanged. Evidence:
+  `planning/gui/validation/V14-native/checks.txt`.
+- D-078 (phase 21 coordinator: operational cards, card order, and the
+  generator scope of per-element registry numbers): the coordinator splits
+  the 56 outstanding rows of `gui/commands/coverage.csv` into 24 numbered
+  cards, `21ad`-`21az` and `21ba`. Each card covers one family and at most
+  about 12 comparable spellings. A new column `continuation_card` maps every
+  outstanding operational row to its card, as V14 did for authoring.
+  `V14-coverage.py` and `V01-check-contracts.py` now fail when an
+  outstanding operational row has no card. The run order is in
+  `planning/gui/sessions/21.md`: V13a, then 21a-21ac (authoring, 21ab last),
+  then 21ad-21ba. The cards that may end in a scope exclusion (21ag
+  geomview and `system`, 21ay, 21az, 21ba) must ask the user; an exclusion
+  is never decided by the card alone. V13a: a registry number the engine
+  evaluates on each element of a generator names that generator's parameter
+  (`ParamSpec::scopeFrom`), and `Actions::validate` opens the generated
+  element's scope for it. A bare attribute such as `length` over edges is
+  then valid, and `area` over edges is still explained before sending. The
+  audit, measured in the CLI, found seven more such numbers: body target,
+  pressure and volconst, and the constraint and boundary numbers of set and
+  unset. `vertex[k].p1 := value` has no element scope in the engine (error
+  1896), so its value keeps none. Protocol v1 and the C engine are
+  unchanged. Evidence: `planning/gui/validation/21-analysis/checks.txt`,
+  `planning/gui/validation/21-native/V13a-cli-scope.txt`.
+- D-079 (card 21a: Author model open, save and text/visual
+  synchronization): the Author dock opens a datafile (Open .fe) or an author
+  document (Open author document) as the editable model, and has a model
+  text pane with Apply text, Discard text edits and Format, like the Program
+  dock. An opened datafile keeps its exact bytes (`EditorDocument` state
+  `preserved`). A widget edit of a field the importer links to one token (a
+  coordinate, a boundary parameter, a parameter value, a constraint
+  formula, a boundary component, a body volume) rewrites only that token;
+  the result is imported again and must equal the edited model. Any other
+  edit regenerates the canonical text when the text has no source-only
+  region; with a source-only region it is refused with the reason, because
+  the generated text would drop that source. Patch ownership for structural
+  edits stays with card 21c. Open is the history's baseline entry; Apply
+  text and Format are Author history entries; invalid text changes nothing
+  and stays as typed. The author document is `ModelDocument::toJson()` plus
+  an additive optional `source` field (base64 bytes of the kept text);
+  `format_version` stays 1. Opening it imports that text with the saved
+  nodes as the label hint, so every AuthorId persists. The model importer
+  now reads a trailing `// @author <uuid>` comment (the canonical emission
+  writes one per node) as that node's AuthorId, so a generated .fe keeps its
+  AuthorIds when opened again; a plain datafile has none. The document
+  remembers the bytes of the file it last opened or saved. When another
+  program changes that file, the text state says so and offers Reload (a new
+  baseline) and Compare (the file's text in the pane as typed text, to Apply
+  or Discard); keeping the document is doing nothing, and a save over the
+  changed file asks first. Saves wait until typed text is applied or
+  discarded, as in the Program dock (V12). Kept text is
+  validated as it is (`startDatafile`), and an unchanged opened file is
+  applied from its own path. Protocol v1 and the C engine are unchanged.
+  Evidence: `planning/gui/validation/21a-native/checks.txt`.

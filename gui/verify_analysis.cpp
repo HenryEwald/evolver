@@ -1,5 +1,6 @@
 // Phase 16 acceptance: real Qt window, real isolated engine, named quantities,
 // Hessian operations, diagnostics, and accurate optional capability states.
+#include "actions.h"
 #include "engine.h"
 #include "shell.h"
 #include <QDir>
@@ -125,6 +126,49 @@ int verifyAnalysis(Shell &shell,Engine &engine,const QString &directory)
     check(QRegularExpression("\\d+\\.\\d+\\s+-\\s+\\d+\\.\\d+\\s+\\d+")
               .match(shell.transcript->toPlainText().mid(transcriptBefore)).hasMatch(),
           "the engine's histogram bins remain in the console transcript");
+    // V13a: the histogram's expression is evaluated on each generated element.
+    const auto *histogram=Actions::find("analysis.histogram");
+    QString histogramError;
+    const auto histogramText=histogram?Actions::preview(*histogram,
+        {{"mode","histogram"},{"selector","edges"},{"expression","length"}},&histogramError):QString();
+    log << "histogram form sends: " << histogramText << '\n';
+    check(histogramText=="histogram(edges,length)",
+          "the histogram form with edges/length sends histogram(edges,length)");
+    check(shell.transcript->toPlainText().mid(transcriptBefore).contains("histogram(edges,length)"),
+          "the transcript shows the command the histogram form sent");
+    const auto wrongText=histogram?Actions::preview(*histogram,
+        {{"mode","histogram"},{"selector","edges"},{"expression","area"}},&histogramError):QString();
+    log << "area over edges: " << histogramError << '\n';
+    check(wrongText.isEmpty() && histogramError.contains("area"),
+          "a bare attribute of the wrong element type (area over edges) is explained before sending");
+    const auto facetText=histogram?Actions::preview(*histogram,
+        {{"mode","loghistogram"},{"selector","facets where area > 0"},{"expression","area"}},
+        &histogramError):QString();
+    check(facetText=="loghistogram(facets where area > 0,area)",
+          "the scope follows the generator: area over facets is valid");
+    // The same audit: every other registry number the engine evaluates on each
+    // generated element takes the generator's scope (measured in the CLI).
+    bool scopedOk=true;
+    const QList<QPair<QString,QMap<QString,QString>>> scoped={
+        {"model.body_target",{{"body","body[1]"},{"value","volume*2"}}},
+        {"model.body_pressure",{{"body","body[1]"},{"value","volume"}}},
+        {"model.body_volconst",{{"body","body[1]"},{"value","volume+1"}}},
+        {"model.constraint_set",{{"selector","vertex[1]"},{"constraint","id"}}},
+        {"model.constraint_unset",{{"selector","vertex[1]"},{"constraint","id"}}},
+        {"model.boundary_set",{{"selector","vertex[1]"},{"boundary","id"}}},
+        {"model.boundary_unset",{{"selector","vertex[1]"},{"boundary","id"}}}};
+    for(const auto &item: scoped) {
+        const auto *spec=Actions::find(item.first); QString error;
+        const auto text=spec?Actions::preview(*spec,item.second,&error):QString();
+        log << "  " << item.first << ": " << (text.isEmpty()?"refused "+error:text) << '\n';
+        scopedOk &= !text.isEmpty();
+    }
+    check(scopedOk,"per-element registry numbers accept their generated element's attributes");
+    const auto *boundaryParameter=Actions::find("model.boundary_parameter");
+    QString parameterError;
+    check(boundaryParameter && Actions::preview(*boundaryParameter,
+          {{"vertex","vertex[1]"},{"parameter","p1"},{"value","length"}},&parameterError).isEmpty(),
+          "a vertex attribute assignment's value keeps no element scope (engine error 1896)");
     check(shell.runAnalysisAction("analysis.consistency",{},"acceptance panel") && ready(),
           "consistency diagnostic completes"); settle();
     const int checkBefore=shell.transcript->toPlainText().size();

@@ -80,8 +80,13 @@ errors (also from typed commands that call program code) to a block and its
 text line, never replaces unsaved documents silently, and saves the model,
 the program and a session script that the plain CLI replays.
 `--verify-integration DIR` builds a model and a program visually, runs them
-with typed commands mixed in and reproduces the session in the CLI. The isolated engine
-remains the numerical authority and is never linked into the Qt process.
+with typed commands mixed in and reproduces the session in the CLI.
+`--verify-acceptance DIR` (V14) runs the blank-document construction and
+programming journeys, the import/edit/reload cases, imports the whole sample
+corpus and the lexer catalogs to tally source-only text by coverage row, and
+measures authoring performance. `planning/gui/validation/V14-coverage.py`
+publishes visual-authoring and operational coverage as two separate reports.
+The isolated engine remains the numerical authority and is never linked into the Qt process.
 
 Build the native C engine separately with the selected TDM-GCC 10.3 kit:
 

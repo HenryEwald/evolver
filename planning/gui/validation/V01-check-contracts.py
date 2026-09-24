@@ -75,12 +75,33 @@ for row in families:
     check(row["fixture_id"] in fixture_ids, f"{row['family_id']}: unknown fixture {row['fixture_id']}")
     for coverage_id in row["coverage_ids"].split(";"):
         check(coverage_id in coverage_ids, f"{row['family_id']}: unknown coverage row {coverage_id}")
-    if row["continuation_card"]:
-        card = ROOT / "planning" / "gui" / "sessions" / f"{row['continuation_card']}.md"
+    for name in filter(None, row["continuation_card"].split(";")):
+        card = ROOT / "planning" / "gui" / "sessions" / f"{name}.md"
         check(card.exists(), f"{row['family_id']}: missing continuation {card.name}")
 
+# V14 (D-077): every coverage row that is not implemented or a classified
+# non-action names the numbered phase-21 card that closes it.
+for row in coverage:
+    status = row["implementation_status"]
+    outstanding = not (status.startswith("implemented") or status == "classified")
+    card = row.get("continuation_card", "")
+    check(not outstanding or bool(card), f"{row['id']}: outstanding row without a continuation card")
+    if card:
+        check((ROOT / "planning" / "gui" / "sessions" / f"{card}.md").exists(),
+              f"{row['id']}: missing continuation {card}.md")
+
+# Authoring cards 21a-21ac (V14) and operational cards 21ad-21ba (phase-21
+# coordinator); every outstanding operational row names one of the latter.
+phase21 = [f"21{suffix}" for suffix in "abcdefghijklmnopqrstuvwxyz"] +     [f"21a{suffix}" for suffix in "abcdefghijklmnopqrstuvwxyz"] + ["21ba"]
+for row in actions:
+    status = row["implementation_status"]
+    card = row.get("continuation_card", "")
+    outstanding = status not in ("implemented", "excluded_reviewed", "authoring_row")
+    check(not outstanding or bool(card), f"{row['id']}: outstanding operation without a continuation card")
+    if card:
+        check(card in phase21, f"{row['id']}: card {card} is not a phase-21 card")
 cards = ["V06a", "V06b", "V07a", "V08-01", "V08-02", "V08-02a", "V08-03", "V08-04",
-         "V08a", "V08b", "V08c", "V10a", "V11a", "V12a", "V12b", "V13a"]
+         "V08a", "V08b", "V08c", "V10a", "V11a", "V12a", "V12b", "V13a"] + phase21
 for name in cards:
     text = (ROOT / "planning" / "gui" / "sessions" / f"{name}.md").read_text(encoding="utf-8")
     check("Scope bound:" in text, f"{name}: no scope bound")

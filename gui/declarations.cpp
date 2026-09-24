@@ -239,8 +239,9 @@ DeclarationPanel::DeclarationPanel(Shell *owner,QWidget *parent):QWidget(parent)
     connect(setParameter,&QPushButton::clicked,this,[=] {
         const auto name=parameterName->text().trimmed();
         const auto id=document().setParameter(name,parameterValue->text().trimmed());
-        QString why;
-        if(id.isEmpty()) {
+        // 21a: a kept model text that cannot take the edit says why.
+        QString why=id.isEmpty()?document().takeRefusal():QString();
+        if(id.isEmpty() && why.isEmpty()) {
             ModelDocument candidate=document().model();
             bool found=false;
             for(auto &item:candidate.parameters) if(item.name==name) { item.value=parameterValue->text().trimmed(); found=true; }

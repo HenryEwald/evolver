@@ -1,6 +1,7 @@
 #pragma once
 
 #include "modeldocument.h"
+#include "sourceimport.h"
 
 #include <QStringList>
 #include <QVector>
@@ -218,12 +219,39 @@ public:
     int historySize() const { return history.size(); }
     int historyCursor() const { return cursor; }
     QStringList historyActions() const;
+    // ---- 21a model text, files and synchronization ------------------------
+    // A model opened from a datafile or typed into the text pane keeps its
+    // exact text.  A widget edit of a field the importer links to its token
+    // (a coordinate, a boundary parameter, a parameter value, a constraint
+    // formula, a boundary component, a body volume) rewrites only that token
+    // and is checked by importing the result again.  Any other edit
+    // regenerates the canonical text when no part of the text is kept as
+    // source-only; otherwise it is refused (takeRefusal() says why), because
+    // the generated text would drop that source.  Open, Apply text and Format
+    // are Author history entries; invalid text changes nothing.
+    bool openSource(const QByteArray &bytes,const QString &path,QString *why,
+                    QList<SourceDiagnostic> *diagnostics=nullptr);
+    bool applyText(const QByteArray &bytes,QString *why,QList<SourceDiagnostic> *diagnostics=nullptr);
+    bool formatText(QString *why);
+    bool textPreserved() const { return current.preserved; }
+    const QVector<OpaqueRegion> &sourceOnlyRegions() const { return current.opaque; }
+    QString takeRefusal() { const auto why=refusal; refusal.clear(); return why; }
+    // The saved author document: ModelDocument::toJson(), plus the kept text
+    // (base64 bytes under "source") when the text is preserved.  Opening one
+    // imports that text with the saved nodes as the label hint, so AuthorIds
+    // persist.  One history baseline, like openSource().
+    QByteArray serializeDocument() const;
+    bool openDocument(const QByteArray &json,QString *why);
+
     bool isDirty() const { return cursor!=baseline; }
     // V13: the document was saved to `path` (a .fe file) and is its baseline
     // now; isDirty() is false until the next edit.  A new or template
     // document has no saved path.
     void markSaved(const QString &path) { baseline=cursor; savedPath=path; }
     QString savedModelPath() const { return savedPath; }
+    // 21a: the document was saved as an author document (JSON) at `path`.
+    void markDocumentSaved(const QString &path) { baseline=cursor; documentPath=path; }
+    QString savedDocumentPath() const { return documentPath; }
 
 private:
     // The oriented loop of a closed edge selection, or nothing with `why`.
@@ -234,6 +262,8 @@ private:
         Selection selection;
         QByteArray source;
         QString action;
+        bool preserved=false;             // 21a: `source` is kept text, not the emission
+        QVector<OpaqueRegion> opaque;     // its source-only regions
     };
     State current;
     QVector<State> history;
@@ -241,10 +271,14 @@ private:
     bool snapping=false;
     QString spacing="0.25";
     QByteArray applied;
-    QString appliedPath,savedPath;
+    QString appliedPath,savedPath,documentPath,refusal;
 
     void establish(ModelDocument document,const QString &name);
-    void commit(ModelDocument document,Selection selection,const QString &action);
+    void establishState(const State &state);
+    void push(const State &state);
+    // False (with takeRefusal()) when a kept text cannot take the change.
+    bool commit(ModelDocument document,Selection selection,const QString &action);
+    std::optional<QByteArray> fieldPatch(const ModelDocument &document) const;
     // V07: commit only when validation reports no error owned by `owners`.
     bool commitChecked(ModelDocument document,Selection selection,const QString &action,
                        const QStringList &owners,QString *why);

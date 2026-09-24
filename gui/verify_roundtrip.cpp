@@ -724,12 +724,19 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
         log<<"static opaque: "<<staticKept.join(", ")<<'\n';
         const QByteArray v01=readFile("planning/gui/fixtures/authoring/opaque.cmd");
         const auto v01Import=importProgramText(v01,{});
+        // V13a: the histogram's expression has the generated element in scope, so
+        // `histogram(edge, length)` is now an analysis.histogram action block.
+        bool histogramBlock=false;
+        for(const auto &st: staticImport.program.statements)
+            histogramBlock|=st.kind==Statement::Kind::Action && st.actionId=="analysis.histogram";
+        log<<"histogram imports as an action block: "<<(histogramBlock?"yes":"no")<<'\n';
+        check(histogramBlock,"a histogram over edges of length imports as the registry's histogram block (V13a)");
         check(staticImport.valid && staticKept==QStringList({"program.parallel","program.files","program.files",
-              "program.flow","program.element_ops","program.element_ops","program.selectors"}) && staticOutstanding &&
+              "program.flow","program.element_ops","program.selectors"}) && staticOutstanding &&
               staticImport.program.statements.size()==8 && v01Import.valid && opaqueCount(v01Import.program)==1 &&
               v01Import.program.statements.value(0).coverage=="program.parallel",
               "static forms are kept too: parallel_exec (also the V01 opaque.cmd fixture), dump, a redirection, "
-              "abort, histogram, show and a facetedge generator, each on an outstanding row with a continuation "
+              "abort, show and a facetedge generator, each on an outstanding row with a continuation "
               "card; a letter redefinition beside them is a command block");
         // Blocks around kept text: an edit keeps the kept bytes.
         const Statement *report=&doc().statements.last();

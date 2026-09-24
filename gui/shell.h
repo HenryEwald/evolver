@@ -111,6 +111,34 @@ public:
     // Save the Author model document as a .fe file; it becomes the
     // document's baseline, and Apply then loads that file.
     bool saveAuthorModel(const QString &path,QString *why);
+    // ---- 21a: open, save and text/visual synchronization ------------------
+    // Open a datafile as an editable Author model (its text is kept exactly
+    // and it is the saved baseline), or an author document (JSON) saved by
+    // saveAuthorDocument.  Both ask before replacing unsaved changes.
+    bool openAuthorModel(const QString &path,QString *why);
+    bool openAuthorDocument(const QString &path,QString *why);
+    bool saveAuthorDocument(const QString &path,QString *why);
+    // The model text pane: typed text is pending until Apply text (one Author
+    // history entry; invalid text changes nothing and stays as typed) or
+    // Discard; Format replaces kept text with the generated form.
+    QPlainTextEdit *authorSourceView=nullptr;
+    QString authorShownText;
+    bool authorTextPending() const;
+    bool applyAuthorText(QString *why);
+    void discardAuthorText();
+    bool formatAuthorText(QString *why);
+    // The file the Author document was last opened from or saved to, with
+    // the bytes it had then.  A save over it asks first when the file has
+    // changed on disk since.
+    QString authorFilePath;
+    QByteArray authorFileBytes;
+    bool authorFileChangedOnDisk() const;
+    // Reload replaces the document with the file (asking first when it has
+    // unsaved changes); Compare puts the datafile's text in the pane as
+    // typed text, which Apply text takes as one entry and Discard drops.
+    bool reloadAuthorFile(QString *why);
+    bool compareAuthorFile(QString *why);
+    bool writeAuthorFile(const QString &path,const QByteArray &bytes,QString *why);
     // Where the model the simulation holds came from, recorded when it was
     // loaded: a datafile, the Author document's Apply, or a snapshot (a
     // dump or a restored checkpoint: an evolved surface, not a generator).
@@ -543,5 +571,7 @@ int verifyControl(Shell &,Engine &,const QString &,const QString &);
 int verifyProcedures(Shell &,Engine &,const QString &,const QString &);
 int verifyRoundtrip(Shell &,Engine &,const QString &,const QString &);
 int verifyIntegration(Shell &,Engine &,const QString &,const QString &);
+int verifyAcceptance(Shell &,Engine &,const QString &,const QString &);
+int verifyModelText(Shell &,Engine &,const QString &,const QString &);
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);

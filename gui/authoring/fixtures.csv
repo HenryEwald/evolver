@@ -72,10 +72,11 @@ author.identity,contract-identity,gui/authoring/README.md,static_contract,Author
 author.runtime_binding,contract-identity,gui/authoring/README.md,static_contract,Runtime bindings are generation-scoped and invalidated on reload
 source.map,contract-source-map,gui/authoring/README.md,static_contract,Byte token and diagnostic mappings have explicit ownership and staleness rules
 source.lossless,contract-lossless,gui/authoring/README.md,static_contract,Preserving and canonical emission have distinct rules
-sync.text_visual,contract-transitions,gui/authoring/README.md,static_contract,Valid invalid and opaque transitions retain source and last-valid IR
-undo.document,contract-undo,planning/gui/validation/V04-native/checks.txt,visual_exact_undo,Author undo restores source IR stable IDs topology and selection while active simulation identity and revision do not move
+sync.text_visual,open-edit-sync,gui/authoring/README.md;planning/gui/validation/21a-native/checks.txt,gui_and_cli,Valid invalid and opaque transitions retain source and last-valid IR; an opened .fe keeps its bytes outside widget edits; a change on disk is detected before a save over it; Apply of the reopened file equals the CLI energy string
+undo.document,contract-undo,planning/gui/validation/V04-native/checks.txt;planning/gui/validation/21a-native/checks.txt,visual_exact_undo,Author undo restores source IR stable IDs topology and selection while active simulation identity and revision do not move; Open Apply text and Format are Author entries whose undo restores the exact text
 execution.engine_authority,contract-authority,gui/authoring/README.md,static_contract,Generated source executes only through the isolated Evolver interpreter
 source.includes,roundtrip-model,planning/gui/fixtures/authoring/v03-lossless.fe,preserving_roundtrip,Include spelling span and distinct referenced file identity survive without inlining
 program.action_blocks,registry-actions,gui/commands/coverage.csv;planning/gui/fixtures/authoring/v09-program-handwritten.cmd,static_contract,Operation blocks foreign-key the complete accepted action registry
 integration.run_session,v13-session,planning/gui/validation/V13-native/cli/v13-session.cmd,gui_and_cli,The GUI session and the plain CLI replay of the saved .fe and .cmd print the same lines
 integration.history_import,v13-history,planning/gui/validation/V13-native/v13-program-P2.cmd,gui_and_cli,Typed History appends as blocks; earlier blocks keep bytes and AuthorIds; a failed command is skipped
+data.evolution_settings,model-evolution-settings,fe/100grain.fe,static_import,"autopop, autochop, area_normalization and scale header lines import as labelled source owned by data.evolution_settings until card 21o gives them typed forms"

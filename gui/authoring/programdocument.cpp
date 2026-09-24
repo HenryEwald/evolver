@@ -1105,7 +1105,7 @@ struct Checker {
                                          bool opensScope) {
         if(!elementTypes.contains(sel.element)) {
             issue(out,"selector_element","'"+sel.element+"' is not a V10 element type (vertex, edge, facet, body); "
-                  "facetedge generators are card V10a",s.authorId,"selector");
+                  "facetedge generators are card 21v",s.authorId,"selector");
             return std::nullopt;
         }
         switch(sel.source) {
@@ -1278,7 +1278,7 @@ struct Checker {
             }
             for(const auto &p: spec->parameters) {
                 if(!Actions::applies(p,s.arguments)) continue;
-                const auto problem=Actions::validate(p,s.arguments.value(p.id));
+                const auto problem=Actions::validate(p,s.arguments.value(p.id),s.arguments);
                 if(!problem.isEmpty())
                     issue(out,"action_argument",spec->title+" - "+p.label+": "+problem,s.authorId,"argument:"+p.id);
             }
@@ -1444,12 +1444,12 @@ struct Checker {
                 issue(out,"set_mode","A set block is 'set' or 'unset'",s.authorId,"verb");
             if(!info) {
                 issue(out,"set_attribute","'"+s.attribute+"' is not a V10 settable attribute; the other "
-                      "attributes and extra attributes are card V10a",s.authorId,"attribute");
+                      "attributes and extra attributes are card 21w",s.authorId,"attribute");
                 break;
             }
             if(s.verb=="unset" && info->takesValue)
                 issue(out,"unset_attribute","Only a flag (fixed, no_refine) can be unset in V10; unset of '"+
-                      s.attribute+"' is card V10a (engine error 3988 for unset color)",s.authorId,"attribute");
+                      s.attribute+"' is card 21w (engine error 3988 for unset color)",s.authorId,"attribute");
             if(s.selector.source==ElementSelector::Source::Bound) {
                 issue(out,"selector_source","Use an element attribute assignment for the enclosing element itself",
                       s.authorId,"selector");
@@ -1495,7 +1495,7 @@ struct Checker {
             const auto *info=findElementVerb(s.verb);
             if(!info) {
                 issue(out,"element_verb","'"+s.verb+"' is not a V10 element operation; the other element "
-                      "operations are card V10a",s.authorId,"verb");
+                      "operations are card 21w",s.authorId,"verb");
                 break;
             }
             if(s.selector.source==ElementSelector::Source::Bound) {
@@ -1655,7 +1655,7 @@ struct Checker {
                 else if(symbol->argumentCount==0)
                     issue(out,"call_ambiguous","The engine publishes '"+s.callee+"' as a procedure without "
                           "arguments, which may be a command macro (called as '"+s.callee+"') or a procedure "
-                          "(called as '"+s.callee+"()'); calls of it are card V11a",s.authorId,"callee");
+                          "(called as '"+s.callee+"()'); calls of it are card 21y",s.authorId,"callee");
                 else if(symbol->argumentCount>0 && symbol->argumentCount!=s.values.size())
                     issue(out,"call_arity",QString("Procedure '%1' needs %2 argument(s); the call has %3 (engine "
                           "error 2623)").arg(s.callee).arg(symbol->argumentCount).arg(s.values.size()),

@@ -39,6 +39,10 @@ struct ParamSpec
     bool mustExist=false;                // FilePath: the file has to be there
     // A parameter that only applies when another parameter has a given value.
     QString dependsOn,dependsValue;
+    // V13a. Number: the Selector parameter whose generated elements this
+    // expression is evaluated on, so a bare attribute such as `length` refers
+    // to each generated element, as the engine's element_gen scope does.
+    QString scopeFrom;
 };
 
 struct ActionSpec
@@ -84,7 +88,10 @@ Status availability(const ActionSpec &,const QJsonObject &stateValues,bool haveS
 
 // Validation. Returns an empty string when the value is acceptable, and
 // otherwise the reason, in the words shown to the user.
-QString validate(const ParamSpec &,const QString &value);
+// `values` holds the form's other parameters; a Number with scopeFrom reads
+// its generator from them.
+QString validate(const ParamSpec &,const QString &value,
+                 const QMap<QString,QString> &values=QMap<QString,QString>());
 // The text this parameter contributes to the command.
 QString substitute(const ParamSpec &,const QString &value);
 // The exact command this action would send, or an empty string with `error`
