@@ -37,6 +37,9 @@ public:
 
     QLabel *space=nullptr,*selectionDomain=nullptr,*status=nullptr;
     QTableWidget *parameterTable=nullptr,*constraintTable=nullptr,*boundaryTable=nullptr;
+    QLineEdit *parameterFile=nullptr;     // 21e
+    QPushButton *setParameterFile=nullptr;
+    QLabel *parameterFileState=nullptr;
     QLineEdit *parameterName=nullptr,*parameterValue=nullptr,*constraintLabel=nullptr,
               *constraintFormula=nullptr,*boundaryLabel=nullptr,*boundaryValues=nullptr;
     QVector<QLineEdit *> components;
@@ -45,7 +48,7 @@ public:
               *nonwall=nullptr,*boundaryConvex=nullptr,*boundaryNonwall=nullptr;
     QComboBox *assignConstraint=nullptr,*assignBoundary=nullptr;
     QPushButton *setParameter=nullptr,*removeParameter=nullptr,*addConstraint=nullptr,
-                *updateConstraint=nullptr,*removeConstraint=nullptr,*constraintFromBuilder=nullptr,
+                *updateConstraint=nullptr,*removeConstraint=nullptr,*constraintFromBuilder=nullptr,*constraintToBuilder=nullptr,*componentToBuilder=nullptr,
                 *addBoundary=nullptr,*updateBoundary=nullptr,*removeBoundary=nullptr,
                 *componentFromBuilder=nullptr,*putOnConstraint=nullptr,*takeOffConstraint=nullptr,
                 *putOnBoundary=nullptr,*releaseBoundary=nullptr,*fix=nullptr,*unfix=nullptr;
@@ -57,6 +60,9 @@ private:
     bool refreshing=false;
     void rebuildComponents(int dimension);
     void report(bool ok,const QString &done,const QString &why);
+    // 21c: import a field's text into the Expression builder in `context`
+    // (the builder's context list index) as a new tree.
+    void toBuilder(const QString &text,int context);
     void loadSelectedIntoForms();
     void refreshSourceMap();
 };

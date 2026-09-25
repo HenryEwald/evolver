@@ -1,0 +1,89 @@
+PASS prerequisite V08-02 evidence records RESULT PASS
+PASS active simulation reaches a ready boundary
+PASS the Model settings dock carries the periodic and symmetry form
+registry rows 11
+PASS the symmetry-group chooser lists all 11 sym_register[] rows of src/registry.c, in order, with identical flags; nothing else can be chosen
+PASS every group parameter the form offers is a global name src/quotient.c looks up
+PASS New empty starts a non-periodic soap film
+PASS the torus form and period table set torus with periods a1=(1,0,0), a2=(0,1,0), a3=(0,0,1.2) as one Author entry; the header lists them one vector per line
+PASS the form states the quotient and the cell the period vectors span
+PASS eight vertices placed: the tube's corners at z = 0 and z = 0.6
+PASS 24 edges connected (10 turned with Reverse edge) and 20 crossings set with the wrap controls; each edge line lists its - * + symbols after its vertices
+PASS a second edge between vertices 1 and 5 is reported as a duplicate crossing until its wrap * * + is set
+PASS the edge table shows each wrap and the period crossing it encodes
+PASS every edge's wrap is consistent with its endpoints' cell (|c + w| <= 1/2 per period)
+PASS 16 triangles built from edge selections, each oriented outward (the loops close across the wraps)
+PASS one body of volume 0.192 assembled from the tube, which closes only through its z crossings
+PASS the periodic tube validates with no errors
+PASS facet normals, computed on the loops unwrapped across their crossings, all point away from the tube axis at the nearest cell z edge
+viewport copies 47
+PASS the viewport draws edge 1 to vertex 2's copy at +a1 (1.2, 0.8, 0) and edge 2 to vertex 5 itself
+PASS author viewport screenshot saved (period copies hollow, the cell dashed)
+PASS Model settings dock screenshot of the tube saved
+PASS generated field spans map the torus keyword, each period entry and each wrap symbol to its owner
+PASS the dock lists the generated periodic source map
+PASS display_periods is authored from its own table, emitted after periods and imported with linked values
+PASS Author Undo removes the display periods
+refusal torus off with wraps: Edge 1 crosses a period, but the model is not a torus; wraps need torus or torus_filled (engine errors 1133/1134)
+PASS turning the torus off while edges cross the cell is refused (a wrap on a non-periodic model)
+refusal two period rows: periods has 2 row(s) of 3/3 value(s); a 3-dimensional model reads exactly 3 period vectors of 3 values (engine error 3903)
+refusal short period row: periods has 3 row(s) of 3/2/3 value(s); a 3-dimensional model reads exactly 3 period vectors of 3 values (engine error 3903)
+PASS a period matrix that is not 3 x 3 is refused (engine error 3903)
+refusal unregistered group: Symmetry group 'klein_bottle' is not registered in src/registry.c sym_register[] (engine error 1073)
+PASS an unregistered symmetry group is refused (engine error 1073)
+refusal torus and group: A model is either a torus or a symmetry-group quotient: symmetry_group "rotate" would replace the torus wrap; use symmetry_group "torus" or clear one of them
+PASS a torus and a symmetry group together are refused
+refusal facet wraps: Facet 1's edge wraps do not cancel (-1 x period 1); the loop does not close in the cell
+PASS removing edge 1's crossing is refused: its facets' wraps would not cancel
+refusal duplicate: Edge 14 joins the same vertices as edge 2 with the same crossing; give it a different wrap
+PASS edge 14 without its z crossing duplicates edge 2 and is refused
+refusal wrap count: Edge 1 lists 2 wrap entries; a 3-dimensional torus reads one per axis
+PASS a wrap with two entries in R^3 is refused
+PASS every refusal leaves the author source and history unchanged
+refusal plain wrap: Edge 1 crosses a period, but the model is not a torus; wraps need torus or torus_filled (engine errors 1133/1134)
+PASS in a non-periodic document a torus wrap and a wrap code are refused and a second edge between the same vertices is not connected
+PASS importing the generated source reproduces the periods, every wrap, the facets and the body
+handwritten_signature_differences 
+PASS the handwritten tube imports to the same periods, vertices, wraps, facets and body; its read section is a program record, not source-only (21e)
+PASS handwritten torus, period entries and wrap symbols map to their exact source bytes
+PASS author JSON keeps the periodic settings and every wrap exactly
+PASS generated periodic source and author JSON saved as evidence
+PASS authoring and periodic edits left the active simulation untouched
+PASS the shared periodic command script is readable (24 commands)
+PASS tube: Preview accepts the generated periodic model in a disposable engine; active simulation unchanged
+PASS tube: Apply loads the generated periodic model into the active simulation
+PASS tube: a separate real engine loads v08-periodic-handwritten.fe
+tube_published {"counts":{"bodies":"1","boundaries":"0","constraints":"0","edges":"24","facetedges":"48","facets":"16","parameters":"0","quantities":"0","vertices":"8"},"model_type":"linear","representation":"soapfilm","space_dimension":"3","symmetry_group":true,"torus":true,"torus_duplication":true}
+PASS tube: both engines publish the torus and symmetry capabilities, representation, model type, dimension and identical counts
+PASS tube: all 25 script commands run in both engines
+tube_values 22 identical 22
+tube_energy_load 1.9199999999999997 energy_final 1.7475450645589505 volume_final 0.19199999999999995
+PASS tube: all 22 energies, counts, periods and volumes print identically (%.17g)
+PASS the engine reads periods (1,0,0), (0,1,0), (0,0,1.2); the tube starts at area 1.92, keeps volume 0.192 within 1e-8 and rounds toward the circular tube after r; g 10
+PASS fe/twointor.fe imports as torus_filled with its 3 x 3 periods, 12 vertices, 24 edges (9 crossing), 14 facets and 2 bodies of volume 0.500; its read section is a program record, not source-only (21e)
+PASS TORUS_FILLED and edge 14's - + * symbols map to their exact bytes
+PASS the re-emitted twointor imports to the same periods, wraps, facets and bodies
+PASS re-emitted twointor saved as evidence
+PASS twointor: a real engine loads the original fe/twointor.fe
+PASS twointor: a separate real engine loads twointor-reemitted.fe
+twointor_published {"counts":{"bodies":"2","boundaries":"0","constraints":"0","edges":"96","facetedges":"216","facets":"72","parameters":"0","quantities":"0","vertices":"26"},"model_type":"linear","representation":"soapfilm","space_dimension":"3","symmetry_group":true,"torus":true,"torus_duplication":true}
+PASS twointor: both engines publish the torus and symmetry capabilities, representation, model type, dimension and identical counts
+PASS twointor: all 25 script commands run in both engines
+twointor_values 22 identical 22
+twointor_energy_load 3.3480762113533178 energy_final 3.3442984393093984 volume_final 0.5
+PASS twointor: all 22 energies, counts, periods and volumes print identically (%.17g)
+PASS twointor loads as 26 vertices and 72 triangles (each polygon gets a centre) and keeps both bodies at volume 0.5 within 1e-8
+new empty over the unsaved tube asked: The Author model document has changes that are not saved to a .fe file.
+PASS choosing rotate lists its parameters rotation_order (engine default 4) and generator_power
+PASS symmetry_group "rotate" is chosen from the registry and rotation_order = 6 set from the group table; the engine default is stated until then
+PASS a symmetry-group edge carries its wrap code, emitted as wrap 1 after its vertices
+PASS the rotate model imports with its group name and wrap code linked
+refusal flip_rotate odd: flip_rotate needs an even rotation_order, not 5 (engine error 1618)
+refusal quarter_turn: Symmetry group quarter_turn needs the parameter quarter_turn_period (z translation of the quarter-turn generator (required; engine error 4008))
+PASS flip_rotate with rotation_order 5 (engine error 1618) and quarter_turn without quarter_turn_period are refused
+PASS fe/symtest.fe imports as symmetry_group "torus" with 9 wrap codes (YWRAPNEG ...) and 2 bodies; its #define lines stay opaque
+100grain wrapped edges 25
+PASS fe/100grain.fe imports as a string torus in R^2 with 2 x 2 periods, wrapped edges and 100 bodies
+PASS Model settings dock screenshot saved as evidence
+checks 65
+RESULT PASS

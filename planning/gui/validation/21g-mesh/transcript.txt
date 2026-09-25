@@ -1,0 +1,354 @@
+[A previous session (last seen 2026-09-25T21:06:39Z UTC) did not close normally. Its newest valid checkpoint is C:\Users\Henry\AppData\Local\evolver-gui\checkpoints\auto-20260925-203444693-autosave-2026-09-25-20-34-44-utc.evc. Nothing has been restored: choose below.][execution 1 completed: ok at READY_MAIN]
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+
+> autodisplay on
+[execution 2 completed: ok at READY_MAIN]
+Autodisplay ON. (was off)
+
+> load "C:/Users/Henry/Documents/evolver/fe/cube.fe"
+[execution 3 completed: ok at READY_MAIN]
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+
+> check; printf "CHECKCOUNT %d\n", check_count
+[execution 4 completed: ok at READY_MAIN]
+CHECKCOUNT 0
+
+> 'r'
+[execution 5 completed: ok at READY_MAIN]
+Vertices: 50  Edges: 144  Facets: 96  Bodies: 1  Facetedges: 288
+Element memory: 46864
+Total data memory: 339929 bytes.
+
+> check; printf "CHECKCOUNT %d\n", check_count
+[execution 6 completed: ok at READY_MAIN]
+CHECKCOUNT 0
+
+> g 5
+  5. area:  5.12110729535849 energy:  5.12110729535849  scale: 0.206120
+  4. area:  4.95268575512531 energy:  4.95268575512531  scale: 0.183894
+  3. area:  4.92797069278236 energy:  4.92797069278236  scale: 0.190886
+  2. area:  4.92354786687394 energy:  4.92354786687394  scale: 0.254717
+[execution 7 completed: ok at READY_MAIN]
+  1. area:  4.92088508312789 energy:  4.92088508312789  scale: 0.334860
+
+> 'u'
+[execution 8 completed: ok at READY_MAIN]
+Edges switched in equiangulation: 0
+
+> check; printf "CHECKCOUNT %d\n", check_count
+[execution 9 completed: ok at READY_MAIN]
+CHECKCOUNT 0
+
+> edge_divide 0.3
+New edges: 120
+[execution 10 completed: ok at READY_MAIN]
+
+> check; printf "CHECKCOUNT %d\n", check_count
+CHECKCOUNT 0
+[execution 11 completed: ok at READY_MAIN]
+
+> load "C:/Users/Henry/Documents/evolver/fe/cube.fe"
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+[execution 12 completed: ok at READY_MAIN]
+
+> 'r'
+Vertices: 50  Edges: 144  Facets: 96  Bodies: 1  Facetedges: 288
+Element memory: 46864
+Total data memory: 339929 bytes.
+[execution 13 completed: ok at READY_MAIN]
+
+> g 5
+  5. area:  5.12110729535849 energy:  5.12110729535849  scale: 0.206120
+  4. area:  4.95268575512531 energy:  4.95268575512531  scale: 0.183894
+  3. area:  4.92797069278236 energy:  4.92797069278236  scale: 0.190886
+  2. area:  4.92354786687394 energy:  4.92354786687394  scale: 0.254717
+  1. area:  4.92088508312789 energy:  4.92088508312789  scale: 0.334860
+[execution 14 completed: ok at READY_MAIN]
+
+> load "C:/Users/Henry/Documents/evolver/fe/cube.fe"
+[execution 15 completed: ok at READY_MAIN]
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+
+> refine edge[1]
+Edges refined: 1
+[execution 16 completed: ok at READY_MAIN]
+
+[Selection dropped: the element it named was replaced: its storage slot now holds a different element]
+> check; printf "CHECKCOUNT %d\n", check_count
+[execution 17 completed: ok at READY_MAIN]
+CHECKCOUNT 0
+
+> g 5
+  5. area:  5.13333672191207 energy:  5.13333672191207  scale: 0.189383
+  4. area:  5.10354054778739 energy:  5.10354054778739  scale: 0.224370
+  3. area:  5.10059969127112 energy:  5.10059969127112  scale: 0.759188
+  2. area:  5.09886452638702 energy:  5.09886452638702  scale: 0.319638
+  1. area:  5.09774627041785 energy:  5.09774627041785  scale: 0.544363
+[execution 18 completed: ok at READY_MAIN]
+
+> load "C:/Users/Henry/Documents/evolver/fe/cube.fe"
+[execution 19 completed: ok at READY_MAIN]
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+
+> refine edge[1]
+[execution 20 completed: ok at READY_MAIN]
+Edges refined: 1
+
+> g 5
+[execution 21 completed: ok at READY_MAIN]
+  5. area:  5.13333672191207 energy:  5.13333672191207  scale: 0.189383
+  4. area:  5.10354054778739 energy:  5.10354054778739  scale: 0.224370
+  3. area:  5.10059969127112 energy:  5.10059969127112  scale: 0.759188
+  2. area:  5.09886452638702 energy:  5.09886452638702  scale: 0.319638
+  1. area:  5.09774627041785 energy:  5.09774627041785  scale: 0.544363
+
+[Refine selected elements... not sent: Elements: Enter an element generator, for example `edges`.]
+> load "C:/Users/Henry/Documents/evolver/fe/cube.fe"
+[execution 22 completed: ok at READY_MAIN]
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+
+> delete edge[1]
+[execution 23 completed: ok at READY_MAIN]
+Edges deleted: 1
+
+[Selection dropped: the element it named no longer exists; its storage slot was freed]
+> check; printf "CHECKCOUNT %d\n", check_count
+[execution 24 completed: ok at READY_MAIN]
+CHECKCOUNT 0
+
+> load "C:/Users/Henry/Documents/evolver/fe/cube.fe"
+[execution 25 completed: ok at READY_MAIN]
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+
+> dissolve facet[1]
+[execution 26 completed: ok at READY_MAIN]
+Facets dissolved: 1
+
+[Selection dropped: the element it named no longer exists; its storage slot was freed]
+> check; printf "CHECKCOUNT %d\n", check_count
+[execution 27 completed: ok at READY_MAIN]
+CHECKCOUNT 0
+
+> load "C:/Users/Henry/Documents/evolver/fe/cube.fe"
+[execution 28 completed: ok at READY_MAIN]
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+
+> 'r'
+Vertices: 50  Edges: 144  Facets: 96  Bodies: 1  Facetedges: 288
+Element memory: 46864
+Total data memory: 339929 bytes.
+[execution 29 completed: ok at READY_MAIN]
+
+> edgeswap edge[1]
+[execution 30 completed: ok at READY_MAIN]
+Edges swapped: 1
+
+[Selection dropped: the element it named was replaced: its storage slot now holds a different element]
+> check; printf "CHECKCOUNT %d\n", check_count
+[execution 31 completed: ok at READY_MAIN]
+CHECKCOUNT 0
+
+> load "C:/Users/Henry/Documents/evolver/fe/cube.fe"
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+[execution 32 completed: ok at READY_MAIN]
+
+> quadratic
+[execution 33 completed: ok at READY_MAIN]
+
+> 'r'
+Vertices: 194  Edges: 144  Facets: 96  Bodies: 1  Facetedges: 288
+Element memory: 77200
+Total data memory: 371545 bytes.
+[execution 34 completed: ok at READY_MAIN]
+
+> check; printf "CHECKCOUNT %d\n", check_count
+[execution 35 completed: ok at READY_MAIN]
+CHECKCOUNT 0
+
+> linear
+[execution 36 completed: ok at READY_MAIN]
+
+> load "C:/Users/Henry/Documents/evolver/fe/slidestr.fe"
+[execution 37 completed: ok at READY_MAIN]
+Enter command: 
+Enter command: // Typical evolution, doing V's to keep vertices spread.
+Enter command: gogo := { r; {g 10; V;} 40 }
+
+> 'r'
+[execution 38 completed: ok at READY_MAIN]
+Vertices: 12  Edges: 10  Facets: 1  Bodies: 1  Facetedges: 10
+Element memory: 4048
+Total data memory: 281137 bytes.
+
+> check; printf "CHECKCOUNT %d\n", check_count
+CHECKCOUNT 0
+[execution 39 completed: ok at READY_MAIN]
+
+> load "C:/Users/Henry/Documents/evolver/fe/cube.fe"
+[execution 40 completed: ok at READY_MAIN]
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+
+> g 5
+[execution 41 completed: ok at READY_MAIN]
+  5. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675
+  4. area:  5.11245608431459 energy:  5.11245608431459  scale: 0.219672
+  3. area:  5.11249312554369 energy:  5.11249312554369  scale: 0.204230
+  2. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.204099
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.0104141
+
+> check; printf "CHECKCOUNT %d\n", check_count
+[execution 42 completed: ok at READY_MAIN]
+CHECKCOUNT 0

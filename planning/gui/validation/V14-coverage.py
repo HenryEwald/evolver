@@ -14,7 +14,12 @@ audit shows as source-only is marked implemented.  Phase 21 (coordinator
 session): an outstanding operational row must name its numbered card too.
 Run from any directory:
 
-  py -3 planning/gui/validation/V14-coverage.py
+  py -3 planning/gui/validation/V14-coverage.py [--tally CSV]
+
+--tally names a newer source-only-tally.csv (written by --verify-acceptance)
+to check and report instead of V14's; card 21d uses its own acceptance run's,
+because a card that closes a row the V14 corpus showed as source-only
+(data.aliases, fe/sphere.fe) must be checked against the current importer.
 """
 
 from __future__ import annotations
@@ -61,7 +66,10 @@ def operational_class(status: str) -> str:
 
 authoring = rows(ROOT / "gui" / "authoring" / "coverage.csv")
 operational = rows(ROOT / "gui" / "commands" / "coverage.csv")
-tally = rows(EVIDENCE / "source-only-tally.csv") if (EVIDENCE / "source-only-tally.csv").exists() else []
+TALLY = EVIDENCE / "source-only-tally.csv"
+if "--tally" in sys.argv[1:-1]:
+    TALLY = Path(sys.argv[sys.argv.index("--tally") + 1]).resolve()
+tally = rows(TALLY) if TALLY.exists() else []
 programs = rows(EVIDENCE / "corpus-programs.csv") if (EVIDENCE / "corpus-programs.csv").exists() else []
 models = rows(EVIDENCE / "corpus-models.csv") if (EVIDENCE / "corpus-models.csv").exists() else []
 catalog = rows(EVIDENCE / "catalog-expressions.csv") if (EVIDENCE / "catalog-expressions.csv").exists() else []
@@ -125,6 +133,9 @@ out.append("(`planning/gui/validation/V14-native/`). This is the visual model-bu
 out.append("programming inventory. It is published separately from the operational UI")
 out.append("inventory ([coverage-operational.md](coverage-operational.md)); neither")
 out.append("denominator counts rows of the other.")
+if TALLY != EVIDENCE / "source-only-tally.csv":
+    out.append("The source-only tally is the newer "
+               f"`{TALLY.relative_to(ROOT).as_posix()}`; the corpus figures below are V14's.")
 out.append("")
 out.append("A row counts as **visual** only when its constructs are authored with visual")
 out.append("editors and verified against a real engine. A source-only region, an opaque")

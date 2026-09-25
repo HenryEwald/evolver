@@ -257,6 +257,12 @@ QVector<QPair<QString,QString>> fieldsOf(const Statement &s)
 // Names an expression reads: symbols, user function calls and array elements.
 void collectNames(const Expressions::Expr &expr,QStringList &symbols,QStringList &calls,QStringList &arrays)
 {
+    // 21g: sizeof(name) takes an array, an array extra attribute or a string
+    // variable; the engine's token decides, so the name is not judged here.
+    if(expr.kind==Expressions::Kind::Special && expr.text=="sizeof" &&
+       expr.children.value(0).kind==Expressions::Kind::ArrayName) return;
+    // 21g: a whole array named as a matrix function's operand.
+    if(expr.kind==Expressions::Kind::ArrayName) arrays<<expr.text;
     if(expr.kind==Expressions::Kind::Symbol) symbols<<expr.text;
     if(expr.kind==Expressions::Kind::FunctionCall) calls<<expr.text;
     if(expr.kind==Expressions::Kind::ArrayElement) arrays<<expr.text;
@@ -718,6 +724,10 @@ QString ProgramDocument::statementSource(const Statement &s,QString *error) cons
         return text;
     }
     case Statement::Kind::Assignment: {
+        if(!s.internal.isEmpty()) {
+            if(s.expression.trimmed().isEmpty()) return fail("The assignment has no value");
+            return s.internal+" "+s.assignOperator+" "+s.expression.trimmed();
+        }
         const auto *v=variable(s.variable);
         if(!v) return fail("The assignment names no variable");
         if(s.expression.trimmed().isEmpty()) return fail("The assignment has no value");
@@ -891,6 +901,7 @@ QString ProgramDocument::describe(const Statement &s) const
         const auto *v=variable(s.variable);
         if(v && v->role=="command") return "Run command: "+shown;
         if(!s.callee.isEmpty() && s.verb=="command") return "Run engine command: "+shown;
+        if(!s.callee.isEmpty() && s.verb=="builtin") return "Multiply matrices (built in): "+shown;
         return (s.callee.isEmpty()?"Call procedure: ":"Call engine procedure: ")+shown;
     }
     case Statement::Kind::Command: {
@@ -944,6 +955,56 @@ struct Checker {
     }
     // What `name` means here: a local or parameter in scope, else a program
     // global or callable.
+    // 21g: matrix_multiply(A, B, C) stores A*B in C (src/command.yac
+    // vcommand, src/matrix.c matrix_multiply_command).  Each argument is a
+    // whole array; measured errors: an argument that is not an array
+    // 3793/3792/3791 (first/second/third), C the same as A 3866 or B 3867,
+    // dimensions other than 2x2x2, 1x2x1 or 2x1x1 3869.
+    void builtinCall(const Statement &s) {
+        const auto *info=Expressions::findSpecial(s.callee);
+        if(!info || !info->statement) {
+            issue(out,"unknown_builtin","'"+s.callee+"' is not a built-in command",s.authorId,"callee");
+            return;
+        }
+        if(s.values.size()!=3) {
+            issue(out,"call_arity",QString("matrix_multiply takes three arrays: first, second and the result; the "
+                  "block has %1 (engine error 3790)").arg(s.values.size()),s.authorId,"callee");
+            return;
+        }
+        static const QRegularExpression name("^[A-Za-z_][A-Za-z0-9_]*$");
+        static const QStringList codes={"3793","3792","3791"};
+        static const QStringList roles={"first","second","result"};
+        QVector<int> dims(3,-1);
+        QStringList names;
+        for(int i=0;i<3;++i) {
+            const auto field="value:"+QString::number(i);
+            const auto text=s.values[i].trimmed();
+            names<<text.toLower();
+            if(!name.match(text).hasMatch()) {
+                issue(out,"array_operand","The "+roles[i]+" argument of matrix_multiply must be the name of a whole "
+                      "array, without an index (engine error "+codes[i]+")",s.authorId,field);
+                continue;
+            }
+            if(const auto *v=lookup(text); v && arrays.contains(v->authorId)) dims[i]=arrays.value(v->authorId);
+            else if(const auto *symbol=engineSymbol(text); symbol && symbol->kind=="array") dims[i]=0;
+            else issue(out,"array_before_define","'"+text+"' is not an array defined by an earlier block (the "+
+                       roles[i]+" argument of matrix_multiply; engine error "+codes[i]+")",s.authorId,field);
+        }
+        if(!names[0].isEmpty() && names[0]==names[2])
+            issue(out,"matrix_same","matrix_multiply: the result must be a different array from the first (engine "
+                  "error 3866)",s.authorId,"value:2");
+        if(!names[1].isEmpty() && names[1]==names[2])
+            issue(out,"matrix_same","matrix_multiply: the result must be a different array from the second (engine "
+                  "error 3867)",s.authorId,"value:2");
+        if(dims[0]>0 && dims[1]>0 && dims[2]>0) {
+            const bool ok=(dims[0]==2 && dims[1]==2 && dims[2]==2) || (dims[0]==1 && dims[1]==2 && dims[2]==1) ||
+                          (dims[0]==2 && dims[1]==1 && dims[2]==1);
+            if(!ok)
+                issue(out,"array_dimensions",QString("matrix_multiply needs dimensions 2, 2, 2 (matrix times matrix), "
+                      "1, 2, 1 or 2, 1, 1 (vector and matrix); these arrays have %1, %2, %3 (engine error 3869)")
+                      .arg(dims[0]).arg(dims[1]).arg(dims[2]),s.authorId,"callee");
+        }
+    }
     const ProgramVariable *lookup(const QString &name) const {
         if(const auto *local=frames.find(name)) return local;
         return doc.variableNamed(name);
@@ -1288,6 +1349,28 @@ struct Checker {
             break;
         }
         case Statement::Kind::Assignment: {
+            if(!s.internal.isEmpty()) {
+                // 21f: an internal variable, checked as the engine does
+                // (measured on the CLI: read-only is SYNTAX ERROR 1414).
+                const auto *info=Expressions::findInternalVariable(s.internal);
+                if(!info) {
+                    issue(out,"unknown_internal","'"+s.internal+"' is not an internal variable",s.authorId,"variable");
+                    break;
+                }
+                if(!assignOperators.contains(s.assignOperator))
+                    issue(out,"assign_operator","'"+s.assignOperator+"' is not an assignment operator ("+
+                          assignOperators.join(" ")+")",s.authorId,"operator");
+                if(!s.indices.isEmpty())
+                    issue(out,"internal_indexed","An internal variable is not an array",s.authorId,"variable");
+                QString warning;
+                const auto problem=Expressions::internalAssignmentProblem(*info,s.internal,&warning);
+                if(!problem.isEmpty())
+                    issue(out,info->guard.isEmpty()?"internal_read_only":"internal_guard",problem,s.authorId,"variable");
+                else if(!warning.isEmpty())
+                    issue(out,"internal_warning","'"+s.internal+"': "+warning,s.authorId,"variable",Diagnostic::Warning);
+                expression(s,s.expression,"expression",false);
+                break;
+            }
             const auto *v=doc.variable(s.variable);
             if(!v) { issue(out,"unknown_variable","The assignment names no program variable",s.authorId,"variable"); break; }
             if(!assignOperators.contains(s.assignOperator))
@@ -1611,6 +1694,8 @@ struct Checker {
             if(!s.expression.trimmed().isEmpty()) expression(s,s.expression,"expression",false);
             break;
         case Statement::Kind::Call: {
+            // 21g: matrix_multiply(A, B, C), a built-in command.
+            if(s.verb=="builtin") { builtinCall(s); break; }
             const auto *bound=s.callee.isEmpty()?doc.variable(s.variable):nullptr;
             const bool command=(bound && bound->role=="command") || (!s.callee.isEmpty() && s.verb=="command");
             if(command) {
@@ -1846,7 +1931,8 @@ struct Emitter {
         }
         case Statement::Kind::Assignment: {
             const auto *v=doc.variable(s.variable);
-            int at=field(s.authorId,"variable",text,lineBegin,prefix,v?v->name:QString(),0);
+            int at=field(s.authorId,"variable",text,lineBegin,prefix,
+                         !s.internal.isEmpty()?s.internal:v?v->name:QString(),0);
             for(int i=0;i<s.indices.size();++i)
                 at=field(s.authorId,"index:"+QString::number(i),text,lineBegin,prefix,s.indices[i],at);
             at=field(s.authorId,"operator",text,lineBegin,prefix,s.assignOperator,at);
@@ -2031,7 +2117,14 @@ struct Emitter {
                 }
                 default: break;
                 }
-                append("  // @author "+s.authorId+"\n");
+                // 21b: a for loop's initializer and increment share its
+                // header line, so their AuthorIds ride on its comment.
+                QString ids=s.authorId;
+                if(s.kind==Statement::Kind::For) {
+                    if(!s.init.isEmpty()) ids+=" init "+s.init.first().authorId;
+                    if(!s.step.isEmpty()) ids+=" step "+s.step.first().authorId;
+                }
+                append("  // @author "+ids+"\n");
                 e.spans.append({s.authorId,"statement",begin,e.source.size(),line});
                 ++line;
             }
@@ -2218,7 +2311,9 @@ QJsonObject statementToJson(const Statement &s)
         break;
     }
     case Statement::Kind::Assignment: {
-        o.insert("variable",s.variable); o.insert("operator",s.assignOperator);
+        if(s.internal.isEmpty()) o.insert("variable",s.variable);
+        else o.insert("internal",s.internal);
+        o.insert("operator",s.assignOperator);
         o.insert("expression",s.expression);
         if(!s.indices.isEmpty()) {
             QJsonArray indices; for(const auto &i: s.indices) indices.append(i);
@@ -2336,6 +2431,7 @@ bool statementsFromJson(const QJsonArray &array,QVector<Statement> &list,QString
         const auto args=o.value("arguments").toObject();
         for(auto it=args.begin();it!=args.end();++it) s.arguments.insert(it.key(),it.value().toString());
         s.variable=o.value("variable").toString();
+        s.internal=o.value("internal").toString();
         if(o.contains("operator")) s.assignOperator=o.value("operator").toString();
         s.expression=o.value("expression").toString();
         s.format=o.value("format").toString();
@@ -2438,7 +2534,7 @@ std::optional<ProgramDocument> ProgramDocument::deserialize(const QByteArray &by
         if(!ok) return;
         if(!isAuthorId(s.authorId) || ids.contains(s.authorId)) { ok=false; why="invalid_id"; return; }
         ids.insert(s.authorId);
-        const bool binds=s.kind==Statement::Kind::Assignment || s.kind==Statement::Kind::Local ||
+        const bool binds=(s.kind==Statement::Kind::Assignment && s.internal.isEmpty()) || s.kind==Statement::Kind::Local ||
                          s.kind==Statement::Kind::DefineArray || definesCallable(s) ||
                          (s.kind==Statement::Kind::Call && s.callee.isEmpty());
         if(binds && !program.variable(s.variable)) { ok=false; why="unknown_variable"; }
@@ -2679,6 +2775,7 @@ bool ProgramEditor::bindVariables(ProgramDocument &draft,Statement &statement,co
         switch(statement.kind) {
         case Statement::Kind::Assignment:
         case Statement::Kind::DefineArray:
+            if(!statement.internal.isEmpty()) break;
             if(!bindExisting(variableName,&statement.variable)) return false;
             break;
         case Statement::Kind::Local: {
@@ -2724,7 +2821,7 @@ bool ProgramEditor::bindVariables(ProgramDocument &draft,Statement &statement,co
     bool ok=true;
     QVector<Statement> one{statement};
     walkMutable(one,[&](Statement &s) {
-        if(!ok || s.kind!=Statement::Kind::Assignment || draft.variable(s.variable)) return;
+        if(!ok || s.kind!=Statement::Kind::Assignment || !s.internal.isEmpty() || draft.variable(s.variable)) return;
         ok=bindExisting(s.variable,&s.variable);
     });
     statement=one.first();

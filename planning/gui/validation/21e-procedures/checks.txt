@@ -1,0 +1,104 @@
+PASS prerequisite V10 gate evidence records RESULT PASS
+PASS active simulation reaches a ready boundary
+PASS the active simulation loaded fe/cube.fe
+PASS the Program dock carries the V11 controls: procedure, function, local, define array, return and call blocks, parameter list, types, dimensions, indexes, call target and arguments, and the callable browser
+PASS block 2 defines the global array vals; block 3 defines procedure fill_vals ( real base, integer nvals ) with the parameter list gestures; its body declares local kk (3.1), loops over it (3.2) assigning the array element vals[kk] (3.2.1) and reports (3.3)
+PASS bindings are explicit: the for loop's kk := 1 is bound to local kk of block 3.1, the element assignment to the global array of block 2, and inside the body 'acc' resolves to the global of block 1 and 'base' to fill_vals's parameter
+PASS block 4 defines function real sum_vals ( integer upto ): locals acc, jj and pair (4.1-4.3), the local constant-size array pair (4.4), a loop adding vals[jj] (4.6.1, the element placed with the callable browser's 'Use in expression builder'), element assignments pair[1] and pair[2] and return (4.10)
+PASS the function's 'acc' blocks bind to its local acc (a different AuthorId from the global of block 1), pair's define and element assignments to the local pair, and jj := 1 to the local jj; the procedure still reads the global acc
+PASS the callable browser lists fill_vals, sum_vals and vals; 'Call in a new block' prepares the call block fill_vals(1.5, 4) (block 5, bound to the procedure by AuthorId); 'Use in expression builder' makes sum_vals(3) and sum_vals(2) * 2 + sum_vals(4) with builder gestures
+PASS blocks 10-13: a foreach over vertices calling sum_vals(vt.id), the call fill_vals(total_energy, 2), print vals and the final report
+PASS the finished program validates with no errors; Check and Run are enabled
+variables acc | global ; vals | global array, 1 dimension ; fill_vals | procedure defined by block 3 ; base | real parameter of fill_vals (block 3) ; nvals | integer parameter of fill_vals (block 3) ; kk | local of block 3.1 to the end of its enclosing block ; sum_vals | function defined by block 4 ; upto | integer parameter of sum_vals (block 4) ; acc | local of block 4.1 to the end of its enclosing block ; jj | local of block 4.2 to the end of its enclosing block ; pair | local of block 4.3 to the end of its enclosing block ; grand | global
+browser procedure fill_vals ( real base, integer nvals ) ; function real sum_vals ( integer upto ) ; array vals[ ] ; array pair[ ] ; procedure gogo ( ) ; procedure gogo2 ( )
+PASS the variables table states each entity's kind and scope (local of block 4.1, parameter of fill_vals, global array, function of block 4); the browser lists the program's signatures, its array and the math functions
+PASS emission is deterministic: definition headers with typed parameter lists and '{', one line per inner block with ';', local, define, indexed assignment, return and call lines
+PASS every block owns its lines (a definition its header, close and separator) and field spans give the callable name, return type, each parameter, local and array names, type, dimension, index, return value, callee and each argument their exact bytes
+PASS the document persists as JSON (format_version 1, entity roles, types and owners as optional fields) and reopens with the same AuthorIds and the same bytes
+PASS the .cmd, the program JSON and fe/cube.fe with the program as its read section are saved
+PASS renaming the function's local acc to run_sum rewrites only the references inside sum_vals; the global acc of block 1, its read in fill_vals and the report of block 7 keep 'acc'
+PASS Program Undo restores the valid program
+PASS renaming the global acc to offset rewrites block 1, fill_vals's read and the reports; the local acc that shadows it inside sum_vals is untouched
+PASS Program Undo restores the valid program
+PASS Program Undo restores the valid program
+PASS renaming parameter base rewrites fill_vals's header and body; renaming the function rewrites every call in expressions
+PASS Program Undo restores the exact document with the same declaration AuthorIds
+PASS deleting 'local pair' leaves its define and element blocks bound to an entity no longer in scope, which is explained; Program Undo restores it; the simulation is untouched
+invalid call of fill_vals moved above its definition: Procedure 'fill_vals' is called before its definition (block 4); the engine does not know the name yet (engine error 2380)
+PASS invalid call of fill_vals moved above its definition is explained before any engine (call_before_definition, cites 2380) and blocks Check and Run
+PASS Program Undo restores the valid program
+invalid fill_vals called with one argument: Procedure 'fill_vals' needs 2 argument(s); the call has 1 (engine error 2623)
+PASS invalid fill_vals called with one argument is explained before any engine (call_arity, cites 2623) and blocks Check and Run
+PASS Program Undo restores the valid program
+invalid sum_vals called with two arguments: Function 'sum_vals' needs 1 argument; the call has 2 (engine error 2620)
+PASS invalid sum_vals called with two arguments is explained before any engine (arity, cites 2620) and blocks Check and Run
+PASS Program Undo restores the valid program
+invalid fill_vals's report (reads kk, base) moved out of the procedure: 'base' is parameter 'base' of fill_vals, which is not in scope here; the engine reads an unexpected new identifier (engine error 2381)
+PASS invalid fill_vals's report (reads kk, base) moved out of the procedure is explained before any engine (local_scope, cites 2381) and blocks Check and Run
+PASS Program Undo restores the valid program
+invalid vals[kk][1] assigned on a one-dimensional array: Array 'vals' needs 1 index(es); the assignment gives 2 (engine error 3267)
+PASS invalid vals[kk][1] assigned on a one-dimensional array is explained before any engine (array_indexes, cites 3267) and blocks Check and Run
+PASS Program Undo restores the valid program
+invalid local array pair sized by parameter upto: A local array's dimension must be a constant here: with a size read from a variable or parameter the engine mishandles the array's storage (measured: engine error 3209 when the call ends, or 2046 when a later call still sees the earlier size). Use a constant size or a global array
+PASS invalid local array pair sized by parameter upto is explained before any engine (array_local_dynamic, cites 3209|2046) and blocks Check and Run
+PASS Program Undo restores the valid program
+invalid acc := 0 (bound to the local) moved above 'local acc': The assignment is bound to the local declared by block 4.2, which is not in scope here; the engine would assign a global named 'acc' instead
+PASS invalid acc := 0 (bound to the local) moved above 'local acc' is explained before any engine (binding_scope, cites global) and blocks Check and Run
+PASS Program Undo restores the valid program
+invalid procedure fill_vals used in an expression: 'fill_vals' is a procedure, which is called as a command block, not in an expression (engine error 2333; 3893 in a printf argument list, measured)
+PASS invalid procedure fill_vals used in an expression is explained before any engine (procedure_in_expression, cites 2333|3893) and blocks Check and Run
+PASS Program Undo restores the valid program
+invalid sum_vals's return without a value: A function returns a value: 'return' without one leaves the result undefined (measured)
+PASS invalid sum_vals's return without a value is explained before any engine (return_value) and blocks Check and Run
+PASS Program Undo restores the valid program
+refusal: Parameter not added: another parameter is named 'nvals' (engine error 2613)
+refusal: Parameter not added: 'count' is a command keyword in src/datafile.lex command_keywords; the lexer reads it as that, never as a parameter name (as a parameter name: engine error 3605)
+refusal: Not added: 'acc' already names a variable or array of this program (engine error 3706)
+refusal: Not added: 'sqrt' is a math function in src/datafile.lex mathfunc_keywords; the lexer reads it as that, never as a function name (as a function name: engine error 3704)
+refusal: Not added: 'length' is a command keyword in src/datafile.lex command_keywords; the lexer reads it as that, never as a local name (as a local name: engine error 2614)
+PASS a duplicate parameter (2613), a keyword parameter name, a procedure named like the variable acc, a function named sqrt (3704) and a local named like an attribute are refused with a reason and record nothing
+PASS authoring the program left the active simulation untouched
+PASS Run sends the whole emitted file through the registry's read action and the simulation finishes it
+PASS a separate real engine loads fe/cube.fe
+output_lines generated 16 handwritten 16 identical 16
+report V11 total 42.200000000000003
+report V11 final 32.5 100 6
+run_errors 0 handwritten_codes 
+PASS the generated program and the handwritten script print the same 16 output lines in the same order, with no engine error in either
+PASS scoping, arrays and return values: the procedure filled vals with 1.5*k+acc/100 (local kk ends at 5); sum_vals(3) returned 15.6 from its local array while the global acc stayed 100; in sum_vals(2) * 2 + sum_vals(4) the calls ran left to right (their reports in that order); the second call overwrote vals[1..2]
+PASS Check runs fe/cube.fe with the program as its read section in a disposable engine and it is accepted
+PASS the read-section run prints the same output lines in the same order as the command-file run
+engine_symbol procedure gogo 0 
+engine_symbol procedure gogo2 0 
+engine_symbol array vals -1 
+engine_symbol procedure fill_vals 2 base,nvals
+engine_symbol function sum_vals 1 upto
+engine_browser procedure gogo ( ) ; procedure gogo2 ( )
+PASS after Run the engine publishes sum_vals ( integer upto ) in its symbols; the browser lists it once, as the program's, and the program still validates
+engine call of fill_vals moved above its definition: 2408,2380
+PASS the engine confirms: call of fill_vals moved above its definition -> error 2408,2380
+engine fill_vals called with one argument: 2623
+PASS the engine confirms: fill_vals called with one argument -> error 2623
+engine sum_vals called with two arguments: 2620
+PASS the engine confirms: sum_vals called with two arguments -> error 2620
+engine fill_vals's report (reads kk, base) moved out of the procedure: 2408,2381
+PASS the engine confirms: fill_vals's report (reads kk, base) moved out of the procedure -> error 2408,2381
+engine vals[kk][1] assigned on a one-dimensional array: 3267
+PASS the engine confirms: vals[kk][1] assigned on a one-dimensional array -> error 3267
+engine local array pair sized by parameter upto: 2046
+PASS the engine confirms: local array pair sized by parameter upto -> error 2046
+engine acc := 0 (bound to the local) moved above 'local acc': 
+PASS the engine confirms: acc := 0 (bound to the local) moved above 'local acc' -> no error, but the global changes: 'V11 result 15.6 0'
+engine procedure fill_vals used in an expression: 2408,3893
+PASS the engine confirms: procedure fill_vals used in an expression -> error 2408,3893
+engine sum_vals's return without a value: 
+engine output V11 result 3.4584595208887258e-323 100
+PASS the engine confirms: sum_vals's return without a value -> no error, but the result is not the returned value (V11 result 3.4584595208887258e-323 100)
+mapped run code 2046 line 12 -> block 2.2 exact: line 8 is block 2.2's statement; the engine read block 3 whole and reports the error after it (line 12), naming the inner line in its message
+PASS a run error in errarr[ii] := 1 inside procedure put_one (block 2.2), raised by the call put_one(3), maps through the message's inner line to block 2.2, which is selected
+after_error_77 0
+mapped check code 2046 line 64 -> block 2.2: line 60 is block 2.2's statement; the engine read block 3 whole and reports the error after it (line 64), naming the inner line in its message
+PASS Check maps the same error to block 2.2 from the datafile's lines
+PASS the saved program reopens in the dock; screenshot saved
+checks 63
+RESULT PASS

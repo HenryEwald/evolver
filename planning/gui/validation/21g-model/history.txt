@@ -1,0 +1,24 @@
+17:07:03  [Open]  load "C:/Users/Henry/Documents/evolver/fe/mound.fe"  - ok at READY_MAIN
+17:07:03  [Console]  list constraint 1  - ok at READY_MAIN
+17:07:04  [Model parameter angle]  angle := 60  - ok at READY_MAIN
+17:07:04  [Console]  angle := 90  - ok at READY_MAIN
+17:07:04  [Body 1 target volume]  set body[1] target 2  - ok at READY_MAIN
+17:07:05  [Console]  g 40  - ok at READY_MAIN
+17:07:05  [Open]  load "C:/Users/Henry/Documents/evolver/fe/mound.fe"  - ok at READY_MAIN
+17:07:05  [Console]  set body[1] target 2  - ok at READY_MAIN
+17:07:05  [Console]  g 40  - ok at READY_MAIN
+17:07:06  [Open]  load "C:/Users/Henry/Documents/evolver/fe/mound.fe"  - ok at READY_MAIN
+17:07:06  [Body 1 pressure]  set body[1] pressure 1  - ok at READY_MAIN
+17:07:06  [Open]  load "C:/Users/Henry/Documents/evolver/fe/mound.fe"  - ok at READY_MAIN
+17:07:07  [Fix selection]  set vertex[5] fixed  - ok at READY_MAIN
+17:07:07  [Console]  g 20  - ok at READY_MAIN
+17:07:08  [Unfix selection]  unset vertex[5] fixed  - ok at READY_MAIN
+17:07:08  [Console]  g 20  - ok at READY_MAIN
+17:07:09  [Open]  load "C:/Users/Henry/Documents/evolver/fe/mound.fe"  - ok at READY_MAIN
+17:07:10  [Constraint assignment]  set vertex[5] constraint 1  - ok at READY_MAIN
+17:07:10  [Constraint removal]  unset vertex[5] constraint 1  - ok at READY_MAIN
+17:07:11  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cat.fe"  - ok at READY_MAIN
+17:07:12  [Boundary parameter p1]  vertex[1].p1 := 0.5  - ok at READY_MAIN
+17:07:12  [Console]  set vertex[1] constraint 1  - error at READY_MAIN
+17:07:13  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+17:07:14  [Console]  g 5  - ok at READY_MAIN

@@ -35,6 +35,11 @@ struct Parameter {
     bool optimizing=false;
     QString delta;
     QString scale;
+    // 21e: `parameter NAME parameter_file "FILE"`: the values come from a
+    // file of `element-number value` lines read when the datafile loads
+    // (src/lexinit2.c, doc/misc.htm#parameter_file), and `value` is empty.
+    // The spelling is kept as written; the engine opens it with path_open().
+    QString valueFile;
 };
 
 // A level-set constraint f(x1..xN) = 0 (or one-sided f >= 0 / f <= 0) in the
@@ -191,6 +196,17 @@ struct ModelSettings {
     QVector<QVector<QString>> periods;
     QVector<QVector<QString>> displayPeriods;
     QString symmetryGroup;
+    // 21e: `keep_macros` keeps the datafile's #define macros active for the
+    // read section and later commands (doc/datafile.htm#keep_macros);
+    // `keep_originals` keeps datafile element numbers as engine ids, like
+    // the -i option (doc/datafile.htm#keep_originals).
+    bool keepMacros=false;
+    bool keepOriginals=false;
+    // 21e: `load_library "FILE"` lines, in order: dynamic libraries of
+    // compiled functions the engine loads while reading the datafile
+    // (doc/datafile.htm#load_library).  Only an engine built with ENABLE_DLL
+    // loads one; any other refuses the datafile (error 2204).
+    QStringList loadLibraries;
 };
 
 // V08-02: a quadratic edge's midpoint as emitted.  `generated` midpoints have

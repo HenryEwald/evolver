@@ -213,17 +213,18 @@ canonical meaning and, separately, the source spelling (`and`, `mod`, `SIN`,
 classification (integer, real, hex, binary); nothing converts it to binary64.
 The catalog lists the 22 unary and 7 binary lexer math functions with arity, the
 operators with the `src/command.yac` precedence and associativity, built-in
-attributes by element type, `pi`/`e`/`G`, the aggregates and a 17-variable subset
-of the internal variables (V06a closes the rest).
+attributes by element type, `pi`/`e`/`G`, the aggregates and the internal variables
+(card 21f closed the table: all 104, see below).
 
 The importer is a recognizer for this subset, not an evaluator. It follows the
 yacc table exactly: `^` is left associative and binds tighter than unary minus
 (`-2^2` is `-(2^2)`), comparisons are right associative and bind tighter than
 `!`, and `?:` binds looser than `||`. In a command `=` is the comparison the
 lexer returns as `EQ_`; in datafile values and constraint formulas it is the
-lowest-precedence equation. Recognized families outside V06 (matrix operations,
-`sizeof`/`is_defined`/`valid_*`, quantity members, indexed or relative
-generators, user functions, arrays, backquotes, string builders) import as
+lowest-precedence equation. Recognized families outside V06 (quantity members,
+indexed or relative generators, backquotes, string builders; matrix operations,
+`sizeof`/`is_defined`/`valid_*` and `usrN` until card 21g, user functions and
+arrays until V11) import as
 Opaque nodes that keep their exact text and name the owning coverage row; they
 are warnings, never guessed nodes. Invalid text is refused whole and leaves the
 last valid tree unchanged.
@@ -568,6 +569,244 @@ text, Discard text edits, Format, Reload from disk and Compare with disk
   asks first.
 - Preview and Apply validate kept text as it is (`startDatafile`); an opened
   or saved file that is unchanged is applied from its own path.
+
+### 21b identity and runtime binding
+
+- **Blocks that share a line.**  A for loop's initializer and increment sit
+  on its header line, so the canonical emission writes their AuthorIds on the
+  header's comment: `// @author <for> init <uuid> step <uuid>`.  The importer
+  reads both forms; a program saved before 21b keeps 16 of the V14 program's
+  18 ids and Format writes the new form.  A `} else {` line carries its `if`'s
+  own id and needs nothing more.
+- **Ambiguous re-imports.**  With a hint document, blocks between two
+  content-equal matches pair by kind only when both sides hold the same number
+  of blocks of that kind; otherwise which block is which is ambiguous, and
+  they get new AuthorIds.  A `// @author` id that another block or node
+  already took is never reused.  Both are reported as `identity_changed`
+  (a program import warning; `SourceDocument::identityChange()` for model
+  text, which stays valid), and the Program and Author docks name the blocks
+  or nodes that changed.
+- **Runtime binding** (`gui/authorbinding.cpp`).  After Apply the shell reads
+  the loaded model's `element_page`s (protocol phase 12) behind the
+  selection's own queries and binds each author vertex, edge, facet and body
+  to the engine elements whose `original` is its datafile number:
+  `(document, AuthorId) -> [(model_generation, type, packed ID)]`.  The
+  original's own ordinal follows from `original - id + ordinal`, so no mask
+  is decoded, and the load's renumbering does not matter.  One author facet
+  of more than three edges names several engine facets: the load splits it
+  into triangles around a new centre vertex, and each triangle keeps its
+  `original`; the centre vertex and the new edges have no original and are
+  bound to nothing.  The map is checked against the engine's structure
+  (every bound edge joins the engine vertices of its author tail and head;
+  a facet's engine triangles have exactly its author vertices plus unbound
+  ones), and a mismatch leaves it invalid with the first difference.
+- One selected author element selects and highlights the first engine
+  element bound to it, with the binding-time fingerprint, so a replaced slot
+  is caught on re-confirmation and invalidates the map.  A reload (new
+  generation), a change in element counts or mesh operation counters
+  (`r`, delete, pop, equiangulation, ...) and a restarted engine invalidate
+  the whole map; the dock's binding line says why and Apply binds again.
+  Elements the engine makes later never get an AuthorId.
+
+### 21c datafile lexical round trip and patch ownership
+
+- **Lexer rules the importer follows** (each measured against the native
+  CLI; see `planning/gui/validation/21c-lexical/checks.txt`).  A backslash
+  that ends a line's code, with or without trailing spaces, splices the next
+  physical line into it, in LF and CRLF files; one ending a `//` comment
+  splices nothing; one inside a line is refused as the engine refuses it
+  (error 3659).  The lexer reads newlines as whitespace and `lexinit.c`
+  starts an element at a line's leading integer, so a line in an element
+  section that does not start with an integer, a section keyword or `#`
+  continues the element above it (a `fixed` on its own line, even after a
+  comment line), and a header line whose expression is incomplete (an open
+  parenthesis or a trailing operator) continues on the next code line.
+  Commas outside parentheses are whitespace.  Keywords and declaration
+  names (constraints, boundaries, quantities, parameters) ignore case.
+  `doc/syntax.htm#whitespace` also lists semicolons, but `2  1.0; 0.0; 0.25`
+  reads as (1, 0, 0), so a semicolon is not whitespace and the value is
+  refused rather than guessed.  Joined lines keep their bytes; only the
+  joined code reads them as spaces.
+- **Open bodies.**  A body edge used by only one of its facets is an
+  `open_body` warning, not an orientation error: the engine accepts it and
+  computes the volume from the listed facets (fe/mound.fe's drop is open on
+  the plane z = 0).  An edge used twice the same way, or more than twice, is
+  still `invalid_body_orientation`.
+- **Preserving patches** (`SourceDocument::patchModel`).  Every Author and
+  Declarations edit of kept text becomes the smallest byte change that
+  imports as exactly the edited model:
+  1. a linked field (parameter value, constraint formula, boundary
+     component, vertex coordinate or boundary parameter, body volume, method
+     integrand) is rewritten by its differing middle bytes only;
+  2. an element or declaration whose first line changes is patched word by
+     word against the canonical emission: the file's words are matched to
+     the old node's canonical words (keyword and value units such as
+     `boundary 1` or `density 0`, case ignored, properties in any order),
+     the canonical old and new words are diffed, and only the matched words
+     are deleted (with the whitespace before them) or new words inserted
+     after the nearest kept word.  Words the model does not convert (mound's
+     `density 0` on facet 7) are never touched, and the line's label
+     spelling, spacing and comments stay;
+  3. a removed node takes its lines, the code lines that continue it (a
+     constraint's `formula:` and `energy:` lines) and the comment lines
+     directly above it; a section header's comments and a file's opening
+     comments are not a node's;
+  4. an inserted node is written after its previous sibling, else before its
+     next sibling, else into its section, which is created before the next
+     section or `read` when missing; a first declaration of its kind goes
+     after the last declaration of an earlier kind, else before the first
+     section.  Inserted lines carry `// @author` comments only when the
+     text already uses them, and use the text's newline.
+  The result is imported again and must equal the edited model, or nothing
+  changes.  Not patched (refused with the reason while the text keeps a
+  source-only region, regenerated otherwise): model settings, a reordering,
+  a change on a continuation line of a multi-line declaration.
+- **Labels.**  A new element takes one more than the largest numeric label
+  of its kind, so a file with gaps (mound's faces 1-5 and 7) or a deletion
+  never repeats a label.
+- **Expression spans with file links.**  `Builder::importText` records the
+  text of each imported node; `Builder::preservingSource()` writes a node
+  equal to an imported one as its imported text and changed nodes
+  canonically around it.  The Declarations dock's Constraint/Component **To
+  builder** sends a field to the builder, **From builder** writes it back, and
+  the field patch then changes only the edited subexpression's bytes.
+
+### 21d datafile spelling aliases
+
+- **One table** (`datafileKeywordAliases()` in `sourceimport.cpp`) lists
+  every `datafile_keywords[]` token of `src/datafile.lex` that has more than
+  one spelling, with the canonical spelling the emission writes, its
+  coverage row and its meaning: vertex/vertices, edge/edges,
+  face/faces/facet/facets, body/bodies, the facet_edge spellings,
+  boundary/boundaries, constraint/constraints, formula/function,
+  parameter/parameters, area_fixed/fixed_area, no_display/nodisplay,
+  scale/pscale, density/tension, optimizing_parameter/optimising_parameter,
+  integral_order(_1d/_2d)/integration_order(_1d/_2d) and the legacy energy
+  names (approx_curvature, squared_curvature, squared_gaussian_curvature).
+  gap_constant/spring_constant are two tokens with one case in
+  `src/lexinit.c`.  `--verify-aliases` checks the table against the lexer
+  table, so a new lexer spelling without a row fails the gate.
+- **Canonical comparison.**  `canonicalKeyword()` lower-cases a word and
+  replaces an alias with its canonical spelling.  The importer, the patcher's
+  word units, the section finder and the settings groups compare keywords
+  through it; the text keeps its spelling, so a patch never rewrites an
+  alias.  A colon is whitespace to the datafile lexer: `vertices:` and
+  `faces:` open their sections, and `formula`/`function` and the integrand
+  keywords take their value with or without a colon (measured equal).
+- **Shown in the editor.**  `SourceDocument::aliasSpellings()` links each
+  alias occurrence (before `read`) to its bytes with its canonical keyword
+  and meaning; the Author dock's text state names each spelling and its
+  meaning next to the Datafile manual button.
+- **Manual-only synonyms.**  doc/datafile.htm also calls `EQUATION` a
+  synonym of `FORMULA` and `sqgauss` one of `squared_gaussian_curvature`;
+  the datafile lexer knows neither (CLI errors 1691 and 1106), and the
+  importer refuses both.
+- **Bodies.**  A soap film body may list fewer than four facets when
+  constraint content integrals close it (fe/sphere.fe's liquid lists one);
+  the importer and the model follow the engine and give the `open_body`
+  warning.  The Author dock's Make body still asks for four.
+
+### 21e datafile macros and startup files
+
+- **Macro records.**  Each `#define NAME replacement` is a
+  `MacroDefinition` of the `SourceDocument` (name, replacement as the lexer
+  records it, byte links of the line, name and replacement), not a
+  source-only region.  The importer does not expand: a converted field keeps
+  the macro name, and every identifier token that names an earlier
+  definition is a `MacroUse` with its expansion.  The rules were measured on
+  the CLI: only lowercase `#define` written as one word defines a macro
+  (`#DEFINE`, the manual's spelling, and `# define` are error 3681); names
+  are case-sensitive; the latest earlier definition wins; a replacement is
+  rescanned at the use with the definitions in force there; a backslash
+  continues it and `//` ends it; uses in the read section expand only with
+  `keep_macros`.  A macro that expands to itself never finishes in the CLI
+  and is refused (`macro_recursive`).
+- **Editing.**  The Author dock lists each macro with its replacement, the
+  lines and owners of its uses and what a use reads as.
+  `EditorDocument::setMacroBody()` rewrites only the replacement bytes (one
+  Author entry; the text must import again).  A validation warning about a
+  name the model does not declare becomes `macro_binding` when the name is a
+  macro used in that node's text, saying its replacement and line.
+- **Kept source.**  `SourceDocument::keptSource()` names what the canonical
+  emission cannot write back: macros, a read section, `#include` lines.
+  While it is not empty, Format and a structural edit that cannot be
+  patched are refused, as they are for source-only regions.  The patcher
+  treats macro lines and converted setting lines as units of their own.
+- **Read section.**  `readSection()` records where the read program starts;
+  the Program dock imports its contents.  It is not a source-only region
+  of the model.
+- **Startup files.**  `keep_macros`, `keep_originals` and `load_library`
+  lines are `ModelSettings` (`keepMacros`, `keepOriginals`,
+  `loadLibraries`; one header line each, patched as settings).
+  `parameter NAME parameter_file "FILE"` is `Parameter::valueFile` (empty
+  `value`).  `resolveEngineFile()` finds a file as the engine would
+  (`path_open()`: as given from the working directory, EVOLVERPATH, then the
+  same with `.fe`; `load_library()`: the name, then EVOLVERPATH) or says why
+  not.  Preview/Apply refuse a model with a `load_library` unless the engine
+  reports a `dynamic_libraries` capability (this build does not; CLI error
+  2204), and a `parameter_file` the engine would not find (CLI error 1356).
+  JSON adds optional `keep_macros`, `keep_originals`, `load_libraries` and
+  a parameter's `value_file`; `format_version` stays 1.
+
+### 21f internal variables, constants and named colors
+
+- **Internal variables.**  `Expressions::internalVariables()` is the whole
+  `src/datafile.lex` `internal_variables` table (104 rows, lexer order).
+  Each row has a `mutability` measured on the CLI (`print name`, then
+  `name := name`): `read_only` (SYNTAX ERROR 1414), `read_write`, or
+  `set_only` for gap_constant/spring_constant, which lex as the
+  GAP_CONSTANT setting token and cannot be read (ERROR 2385).  corona_state
+  has the guard `MPI_EVOLVER` (ERROR 1208 in this build).  An alias
+  (eigenpos, integration_order*, spring_constant) is an InternalVariable
+  node of its canonical variable with the spelling kept.  Measured warnings
+  (1413 for integral_order, 2429 for scrollbuffersize on Windows) and
+  volatile values (random, clock, cpu_counter, memory_*) are noted.  Each
+  row names its doc anchor.
+- **Colors.**  `Expressions::colors()` is `colornames` with the integer
+  `src/extern.h` gives each name; a color name imports as a Constant node
+  of its canonical name (gray/grey are lightgray 7, transparent is clear
+  -1) with the spelling kept, and `describe()` shows `[color N]`.
+- **Programs.**  An assignment to an internal variable is an Assignment
+  statement with `internal` set (JSON `internal`) instead of a bound
+  variable.  The validator refuses a read-only target with the engine's
+  1414 text and a guarded one with 1208; an assignment the action registry
+  names (scale_limit := v, ...) still imports as that action.
+- **UI.**  The builder picker lists every internal variable with its
+  mutability and every color with a swatch and its integer; its Manual
+  button opens the entry's local doc anchor.  The Program dock's variable
+  list offers the internal variables after the program's own.
+
+### 21g matrix and special expression functions
+
+- **Nodes.**  `Kind::Special` is one built-in function of
+  `Expressions::specialFunctions()` (the lexer rows and `src/command.yac`
+  tokens of matrix_inverse, matrix_determinant, dot_product, sizeof,
+  is_defined, valid_element, valid_constraint, valid_boundary and
+  matrix_multiply) or a `usrN` user function; `Kind::ArrayName` is a whole
+  array as its operand (the grammar's `arraylvalue`) and is an error
+  anywhere else.  Keyword spelling is kept (any case); valid_element keeps
+  its element word in `generator` and the canonical type in `element`.
+  dot_product accepts only arrays on each side, so the importer reads it as
+  a primary (`-a dot_product b` is -(a.b), measured); it is emitted with the
+  precedence of `*`.  An element array attribute operand (`vertex[1].vat`)
+  stays labelled for `expr.attributes`.
+- **Checks** cite measured engine errors: array dimensions (3219
+  determinant, 3870/3871 inverse, 3329 dot product), sizeof of a number
+  3816, is_defined without a string 3814, usr0 1448.  matrix_inverse
+  returns 1, or 0 for a singular matrix.  User functions are this build's
+  `src/userfunc.c` table (`userFunctions()`: usr1, usr2), lower-case only;
+  usr3 and above are refused as past the table, and usr1/usr2 are allowed
+  only in constraint formulas and method integrands because the CLI
+  crashes evaluating them anywhere else.
+- **Programs.**  `matrix_multiply(A, B, C)` is a command, so it is a Call
+  statement with `verb` "builtin" (JSON `verb`) whose values are whole
+  array names; the validator checks each is an array defined earlier,
+  C differs from A and B (3866, 3867) and the dimensions (3869).
+- **UI.**  The picker lists the special functions, the user functions (with
+  their formulas) and a "whole array" entry per array in scope, each with a
+  Manual link; valid_element takes the element type from the element
+  choice, and "Set as text" places the literal field as a quoted string.
+  The Program dock's call target list has the built-in matrix_multiply.
 
 ## Program and expression IR
 

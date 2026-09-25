@@ -1,0 +1,102 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: read "C:/Users/Henry/Documents/evolver/planning/gui/validation/21b-files/files work/replay.cmd"
+Enter command: // Surface Evolver GUI history script
+Enter command: // Written 2026-09-24T15:11:29Z UTC
+Enter command: // Every line below is a command this session actually sent to the
+Enter command: // engine, in order. Run it in the plain CLI with:
+Enter command: //     evolver -f <this file> <the model below>
+Enter command: // Model: C:\Users\Henry\Documents\evolver\fe\cube.fe
+Enter command: // Engine options: -p1
+Enter command: // Commands: 20, commented out after an engine error: 0
+Enter command: 
+Enter command: go 5
+  5. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675
+  4. area:  5.11245608431459 energy:  5.11245608431459  scale: 0.219672
+  3. area:  5.11249312554369 energy:  5.11249312554369  scale: 0.204230
+  2. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.204099
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.0104141
+Enter command: postscript "C:/Users/Henry/Documents/evolver/planning/gui/validation/21b-files/files work/view A.eps"
+Enter command: ooglfile "C:/Users/Henry/Documents/evolver/planning/gui/validation/21b-files/files work/oogl base"
+Enter command: binary_off_file "C:/Users/Henry/Documents/evolver/planning/gui/validation/21b-files/files work/movie.boff"
+Enter command: 'P'
+Choose output graphics format: 
+1. Pixar file 
+2. OOGL file
+3. PostScript file
+4. Triangle file 
+5. Softimage file 
+6. OFF file 
+7. binary OFF file (for evmovie) 
+A. Start OOGL pipe (you must start reader)  
+B. End OOGL pipe
+0. cancel  
+Choice: 6
+Enter file name: C:\Users\Henry\Documents\evolver\planning\gui\validation\21b-files\files work\mesh.off
+Enter command: 'P'
+Choose output graphics format: 
+1. Pixar file 
+2. OOGL file
+3. PostScript file
+4. Triangle file 
+5. Softimage file 
+6. OFF file 
+7. binary OFF file (for evmovie) 
+A. Start OOGL pipe (you must start reader)  
+B. End OOGL pipe
+0. cancel  
+Choice: 4
+Enter file name: C:\Users\Henry\Documents\evolver\planning\gui\validation\21b-files\files work\tri file.tri
+Enter command: 'P'
+Choose output graphics format: 
+1. Pixar file 
+2. OOGL file
+3. PostScript file
+4. Triangle file 
+5. Softimage file 
+6. OFF file 
+7. binary OFF file (for evmovie) 
+A. Start OOGL pipe (you must start reader)  
+B. End OOGL pipe
+0. cancel  
+Choice: 5
+Enter file name (no suffix): C:\Users\Henry\Documents\evolver\planning\gui\validation\21b-files\files work\s
+Enter command: 'P'
+Choose output graphics format: 
+1. Pixar file 
+2. OOGL file
+3. PostScript file
+4. Triangle file 
+5. Softimage file 
+6. OFF file 
+7. binary OFF file (for evmovie) 
+A. Start OOGL pipe (you must start reader)  
+B. End OOGL pipe
+0. cancel  
+Choice: 0
+Enter command: dump "C:/Users/Henry/Documents/evolver/planning/gui/validation/21b-files/files work/surface.dmp"
+Dumping to C:/Users/Henry/Documents/evolver/planning/gui/validation/21b-files/files work/surface.dmp.
+Enter command: view_matrix[1][1] := 0.86602540378443893; view_matrix[1][2] := -1.5; view_matrix[1][3] := -0.99999999999999989; view_matrix[1][4] := 0.81698729810778048; view_matrix[2][1] := 1.7320508075688772; view_matrix[2][2] := 1.0000000000000002; view_matrix[2][3] := 0; view_matrix[2][4] := -1.3660254037844388; view_matrix[3][1] := 0.5; view_matrix[3][2] := -0.86602540378443849; view_matrix[3][3] := 1.7320508075688774; view_matrix[3][4] := -0.68301270189221952; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1
+Enter command: postscript "C:/Users/Henry/Documents/evolver/planning/gui/validation/21b-files/files work/view B.eps"
+Enter command: view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1
+Enter command: postscript "C:/Users/Henry/Documents/evolver/planning/gui/validation/21b-files/files work/view A restored.eps"
+Enter command: printf "REPLAY %.17g\n", total_energy
+REPLAY 5.1124931277273973
+Enter command: 

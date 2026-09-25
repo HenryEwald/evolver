@@ -158,6 +158,9 @@ int verifyModelSettings(Shell &shell,Engine &active,const QString &engineExecuta
         return condition();
     };
     auto click=[&](QPushButton *button) { QTest::mouseClick(button,Qt::LeftButton); QTest::qWait(10); };
+    // 21b: New empty over an unsaved Author document asks first (V13); the
+    // route consents explicitly instead of leaving a modal dialog open.
+    shell.confirmDiscard=[&](const QString &what) { log<<"consent asked: "<<what<<'\n'; return true; };
     const QDir root(active.workingDirectory().isEmpty()?QDir::currentPath():active.workingDirectory());
 
     // ---- 0. prerequisite and the active simulation -------------------------
@@ -373,9 +376,9 @@ int verifyModelSettings(Shell &shell,Engine &active,const QString &engineExecuta
     const auto cubeDiff=differences(modelSignature(handCube.document(),false),modelSignature(model,false));
     log<<"cube_signature_differences "<<cubeDiff.join(" ;; ")<<'\n';
     for(const auto &d: handCube.diagnostics()) log<<"handwritten_cube_diagnostic "<<d.message<<'\n';
-    check(handCube.currentTextValid() && cubeDiff.isEmpty() && handCube.opaqueRegions().size()==1,
+    check(handCube.currentTextValid() && cubeDiff.isEmpty() && handCube.opaqueRegions().isEmpty() && handCube.readSection(),
           "the handwritten quadratic cube imports to the same settings, topology and midpoint labels; "
-          "only its read section is opaque");
+          "its read section is a program record, not source-only (21e)");
     const auto &hc=handCube.document();
     check(linkText(handCube,hc.edges.value(0).authorId,"midpoint")=="9" &&
           linkText(handCube,hc.authorId,"order")=="quadratic" &&
@@ -565,7 +568,7 @@ int verifyModelSettings(Shell &shell,Engine &active,const QString &engineExecuta
     const auto stringDiff=differences(modelSignature(handString.document(),true),modelSignature(loop,true));
     log<<"string_signature_differences "<<stringDiff.join(" ;; ")<<'\n';
     for(const auto &d: handString.diagnostics()) log<<"handwritten_string_diagnostic "<<d.message<<'\n';
-    check(handString.currentTextValid() && stringDiff.isEmpty() && handString.opaqueRegions().size()==1,
+    check(handString.currentTextValid() && stringDiff.isEmpty() && handString.opaqueRegions().isEmpty() && handString.readSection(),
           "the handwritten string imports to the same settings, quantity, face, body and topology");
     const auto generatedString=SourceDocument::importRoot(document.source(),"v08-string-generated.fe");
     check(generatedString.currentTextValid() &&
@@ -588,7 +591,7 @@ int verifyModelSettings(Shell &shell,Engine &active,const QString &engineExecuta
     const auto &qd=quad.document();
     check(quad.currentTextValid() && qd.settings.representation=="soapfilm" && qd.settings.order=="linear" &&
           qd.vertices.size()==4 && qd.edges.size()==4 && qd.facets.size()==1 && qd.facets[0].boundary.size()==4 &&
-          qd.vertices[0].properties.fixed && quad.opaqueRegions().size()==1,
+          qd.vertices[0].properties.fixed && quad.opaqueRegions().isEmpty() && quad.readSection(),
           "fe/quad.fe imports as a linear soap film: 4 fixed vertices, 4 fixed edges, one skew quadrilateral");
     const auto slide=SourceDocument::importRoot(slideFile.readAll(),slideFile.fileName());
     const auto &sd=slide.document();

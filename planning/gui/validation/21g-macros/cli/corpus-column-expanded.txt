@@ -1,0 +1,49 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Converting to named quantities for boundary integrals.
+Converting to all named quantities...Done.
+Enter command: 
+Enter command: // horizontal force on upper pad by central differences
+Enter command: dy := .0001
+Enter command: do_yforce := { oldshift := shift; shift := shift + dy;
+more>                set vertex y  y+dy*z/zh; // uniform shear
+more>                recalc;
+more>                energy1 := total_energy - 
+more>                      body[1].pressure*(body[1].volume - body[1].target);
+more>                oldshift := shift; shift := shift - 2*dy;
+more>                set vertex y  y-2*dy*z/zh; // uniform shear
+more>                recalc;
+more>                energy2 := total_energy - 
+more>                      body[1].pressure*(body[1].volume - body[1].target);
+more>                yforce := -(energy1-energy2)/2/dy;
+more>                printf "restoring force: %20.15f\n",yforce;
+more>                // restore everything
+more>                oldshift := shift; shift := shift + dy;
+more>                set vertex y  y+dy*z/zh; // uniform shear
+more>                recalc;
+more>              }
+Enter command: 
+Enter command: // vertical force on upper pad by central differences.
+Enter command: dz := .0001
+Enter command: do_zforce := { oldzh := zh; zh := zh + dz; 
+more>                set vertex z  z+dz*z/oldzh; recalc; // uniform stretch
+more>                energy1 := total_energy - 
+more>                      body[1].pressure*(body[1].volume - body[1].target);
+more>                oldzh := zh; zh := zh - 2*dz; 
+more>                set vertex z  z-2*dz*z/oldzh; recalc; // uniform stretch
+more>                energy2 := total_energy - 
+more>                      body[1].pressure*(body[1].volume - body[1].target);
+more>                zforce := -(energy1-energy2)/2/dz;
+more>                printf "vertical force:  %20.15f\n",zforce;
+more>                // restore everything
+more>                oldzh := zh; zh := zh + dz; 
+more>                set vertex z  z+dz*z/oldzh; recalc; // uniform stretch
+more>              }
+Enter command: 
+Enter command: // Sample evolution and force calculation
+Enter command: gogo := {  u; g 5; r; g 5 ; r; g 5; hessian; hessian;
+more>            do_yforce; do_zforce;
+more> }
+Enter command: 21e counts 18 42 24 1 11.325173459495
+Enter command: Enter new datafile name (none to continue, q to quit): 

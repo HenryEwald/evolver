@@ -2,12 +2,13 @@
 #include "selection.h"
 #include "viewport.h"
 #include <QDateTime>
+#include <QHash>
 #include <QJsonObject>
 #include <QMainWindow>
 #include <QMap>
 #include <QString>
 #include <functional>
-namespace Authoring { class EditorDocument; class DisposableValidation; }
+namespace Authoring { class EditorDocument; class DisposableValidation; struct FileResolution; }
 class ExpressionPanel;
 class DeclarationPanel;
 class QuantityPanel;
@@ -124,6 +125,13 @@ public:
     QPlainTextEdit *authorSourceView=nullptr;
     QString authorShownText;
     bool authorTextPending() const;
+    // 21e: where the engine (its working directory and EVOLVERPATH, or this
+    // process's without an engine) would open a load_library or
+    // parameter_file name, or why it would not find it.
+    Authoring::FileResolution engineFileResolution(const QString &spelling,const QString &kind) const;
+    // 21e: whether this engine reports it can load dynamic libraries; empty
+    // when it can, else why a load_library model would be refused.
+    QString dynamicLibraryRefusal() const;
     bool applyAuthorText(QString *why);
     void discardAuthorText();
     bool formatAuthorText(QString *why);
@@ -138,6 +146,54 @@ public:
     // typed text, which Apply text takes as one entry and Discard drops.
     bool reloadAuthorFile(QString *why);
     bool compareAuthorFile(QString *why);
+    // ---- 21b: runtime binding of author elements to engine elements -------
+    // After Apply, the ephemeral map (document, AuthorId) -> (generation,
+    // type, packed engine ID) of the gui/authoring/README.md contract.  It is
+    // read from the engine's own element pages: an element's `original` is
+    // its datafile label, so the author element with that label is the one
+    // the engine made from it.  A reload (new generation) or a topology
+    // change (element counts or mesh operation counters moved) invalidates
+    // the whole map, and the dock says so; refinement-made elements are never
+    // bound.  One author element can name several engine elements: the load
+    // splits a facet of more than three edges into triangles around a new
+    // centre vertex, and every triangle keeps the facet's `original`.
+    struct AuthorBindingEntry {
+        int type=ElementKey::None;
+        quint64 packedId=0;
+        quint64 ordinal=0;
+        QString fingerprint;
+    };
+    struct AuthorBinding {
+        enum class State { None, Pending, Paging, Bound, Invalid } state=State::None;
+        QString documentId;
+        quint64 fromGeneration=0;   // the generation before the Apply load
+        quint64 generation=0;       // the generation the map names
+        quint64 revision=0;         // the revision it was completed at
+        QJsonObject counts,meshCounts;
+        QHash<QString,QVector<AuthorBindingEntry>> byAuthor;   // in engine ordinal order
+        QHash<int,QHash<QString,QString>> labels;   // type -> datafile label -> AuthorId
+        QHash<QString,QVector<QString>> facetVertices; // author facet -> its author vertices
+        QHash<QString,QPair<QString,QString>> edgeEnds; // author edge -> tail, head
+        QHash<QString,QVector<quint64>> engineCorners;  // author facet -> its engine facets' corner vertex IDs
+        QHash<QString,QVector<QPair<quint64,quint64>>> engineEnds; // author edge -> engine tail, head
+        int pagingType=ElementKey::Vertex;
+        quint64 pagingOffset=0;
+        int refusals=0;
+        int facetsChecked=0,facetsAgree=0,edgesChecked=0,edgesAgree=0;
+        QString reason;
+    } authorBinding;
+    bool bindingQueryInFlight=false;
+    bool selectionFromBinding=false;
+    void beginAuthorBinding(quint64 fromGeneration);
+    void updateAuthorBinding();
+    void consumeAuthorBindingPage(const QJsonObject &page);
+    void finishAuthorBinding();
+    void invalidateAuthorBinding(const QString &why);
+    // Select the first engine element bound to one author element; `message`
+    // names every engine element made from it, or why there is none.
+    bool selectAuthorElement(const QString &authorId,QString *message);
+    QString authorBindingText() const;
+    void renderAuthorBinding();
     bool writeAuthorFile(const QString &path,const QByteArray &bytes,QString *why);
     // Where the model the simulation holds came from, recorded when it was
     // loaded: a datafile, the Author document's Apply, or a snapshot (a
@@ -573,5 +629,11 @@ int verifyRoundtrip(Shell &,Engine &,const QString &,const QString &);
 int verifyIntegration(Shell &,Engine &,const QString &,const QString &);
 int verifyAcceptance(Shell &,Engine &,const QString &,const QString &);
 int verifyModelText(Shell &,Engine &,const QString &,const QString &);
+int verifyBinding(Shell &,Engine &,const QString &,const QString &);
+int verifyLexical(Shell &,Engine &,const QString &,const QString &);
+int verifyAliases(Shell &,Engine &,const QString &,const QString &);
+int verifyMacros(Shell &,Engine &,const QString &,const QString &);
+int verifyInternals(Shell &,Engine &,const QString &,const QString &);
+int verifySpecial(Shell &,Engine &,const QString &,const QString &);   // 21g
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);

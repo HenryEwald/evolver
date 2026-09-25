@@ -129,6 +129,9 @@ int verifySimplex(Shell &shell,Engine &active,const QString &engineExecutable,co
         return condition();
     };
     auto click=[&](QPushButton *button) { QTest::mouseClick(button,Qt::LeftButton); QTest::qWait(10); };
+    // 21b: New empty over an unsaved Author document asks first (V13); the
+    // route consents explicitly instead of leaving a modal dialog open.
+    shell.confirmDiscard=[&](const QString &what) { log<<"consent asked: "<<what<<'\n'; return true; };
     const QDir root(active.workingDirectory().isEmpty()?QDir::currentPath():active.workingDirectory());
     auto readFile=[&](const QString &path) {
         QFile file(root.filePath(path));
@@ -177,9 +180,9 @@ int verifySimplex(Shell &shell,Engine &active,const QString &engineExecutable,co
     for(const auto &facet: sd.facets) fourEach&=facet.vertices.size()==4 && facet.boundary.isEmpty();
     check(s3.currentTextValid() && sd.simplex() && sd.settings.spaceDimension==4 && sd.settings.surfaceDimension==3 &&
           sd.vertices.size()==5 && sd.edges.isEmpty() && fourEach && sd.bodies.size()==1 &&
-          sd.bodies[0].boundary.size()==5 && sd.bodies[0].targetVolume==QString(".04") && s3.opaqueRegions().size()==1,
+          sd.bodies[0].boundary.size()==5 && sd.bodies[0].targetVolume==QString(".04") && s3.opaqueRegions().isEmpty() && s3.readSection(),
           "fe/simplex3.fe imports as a simplex model in R^4 with surface_dimension 3: 5 vertices, no edges, 5 facets of "
-          "4 vertices and a body of volume .04 whose ridges all cancel; only its read section is opaque");
+          "4 vertices and a body of volume .04 whose ridges all cancel; its read section is a program record, not source-only (21e)");
     check(linkText(s3,sd.authorId,"representation")=="SIMPLEX_REPRESENTATION" &&
           linkText(s3,sd.authorId,"surface_dimension")=="3" &&
           linkText(s3,sd.facets.value(1).authorId,"vertex:0")=="3" &&
@@ -415,9 +418,9 @@ int verifySimplex(Shell &shell,Engine &active,const QString &engineExecutable,co
     const auto handDiff=differences(simplexSignature(hand.document()),simplexSignature(film));
     log<<"handwritten_signature_differences "<<handDiff.join(" ;; ")<<'\n';
     for(const auto &d: hand.diagnostics()) log<<"handwritten_diagnostic "<<d.message<<'\n';
-    check(hand.currentTextValid() && handDiff.isEmpty() && hand.opaqueRegions().size()==1,
-          "the handwritten bipyramid imports to the same settings, vertices, facets and body; only its read section "
-          "is opaque");
+    check(hand.currentTextValid() && handDiff.isEmpty() && hand.opaqueRegions().isEmpty() && hand.readSection(),
+          "the handwritten bipyramid imports to the same settings, vertices, facets and body; its read section "
+          "is a program record, not source-only (21e)");
     const auto &hd=hand.document();
     check(linkText(hand,hd.authorId,"representation")=="SIMPLEX_REPRESENTATION" &&
           linkText(hand,hd.authorId,"surface_dimension")=="3" &&

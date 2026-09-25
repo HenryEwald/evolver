@@ -1,0 +1,5 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 21e counts 26 96 72 2 3.34807621135332
+Enter command: Enter new datafile name (none to continue, q to quit): 

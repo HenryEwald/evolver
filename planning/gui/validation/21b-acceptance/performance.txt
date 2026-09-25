@@ -1,0 +1,19 @@
+# V14 authoring performance, Release build, one run; milliseconds of wall time
+slowest model import: model import fe/100grain.fe (15687 bytes) 9.3
+slowest program import: program import fe/cmccousin.cmd (14962 bytes) 163.9
+top ten imports:
+  program import fe/cmccousin.cmd 14962 bytes 163.9
+  program import fe/quadint2.cmd 7203 bytes 127.8
+  program import fe/quadmeet.cmd 6788 bytes 123.5
+  program import fe/quadbbox.cmd 5595 bytes 115.1
+  program import fe/bonnet_movie.cmd 5038 bytes 112.3
+  program import fe/multiplicate.cmd 9532 bytes 98.5
+  program import fe/band.cmd 5360 bytes 94.7
+  program import fe/iges.cmd 8264 bytes 80.0
+  program import fe/slicer.cmd 7284 bytes 79.9
+  program import fe/knotty.fe#read 1317 bytes 73.7
+disposable Check of the blank model + program: 118
+Apply (disposable validation + load): 121
+block edit patch on fe/cmccousin.cmd (14962 bytes, 17 top-level blocks): 359.6 
+author gestures (vertex + edge) at 100/300/600 vertices: 0.67 / 3.60 / 12.01 ms; 600 gestures 2700 ms total; source 75741 bytes
+400-term constraint formula parse: 1.59 ms

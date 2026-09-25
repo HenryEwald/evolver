@@ -516,8 +516,8 @@ int verifyQuantities(Shell &shell,Engine &active,const QString &engineExecutable
             signatureDiff<<handSignature.value(i)+" || "+visualSignature.value(i);
     log<<"signature_differences "<<signatureDiff.join(" ;; ")<<'\n';
     for(const auto &d: handwritten.diagnostics()) log<<"handwritten_import_diagnostic "<<d.message<<'\n';
-    check(handwritten.currentTextValid() && signatureDiff.isEmpty() && handwritten.opaqueRegions().size()==1,
-          "the handwritten datafile imports to the same IR as the visual model; only its read section is opaque");
+    check(handwritten.currentTextValid() && signatureDiff.isEmpty() && handwritten.opaqueRegions().isEmpty() && handwritten.readSection(),
+          "the handwritten datafile imports to the same IR as the visual model; its read section is a program record, not source-only (21e)");
     const auto &hand=handwritten.document();
     check(linkText(handwritten,hand.quantities.value(0).authorId,"target")=="TARGETVOL" &&
           linkText(handwritten,hand.methodInstances.value(0).authorId,"vector_formula:2")=="z" &&

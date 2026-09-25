@@ -76,6 +76,7 @@ struct ProgramImport {
     QVector<OpaqueRegion> opaque;           // one per Opaque block, with its coverage row
     int restoredIds=0;                      // block AuthorIds read back from `// @author` comments
     int hintedIds=0;                        // block AuthorIds kept from the hint document
+    QStringList identityChanges;            // 21b: ambiguous matches given new AuthorIds, by block label
 };
 
 struct ProgramImportOptions {

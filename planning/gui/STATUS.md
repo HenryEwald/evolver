@@ -1,13 +1,131 @@
 # Integrated GUI implementation status
 
-Updated: 2026-09-23
+Updated: 2026-09-25
 
 ## Current state
 
-Phase **21 - Coverage closure batches** is **in progress** (2026-09-23).
-The exact next task is card **[21b](sessions/21b.md)** (Authoring identity
-and runtime binding); its copy/paste prompt is in
-[session 21](sessions/21.md). **Full release remains incomplete.**
+Phase **21 - Coverage closure batches** is **in progress** (2026-09-25).
+The exact next task is card **[21h](sessions/21h.md)** (String
+expressions); its copy/paste prompt is in
+[session 21](sessions/21.md). **Full release remains incomplete.** Phase 22
+is blocked on phase 21: four phase-22 requests found the prerequisite
+unmet, took no phase-22 measurement, and ran cards 21b, 21c, 21d and 21e
+instead at the user's choice ([session 22](sessions/22.md)).
+
+Card [21g](sessions/21g.md) is closed (**D-085**). matrix_inverse,
+matrix_determinant, the infix dot_product, sizeof, is_defined,
+valid_element, valid_constraint, valid_boundary and this build's user
+functions (usr1, usr2 from `src/userfunc.c`) are typed Special nodes whose
+array operands are whole-array nodes; the catalog is checked against the
+lexer and `src/command.yac`. Measured on the CLI: matrix_inverse returns 1
+(0 if singular), dot_product binds like a primary, usr1/usr2 crash the CLI
+(access violation) in a command, parameter value or aggregate, so they are
+allowed only in constraint formulas and method integrands; usr0 is 1448 and
+usr3+ is past the table. matrix_multiply is a built-in Program Call block
+(additive JSON `verb` "builtin"); the dock refuses a result equal to an
+input (3866/3867). Gate `--verify-special` 19/19: a dock-built program
+prints the same lines in the active engine, a separate engine and the CLI;
+builder refusals match engine codes; a usr datafile's generated file
+matches the handwritten and explicit-formula files. The samples hold 20
+typed special nodes and no source-only node of the two rows. Visual
+authoring **38 of 80**, operational **140 of 196**. Regressions pass except
+the known roundtrip CRLF failures (same 11 lines). `src/` and protocol v1
+are unchanged. See [validation summary](validation/21g-native/summary.txt).
+
+Card [21f](sessions/21f.md) is closed (**D-084**). The expression catalog
+is the whole lexer `internal_variables` table (104 names, 7 aliases with
+their spelling kept) and `colornames` table (22, integers from
+`src/extern.h`; gray/grey are lightgray 7). Mutability was measured on the
+CLI for every name: 58 read-only (SYNTAX ERROR 1414), 43 read-write,
+gap_constant/spring_constant set-only (a read is ERROR 2385), corona_state
+MPI-only (ERROR 1208). The builder picker shows mutability, color swatches
+and a Manual link to each entry's doc anchor; a program assignment to an
+internal variable is an Assignment block (additive JSON `internal`), and
+the Program dock refuses a read-only or MPI-only target with the engine's
+error. Gate `--verify-internals` 18/18: the catalog, the builder and the
+dock agree with the CLI for all 104 names, and a dock-built program prints
+the same line in the active engine, a separate engine and the CLI.
+Catalog 104/104 and 22/22 typed. Visual authoring **36 of 80**,
+operational **140 of 196**. Regressions pass except the known roundtrip
+CRLF failures (same 11 lines). `src/` and protocol v1 are unchanged. See
+[validation summary](validation/21f-native/summary.txt).
+
+Card [21e](sessions/21e.md) is closed (**D-083**). `#define` macros are
+source records of the kept text: every use is linked with the expansion the
+lexer reads (measured on the CLI: exact lowercase `#define`, case-sensitive,
+latest earlier definition wins, rescanned at the use, read-section uses only
+with keep_macros; `#DEFINE`/`# define` are error 3681 and a self-expanding
+macro never finishes, both refused). The Author dock lists each macro with
+its uses and read-as text and edits a replacement's bytes only; a formula
+using a macro names it. The read section is a program record, not
+source-only; macros, a read section and includes block Format and
+unpatchable regeneration. keep_macros, keep_originals and load_library are
+Model settings and parameter_file a Declarations field; files resolve as the
+engine opens them, and Preview/Apply refuse a load_library model (no
+dynamic_libraries capability; CLI error 2204) or a missing parameter file
+(error 1356). Gate `--verify-macros` 49/49: fe/mound.fe, fe/sphere.fe and
+fe/tankex.fe load expanded in the CLI with the same counts and energy at
+load and after `g 5`, and each replacement edit's file equals its expansion.
+Corpus 25 of 25 import, 23 macros, no source-only region of the two rows;
+9 of 25 samples now have no source-only region at all (21d: 0). Visual
+authoring **33 of 80**, operational **140 of 196**. Regressions pass except
+the known roundtrip CRLF failures (same 11 lines). `src/` and protocol v1
+are unchanged. See [validation summary](validation/21e-native/summary.txt).
+
+Card [21d](sessions/21d.md) is closed (**D-082**). One alias table
+(`datafileKeywordAliases()`), checked by the gate against every
+`datafile_keywords[]` token of `src/datafile.lex` spelled more than one way
+(20 tokens, 44 spellings) plus gap_constant/spring_constant, drives every
+keyword comparison of the importer and the preserving patcher; the text
+keeps its spelling and the Author dock names each alias with its canonical
+meaning. Colon spellings (`faces:`) and colon-optional `formula`/`function`
+and integrand keywords follow the lexer (measured). EQUATION and sqgauss,
+synonyms only in the manual, are refused like the engine (errors 1691,
+1106). A soap film body may list fewer than four facets (fe/sphere.fe), with
+the open_body warning. Gate `--verify-aliases` 54/54: fixtures per family,
+fe/sphere.fe and fe/knotty.fe load in the plain CLI with the same counts and
+energy as their canonical respelling, and Author edits keep every spelling.
+Corpus **25 of 25** sample datafiles import. Visual authoring **31 of 80**,
+operational **140 of 196**. Regressions pass except the known roundtrip CRLF
+failures (same 11 lines). `src/` and protocol v1 are unchanged. See
+[validation summary](validation/21d-native/summary.txt).
+
+Card [21c](sessions/21c.md) is closed (**D-081**). The model importer now
+follows the datafile lexer as measured against the plain CLI: a backslash
+ending a line splices it, one inside a line is refused (error 3659), a line
+without a leading integer continues the element above, an incomplete header
+expression continues on the next line, commas are whitespace, case is
+ignored; semicolons are not whitespace (measured, unlike the manual). An
+open body is a warning, so 24 of 25 sample datafiles import as valid text
+(V14: 18; fe/knotty.fe's singular `parameter` is card 21d). Every Author,
+Declarations and Model settings edit of an opened datafile is a preserving
+patch: changed field bytes, changed words of one line, removed lines with
+their continuation lines and comments, inserted lines after their sibling
+or in a new section. A subexpression edited through the builder's new To
+builder / From builder changes only its own bytes. Gate `--verify-lexical`
+55/55 on fe/cube.fe, fe/mound.fe, fe/cat.fe and fe/quad.fe: each patched
+file loads in the plain CLI with the changed values and the same energy
+strings. Visual authoring **28 of 80**, operational **140 of 196**. `src/`
+and protocol v1 are unchanged. See
+[validation summary](validation/21c-native/summary.txt).
+
+Card [21b](sessions/21b.md) is closed (**D-080**). A for loop's initializer
+and increment keep their AuthorIds through the header comment, so the V14
+program reopens with 18 of 18 ids (16 before). An ambiguous re-import, or a
+repeated `// @author` id, gives new ids and the Program or Author dock names
+the changed blocks or nodes. After Apply, each author vertex, edge, facet
+and body is bound to the engine elements whose `original` is its datafile
+number (V14 blank cube: 8/12/6/1 bound, 24 engine triangles for the 6
+squares, all edge ends and facet vertices agree). Selecting author facet 3
+by keyboard selects and highlights its engine facet; `r` or a reload
+invalidates the map and the dock says so. An inspector race that dropped
+the newest selection during keyboard browsing is fixed. Gate
+`--verify-binding` 25/25. Regressions pass except the known roundtrip CRLF
+failures and the shell route's off-desktop work-area check; three routes
+that hung on a pre-existing consent dialog now consent explicitly. Visual
+authoring **23 of 80**, operational
+**140 of 196**. `src/` and protocol v1 are unchanged. See
+[validation summary](validation/21b-native/summary.txt).
 
 Card [21a](sessions/21a.md) is closed (**D-079**). The Author dock now opens
 a .fe or a saved author document (JSON) as the editable model. An opened

@@ -2,6 +2,7 @@
 
 #include "modeldocument.h"
 
+#include <QHash>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -35,7 +36,13 @@ enum class Kind {
     // resolves the name through its scopes (src/command.yac FUNCTION_IDENT_,
     // ARRAYIDENT_ indexset).
     FunctionCall,
-    ArrayElement
+    ArrayElement,
+    // 21g: a built-in matrix or special function (src/command.yac rexpr
+    // rules MATRIX_INVERSE_, MATRIX_DETERMINANT_, DOT_, SIZEOF_, IS_DEFINED_,
+    // VALID_ELEMENT_, VALID_CONSTRAINT_, VALID_BOUNDARY_ and USERFUNC_), and
+    // a whole array named as the operand of one (the grammar's arraylvalue).
+    Special,
+    ArrayName
 };
 
 enum class ValueType { Unknown, Numeric, Boolean, String };
@@ -53,7 +60,8 @@ struct Expr {
     QString numberClass;  // Number: integer, real, hex or binary
     QString element;      // Attribute: vertex/edge/facet/body/facetedge when indexed
     QString qualifier;    // Attribute: aggregate binding name, as in ff.area
-    QString generator;    // Aggregate: vertices/edges/facets/bodies/facetedges
+    QString generator;    // Aggregate: vertices/edges/facets/bodies/facetedges;
+                          // 21g valid_element: the element word as written
     QString binding;      // Aggregate: optional element name
     bool hasPredicate=false;
     QString coverageId;   // Opaque: the authoring coverage row that owns it
@@ -61,6 +69,8 @@ struct Expr {
     // Unary [operand]; Binary [left,right]; Conditional [test,then,else];
     // Call and FunctionCall [arguments]; Attribute [index] when indexed;
     // Aggregate [body] or [body,predicate]; ArrayElement [indices].
+    // Special: its operands in source order (valid_element [index], with
+    // `element` the canonical element type; usrN none, `text` the lexeme).
     QVector<Expr> children;
 };
 
@@ -71,14 +81,66 @@ struct OperatorInfo {
     ValueType result=ValueType::Numeric; QString summary;
 };
 struct AttributeInfo { QString name; QStringList elements; QString summary; };
-struct SymbolInfo { QString name; QString category; QString summary; bool mutableValue=false; };
+struct SymbolInfo {
+    QString name; QString category; QString summary; bool mutableValue=false;
+    // 21f: internal variables only.  `mutability` is read_only, read_write or
+    // set_only (assignable but not readable in an expression); `canonical`
+    // names the variable an alias spelling means; `guard` the build the
+    // name needs (empty: every build); `note` a measured engine warning;
+    // `volatileValue` a value that changes between reads (random, clock).
+    QString mutability; QString canonical; QString guard; QString note;
+    bool volatileValue=false;
+    QString helpFile, helpAnchor;   // doc/<helpFile>#<helpAnchor>
+};
+// 21f: a src/datafile.lex colornames entry: the integer the lexer reads,
+// the canonical name of that integer and a display swatch (#rrggbb; empty
+// for clear).
+struct ColorInfo { QString name; int value=0; QString canonical; QString summary; QString swatch; };
+
+// 21g: a built-in matrix or special function.  `operands` names each
+// operand's kind in order: "array" (a whole array, the grammar's
+// arraylvalue), "numeric", "string", "sized" (sizeof: an array, an array
+// extra attribute or a string), "element" (valid_element: type[index]).
+// `statement` marks matrix_multiply, a command (src/command.yac vcommand)
+// that is a Program block, not a value.  `errors` are the engine errors the
+// checks cite, measured on the CLI.
+struct SpecialInfo {
+    QString name; QString token; QStringList operands; bool infix=false; bool statement=false;
+    ValueType result=ValueType::Numeric; QString summary; QString errors;
+    QString helpFile, helpAnchor;
+};
+// 21g: a src/userfunc.c user function of this build, read as `usrN`.
+struct UserFunctionInfo { int number=0; QString name; QString formula; QString summary; };
 
 const QList<FunctionInfo> &unaryFunctions();   // src/datafile.lex mathfunc_keywords
 const QList<FunctionInfo> &binaryFunctions();  // src/datafile.lex mathfunc2_keywords
 const QList<OperatorInfo> &operators();
 const QList<AttributeInfo> &attributes();
 const QList<SymbolInfo> &constants();
-const QList<SymbolInfo> &internalVariables();  // V06 subset; V06a closes the table
+const QList<SymbolInfo> &internalVariables();  // 21f: all 104 src/datafile.lex internal_variables
+const SymbolInfo *findInternalVariable(const QString &name);   // any case, aliases included
+// 21f: why `name := value` is refused by the engine (empty when it is
+// accepted); `warning` receives a measured engine warning the assignment gives.
+QString internalAssignmentProblem(const SymbolInfo &info,const QString &spelling={},QString *warning=nullptr);
+const QList<ColorInfo> &colors();               // 21f: src/datafile.lex colornames
+const ColorInfo *findColor(const QString &name);
+Expr color(const QString &name);                // a color name as a Constant node
+const QList<SpecialInfo> &specialFunctions();   // 21g: the nine keywords of expr.matrix and expr.misc
+const SpecialInfo *findSpecial(const QString &name);   // any case
+// 21g: the user functions this build's src/userfunc.c provides (usr1, usr2).
+const QList<UserFunctionInfo> &userFunctions();
+// The number a `usrN` lexeme reads as (src/datafile.lex: case-sensitive
+// "usr" then digits only, atoi), or -1 when the text is not one.
+int userFunctionNumber(const QString &lexeme);
+// The contexts in which the engine evaluates a user function with the
+// coordinates it needs (measured: a command, a parameter value and an
+// aggregate crash the CLI with an access violation).
+bool userFunctionContext(int where);
+// 21g construction: a special function with its operands, and a whole-array
+// operand.  `element` is valid_element's element word.
+Expr special(const QString &name,QVector<Expr> operands,const QString &element={});
+Expr arrayName(const QString &name);
+Expr userFunction(const QString &lexeme);
 const QStringList &aggregateFunctions();
 const QStringList &elementGenerators();         // plural generator words
 QString elementOfGenerator(const QString &generator);   // facets -> facet
@@ -166,6 +228,12 @@ ParseResult parse(const QString &text,const Context &context={});
 // are retained.  `listSafe` wraps a non-atomic result in parentheses so it can
 // stand as one item of a whitespace-separated datafile list.
 QString emitSource(const Expr &expr,bool listSafe=false);
+// 21c: the same emission, except that a node equal to one in `kept` (by
+// AuthorId, with the same structure) is written as its kept text: the
+// spacing and inner parentheses it was imported with.  A changed node is
+// canonical around its unchanged children, so one subexpression edit changes
+// only that subexpression's text.
+QString emitPreserving(const Expr &expr,const QHash<AuthorId,QPair<Expr,QString>> &kept,bool listSafe=false);
 // Human formula (Unicode operators, function notation) for display only.
 QString display(const Expr &expr);
 // One line per node, for trees, logs and evidence.
@@ -210,11 +278,18 @@ public:
     // (the others are holes), or the first index of an array element.
     bool wrapFunctionCall(const QString &name,int arity);
     bool wrapArrayElement(const QString &name,int dimensions);
+    // 21g: the selection becomes the first operand of a special function
+    // (the index for valid_element, whose element type is `element`); the
+    // other operands are holes.  usrN replaces the selection.
+    bool wrapSpecial(const QString &name,const QString &element={});
     bool clearSelected();                               // back to a hole
     bool importText(const QString &text,const Context &context,QList<Diagnostic> *diagnostics);
     bool selectNextHole();
 
     QString source(bool listSafe=false) const { return emitSource(root(),listSafe); }
+    // 21c: the text with every node still as imported by importText() kept
+    // in its imported spelling.
+    QString preservingSource(bool listSafe=false) const { return emitPreserving(root(),spelled,listSafe); }
     bool canUndo() const { return cursor>0; }
     bool canRedo() const { return cursor+1<states.size(); }
     bool undo();
@@ -226,6 +301,7 @@ private:
     struct State { Expr root; Path selection; QString action; };
     QVector<State> states;
     int cursor=0;
+    QHash<AuthorId,QPair<Expr,QString>> spelled;   // 21c: imported node -> its text
     void push(Expr root,Path selection,const QString &action);
 };
 

@@ -467,7 +467,14 @@ QList<Diagnostic> ModelDocument::validate() const
         if(declarationNames.contains(item.name.toLower())) issue(result,"duplicate_declaration",
             "Declaration name '"+item.name+"' is duplicated",item.authorId,"name");
         declarationNames.insert(item.name.toLower());
-        if(item.value.trimmed().isEmpty()) issue(result,"missing_expression",
+        // 21e: a parameter_file parameter has a file instead of a value.
+        if(!item.valueFile.isEmpty()) {
+            if(!item.value.trimmed().isEmpty()) issue(result,"value_and_file",
+                "Parameter "+item.name+" has both a value and a parameter_file",item.authorId,"value_file");
+            if(item.valueFile.contains('"') || item.valueFile.contains('\n') || item.valueFile.contains('\r'))
+                issue(result,"invalid_file_name","Parameter "+item.name+" parameter_file name cannot hold a "
+                      "quote or a line break",item.authorId,"value_file");
+        } else if(item.value.trimmed().isEmpty()) issue(result,"missing_expression",
             "Parameter "+item.name+" needs a value",item.authorId,"value");
         // The datafile is read top to bottom: a value sees earlier parameters only.
         Ex::Context sequential=value; sequential.parameters=earlier;
@@ -681,6 +688,13 @@ QList<Diagnostic> ModelDocument::validate() const
         quantityElements.insert(item.authorId,elements);
     }
 
+    // 21e: a load_library name is one quoted string (src/lexinit.c error 2098).
+    for(int i=0;i<settings.loadLibraries.size();++i) {
+        const auto &name=settings.loadLibraries[i];
+        if(name.trimmed().isEmpty() || name.contains('"') || name.contains('\n') || name.contains('\r'))
+            issue(result,"invalid_file_name","load_library "+QString::number(i+1)+" needs a file name without "
+                  "a quote or a line break",authorId,"load_library:"+QString::number(i));
+    }
     // ---- V08-03 periodic and symmetry settings ------------------------------
     // src/lexinit.c: TORUS_/TORUS_FILLED_ install the torus wrap, SYMMETRY_GROUP_
     // looks the name up in sym_register[] (error 1073), and read_periods()
@@ -1104,10 +1118,11 @@ QList<Diagnostic> ModelDocument::validate() const
             if(body.density) checkExpression(*body.density,value,body.authorId,"density",bodyName+" density");
             continue;
         }
-        if(!stringModel && body.boundary.size()<4) issue(result,"invalid_incidence",
-            "Body "+body.sourceLabel+" needs at least four oriented facets",
-            body.authorId,"boundary");
-        if(stringModel && body.boundary.isEmpty()) issue(result,"invalid_incidence",
+        // 21d: the engine reads a soap film body of any number of facets; one
+        // closed by constraint content lists fewer than four (fe/sphere.fe:
+        // one).  Such a body is open, which is the open_body warning below.
+        // The Author dock's Make body still asks for four (a closed surface).
+        if(body.boundary.isEmpty()) issue(result,"invalid_incidence",
             "Body "+body.sourceLabel+" needs at least one oriented facet",body.authorId,"boundary");
         QHash<AuthorId,QVector<bool>> seen;
         QHash<AuthorId,QVector<QPair<AuthorId,AuthorId>>> edgeUses;
@@ -1149,9 +1164,16 @@ QList<Diagnostic> ModelDocument::validate() const
                       (it.value()>0?"forward than backward":"backward than forward"),body.authorId,"boundary");
             }
         // A string body is a set of facet areas; its edges bound it once.
+        // 21c: an edge used once is a rim of an open body.  The engine
+        // accepts it and computes the volume from the listed facets only
+        // (fe/mound.fe: the drop's open face lies on z = 0, where it adds
+        // nothing), so it is a warning; an edge used twice the same way or
+        // more than twice is still an orientation error.
+        QStringList rims;
         if(!missing && !stringModel && !quotient)
             for(auto it=edgeUses.cbegin();it!=edgeUses.cend();++it) {
                 const auto uses=it.value();
+                if(uses.size()==1) { rims<<edgeById.value(it.key())->sourceLabel; continue; }
                 if(uses.size()!=2 || uses[0].first!=uses[1].second ||
                         uses[0].second!=uses[1].first) {
                     issue(result,"invalid_body_orientation","Body "+body.sourceLabel+
@@ -1159,6 +1181,14 @@ QList<Diagnostic> ModelDocument::validate() const
                         " exactly twice in opposite directions",body.authorId,"boundary");
                 }
             }
+        if(!rims.isEmpty()) {
+            std::sort(rims.begin(),rims.end(),[](const QString &a,const QString &b) {
+                return a.size()!=b.size()?a.size()<b.size():a<b; });
+            result.append({Diagnostic::Warning,"open_body","Body "+body.sourceLabel+" is open: edge(s) "+
+                rims.join(", ")+" bound only one of its facets. The engine accepts it and computes the "
+                "volume from these facets alone, so the open side must add nothing (the plane z = 0 "
+                "for the default volume integral, as in fe/mound.fe) or be closed by constraint content integrals",body.authorId,"boundary"});
+        }
         if(body.targetVolume && body.targetVolume->trimmed().isEmpty()) issue(result,
             "missing_expression","Body "+body.sourceLabel+" has an empty target volume",
             body.authorId,"target_volume");
@@ -1214,11 +1244,21 @@ Emission ModelDocument::emitCanonical() const
     };
     matrix("periods","period",settings.periods);
     matrix("display_periods","display_period",settings.displayPeriods);
+    // 21e: the two load switches, each its own header line.
+    if(settings.keepMacros) appendLine(result,authorId,"setting","keep_macros");
+    if(settings.keepOriginals) appendLine(result,authorId,"setting","keep_originals");
+    for(int i=0;i<settings.loadLibraries.size();++i)
+        appendParts(result,authorId,"setting",{{"load_library \"",{}},
+            {settings.loadLibraries[i],"load_library:"+QString::number(i)},{"\"",{}}});
     result.source.append('\n');
 
     for(const auto &parameter: parameters) {
         QVector<Part> parts{{(parameter.optimizing ? "optimizing_parameter " : "parameter ")+
                              parameter.name+" = ",{}},{parameter.value,"value"}};
+        // 21e: a parameter whose values come from a file.
+        if(!parameter.valueFile.isEmpty())
+            parts={{(parameter.optimizing ? "optimizing_parameter " : "parameter ")+parameter.name+
+                     " parameter_file \"",{}},{parameter.valueFile,"value_file"},{"\"",{}}};
         if(parameter.optimizing) parts.append(Part{" pdelta = "+parameter.delta,{}});
         if(!parameter.scale.isEmpty()) parts.append(Part{" pscale = "+parameter.scale,{}});
         parts.append(Part{"  // @author "+parameter.authorId,{}});
@@ -1458,9 +1498,14 @@ Emission ModelDocument::emitCanonical() const
 QJsonObject ModelDocument::toJson() const
 {
     QJsonArray parameterArray,constraintArray,vertexArray,edgeArray,facetArray,bodyArray;
-    for(const auto &item: parameters) parameterArray.append(QJsonObject{{"author_id",item.authorId},
-        {"name",item.name},{"value",item.value},{"optimizing",item.optimizing},
-        {"delta",item.delta},{"scale",item.scale}});
+    for(const auto &item: parameters) {
+        QJsonObject object{{"author_id",item.authorId},
+            {"name",item.name},{"value",item.value},{"optimizing",item.optimizing},
+            {"delta",item.delta},{"scale",item.scale}};
+        // 21e, additive: optional field; format_version stays 1.
+        if(!item.valueFile.isEmpty()) object.insert("value_file",item.valueFile);
+        parameterArray.append(object);
+    }
     for(const auto &item: constraints) {
         QJsonObject object{{"author_id",item.authorId},
             {"source_label",item.sourceLabel},{"formula",item.formula},{"convex",item.convex},
@@ -1546,6 +1591,11 @@ QJsonObject ModelDocument::toJson() const
     if(!settings.symmetryGroup.isEmpty()) settingsObject.insert("symmetry_group",settings.symmetryGroup);
     // V08-04, additive: optional field; format_version stays 1.
     if(settings.surfaceDimension!=2) settingsObject.insert("surface_dimension",settings.surfaceDimension);
+    // 21e, additive: optional fields; format_version stays 1.
+    if(settings.keepMacros) settingsObject.insert("keep_macros",true);
+    if(settings.keepOriginals) settingsObject.insert("keep_originals",true);
+    if(!settings.loadLibraries.isEmpty())
+        settingsObject.insert("load_libraries",QJsonArray::fromStringList(settings.loadLibraries));
     return {{"format_version",FormatVersion},{"author_id",authorId},
         {"settings",settingsObject},
         {"declarations",declarationObject},
@@ -1591,12 +1641,17 @@ std::optional<ModelDocument> ModelDocument::deserialize(const QByteArray &bytes,
     document.settings.displayPeriods=readMatrix(settings.value("display_periods"));
     document.settings.symmetryGroup=settings.value("symmetry_group").toString();
     document.settings.surfaceDimension=settings.value("surface_dimension").toInt(2);
+    document.settings.keepMacros=settings.value("keep_macros").toBool();
+    document.settings.keepOriginals=settings.value("keep_originals").toBool();
+    for(const auto &entry: settings.value("load_libraries").toArray())
+        document.settings.loadLibraries.append(entry.toString());
     const auto declarations=root.value("declarations").toObject();
     for(const auto &entry: declarations.value("parameters").toArray()) {
         const auto item=entry.toObject();
         document.parameters.append({item.value("author_id").toString(),item.value("name").toString(),
             item.value("value").toString(),item.value("optimizing").toBool(),
-            item.value("delta").toString(),item.value("scale").toString()});
+            item.value("delta").toString(),item.value("scale").toString(),
+            item.value("value_file").toString()});
     }
     for(const auto &entry: declarations.value("constraints").toArray()) {
         const auto item=entry.toObject();

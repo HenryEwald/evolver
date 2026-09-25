@@ -232,7 +232,8 @@ QuantityPanel::QuantityPanel(Shell *owner,QWidget *parent):QWidget(parent),shell
     connect(kVectorOrder,&QLineEdit::textChanged,this,[this] { rebuildIntegrandFields(); });
     connect(integrandFromBuilder,&QPushButton::clicked,this,[this] {
         if(!shell->expressionPanel) return;
-        const auto text=shell->expressionPanel->builder.source();
+        // 21c: unchanged imported subexpressions keep their spelling.
+        const auto text=shell->expressionPanel->builder.preservingSource();
         const auto key=builderField->currentData().toString();
         if(key=="scalar") scalarIntegrand->setText(text);
         else if(key.startsWith("q")) {

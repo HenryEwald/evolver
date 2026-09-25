@@ -4,9 +4,14 @@
 #include "quantities.h"
 #include "shell.h"
 #include "authoring/editordocument.h"
+#include "actions.h"
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDesktopServices>
+#include <QIcon>
+#include <QPixmap>
+#include <QUrl>
 #include <QDockWidget>
 #include <QFormLayout>
 #include <QGridLayout>
@@ -32,9 +37,11 @@ namespace {
 
 constexpr int PathRole=Qt::UserRole+1;
 constexpr int KeyRole=Qt::UserRole+2;
+constexpr int ManualRole=Qt::UserRole+3;   // 21f: local manual URL of a picker entry
 
-QString kindName(Kind kind)
+QString kindName(const Expr &e)
 {
+    const auto kind=e.kind;
     switch(kind) {
     case Kind::Hole: return "empty operand";
     case Kind::Number: return "number";
@@ -51,6 +58,8 @@ QString kindName(Kind kind)
     case Kind::Opaque: return "opaque (not converted)";
     case Kind::FunctionCall: return "user function";
     case Kind::ArrayElement: return "array element";
+    case Kind::Special: return userFunctionNumber(e.text)>=0?"user function (build)":"special function";
+    case Kind::ArrayName: return "whole array";
     }
     return QString();
 }
@@ -74,6 +83,13 @@ QString nodeLabel(const Expr &e)
     case Kind::Opaque: return e.text+"  [coverage "+e.coverageId+"]";
     case Kind::FunctionCall: return e.text+"( ... )  user function";
     case Kind::ArrayElement: return e.text+"[ ... ]  array element";
+    case Kind::ArrayName: return e.text+"  whole array";
+    case Kind::Special:
+        if(userFunctionNumber(e.text)>=0) return e.text+"  user function of x, y, z";
+        if(e.text=="valid_element") return (e.spelling.isEmpty()?e.text:e.spelling)+"( "+
+                                           (e.generator.isEmpty()?e.element:e.generator)+"[index] )";
+        if(e.text=="dot_product") return "a "+(e.spelling.isEmpty()?e.text:e.spelling)+" b";
+        return (e.spelling.isEmpty()?e.text:e.spelling)+"( ... )";
     default: return e.spelling.isEmpty()?e.text:e.spelling;
     }
 }
@@ -83,7 +99,7 @@ void addItem(QTreeWidgetItem *parent,QTreeWidget *tree,const Expr &e,const Path 
 {
     auto item=parent?new QTreeWidgetItem(parent):new QTreeWidgetItem(tree);
     item->setText(0,nodeLabel(e));
-    item->setText(1,kindName(e.kind));
+    item->setText(1,kindName(e));
     item->setText(2,typeName(typeOf(e)));
     QVariantList encoded; for(int index: path) encoded<<index;
     item->setData(0,PathRole,encoded);
@@ -96,6 +112,14 @@ void addItem(QTreeWidgetItem *parent,QTreeWidget *tree,const Expr &e,const Path 
     if(e.kind==Kind::Attribute && !e.element.isEmpty()) roles={"index"};
     if(e.kind==Kind::ArrayElement) for(int i=0;i<e.children.size();++i) roles<<"index "+QString::number(i+1);
     if(e.kind==Kind::FunctionCall) for(int i=0;i<e.children.size();++i) roles<<"argument "+QString::number(i+1);
+    // 21g: each special operand is named by its role.
+    if(e.kind==Kind::Special) {
+        if(e.text=="dot_product") roles={"left array","right array"};
+        else if(e.text=="matrix_inverse") roles={"array","inverse stored in"};
+        else if(e.text=="valid_element") roles={"index"};
+        else if(const auto *info=findSpecial(e.text)) for(const auto &kind: info->operands)
+            roles<<(kind=="sized"?QString("array or string"):kind=="string"?QString("quoted name"):kind);
+    }
     for(int i=0;i<e.children.size();++i) {
         auto childPath=path; childPath.append(i);
         addItem(item,tree,e.children[i],childPath,selected,selectedItem);
@@ -145,7 +169,10 @@ ExpressionPanel::ExpressionPanel(Shell *owner,QWidget *parent):QWidget(parent),s
     elementIndex->setMaximumWidth(60);
     insertIndexed=new QPushButton("Insert as element[index].attribute");
     insertIndexed->setObjectName("expressionInsertIndexed");
-    pickerButtons->addWidget(insert); pickerButtons->addStretch();
+    manual=new QPushButton("Manual"); manual->setObjectName("expressionPickerManual");
+    manual->setToolTip("Open the local manual section of the selected symbol");
+    manual->setEnabled(false);
+    pickerButtons->addWidget(insert); pickerButtons->addWidget(manual); pickerButtons->addStretch();
     pickerButtons->addWidget(elementChoice); pickerButtons->addWidget(elementIndex);
     pickerButtons->addWidget(insertIndexed);
     pickerLayout->addWidget(filter); pickerLayout->addWidget(picker,1);
@@ -156,6 +183,9 @@ ExpressionPanel::ExpressionPanel(Shell *owner,QWidget *parent):QWidget(parent),s
     literal=new QLineEdit("1"); literal->setObjectName("expressionLiteral");
     literal->setToolTip("Exact Evolver numeric lexeme: integer, real with e/E/d/D exponent, 0x hex or 101b binary");
     setLiteral=new QPushButton("Set literal"); setLiteral->setObjectName("expressionSetLiteral");
+    // 21g: the literal field's text as a quoted string (is_defined, sizeof).
+    setString=new QPushButton("Set as text"); setString->setObjectName("expressionSetString");
+    setString->setToolTip("Place the field's text as a quoted string value, for is_defined(\"name\") or sizeof");
     operatorChoice=new QComboBox; operatorChoice->setObjectName("expressionOperator");
     for(const auto &op: operators()) if(op.binary && op.op!="=")
         operatorChoice->addItem(op.op+"   "+op.label,op.op);
@@ -175,7 +205,9 @@ ExpressionPanel::ExpressionPanel(Shell *owner,QWidget *parent):QWidget(parent),s
     undo=new QPushButton("Expression Undo"); undo->setObjectName("expressionUndo");
     redo=new QPushButton("Expression Redo"); redo->setObjectName("expressionRedo");
     gestures->addWidget(new QLabel("Literal:"),0,0); gestures->addWidget(literal,0,1);
-    gestures->addWidget(setLiteral,0,2);
+    auto literalButtons=new QHBoxLayout;
+    literalButtons->addWidget(setLiteral); literalButtons->addWidget(setString);
+    gestures->addLayout(literalButtons,0,2);
     gestures->addWidget(new QLabel("Operator:"),1,0); gestures->addWidget(operatorChoice,1,1);
     gestures->addWidget(combine,1,2);
     auto aggregateRow=new QHBoxLayout;
@@ -223,6 +255,14 @@ ExpressionPanel::ExpressionPanel(Shell *owner,QWidget *parent):QWidget(parent),s
     connect(picker,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem *item) {
         pick(item->data(KeyRole).toString());
     });
+    connect(picker,&QListWidget::currentItemChanged,this,[this](QListWidgetItem *item) {
+        const auto url=item?item->data(ManualRole).toString():QString();
+        manual->setProperty("manualUrl",url); manual->setEnabled(!url.isEmpty());
+    });
+    connect(manual,&QPushButton::clicked,this,[this] {
+        const auto url=manual->property("manualUrl").toString();
+        if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url));
+    });
     connect(insert,&QPushButton::clicked,this,[this] {
         if(auto item=picker->currentItem()) pick(item->data(KeyRole).toString());
     });
@@ -241,6 +281,12 @@ ExpressionPanel::ExpressionPanel(Shell *owner,QWidget *parent):QWidget(parent),s
     connect(setLiteral,&QPushButton::clicked,this,[this] {
         if(!builder.setLiteral(literal->text()))
             status->setText("'"+literal->text()+"' is not one Evolver numeric literal.");
+        refresh();
+    });
+    connect(setString,&QPushButton::clicked,this,[this] {
+        auto text=literal->text();
+        text.replace("\\","\\\\").replace("\"","\\\"");
+        builder.replaceSelected(string("\""+text+"\""),"Set text");
         refresh();
     });
     connect(combine,&QPushButton::clicked,this,[this] {
@@ -319,14 +365,34 @@ void ExpressionPanel::populatePicker()
 {
     const auto needle=filter->text().trimmed().toLower();
     picker->clear();
-    auto add=[&](const QString &key,const QString &label,const QString &tip) {
+    QListWidgetItem *last=nullptr;
+    auto add=[&](const QString &key,const QString &label,const QString &tip,const QString &file=QString(),
+                 const QString &anchor=QString()) {
+        last=nullptr;
         if(!needle.isEmpty() && !label.toLower().contains(needle) && !tip.toLower().contains(needle)) return;
         auto item=new QListWidgetItem(label,picker);
         item->setData(KeyRole,key); item->setToolTip(tip);
+        if(!file.isEmpty()) {
+            ActionSpec spec; spec.manualFile=file; spec.manualAnchor=anchor;
+            item->setData(ManualRole,Actions::manualUrl(spec,Actions::documentationRoot()));
+        }
+        last=item;
     };
     for(const auto &name: context().parameters)
         add("symbol:"+name,"parameter  "+name,"declared author parameter");
-    for(const auto &c: constants()) add("constant:"+c.name,"constant  "+c.name,c.summary);
+    for(const auto &c: constants())
+        add("constant:"+c.name,"constant  "+c.name,c.summary,"syntax.htm","atomic values");
+    // 21f: the named colors, each with the integer the lexer reads.
+    for(const auto &c: colors()) {
+        add("color:"+c.name,QString("color  %1 = %2").arg(c.name).arg(c.value)+
+                (c.canonical!=c.name?"  (same as "+c.canonical+")":QString()),
+            c.summary+"; the engine reads it as the integer "+QString::number(c.value),"syntax.htm","colors");
+        if(last) {
+            QPixmap swatch(12,12);
+            swatch.fill(c.swatch.isEmpty()?QColor(0,0,0,0):QColor(c.swatch));
+            last->setIcon(QIcon(swatch));
+        }
+    }
     for(const auto &f: unaryFunctions())
         add("function:"+f.name,"function  "+f.name+"(x)",f.summary+"; arity 1; lexer "+f.token);
     for(const auto &f: binaryFunctions())
@@ -335,10 +401,37 @@ void ExpressionPanel::populatePicker()
         add("unary:"+op.op,"prefix  "+op.op+"  "+op.label,op.summary);
     for(const auto &a: attributes())
         add("attribute:"+a.name,"attribute  "+a.name,a.summary+"; applies to "+a.elements.join(", "));
-    for(const auto &v: internalVariables())
-        add("internal:"+v.name,"variable  "+v.name,v.summary+(v.mutableValue?"; read-write":"; read-only"));
-    // V11: user functions and arrays (the Program dock and the engine).
+    for(const auto &v: internalVariables()) {
+        // 21f: mutability measured on the engine; a guarded name says which
+        // build it needs, an alias which variable it means.
+        QString mode=v.mutability=="read_only"?"read-only":v.mutability=="set_only"?"set-only":"read-write";
+        if(!v.guard.isEmpty()) mode+=", needs "+v.guard;
+        QString tip=v.summary+"; "+mode;
+        if(!v.canonical.isEmpty()) tip+="; same as "+v.canonical;
+        if(!v.note.isEmpty()) tip+="; "+v.note;
+        if(v.volatileValue) tip+="; changes on every read";
+        add("internal:"+v.name,"variable  "+v.name+"  ["+mode+"]",tip,v.helpFile,v.helpAnchor);
+    }
+    // 21g: matrix and special functions, the build's user functions and
+    // whole arrays for their operands.
+    for(const auto &f: specialFunctions()) {
+        if(f.statement) continue;   // matrix_multiply is a Program block
+        QStringList shape;
+        for(const auto &kind: f.operands)
+            shape<<(kind=="array"?QString("array"):kind=="sized"?QString("array or text"):
+                    kind=="string"?QString("\"name\""):kind=="element"?QString("type[index]"):QString("number"));
+        const auto label=f.infix?"special  array "+f.name+" array":"special  "+f.name+"("+shape.join(", ")+")";
+        add("special:"+f.name,label,f.summary+"; engine errors "+f.errors,f.helpFile,f.helpAnchor);
+    }
+    for(const auto &u: userFunctions())
+        add("usr:"+u.name,"user function  "+u.name+" = "+u.formula,
+            u.summary+"; built into this engine (src/userfunc.c); a function of x, y, z usable only in constraint "
+            "formulas and method integrands","syntax.htm","user funcs");
     const auto current=context();
+    for(const auto &a: current.arrays)
+        add("arrayname:"+a.first,"whole array  "+a.first,"the whole array, as an operand of a matrix function "
+            "or sizeof","syntax.htm","matrix_multiply");
+    // V11: user functions and arrays (the Program dock and the engine).
     for(const auto &f: current.functions)
         add(QString("userfunction:%1:%2").arg(f.first).arg(f.second),"user function  "+f.first+"( )",
             f.second<0?QString("published by the engine"):QString("%1 argument(s)").arg(f.second));
@@ -354,11 +447,15 @@ bool ExpressionPanel::pick(const QString &key)
     if(kind=="function") ok=builder.wrapCall(name);
     else if(kind=="unary") ok=builder.wrapUnary(name);
     else if(kind=="constant") ok=builder.replaceSelected(constant(name),"Insert "+name);
+    else if(kind=="color") ok=builder.replaceSelected(color(name),"Insert color "+name);
     else if(kind=="symbol") ok=builder.replaceSelected(symbol(name),"Insert "+name);
     else if(kind=="internal") ok=builder.replaceSelected(internalVariable(name),"Insert "+name);
     else if(kind=="attribute") ok=builder.replaceSelected(attribute(name),"Insert "+name);
     else if(kind=="userfunction") ok=builder.wrapFunctionCall(name.section(':',0,0),qMax(0,name.section(':',1,1).toInt()));
     else if(kind=="array") ok=builder.wrapArrayElement(name.section(':',0,0),qMax(1,name.section(':',1,1).toInt()));
+    else if(kind=="special") ok=builder.wrapSpecial(name,elementChoice->currentText());
+    else if(kind=="usr") ok=builder.wrapSpecial(name);
+    else if(kind=="arrayname") ok=builder.replaceSelected(arrayName(name),"Insert array "+name);
     refresh();
     return ok;
 }

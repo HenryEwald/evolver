@@ -131,8 +131,9 @@ int verifyExpressions(Shell &shell,Engine &active,const QString &engineExecutabl
     const auto lexInternal=lexerTable(lex,"internal_variables");
     bool internalKnown=true;
     for(const auto &v: internalVariables()) internalKnown&=lexInternal.contains(v.name);
-    check(internalKnown && internalVariables().size()<lexInternal.size(),
-          "V06 internal-variable subset is drawn from the lexer table; closure remains V06a");
+    // 21f closed the table: every lexer name, nothing else.
+    check(internalKnown && internalVariables().size()==lexInternal.size(),
+          "the internal-variable catalog is exactly the lexer table (21f closed the V06 subset)");
     const auto commandWords=lexerTable(lex,"command_keywords");
     bool aggregatesKnown=true;
     for(const auto &name: aggregateFunctions()) aggregatesKnown&=commandWords.contains(name);
@@ -468,12 +469,13 @@ int verifyExpressions(Shell &shell,Engine &active,const QString &engineExecutabl
 
     // ---- 5. deferred families are labelled, never guessed ------------------
     struct Deferred { QString text,coverage; };
+    // 21g: expr.matrix and expr.misc are typed Special nodes now (checked
+    // below), so they left this list.
     const QList<Deferred> deferred={
-        {"matrix_determinant(mm)","expr.matrix"},{"sizeof(arr) + 1","expr.misc"},
-        {"is_defined(\"side\")","expr.misc"},{"q1.value * 2","expr.quantity_values"},
+        {"q1.value * 2","expr.quantity_values"},
         {"sum(edge[1].vertices, x)","expr.aggregate"},
-        {"`print 1`","program.exec"},{"aa dot_product bb","expr.matrix"},
-        {"usr1 + 1","expr.misc"},{"vertex[1].edges","expr.attributes"}};
+        {"`print 1`","program.exec"},
+        {"vertex[1].edges","expr.attributes"}};
     bool opaqueOk=true; QStringList opaqueLog;
     for(const auto &item: deferred) {
         const auto parsed=parse(item.text,commandContext);
@@ -500,6 +502,24 @@ int verifyExpressions(Shell &shell,Engine &active,const QString &engineExecutabl
             !hasErrors(validate(*element.expr,declared)) && hasErrors(validate(*parse("myfunc(2, 3)",declared).expr,declared));
         check(converted && bound,"V11: myfunc(2) and arr[2] import as FunctionCall and ArrayElement nodes (no longer "
               "opaque); undeclared they are errors, declared they check arity");
+    }
+    // 21g (D-085): the former V06 matrix and misc fixtures import as typed
+    // Special nodes with their text kept; usr1 in a command is an error.
+    {
+        bool typed=true; QStringList typedLog;
+        for(const auto &text: {QString("matrix_determinant(mm)"),QString("sizeof(arr) + 1"),
+                               QString("is_defined(\"side\")"),QString("aa dot_product bb"),QString("usr1 + 1")}) {
+            const auto parsed=parse(text,commandContext);
+            const bool ok=parsed.expr && opaqueCoverage(*parsed.expr).isEmpty() && emitSource(*parsed.expr)==text &&
+                          describe(*parsed.expr).contains("Special");
+            typed&=ok;
+            typedLog<<text+(ok?" typed":" NOT typed");
+        }
+        const auto user=parse("usr1 + 1",commandContext);
+        Context integrand=commandContext; integrand.where=Context::MethodIntegrand;
+        typed&=user.expr && hasErrors(validate(*user.expr,commandContext)) && !hasErrors(validate(*user.expr,integrand));
+        check(typed,"21g: matrix and misc fixtures import as typed Special nodes with their text kept; usr1 is an "
+              "error in a command and accepted in an integrand ("+typedLog.join(", ")+")");
     }
     log<<"opaque "<<opaqueLog.join(" | ")<<'\n';
 

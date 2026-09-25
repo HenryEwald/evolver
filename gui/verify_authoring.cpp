@@ -284,12 +284,14 @@ int verifyAuthoring(Shell &shell, Engine &active, const QString &engineExecutabl
           imported.includes()[0].sourceFileId==imported.rootFile().authorId &&
           imported.includes()[0].referencedFileId!=imported.rootFile().authorId,
           "include is an explicit distinct source-file reference without inlining");
-    check(imported.opaqueRegions().size()==1 &&
-          imported.opaqueRegions()[0].coverageId=="data.startup_program" &&
-          imported.opaqueRegions()[0].label.contains("not visually editable"),
-          "unsupported read program is labeled opaque and remains outside visual coverage");
+    // 21e: the read section is a program record (the Program dock imports
+    // it), no longer a source-only region of the model.
+    check(imported.opaqueRegions().isEmpty() && imported.readSection() && imported.readSection()->hasCode &&
+          imported.keptSource().contains("the read section (a program)"),
+          "the read program is a read-section record (a program for the Program dock), not a source-only region, "
+          "and regenerating the text would name it as dropped");
     const auto includeId=imported.includes()[0].referencedFileId;
-    const auto opaqueId=imported.opaqueRegions()[0].authorId;
+    const auto readBegin=imported.readSection()?imported.readSection()->source.byteBegin:-1;
     const auto firstVertexId=imported.document().vertices[0].authorId;
     bool primaryLink=false,coordinateLink=false;
     for(const auto &source:imported.links(firstVertexId)) {
@@ -319,8 +321,9 @@ int verifyAuthoring(Shell &shell, Engine &active, const QString &engineExecutabl
           imported.document().vertices[0].coordinates[0]=="0.125",
           "successful reimport retains stable identity and updates the structured field");
     check(imported.includes()[0].referencedFileId==includeId &&
-          imported.opaqueRegions()[0].authorId==opaqueId,
-          "source-file and opaque-region identities survive a preserving edit");
+          imported.readSection() && imported.readSection()->source.byteBegin==readBegin+2,
+          "source-file identity and the read section survive a preserving edit (the section moves by the 2 bytes "
+          "the coordinate grew)");
     QString editedSaveError;
     const auto editedPath=QDir(directory).filePath("lossless-edited.fe");
     QFile editedEvidence(editedPath);

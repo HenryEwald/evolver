@@ -2,10 +2,13 @@
 #include "expressions.h"
 #include "shell.h"
 #include "authoring/editordocument.h"
+#include "actions.h"
 
 #include <QCheckBox>
 #include <QColor>
 #include <QComboBox>
+#include <QDesktopServices>
+#include <QDir>
 #include <QDockWidget>
 #include <QFormLayout>
 #include <QGroupBox>
@@ -107,6 +110,26 @@ DeclarationPanel::DeclarationPanel(Shell *owner,QWidget *parent):QWidget(parent)
     parameterRow->addWidget(parameterValue,1); parameterRow->addWidget(setParameter);
     parameterRow->addWidget(removeParameter);
     parameterLayout->addLayout(parameterRow);
+    // 21e: a parameter whose values the engine reads from a file of
+    // `element-number value` lines when it loads the datafile.
+    auto fileRow=new QHBoxLayout;
+    parameterFile=new QLineEdit; parameterFile->setObjectName("declParameterFile");
+    parameterFile->setPlaceholderText("values file, e.g. values.txt (parameter_file)");
+    parameterFile->setAccessibleName("Parameter values file");
+    setParameterFile=new QPushButton("Read values from file"); setParameterFile->setObjectName("declSetParameterFile");
+    setParameterFile->setToolTip("parameter NAME parameter_file \"FILE\": the engine opens FILE from its working "
+                                 "directory or EVOLVERPATH when it loads the datafile");
+    ActionSpec fileManual; fileManual.manualFile="misc.htm"; fileManual.manualAnchor="parameter_file";
+    const auto fileUrl=Actions::manualUrl(fileManual,Actions::documentationRoot());
+    auto fileHelp=new QPushButton("parameter_file manual"); fileHelp->setObjectName("declParameterFileManual");
+    fileHelp->setProperty("manualUrl",fileUrl); fileHelp->setEnabled(!fileUrl.isEmpty());
+    connect(fileHelp,&QPushButton::clicked,this,[fileUrl] { if(!fileUrl.isEmpty()) QDesktopServices::openUrl(QUrl(fileUrl)); });
+    fileRow->addWidget(new QLabel("Values file:")); fileRow->addWidget(parameterFile,1);
+    fileRow->addWidget(setParameterFile); fileRow->addWidget(fileHelp);
+    parameterLayout->addLayout(fileRow);
+    parameterFileState=new QLabel; parameterFileState->setObjectName("declParameterFileState");
+    parameterFileState->setWordWrap(true);
+    parameterLayout->addWidget(parameterFileState);
     layout->addWidget(parameters);
 
     // ---- level-set constraints --------------------------------------------
@@ -123,8 +146,13 @@ DeclarationPanel::DeclarationPanel(Shell *owner,QWidget *parent):QWidget(parent)
     constraintFromBuilder=new QPushButton("From builder");
     constraintFromBuilder->setObjectName("declConstraintFromBuilder");
     constraintFromBuilder->setToolTip("Copy the Expression builder's current source into the formula field");
+    // 21c: the formula goes to the builder as a tree; after an edit there,
+    // From builder writes it back with its unchanged parts spelled as before.
+    constraintToBuilder=new QPushButton("To builder");
+    constraintToBuilder->setObjectName("declConstraintToBuilder");
+    constraintToBuilder->setToolTip("Edit the formula field as a tree in the Expression builder");
     formulaRow->addWidget(constraintLabel); formulaRow->addWidget(constraintFormula,1);
-    formulaRow->addWidget(constraintFromBuilder);
+    formulaRow->addWidget(constraintToBuilder); formulaRow->addWidget(constraintFromBuilder);
     constraintLayout->addLayout(formulaRow);
     auto flagRow=new QHBoxLayout;
     nonnegative=new QCheckBox("nonnegative (f >= 0)"); nonnegative->setObjectName("declNonnegative");
@@ -170,6 +198,10 @@ DeclarationPanel::DeclarationPanel(Shell *owner,QWidget *parent):QWidget(parent)
     builderComponent->setRange(1,3); builderComponent->setPrefix("x");
     componentFromBuilder=new QPushButton("Component from builder");
     componentFromBuilder->setObjectName("declComponentFromBuilder");
+    componentToBuilder=new QPushButton("Component to builder");
+    componentToBuilder->setObjectName("declComponentToBuilder");
+    componentToBuilder->setToolTip("Edit the selected coordinate function as a tree in the Expression builder");
+    builderRow->addWidget(componentToBuilder);
     builderRow->addWidget(componentFromBuilder); builderRow->addWidget(builderComponent);
     builderRow->addStretch();
     boundaryLayout->addLayout(builderRow);
@@ -245,19 +277,29 @@ DeclarationPanel::DeclarationPanel(Shell *owner,QWidget *parent):QWidget(parent)
             ModelDocument candidate=document().model();
             bool found=false;
             for(auto &item:candidate.parameters) if(item.name==name) { item.value=parameterValue->text().trimmed(); found=true; }
-            if(!found) candidate.parameters.append({newAuthorId(),name,parameterValue->text().trimmed(),false,{},{}});
+            if(!found) candidate.parameters.append({newAuthorId(),name,parameterValue->text().trimmed(),false,{},{},{}});
             for(const auto &d:candidate.validate())
                 if(d.severity==Diagnostic::Error && d.message.contains(name)) { why=d.message; break; }
             if(why.isEmpty()) why="enter a new name (letter or underscore first) or a changed value";
         }
         report(!id.isEmpty(),"Parameter "+name+" = "+parameterValue->text().trimmed(),why);
     });
+    connect(setParameterFile,&QPushButton::clicked,this,[=] {
+        const auto name=parameterName->text().trimmed();
+        QString why;
+        const auto id=document().setParameterFile(name,parameterFile->text().trimmed(),&why);
+        if(id.isEmpty() && why.isEmpty()) why=document().takeRefusal();
+        report(!id.isEmpty(),"Parameter "+name+" reads its values from "+parameterFile->text().trimmed(),why);
+    });
     connect(removeParameter,&QPushButton::clicked,this,[=] {
         QString why; const bool ok=document().removeDeclaration(selectedParameter(),&why);
         report(ok,"Parameter removed",why);
     });
     connect(constraintFromBuilder,&QPushButton::clicked,this,[this] {
-        if(shell->expressionPanel) constraintFormula->setText(shell->expressionPanel->builder.source());
+        if(shell->expressionPanel) constraintFormula->setText(shell->expressionPanel->builder.preservingSource());
+    });
+    connect(constraintToBuilder,&QPushButton::clicked,this,[this] {
+        toBuilder(constraintFormula->text(),2);
     });
     connect(addConstraint,&QPushButton::clicked,this,[=] {
         QString why;
@@ -279,7 +321,11 @@ DeclarationPanel::DeclarationPanel(Shell *owner,QWidget *parent):QWidget(parent)
     connect(componentFromBuilder,&QPushButton::clicked,this,[this] {
         const int axis=builderComponent->value()-1;
         if(shell->expressionPanel && axis>=0 && axis<components.size())
-            components[axis]->setText(shell->expressionPanel->builder.source());
+            components[axis]->setText(shell->expressionPanel->builder.preservingSource());
+    });
+    connect(componentToBuilder,&QPushButton::clicked,this,[this] {
+        const int axis=builderComponent->value()-1;
+        if(axis>=0 && axis<components.size()) toBuilder(components[axis]->text(),3);
     });
     connect(addBoundary,&QPushButton::clicked,this,[=] {
         QString why;
@@ -390,7 +436,22 @@ void DeclarationPanel::loadSelectedIntoForms()
     }
     for(const auto &item:model.parameters) if(item.authorId==selectedParameter()) {
         parameterName->setText(item.name); parameterValue->setText(item.value);
+        parameterFile->setText(item.valueFile);
     }
+}
+
+void DeclarationPanel::toBuilder(const QString &text,int context)
+{
+    auto *panel=shell->expressionPanel;
+    if(!panel) { status->setText("Refused: the Expression builder is not open."); return; }
+    panel->contextChoice->setCurrentIndex(context);
+    panel->builder.reset(Authoring::Expressions::hole(),"Edit a declaration field");
+    QList<Authoring::Diagnostic> found;
+    const bool ok=panel->builder.importText(text,panel->context(),&found);
+    panel->refresh();
+    status->setText(ok?"The field is in the Expression builder; edit it there and use From builder, then Update.":
+                       "Refused: the field does not read as one expression"+
+                       (found.isEmpty()?QString():" ("+found.first().message+")")+".");
 }
 
 void DeclarationPanel::report(bool ok,const QString &done,const QString &why)
@@ -425,8 +486,17 @@ void DeclarationPanel::refresh()
     parameterTable->setRowCount(model.parameters.size());
     for(int row=0;row<model.parameters.size();++row) {
         const auto &item=model.parameters[row];
-        setRow(parameterTable,row,item.authorId,{item.name,item.value,QString::number(row+1)});
+        setRow(parameterTable,row,item.authorId,{item.name,item.valueFile.isEmpty()?item.value:
+                   "values from file \""+item.valueFile+"\"",QString::number(row+1)});
     }
+    // 21e: where the engine would open each parameter_file.
+    QStringList files;
+    for(const auto &item:model.parameters) if(!item.valueFile.isEmpty()) {
+        const auto found=shell->engineFileResolution(item.valueFile,"parameter_file");
+        files<<(found.path.isEmpty()?item.name+": not found - "+found.why:
+                                     item.name+": "+QDir::toNativeSeparators(found.path));
+    }
+    parameterFileState->setText(files.isEmpty()?QString():"parameter_file: "+files.join("; ")+".");
     constraintTable->setRowCount(model.constraints.size());
     for(int row=0;row<model.constraints.size();++row) {
         const auto &item=model.constraints[row];

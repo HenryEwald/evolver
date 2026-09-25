@@ -1,0 +1,167 @@
+{
+    "camera": {
+        "dimension": 4,
+        "preview_uncommitted": false,
+        "source": "engine view_matrix at the last published snapshot",
+        "view": [
+            "2",
+            "0",
+            "0",
+            "-1",
+            "0",
+            "2",
+            "0",
+            "-1",
+            "0",
+            "0",
+            "2",
+            "-1",
+            "0",
+            "0",
+            "0",
+            "1"
+        ]
+    },
+    "documents": [
+        {
+            "kind": ".cmd",
+            "modified": false,
+            "path": "C:/Users/Henry/Documents/evolver/planning/gui/validation/21g-files/files work/edited.cmd"
+        }
+    ],
+    "engine": {
+        "element_id_bits": "32",
+        "max_coordinates": "4",
+        "metis_partitioning": false,
+        "options": [
+            "-p1"
+        ],
+        "real_kind": "double",
+        "screen_graphics": false,
+        "state_generation": "1",
+        "state_revision": "11",
+        "thread_count": "1",
+        "threads": true,
+        "working_directory": "C:/Users/Henry/Documents/evolver"
+    },
+    "files": {
+        "last_export": "C:/Users/Henry/Documents/evolver/planning/gui/validation/21g-files/files work/s",
+        "last_export_format": "softimage",
+        "last_image": "",
+        "last_script": "C:/Users/Henry/Documents/evolver/planning/gui/validation/21g-files/files work/session.cmd",
+        "last_snapshot": "C:/Users/Henry/Documents/evolver/planning/gui/validation/21g-files/files work/surface.dmp",
+        "last_source_save": ""
+    },
+    "history": [
+        {
+            "command": "go 5",
+            "origin": "Files gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "postscript \"C:/Users/Henry/Documents/evolver/planning/gui/validation/21g-files/files work/view A.eps\"",
+            "origin": "Export postscript",
+            "outcome": "ok"
+        },
+        {
+            "command": "ooglfile \"C:/Users/Henry/Documents/evolver/planning/gui/validation/21g-files/files work/oogl base\"",
+            "origin": "Export oogl",
+            "outcome": "ok"
+        },
+        {
+            "command": "binary_off_file \"C:/Users/Henry/Documents/evolver/planning/gui/validation/21g-files/files work/movie.boff\"",
+            "origin": "Export binary_off",
+            "outcome": "ok"
+        },
+        {
+            "command": "'P'",
+            "origin": "Export off",
+            "outcome": "sent"
+        },
+        {
+            "command": "6",
+            "origin": "Export off",
+            "outcome": "sent"
+        },
+        {
+            "command": "C:\\Users\\Henry\\Documents\\evolver\\planning\\gui\\validation\\21g-files\\files work\\mesh.off",
+            "origin": "Export off",
+            "outcome": "ok"
+        },
+        {
+            "command": "'P'",
+            "origin": "Export triangle",
+            "outcome": "sent"
+        },
+        {
+            "command": "4",
+            "origin": "Export triangle",
+            "outcome": "sent"
+        },
+        {
+            "command": "C:\\Users\\Henry\\Documents\\evolver\\planning\\gui\\validation\\21g-files\\files work\\tri file.tri",
+            "origin": "Export triangle",
+            "outcome": "ok"
+        },
+        {
+            "command": "'P'",
+            "origin": "Export softimage",
+            "outcome": "sent"
+        },
+        {
+            "command": "5",
+            "origin": "Export softimage",
+            "outcome": "sent"
+        },
+        {
+            "command": "C:\\Users\\Henry\\Documents\\evolver\\planning\\gui\\validation\\21g-files\\files work\\s",
+            "origin": "Export softimage",
+            "outcome": "ok"
+        },
+        {
+            "command": "'P'",
+            "origin": "Files gate",
+            "outcome": "sent"
+        },
+        {
+            "command": "0",
+            "origin": "Files gate (menu cancel)",
+            "outcome": "ok"
+        },
+        {
+            "command": "dump \"C:/Users/Henry/Documents/evolver/planning/gui/validation/21g-files/files work/surface.dmp\"",
+            "origin": "Save snapshot",
+            "outcome": "ok"
+        }
+    ],
+    "kind": "evolver-gui-workspace",
+    "layout": "AAAA/wAAAAD9AAAAAwAAAAAAAADmAAADUvwCAAAAAfwAAAA9AAADUgAAAFIA////+gAAAAACAAAAB/sAAAAKAG0AbwBkAGUAbAEAAAAA/////wAAAFIA////+wAAAAwAYQB1AHQAaABvAHIAAAAAAP////8AAAReAP////sAAAAWAGUAeABwAHIAZQBzAHMAaQBvAG4AcwAAAAAA/////wAAAl8A////+wAAABgAZABlAGMAbABhAHIAYQB0AGkAbwBuAHMAAAAAAP////8AAABQAP////sAAAAUAHEAdQBhAG4AdABpAHQAaQBlAHMAAAAAAP////8AAABQAP////sAAAAaAG0AbwBkAGUAbABTAGUAdAB0AGkAbgBnAHMAAAAAAP////8AAABQAP////sAAAAOAHAAcgBvAGcAcgBhAG0AAAAAAP////8AAABQAP///wAAAAEAAAGBAAADUvwCAAAAAvwAAAA9AAABxgAAAcYBAAAX+gAAAAACAAAACfsAAAASAGkAbgBzAHAAZQBjAHQAbwByAQAAAAD/////AAAAegD////7AAAAEgBlAHYAbwBsAHUAdABpAG8AbgEAAAAA/////wAAAFAA////+wAAAAgAbQBlAHMAaAEAAAAA/////wAAAFAA////+wAAABQAbQBvAGQAZQBsAFAAYQBuAGUAbAEAAAAA/////wAAAFAA////+wAAACAAYQBkAHYAYQBuAGMAZQBkAEEAbgBhAGwAeQBzAGkAcwEAAAAA/////wAAAFAA////+wAAABgAZABpAHMAcABsAGEAeQBQAGEAbgBlAGwBAAAAAP////8AAABQAP////sAAAAMAHMAbwB1AHIAYwBlAQAAAAD/////AAABrgD////7AAAACgBmAGkAbABlAHMBAAAAAP////8AAABQAP////sAAAAWAGMAaABlAGMAawBwAG8AaQBuAHQAcwEAAAAA/////wAAAFAA////+wAAABIAcwBlAGwAZQBjAHQAaQBvAG4BAAACBwAAAYgAAAGIAP///wAAAAMAAAUAAAAArfwBAAAAAfwAAAAAAAAFAAAAAMIA////+gAAAAABAAAAAvsAAAAOAGMAbwBuAHMAbwBsAGUBAAAAAP////8AAADCAP////sAAAAOAGgAaQBzAHQAbwByAHkBAAAAAP////8AAABQAP///wAAApEAAANSAAAABAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAIAAAASAHcAbwByAGsAcwBwAGEAYwBlAQAAAAD/////AAAAAAAAAAAAAAAQAHcAbwByAGsAZgBsAG8AdwEAAAIt/////wAAAAAAAAAA",
+    "model": {
+        "counts": {
+            "bodies": "1",
+            "boundaries": "0",
+            "constraints": "0",
+            "edges": "36",
+            "facetedges": "72",
+            "facets": "24",
+            "parameters": "1",
+            "quantities": "0",
+            "vertices": "14"
+        },
+        "path": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+        "present": true,
+        "total_energy": "5.1124931277273973"
+    },
+    "recent_models": [
+        "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+        "C:/Users/Henry/Documents/evolver/fe/quad.fe",
+        "C:/Users/Henry/Documents/evolver/fe/twointor.fe",
+        "C:/Users/Henry/Documents/evolver/fe/phelanc.fe",
+        "C:/Users/Henry/Documents/evolver/fe/knotty.fe",
+        "C:/Users/Henry/Documents/evolver/fe/cat.fe",
+        "C:/Users/Henry/Documents/evolver/fe/mound.fe",
+        "C:/Users/Henry/Documents/evolver/fe/slidestr.fe"
+    ],
+    "saved_utc": "2026-09-25T21:07:37Z",
+    "workspace_version": 1
+}

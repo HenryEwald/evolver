@@ -1,0 +1,40 @@
+11:10:44  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+11:10:44  [Console]  check; printf "CHECKCOUNT %d\n", check_count  - ok at READY_MAIN
+11:10:44  [Mesh refine (whole model)]  'r'  - ok at READY_MAIN
+11:10:44  [Console]  check; printf "CHECKCOUNT %d\n", check_count  - ok at READY_MAIN
+11:10:44  [Console]  g 5  - ok at READY_MAIN
+11:10:45  [Mesh equiangulate (whole model)]  'u'  - ok at READY_MAIN
+11:10:45  [Console]  check; printf "CHECKCOUNT %d\n", check_count  - ok at READY_MAIN
+11:10:45  [Mesh edge_divide (whole model)]  edge_divide 0.3  - ok at READY_MAIN
+11:10:45  [Console]  check; printf "CHECKCOUNT %d\n", check_count  - ok at READY_MAIN
+11:10:45  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+11:10:45  [Console]  'r'  - ok at READY_MAIN
+11:10:46  [Console]  g 5  - ok at READY_MAIN
+11:10:46  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+11:10:47  [Mesh refine (selection)]  refine edge[1]  - ok at READY_MAIN
+11:10:47  [Console]  check; printf "CHECKCOUNT %d\n", check_count  - ok at READY_MAIN
+11:10:47  [Console]  g 5  - ok at READY_MAIN
+11:10:47  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+11:10:48  [Console]  refine edge[1]  - ok at READY_MAIN
+11:10:48  [Console]  g 5  - ok at READY_MAIN
+11:10:48  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+11:10:49  [Mesh delete (selection)]  delete edge[1]  - ok at READY_MAIN
+11:10:49  [Console]  check; printf "CHECKCOUNT %d\n", check_count  - ok at READY_MAIN
+11:10:49  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+11:10:50  [Mesh dissolve (selection)]  dissolve facet[1]  - ok at READY_MAIN
+11:10:50  [Console]  check; printf "CHECKCOUNT %d\n", check_count  - ok at READY_MAIN
+11:10:50  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+11:10:51  [Console]  'r'  - ok at READY_MAIN
+11:10:52  [Mesh edge swap (selection)]  edgeswap edge[1]  - ok at READY_MAIN
+11:10:52  [Console]  check; printf "CHECKCOUNT %d\n", check_count  - ok at READY_MAIN
+11:10:52  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+11:10:52  [Console]  quadratic  - ok at READY_MAIN
+11:10:52  [Mesh refine (whole model)]  'r'  - ok at READY_MAIN
+11:10:53  [Console]  check; printf "CHECKCOUNT %d\n", check_count  - ok at READY_MAIN
+11:10:53  [Console]  linear  - ok at READY_MAIN
+11:10:53  [Open]  load "C:/Users/Henry/Documents/evolver/fe/slidestr.fe"  - ok at READY_MAIN
+11:10:53  [Mesh refine (whole model)]  'r'  - ok at READY_MAIN
+11:10:53  [Console]  check; printf "CHECKCOUNT %d\n", check_count  - ok at READY_MAIN
+11:10:53  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+11:10:54  [Console]  g 5  - ok at READY_MAIN
+11:10:54  [Console]  check; printf "CHECKCOUNT %d\n", check_count  - ok at READY_MAIN

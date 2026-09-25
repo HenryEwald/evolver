@@ -615,7 +615,7 @@ int verifyAcceptance(Shell &shell,Engine &active,const QString &engineExecutable
               m.vertices.size()==8 && m.edges.size()==12 && m.facets.size()==6 && m.bodies.size()==1 &&
               m.constraints.size()==1 && m.parameters.size()==1,
               "the saved blank-document .fe re-imports as a valid model document: 8/12/6/1, one constraint, one "
-              "parameter; its only source-only region is the empty read section (a program, data.startup_program)");
+              "parameter; no source-only region (21e: its empty read section is a program record, not source-only)");
         const auto vertex7=m.vertices.value(6).authorId;
         const bool patched=source.editVertexCoordinate(vertex7,2,"side*1.25");
         const auto patchedPath=evidence("v14-model-patched.fe");
@@ -823,6 +823,40 @@ int verifyAcceptance(Shell &shell,Engine &active,const QString &engineExecutable
               tally["mathfunc2_keywords"].first==tally["mathfunc2_keywords"].second,
               "every unary and binary math function imports as a typed call (rows expr.math_unary and "
               "expr.math_binary stay implemented)");
+        // 21f: internal variables and color names are closed families too.
+        check(tally["internal_variables"].first==tally["internal_variables"].second &&
+              tally["internal_variables"].second==104 &&
+              tally["colornames"].first==tally["colornames"].second && tally["colornames"].second==22,
+              "every internal variable imports as a typed internal variable and every color name as a typed "
+              "color constant (rows expr.internal_variables, expr.constants and data.colors, card 21f)");
+        // 21g: every matrix and special function of the catalog, and this
+        // build's user functions, import as typed Special nodes.
+        int special=0,specialTotal=0; QStringList untyped;
+        auto probe=[&](const QString &text,Expressions::Context::Where where) {
+            ++specialTotal;
+            Expressions::Context context; context.where=where; context.allowUnknownSymbols=true;
+            context.arrays={{"aa",2},{"bb",2},{"vv",1},{"ww",1}};
+            const auto parsed=Expressions::parse(text,context);
+            const bool ok=parsed.expr && Expressions::opaqueCoverage(*parsed.expr).isEmpty() &&
+                          Expressions::describe(*parsed.expr).startsWith("Special") &&
+                          Expressions::emitSource(*parsed.expr)==text;
+            if(ok) ++special; else untyped<<text;
+        };
+        for(const auto &f: Expressions::specialFunctions()) {
+            if(f.statement) continue;
+            QStringList operands;
+            for(const auto &kind: f.operands)
+                operands<<(kind=="array"?(f.infix?(operands.isEmpty()?"vv":"ww"):(operands.isEmpty()?"aa":"bb")):
+                           kind=="sized"?"aa":kind=="string"?"\"aa\"":kind=="element"?"vertex[1]":"1");
+            probe(f.infix?operands.join(" "+f.name+" "):f.name+"("+operands.join(", ")+")",
+                  Expressions::Context::Command);
+        }
+        for(const auto &u: Expressions::userFunctions()) probe(u.name,Expressions::Context::MethodIntegrand);
+        check(special==specialTotal && specialTotal==10,
+              QString("every matrix and special function (8 values; matrix_multiply is a Program block) and both "
+                      "src/userfunc.c user functions import as typed Special nodes (rows expr.matrix and expr.misc, "
+                      "card 21g): %1/%2%3").arg(special).arg(specialTotal)
+                  .arg(untyped.isEmpty()?QString():"; untyped: "+untyped.join(" | ")));
     }
     {
         QFile tallyFile(evidence("source-only-tally.csv"));

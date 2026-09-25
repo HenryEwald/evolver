@@ -395,12 +395,20 @@ int verifyProcedures(Shell &shell,Engine &active,const QString &engineExecutable
     const auto emission=program.emitCommandFile();
     const auto source=QString::fromUtf8(emission.source);
     save("v11-procedures-generated.cmd",emission.source);
+    // 21b: a for header's comment also names its initializer and increment.
+    auto forIds=[&](const QString &id) {
+        const auto *loop=doc().find(id);
+        QString ids=id;
+        if(loop && !loop->init.isEmpty()) ids+=" init "+loop->init.first().authorId;
+        if(loop && !loop->step.isEmpty()) ids+=" step "+loop->step.first().authorId;
+        return ids;
+    };
     const QStringList expectedLines={
         "acc := 100  // @author "+idAcc,
         "define vals real[4]  // @author "+idVals,
         "procedure fill_vals ( real base, integer nvals ) {  // @author "+idFill,
         "  local kk;  // @author "+idKk,
-        "  for ( kk := 1 ; kk <= nvals ; kk += 1 ) {  // @author "+idFillFor,
+        "  for ( kk := 1 ; kk <= nvals ; kk += 1 ) {  // @author "+forIds(idFillFor),
         "    vals[kk] := base * kk + acc / 100;  // @author "+idFillElement,
         "}  // @author "+idFill,
         "function real sum_vals ( integer upto ) {  // @author "+idSum,

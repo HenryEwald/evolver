@@ -313,6 +313,14 @@ int verifyControl(Shell &shell,Engine &active,const QString &engineExecutable,co
     const auto emission=program.emitCommandFile();
     const auto source=QString::fromUtf8(emission.source);
     save("v10-control-generated.cmd",emission.source);
+    // 21b: a for header's comment also names its initializer and increment.
+    auto forIds=[&](const QString &id) {
+        const auto *loop=doc().find(id);
+        QString ids=id;
+        if(loop && !loop->init.isEmpty()) ids+=" init "+loop->init.first().authorId;
+        if(loop && !loop->step.isEmpty()) ids+=" step "+loop->step.first().authorId;
+        return ids;
+    };
     const QStringList expectedLines={
         "{  // @author "+idRepeat,
         "  go 1;  // @author "+idGo1,
@@ -322,7 +330,7 @@ int verifyControl(Shell &shell,Engine &active,const QString &engineExecutable,co
         "    break;  // @author "+idBreak,
         "do {  // @author "+idDo,
         "} while counter > 2  // @author "+idDo,
-        "for ( kk := 0 ; kk < 4 ; kk += 1 ) {  // @author "+idFor,
+        "for ( kk := 0 ; kk < 4 ; kk += 1 ) {  // @author "+forIds(idFor),
         "    continue;  // @author "+idContinue,
         "foreach vertex vt where vt.z > 0.5 do {  // @author "+idEach,
         "  vt.z := vt.z * 1.05;  // @author "+idEdit,

@@ -779,6 +779,13 @@ struct Parser {
             }
             return finish();
         }
+        // 21g: matrix_multiply(A, B, C), a built-in command with three
+        // whole arrays (src/command.yac vcommand MATRIX_MULTIPLY_).
+        if(w=="matrix_multiply" && is(p+1,"(")) {
+            auto made=call(s,syn,top);
+            made.verb="builtin";
+            return made;
+        }
         if(elementWords.contains(w) && is(p+1,"[")) return elementAssign(s,syn,top);
         if(ident(p) && element(tok(p).text) && is(p+1,".")) return elementAssign(s,syn,top);
         if(ident(p) && !isKeyword(w) && tok(p).text.size()>1) {
@@ -800,6 +807,24 @@ struct Parser {
             ++p;
             if(!end(p) && !is(p,";") && !is(p,"}") && !boundary(p,top) && !is(p,"else") && !is(p,"while"))
                 s.condition=expr(p,top,s,syn,"condition");
+            return finish();
+        }
+        // 21f: `name op value` for an internal variable (src/command.yac
+        // SET_INTERNAL_, and GAP_CONSTANT for gap_constant/spring_constant).
+        // An assignment the action registry names stays that action.
+        if(ident(p) && Expressions::findInternalVariable(w) &&
+           (is(p+1,":=") || is(p+1,"+=") || is(p+1,"-=") || is(p+1,"*=") || is(p+1,"/="))) {
+            const auto saved=save();
+            try { return action(s,syn,top); }
+            catch(const Unsupported &) { restore(saved); }
+            s.kind=Statement::Kind::Assignment;
+            s.internal=tok(p).text;
+            field("variable",p);
+            ++p;
+            s.assignOperator=tok(p).text;
+            field("operator",p);
+            ++p;
+            s.expression=expr(p,top,s,syn,"expression");
             return finish();
         }
         if(ident(p) && tok(p).text.size()==1) {
@@ -1203,7 +1228,7 @@ QStringList signature(const ProgramDocument &doc,const Statement &s)
         break;
     }
     case Statement::Kind::Assignment:
-        parts<<s.assignOperator; for(const auto &i: s.indices) E(i); E(s.expression); break;
+        parts<<s.internal.toLower()<<s.assignOperator; for(const auto &i: s.indices) E(i); E(s.expression); break;
     case Statement::Kind::Print: E(s.expression); break;
     case Statement::Kind::Printf: parts<<s.format; for(const auto &v: s.values) E(v); break;
     case Statement::Kind::Block: case Statement::Kind::If: case Statement::Kind::While:
@@ -1280,38 +1305,61 @@ struct Comparison {
 };
 
 // Block AuthorIds from `// @author <uuid>` comments on the first line of each
-// block (the canonical emission writes one per line).
+// block (the canonical emission writes one per line).  21b: a for header's
+// comment also names its initializer and increment, which share that line:
+// `// @author <for> init <uuid> step <uuid>`.  A comment id that another
+// block already took is ambiguous; it is reported, not reused.
 QHash<AuthorId,AuthorId> authorComments(const QVector<ProgramToken> &tokens,const ProgramDocument &doc,
-                                        const QHash<AuthorId,ProgramStatementSyntax> &syntax,AuthorId *program)
+                                        const QHash<AuthorId,ProgramStatementSyntax> &syntax,AuthorId *program,
+                                        QStringList *duplicates=nullptr)
 {
-    static const QRegularExpression author("^//\\s*@author\\s+([0-9a-fA-F-]{36})\\s*$");
+    static const QRegularExpression author("^//\\s*@author\\s+([0-9a-fA-F-]{36})"
+                                           "(?:\\s+init\\s+([0-9a-fA-F-]{36}))?(?:\\s+step\\s+([0-9a-fA-F-]{36}))?\\s*$");
     static const QRegularExpression programId("^//\\s*@program\\s+([0-9a-fA-F-]{36})\\s*$");
-    QHash<int,QString> byLine;
+    struct Ids { QString block,init,step; };
+    QHash<int,Ids> byLine;
     for(const auto &t: tokens) {
         if(t.kind!=ProgramToken::Comment) continue;
-        if(const auto m=author.match(t.text); m.hasMatch() && !byLine.contains(t.line)) byLine.insert(t.line,m.captured(1));
+        if(const auto m=author.match(t.text); m.hasMatch() && !byLine.contains(t.line))
+            byLine.insert(t.line,{m.captured(1).toLower(),m.captured(2).toLower(),m.captured(3).toLower()});
         if(const auto m=programId.match(t.text); m.hasMatch() && program && isAuthorId(m.captured(1).toLower()))
             *program=m.captured(1).toLower();
     }
     QHash<AuthorId,AuthorId> map;
     QSet<int> used;
     QSet<QString> ids;
+    auto take=[&](const Statement &s,const QString &id) {
+        if(!isAuthorId(id)) return;
+        if(ids.contains(id)) {
+            if(duplicates) *duplicates<<doc.label(s.authorId)+" (its comment repeats "+id+")";
+            return;
+        }
+        ids.insert(id);
+        map.insert(s.authorId,id);
+    };
     walkAll(doc.statements,[&](const Statement &s) {
         const auto syn=syntax.value(s.authorId);
         if(used.contains(syn.line) || !byLine.contains(syn.line)) return;
-        const auto id=byLine.value(syn.line).toLower();
-        if(!isAuthorId(id) || ids.contains(id)) return;
-        used.insert(syn.line); ids.insert(id);
-        map.insert(s.authorId,id);
+        const auto found=byLine.value(syn.line);
+        used.insert(syn.line);
+        take(s,found.block);
+        if(s.kind==Statement::Kind::For) {
+            if(!s.init.isEmpty() && !found.init.isEmpty()) take(s.init.first(),found.init);
+            if(!s.step.isEmpty() && !found.step.isEmpty()) take(s.step.first(),found.step);
+        }
     });
     return map;
 }
 
 // Match blocks of a re-read text with the previous document so edits keep
 // identity: equal content in order (longest common subsequence), then
-// blocks of the same kind between matched ones.
+// blocks of the same kind between matched ones.  21b: between two matches a
+// kind pairs in order only when both sides hold the same number of blocks of
+// it; otherwise which edited block is which is ambiguous, so they get new
+// AuthorIds and `ambiguous` names the previous blocks that lost theirs.
 void hintIds(const ProgramDocument &doc,const ProgramDocument &hint,QHash<AuthorId,AuthorId> &statements,
-             QHash<AuthorId,AuthorId> &entities,const QSet<AuthorId> &fixed)
+             QHash<AuthorId,AuthorId> &entities,const QSet<AuthorId> &fixed,const QSet<AuthorId> &preassigned,
+             QStringList *ambiguous)
 {
     struct Row { const Statement *s; QString key; };
     auto flatten=[](const ProgramDocument &d) {
@@ -1337,10 +1385,24 @@ void hintIds(const ProgramDocument &doc,const ProgramDocument &hint,QHash<Author
     int pi=0,pj=0;
     pairs.append({n,m});
     for(const auto &anchor: pairs) {
-        int j=pj;
+        QMap<int,QVector<int>> xs,ys;
         for(int i=pi;i<anchor.first;++i)
-            for(int k=j;k<anchor.second;++k)
-                if(x[i].s->kind==y[k].s->kind) { all.append({i,k}); j=k+1; break; }
+            if(!preassigned.contains(x[i].s->authorId)) xs[int(x[i].s->kind)].append(i);
+        for(int k=pj;k<anchor.second;++k)
+            if(!taken.contains(y[k].s->authorId)) ys[int(y[k].s->kind)].append(k);
+        for(auto it=xs.cbegin();it!=xs.cend();++it) {
+            const auto other=ys.value(it.key());
+            if(other.isEmpty()) continue;
+            if(other.size()==it.value().size()) {
+                for(int n=0;n<other.size();++n) all.append({it.value()[n],other[n]});
+            } else if(ambiguous) {
+                QStringList was,now;
+                for(int k: other) was<<hint.label(y[k].s->authorId);
+                for(int i: it.value()) now<<doc.label(x[i].s->authorId);
+                *ambiguous<<QString("block(s) %1 against %2 of the same kind in the text; blocks %3 get new "
+                                    "AuthorIds").arg(was.join(", ")).arg(it.value().size()).arg(now.join(", "));
+            }
+        }
         pi=anchor.first+1; pj=anchor.second+1;
     }
     for(const auto &pair: all) {
@@ -1490,7 +1552,8 @@ ProgramImport importProgramText(const QByteArray &bytes,const ProgramImportOptio
     result.syntax=parser.syntax;
     // Identity: `// @author` comments, then the hint document.
     AuthorId programId;
-    auto authored=authorComments(tokens,result.program,result.syntax,&programId);
+    QStringList duplicated,ambiguous;
+    auto authored=authorComments(tokens,result.program,result.syntax,&programId,&duplicated);
     if(!programId.isEmpty() && !options.hint) result.program.authorId=programId;
     QHash<AuthorId,AuthorId> statements=authored,entities;
     result.restoredIds=int(authored.size());
@@ -1512,7 +1575,9 @@ ProgramImport importProgramText(const QByteArray &bytes,const ProgramImportOptio
             QSet<AuthorId> fixed;
             for(const auto &id: authored) fixed.insert(id);
             QHash<AuthorId,AuthorId> hinted;
-            hintIds(result.program,*options.hint,hinted,entities,fixed);
+            QSet<AuthorId> preassigned;
+            for(auto it=authored.cbegin();it!=authored.cend();++it) preassigned.insert(it.key());
+            hintIds(result.program,*options.hint,hinted,entities,fixed,preassigned,&ambiguous);
             for(auto it=hinted.cbegin();it!=hinted.cend();++it)
                 if(!statements.contains(it.key())) { statements.insert(it.key(),it.value()); ++result.hintedIds; }
         }
@@ -1535,6 +1600,18 @@ ProgramImport importProgramText(const QByteArray &bytes,const ProgramImportOptio
     remap(result.program,&result.syntax,finalMap,entities);
     // Warnings and opaque records.
     for(const auto &w: parser.warnings) result.diagnostics.append(w);
+    // 21b: an ambiguous re-import is said, never silently retargeted.
+    if(!duplicated.isEmpty() || !ambiguous.isEmpty()) {
+        QStringList parts;
+        if(!duplicated.isEmpty()) parts<<"a repeated // @author comment gives a new AuthorId to "+duplicated.join("; ");
+        if(!ambiguous.isEmpty()) parts<<"the previous program has "+ambiguous.join("; ");
+        result.identityChanges=parts;
+        SourceDiagnostic d;
+        d.severity=Diagnostic::Warning; d.code="identity_changed"; d.fileId=fileId;
+        d.message="Identity changed: "+parts.join(". ")+". Selections and bindings to those blocks no longer apply.";
+        d.line=options.firstLine; d.column=1;
+        result.diagnostics.append(d);
+    }
     walkAll(result.program.statements,[&](const Statement &s) {
         if(s.kind!=Statement::Kind::Opaque) return;
         const auto syn=result.syntax.value(s.authorId);
@@ -1650,7 +1727,7 @@ QString shapeKey(const ProgramDocument &doc,const Statement &s)
     k<<QString::number(int(s.kind));
     switch(s.kind) {
     case Statement::Kind::Action: k<<s.actionId<<s.spelling; break;
-    case Statement::Kind::Assignment: k<<QString::number(s.indices.size()); break;
+    case Statement::Kind::Assignment: k<<QString::number(s.indices.size())<<(s.internal.isEmpty()?"":"internal"); break;
     case Statement::Kind::Printf: k<<QString::number(s.values.size()); break;
     case Statement::Kind::Call:
         k<<QString::number(s.values.size())<<(s.callee.isEmpty()?"bound":"engine")<<s.verb
@@ -1685,7 +1762,7 @@ QMap<QString,QString> fieldValues(const ProgramDocument &doc,const Statement &s)
     auto name=[&](const AuthorId &id) { const auto *v=doc.variable(id); return v?v->name:QString(); };
     switch(s.kind) {
     case Statement::Kind::Assignment:
-        f["variable"]=name(s.variable); f["operator"]=s.assignOperator; f["expression"]=s.expression;
+        f["variable"]=s.internal.isEmpty()?name(s.variable):s.internal; f["operator"]=s.assignOperator; f["expression"]=s.expression;
         for(int i=0;i<s.indices.size();++i) f["index:"+QString::number(i)]=s.indices[i];
         break;
     case Statement::Kind::Print: f["expression"]=s.expression; break;

@@ -1,0 +1,90 @@
+PASS prerequisite: the 21c gate evidence records RESULT PASS
+PASS active simulation reaches a ready boundary
+PASS the Author, Declarations and Model settings docks have every control this gate uses
+lexer: 179 entries, 20 tokens spelled more than one way, 44 spellings; colon: vertices: -> vertices, vertex: -> vertices, edges: -> edges, edge: -> edges, faces: -> faces, face: -> faces, facets: -> faces, facet: -> faces, bodies: -> bodies, body: -> bodies; row keywords: approx_curvature->approximate_curvature, approximate_curvature->approximate_curvature, square_curvature->square_curvature, squared_curvature->square_curvature, square_gaussian_curvature->square_gaussian_curvature, squared_gaussian_curvature->square_gaussian_curvature, gauss_curvature->gauss_curvature, conducting_knot_energy->conducting_knot_energy, insulating_knot_energy->insulating_knot_energy, scalar_integrand->scalar_integrand, vector_integrand->vector_integrand, form_integrand->form_integrand, tension->density, optimising_parameter->optimizing_parameter, integration_order->integral_order, integration_order_1d->integral_order_1d, integration_order_2d->integral_order_2d
+PASS lexer: every one of the 20 datafile_keywords tokens spelled more than one way (44 spellings) reads as one canonical keyword with a coverage row; every table spelling is the lexer's; colon section spellings read as the section; every keyword the two classification rows name is in the table (lexer-aliases.csv)
+manual-only: EQUATION importer Constraint 1 has no formula line; sqgauss importer sqgauss is not a datafile keyword (engine error 1106: Illegal token); write squared_gaussian_curvature
+PASS manual: doc/datafile.htm calls EQUATION a synonym of FORMULA and sqgauss one of squared_gaussian_curvature, but the datafile lexer knows neither (CLI: DATAFILE ERROR 1691 Expected function definition; SYNTAX ERROR 1106 Illegal token); the importer refuses both too
+sections: valid 1, aliases Vertex:=vertices, edge:=edges, FACET=faces, body:=bodies, source-only rows data.startup_program
+PASS sections: imports as valid text (8 vertices, 12 edges, 6 facets, 1 bodies, 0 parameters, 0 constraints, 0 boundaries, 0 quantities) with no source-only region of the alias rows; alias spellings recorded: Vertex:=vertices, edge:=edges, FACET=faces, body:=bodies
+PASS sections: respelled with each canonical keyword (in/sections-canonical.fe) it imports as the same model and has no alias spelling
+sections: CLI alias 21d counts 14 36 24 1 6; canonical 21d counts 14 36 24 1 6
+PASS sections: the plain CLI (-p1) loads the alias and the canonical spelling with the same counts and energy: 21d counts 14 36 24 1 6
+declarations: valid 1, aliases parameters=parameter, optimising_parameter=optimizing_parameter, spring_constant=gap_constant, constraints=constraint, function=formula, boundaries=boundary, constraints=constraint, boundaries=boundary, nodisplay=no_display, source-only rows data.physical_settings, data.element_qualifiers, data.startup_program
+PASS declarations: imports as valid text (9 vertices, 12 edges, 6 facets, 1 bodies, 2 parameters, 1 constraints, 1 boundaries, 0 quantities) with no source-only region of the alias rows; alias spellings recorded: parameters=parameter, optimising_parameter=optimizing_parameter, spring_constant=gap_constant, constraints=constraint, function=formula, boundaries=boundary, constraints=constraint, boundaries=boundary, nodisplay=no_display
+PASS declarations: respelled with each canonical keyword (in/declarations-canonical.fe) it imports as the same model and has no alias spelling
+declarations: CLI alias 21d counts 15 36 24 1 6; canonical 21d counts 15 36 24 1 6
+PASS declarations: the plain CLI (-p1) loads the alias and the canonical spelling with the same counts and energy: 21d counts 15 36 24 1 6
+integrands: valid 1, aliases integration_order_2d=integral_order_2d, tension=density, tension=density, source-only rows data.element_qualifiers, data.startup_program
+PASS integrands: imports as valid text (8 vertices, 12 edges, 6 facets, 1 bodies, 0 parameters, 0 constraints, 0 boundaries, 2 quantities) with no source-only region of the alias rows; alias spellings recorded: integration_order_2d=integral_order_2d, tension=density, tension=density
+PASS integrands: respelled with each canonical keyword (in/integrands-canonical.fe) it imports as the same model and has no alias spelling
+integrands: CLI alias 21d counts 14 36 24 1 7; canonical 21d counts 14 36 24 1 7
+PASS integrands: the plain CLI (-p1) loads the alias and the canonical spelling with the same counts and energy: 21d counts 14 36 24 1 7
+legacy: valid 1, aliases squared_curvature=square_curvature, squared_gaussian_curvature=square_gaussian_curvature, approx_curvature=approximate_curvature, source-only rows data.legacy_energies, data.startup_program
+PASS legacy: imports as valid text (8 vertices, 12 edges, 6 facets, 1 bodies, 0 parameters, 0 constraints, 0 boundaries, 0 quantities) with no source-only region of the alias rows; alias spellings recorded: squared_curvature=square_curvature, squared_gaussian_curvature=square_gaussian_curvature, approx_curvature=approximate_curvature
+PASS legacy: respelled with each canonical keyword (in/legacy-canonical.fe) it imports as the same model and has no alias spelling
+legacy: CLI alias 21d counts 14 36 24 1 21.8696044010893; canonical 21d counts 14 36 24 1 21.8696044010893
+PASS legacy: the plain CLI (-p1) loads the alias and the canonical spelling with the same counts and energy: 21d counts 14 36 24 1 21.8696044010893
+sphere: valid 1, aliases vertices:=vertices, edges:=edges, faces:=faces, bodies:=bodies, source-only rows data.element_qualifiers, data.macros, data.constraints, data.startup_program
+PASS sphere: imports as valid text (9 vertices, 12 edges, 5 facets, 1 bodies, 2 parameters, 2 constraints, 0 boundaries, 0 quantities) with no source-only region of the alias rows; alias spellings recorded: vertices:=vertices, edges:=edges, faces:=faces, bodies:=bodies
+PASS sphere: respelled with each canonical keyword (in/sphere-canonical.fe) it imports as the same model and has no alias spelling
+sphere: CLI alias 21d counts 10 16 8 1 2.94280904158206; canonical 21d counts 10 16 8 1 2.94280904158206
+PASS sphere: the plain CLI (-p1) loads the alias and the canonical spelling with the same counts and energy: 21d counts 10 16 8 1 2.94280904158206
+knotty: valid 1, aliases edge=edges, source-only rows data.attributes, data.startup_program
+PASS knotty: imports as valid text (10 vertices, 10 edges, 0 facets, 0 bodies, 2 parameters, 0 constraints, 1 boundaries, 9 quantities) with no source-only region of the alias rows; alias spellings recorded: edge=edges
+PASS knotty: respelled with each canonical keyword (in/knotty-canonical.fe) it imports as the same model and has no alias spelling
+knotty: CLI alias 21d counts 40 40 0 0 517.619876384378; canonical 21d counts 40 40 0 0 517.619876384378
+PASS knotty: the plain CLI (-p1) loads the alias and the canonical spelling with the same counts and energy: 21d counts 40 40 0 0 517.619876384378
+sections (Author dock): shown: Text kept exactly as opened or typed; widget edits rewrite only the tokens they change. 1 region(s) are kept as source-only text, edited here: Startup/read program (not visually editable). Keyword spellings kept as written, each read as its canonical keyword: Vertex: = vertices (the vertices section); edge: = edges (the edges section); FACET = faces (the faces (facets) section); body: = bodies (the bodies section) (Datafile manual).
+PASS sections (Author dock): Open keeps the exact bytes and the dock names each alias spelling with its canonical meaning (Vertex: = vertices (the vertices section); edge: = edges (the edges section); FACET = faces (the faces (facets) section); body: = bodies (the bodies section)) 
+sections (Author dock): step 1 status: Valid author topology - ready to preview V/E/F/B 9/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS sections (Author dock): Place vertex (2, 2, 2) inserts vertex 9 into the Vertex: section: the kept text equals the previous text with exactly that change and keeps every alias spelling (4)
+sections (Author dock): step 2 status: Valid author topology - ready to preview V/E/F/B 9/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS sections (Author dock): Fix on edge 1 adds one word to its line: the kept text equals the previous text with exactly that change and keeps every alias spelling (4)
+sections (Author dock): step 3 status: Valid author topology - ready to preview V/E/F/B 9/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS sections (Author dock): body 1 volume 1.25 rewrites its value: the kept text equals the previous text with exactly that change and keeps every alias spelling (4)
+PASS sections (Author dock): Save model .fe writes the patched text with its original spellings 
+sections (Author dock): CLI original 21d counts 14 36 24 1 6; patched 21d counts 15 36 24 1 6 | 21d changed 2 1 1.25
+PASS sections (Author dock): the plain CLI loads the patched file with the changed values (21d changed 2 1 1.25) and the same energy at load as the original (21d counts 14 36 24 1 6)
+PASS sections (Author dock): Author Undo back to Open restores the opened bytes
+declarations (Author dock): shown: Text kept exactly as opened or typed; widget edits rewrite only the tokens they change. 3 region(s) are kept as source-only text, edited here: Unsupported datafile header syntax; Unsupported facet properties (not visually editable); Startup/read program (not visually editable). Keyword spellings kept as written, each read as its canonical keyword: parameters = parameter (a parameter (boundary parameter count)); optimising_parameter = optimizing_parameter (an optimizing parameter); spring_constant = gap_constant (the gap energy constant); constraints = constraint (a level-set constraint); function = formula (a formula); boundaries = boundary (a parametric boundary); nodisplay = no_display (not displayed) (Datafile manual).
+PASS declarations (Author dock): Open keeps the exact bytes and the dock names each alias spelling with its canonical meaning (parameters = parameter (a parameter (boundary parameter count)); optimising_parameter = optimizing_parameter (an optimizing parameter); spring_constant = gap_constant (the gap energy constant); constraints = constraint (a level-set constraint); function = formula (a formula); boundaries = boundary (a parametric boundary); nodisplay = no_display (not displayed)) 
+declarations (Author dock): step 1 status: Valid author topology - ready to preview V/E/F/B 9/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS declarations (Author dock): Declarations: parameter hh = 2 rewrites its value on the `parameters` line: the kept text equals the previous text with exactly that change and keeps every alias spelling (9)
+declarations (Author dock): step 2 status: Valid author topology - ready to preview V/E/F/B 9/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS declarations (Author dock): Fix on edge 1 adds one word to its line: the kept text equals the previous text with exactly that change and keeps every alias spelling (9)
+PASS declarations (Author dock): Save model .fe writes the patched text with its original spellings 
+declarations (Author dock): CLI original 21d counts 15 36 24 1 6; patched 21d counts 15 36 24 1 6 | 21d changed 2 1 2
+PASS declarations (Author dock): the plain CLI loads the patched file with the changed values (21d changed 2 1 2) and the same energy at load as the original (21d counts 15 36 24 1 6)
+PASS declarations (Author dock): Author Undo back to Open restores the opened bytes
+integrands (Author dock): shown: Text kept exactly as opened or typed; widget edits rewrite only the tokens they change. 2 region(s) are kept as source-only text, edited here: Unsupported facet properties (not visually editable); Startup/read program (not visually editable). Keyword spellings kept as written, each read as its canonical keyword: integration_order_2d = integral_order_2d (the 2D integration order); tension = density (surface tension (density)) (Datafile manual).
+PASS integrands (Author dock): Open keeps the exact bytes and the dock names each alias spelling with its canonical meaning (integration_order_2d = integral_order_2d (the 2D integration order); tension = density (surface tension (density))) 
+integrands (Author dock): step 1 status: Valid author topology - ready to preview V/E/F/B 8/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS integrands (Author dock): Model settings: integral_order_2d 6 rewrites the value on the integration_order_2d line: the kept text equals the previous text with exactly that change and keeps every alias spelling (3)
+integrands (Author dock): step 2 status: Valid author topology - ready to preview V/E/F/B 8/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS integrands (Author dock): body 1 volume 2 rewrites its value; `tension 0` stays: the kept text equals the previous text with exactly that change and keeps every alias spelling (3)
+PASS integrands (Author dock): Save model .fe writes the patched text with its original spellings 
+integrands (Author dock): CLI original 21d counts 14 36 24 1 7; patched 21d counts 14 36 24 1 7 | 21d changed 6 2
+PASS integrands (Author dock): the plain CLI loads the patched file with the changed values (21d changed 6 2) and the same energy at load as the original (21d counts 14 36 24 1 7)
+PASS integrands (Author dock): Author Undo back to Open restores the opened bytes
+legacy (Author dock): shown: Text kept exactly as opened or typed; widget edits rewrite only the tokens they change. 4 region(s) are kept as source-only text, edited here: Unsupported datafile header syntax; Startup/read program (not visually editable). Keyword spellings kept as written, each read as its canonical keyword: squared_curvature = square_curvature (squared mean curvature energy); squared_gaussian_curvature = square_gaussian_curvature (squared Gaussian curvature energy); approx_curvature = approximate_curvature (approximate curvature) (Datafile manual).
+PASS legacy (Author dock): Open keeps the exact bytes and the dock names each alias spelling with its canonical meaning (squared_curvature = square_curvature (squared mean curvature energy); squared_gaussian_curvature = square_gaussian_curvature (squared Gaussian curvature energy); approx_curvature = approximate_curvature (approximate curvature)) 
+legacy (Author dock): step 1 status: Valid author topology - ready to preview V/E/F/B 8/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS legacy (Author dock): Fix on edge 1 adds one word to its line: the kept text equals the previous text with exactly that change and keeps every alias spelling (3)
+PASS legacy (Author dock): Save model .fe writes the patched text with its original spellings 
+legacy (Author dock): CLI original 21d counts 14 36 24 1 21.8696044010893; patched 21d counts 14 36 24 1 21.8696044010893 | 21d changed 1
+PASS legacy (Author dock): the plain CLI loads the patched file with the changed values (21d changed 1) and the same energy at load as the original (21d counts 14 36 24 1 21.8696044010893)
+PASS legacy (Author dock): Author Undo back to Open restores the opened bytes
+sphere (Author dock): shown: Text kept exactly as opened or typed; widget edits rewrite only the tokens they change. 20 region(s) are kept as source-only text, edited here: Unsupported datafile header syntax; Macro definition (#define; not visually editable, V12); Constraint energy/content integrand (not visually editable; V07a); Unsupported facet properties (not visually editable); Unsupported body properties (not visually editable); Startup/read program (not visually editable). Keyword spellings kept as written, each read as its canonical keyword: vertices: = vertices (the vertices section); edges: = edges (the edges section); faces: = faces (the faces (facets) section); bodies: = bodies (the bodies section) (Datafile manual).
+PASS sphere (Author dock): Open keeps the exact bytes and the dock names each alias spelling with its canonical meaning (vertices: = vertices (the vertices section); edges: = edges (the edges section); faces: = faces (the faces (facets) section); bodies: = bodies (the bodies section)) 
+sphere (Author dock): step 1 status: Valid author topology - ready to preview (1 warning(s); the engine decides) V/E/F/B 9/12/5/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS sphere (Author dock): body 1 volume 2 rewrites its value in the bodies: section: the kept text equals the previous text with exactly that change and keeps every alias spelling (4)
+PASS sphere (Author dock): Save model .fe writes the patched text with its original spellings 
+sphere (Author dock): CLI original 21d counts 10 16 8 1 2.94280904158206; patched 21d counts 10 16 8 1 2.94280904158206 | 21d changed 2
+PASS sphere (Author dock): the plain CLI loads the patched file with the changed values (21d changed 2) and the same energy at load as the original (21d counts 10 16 8 1 2.94280904158206)
+PASS sphere (Author dock): Author Undo back to Open restores the opened bytes
+PASS help: the Author dock's Datafile manual button opens the local doc/datafile.htm (file:///C:/Users/Henry/Documents/evolver/doc/datafile.htm), which names the optimising_parameter, squared_curvature, tension/density and function/formula synonyms
+corpus: 25/25 valid, 34 alias spellings, 0 alias-row source-only regions; not valid: 
+PASS corpus: 25 of 25 sample datafiles import as valid text (21c: 24; fe/knotty.fe's `boundary 1 parameter 1` now imports), 34 alias spellings recorded, no source-only region of the three alias rows (corpus-aliases.csv)
+checks 54
+RESULT PASS

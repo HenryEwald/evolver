@@ -473,9 +473,9 @@ int verifyPeriodic(Shell &shell,Engine &active,const QString &engineExecutable,c
     const auto handDiff=differences(periodicSignature(hand.document()),periodicSignature(film));
     log<<"handwritten_signature_differences "<<handDiff.join(" ;; ")<<'\n';
     for(const auto &d: hand.diagnostics()) log<<"handwritten_diagnostic "<<d.message<<'\n';
-    check(hand.currentTextValid() && handDiff.isEmpty() && hand.opaqueRegions().size()==1,
-          "the handwritten tube imports to the same periods, vertices, wraps, facets and body; only its read "
-          "section is opaque");
+    check(hand.currentTextValid() && handDiff.isEmpty() && hand.opaqueRegions().isEmpty() && hand.readSection(),
+          "the handwritten tube imports to the same periods, vertices, wraps, facets and body; its read "
+          "section is a program record, not source-only (21e)");
     const auto &hd=hand.document();
     check(linkText(hand,hd.authorId,"periodic")=="torus" && linkText(hand,hd.authorId,"period:2:2")=="1.2" &&
           linkText(hand,hd.edges.value(23).authorId,"wrap:1")=="-" && linkText(hand,hd.edges.value(23).authorId,"wrap:2")=="+",
@@ -593,9 +593,9 @@ int verifyPeriodic(Shell &shell,Engine &active,const QString &engineExecutable,c
     check(two.currentTextValid() && td.settings.periodic=="torus_filled" && td.settings.periods.size()==3 &&
           td.settings.periods[0][0]=="1.000000" && td.vertices.size()==12 && td.edges.size()==24 && twoWrapped==9 &&
           td.facets.size()==14 && td.bodies.size()==2 && td.bodies[0].targetVolume==QString("0.500") &&
-          td.bodies[1].boundary.size()==14 && two.opaqueRegions().size()==1,
+          td.bodies[1].boundary.size()==14 && two.opaqueRegions().isEmpty() && two.readSection(),
           "fe/twointor.fe imports as torus_filled with its 3 x 3 periods, 12 vertices, 24 edges (9 crossing), 14 facets "
-          "and 2 bodies of volume 0.500; only its read section is opaque");
+          "and 2 bodies of volume 0.500; its read section is a program record, not source-only (21e)");
     check(linkText(two,td.authorId,"periodic")=="TORUS_FILLED" && linkText(two,td.edges.value(13).authorId,"wrap:0")=="-" &&
           linkText(two,td.edges.value(13).authorId,"wrap:1")=="+",
           "TORUS_FILLED and edge 14's - + * symbols map to their exact bytes");
@@ -625,7 +625,13 @@ int verifyPeriodic(Shell &shell,Engine &active,const QString &engineExecutable,c
     // ---- 7. symmetry groups ------------------------------------------------------------
     const int beforeGroup=document.historyCursor();
     shell.findChild<QComboBox *>("authorRepresentation")->setCurrentText("soapfilm");
+    // 21b: the tube document has unsaved edits, so New empty asks first
+    // (V13); the route consents here instead of leaving a modal dialog open.
+    QStringList asked;
+    shell.confirmDiscard=[&](const QString &what) { asked<<what; return true; };
     click(shell.findChild<QPushButton *>("authorNewEmpty"));
+    shell.confirmDiscard=nullptr;
+    log<<"new empty over the unsaved tube asked: "<<asked.join(" | ")<<'\n';
     panel->symmetryGroup->setCurrentIndex(panel->symmetryGroup->findData("rotate"));
     check(panel->groupParameters->rowCount()==2 && panel->groupParameters->item(0,0)->text()=="rotation_order" &&
           panel->groupParameters->item(0,2)->text()=="4",

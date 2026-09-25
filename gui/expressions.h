@@ -41,9 +41,9 @@ public:
     QComboBox *operatorChoice=nullptr,*aggregateChoice=nullptr,*generatorChoice=nullptr,
               *elementChoice=nullptr,*contextChoice=nullptr,*target=nullptr;
     QCheckBox *withPredicate=nullptr;
-    QPushButton *insert=nullptr,*insertIndexed=nullptr,*setLiteral=nullptr,*combine=nullptr,
+    QPushButton *insert=nullptr,*insertIndexed=nullptr,*setLiteral=nullptr,*setString=nullptr,*combine=nullptr,
                 *conditional=nullptr,*aggregate=nullptr,*clear=nullptr,*undo=nullptr,*redo=nullptr,
-                *importButton=nullptr,*commit=nullptr,*nextHole=nullptr;
+                *importButton=nullptr,*commit=nullptr,*nextHole=nullptr,*manual=nullptr;
 
 private:
     Shell *shell;

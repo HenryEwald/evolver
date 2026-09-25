@@ -1,0 +1,193 @@
+{
+    "author_id": "b1408fe8-a39a-4c0c-9c8d-7df6d401fcb8",
+    "declarations": {
+        "constraints": [
+        ],
+        "parameters": [
+            {
+                "author_id": "c35a1b67-9f27-44f6-914e-d29ed4a244b5",
+                "delta": "",
+                "name": "TARGETAREA",
+                "optimizing": false,
+                "scale": "",
+                "value": "1"
+            }
+        ],
+        "quantities": [
+            {
+                "author_id": "7876159d-cb5c-4a43-a307-c210e2917c8c",
+                "methods": [
+                    {
+                        "inline": {
+                            "author_id": "486d5b4e-bfe8-421c-b915-1a4e58710077",
+                            "global": true,
+                            "method": "edge_area"
+                        }
+                    }
+                ],
+                "name": "enclosed",
+                "role": "fixed",
+                "target": "TARGETAREA"
+            }
+        ]
+    },
+    "format_version": 1,
+    "geometry": {
+        "bodies": [
+            {
+                "author_id": "a33fa53c-aeee-45db-a09a-4aafd3b7ec11",
+                "boundary": [
+                    {
+                        "reversed": false,
+                        "target": "06a292b3-5818-4159-a326-9d2ef92e2080"
+                    }
+                ],
+                "source_label": "1"
+            }
+        ],
+        "edges": [
+            {
+                "author_id": "6dde4b43-9d07-469a-85d8-44acd0acf92b",
+                "head": "0209f31c-0076-4c65-bd27-bb681d4bf807",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "1",
+                "tail": "d41a7dc8-388d-4b91-8abf-48f9b85efd0d"
+            },
+            {
+                "author_id": "9eb5ec33-e8d8-4dd6-b29d-56382cb83941",
+                "head": "063f4c07-d973-479f-ab59-59c521a45c15",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "2",
+                "tail": "0209f31c-0076-4c65-bd27-bb681d4bf807"
+            },
+            {
+                "author_id": "b275b6c7-b952-4ed2-897b-073e21d7fe27",
+                "head": "40be5f41-e1f3-4f65-a5b5-e89716d92acd",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "3",
+                "tail": "063f4c07-d973-479f-ab59-59c521a45c15"
+            },
+            {
+                "author_id": "26b19fe4-cf0c-418c-be08-499acffadfe3",
+                "head": "d41a7dc8-388d-4b91-8abf-48f9b85efd0d",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "4",
+                "tail": "40be5f41-e1f3-4f65-a5b5-e89716d92acd"
+            }
+        ],
+        "facets": [
+            {
+                "author_id": "06a292b3-5818-4159-a326-9d2ef92e2080",
+                "boundary": [
+                    {
+                        "reversed": false,
+                        "target": "6dde4b43-9d07-469a-85d8-44acd0acf92b"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "9eb5ec33-e8d8-4dd6-b29d-56382cb83941"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "b275b6c7-b952-4ed2-897b-073e21d7fe27"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "26b19fe4-cf0c-418c-be08-499acffadfe3"
+                    }
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "1"
+            }
+        ],
+        "vertices": [
+            {
+                "author_id": "d41a7dc8-388d-4b91-8abf-48f9b85efd0d",
+                "coordinates": [
+                    "0",
+                    "0"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "1"
+            },
+            {
+                "author_id": "0209f31c-0076-4c65-bd27-bb681d4bf807",
+                "coordinates": [
+                    "1",
+                    "0"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "2"
+            },
+            {
+                "author_id": "063f4c07-d973-479f-ab59-59c521a45c15",
+                "coordinates": [
+                    "1",
+                    "1"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "3"
+            },
+            {
+                "author_id": "40be5f41-e1f3-4f65-a5b5-e89716d92acd",
+                "coordinates": [
+                    "0",
+                    "1"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "4"
+            }
+        ]
+    },
+    "settings": {
+        "integral_order_1d": "3",
+        "order": "linear",
+        "representation": "string",
+        "space_dimension": 2
+    }
+}

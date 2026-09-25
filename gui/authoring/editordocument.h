@@ -112,6 +112,9 @@ public:
     // V06: declare or update one scalar parameter whose value is exact
     // expression text. One author-history entry; returns the parameter ID.
     AuthorId setParameter(const QString &name,const QString &value);
+    // 21e: `parameter NAME parameter_file "FILE"`: the values come from FILE
+    // when the engine loads the datafile; a value set later replaces it.
+    AuthorId setParameterFile(const QString &name,const QString &file,QString *why);
 
     // ---- V07 declarations and assignments --------------------------------
     // Each successful call is exactly one author-history entry. A candidate
@@ -235,6 +238,24 @@ public:
     bool formatText(QString *why);
     bool textPreserved() const { return current.preserved; }
     const QVector<OpaqueRegion> &sourceOnlyRegions() const { return current.opaque; }
+    // 21d: the kept text's alias spellings (faces:, vertex, tension ...).
+    const QVector<AliasSpelling> &aliasSpellings() const { return current.aliases; }
+    // 21e: the kept text's macros, read section and startup files, and what
+    // regenerating the text would drop (Format and a structural edit that
+    // cannot be patched are refused while this is not empty).
+    const QVector<MacroDefinition> &macros() const { return current.macros; }
+    const std::optional<ProgramSection> &readSection() const { return current.read; }
+    const QVector<StartupReference> &startupFiles() const { return current.startup; }
+    const QStringList &keptSource() const { return current.kept; }
+    // The macros a node's text uses: each use inside one of its links.
+    struct MacroBinding { QString name; QString body; QString expansion; int line=0; };
+    QVector<MacroBinding> macroBindings(const AuthorId &owner) const;
+    // What owns byte `offset` of the kept text: "vertex 5", "constraint 2",
+    // "parameter angle", "macro VOL", "the header" ...
+    QString ownerAt(qsizetype offset) const;
+    // One Author entry: macro `index`'s replacement set to `body`; only its
+    // bytes change and the text must import again.
+    bool setMacroBody(int index,const QString &body,QString *why);
     QString takeRefusal() { const auto why=refusal; refusal.clear(); return why; }
     // The saved author document: ModelDocument::toJson(), plus the kept text
     // (base64 bytes under "source") when the text is preserved.  Opening one
@@ -264,7 +285,14 @@ private:
         QString action;
         bool preserved=false;             // 21a: `source` is kept text, not the emission
         QVector<OpaqueRegion> opaque;     // its source-only regions
+        QVector<AliasSpelling> aliases;   // 21d: its keyword alias spellings
+        QVector<MacroDefinition> macros;  // 21e: its #define macros
+        QVector<StartupReference> startup;
+        std::optional<ProgramSection> read;
+        QStringList kept;                 // what the generated text would drop
+        QHash<AuthorId,QVector<SourceLink>> links;
     };
+    static void takeImport(State &state,const SourceDocument &imported);
     State current;
     QVector<State> history;
     int cursor=0,baseline=0;
@@ -278,11 +306,18 @@ private:
     void push(const State &state);
     // False (with takeRefusal()) when a kept text cannot take the change.
     bool commit(ModelDocument document,Selection selection,const QString &action);
-    std::optional<QByteArray> fieldPatch(const ModelDocument &document) const;
     // V07: commit only when validation reports no error owned by `owners`.
     bool commitChecked(ModelDocument document,Selection selection,const QString &action,
                        const QStringList &owners,QString *why);
     static QString nextLabel(int count);
+    // 21c: one more than the largest numeric label in use, so an imported
+    // file with gaps (fe/mound.fe faces 1-5 and 7) or a deletion never gets
+    // a repeated label.  Equal to nextLabel(count) while labels are 1..count.
+    template<typename List> static QString freshLabel(const List &items) {
+        int largest=0;
+        for(const auto &item:items) largest=qMax(largest,item.sourceLabel.toInt());
+        return QString::number(largest+1);
+    }
 };
 
 } // namespace Authoring

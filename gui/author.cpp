@@ -6,6 +6,7 @@
 #include "modelsettings.h"
 #include "engine.h"
 #include "actions.h"
+#include "expressions.h"
 
 #include <QAction>
 #include <QCheckBox>
@@ -21,6 +22,7 @@
 #include <QFormLayout>
 #include <QHeaderView>
 #include <QItemSelectionModel>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QSaveFile>
@@ -171,6 +173,23 @@ void Shell::buildAuthorPanel()
     lifecycle->addWidget(preview); lifecycle->addWidget(apply); lifecycle->addWidget(saveModel);
     lifecycle->addStretch();
     layout->addLayout(lifecycle);
+    // 21b: the runtime binding's state, and where the manual says what an
+    // element's `original` (its datafile number) is.
+    auto bindingRow=new QHBoxLayout;
+    auto binding=new QLabel; binding->setObjectName("authorBinding"); binding->setWordWrap(true);
+    binding->setTextInteractionFlags(Qt::TextSelectableByMouse|Qt::TextSelectableByKeyboard);
+    binding->setAccessibleName("Author to engine binding");
+    ActionSpec identityManual;
+    identityManual.manualFile="elements.htm"; identityManual.manualAnchor="original";
+    const auto identityUrl=Actions::manualUrl(identityManual,Actions::documentationRoot());
+    auto identityHelp=new QPushButton("Element identity manual"); identityHelp->setObjectName("authorBindingManual");
+    identityHelp->setProperty("manualUrl",identityUrl); identityHelp->setEnabled(!identityUrl.isEmpty());
+    identityHelp->setToolTip(identityUrl.isEmpty()?QString("No local manual page found for elements.htm"):identityUrl);
+    connect(identityHelp,&QPushButton::clicked,this,[identityUrl] {
+        if(!identityUrl.isEmpty()) QDesktopServices::openUrl(QUrl(identityUrl));
+    });
+    bindingRow->addWidget(binding,1); bindingRow->addWidget(identityHelp);
+    layout->addLayout(bindingRow);
     auto status=new QLabel; status->setObjectName("authorStatus"); status->setWordWrap(true);
     layout->addWidget(status);
 
@@ -179,8 +198,9 @@ void Shell::buildAuthorPanel()
     auto textLayout=new QVBoxLayout(textBox);
     auto textHelp=new QLabel("The model's datafile text. Edit it and Apply text to update the tables and forms "
                              "(one Author history entry); text that is not applied, or invalid, stays exactly as "
-                             "typed while the editors keep the last valid model. A widget edit rewrites only the "
-                             "token it changes.");
+                             "typed while the editors keep the last valid model. A widget edit rewrites only what it "
+                             "changes: a token, the words of one line, or the lines of an added or removed "
+                             "element or declaration with its comments.");
     textHelp->setWordWrap(true); textLayout->addWidget(textHelp);
     authorSourceView=new QPlainTextEdit; authorSourceView->setObjectName("authorSource");
     authorSourceView->setAccessibleName("Model text");
@@ -203,15 +223,91 @@ void Shell::buildAuthorPanel()
     connect(help,&QPushButton::clicked,this,[manual] {
         if(!manual.isEmpty()) QDesktopServices::openUrl(QUrl(manual));
     });
+    // 21c: the lexical rules the model text follows (comments, line
+    // splicing, case, whitespace, identifiers).
+    ActionSpec syntaxManual;
+    syntaxManual.manualFile="syntax.htm"; syntaxManual.manualAnchor="lexical format";
+    const auto syntax=Actions::manualUrl(syntaxManual,Actions::documentationRoot());
+    auto syntaxHelp=new QPushButton("Syntax manual"); syntaxHelp->setObjectName("authorSyntaxManual");
+    syntaxHelp->setProperty("manualUrl",syntax); syntaxHelp->setEnabled(!syntax.isEmpty());
+    syntaxHelp->setToolTip(syntax.isEmpty()?QString("No local manual page found for syntax.htm"):syntax);
+    connect(syntaxHelp,&QPushButton::clicked,this,[syntax] {
+        if(!syntax.isEmpty()) QDesktopServices::openUrl(QUrl(syntax));
+    });
     // An external change to the file: Reload replaces the document (a new
     // baseline), Compare shows the file's text here as typed text to Apply
     // or Discard, and doing nothing keeps the document.
     auto reload=new QPushButton("Reload from disk"); reload->setObjectName("authorReload");
     auto compare=new QPushButton("Compare with disk"); compare->setObjectName("authorCompare");
     for(auto *b: {applyText,discardText,format,reload,compare}) textRow->addWidget(b);
-    textRow->addStretch(); textRow->addWidget(help);
+    textRow->addStretch(); textRow->addWidget(syntaxHelp); textRow->addWidget(help);
     textLayout->addLayout(textRow);
     layout->addWidget(textBox,2);
+
+    // 21e: the text's #define macros with what each use reads as, one
+    // replacement edit at a time (only its bytes change), and the files the
+    // engine opens while it loads the model.
+    auto macroBox=new QGroupBox("Datafile macros and startup files");
+    auto macroLayout=new QVBoxLayout(macroBox);
+    auto macroHelp=new QLabel("A #define macro is text the engine's lexer puts in place of each later use of its "
+                              "name (case-sensitive; the latest definition wins; uses are rescanned). The editors "
+                              "keep the name where a field uses it; the table says what each use reads as.");
+    macroHelp->setWordWrap(true); macroLayout->addWidget(macroHelp);
+    auto macroTable=new QTableWidget(0,5); macroTable->setObjectName("authorMacroTable");
+    macroTable->setAccessibleName("Datafile macros");
+    macroTable->setHorizontalHeaderLabels({"Macro","Replacement","Line","Uses","Read as"});
+    macroTable->setSelectionBehavior(QAbstractItemView::SelectRows);
+    macroTable->setSelectionMode(QAbstractItemView::SingleSelection);
+    macroTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    macroTable->horizontalHeader()->setStretchLastSection(true);
+    macroTable->setMinimumHeight(90);
+    macroLayout->addWidget(macroTable);
+    auto macroRow=new QHBoxLayout;
+    auto macroBody=new QLineEdit; macroBody->setObjectName("authorMacroBody");
+    macroBody->setAccessibleName("Macro replacement");
+    macroBody->setPlaceholderText("replacement text of the selected macro, e.g. (-cos(angle*pi/180))");
+    auto setMacro=new QPushButton("Set replacement"); setMacro->setObjectName("authorSetMacro");
+    setMacro->setToolTip("Rewrite only the selected macro's replacement bytes (one Author history entry)");
+    auto macroFromBuilder=new QPushButton("From builder"); macroFromBuilder->setObjectName("authorMacroFromBuilder");
+    macroFromBuilder->setToolTip("Copy the Expression builder's current source into the replacement field");
+    ActionSpec macroManualSpec; macroManualSpec.manualFile="datafile.htm"; macroManualSpec.manualAnchor="macros";
+    const auto macroUrl=Actions::manualUrl(macroManualSpec,Actions::documentationRoot());
+    auto macroManual=new QPushButton("Macro manual"); macroManual->setObjectName("authorMacroManual");
+    macroManual->setProperty("manualUrl",macroUrl); macroManual->setEnabled(!macroUrl.isEmpty());
+    connect(macroManual,&QPushButton::clicked,this,[macroUrl] {
+        if(!macroUrl.isEmpty()) QDesktopServices::openUrl(QUrl(macroUrl));
+    });
+    ActionSpec libraryManualSpec; libraryManualSpec.manualFile="datafile.htm"; libraryManualSpec.manualAnchor="load_library";
+    const auto libraryUrl=Actions::manualUrl(libraryManualSpec,Actions::documentationRoot());
+    auto libraryManual=new QPushButton("load_library manual"); libraryManual->setObjectName("authorLibraryManual");
+    libraryManual->setProperty("manualUrl",libraryUrl); libraryManual->setEnabled(!libraryUrl.isEmpty());
+    connect(libraryManual,&QPushButton::clicked,this,[libraryUrl] {
+        if(!libraryUrl.isEmpty()) QDesktopServices::openUrl(QUrl(libraryUrl));
+    });
+    macroRow->addWidget(new QLabel("Replacement:")); macroRow->addWidget(macroBody,1);
+    macroRow->addWidget(macroFromBuilder); macroRow->addWidget(setMacro);
+    macroRow->addWidget(macroManual); macroRow->addWidget(libraryManual);
+    macroLayout->addLayout(macroRow);
+    auto startupState=new QLabel; startupState->setObjectName("authorStartupFiles"); startupState->setWordWrap(true);
+    macroLayout->addWidget(startupState);
+    layout->addWidget(macroBox,1);
+    connect(macroTable,&QTableWidget::itemSelectionChanged,this,[this,macroTable,macroBody] {
+        const int row=macroTable->currentRow();
+        const auto &macros=authorDocument->macros();
+        if(row>=0 && row<macros.size()) macroBody->setText(macros[row].body);
+    });
+    connect(macroFromBuilder,&QPushButton::clicked,this,[this,macroBody] {
+        if(expressionPanel) macroBody->setText(expressionPanel->builder.preservingSource());
+    });
+    connect(setMacro,&QPushButton::clicked,this,[this,macroTable,macroBody,status] {
+        QString why;
+        const int row=macroTable->currentRow();
+        if(row<0) status->setProperty("refusal",QString("Macro not set: select a macro."));
+        else if(!authorDocument->setMacroBody(row,macroBody->text(),&why))
+            status->setProperty("refusal","Macro not set: "+why+".");
+        renderAuthor();
+        if(row>=0 && row<macroTable->rowCount()) macroTable->selectRow(row);
+    });
     connect(authorSourceView,&QPlainTextEdit::textChanged,this,[this] {
         if(!authorSourceView->property("refreshing").toBool()) renderAuthor();
     });
@@ -393,6 +489,14 @@ void Shell::buildAuthorPanel()
         for(const auto &index:authorBodyTable->selectionModel()->selectedRows())
             if(index.row()<document.bodies.size()) selected.bodies<<document.bodies[index.row()].authorId;
         authorDocument->setSelection(selected); renderAuthor();
+        // 21b: one selected author element selects the engine element bound
+        // to it; the binding label says why when there is none.
+        const auto all=selected.vertices+selected.edges+selected.facets+selected.bodies;
+        if(all.size()==1 && authorBinding.state==AuthorBinding::State::Bound) {
+            QString message;
+            const bool selectedInEngine=selectAuthorElement(all.first(),&message);
+            findChild<QLabel *>("authorStatus")->setText(selectedInEngine?message:"Not selected in the simulation: "+message);
+        }
     };
     connect(authorVertexTable,&QTableWidget::itemSelectionChanged,this,select);
     connect(authorEdgeTable,&QTableWidget::itemSelectionChanged,this,select);
@@ -446,6 +550,7 @@ void Shell::renderAuthor()
             !authorFacetTable || !authorBodyTable) return;
     const auto &document=authorDocument->model();
     const auto selected=authorDocument->selection();
+    renderAuthorBinding();
     authorVertexTable->setProperty("refreshing",true);
     authorEdgeTable->setProperty("refreshing",true);
     authorFacetTable->setProperty("refreshing",true);
@@ -611,10 +716,86 @@ void Shell::renderAuthor()
                       QString(" %1 region(s) are kept as source-only text, edited here: %2.")
                           .arg(regions.size()).arg(labels.join("; ")));
         else text="Text generated from the editors.";
+        // 21d: an alias spelling stays as written; say what it reads as.
+        QStringList spelled;
+        if(!pending) for(const auto &alias:authorDocument->aliasSpellings()) {
+            const auto entry=QString("%1 = %2 (%3)").arg(alias.spelling,alias.canonical,alias.meaning);
+            if(!spelled.contains(entry)) spelled<<entry;
+        }
+        textState->setProperty("aliasSpellings",spelled);
+        if(!spelled.isEmpty())
+            text+=" Keyword spellings kept as written, each read as its canonical keyword: "+spelled.join("; ")+
+                  " (Datafile manual).";
         if(authorFileChangedOnDisk())
             text+=" "+QFileInfo(authorFilePath).fileName()+" has changed on disk since it was opened or saved here: "
                   "Reload, Compare, or keep this document (a save over it asks first).";
         textState->setText(text);
+    }
+    // 21e: macros, startup files and the read section of the kept text.
+    if(auto *macroTable=findChild<QTableWidget *>("authorMacroTable")) {
+        const auto &macros=authorDocument->macros();
+        const int keep=macroTable->currentRow();
+        macroTable->setRowCount(macros.size());
+        const auto source=authorDocument->source();
+        auto lineOf=[&](qsizetype offset) { return int(source.left(offset).count('\n'))+1; };
+        for(int row=0;row<macros.size();++row) {
+            const auto &macro=macros[row];
+            QStringList uses;
+            QString readAs;
+            for(const auto &use:macro.uses) {
+                const auto where=authorDocument->ownerAt(use.source.byteBegin);
+                const auto entry=QString("line %1 (%2)").arg(lineOf(use.source.byteBegin)).arg(where);
+                if(!uses.contains(entry)) uses<<entry;
+                if(readAs.isEmpty() && !use.inMacro) readAs=use.expansion;
+            }
+            if(readAs.isEmpty()) readAs=macro.uses.isEmpty()?QString("(not used)"):macro.uses.first().expansion;
+            QString name=macro.name;
+            if(macro.redefines>=0) name+=" (redefined)";
+            if(macro.recursive) name+=" (endless)";
+            const QStringList cells={name,macro.body,QString::number(lineOf(macro.source.byteBegin)),
+                                     uses.isEmpty()?QString("none"):uses.join("; "),readAs};
+            for(int column=0;column<cells.size();++column) {
+                auto *item=new QTableWidgetItem(cells[column]);
+                item->setToolTip(cells[column]);
+                macroTable->setItem(row,column,item);
+            }
+        }
+        if(keep>=0 && keep<macros.size()) macroTable->selectRow(keep);
+        macroTable->setProperty("macroCount",int(macros.size()));
+        // A new or changed text shows the selected macro's own replacement,
+        // not text left from the previous one.
+        const auto shown=qHash(source);
+        if(macroTable->property("sourceHash").toUInt()!=shown) {
+            macroTable->setProperty("sourceHash",uint(shown));
+            if(auto *body=findChild<QLineEdit *>("authorMacroBody")) {
+                const int row=macroTable->currentRow();
+                body->setText(row>=0 && row<macros.size()?macros[row].body:QString());
+            }
+        }
+    }
+    if(auto *startupState=findChild<QLabel *>("authorStartupFiles")) {
+        QStringList parts;
+        const auto &settings=document.settings;
+        if(settings.keepMacros) parts<<"keep_macros: the macros stay active for the read section and commands.";
+        if(settings.keepOriginals) parts<<"keep_originals: engine element ids keep the datafile numbers.";
+        const auto libraryRefusal=dynamicLibraryRefusal();
+        for(const auto &library:settings.loadLibraries) {
+            const auto found=engineFileResolution(library,"load_library");
+            parts<<QString("load_library \"%1\": %2; %3.").arg(library,
+                found.path.isEmpty()?"not found - "+found.why:"found at "+QDir::toNativeSeparators(found.path),
+                libraryRefusal.isEmpty()?QString("the engine can load it"):"not applied: "+libraryRefusal);
+        }
+        for(const auto &parameter:document.parameters) if(!parameter.valueFile.isEmpty()) {
+            const auto found=engineFileResolution(parameter.valueFile,"parameter_file");
+            parts<<QString("parameter %1 parameter_file \"%2\": %3.").arg(parameter.name,parameter.valueFile,
+                found.path.isEmpty()?"not found - "+found.why:"found at "+QDir::toNativeSeparators(found.path));
+        }
+        if(const auto &read=authorDocument->readSection(); read && read->hasCode)
+            parts<<QString("Read section from line %1: a program, edited in the Program dock (Import read section).")
+                   .arg(read->line);
+        if(!authorDocument->keptSource().isEmpty())
+            parts<<"Format is off: the generated text would drop "+authorDocument->keptSource().join(", ")+".";
+        startupState->setText(parts.isEmpty()?QString("No macros, startup files or read program."):parts.join(" "));
     }
     const bool changedOnDisk=authorFileChangedOnDisk();
     if(auto *b=findChild<QPushButton *>("authorReload")) b->setEnabled(changedOnDisk);
@@ -626,7 +807,8 @@ void Shell::renderAuthor()
     if(auto *b=findChild<QPushButton *>("authorApplyText")) b->setEnabled(pending);
     if(auto *b=findChild<QPushButton *>("authorDiscardText")) b->setEnabled(pending);
     if(auto *b=findChild<QPushButton *>("authorFormat"))
-        b->setEnabled(!pending && authorDocument->textPreserved() && authorDocument->sourceOnlyRegions().isEmpty());
+        b->setEnabled(!pending && authorDocument->textPreserved() && authorDocument->sourceOnlyRegions().isEmpty() &&
+                     authorDocument->keptSource().isEmpty());
     findChild<QPushButton *>("authorPreview")->setEnabled(report.valid && !authorValidation);
     findChild<QPushButton *>("authorApply")->setEnabled(report.valid && !authorValidation && engine && engine->ready);
 
@@ -742,11 +924,59 @@ void Shell::renderAuthor()
     if(settingsPanel) settingsPanel->refresh();
 }
 
+Authoring::FileResolution Shell::engineFileResolution(const QString &spelling,const QString &kind) const
+{
+    // The engine runs in its working directory with EVOLVERPATH set to its
+    // fe and doc directories (engine.cpp); without one, this process's.
+    if(engine && !engine->workingDirectory().isEmpty()) {
+        const QDir root(engine->workingDirectory());
+        return Authoring::resolveEngineFile(spelling,kind,root.absolutePath(),
+            QDir::toNativeSeparators(root.filePath("fe"))+QDir::listSeparator()+
+            QDir::toNativeSeparators(root.filePath("doc")));
+    }
+    return Authoring::resolveEngineFile(spelling,kind,QDir::currentPath(),qEnvironmentVariable("EVOLVERPATH"));
+}
+
+QString Shell::dynamicLibraryRefusal() const
+{
+    // src/userfunc.c load_library(): only an engine compiled with ENABLE_DLL
+    // loads a library; any other stops the datafile with error 2204.  The
+    // bridge publishes no dynamic_libraries capability, so it is unknown and
+    // a load_library model is not sent to an engine.
+    const auto capabilities=engine?engine->stateValues.value("capabilities").toObject():QJsonObject();
+    if(capabilities.value("dynamic_libraries").toBool()) return {};
+    return capabilities.contains("dynamic_libraries")?
+        QString("the engine reports dynamic_libraries false: it was not compiled with ENABLE_DLL and would stop "
+                "with error 2204"):
+        QString("this engine does not report a dynamic_libraries capability, so it is not known to load "
+                "libraries; builds without ENABLE_DLL (this repository's CMake defines none) stop with error 2204");
+}
+
 void Shell::previewAuthor(bool applyAfterValidation)
 {
     if(!authorDocument || !engine || authorValidation) return;
     const auto report=authorDocument->report();
     if(!report.valid) { findChild<QLabel *>("authorStatus")->setText(report.summary); return; }
+    // 21e: a file the engine opens while loading is named before any engine
+    // runs: a dynamic library needs the capability, a parameter file must be
+    // where the engine looks.
+    const auto &model=authorDocument->model();
+    if(!model.settings.loadLibraries.isEmpty()) {
+        const auto refusal=dynamicLibraryRefusal();
+        if(!refusal.isEmpty()) {
+            findChild<QLabel *>("authorStatus")->setText("Refused: load_library \""+model.settings.loadLibraries.first()+
+                                                         "\" - "+refusal);
+            return;
+        }
+    }
+    for(const auto &parameter:model.parameters) if(!parameter.valueFile.isEmpty()) {
+        const auto found=engineFileResolution(parameter.valueFile,"parameter_file");
+        if(found.path.isEmpty()) {
+            findChild<QLabel *>("authorStatus")->setText("Refused: parameter "+parameter.name+" parameter_file "+
+                found.why+"; the engine would stop with error 1356 (Cannot open parameter file).");
+            return;
+        }
+    }
     if(engine->executablePath().isEmpty()) {
         findChild<QLabel *>("authorStatus")->setText("Preview unavailable: active engine path is unknown.");
         return;
@@ -786,8 +1016,11 @@ void Shell::previewAuthor(bool applyAfterValidation)
             written=!path.isEmpty() && file.open(QIODevice::WriteOnly) &&
                     file.write(source)==source.size() && file.commit();
         }
+        // 21b: the binding waits for the generation this load makes.
+        const quint64 before=engine->stateGeneration;
         const bool applied=written && openModel(path);
         if(applied) {
+            beginAuthorBinding(before);
             modelOrigin=ModelOrigin::Author;
             modelLoadBytes=source;
             authorDocument->noteApplied(path);
@@ -956,12 +1189,19 @@ bool Shell::applyAuthorText(QString *why)
     // The pane shows lines; the text's own newline style is kept.
     if(authorDocument->source().contains("\r\n")) bytes.replace("\n","\r\n");
     QString problem;
-    if(!authorDocument->applyText(bytes,&problem)) {
+    QList<Authoring::SourceDiagnostic> diagnostics;
+    if(!authorDocument->applyText(bytes,&problem,&diagnostics)) {
         if(why) *why="the text is not valid at "+problem+"; it stays as typed and the editors keep the last "
                      "valid model";
         return false;
     }
     authorShownText=authorSourceView->toPlainText();
+    // 21b: an ambiguous identity is said where the text was applied.
+    for(const auto &d: diagnostics)
+        if(d.code=="identity_changed") {
+            findChild<QLabel *>("authorStatus")->setProperty("refusal",d.message);
+            transcript->appendPlainText("[Author text: "+d.message+"]");
+        }
     renderAuthor();
     return true;
 }

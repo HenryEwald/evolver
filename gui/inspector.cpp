@@ -145,7 +145,18 @@ void Shell::buildSelectionPanel()
 // and refuses a second, so they queue here rather than race.
 void Shell::pumpElementQueries()
 {
-    if (elementQueryInFlight || elementQueue.isEmpty() || !engine) return;
+    if (elementQueryInFlight || !engine) return;
+    if (elementQueue.isEmpty()) {
+        // 21b: the Author binding's pages wait behind the selection's own.
+        if (authorBinding.state != AuthorBinding::State::Paging) return;
+        if (!engine->queryElements(QJsonObject{
+                {"type", elementTypeWord(authorBinding.pagingType)},
+                {"offset", QString::number(authorBinding.pagingOffset)},
+                {"limit", "200"}})) return;
+        elementQueryInFlight = true;
+        bindingQueryInFlight = true;
+        return;
+    }
     if (!engine->queryElements(elementQueue.first())) return;
     elementQueue.removeFirst();
     elementQueryInFlight = true;
@@ -178,6 +189,7 @@ bool Shell::revalidateSelection()
 void Shell::clearSelection(const QString &why)
 {
     const bool had = selection.isSet();
+    selectionFromBinding = false;
     selection = ElementKey();
     selectionEntry = QJsonObject();
     selectionStale = false;
@@ -207,6 +219,7 @@ void Shell::selectElement(int type, quint64 packedId, int transformIndex,
         renderSelection();
         return;
     }
+    selectionFromBinding = false;
     selection = ElementKey();
     selection.type = type;
     selection.packedId = packedId;
@@ -278,6 +291,7 @@ void Shell::applyElementPage()
                        " no longer names anything");
         elementQueue.clear();
         elementQueryInFlight = false;
+        bindingQueryInFlight = false;
         browsePage = QJsonObject();
         renderBrowser();
         return;
@@ -286,11 +300,18 @@ void Shell::applyElementPage()
         elementPagesApplied = engine->elementPages;
         elementQueryInFlight = false;
         const auto page = engine->elementPage;
-        if (page.value("by_id").toBool()) {
+        if (bindingQueryInFlight) {
+            bindingQueryInFlight = false;
+            consumeAuthorBindingPage(page);
+        } else if (page.value("by_id").toBool()) {
             const auto entry = elementEntry(page, selection.packedId);
             if (!selection.isSet()) {
                 // The selection went away while the answer was in flight.
-            } else if (entry.isEmpty() || !entry.value("valid").toBool()) {
+            } else if (entry.isEmpty()) {
+                // 21b: the answer for an earlier selection (keyboard browsing
+                // selects row after row); this selection's own is queued. The
+                // engine answers a freed slot with valid: false, never omits it.
+            } else if (!entry.value("valid").toBool()) {
                 clearSelection("the element it named no longer exists; its "
                                "storage slot was freed");
             } else {
@@ -300,8 +321,12 @@ void Shell::applyElementPage()
                     // The slot is allocated again, but not to the element that
                     // was selected. Retargeting here is exactly the bug the
                     // fingerprint exists to stop.
+                    const bool bound = selectionFromBinding;
                     clearSelection("the element it named was replaced: its "
                                    "storage slot now holds a different element");
+                    if (bound)
+                        invalidateAuthorBinding("the engine element bound to the selected "
+                                                "author element was replaced");
                 } else {
                     selection.fingerprint = fingerprint;
                     selection.ordinal = entry.value("ordinal").toString().toULongLong();
@@ -323,6 +348,13 @@ void Shell::applyElementPage()
     } else if (engine->ready) {
         // No page arrived with this snapshot, so nothing is in flight.
         elementQueryInFlight = false;
+        if (bindingQueryInFlight) {
+            // The engine refused or dropped the binding's page; ask again a
+            // bounded number of times, then say so.
+            bindingQueryInFlight = false;
+            if (++authorBinding.refusals > 5)
+                invalidateAuthorBinding("the engine did not answer the element page queries");
+        }
     }
     // A revision move has to be reconfirmed before anything is edited.
     if (selection.isSet() && engine->haveState && !selectionStale &&

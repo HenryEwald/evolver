@@ -1,0 +1,23 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: re := {refine edges where on_constraint 1 }
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: 
+Enter command: // Evolution with 45 degree contact angle
+Enter command: gogo2 := { angle := 45; re; g 5; V;V; r; g 5; V;V; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and high gravity
+Enter command: gogo3 := { angle := 90; G 5; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and negative gravity, i.e. pendant drop
+Enter command: gogo4 := { angle := 90; G -2; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Pendant drop falling off ceiling
+Enter command: gogo5 := { angle := 90; G -5; re; g 10; t .1; unset vertex constraint 1; g 3; }
+Enter command: 
+Enter command: 21e counts 18 40 24 1 5
+Enter command: Enter new datafile name (none to continue, q to quit): 

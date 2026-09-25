@@ -420,16 +420,21 @@ int verifyModelText(Shell &shell,Engine &active,const QString &engineExecutable,
         click(discardText);
         check(blocked && shell.findChild<QPushButton *>("authorSaveModel")->isEnabled(),
               "cube: while typed text is pending, Save model .fe and Save author document wait for Apply or Discard");
-        // A structural gesture on kept text with source-only regions is refused;
-        // on generated text it is an ordinary entry.
+        // 21c: a structural gesture on kept text with source-only regions is a
+        // preserving patch (21a refused it); Format is still refused there.
         shell.openAuthorModel(evidence("in/cube.fe"),&why);
+        const auto openedCube=author->source();
         const auto size=author->historySize();
-        const bool refused=author->addVertex({"2","2","2"}).isEmpty() && author->historySize()==size &&
-                           author->takeRefusal().contains("source-only");
-        author->formatText(&why);
-        check(refused && author->historySize()==size,
-              "cube: Place vertex on kept text with a read section is refused with the reason; Format is refused "
-              "too ("+why+")");
+        const bool placed=!author->addVertex({"2","2","2"}).isEmpty() && author->historySize()==size+1 &&
+                          author->textPreserved() && author->sourceOnlyRegions().isEmpty() && author->keptSource().size()==1;
+        const auto newline=QByteArray(openedCube.contains("\r\n")?"\r\n":"\n");
+        auto expected=openedCube;
+        expected.replace("8  0.0 1.0 1.0"+newline,"8  0.0 1.0 1.0"+newline+"9  2  2  2"+newline);
+        why.clear();
+        const bool formatRefused=!author->formatText(&why) && author->historySize()==size+1;
+        check(placed && author->source()==expected && formatRefused,
+              "cube: Place vertex on kept text with a read section inserts one line after vertex 8 and keeps the "
+              "read section (21c patch; 21a refused it); Format is refused ("+why+")");
     }
 
     check(active.ready,"the active simulation is ready at the end");

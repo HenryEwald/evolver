@@ -1,0 +1,54 @@
+Phase 21, card 21d (2026-09-24): Datafile spelling aliases
+Session context: started as a third phase-22 request; phase 22's prerequisite (phase 21 closed) was not met
+(next card 21d; authoring 28/80, operational 140/196). The user chose to run card 21d.
+Build: build-21-gui (MinGW 13.1, Qt 6.8.3, Release). Engine: bin/evolver-engine.exe; CLI bin/evolver.exe -p1 (src/ unchanged).
+Routes run with planning/gui/validation/21-native/regressions.ps1 -Prefix 21d, off the desktop
+(-qwindowgeometry 1400x900+-4000+-4000); models minimized. Raw route lines: regressions.txt.
+
+21d gate
+PASS --verify-aliases 54/54 (../21d-aliases/checks.txt; in/, out/, cli/ hold fixtures, patched files, CLI transcripts)
+  lexer: 179 datafile_keywords entries; 20 tokens spelled more than one way (44 spellings), each read as one
+    canonical keyword with a coverage row (lexer-aliases.csv); colon section spellings (vertices: ... body:) read as
+    the section; every keyword named by data.integrand_aliases and data.legacy_energy_aliases is in the table.
+  manual-only synonyms: EQUATION (CLI DATAFILE ERROR 1691) and sqgauss (CLI SYNTAX ERROR 1106) refused by importer too.
+  fixtures (import valid, no alias-row source-only region; canonical respelling imports as the same model;
+    CLI counts "V E F B energy" alias = canonical):
+    sections      Vertex:/edge:/FACET/body:                         14 36 24 1 6
+    declarations  parameters/optimising_parameter/spring_constant/constraints/function/boundaries/nodisplay
+                                                                     15 36 24 1 6
+    integrands    integration_order_2d, tension (facet, body), scalar_integrand with and without colon
+                                                                     14 36 24 1 7
+    legacy        squared_curvature/squared_gaussian_curvature/approx_curvature
+                                                                     14 36 24 1 21.8696044010893
+    fe/sphere.fe  vertices:/edges:/faces:/bodies:                    10 16 8 1 2.94280904158206
+    fe/knotty.fe  boundary 1 parameter 1 (canonical spelling)        40 40 0 0 517.619876384378
+  Author dock edits keep every alias spelling (each edit = previous text with exactly that change; Undo restores):
+    sections: Place vertex into the Vertex: section, Fix edge 1, volume 1.25 -> CLI "2 1 1.25", energy 6 = 6
+    declarations: parameters hh = 2, Fix edge 1 -> CLI "2 1 2" (hh, edge fixed, boundary vertex z), energy 6 = 6
+    integrands: integration_order_2d 4 -> 6 (value only), volume 2 -> CLI "6 2", energy 7 = 7
+    legacy: Fix edge 1 -> CLI "1", energy 21.8696044010893 = same
+    sphere: volume 2 (bytes "*pi*rad^3/3" removed only) -> CLI "2", energy 2.94280904158206 = same
+      (not Fix edge 1: measured energy at load 2.94280904158206 -> 2.70710678118655, a real semantic change)
+  editor: text state names each spelling with its canonical meaning; Datafile manual button opens doc/datafile.htm.
+  corpus: 25/25 sample datafiles valid (21c: 24; sphere.fe now imports), 34 alias spellings, 0 alias-row regions.
+Importer changes measured against the CLI: formula/function and scalar_integrand take their value with or without
+  a colon (all four spellings: vertex[1].z 0.25, integrals 3.04374398055063); a soap film body may list fewer than
+  four facets (sphere.fe lists one; open_body warning), in importer and model validation.
+
+Regressions (final code; per-route checks.txt in ../21d-<route>/)
+  pass: bridge, state, geometry, viewport, actions, selection, evolution, mesh, model, analysis, display, source,
+  files, checkpoints, authoring 99, expressions 68, constraints 74, quantities 62, periodic 65, simplex 51,
+  programs 41, control 56, procedures 63, integration 50, acceptance 42, model-text 63, binding 25, lexical 55,
+  aliases 54, workflow, shell, models 68 (minimized)
+  roundtrip 58/69: the same 11 FAIL lines as 21-native/roundtrip-checks-crlf-worktree.txt (CRLF checkout; diffed equal)
+
+Other checks
+PASS smoke native (cmake -P scripts/smoke.cmake): energy 6 -> 4.90465376266204
+PASS V14-coverage.py --tally planning/gui/validation/21d-acceptance/source-only-tally.csv:
+  authoring 31/80 visual (was 28), 24 cards (+21ab); operational 140/196, 24 cards
+  (new option: V14's frozen tally still lists data.aliases 31 on fe/sphere.fe from the pre-21d importer)
+PASS V01-check-contracts.py 1304/1304 (21c 1307: three rows no longer need card checks)
+PASS git diff --check (tracked); new files checked for trailing whitespace
+Not run: WSL build/smoke/harness and ctest (src/ and gui/protocol/ unchanged).
+Remainders carded: optimizing parameter without pdelta refused by the model but loaded by the CLI (21n);
+  legacy energy declarations stay source-only under data.legacy_energies (21q).

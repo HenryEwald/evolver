@@ -53,6 +53,22 @@ ModelSettingsPanel::ModelSettingsPanel(Shell *owner,QWidget *parent):QWidget(par
     fields->addRow("integral_order:",integralOrder);
     fields->addRow("integral_order_1d:",integralOrder1D);
     fields->addRow("integral_order_2d:",integralOrder2D);
+    // 21e: keep_macros, keep_originals and load_library header lines.
+    keepMacros=new QCheckBox("keep_macros - #define macros stay active for the read section and commands");
+    keepMacros->setObjectName("settingsKeepMacros");
+    keepOriginals=new QCheckBox("keep_originals - engine element ids keep the datafile numbers (like -i)");
+    keepOriginals->setObjectName("settingsKeepOriginals");
+    loadLibraries=new QLineEdit; loadLibraries->setObjectName("settingsLoadLibraries");
+    loadLibraries->setAccessibleName("Dynamic libraries");
+    loadLibraries->setPlaceholderText("none; library file names separated by ;");
+    loadLibraries->setToolTip("load_library \"FILE\" lines: compiled functions the engine loads while reading "
+                              "the datafile (only an engine built with ENABLE_DLL)");
+    loadLibraryState=new QLabel; loadLibraryState->setObjectName("settingsLoadLibraryState");
+    loadLibraryState->setWordWrap(true);
+    fields->addRow(keepMacros);
+    fields->addRow(keepOriginals);
+    fields->addRow("load_library:",loadLibraries);
+    fields->addRow(loadLibraryState);
     applySettings=new QPushButton("Apply model settings"); applySettings->setObjectName("settingsApply");
     fields->addRow(applySettings);
     layout->addWidget(form);
@@ -360,6 +376,11 @@ ModelSettings ModelSettingsPanel::editorSettings() const
     result.integralOrder1D=integralOrder1D->text();
     result.integralOrder2D=integralOrder2D->text();
     result.surfaceDimension=result.representation=="simplex"?surfaceDimension->value():2;
+    result.keepMacros=keepMacros->isChecked();
+    result.keepOriginals=keepOriginals->isChecked();
+    result.loadLibraries.clear();
+    for(const auto &name:loadLibraries->text().split(';',Qt::SkipEmptyParts))
+        if(!name.trimmed().isEmpty()) result.loadLibraries<<name.trimmed();
     // V08-03: the period table is written whenever a torus (or a group that
     // reads the periods) is chosen; display periods only when ticked.
     auto matrix=[](QTableWidget *table) {
@@ -389,6 +410,12 @@ void ModelSettingsPanel::loadSettings(const ModelSettings &settings)
     integralOrder->setText(settings.integralOrder);
     integralOrder1D->setText(settings.integralOrder1D);
     integralOrder2D->setText(settings.integralOrder2D);
+    keepMacros->setChecked(settings.keepMacros);
+    keepOriginals->setChecked(settings.keepOriginals);
+    loadLibraries->setText(settings.loadLibraries.join("; "));
+    loadLibraryState->setText(settings.loadLibraries.isEmpty()?QString():
+        shell->dynamicLibraryRefusal().isEmpty()?QString("The engine can load dynamic libraries."):
+        "Preview and Apply are refused: "+shell->dynamicLibraryRefusal()+".");
     // V08-03: an empty period list shows the engine's unit cell.
     const int n=settings.spaceDimension;
     surfaceDimension->setRange(1,n);

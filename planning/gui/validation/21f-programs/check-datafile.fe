@@ -1,0 +1,75 @@
+// cube.fe
+// Evolver data for cube of prescribed volume.
+
+vertices
+1  0.0 0.0 0.0 
+2  1.0 0.0 0.0
+3  1.0 1.0 0.0
+4  0.0 1.0 0.0
+5  0.0 0.0 1.0
+6  1.0 0.0 1.0
+7  1.0 1.0 1.0
+8  0.0 1.0 1.0
+
+edges  /* given by endpoints and attribute */
+1   1 2   
+2   2 3   
+3   3 4  
+4   4 1 
+5   5 6
+6   6 7  
+7   7 8 
+8   8 5
+9   1 5   
+10  2 6  
+11  3 7 
+12  4 8
+
+faces  /* given by oriented edge loop */
+1   1 10 -5  -9
+2   2 11 -6 -10
+3   3 12 -7 -11
+4   4  9 -8 -12
+5   5  6  7   8
+6  -4 -3 -2  -1
+
+bodies  /* one body, defined by its oriented faces */
+1   1 2 3 4 5 6  volume 1
+
+read
+
+// Typical evolution to sphere
+gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+
+// Evolution to very high accuracy, using higher-order Lagrange elements.
+// To be run on original datafile.
+gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+           lagrange 2; g 5; hessian; 
+           lagrange 4; g 5; hessian; 
+           lagrange 6; g 5; hessian; 
+           ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+           printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+           printf "Vertex radius spread: %g\n",
+             max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+               - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+}
+go 5  // @author 0df9a199-3ee8-461a-a9fb-c002de9cd464
+
+e_first := total_energy  // @author 503e089e-d973-4098-b04f-54585191b884
+
+'r'  // @author 3856852c-767f-43a9-9074-1c093970f259
+
+go 10  // @author fd8e7a03-ef11-4eed-be71-ca2c3e32190b
+
+e_drop := e_first - total_energy  // @author 5ce4d41b-8e59-407d-b87d-743e88d3d67d
+
+printf "V09 energy %.17g drop %.17g\n", total_energy, e_drop  // @author 34057d55-3ceb-4ce3-8848-de2119a8cfc9
+
+printf "V09 counts %d %d %d\n", vertex_count, edge_count, facet_count  // @author 8385d051-0c2c-45b1-9e8d-caa981e86d4a
+
+show_vol  // @author d5eb7de0-0b96-4a6c-847b-8ff321199020
+
+e_drop *= 2  // @author eeaf9bb6-a4a3-4d0c-85d6-8a6dfd071beb
+
+print e_drop / e_first  // @author 062002e3-433f-4fcf-9309-1cfb70972d27
+

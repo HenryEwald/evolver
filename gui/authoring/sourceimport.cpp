@@ -7,9 +7,90 @@
 #include <QSet>
 #include <QStringDecoder>
 #include <algorithm>
+#include <functional>
 #include <limits>
 
 namespace Authoring {
+
+// 21d: every datafile_keywords[] token of src/datafile.lex spelled more than
+// one way (the duplicate `global` entry is one spelling).  A colon after a
+// keyword is whitespace to the lexer, so `faces:` is another spelling of
+// `faces` (canonicalKeyword).  --verify-aliases checks this table against the
+// lexer table.  Keywords with one spelling (the integrand keywords, whose
+// colon is optional, gauss_curvature and the knot energies) are listed so
+// each row names all of its keywords.
+const QVector<KeywordAlias> &datafileKeywordAliases()
+{
+    static const QVector<KeywordAlias> table={
+        {"vertices",{"vertex"},"data.aliases","the vertices section"},
+        {"edges",{"edge"},"data.aliases","the edges section"},
+        {"faces",{"face","facets","facet"},"data.aliases","the faces (facets) section"},
+        {"bodies",{"body"},"data.aliases","the bodies section"},
+        {"facet_edges",{"facet_edge","facetedges","facetedge"},"data.aliases","facet-edge elements"},
+        {"boundary",{"boundaries"},"data.aliases","a parametric boundary"},
+        {"constraint",{"constraints"},"data.aliases","a level-set constraint"},
+        {"formula",{"function"},"data.aliases","a formula"},
+        {"parameter",{"parameters"},"data.aliases","a parameter (boundary parameter count)"},
+        {"area_fixed",{"fixed_area"},"data.aliases","fixed area"},
+        {"no_display",{"nodisplay"},"data.aliases","not displayed"},
+        {"scale",{"pscale"},"data.aliases","a scale factor"},
+        // Two tokens, one case of src/lexinit.c; doc/datafile.htm names the pair.
+        {"gap_constant",{"spring_constant"},"data.aliases","the gap energy constant"},
+        {"density",{"tension"},"data.integrand_aliases","surface tension (density)"},
+        {"optimizing_parameter",{"optimising_parameter"},"data.integrand_aliases","an optimizing parameter"},
+        {"integral_order",{"integration_order"},"data.integrand_aliases","the integration order"},
+        {"integral_order_1d",{"integration_order_1d"},"data.integrand_aliases","the 1D integration order"},
+        {"integral_order_2d",{"integration_order_2d"},"data.integrand_aliases","the 2D integration order"},
+        {"scalar_integrand",{},"data.integrand_aliases","a scalar integrand"},
+        {"vector_integrand",{},"data.integrand_aliases","a vector integrand"},
+        {"form_integrand",{},"data.integrand_aliases","a 2-form integrand"},
+        {"approximate_curvature",{"approx_curvature"},"data.legacy_energy_aliases","approximate curvature"},
+        {"square_curvature",{"squared_curvature"},"data.legacy_energy_aliases","squared mean curvature energy"},
+        {"square_gaussian_curvature",{"squared_gaussian_curvature"},"data.legacy_energy_aliases",
+         "squared Gaussian curvature energy"},
+        {"gauss_curvature",{},"data.legacy_energy_aliases","Gaussian curvature energy"},
+        {"insulating_knot_energy",{},"data.legacy_energy_aliases","insulating knot energy"},
+        {"conducting_knot_energy",{},"data.legacy_energy_aliases","conducting knot energy"}};
+    return table;
+}
+
+namespace {
+
+// Lower-case spelling (colon kept) -> index into datafileKeywordAliases().
+const QHash<QByteArray,int> &aliasIndex()
+{
+    static const QHash<QByteArray,int> index=[] {
+        QHash<QByteArray,int> result;
+        const auto &table=datafileKeywordAliases();
+        for(int n=0;n<table.size();++n)
+            for(const auto &spelling:table[n].spellings) result.insert(spelling.toLatin1(),n);
+        return result;
+    }();
+    return index;
+}
+
+bool sectionKeyword(const QByteArray &canonical)
+{
+    return canonical=="vertices" || canonical=="edges" || canonical=="faces" || canonical=="bodies";
+}
+
+} // namespace
+
+QByteArray canonicalKeyword(const QByteArray &word)
+{
+    auto lower=word.toLower();
+    const auto &table=datafileKeywordAliases();
+    auto found=aliasIndex().constFind(lower);
+    if(found!=aliasIndex().cend()) return table[*found].canonical.toLatin1();
+    if(lower.size()>1 && lower.endsWith(':')) {
+        auto bare=lower.left(lower.size()-1);
+        found=aliasIndex().constFind(bare);
+        if(found!=aliasIndex().cend()) bare=table[*found].canonical.toLatin1();
+        return sectionKeyword(bare)?bare:bare+':';
+    }
+    return lower;
+}
+
 namespace {
 
 struct Line {
@@ -25,6 +106,11 @@ struct ParseResult {
     QVector<IncludeReference> includes;
     QVector<OpaqueRegion> opaque;
     QList<SourceDiagnostic> diagnostics;
+    QString identityChange;   // 21b: ambiguous identities, not a diagnostic (the text is valid)
+    QVector<AliasSpelling> aliases;   // 21d
+    QVector<MacroDefinition> macros;  // 21e
+    std::optional<ProgramSection> readSection;
+    QVector<StartupReference> startup;
 };
 
 bool isSpace(char ch)
@@ -91,12 +177,47 @@ QVector<Line> lines(const QByteArray &bytes, QList<SourceDiagnostic> &diagnostic
     qsizetype begin=0;
     int lineNumber=1;
     while(begin<bytes.size() || (begin==0 && bytes.isEmpty())) {
-        qsizetype end=bytes.indexOf('\n',begin);
-        if(end<0) end=bytes.size(); else ++end;
-        qsizetype contentEnd=end;
-        if(contentEnd>begin && bytes[contentEnd-1]=='\n') --contentEnd;
-        if(contentEnd>begin && bytes[contentEnd-1]=='\r') --contentEnd;
+        // 21c: a backslash that ends a line's code (trailing spaces and tabs
+        // allowed, src/datafile.lex L_BACKSLASH) splices the next physical
+        // line into this one; its bytes read as whitespace.  Measured on the
+        // native engine with LF and CRLF files: `1  0.0 0.0 \` then `  0.5`
+        // gives vertex 1 z = 0.5; a backslash ending a // comment splices
+        // nothing; a backslash inside a line is error 3659.
+        qsizetype end=begin,contentEnd=begin;
+        QVector<QPair<qsizetype,qsizetype>> splices;
+        // Whether `at` on the physical line starting at `from` is inside a
+        // comment or string (the block comment state carries in).
+        auto commented=[&](qsizetype from,qsizetype at) {
+            bool inBlock=block && splices.isEmpty(),inQuote=quote && splices.isEmpty();
+            for(qsizetype n=from;n<at;++n) {
+                const char ch=bytes[n],next=n+1<at?bytes[n+1]:'\0';
+                if(inBlock) { if(ch=='*' && next=='/') { inBlock=false; ++n; } continue; }
+                if(inQuote) { if(ch=='\\') ++n; else if(ch=='"') inQuote=false; continue; }
+                if(ch=='"') inQuote=true;
+                else if(ch=='/' && next=='/') return true;
+                else if(ch=='/' && next=='*') { inBlock=true; ++n; }
+            }
+            return inBlock || inQuote;
+        };
+        qsizetype physical=begin;
+        for(;;) {
+            end=bytes.indexOf('\n',end);
+            if(end<0) end=bytes.size(); else ++end;
+            contentEnd=end;
+            if(contentEnd>begin && bytes[contentEnd-1]=='\n') --contentEnd;
+            if(contentEnd>begin && bytes[contentEnd-1]=='\r') --contentEnd;
+            qsizetype back=contentEnd;
+            while(back>physical && (bytes[back-1]==' ' || bytes[back-1]=='\t')) --back;
+            if(back>physical && bytes[back-1]=='\\' && end<bytes.size() && !commented(physical,back-1)) {
+                splices.append({back-1,end});
+                physical=end;
+                continue;
+            }
+            break;
+        }
         QByteArray code=bytes.mid(begin,contentEnd-begin);
+        for(const auto &splice:splices)
+            for(qsizetype k=splice.first;k<splice.second;++k) code[k-begin]=' ';
         for(qsizetype n=0;n<code.size();++n) {
             const char ch=code[n];
             const char next=n+1<code.size()?code[n+1]:'\0';
@@ -118,17 +239,77 @@ QVector<Line> lines(const QByteArray &bytes, QList<SourceDiagnostic> &diagnostic
             }
             if(ch=='/' && next=='*') {
                 code[n]=code[n+1]=' '; ++n; block=true;
+                continue;
             }
+            if(ch=='\\')
+                diagnostics.append({Diagnostic::Error,"illegal_backslash","A backslash that does not end its "
+                    "line is refused by the engine (error 3659: backslash is the line continuation character)",
+                    fileId,{},begin+n,lineNumber+int(bytes.mid(begin,n).count('\n')),1,false});
         }
         result.append({begin,end,contentEnd,code});
         if(end==bytes.size()) break;
-        begin=end; ++lineNumber;
+        begin=end; lineNumber+=1+int(splices.size());
     }
     if(block) diagnostics.append({Diagnostic::Error,"unterminated_comment",
         "Unterminated block comment",fileId,{},bytes.size(),lineNumber,1,false});
     if(quote) diagnostics.append({Diagnostic::Error,"unterminated_string",
         "Unterminated string literal",fileId,{},bytes.size(),lineNumber,1,false});
     return result;
+}
+
+// 21c: the datafile lexer reads newlines as whitespace; src/lexinit.c starts
+// a new element only at a line's leading integer and a declaration reads its
+// expression to its end.  Measured on the native engine: `fixed` alone on
+// the line after a vertex or edge (even after a comment line) belongs to that
+// element, and `parameter xx = 1 +` followed by a line `2` gives xx = 3.  So
+// an element line absorbs following lines that do not start with an integer,
+// a section keyword or `#`, and a header line whose expression is incomplete
+// (open parenthesis or trailing operator) absorbs the next code line.  The
+// absorbed bytes stay where they are; the joined code reads them as spaces.
+void joinContinuations(QVector<Line> &lines)
+{
+    static const QRegularExpression leadInteger("^[ \\t]*-?[0-9]");
+    auto firstWord=[](const QByteArray &code) {
+        const auto trimmed=code.trimmed();
+        qsizetype n=0;
+        while(n<trimmed.size() && !isSpace(trimmed[n])) ++n;
+        return canonicalKeyword(trimmed.left(n));
+    };
+    auto incomplete=[](const QByteArray &code) {
+        int depth=0;
+        for(const char ch:code) { if(ch=='(') ++depth; else if(ch==')') --depth; }
+        const auto trimmed=code.trimmed();
+        if(depth>0) return true;
+        for(const char *tail:{"+","-","*","/","^","=","(",",","&&","||"})
+            if(trimmed.endsWith(tail) && !trimmed.endsWith("++") && !trimmed.endsWith("--")) return true;
+        return false;
+    };
+    auto join=[&](int into,int last) {
+        auto &target=lines[into];
+        QByteArray code(lines[last].contentEnd-target.begin,' ');
+        for(int k=into;k<=last;++k)
+            for(qsizetype n=0;n<lines[k].code.size();++n) code[lines[k].begin-target.begin+n]=lines[k].code[n];
+        target.code=code; target.end=lines[last].end; target.contentEnd=lines[last].contentEnd;
+        lines.remove(into+1,last-into);
+    };
+    bool elements=false;
+    int owner=-1;   // the line an element or incomplete declaration continues from
+    for(int n=0;n<lines.size();++n) {
+        const auto first=firstWord(lines[n].code);
+        if(first.isEmpty()) continue;
+        if(first=="read") break;
+        if(sectionKeyword(first)) { elements=true; owner=-1; continue; }
+        if(first.startsWith('#')) { owner=-1; continue; }
+        if(elements) {
+            if(owner>=0 && !leadInteger.match(QString::fromLatin1(lines[n].code)).hasMatch()) {
+                join(owner,n); n=owner; continue;
+            }
+            owner=n;
+            continue;
+        }
+        if(owner>=0) { join(owner,n); n=owner; }
+        owner=incomplete(lines[n].code)?n:-1;
+    }
 }
 
 int tokenAtOrAfter(const QVector<SourceToken> &tokens, qsizetype byte)
@@ -204,8 +385,15 @@ QVector<QPair<QByteArray,QPair<qsizetype,qsizetype>>> words(const Line &line)
 {
     QVector<QPair<QByteArray,QPair<qsizetype,qsizetype>>> result;
     qsizetype at=0;
+    // 21c: commas outside parentheses separate words too (measured:
+    // `1  0.0, 0.0, 0.5` and `1  0.0,0.0,0.5` give vertex 1 z = 0.5), while
+    // `atan2(y,x)` stays one word.  doc/syntax.htm#whitespace also names
+    // semicolons, but measured `2  1.0; 0.0; 0.25` gives vertex 2 z = 0, so
+    // a semicolon is not read as whitespace.
+    int depth=0;
+    auto separator=[&](char ch) { return isSpace(ch) || (depth<=0 && ch==','); };
     while(at<line.code.size()) {
-        while(at<line.code.size() && isSpace(line.code[at])) ++at;
+        while(at<line.code.size() && separator(line.code[at])) ++at;
         if(at==line.code.size()) break;
         const auto begin=at;
         if(line.code[at]=='"') {
@@ -214,7 +402,10 @@ QVector<QPair<QByteArray,QPair<qsizetype,qsizetype>>> words(const Line &line)
                 if(line.code[at]=='\\' && at+1<line.code.size()) { at+=2; continue; }
                 if(line.code[at++]=='"') break;
             }
-        } else while(at<line.code.size() && !isSpace(line.code[at])) ++at;
+        } else while(at<line.code.size() && !separator(line.code[at])) {
+            if(line.code[at]=='(') ++depth; else if(line.code[at]==')') --depth;
+            ++at;
+        }
         result.append({line.code.mid(begin,at-begin),{line.begin+begin,line.begin+at}});
     }
     return result;
@@ -281,12 +472,12 @@ QString codeText(const Line &line, qsizetype begin, qsizetype end)
 bool elementPropertyWord(const QByteArray &word)
 {
     static const QSet<QByteArray> words={"fixed","no_refine","constraint","constraints","boundary",
-        "bare","density","tension","color","colour","tag","original","efixed","no_display",
-        "nodisplay","hit_partner","volume","energy","content","frontcolor","backcolor",
-        "orientation","noncontent","wrap","phase","area_fixed","fixed_area","ignore_constraints",
+        "bare","density","color","colour","tag","original","efixed","no_display",
+        "hit_partner","volume","energy","content","frontcolor","backcolor",
+        "orientation","noncontent","wrap","phase","area_fixed","ignore_constraints",
         "ignore_fixed","opacity","method","lagrange_multiplier","volconst","pressure","actual_volume",
         "quantity"};
-    return words.contains(word.toLower());
+    return words.contains(canonicalKeyword(word));
 }
 
 // V14: the coverage row that owns a datafile header line the importer does
@@ -302,12 +493,14 @@ QString headerCoverage(const QByteArray &first, const QString &previous)
         {"area_normalization","data.evolution_settings"},{"scale","data.evolution_settings"},
         {"conj_grad","data.evolution_settings"},{"effective_area","data.evolution_settings"},
         {"jiggle","data.evolution_settings"},{"runge_kutta","data.evolution_settings"},
-        {"diffusion","data.evolution_settings"},{"approximate_curvature","data.legacy_energy_aliases"},
-        {"approx_curvature","data.legacy_energy_aliases"},{"define","data.attributes"},
+        {"diffusion","data.evolution_settings"},{"approximate_curvature","data.legacy_energies"},
+        {"define","data.attributes"},
         {"gravity_constant","data.legacy_energies"},{"gravity","data.legacy_energies"},
         {"wulff","data.legacy_energies"},{"surface_energy","data.legacy_energies"},
         {"square_curvature","data.legacy_energies"},{"mean_curvature_integral","data.legacy_energies"},
         {"gauss_curvature","data.legacy_energies"},{"knot_energy","data.legacy_energies"},
+        {"square_gaussian_curvature","data.legacy_energies"},{"insulating_knot_energy","data.legacy_energies"},
+        {"conducting_knot_energy","data.legacy_energies"},
         {"metric","data.metric"},{"klein_metric","data.metric"},{"conformal_metric","data.metric"},
         {"view_transforms","data.symmetry"},{"view_transform_generators","data.symmetry"},
         {"swap_colors","data.symmetry"},{"symmetric_content","data.element_qualifiers"},
@@ -317,8 +510,7 @@ QString headerCoverage(const QByteArray &first, const QString &previous)
         {"homothety","data.physical_settings"},{"constraint_tolerance","data.tolerances"},
         {"scale_limit","data.tolerances"},{"suppress_warning","data.warning_control"},
         {"unsuppress_warning","data.warning_control"},{"boundary","data.boundaries"},
-        {"constraint","data.constraints"},{"vertices:","data.aliases"},{"edges:","data.aliases"},
-        {"faces:","data.aliases"},{"facets:","data.aliases"},{"bodies:","data.aliases"},
+        {"constraint","data.constraints"},
         {"area_method_name","data.method_defaults"},{"length_method_name","data.method_defaults"},
         {"volume_method_name","data.method_defaults"},{"keep_macros","data.macros"},
         {"keep_originals","data.macros"},{"load_library","data.startup_program"},
@@ -330,7 +522,9 @@ QString headerCoverage(const QByteArray &first, const QString &previous)
         {"phasefile","data.identity_metadata"},{"parameter","data.parameters"},
         {"optimizing_parameter","data.parameters"},{"quantity","data.quantities"},
         {"method_instance","data.methods"}};
-    const auto key=first.toLower();
+    // 21d: an alias spelling names its canonical keyword's row.
+    auto key=canonicalKeyword(first);
+    if(key.endsWith(':') && rows.contains(key.left(key.size()-1))) key.chop(1);
     if(rows.contains(key)) return rows.value(key);
     static const QRegularExpression continuation("^([-+.0-9]|x[0-9]+:?$|[ec][0-9]+:?$)");
     if(!previous.isEmpty() && continuation.match(QString::fromUtf8(key)).hasMatch()) return previous;
@@ -346,6 +540,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     if(previous) result.document.authorId=previous->authorId;
     result.document.settings=ModelSettings{};   // R^3 linear soapfilm until the header says otherwise
     auto sourceLines=lines(file.bytes,result.diagnostics,file.authorId);
+    joinContinuations(sourceLines);
     // 21a: a `// @author <uuid>` comment ending a line (the canonical emission
     // writes one per declaration and element) names that node's AuthorId, so
     // a saved generated model keeps its identities when it is opened again.
@@ -364,10 +559,18 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         if(!id.isEmpty()) { result.document.authorId=id; break; }
     }
     usedIds.insert(result.document.authorId);
+    // 21b: a repeated comment id, or a label whose previous id another node
+    // already took, cannot say which node is which; it gets a new id and the
+    // import names it (identity_changed) instead of guessing.
+    QStringList ambiguous;
     auto idFor=[&](const Line &line,const QString &kind,const QString &label) {
         auto id=annotated(line);
-        if(id.isEmpty() || usedIds.contains(id)) id=retainedId(previous,kind,label);
-        if(usedIds.contains(id)) id=newAuthorId();
+        const bool repeated=!id.isEmpty() && usedIds.contains(id);
+        if(id.isEmpty() || repeated) id=retainedId(previous,kind,label);
+        if(usedIds.contains(id)) {
+            id=newAuthorId();
+            ambiguous<<kind+" "+label;
+        } else if(repeated) ambiguous<<kind+" "+label+" (its // @author comment repeats another line's)";
         usedIds.insert(id);
         return id;
     };
@@ -431,13 +634,13 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     static const QSet<QByteArray> attributeWords={"global","modulus","element_modulus","ignore_fixed",
         "ignore_constraints","k_vector_order","parameter_1","scalar_integrand","scalar_integrand:",
         "vector_integrand","vector_integrand:","form_integrand","form_integrand:","method","global_method",
-        "tolerance","volconst","lagrange_multiplier","function","function:"};
+        "tolerance","volconst","lagrange_multiplier","formula","formula:"};
     static const QRegularExpression componentWord("^q([1-9][0-9]*)(:?)$",QRegularExpression::CaseInsensitiveOption);
     // The exact code text of words n.. up to the next attribute keyword.
     auto valueAt=[&](const Line &line,const Words &w,int &n,QString &text,const AuthorId &owner,
                      const QString &role) {
         int end=n;
-        while(end<w.size() && !attributeWords.contains(w[end].first.toLower())) ++end;
+        while(end<w.size() && !attributeWords.contains(canonicalKeyword(w[end].first))) ++end;
         if(end==n) return false;
         text=codeText(line,w[n].second.first,w[end-1].second.second);
         addLink(result,file,owner,w[n].second.first,w[end-1].second.second,role);
@@ -467,9 +670,12 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         const auto owner=currentOwner();
         const auto prefix=currentPrefix();
         while(n<w.size()) {
-            const auto word=w[n].first.toLower();
+            const auto word=canonicalKeyword(w[n].first);
             const bool colon=n+1<w.size() && w[n+1].first==":";
-            auto starts=[&](const QByteArray &name) { return word==name+":" || (word==name && colon); };
+            // 21d: the colon is whitespace to the lexer, so it is optional
+            // (measured: `scalar_integrand z` reads as `scalar_integrand: z`).
+            auto starts=[&](const QByteArray &name) { return word==name+":" || word==name; };
+            const int skip=word.endsWith(':')?1:colon?2:1;
             if(word=="global") { item->global=true; ++n; }
             else if(word=="ignore_fixed") { item->ignoreFixed=true; ++n; }
             else if(word=="ignore_constraints") { item->ignoreConstraints=true; ++n; }
@@ -478,7 +684,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 if(!valueAt(line,w,n,text,owner,prefix+QString::fromLatin1(word))) return -1;
                 (word=="modulus"?item->modulus:word=="parameter_1"?item->parameter1:item->kVectorOrder)=text;
             } else if(starts("scalar_integrand")) {
-                n+=word.endsWith(':')?1:2;
+                n+=skip;
                 if(n>=w.size()) return -1;
                 const auto begin=w[n].second.first,end=codeEnd(line);
                 item->scalarIntegrand=codeText(line,begin,end);
@@ -488,7 +694,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 return 1;
             } else if(starts("vector_integrand") || starts("form_integrand")) {
                 integrandKind=word.startsWith("vector")?"vector":"form";
-                n+=word.endsWith(':')?1:2;
+                n+=skip;
                 // Components on the keyword line itself are not converted.
                 return n<w.size()?-1:1;
             } else return 0;
@@ -519,7 +725,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 if(n>=w.size()) return 1;
             }
             auto &item=result.document.quantities[pendingIndex];
-            const auto word=w[n].first.toLower();
+            const auto word=canonicalKeyword(w[n].first);
             if(word=="modulus" || word=="tolerance" || word=="volconst") {
                 ++n; QString text;
                 if(!valueAt(line,w,n,text,item.authorId,QString::fromLatin1(word))) return -1;
@@ -580,7 +786,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     // An element names a quantity bare or as `quantity NAME`, a named
     // instance bare or as `method NAME`.
     auto quantityWord=[&](const Words &w,int &n,ElementProperties &properties) {
-        const auto word=w[n].first.toLower();
+        const auto word=canonicalKeyword(w[n].first);
         const bool keyword=(word=="quantity" || word=="method") && n+1<w.size();
         const auto name=QString::fromUtf8(w[keyword?n+1:n].first).toLower();
         AuthorId id;
@@ -597,12 +803,12 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     };
     // Constraint and boundary references on an element: labels or names.
     auto declarationReference=[&](const QHash<QString,AuthorId> &ids,const QByteArray &word) {
-        QString key=QString::fromUtf8(word);
+        QString key=QString::fromUtf8(word).toLower();
         if(key.startsWith('-')) key=key.mid(1);
         return ids.value(key);
     };
     auto isDeclarationWord=[&](const QHash<QString,AuthorId> &ids,const QByteArray &word) {
-        return signedLabel(word) || ids.contains(QString::fromUtf8(word));
+        return signedLabel(word) || ids.contains(QString::fromUtf8(word).toLower());
     };
     struct PendingEdge { int index; QString tail; QString head; qsizetype offset; QString midpoint={}; };
     struct PendingFacet { int index; QVector<QPair<QString,bool>> refs; qsizetype offset; };
@@ -618,13 +824,24 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         const auto &line=sourceLines[lineIndex];
         const auto fields=words(line);
         if(fields.isEmpty()) continue;
-        const auto first=fields[0].first.toLower();
+        // 21d: keywords are compared by their canonical spelling.
+        const auto first=canonicalKeyword(fields[0].first);
         if(section==Read) continue;
+        // 21d: each alias spelling, with its canonical keyword and bytes.
+        for(const auto &field:fields) {
+            const auto canonical=canonicalKeyword(field.first);
+            if(canonical==field.first.toLower()) continue;
+            const auto bare=canonical.endsWith(':')?canonical.left(canonical.size()-1):canonical;
+            for(const auto &alias:datafileKeywordAliases()) if(alias.canonical.toLatin1()==bare) {
+                result.aliases.append({QString::fromUtf8(field.first),QString::fromLatin1(canonical),alias.coverageId,
+                                       alias.meaning,link(file,field.second.first,field.second.second,"alias")});
+                break;
+            }
+        }
         if(section==Header && pending!=Pending::None) {
             // V08-03: further lines of a period matrix, until N x N values.
             if(pending==Pending::Periods) {
-                static const QSet<QByteArray> sections={"vertices","edges","faces","facets","bodies","read"};
-                if(!sections.contains(first)) {
+                if(!sectionKeyword(first) && first!="read") {
                     const int next=readPeriodWords(line,fields,0);
                     addLink(result,file,result.document.authorId,line.begin,line.contentEnd,"continuation");
                     const int n=result.document.settings.spaceDimension;
@@ -638,9 +855,10 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             }
             if(pending==Pending::Constraint && pendingFormula) {
                 int at=-1;
-                if(first=="formula:" || first=="function:") at=1;
-                else if((first=="formula" || first=="function") && fields.size()>1 &&
-                        fields[1].first==":") at=2;
+                // 21d: `formula`/`function` with or without the colon
+                // (measured: all four read the same constraint).
+                if(first=="formula:") at=1;
+                else if(first=="formula") at=fields.size()>1 && fields[1].first==":"?2:1;
                 if(at>=0 && at<fields.size()) {
                     auto &item=result.document.constraints[pendingIndex];
                     const auto begin=fields[at].second.first,end=codeEnd(line);
@@ -675,7 +893,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             // kept as exact labelled source of the declaration's family.
             if(pending==Pending::Quantity || pending==Pending::Instance) {
                 if(componentLine(line,fields)) continue;
-                const auto word=fields[0].first.toLower();
+                const auto word=canonicalKeyword(fields[0].first);
                 if(attributeWords.contains(word)) {
                     int n=0;
                     const int status=pending==Pending::Instance?readInstanceWords(line,fields,n)
@@ -692,7 +910,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 }
             }
             if(pending==Pending::Opaque) {
-                const auto word=fields[0].first.toLower();
+                const auto word=canonicalKeyword(fields[0].first);
                 if(attributeWords.contains(word) || componentWord.match(QString::fromUtf8(fields[0].first)).hasMatch()) {
                     opaque(result,file,line.begin,line.end,"Continuation of a declaration kept as source",
                            opaqueCoverage);
@@ -713,23 +931,60 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             closePending();
         }
         if(first=="read") {
+            // 21e: the read section is a program the Program dock imports
+            // (Import read section); the model keeps its place only.
             section=Read;
-            opaque(result,file,line.begin,file.bytes.size(),"Startup/read program (not visually editable)",
-                   "data.startup_program");
+            ProgramSection read;
+            read.source=link(file,line.begin,file.bytes.size(),"read_section");
+            read.line=lineColumn(file.bytes,line.begin).first;
+            for(int k=lineIndex;k<sourceLines.size() && !read.hasCode;++k) {
+                auto code=sourceLines[k].code.trimmed();
+                if(k==lineIndex) code=code.mid(fields[0].first.size()).trimmed();
+                read.hasCode=!code.isEmpty();
+            }
+            result.readSection=read;
             continue;
         }
-        if(first=="vertices" || first=="edges" || first=="faces" || first=="facets" ||
-           first=="bodies") {
+        if(sectionKeyword(first)) {
             closePending();
-            section=first=="vertices"?Vertices:first=="edges"?Edges:
-                    (first=="faces"||first=="facets")?Facets:Bodies;
+            section=first=="vertices"?Vertices:first=="edges"?Edges:first=="faces"?Facets:Bodies;
             continue;
         }
         // V08-03: a #define macro line (fe/symtest.fe puts them between the
-        // vertices and edges) is lexer input, kept as exact labelled source.
+        // vertices and edges) is lexer input.  21e: it is a macro record;
+        // its replacement and uses are resolved after the whole file.  The
+        // lexer takes `#define` exactly (strcmp): measured, `#DEFINE` (the
+        // manual's spelling) and `# define` are error 3681.
         if(first=="#define" || (first=="#" && fields.size()>1 && fields[1].first.toLower()=="define")) {
-            opaque(result,file,line.begin,line.end,"Macro definition (#define; not visually editable, V12)",
-                   "data.macros");
+            if(fields[0].first!="#define") {
+                issue(result,file,"illegal_directive","Only lowercase #define, written as one word, defines a "
+                      "macro (engine error 3681: Illegal # directive)",fields[0].second.first);
+                continue;
+            }
+            static const QRegularExpression identifierWord("^[A-Za-z_][A-Za-z0-9_]*$");
+            const auto code=line.code;
+            // The name is the identifier after `#define`; the replacement is
+            // the rest of the logical line, comments removed.
+            qsizetype at=fields[0].second.second-line.begin;
+            while(at<code.size() && isSpace(code[at])) ++at;
+            qsizetype nameEnd=at;
+            while(nameEnd<code.size() && (QChar(code[nameEnd]).isLetterOrNumber() || code[nameEnd]=='_')) ++nameEnd;
+            const auto name=code.mid(at,nameEnd-at);
+            if(!identifierWord.match(QString::fromLatin1(name)).hasMatch()) {
+                issue(result,file,"macro_name","#define needs an identifier to define",fields[0].second.first);
+                continue;
+            }
+            qsizetype bodyBegin=nameEnd;
+            while(bodyBegin<code.size() && isSpace(code[bodyBegin])) ++bodyBegin;
+            qsizetype bodyEnd=qMax(bodyBegin,codeEnd(line)-line.begin);
+            MacroDefinition macro;
+            macro.authorId=newAuthorId();
+            macro.name=QString::fromLatin1(name);
+            macro.body=QString::fromUtf8(code.mid(bodyBegin,bodyEnd-bodyBegin)).simplified();
+            macro.source=link(file,line.begin,line.contentEnd,"macro");
+            macro.nameSource=link(file,line.begin+at,line.begin+nameEnd,"macro_name");
+            macro.bodySource=link(file,line.begin+bodyBegin,line.begin+bodyEnd,"macro_body");
+            result.macros.append(macro);
             continue;
         }
         if(first=="#include" || (first=="#" && fields.size()>1 &&
@@ -767,6 +1022,29 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             };
             if(first=="soapfilm" || first=="string") {
                 settings.representation=QString::fromLatin1(first); settingLink(0,"representation"); continue;
+            }
+            // 21e: the load switches (src/lexinit.c KEEP_MACROS_, KEEP_ORIGINALS_)
+            // and dynamic libraries (LOAD_LIBRARY_, a quoted name, error 2098).
+            if(first=="keep_macros" && fields.size()==1) {
+                settings.keepMacros=true; settingLink(0,"keep_macros"); continue;
+            }
+            if(first=="keep_originals" && fields.size()==1) {
+                settings.keepOriginals=true; settingLink(0,"keep_originals"); continue;
+            }
+            if(first=="load_library") {
+                const auto &name=fields.size()==2?fields[1].first:QByteArray();
+                if(name.size()<2 || !name.startsWith('"') || !name.endsWith('"')) {
+                    issue(result,file,"invalid_load_library","load_library needs one double-quoted file name "
+                          "(engine error 2098)",fields[0].second.first);
+                    continue;
+                }
+                const auto spelling=QString::fromUtf8(name.mid(1,name.size()-2));
+                const auto role="load_library:"+QString::number(settings.loadLibraries.size());
+                settings.loadLibraries.append(spelling);
+                addLink(result,file,result.document.authorId,fields[1].second.first+1,fields[1].second.second-1,role);
+                result.startup.append({"load_library",spelling,result.document.authorId,{},
+                                       link(file,fields[1].second.first+1,fields[1].second.second-1,role)});
+                continue;
             }
             // V08-04: simplex_representation and surface_dimension, in either
             // order.  Without simplex, surface_dimension 1 is a string model
@@ -840,6 +1118,28 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                            fields[1].second.first);
                 continue;
             }
+            // 21e: `parameter NAME parameter_file "FILE"` (src/lexinit2.c): the
+            // values are read from FILE when the datafile loads.
+            if((first=="parameter" || first=="optimizing_parameter") && fields.size()==4 &&
+               canonicalKeyword(fields[2].first)=="parameter_file") {
+                const auto &name=fields[3].first;
+                if(name.size()<2 || !name.startsWith('"') || !name.endsWith('"')) {
+                    issue(result,file,"invalid_parameter_file","parameter_file needs a double-quoted file name "
+                          "(engine error 1678)",fields[3].second.first);
+                    continue;
+                }
+                Parameter item;
+                item.name=QString::fromUtf8(fields[1].first);
+                item.authorId=idFor(line,"parameter",item.name);
+                item.optimizing=first=="optimizing_parameter";
+                item.valueFile=QString::fromUtf8(name.mid(1,name.size()-2));
+                result.document.parameters.append(item);
+                addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+                const auto fileLink=link(file,fields[3].second.first+1,fields[3].second.second-1,"value_file");
+                result.links[item.authorId].append(fileLink);
+                result.startup.append({"parameter_file",item.valueFile,item.authorId,item.name,fileLink});
+                continue;
+            }
             if((first=="parameter" || first=="optimizing_parameter") && fields.size()>=4 &&
                fields[2].first=="=") {
                 Parameter item;
@@ -848,9 +1148,9 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 item.optimizing=first=="optimizing_parameter";
                 int end=fields.size(),delta=-1,scale=-1;
                 for(int n=3;n<fields.size();++n) {
-                    const auto word=fields[n].first.toLower();
+                    const auto word=canonicalKeyword(fields[n].first);
                     if(word=="pdelta" && n+2<fields.size() && fields[n+1].first=="=") delta=n;
-                    if(word=="pscale" && n+2<fields.size() && fields[n+1].first=="=") scale=n;
+                    if(word=="scale" && n+2<fields.size() && fields[n+1].first=="=") scale=n;
                 }
                 end=qMin(delta<0?end:delta,scale<0?end:scale);
                 item.value=QString::fromUtf8(file.bytes.mid(fields[3].second.first,
@@ -868,10 +1168,9 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 int formula=-1,n=2;
                 while(n<fields.size() && flagWords.contains(fields[n].first.toLower())) ++n;
                 if(n<fields.size()) {
-                    const auto word=fields[n].first.toLower();
-                    if(word=="formula:" || word=="function:") formula=n+1;
-                    else if((word=="formula" || word=="function") && n+1<fields.size() &&
-                            fields[n+1].first==":") formula=n+2;
+                    const auto word=canonicalKeyword(fields[n].first);
+                    if(word=="formula:") formula=n+1;
+                    else if(word=="formula") formula=n+1<fields.size() && fields[n+1].first==":"?n+2:n+1;
                 }
                 if(n==fields.size() || (formula>=0 && formula<fields.size())) {
                     Constraint item;
@@ -889,13 +1188,13 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                         item.formula=codeText(line,begin,end);
                         addLink(result,file,item.authorId,begin,end,"formula");
                     }
-                    result.document.constraints.append(item); constraintIds.insert(item.sourceLabel,item.authorId);
+                    result.document.constraints.append(item); constraintIds.insert(item.sourceLabel.toLower(),item.authorId);
                     pending=Pending::Constraint; pendingIndex=result.document.constraints.size()-1;
                     pendingFormula=formula<0; pendingOffset=line.begin;
                     continue;
                 }
             }
-            if(first=="boundary" && fields.size()>=4 && fields[2].first.toLower()=="parameters") {
+            if(first=="boundary" && fields.size()>=4 && canonicalKeyword(fields[2].first)=="parameter") {
                 static const QSet<QByteArray> flagWords={"convex","nonwall"};
                 bool ok=false;
                 const int count=QString::fromLatin1(fields[3].first).toInt(&ok);
@@ -913,7 +1212,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                     addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
                     addLink(result,file,item.authorId,fields[3].second.first,fields[3].second.second,
                             "parameter_count");
-                    result.document.boundaries.append(item); boundaryIds.insert(item.sourceLabel,item.authorId);
+                    result.document.boundaries.append(item); boundaryIds.insert(item.sourceLabel.toLower(),item.authorId);
                     pending=Pending::Boundary; pendingIndex=result.document.boundaries.size()-1;
                     pendingOffset=line.begin;
                     continue;
@@ -973,6 +1272,13 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                     continue;
                 }
             }
+            // 21d: doc/datafile.htm names sqgauss as a synonym, but the datafile
+            // lexer does not know it (measured: SYNTAX ERROR 1106).
+            if(first=="sqgauss") {
+                issue(result,file,"unknown_keyword","sqgauss is not a datafile keyword (engine error 1106: "
+                      "Illegal token); write squared_gaussian_curvature",fields[0].second.first);
+                continue;
+            }
             unconvertedHeader=headerCoverage(first,unconvertedHeader);
             opaque(result,file,line.begin,line.end,"Unsupported datafile header syntax",
                    unconvertedHeader);
@@ -1000,7 +1306,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             // line names a boundary.  A parenthesized value may contain spaces.
             int boundaryAt=-1;
             for(int n=1;n<fields.size();++n)
-                if(fields[n].first.toLower()=="boundary") { boundaryAt=n; break; }
+                if(canonicalKeyword(fields[n].first)=="boundary") { boundaryAt=n; break; }
             const int wanted=boundaryAt>0?std::numeric_limits<int>::max()
                                           :result.document.settings.spaceDimension;
             QVector<QPair<qsizetype,qsizetype>> values;
@@ -1030,10 +1336,10 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             bool supported=true;
             const int properties=n;
             for(;n<fields.size();++n) {
-                const auto property=fields[n].first.toLower();
+                const auto property=canonicalKeyword(fields[n].first);
                 if(property=="fixed") item.properties.fixed=true;
                 else if(property=="no_refine") item.properties.noRefine=true;
-                else if((property=="constraint" || property=="constraints") && n+1<fields.size() &&
+                else if(property=="constraint" && n+1<fields.size() &&
                         isDeclarationWord(constraintIds,fields[n+1].first)) {
                     while(n+1<fields.size() && isDeclarationWord(constraintIds,fields[n+1].first)) {
                         const auto id=declarationReference(constraintIds,fields[++n].first);
@@ -1091,14 +1397,14 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 if(std::any_of(wrap.cbegin(),wrap.cend(),[](int value) { return value!=0; })) item.wrap=wrap;
             }
             for(int n=propertiesAt;n<fields.size();++n) {
-                const auto property=fields[n].first.toLower();
+                const auto property=canonicalKeyword(fields[n].first);
                 if(property=="wrap" && n+1<fields.size()) {
                     item.wrapCode=codeText(line,fields[n+1].second.first,fields[n+1].second.second);
                     addLink(result,file,item.authorId,fields[n+1].second.first,fields[n+1].second.second,"wrap_code");
                     ++n;
                 } else if(property=="fixed") item.properties.fixed=true;
                 else if(property=="no_refine") item.properties.noRefine=true;
-                else if((property=="constraint" || property=="constraints") && n+1<fields.size() &&
+                else if(property=="constraint" && n+1<fields.size() &&
                         isDeclarationWord(constraintIds,fields[n+1].first)) {
                     while(n+1<fields.size() && isDeclarationWord(constraintIds,fields[n+1].first)) {
                         const auto id=declarationReference(constraintIds,fields[++n].first);
@@ -1134,10 +1440,10 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             }
             bool supported=true;
             for(int property=n;property<fields.size();++property) {
-                const auto word=fields[property].first.toLower();
+                const auto word=canonicalKeyword(fields[property].first);
                 if(word=="fixed") item.properties.fixed=true;
                 else if(word=="no_refine") item.properties.noRefine=true;
-                else if((word=="constraint" || word=="constraints") && property+1<fields.size() &&
+                else if(word=="constraint" && property+1<fields.size() &&
                         isDeclarationWord(constraintIds,fields[property+1].first)) {
                     while(property+1<fields.size() && isDeclarationWord(constraintIds,fields[property+1].first)) {
                         const auto id=declarationReference(constraintIds,fields[++property].first);
@@ -1169,10 +1475,10 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             Facet item; item.authorId=idFor(line,"facet",label); item.sourceLabel=label;
             bool supported=true;
             for(int property=n;property<fields.size();++property) {
-                const auto word=fields[property].first.toLower();
+                const auto word=canonicalKeyword(fields[property].first);
                 if(word=="fixed") item.properties.fixed=true;
                 else if(word=="no_refine") item.properties.noRefine=true;
-                else if((word=="constraint" || word=="constraints") && property+1<fields.size() &&
+                else if(word=="constraint" && property+1<fields.size() &&
                         isDeclarationWord(constraintIds,fields[property+1].first)) {
                     while(property+1<fields.size() && isDeclarationWord(constraintIds,fields[property+1].first)) {
                         const auto id=declarationReference(constraintIds,fields[++property].first);
@@ -1200,15 +1506,17 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 const auto text=QString::fromLatin1(fields[n].first);
                 pending.refs.append({text.startsWith('-')?text.mid(1):text,text.startsWith('-')}); ++n;
             }
-            const int fewest=result.document.settings.representation=="soapfilm"?4:1;
-            if(pending.refs.size()<fewest) {
-                issue(result,file,"invalid_body","Body "+label+" needs at least "+
-                      QString(fewest==1?"one facet label":"four facet labels"),line.begin);
+            // 21d: the engine takes a body of any number of facets; one
+            // bounded partly by constraint content integrals may list only
+            // one (fe/sphere.fe's liquid, measured: 1 body, energy
+            // 2.94280904158206).  An open body is the model's warning.
+            if(pending.refs.isEmpty()) {
+                issue(result,file,"invalid_body","Body "+label+" needs at least one facet label",line.begin);
                 continue;
             }
             Body item; item.authorId=idFor(line,"body",label); item.sourceLabel=label;
             while(n<fields.size()) {
-                const auto property=fields[n].first.toLower();
+                const auto property=canonicalKeyword(fields[n].first);
                 if((property=="volume" || property=="density") && n+1<fields.size()) {
                     if(property=="volume") {
                         item.targetVolume=QString::fromUtf8(fields[n+1].first);
@@ -1266,6 +1574,68 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             else body.boundary.append({id,reference.second});
         }
     }
+    // 21e: macro uses.  Every identifier token after a definition with its
+    // name (case-sensitive; the latest earlier definition wins) is a use,
+    // outside comments and strings; the read section only with keep_macros
+    // (measured: without it `print SIDE` there is error 2381).  A use's
+    // expansion rescans the replacement with the definitions in force at the
+    // use, each substitution starting with a space as the lexer unputs it.
+    {
+        auto &macros=result.macros;
+        const qsizetype readBegin=result.readSection?result.readSection->source.byteBegin:file.bytes.size();
+        const bool keep=result.document.settings.keepMacros;
+        auto definitionAt=[&](const QString &name,qsizetype position) {
+            for(int d=macros.size()-1;d>=0;--d)
+                if(macros[d].name==name && macros[d].source.byteEnd<=position) return d;
+            return -1;
+        };
+        std::function<QString(int,qsizetype,int,bool &)> expand=[&](int d,qsizetype position,int depth,bool &endless) {
+            if(depth>32) { endless=true; return QString(); }
+            const auto body=macros[d].body.toUtf8();
+            QString text;
+            qsizetype copied=0;
+            for(const auto &token:tokenize(body)) {
+                if(token.kind!=SourceToken::Identifier) continue;
+                const auto name=QString::fromUtf8(body.mid(token.byteBegin,token.byteEnd-token.byteBegin));
+                const int inner=definitionAt(name,position);
+                if(inner<0) continue;
+                text+=QString::fromUtf8(body.mid(copied,token.byteBegin-copied))+" "+
+                      expand(inner,position,depth+1,endless);
+                copied=token.byteEnd;
+                if(endless) break;
+            }
+            return text+QString::fromUtf8(body.mid(copied));
+        };
+        for(int d=0;d<macros.size();++d)
+            for(int e=d-1;e>=0 && macros[d].redefines<0;--e) if(macros[e].name==macros[d].name) macros[d].redefines=e;
+        for(const auto &token:file.tokens) {
+            if(token.kind!=SourceToken::Identifier) continue;
+            const qsizetype position=token.byteBegin;
+            const bool inRead=position>=readBegin;
+            if(inRead && !keep) continue;
+            bool definition=false,inMacro=false;
+            for(const auto &macro:macros) {
+                if(position>=macro.source.byteBegin && position<macro.bodySource.byteBegin) definition=true;
+                if(position>=macro.bodySource.byteBegin && position<macro.bodySource.byteEnd) inMacro=true;
+            }
+            if(definition) continue;
+            const auto name=QString::fromUtf8(file.bytes.mid(position,token.byteEnd-position));
+            const int d=definitionAt(name,position);
+            if(d<0) continue;
+            MacroUse use;
+            use.source=link(file,position,token.byteEnd,"macro_use");
+            use.inMacro=inMacro; use.inRead=inRead;
+            bool endless=false;
+            use.expansion=expand(d,position,0,endless).simplified();
+            if(endless) {
+                macros[d].recursive=true;
+                if(!inMacro) issue(result,file,"macro_recursive","Macro "+name+" expands to itself without end; "
+                    "the lexer rescans substitutions with no recursion check (doc/datafile.htm#macros)",position);
+            }
+            macros[d].uses.append(use);
+        }
+    }
+
     if(previousOpaque) {
         QSet<AuthorId> retained;
         for(auto &region:result.opaque) for(const auto &old:*previousOpaque)
@@ -1289,6 +1659,9 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         if(!spans.isEmpty()) offset=spans[0].byteBegin;
         issue(result,file,diagnostic.code,diagnostic.message,offset,diagnostic.authorId);
     }
+    if(!ambiguous.isEmpty())
+        result.identityChange="Identity changed: "+ambiguous.join(", ")+" could not be matched to one previous "
+                              "node and got a new AuthorId. Selections and bindings to it no longer apply.";
     return result;
 }
 
@@ -1319,8 +1692,13 @@ bool SourceDocument::replaceText(const QByteArray &bytes)
     const auto parsed=parse(root,haveValid?&lastValid:hint?&*hint:nullptr,&includeRecords,&opaqueRecords);
     currentDiagnostics=parsed.diagnostics;
     currentValid=currentDiagnostics.isEmpty();
+    identity=parsed.identityChange;
     includeRecords=parsed.includes;
     opaqueRecords=parsed.opaque;
+    aliasRecords=parsed.aliases;
+    macroRecords=parsed.macros;
+    readRecord=parsed.readSection;
+    startupRecords=parsed.startup;
     if(currentValid) {
         lastValid=parsed.document;
         validLinks=parsed.links;
@@ -1328,6 +1706,65 @@ bool SourceDocument::replaceText(const QByteArray &bytes)
         haveValid=true;
     }
     return currentValid;
+}
+
+QStringList SourceDocument::keptSource() const
+{
+    QStringList kept;
+    if(!macroRecords.isEmpty()) kept<<QString("%1 macro definition(s)").arg(macroRecords.size());
+    if(readRecord) kept<<(readRecord->hasCode?QString("the read section (a program)"):QString("the read section"));
+    if(!includeRecords.isEmpty()) kept<<QString("%1 #include line(s)").arg(includeRecords.size());
+    return kept;
+}
+
+std::optional<QByteArray> SourceDocument::withMacroBody(int index,const QString &body,QString *why) const
+{
+    auto refuse=[&](const QString &reason) -> std::optional<QByteArray> {
+        if(why) *why=reason;
+        return std::nullopt;
+    };
+    if(index<0 || index>=macroRecords.size()) return refuse("there is no such macro");
+    const auto text=body.trimmed().toUtf8();
+    if(text.contains('\n') || text.contains('\r')) return refuse("a macro replacement is one line");
+    // `//` would end the replacement; a backslash would continue it.
+    if(text.contains("//")) return refuse("a macro replacement cannot hold //, which starts a comment");
+    if(text.contains('\\')) return refuse("a macro replacement cannot hold a backslash, the line continuation");
+    const auto &macro=macroRecords[index];
+    auto bytes=root.bytes;
+    auto begin=macro.bodySource.byteBegin,end=macro.bodySource.byteEnd;
+    // An empty replacement is written after one space.
+    const QByteArray insert=(begin==end && begin==macro.nameSource.byteEnd && !text.isEmpty())?" "+text:text;
+    bytes.replace(begin,end-begin,insert);
+    return bytes;
+}
+
+FileResolution resolveEngineFile(const QString &spelling,const QString &kind,
+                                 const QString &workingDirectory,const QString &evolverPath)
+{
+    FileResolution result;
+    const QDir working(workingDirectory.isEmpty()?QDir::currentPath():workingDirectory);
+    QStringList directories;
+    for(const auto &entry:evolverPath.split(QDir::listSeparator(),Qt::SkipEmptyParts)) directories<<entry;
+    auto candidate=[&](const QString &path) {
+        const auto absolute=QFileInfo(working,path).absoluteFilePath();
+        result.tried<<QDir::toNativeSeparators(absolute);
+        if(result.path.isEmpty() && QFileInfo(absolute).isFile()) result.path=absolute;
+    };
+    if(kind=="load_library") {
+        candidate(spelling);
+        for(const auto &directory:directories) candidate(QDir(directory).filePath(spelling));
+    } else {
+        for(const auto &name:{spelling,spelling+".fe"}) {
+            candidate(name);
+            for(const auto &directory:directories) candidate(QDir(directory).filePath(name));
+        }
+    }
+    if(result.path.isEmpty())
+        result.why=QString("\"%1\" is not in the engine's working directory (%2)%3").arg(spelling,
+            QDir::toNativeSeparators(working.absolutePath()),
+            directories.isEmpty()?QString(" and EVOLVERPATH is not set"):
+                                  QString(" nor on EVOLVERPATH (%1)").arg(directories.join(QDir::listSeparator())));
+    return result;
 }
 
 bool SourceDocument::editVertexCoordinate(const AuthorId &vertexId, int coordinate,
@@ -1348,7 +1785,8 @@ bool SourceDocument::editVertexCoordinate(const AuthorId &vertexId, int coordina
     const auto parsed=parse(trial,&lastValid,&includeRecords,&opaqueRecords);
     if(!parsed.diagnostics.isEmpty()) return false;
     root=trial; lastValid=parsed.document; validLinks=parsed.links;
-    includeRecords=parsed.includes; opaqueRecords=parsed.opaque;
+    includeRecords=parsed.includes; opaqueRecords=parsed.opaque; aliasRecords=parsed.aliases;
+    macroRecords=parsed.macros; readRecord=parsed.readSection; startupRecords=parsed.startup;   // 21e
     currentDiagnostics.clear(); currentValid=true; haveValid=true;
     projectionGeneration=root.generation;
     return true;
@@ -1407,6 +1845,589 @@ MappedDiagnostic SourceDocument::mapDiagnostic(const QString &sourceFile, int li
         result.approximate=!result.authorId.isEmpty();
     }
     return result;
+}
+
+// ---- 21c preserving patches ------------------------------------------------
+
+namespace {
+
+struct PatchNode { QString kind; AuthorId id; QString label; };
+
+const QStringList &patchKinds()
+{
+    static const QStringList kinds={"parameter","constraint","boundary","method_instance","quantity",
+                                    "vertex","edge","facet","body"};
+    return kinds;
+}
+
+QVector<PatchNode> patchNodes(const ModelDocument &d,const QString &kind)
+{
+    QVector<PatchNode> r;
+    if(kind=="parameter") for(const auto &x:d.parameters) r.append({kind,x.authorId,x.name});
+    if(kind=="constraint") for(const auto &x:d.constraints) r.append({kind,x.authorId,x.sourceLabel});
+    if(kind=="boundary") for(const auto &x:d.boundaries) r.append({kind,x.authorId,x.sourceLabel});
+    if(kind=="method_instance") for(const auto &x:d.methodInstances) r.append({kind,x.authorId,x.name});
+    if(kind=="quantity") for(const auto &x:d.quantities) r.append({kind,x.authorId,x.name});
+    if(kind=="vertex") for(const auto &x:d.vertices) r.append({kind,x.authorId,x.sourceLabel});
+    if(kind=="edge") for(const auto &x:d.edges) r.append({kind,x.authorId,x.sourceLabel});
+    if(kind=="facet") for(const auto &x:d.facets) r.append({kind,x.authorId,x.sourceLabel});
+    if(kind=="body") for(const auto &x:d.bodies) r.append({kind,x.authorId,x.sourceLabel});
+    return r;
+}
+
+QString kindName(const QString &kind)
+{
+    return kind=="method_instance"?"method instance":kind;
+}
+
+// A canonical line without its `// @author` (or midpoint) comment.
+QByteArray withoutComment(QByteArray line)
+{
+    bool quote=false;
+    for(qsizetype n=0;n+1<line.size();++n) {
+        if(line[n]=='"') quote=!quote;
+        if(!quote && line[n]=='/' && line[n+1]=='/') { line.truncate(n); break; }
+    }
+    while(!line.isEmpty() && isSpace(line.back())) line.chop(1);
+    return line;
+}
+
+struct CanonicalLine { QString role; QByteArray full; QByteArray code; };
+
+// Each node's canonical lines, by AuthorId; the document's setting lines
+// go to `settings`.  A quadratic edge's generated midpoint vertex line is
+// derived output (the engine makes it from the edge), not source.
+QHash<AuthorId,QVector<CanonicalLine>> canonicalLines(const ModelDocument &d,QVector<CanonicalLine> &settings)
+{
+    const auto emission=d.emitCanonical();
+    QHash<AuthorId,QVector<CanonicalLine>> result;
+    for(const auto &span:emission.spans) {
+        auto full=emission.source.mid(span.byteBegin,span.byteEnd-span.byteBegin);
+        while(full.endsWith('\n') || full.endsWith('\r')) full.chop(1);
+        if(span.authorId==d.authorId) {
+            if(span.role!="section" && span.role!="document" && span.role!="identity")
+                settings.append({span.role,full,withoutComment(full)});
+            continue;
+        }
+        if(span.role=="midpoint") continue;
+        result[span.authorId].append({span.role,full,withoutComment(full)});
+    }
+    return result;
+}
+
+struct Word { QByteArray text; qsizetype begin=0,end=0; QByteArray key={}; };
+
+// Whitespace-separated words; a parenthesized group or a string is one word,
+// as the element readers take a parenthesized value.
+QVector<Word> groupedWords(const QByteArray &code,qsizetype base)
+{
+    QVector<Word> result;
+    qsizetype at=0;
+    auto separator=[](char ch) { return isSpace(ch) || ch==','; };
+    while(at<code.size()) {
+        while(at<code.size() && separator(code[at])) ++at;
+        if(at==code.size()) break;
+        const auto begin=at;
+        int depth=0; bool quote=false;
+        while(at<code.size()) {
+            const char ch=code[at];
+            if(quote) { if(ch=='\\') ++at; else if(ch=='"') quote=false; ++at; continue; }
+            if(ch=='"') quote=true;
+            else if(ch=='(') ++depth;
+            else if(ch==')') --depth;
+            else if(separator(ch) && depth<=0) break;
+            ++at;
+        }
+        result.append({code.mid(begin,at-begin),base+begin,base+at});
+    }
+    return result;
+}
+
+// Longest common subsequence of two word lists: matched (left, right) pairs.
+template<typename Equal>
+QVector<QPair<int,int>> commonWords(int n,int m,Equal equal)
+{
+    QVector<int> table((n+1)*(m+1),0);
+    auto cell=[&](int i,int j) -> int & { return table[i*(m+1)+j]; };
+    for(int i=n-1;i>=0;--i) for(int j=m-1;j>=0;--j)
+        cell(i,j)=equal(i,j)?cell(i+1,j+1)+1:qMax(cell(i+1,j),cell(i,j+1));
+    QVector<QPair<int,int>> pairs;
+    int i=0,j=0;
+    while(i<n && j<m) {
+        if(equal(i,j)) { pairs.append({i,j}); ++i; ++j; }
+        else if(cell(i+1,j)>=cell(i,j+1)) ++i;
+        else ++j;
+    }
+    return pairs;
+}
+
+// A file word and a canonical word name the same thing (keywords ignore
+// case; `constraints` is the plural spelling the emission writes singular).
+QByteArray normalWord(QByteArray word)
+{
+    word=canonicalKeyword(word);   // 21d: every alias spelling
+    if(word=="colour") return "color";
+    return word;
+}
+
+// An element property keyword and its value are one unit (`boundary 1`,
+// `density 0`); `constraint` takes every label that follows it.  Units are
+// compared by their normalized words.
+QVector<Word> propertyUnits(const QVector<Word> &words)
+{
+    static const QSet<QByteArray> valued={"boundary","density","color","tag","original","volume",
+        "pressure","volconst","method","quantity","wrap","phase","opacity","frontcolor","backcolor",
+        "hit_partner","actual_volume","pdelta","scale"};
+    QVector<Word> result;
+    for(int n=0;n<words.size();++n) {
+        Word unit=words[n];
+        unit.key=normalWord(unit.text);
+        const bool constraint=unit.key=="constraint";
+        if(n>0 && (constraint || valued.contains(unit.key))) {
+            if(n+1<words.size() && words[n+1].text=="=" && !constraint) {   // pdelta = x
+                unit.text+=" ="; unit.key+=" ="; unit.end=words[++n].end;
+            }
+            while(n+1<words.size() && !elementPropertyWord(words[n+1].text)) {
+                unit.text+=" "+words[n+1].text; unit.key+=" "+normalWord(words[n+1].text);
+                unit.end=words[++n].end;
+                if(!constraint) break;
+            }
+        }
+        result.append(unit);
+    }
+    return result;
+}
+
+} // namespace
+
+std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,const ModelDocument &from,
+                                                     const ModelDocument &to,QString *why)
+{
+    auto refuse=[&](const QString &reason) -> std::optional<QByteArray> {
+        if(why) *why=reason;
+        return std::nullopt;
+    };
+    if(to.toJson()==from.toJson()) return source;
+    const auto base=importRoot(source,{},&from);
+    if(!base.currentTextValid() || base.document().toJson()!=from.toJson())
+        return refuse("the kept text does not import as the current model");
+    struct Edit { qsizetype begin,end; QByteArray text; int order; };
+    QVector<Edit> edits;
+    int order=0;
+    auto linkOf=[&](const AuthorId &id,const QString &role) -> std::optional<SourceLink> {
+        std::optional<SourceLink> found;
+        for(const auto &link:base.links(id)) if(link.role==role) {
+            if(found) return std::nullopt;
+            found=link;
+        }
+        return found;
+    };
+
+    // ---- 1. linked fields: only their differing middle bytes ------------------
+    ModelDocument mid=to;
+    auto field=[&](const AuthorId &id,const QString &role,const QString &old,QString &value) {
+        if(old==value) return;
+        const auto found=linkOf(id,role);
+        const auto text=value.toUtf8();
+        if(!found || text.trimmed().isEmpty() || text.contains('\n') || text.contains('\r')) return;
+        const auto was=source.mid(found->byteBegin,found->byteEnd-found->byteBegin);
+        qsizetype prefix=0;
+        while(prefix<was.size() && prefix<text.size() && was[prefix]==text[prefix]) ++prefix;
+        qsizetype suffix=0;
+        while(suffix<was.size()-prefix && suffix<text.size()-prefix &&
+              was[was.size()-1-suffix]==text[text.size()-1-suffix]) ++suffix;
+        edits.append({found->byteBegin+prefix,found->byteEnd-suffix,text.mid(prefix,text.size()-prefix-suffix),order++});
+        value=old;
+    };
+    for(auto &item:mid.parameters) for(const auto &was:from.parameters)
+        if(was.authorId==item.authorId) field(was.authorId,"value",was.value,item.value);
+    for(auto &item:mid.constraints) for(const auto &was:from.constraints)
+        if(was.authorId==item.authorId) field(was.authorId,"formula",was.formula,item.formula);
+    for(auto &item:mid.boundaries) for(const auto &was:from.boundaries)
+        if(was.authorId==item.authorId && was.components.size()==item.components.size())
+            for(int k=0;k<item.components.size();++k)
+                field(was.authorId,"component_formula:"+QString::number(k),was.components[k],item.components[k]);
+    for(auto &item:mid.vertices) for(const auto &was:from.vertices)
+        if(was.authorId==item.authorId && was.coordinates.size()==item.coordinates.size() &&
+           was.properties.boundary==item.properties.boundary) {
+            const QString role=was.properties.boundary.isEmpty()?"coordinate:":"boundary_parameter:";
+            for(int k=0;k<item.coordinates.size();++k)
+                field(was.authorId,role+QString::number(k),was.coordinates[k],item.coordinates[k]);
+        }
+    for(auto &item:mid.bodies) for(const auto &was:from.bodies)
+        if(was.authorId==item.authorId && was.targetVolume && item.targetVolume)
+            field(was.authorId,"volume",*was.targetVolume,*item.targetVolume);
+    // Method integrands: a named instance's, or a quantity's inline method's
+    // (roles prefixed method:i:), each component its own field.
+    auto integrands=[&](const AuthorId &owner,const QString &prefix,const MethodInstance &was,MethodInstance &item) {
+        if(!was.scalarIntegrand.isEmpty() && !item.scalarIntegrand.isEmpty())
+            field(owner,prefix+"scalar_formula",was.scalarIntegrand,item.scalarIntegrand);
+        if(was.vectorIntegrand.size()==item.vectorIntegrand.size())
+            for(int k=0;k<item.vectorIntegrand.size();++k)
+                field(owner,prefix+"vector_formula:"+QString::number(k),was.vectorIntegrand[k],item.vectorIntegrand[k]);
+        if(was.formIntegrand.size()==item.formIntegrand.size())
+            for(int k=0;k<item.formIntegrand.size();++k)
+                field(owner,prefix+"form_formula:"+QString::number(k),was.formIntegrand[k],item.formIntegrand[k]);
+    };
+    for(auto &item:mid.methodInstances) for(const auto &was:from.methodInstances)
+        if(was.authorId==item.authorId) integrands(was.authorId,{},was,item);
+    for(auto &item:mid.quantities) for(const auto &was:from.quantities)
+        if(was.authorId==item.authorId && was.methods.size()==item.methods.size())
+            for(int i=0;i<item.methods.size();++i)
+                if(was.methods[i].inlineInstance && item.methods[i].inlineInstance)
+                    integrands(was.authorId,"method:"+QString::number(i)+":",was.methods[i].instance,
+                               item.methods[i].instance);
+
+    // Period values are linked fields too.
+    auto matrixFields=[&](const QString &role,const QVector<QVector<QString>> &was,QVector<QVector<QString>> &now) {
+        if(was.size()!=now.size()) return;
+        for(int i=0;i<now.size();++i) if(was[i].size()==now[i].size())
+            for(int j=0;j<now[i].size();++j)
+                field(from.authorId,role+":"+QString::number(i)+":"+QString::number(j),was[i][j],now[i][j]);
+    };
+    matrixFields("period",from.settings.periods,mid.settings.periods);
+    matrixFields("display_period",from.settings.displayPeriods,mid.settings.displayPeriods);
+    // 21e: library and parameter file names are linked fields too.
+    if(from.settings.loadLibraries.size()==mid.settings.loadLibraries.size())
+        for(int i=0;i<mid.settings.loadLibraries.size();++i)
+            field(from.authorId,"load_library:"+QString::number(i),from.settings.loadLibraries[i],
+                  mid.settings.loadLibraries[i]);
+    for(auto &item:mid.parameters) for(const auto &was:from.parameters)
+        if(was.authorId==item.authorId && !was.valueFile.isEmpty() && !item.valueFile.isEmpty())
+            field(was.authorId,"value_file",was.valueFile,item.valueFile);
+
+    QVector<CanonicalLine> settingsFrom,settingsMid;
+    const auto linesFrom=canonicalLines(from,settingsFrom);
+    const auto linesMid=canonicalLines(mid,settingsMid);
+
+    // ---- 3. the text's lines, units and comment owners ------------------------
+    QList<SourceDiagnostic> ignored;
+    auto fileLines=lines(source,ignored,{});
+    joinContinuations(fileLines);
+    QHash<qsizetype,int> lineAt;
+    for(int i=0;i<fileLines.size();++i) lineAt.insert(fileLines[i].begin,i);
+    auto isCode=[&](int i) { return !fileLines[i].code.trimmed().isEmpty(); };
+    auto isBlank=[&](int i) {
+        return source.mid(fileLines[i].begin,fileLines[i].contentEnd-fileLines[i].begin).trimmed().isEmpty();
+    };
+    auto primaryLine=[&](const AuthorId &id) {
+        const auto link=linkOf(id,"primary");
+        return link?lineAt.value(link->byteBegin,-1):-1;
+    };
+    static const QHash<QString,QByteArray> sectionWords={{"vertex","vertices"},{"edge","edges"},
+        {"facet","faces"},{"body","bodies"}};
+    QSet<int> starts,sectionLines;
+    QHash<QString,int> sectionOf;
+    int readLine=-1;
+    for(int i=0;i<fileLines.size();++i) {
+        const auto w=groupedWords(fileLines[i].code,0);
+        if(w.isEmpty()) continue;
+        const auto first=canonicalKeyword(w[0].text);   // 21d: `faces:`, `facet`, `vertex` ...
+        if(first=="read") { readLine=i; starts.insert(i); break; }
+        for(auto it=sectionWords.cbegin();it!=sectionWords.cend();++it)
+            if(it.value()==first && !sectionOf.contains(it.key())) {
+                sectionOf.insert(it.key(),i); starts.insert(i); sectionLines.insert(i);
+            }
+    }
+    for(const auto &kind:patchKinds()) for(const auto &node:patchNodes(from,kind)) {
+        const int line=primaryLine(node.id);
+        if(line>=0) starts.insert(line);
+    }
+    static const QStringList continuations={"Constraint energy/content","Boundary energy/content",
+        "Continuation of a declaration","Quantity setting not converted","Method instance setting not converted"};
+    for(const auto &region:base.opaqueRegions()) {
+        if(std::any_of(continuations.cbegin(),continuations.cend(),
+                       [&](const QString &label) { return region.label.startsWith(label); })) continue;
+        const int line=lineAt.value(region.source.byteBegin,-1);
+        if(line>=0) starts.insert(line);
+    }
+    for(const auto &include:base.includes()) {
+        const int line=lineAt.value(include.source.byteBegin,-1);
+        if(line>=0) starts.insert(line);
+    }
+    // 21e: a macro definition, and a setting line the importer converts
+    // (keep_macros, load_library ... were source-only lines before), is its
+    // own unit; no node's lines take it.
+    for(const auto &macro:base.macros()) {
+        const int line=lineAt.value(macro.source.byteBegin,-1);
+        if(line>=0) starts.insert(line);
+    }
+    for(const auto &setting:base.links(from.authorId)) {
+        if(setting.role=="primary") continue;
+        for(int i=0;i<fileLines.size();++i)
+            if(setting.byteBegin>=fileLines[i].begin && setting.byteBegin<fileLines[i].end) {
+                if(readLine<0 || i<readLine) starts.insert(i);
+                break;
+            }
+    }
+    // A unit is its first line and the code lines up to the next unit;
+    // comment and blank lines after its last code line are not its own.
+    auto lastLine=[&](int first) {
+        int last=first;
+        for(int k=first+1;k<fileLines.size() && !starts.contains(k);++k) if(isCode(k)) last=k;
+        return last;
+    };
+    // Comment lines directly above a unit (no blank line between) move with
+    // it, except a file's opening comments and a section header's.
+    auto leadingLine=[&](int first) {
+        int k=first;
+        while(k>0 && !isCode(k-1) && !isBlank(k-1)) --k;
+        if(k==first || k==0 || sectionLines.contains(k-1)) return first;
+        bool codeAbove=false;
+        for(int n=0;n<k && !codeAbove;++n) codeAbove=isCode(n);
+        return codeAbove?k:first;
+    };
+    const bool annotated=source.contains("// @author ");
+    const QByteArray newline=source.contains("\r\n")?"\r\n":"\n";
+    auto nodeText=[&](const AuthorId &id) {
+        QByteArray text;
+        for(const auto &line:linesMid.value(id)) text+=(annotated?line.full:line.code)+newline;
+        return text;
+    };
+    auto atLineStart=[&](qsizetype position,QByteArray text) {
+        if(position>0 && source[position-1]!='\n') text.prepend(newline);
+        return text;
+    };
+    // The words of text line `line`, which reads as canonical `before`,
+    // changed so it reads as canonical `after`.  Empty, or why not.
+    auto patchWords=[&](int line,const QByteArray &before,const QByteArray &after,const QString &name) -> QString {
+        const auto &text=fileLines[line];
+        const auto a=propertyUnits(groupedWords(text.code,text.begin));
+        const auto b=propertyUnits(groupedWords(before,0));
+        const auto c=propertyUnits(groupedWords(after,0));
+        QVector<int> bToA(b.size(),-1),cToB(c.size(),-1);
+        QVector<bool> bKept(b.size(),false),aUsed(a.size(),false);
+        for(const auto &pair:commonWords(a.size(),b.size(),[&](int i,int j) { return a[i].key==b[j].key; })) {
+            bToA[pair.second]=pair.first; aUsed[pair.first]=true;
+        }
+        // Properties may stand in another order in the text than in the
+        // emission: an unmatched unit pairs with the first equal free one.
+        for(int j=0;j<b.size();++j) if(bToA[j]<0)
+            for(int i=0;i<a.size();++i) if(!aUsed[i] && a[i].key==b[j].key) {
+                bToA[j]=i; aUsed[i]=true; break;
+            }
+        for(const auto &pair:commonWords(b.size(),c.size(),[&](int i,int j) { return b[i].text==c[j].text; })) {
+            cToB[pair.second]=pair.first; bKept[pair.first]=true;
+        }
+        for(int j=0;j<b.size();++j) {
+            if(bKept[j]) continue;
+            const int k=bToA[j];
+            if(k<0) return name+": the text spells \""+QString::fromUtf8(b[j].text)+"\" in a way the patch cannot find";
+            const qsizetype previous=k>0?a[k-1].end:text.begin;
+            const auto gap=source.mid(previous,a[k].begin-previous);
+            bool plain=k>0 && !gap.isEmpty();
+            for(const char ch:gap) plain&=ch==' ' || ch=='\t';
+            if(plain) edits.append({previous,a[k].end,{},order++});
+            else {
+                qsizetype end=a[k].end;
+                while(end<text.contentEnd && (source[end]==' ' || source[end]=='\t')) ++end;
+                edits.append({a[k].begin,end,{},order++});
+            }
+        }
+        int anchor=-1;
+        QByteArrayList pending;
+        auto flush=[&]() {
+            if(pending.isEmpty()) return;
+            int k=-1;
+            for(int j=anchor;j>=0 && k<0;--j) if(bKept[j]) k=bToA[j];
+            if(k>=0) edits.append({a[k].end,a[k].end," "+pending.join(' '),order++});
+            else if(!a.isEmpty()) edits.append({a[0].begin,a[0].begin,pending.join(' ')+" ",order++});
+            pending.clear();
+        };
+        for(int k=0;k<c.size();++k) {
+            if(cToB[k]>=0) { flush(); anchor=cToB[k]; }
+            else pending<<c[k].text;
+        }
+        flush();
+        return {};
+    };
+
+    // ---- 2. model settings: one header line per setting ----------------------
+    {
+        // Canonical order of the settings the emission writes, and the
+        // header words each is spelled with in a datafile.
+        static const QVector<QPair<QString,QStringList>> groups={
+            {"dimension",{"space_dimension"}},{"representation",{"soapfilm","string","simplex_representation"}},
+            {"surface_dimension",{"surface_dimension"}},{"order",{"linear","quadratic","lagrange","lagrange_order"}},
+            {"integral_order",{"integral_order"}},{"integral_order_1d",{"integral_order_1d"}},
+            {"integral_order_2d",{"integral_order_2d"}},{"periodic",{"torus","torus_filled"}},
+            {"symmetry_group",{"symmetry_group"}},{"periods",{"periods","torus_periods"}},
+            {"display_periods",{"display_periods"}},{"keep_macros",{"keep_macros"}},
+            {"keep_originals",{"keep_originals"}},{"load_library",{"load_library"}}};
+        auto groupOf=[&](const QByteArray &word) {
+            for(int g=0;g<groups.size();++g)
+                if(groups[g].second.contains(QString::fromLatin1(canonicalKeyword(word)))) return g;
+            return -1;
+        };
+        auto grouped=[&](const QVector<CanonicalLine> &settings) {
+            QHash<int,QVector<CanonicalLine>> result;
+            int current=-1;
+            for(const auto &line:settings) {
+                if(line.role=="setting") {
+                    const auto words=groupedWords(line.code,0);
+                    current=words.isEmpty()?-1:groupOf(words[0].text);
+                }
+                if(current>=0) result[current].append(line);
+            }
+            return result;
+        };
+        const auto was=grouped(settingsFrom),now=grouped(settingsMid);
+        // The header lines (before the first section) that spell each group.
+        int headerEnd=readLine>=0?readLine:fileLines.size();
+        for(const int line:sectionLines) headerEnd=qMin(headerEnd,line);
+        QHash<int,QVector<int>> spelled;
+        int firstCode=-1;
+        for(int i=0;i<headerEnd;++i) {
+            const auto words=groupedWords(fileLines[i].code,0);
+            if(words.isEmpty()) continue;
+            if(firstCode<0) firstCode=i;
+            const int g=groupOf(words[0].text);
+            if(g>=0) spelled[g].append(i);
+        }
+        for(int g=0;g<groups.size();++g) {
+            const auto before=was.value(g),after=now.value(g);
+            bool same=before.size()==after.size();
+            for(int k=0;same && k<before.size();++k) same=before[k].code==after[k].code;
+            if(same) continue;
+            const QString name="the "+groups[g].first+" setting";
+            if(groups[g].first.endsWith("periods") || before.size()>1 || after.size()>1)
+                return refuse(name+" changes shape; a period matrix is patched value by value only");
+            const auto lines=spelled.value(g);
+            if(lines.size()>1) return refuse(name+" is spelled on more than one line of the text");
+            if(!lines.isEmpty()) {
+                if(after.isEmpty()) {
+                    edits.append({fileLines[lines[0]].begin,fileLines[lines[0]].end,{},order++});
+                    continue;
+                }
+                if(before.isEmpty()) return refuse(name+" is in the text but not in the model");
+                const auto problem=patchWords(lines[0],before[0].code,after[0].code,name);
+                if(!problem.isEmpty()) return refuse(problem);
+                continue;
+            }
+            if(after.isEmpty()) continue;
+            // A new setting line: after the text's line of the nearest earlier
+            // setting, else before the first code line of the header.
+            std::optional<qsizetype> position;
+            for(int e=g-1;e>=0 && !position;--e)
+                if(!spelled.value(e).isEmpty()) position=fileLines[spelled.value(e).last()].end;
+            if(!position) position=firstCode>=0?fileLines[leadingLine(firstCode)].begin:
+                                   headerEnd<fileLines.size()?fileLines[leadingLine(headerEnd)].begin:source.size();
+            edits.append({*position,*position,atLineStart(*position,after[0].code+newline),order++});
+        }
+    }
+
+    QHash<AuthorId,qsizetype> insertedAt;
+    for(int kindIndex=0;kindIndex<patchKinds().size();++kindIndex) {
+        const auto &kind=patchKinds()[kindIndex];
+        const auto was=patchNodes(from,kind),now=patchNodes(mid,kind);
+        QSet<AuthorId> wasIds,nowIds;
+        for(const auto &node:was) wasIds.insert(node.id);
+        for(const auto &node:now) nowIds.insert(node.id);
+        QVector<AuthorId> keptWas,keptNow;
+        for(const auto &node:was) if(nowIds.contains(node.id)) keptWas<<node.id;
+        for(const auto &node:now) if(wasIds.contains(node.id)) keptNow<<node.id;
+        if(keptWas!=keptNow) return refuse("the "+kindName(kind)+" order changes; kept text is patched in place, "
+                                           "not reordered");
+
+        // ---- 4. removed nodes take their lines and owned comments --------------
+        for(const auto &node:was) {
+            if(nowIds.contains(node.id)) continue;
+            const int line=primaryLine(node.id);
+            if(line<0) return refuse(kindName(kind)+" "+node.label+" has no line of its own in the text");
+            edits.append({fileLines[leadingLine(line)].begin,fileLines[lastLine(line)].end,{},order++});
+        }
+
+        // ---- 5. changed nodes: a word patch of their first line ---------------
+        for(const auto &node:now) {
+            if(!wasIds.contains(node.id)) continue;
+            const auto before=linesFrom.value(node.id),after=linesMid.value(node.id);
+            bool same=before.size()==after.size();
+            for(int k=0;same && k<before.size();++k) same=before[k].code==after[k].code;
+            if(same) continue;
+            const QString name=kindName(kind)+" "+node.label;
+            if(before.size()!=after.size() || before.isEmpty())
+                return refuse(name+" gains or loses lines; only its first line is patched in kept text");
+            for(int k=1;k<before.size();++k)
+                if(before[k].code!=after[k].code)
+                    return refuse(name+" changes on a continuation line; only its first line is patched in kept text");
+            const int line=primaryLine(node.id);
+            if(line<0) return refuse(name+" has no line of its own in the text");
+            const auto problem=patchWords(line,before[0].code,after[0].code,name);
+            if(!problem.isEmpty()) return refuse(problem);
+        }
+
+        // ---- 6. inserted nodes follow their previous sibling ------------------
+        for(int i=0;i<now.size();++i) {
+            if(wasIds.contains(now[i].id)) continue;
+            std::optional<qsizetype> position;
+            for(int j=i-1;j>=0 && !position;--j) {
+                if(insertedAt.contains(now[j].id)) position=insertedAt.value(now[j].id);
+                else if(wasIds.contains(now[j].id)) {
+                    const int line=primaryLine(now[j].id);
+                    if(line<0) return refuse(kindName(kind)+" "+now[j].label+" has no line of its own in the text");
+                    position=fileLines[lastLine(line)].end;
+                }
+            }
+            for(int j=i+1;j<now.size() && !position;++j)
+                if(wasIds.contains(now[j].id)) {
+                    const int line=primaryLine(now[j].id);
+                    if(line<0) return refuse(kindName(kind)+" "+now[j].label+" has no line of its own in the text");
+                    position=fileLines[leadingLine(line)].begin;
+                }
+            QByteArray text=nodeText(now[i].id);
+            if(!position && sectionWords.contains(kind)) {
+                if(sectionOf.contains(kind)) position=fileLines[sectionOf.value(kind)].end;
+                else {
+                    // The section is new: before the next section, `read` or the end.
+                    const QStringList order={"vertex","edge","facet","body"};
+                    for(int k=order.indexOf(kind)+1;k<order.size() && !position;++k)
+                        if(sectionOf.contains(order[k])) position=fileLines[sectionOf.value(order[k])].begin;
+                    if(!position) position=readLine>=0?fileLines[readLine].begin:source.size();
+                    text=sectionWords.value(kind)+newline+text+newline;
+                }
+            }
+            if(!position) {
+                // A first declaration of its kind: after the last declaration of
+                // an earlier kind, else before the first section.
+                for(int k=kindIndex-1;k>=0 && !position;--k) {
+                    const auto earlier=patchNodes(from,patchKinds()[k]);
+                    if(earlier.isEmpty()) continue;
+                    const int line=primaryLine(earlier.last().id);
+                    if(line>=0) position=fileLines[lastLine(line)].end;
+                }
+                if(!position) {
+                    int first=readLine;
+                    for(const int line:sectionLines) if(first<0 || line<first) first=line;
+                    position=first>=0?fileLines[leadingLine(first)].begin:source.size();
+                    text+=newline;
+                }
+            }
+            text=atLineStart(*position,text);
+            insertedAt.insert(now[i].id,*position);
+            edits.append({*position,*position,text,order++});
+        }
+    }
+
+    // ---- 7. apply from the end; read back ---------------------------------------
+    std::sort(edits.begin(),edits.end(),[](const Edit &x,const Edit &y) {
+        if(x.begin!=y.begin) return x.begin>y.begin;
+        const bool xDelete=x.end>x.begin,yDelete=y.end>y.begin;
+        if(xDelete!=yDelete) return xDelete;
+        return x.order>y.order;
+    });
+    for(int k=1;k<edits.size();++k)
+        if(edits[k].end>edits[k-1].begin && !(edits[k].end==edits[k-1].begin))
+            return refuse("two changes overlap in the text");
+    QByteArray patched=source;
+    for(const auto &edit:edits) patched.replace(edit.begin,edit.end-edit.begin,edit.text);
+    const auto check=importRoot(patched,{},&to);
+    if(!check.currentTextValid()) {
+        const auto first=check.diagnostics().isEmpty()?QString():check.diagnostics().first().message;
+        return refuse("the patched text is not valid ("+first+")");
+    }
+    if(check.document().toJson()!=to.toJson())
+        return refuse("the patched text does not read back as the edited model");
+    return patched;
 }
 
 } // namespace Authoring

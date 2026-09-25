@@ -1196,3 +1196,152 @@ a new user decision.
   validated as it is (`startDatafile`), and an unchanged opened file is
   applied from its own path. Protocol v1 and the C engine are unchanged.
   Evidence: `planning/gui/validation/21a-native/checks.txt`.
+- D-080 (card 21b: authoring identity and runtime binding): blocks that
+  share a line keep their AuthorIds through the header's comment: a for
+  loop's is `// @author <for> init <uuid> step <uuid>`, which the importer
+  reads beside the old one-id form. A re-import with a hint pairs the
+  blocks of one kind between two content-equal matches only when both sides
+  hold the same number of them; otherwise, and for a `// @author` id already
+  taken, the blocks or nodes get new AuthorIds and the import reports
+  `identity_changed` (a program warning; `SourceDocument::identityChange()`
+  for model text, which stays valid), which the Program and Author docks
+  show. After Apply, the shell binds each author vertex, edge, facet and
+  body to the engine elements whose `original` is its datafile number, read
+  from the phase-12 element pages (`original - id + ordinal` is the
+  original's ordinal; no mask is decoded). The map is one-to-many because
+  the load splits a facet of more than three edges into triangles that keep
+  its original; it is checked against the engine's edge ends and facet
+  vertices, and a reload, a restarted engine, or any move of the element
+  counts or mesh operation counters invalidates all of it, with the reason
+  shown. One selected author element selects and highlights its first
+  engine element, carrying the binding-time fingerprint. A by-id element
+  answer that does not contain the current selection is an earlier
+  selection's answer and is ignored (it used to drop the newer selection
+  during keyboard browsing). Protocol v1 and the C engine are unchanged.
+  Evidence: `planning/gui/validation/21b-native/summary.txt`.
+- D-081 (card 21c: datafile lexical round trip and patch ownership): kept
+  datafile text takes every Author, Declarations and Model settings edit as
+  a preserving patch (`SourceDocument::patchModel`), checked by importing
+  the result again: a linked field (value, formula, component, coordinate,
+  boundary parameter, volume, integrand, period value) is rewritten by its
+  differing bytes; an element, declaration or setting line whose words
+  change is patched word by word against the canonical emission (keyword
+  and value units matched in any order, case ignored), so its label
+  spelling, spacing, comments and unconverted words stay; a removed node
+  takes its lines, its continuation lines and the comment lines directly
+  above it (not a section header's or the file's opening comments); an
+  inserted node follows its previous sibling, else its next, else starts
+  its section, which is created before the next section or `read`. New
+  element labels are one more than the largest label of their kind. What
+  cannot be written that way (a reordering, a continuation-line change of a
+  multi-line declaration, a period matrix shape change, a settings change
+  whose element lines would need generated midpoints) is refused with the
+  reason while the text keeps a source-only region, and regenerated
+  otherwise, as in 21a. Expression spans compose with file links:
+  `Builder::importText` keeps each node's imported text and
+  `preservingSource()` writes unchanged nodes as imported, so a
+  subexpression edit sent through the Declarations dock's To builder / From
+  builder changes only its own bytes. The importer follows the datafile
+  lexer as measured on the native CLI (LF and CRLF): a backslash ending a
+  line splices it (not in a // comment), one inside a line is refused like
+  error 3659, a line without a leading integer continues the element above,
+  an incomplete header expression continues on the next line, commas are
+  whitespace, keywords and declaration names ignore case. The manual's
+  semicolon-as-whitespace rule is not followed: `2  1.0; 0.0; 0.25` reads
+  as (1, 0, 0) in the engine, so the importer refuses it. A body edge used
+  once is an `open_body` warning (fe/mound.fe), not an orientation error.
+  Remainders are on existing cards: fe/knotty.fe's `boundary 1 parameter 1`
+  (21d) and kept-text element-order changes (21s). Protocol v1 and the C
+  engine are unchanged. Evidence:
+  `planning/gui/validation/21c-lexical/checks.txt`,
+  `planning/gui/validation/21c-native/summary.txt`.
+- D-082 (card 21d: datafile spelling aliases): the importer and the
+  preserving patcher compare datafile keywords by one canonical spelling
+  (`canonicalKeyword()` over `datafileKeywordAliases()`), and kept text keeps
+  the file's spelling. The table holds every `datafile_keywords[]` token of
+  `src/datafile.lex` spelled more than one way and gap_constant /
+  spring_constant (one case of `src/lexinit.c`); `--verify-aliases` fails
+  when the lexer gains a spelling the table lacks. A colon after a keyword is
+  whitespace (as in the lexer), so colon section headers open sections and
+  `formula`/`function`/integrand keywords take a value with or without it.
+  Synonyms named only by the manual that the engine refuses (EQUATION,
+  sqgauss) are refused. An alias spelling is classified under its canonical
+  construct's row, so the three alias rows keep no source-only text while
+  legacy energy declarations stay `data.legacy_energies` (21q). A soap film
+  body may list fewer than four facets, as the engine allows (fe/sphere.fe),
+  with the `open_body` warning; the Make body gesture still asks for four.
+  `V14-coverage.py --tally` checks a newer acceptance tally in place of
+  V14's frozen one. Protocol v1 and the C engine are unchanged. Evidence:
+  `planning/gui/validation/21d-aliases/checks.txt`,
+  `planning/gui/validation/21d-native/summary.txt`.
+- D-083 (card 21e: datafile macros and startup file references): a
+  `#define` macro is a source-level record of the kept text, not model IR
+  and not a source-only region. The importer does not expand macros; each
+  use is linked with the expansion the lexer reads, following rules
+  measured on the CLI (exact lowercase `#define`, else error 3681;
+  case-sensitive names; the latest earlier definition wins; rescanned at
+  the use; backslash continuation; `//` ends it; read-section uses only with
+  `keep_macros`); a self-expanding macro is refused because the CLI never
+  finishes. A replacement edit rewrites only its bytes. The read section is
+  a program-section record (its contents are the Program dock's), so it no
+  longer counts as source-only; `keptSource()` (macros, a read section,
+  includes) blocks Format and unpatchable regeneration exactly as
+  source-only regions do. `keep_macros`, `keep_originals` and
+  `load_library` are model settings and `parameter_file` a parameter field
+  (additive JSON; format_version stays 1). Startup files resolve as the
+  engine opens them, or say why not; Preview/Apply refuse a `load_library`
+  model unless the engine reports a `dynamic_libraries` capability (the
+  bridge publishes none; builds without ENABLE_DLL stop with error 2204) and
+  a `parameter_file` the engine would not find (error 1356). Protocol v1 and
+  the C engine are unchanged. Evidence:
+  `planning/gui/validation/21e-macros/checks.txt`,
+  `planning/gui/validation/21e-native/summary.txt`.
+- D-084 (card 21f: internal variables, constants and named colors): the
+  expression catalog carries the whole `src/datafile.lex`
+  `internal_variables` table (104 names) and `colornames` table (22), and
+  the gate checks both against the lexer (names, order, alias tokens) and
+  `src/extern.h` (color integers) mechanically. Mutability is what the
+  engine does, measured on the CLI for every name, not what the manual
+  says: 58 read-only (SYNTAX ERROR 1414; this includes autochop_length and
+  check_count, which `evalmore.c` could set but `yexparse.c` refuses), 43
+  read-write, gap_constant/spring_constant set-only (they lex as the
+  GAP_CONSTANT setting token, so `gap_constant := v` works and a read is
+  ERROR 2385), and corona_state guarded by the MPI_EVOLVER build (ERROR
+  1208 here). An alias is its canonical variable with the spelling kept;
+  a color name is a Constant node of its canonical color (gray/grey are
+  lightgray 7, not darkgray) with the spelling kept. A program assignment
+  to an internal variable is an Assignment with `internal` set instead of a
+  bound program variable (additive JSON field; format_version unchanged);
+  one the action registry names stays that action. Read-only and guarded
+  targets are refused before any engine with the engine's error text.
+  Protocol v1 and the C engine are unchanged. Evidence:
+  `planning/gui/validation/21f-internals/checks.txt`,
+  `planning/gui/validation/21f-native/summary.txt`.
+- D-085 (card 21g: matrix and special expression functions): the eight
+  value forms of `expr.matrix` and `expr.misc` (matrix_inverse,
+  matrix_determinant, the infix dot_product, sizeof, is_defined,
+  valid_element, valid_constraint, valid_boundary) are one new expression
+  node kind, `Special`, with a catalog checked mechanically against the
+  lexer rows and the `src/command.yac` token declarations; a whole array as
+  an operand (the grammar's `arraylvalue`) is a second new kind,
+  `ArrayName`, which is valid only there. Semantics are measured on the CLI,
+  not taken from the manual: matrix_inverse returns 1, or 0 for a singular
+  matrix (the manual says it returns nothing); dot_product accepts only an
+  array on each side, so it binds like a primary (`-a dot_product b` is
+  -(a.b), `a dot_product b^2` is (a.b)^2) and is emitted with the
+  precedence of `*`. `matrix_multiply(A, B, C)` is a command, not a value,
+  so it is a Program Call block to a built-in target (`verb` "builtin",
+  additive JSON value; format_version unchanged) whose three arguments are
+  whole arrays; C equal to A or B is refused before any engine (3866,
+  3867) and in an expression it is refused with ERROR 2385. The
+  build-provided user functions are exactly this build's `src/userfunc.c`
+  table (usr1, usr2), lexed case-sensitively; usr0 is refused (1448), usr3
+  and above are refused as past the table although the engine's parser
+  accepts them, and usr1/usr2 are allowed only in constraint formulas and
+  method integrands, because the CLI crashes with an access violation
+  evaluating them in a command, a parameter value or an aggregate (the
+  engine passes no coordinates there). An element array attribute operand
+  (`vertex[1].vat`) stays labelled for `expr.attributes` (card 21i).
+  Protocol v1 and the C engine are unchanged. Evidence:
+  `planning/gui/validation/21g-special/checks.txt`,
+  `planning/gui/validation/21g-native/summary.txt`.

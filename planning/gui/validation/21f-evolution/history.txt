@@ -1,0 +1,44 @@
+16:30:35  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+16:30:35  [Console]  printf "PSCALE %.17g\n",scale  - ok at READY_MAIN
+16:30:35  [Console]  printf "PLIMIT %.17g\n",scale_limit  - ok at READY_MAIN
+16:30:35  [Console]  printf "PMULT %.17g\n",scale_scale  - ok at READY_MAIN
+16:30:35  [Console]  printf "PTIME %.17g\n",total_time  - ok at READY_MAIN
+16:30:35  [Console]  conj_grad on  - ok at READY_MAIN
+16:30:35  [Console]  conj_grad off  - ok at READY_MAIN
+16:30:35  [Evolution scale bound]  scale_limit := 0.35  - ok at READY_MAIN
+16:30:36  [Evolution fix scale]  optimize off  - ok at READY_MAIN
+16:30:36  [Evolution optimize]  optimize 1  - ok at READY_MAIN
+16:30:36  [Evolution ribiere]  ribiere off  - ok at READY_MAIN
+16:30:36  [Evolution ribiere]  ribiere on  - ok at READY_MAIN
+16:30:37  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+16:30:37  [Evolution scale bound]  scale_limit := 0.5  - ok at READY_MAIN
+16:30:37  [Evolution conjugate gradient]  conj_grad on  - ok at READY_MAIN
+16:30:37  [Run]  go 20  - ok at READY_MAIN
+16:30:37  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+16:30:37  [Console]  scale_limit := 0.5  - ok at READY_MAIN
+16:30:37  [Console]  conj_grad on  - ok at READY_MAIN
+16:30:37  [Console]  go 20  - ok at READY_MAIN
+16:30:38  [Open]  load "C:/Users/Henry/Documents/evolver/fe/mound.fe"  - ok at READY_MAIN
+16:30:38  [Evolution multiplier]  scale_scale := 0.9  - ok at READY_MAIN
+16:30:38  [Evolution check_increase]  check_increase on  - ok at READY_MAIN
+16:30:38  [Run]  go 15  - ok at READY_MAIN
+16:30:38  [Open]  load "C:/Users/Henry/Documents/evolver/fe/mound.fe"  - ok at READY_MAIN
+16:30:38  [Console]  scale_scale := 0.9  - ok at READY_MAIN
+16:30:38  [Console]  check_increase on  - ok at READY_MAIN
+16:30:38  [Console]  go 15  - ok at READY_MAIN
+16:30:39  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+16:30:39  [Evolution converge]  { gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < 200 and abs(gui_converge_previous - total_energy) > 1e-8 and breakflag == 0) }  - ok at READY_MAIN
+16:30:39  [Console]  printf "PSTEPS %d\n",gui_converge_steps  - ok at READY_MAIN
+16:30:39  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+16:30:39  [Console]  go 4  - ok at READY_MAIN
+16:30:40  [Open]  load "C:/Users/Henry/Documents/evolver/fe/cube.fe"  - ok at READY_MAIN
+16:30:40  [Evolution converge]  { gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < 100000000 and abs(gui_converge_previous - total_energy) > -1 and breakflag == 0) }  - cancelled at READY_MAIN
+16:30:41  [Stop]  (cancel request)  - sent
+16:30:41  [Console]  go 1  - ok at READY_MAIN
+16:30:41  [Open]  load "C:/Users/Henry/Documents/evolver/fe/mound.fe"  - ok at READY_MAIN
+16:30:41  [Step]  go 1  - ok at READY_MAIN
+16:30:41  [Step]  go 1  - ok at READY_MAIN
+16:30:42  [Step]  go 1  - ok at READY_MAIN
+16:30:42  [Step]  go 1  - ok at READY_MAIN
+16:30:42  [Step]  go 1  - ok at READY_MAIN
+16:30:43  [Console]  go 1  - ok at READY_MAIN

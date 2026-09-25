@@ -179,6 +179,12 @@ struct Statement {
     QString text;
     QString coverage;
 
+    // ---- 21f ----------------------------------------------------------------
+    // Assignment: an internal variable target (src/datafile.lex
+    // internal_variables), as spelled; `variable` is then empty.  The engine
+    // refuses a read-only one (SYNTAX ERROR 1414).
+    QString internal;
+
     bool isCompound() const {
         return kind==Kind::Block || kind==Kind::If || kind==Kind::While || kind==Kind::DoWhile ||
                kind==Kind::For || kind==Kind::Foreach || kind==Kind::Procedure || kind==Kind::Function ||

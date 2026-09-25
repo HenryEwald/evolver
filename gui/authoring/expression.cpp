@@ -173,29 +173,208 @@ const QList<SymbolInfo> &constants()
     return list;
 }
 
+namespace {
+
+// One src/datafile.lex internal_variables row.  `mutability` is what the
+// engine does with `name := value`, measured on the CLI (21f): read_only is
+// SYNTAX ERROR 1414 (src/yexparse.c SET_INTERNAL_ settable list), read_write
+// assigns, set_only (gap_constant, spring_constant) lexes as the GAP_CONSTANT
+// setting token: `gap_constant := value` sets it, but the name cannot be read
+// in an expression (errors 2385, 2382).  The help anchor is the name's
+// <a name> in doc/<file>; a file ending in '#' has only the table anchor.
+SymbolInfo iv(const char *name,const char *category,const char *summary,const char *mutability,
+              const char *help="syntax.htm",const char *canonical="",const char *note="",
+              const char *guard="",bool volatileValue=false)
+{
+    SymbolInfo info;
+    info.name=QLatin1String(name); info.category=QLatin1String(category); info.summary=QLatin1String(summary);
+    info.mutability=QLatin1String(mutability);
+    info.mutableValue=info.mutability!="read_only";
+    info.canonical=QLatin1String(canonical);
+    info.note=QLatin1String(note); info.guard=QLatin1String(guard); info.volatileValue=volatileValue;
+    info.helpFile=QLatin1String(help);
+    info.helpAnchor=info.name;
+    if(info.helpFile.endsWith('#')) { info.helpFile.chop(1); info.helpAnchor="internal variables"; }
+    return info;
+}
+
+} // namespace
+
 const QList<SymbolInfo> &internalVariables()
 {
-    // A V06 subset of src/datafile.lex internal_variables; V06a closes the table
-    // and verifies each mutability flag.
+    // 21f: every row of src/datafile.lex internal_variables (104 names,
+    // aliases included), in the lexer's order, with the mutability measured
+    // on the CLI by `print name` and `name := name`.
+    static const char *RO="read_only",*RW="read_write",*SO="set_only";
     static const QList<SymbolInfo> list={
-        {"vertex_count","count","number of vertices",false},
-        {"edge_count","count","number of edges",false},
-        {"facet_count","count","number of facets",false},
-        {"body_count","count","number of bodies",false},
-        {"facetedge_count","count","number of facetedges",false},
-        {"total_energy","energy","total energy",false},
-        {"total_area","energy","total facet area",false},
-        {"total_length","energy","total edge length",false},
-        {"total_time","iteration","elapsed evolution time",true},
-        {"iteration_counter","iteration","iteration counter",false},
-        {"scale","iteration","current scale factor",true},
-        {"space_dimension","model","ambient space dimension",false},
-        {"surface_dimension","model","surface dimension",false},
-        {"constraint_tolerance","tolerance","constraint tolerance",true},
-        {"target_tolerance","tolerance","target tolerance",true},
-        {"random","random","uniform random number on [0,1)",false},
-        {"clock","timing","process clock seconds",false}};
+        iv("autochop_length","mesh","autochop edge length (set by the autochop command)",RO,"toggle.htm"),
+        iv("string_curve_tolerance","display","curve display tolerance of the quadratic string model",RW),
+        iv("corona_state","parallel","MPI corona state",RW,"syntax.htm#","",
+           "an MPI build only: this build reports ERROR 1208 when it is read","MPI_EVOLVER"),
+        iv("mpi_maxtask","parallel","highest MPI task number (1 without MPI)",RO,"syntax.htm#"),
+        iv("this_task","parallel","this MPI task's number",RO,"syntax.htm#"),
+        iv("window_aspect_ratio","display","graphics window aspect ratio",RW),
+        iv("mindeg_debug_level","hessian","minimal-degree factoring debug level",RW,"debugging.htm"),
+        iv("mindeg_min_region_size","hessian","minimal-degree factoring minimum region size",RW,"debugging.htm"),
+        iv("mindeg_margin","hessian","minimal-degree factoring margin",RW,"debugging.htm"),
+        iv("fix_count","counter","elements fixed by the last fix command",RO),
+        iv("unfix_count","counter","elements unfixed by the last unfix command",RO),
+        iv("edge_delete_count","counter","edges deleted",RO),
+        iv("facet_delete_count","counter","facets deleted",RO),
+        iv("vertex_dissolve_count","counter","vertices dissolved",RO),
+        iv("edge_dissolve_count","counter","edges dissolved",RO),
+        iv("facet_dissolve_count","counter","facets dissolved",RO),
+        iv("body_dissolve_count","counter","bodies dissolved",RO),
+        iv("edge_refine_count","counter","edges refined",RO),
+        iv("facet_refine_count","counter","facets refined",RO),
+        iv("vertex_pop_count","counter","vertices popped",RO),
+        iv("edge_pop_count","counter","edges popped",RO),
+        iv("pop_tri_to_edge_count","counter","triangle-to-edge pops",RO),
+        iv("pop_edge_to_tri_count","counter","edge-to-triangle pops",RO),
+        iv("pop_quad_to_quad_count","counter","quadrilateral-to-quadrilateral pops",RO),
+        iv("edgeswap_count","counter","edges swapped",RO),
+        iv("t1_edgeswap_count","counter","T1 edge swaps",RO),
+        iv("ps_labelsize","postscript","PostScript label size",RW,"graphics.htm"),
+        iv("ps_stringwidth","postscript","PostScript string edge width",RW,"graphics.htm"),
+        iv("ps_fixededgewidth","postscript","PostScript fixed edge width",RW,"graphics.htm"),
+        iv("ps_tripleedgewidth","postscript","PostScript triple edge width",RW,"graphics.htm"),
+        iv("ps_conedgewidth","postscript","PostScript constraint edge width",RW,"graphics.htm"),
+        iv("ps_bareedgewidth","postscript","PostScript bare edge width",RW,"graphics.htm"),
+        iv("ps_gridedgewidth","postscript","PostScript grid edge width",RW,"graphics.htm"),
+        iv("scrollbuffersize","display","console scroll buffer size",RW,"syntax.htm","",
+           "setting it gives WARNING 2429 (not implemented) on this Windows build"),
+        iv("visibility_debug","debug","visibility test debug level",RW,"graphics.htm"),
+        iv("check_count","debug","errors found by the last check",RO),
+        iv("breakflag","iteration","user break flag",RW),
+        iv("everything_quantities","model","1 when every energy is a named quantity",RO,"datafile.htm"),
+        iv("gravity_constant","energy","gravitational constant",RW),
+        iv("hessian_slant_cutoff","hessian","hessian slant cutoff",RW),
+        iv("ambient_pressure_value","energy","ambient pressure",RW),
+        iv("last_error","debug","number of the last error",RW),
+        iv("memory_arena","timing","memory arena size (0 on this build)",RO,"syntax.htm","","","",true),
+        iv("memory_used","timing","memory in use",RO,"syntax.htm","","","",true),
+        iv("background","display","background color number (a color name may be assigned)",RW),
+        iv("brightness","display","display brightness, 0 to 1 (ERROR 2020 outside)",RW),
+        iv("diffusion_coeff","energy","diffusion coefficient",RW,"iterate.htm"),
+        iv("transform_count","display","number of view transforms",RO),
+        iv("scale_limit","iteration","upper limit of the scale factor",RW,"datafile.htm"),
+        iv("clock","timing","process clock seconds",RO,"syntax.htm","","","",true),
+        iv("cpu_counter","timing","CPU cycle counter",RO,"syntax.htm","","","",true),
+        iv("target_tolerance","tolerance","target tolerance",RW),
+        iv("thickness","display","display thickness of doubled facets",RW),
+        iv("spring_constant","energy","gap energy constant",SO,"datafile.htm","gap_constant"),
+        iv("gap_constant","energy","gap energy constant",SO,"datafile.htm"),
+        iv("lagrange_order","model","Lagrange model order",RO),
+        iv("last_eigenvalue","hessian","last eigenvalue found",RO),
+        iv("last_hessian_scale","hessian","last hessian step scale",RO),
+        iv("integral_order","model","integration order (reads (1D order + 2)/2)",RW,"syntax.htm","",
+           "setting it gives WARNING 1413 (use integral_order_1d or integral_order_2d) and sets both"),
+        iv("integral_order_1d","model","1D integration order",RW),
+        iv("integral_order_2d","model","2D integration order",RW),
+        iv("integration_order","model","integration order (reads (1D order + 2)/2)",RW,"syntax.htm",
+           "integral_order","setting it gives WARNING 1413 (use integral_order_1d or integral_order_2d) and sets both"),
+        iv("integration_order_1d","model","1D integration order",RW,"syntax.htm","integral_order_1d"),
+        iv("integration_order_2d","model","2D integration order",RW,"syntax.htm","integral_order_2d"),
+        iv("random_seed","random","random number seed",RW),
+        iv("random","random","uniform random number on [0,1); set random_seed instead",RO,"syntax.htm","","","",true),
+        iv("linear_metric_mix","hessian","linear metric mixing fraction",RW),
+        iv("quadratic_metric_mix","hessian","quadratic metric mixing fraction",RW),
+        iv("pickvnum","display","last picked vertex",RW),
+        iv("pickenum","display","last picked edge",RW),
+        iv("pickfnum","display","last picked facet",RW),
+        iv("eigen_pos","hessian","positive eigenvalues of the last hessian",RO),
+        iv("eigen_neg","hessian","negative eigenvalues of the last hessian",RO),
+        iv("eigen_zero","hessian","zero eigenvalues of the last hessian",RO),
+        iv("eigenpos","hessian","positive eigenvalues of the last hessian",RO,"syntax.htm","eigen_pos"),
+        iv("eigenneg","hessian","negative eigenvalues of the last hessian",RO,"syntax.htm","eigen_neg"),
+        iv("eigenzero","hessian","zero eigenvalues of the last hessian",RO,"syntax.htm","eigen_zero"),
+        iv("total_time","iteration","elapsed evolution time",RW),
+        iv("jiggle_temperature","iteration","jiggle temperature",RW),
+        iv("iteration_counter","iteration","iteration counter",RO),
+        iv("scale_scale","iteration","scale factor multiplier",RW),
+        iv("vertex_count","count","number of vertices",RO),
+        iv("edge_count","count","number of edges",RO),
+        iv("facet_count","count","number of facets",RO),
+        iv("body_count","count","number of bodies",RO),
+        iv("facetedge_count","count","number of facetedges",RO),
+        iv("total_energy","energy","total energy",RO),
+        iv("total_area","energy","total facet area",RO),
+        iv("total_length","energy","total edge length",RO),
+        iv("scale","iteration","current scale factor",RW),
+        iv("space_dimension","model","ambient space dimension",RO),
+        iv("surface_dimension","model","surface dimension",RO),
+        iv("torus","model","1 for a torus model",RO),
+        iv("symmetry_group","model","1 with a symmetry group",RO),
+        iv("simplex_representation","model","1 for the simplex model",RO),
+        iv("constraint_tolerance","tolerance","constraint tolerance",RW),
+        iv("hessian_epsilon","hessian","hessian epsilon",RW),
+        iv("equi_count","counter","edges equiangulated",RO),
+        iv("delete_count","counter","edges and facets deleted",RO),
+        iv("refine_count","counter","edges and facets refined",RO),
+        iv("notch_count","counter","edges notched",RO),
+        iv("dissolve_count","counter","elements dissolved",RO),
+        iv("pop_count","counter","vertices and edges popped",RO),
+        iv("where_count","counter","elements a where clause accepted",RO)};
     return list;
+}
+
+const SymbolInfo *findInternalVariable(const QString &name)
+{
+    // The lexer compares with stricmp (src/datafile.lex keyword_compare).
+    const auto key=lower(name);
+    for(const auto &item: internalVariables()) if(item.name==key) return &item;
+    return nullptr;
+}
+
+QString internalAssignmentProblem(const SymbolInfo &info,const QString &spelling,QString *warning)
+{
+    const auto shown=spelling.isEmpty()?info.name:spelling;
+    if(warning) *warning=info.mutability=="read_write"?info.note:QString();
+    if(!info.guard.isEmpty())
+        return "'"+shown+"' exists only in an engine built with "+info.guard+"; this engine reports ERROR 1208 "
+               "for it";
+    if(info.mutability=="read_only")
+        return "'"+shown+"' is a read-only internal variable (engine SYNTAX ERROR 1414: Cannot set internal "
+               "variable '"+shown+"')";
+    return QString();
+}
+
+const QList<ColorInfo> &colors()
+{
+    // src/datafile.lex colornames: the lexer turns each name into its integer
+    // (src/extern.h CLEAR and enum COLORS; doc/syntax.htm#colors).  Swatches
+    // are the classic 16-color palette the manual names.
+    static const QList<ColorInfo> list={
+        {"clear",-1,"clear","transparent facet",""},
+        {"transparent",-1,"clear","transparent facet",""},
+        {"black",0,"black","black","#000000"},
+        {"blue",1,"blue","blue","#0000aa"},
+        {"green",2,"green","green","#00aa00"},
+        {"cyan",3,"cyan","cyan","#00aaaa"},
+        {"red",4,"red","red","#aa0000"},
+        {"magenta",5,"magenta","magenta","#aa00aa"},
+        {"brown",6,"brown","brown","#aa5500"},
+        {"lightgray",7,"lightgray","light gray","#aaaaaa"},
+        {"lightgrey",7,"lightgray","light gray","#aaaaaa"},
+        {"gray",7,"lightgray","light gray (gray is 7, not darkgray)","#aaaaaa"},
+        {"grey",7,"lightgray","light gray (grey is 7, not darkgray)","#aaaaaa"},
+        {"darkgray",8,"darkgray","dark gray","#555555"},
+        {"darkgrey",8,"darkgray","dark gray","#555555"},
+        {"lightblue",9,"lightblue","light blue","#5555ff"},
+        {"lightgreen",10,"lightgreen","light green","#55ff55"},
+        {"lightcyan",11,"lightcyan","light cyan","#55ffff"},
+        {"lightred",12,"lightred","light red","#ff5555"},
+        {"lightmagenta",13,"lightmagenta","light magenta","#ff55ff"},
+        {"yellow",14,"yellow","yellow","#ffff55"},
+        {"white",15,"white","white","#ffffff"}};
+    return list;
+}
+
+const ColorInfo *findColor(const QString &name)
+{
+    const auto key=lower(name);
+    for(const auto &item: colors()) if(item.name==key) return &item;
+    return nullptr;
 }
 
 const QStringList &aggregateFunctions()
@@ -239,20 +418,82 @@ const AttributeInfo *findAttribute(const QString &name)
 
 QString deferredFamily(const QString &keyword)
 {
+    // 21g: the matrix and special functions are typed Special nodes now.
     static const QHash<QString,QString> families={
-        {"sizeof","expr.misc"},{"is_defined","expr.misc"},{"valid_element","expr.misc"},
-        {"valid_constraint","expr.misc"},{"valid_boundary","expr.misc"},
-        {"matrix_multiply","expr.matrix"},{"matrix_inverse","expr.matrix"},
-        {"matrix_determinant","expr.matrix"},{"dot_product","expr.matrix"},
         {"new_vertex","program.element_ops"},{"new_edge","program.element_ops"},
         {"new_facet","program.element_ops"},{"new_body","program.element_ops"},
         {"sprintf","lex.strings"},{"date_and_time","lex.strings"},
         {"total","expr.quantity_values"}};
-    const auto key=lower(keyword);
-    if(families.contains(key)) return families.value(key);
-    static const QRegularExpression user("^usr[0-9]+$");
-    if(user.match(key).hasMatch()) return "expr.misc";
-    return QString();
+    return families.value(lower(keyword));
+}
+
+// ---- 21g matrix and special functions ------------------------------------------
+
+const QList<SpecialInfo> &specialFunctions()
+{
+    // src/datafile.lex command_keywords tokens and src/command.yac rules;
+    // results and errors measured on the CLI (planning/gui/validation/
+    // 21g-special).  Keywords are case-insensitive.
+    static const QList<SpecialInfo> list={
+        {"matrix_multiply","MATRIX_MULTIPLY_",{"array","array","array"},false,true,ValueType::Unknown,
+         "stores A times B in C; a command, not a value (print matrix_multiply(...) is ERROR 2385); C must "
+         "differ from A and B (3866, 3867); dimensions 2x2x2, 1x2x1 or 2x1x1 (3869)",
+         "3790-3793, 3798, 3866, 3867, 3869","syntax.htm","matrix_multiply"},
+        {"matrix_inverse","MATRIX_INVERSE_",{"array","array"},false,false,ValueType::Numeric,
+         "stores the inverse of A in B; returns 1, or 0 for a singular matrix (measured; the manual says it "
+         "returns nothing); both two-dimensional (3870, 3871) and square (3218, 3872)",
+         "3794-3796, 3870-3875, 3218","syntax.htm","matrix_inverse"},
+        {"matrix_determinant","MATRIX_DETERMINANT_",{"array"},false,false,ValueType::Numeric,
+         "the determinant of a square two-dimensional array (3219, 3220)","3219, 3220","syntax.htm",
+         "matrix_determinant"},
+        {"dot_product","DOT_",{"array","array"},true,false,ValueType::Numeric,
+         "infix: the sum of products of corresponding entries of two one-dimensional real arrays (3329, 3330)",
+         "3329, 3330","syntax.htm","dot_product"},
+        {"sizeof","SIZEOF_",{"sized"},false,false,ValueType::Numeric,
+         "the number of entries of an array or an array extra attribute, or the length of a string (3816 for "
+         "anything else)","3816","syntax.htm","sizeof"},
+        {"is_defined","IS_DEFINED_",{"string"},false,false,ValueType::Boolean,
+         "1 when the quoted name is a keyword or a defined name, else 0 (3814 without a string)","3814, 3815",
+         "syntax.htm","is_defined"},
+        {"valid_element","VALID_ELEMENT_",{"element"},false,false,ValueType::Boolean,
+         "1 when element type[index] exists, else 0 (3904 for another form)","3904","syntax.htm","valid_element"},
+        {"valid_constraint","VALID_CONSTRAINT_",{"numeric"},false,false,ValueType::Boolean,
+         "1 when the constraint number is in use, else 0 (1901 for a string)","1901","syntax.htm",
+         "valid_constraint"},
+        {"valid_boundary","VALID_BOUNDARY_",{"numeric"},false,false,ValueType::Boolean,
+         "1 when the boundary number is in use, else 0 (3029 for a string)","3029","syntax.htm","valid_boundary"}};
+    return list;
+}
+
+const SpecialInfo *findSpecial(const QString &name)
+{
+    const auto key=lower(name);
+    for(const auto &item: specialFunctions()) if(item.name==key) return &item;
+    return nullptr;
+}
+
+const QList<UserFunctionInfo> &userFunctions()
+{
+    // src/userfunc.c: userfunc[] = {usr1, usr_poly}.  Both read x, y, z.
+    static const QList<UserFunctionInfo> list={
+        {1,"usr1","16/(4+x^2+y^2+z^2)^2","conformal metric factor of the 3-sphere in stereographic projection"},
+        {2,"usr2","x^2+y*z+z^3","a polynomial example (usr_poly)"}};
+    return list;
+}
+
+int userFunctionNumber(const QString &lexeme)
+{
+    // src/datafile.lex: strncmp(lexeme,"usr",3) then only digits; atoi of
+    // the rest ("usr" alone is 0).  USR1 is a new identifier (measured 2381).
+    static const QRegularExpression pattern("^usr([0-9]*)$");
+    const auto match=pattern.match(lexeme);
+    if(!match.hasMatch()) return -1;
+    return match.captured(1).isEmpty()?0:match.captured(1).toInt();
+}
+
+bool userFunctionContext(int where)
+{
+    return where==Context::ConstraintFormula || where==Context::MethodIntegrand;
 }
 
 // ---- construction -----------------------------------------------------------
@@ -279,7 +520,20 @@ Expr symbol(const QString &name) { return node(Kind::Symbol,name); }
 
 Expr internalVariable(const QString &name)
 {
-    auto result=node(Kind::InternalVariable,lower(name));
+    // 21f: an alias (eigenpos, integration_order, spring_constant) means its
+    // canonical variable; the spelling is kept.
+    const auto *info=findInternalVariable(name);
+    auto result=node(Kind::InternalVariable,info && !info->canonical.isEmpty()?info->canonical:lower(name));
+    if(result.text!=name) result.spelling=name;
+    return result;
+}
+
+Expr color(const QString &name)
+{
+    // 21f: gray/grey mean lightgray (7) and transparent means clear (-1),
+    // exactly as the lexer's table maps them; the spelling is kept.
+    const auto *info=findColor(name);
+    auto result=node(Kind::Constant,info?info->canonical:lower(name));
     if(result.text!=name) result.spelling=name;
     return result;
 }
@@ -361,6 +615,23 @@ Expr arrayElement(const QString &name,QVector<Expr> indices)
     return result;
 }
 
+Expr special(const QString &name,QVector<Expr> operands,const QString &element)
+{
+    const auto *info=findSpecial(name);
+    auto result=node(Kind::Special,info?info->name:lower(name));
+    if(result.text!=name) result.spelling=name;
+    if(!element.isEmpty()) {
+        result.element=elementOfGenerator(element).isEmpty()?lower(element):elementOfGenerator(element);
+        if(element!=result.element) result.generator=element;
+    }
+    result.children=std::move(operands);
+    return result;
+}
+
+Expr arrayName(const QString &name) { return node(Kind::ArrayName,name); }
+
+Expr userFunction(const QString &lexeme) { return node(Kind::Special,lexeme); }
+
 void assignIds(Expr &expr)
 {
     if(expr.authorId.isEmpty()) expr.authorId=newAuthorId();
@@ -436,6 +707,8 @@ private:
     std::optional<Expr> identifier();
     std::optional<Expr> aggregateNode(const Token &function);
     std::optional<Expr> opaqueFrom(int startToken,const QString &coverage);
+    std::optional<Expr> arrayOperand();                       // 21g
+    std::optional<Expr> specialNode(const Token &function,const SpecialInfo &info);   // 21g
     int binaryLevel(const Token &token,QString *op,bool *right) const;
     int matching(int openToken) const;
 };
@@ -533,6 +806,78 @@ std::optional<Expr> Parser::opaqueFrom(int startToken,const QString &coverage)
     return result;
 }
 
+std::optional<Expr> Parser::arrayOperand()
+{
+    // src/command.yac arraylvalue: an array name without an index, or an
+    // element's array attribute (vertex[1].vat), which stays labelled for
+    // the attribute row.
+    if(peek().type!=Token::Identifier) { fail("A whole array is needed here: its name",peek().begin); return std::nullopt; }
+    const int start=position;
+    const auto name=take();
+    if(!elementOfGenerator(name.text).isEmpty() && isOp("[")) return opaqueFrom(start,"expr.attributes");
+    if(isOp("[") || isOp("(") || isOp(".")) {
+        fail("A whole array is needed here: '"+name.text+"' without an index or argument list",peek().begin);
+        return std::nullopt;
+    }
+    auto result=arrayName(name.text);
+    result.begin=name.begin; result.end=name.end;
+    return result;
+}
+
+std::optional<Expr> Parser::specialNode(const Token &function,const SpecialInfo &info)
+{
+    if(info.statement) {
+        fail(info.name+" is a command (a Program block), not a value; in an expression the engine reports "
+             "ERROR 2385",function.begin);
+        return std::nullopt;
+    }
+    if(info.infix) { fail(info.name+" goes between two arrays: a "+info.name+" b",function.begin); return std::nullopt; }
+    if(!isOp("(")) { fail(info.name+" needs a parenthesized argument list",peek().begin); return std::nullopt; }
+    take();
+    QVector<Expr> operands;
+    QString element;
+    for(int i=0;i<info.operands.size();++i) {
+        if(i>0) {
+            if(!isOp(",")) {
+                fail(QString("%1 takes %2 arguments").arg(info.name).arg(info.operands.size()),peek().begin);
+                return std::nullopt;
+            }
+            take();
+        }
+        const auto &kind=info.operands[i];
+        std::optional<Expr> operand;
+        if(kind=="array") operand=arrayOperand();
+        else if(kind=="element") {
+            // valid_element(type[index]); '@' (an MPI task) is not tokenized.
+            if(peek().type!=Token::Identifier || elementOfGenerator(peek().text).isEmpty()) {
+                fail("valid_element needs element_type[index], such as vertex[1] (engine error 3904)",peek().begin);
+                return std::nullopt;
+            }
+            element=take().text;
+            if(!isOp("[")) { fail("valid_element needs element_type[index] (engine error 3904)",peek().begin); return std::nullopt; }
+            take();
+            operand=expression(EQUATION);
+            if(!operand) return std::nullopt;
+            if(!isOp("]")) { fail("Missing ']' after the element index",peek().begin); return std::nullopt; }
+            take();
+        } else if(kind=="sized" && peek().type==Token::Identifier && isOp(")",1) &&
+                  !findInternalVariable(peek().text) && lower(peek().text)!="datafilename") {
+            // A lone name is an array or an array extra attribute; the
+            // lexer's token decides which (SIZEOF_ARRAY_ or SIZEOF_ATTR_).
+            const auto name=take();
+            operand=arrayName(name.text);
+            operand->begin=name.begin; operand->end=name.end;
+        } else operand=expression(EQUATION);
+        if(!operand) return std::nullopt;
+        operands.append(*operand);
+    }
+    if(!isOp(")")) { fail("Missing ')' after the "+info.name+" arguments",peek().begin); return std::nullopt; }
+    const auto close=take();
+    auto result=special(function.text,operands,element);
+    result.begin=function.begin; result.end=close.end;
+    return result;
+}
+
 std::optional<Expr> Parser::aggregateNode(const Token &function)
 {
     const int start=position-1;
@@ -578,7 +923,23 @@ std::optional<Expr> Parser::identifier()
     const auto key=lower(token.text);
     auto located=[&](Expr e) { e.begin=token.begin; e.end=tokens[position-1].end; return e; };
 
-    if(key=="dot_product") { fail("dot_product is an infix matrix operator",token.begin); return std::nullopt; }
+    // 21g: `a dot_product b` between two whole arrays.  The grammar takes
+    // only an array on each side (arraylvalue DOT_ arraylvalue), so it binds
+    // like a primary: `-a dot_product b` is -(a.b) and `a dot_product b^2`
+    // is (a.b)^2 (measured).
+    if(isWord("dot_product") && !findSpecial(key)) {
+        auto left=arrayName(token.text);
+        left.begin=token.begin; left.end=token.end;
+        const auto keyword=take();
+        auto right=arrayOperand();
+        if(!right) return std::nullopt;
+        auto result=special(keyword.text,{left,*right});
+        result.begin=token.begin; result.end=right->end;
+        return result;
+    }
+    if(const auto *info=findSpecial(key)) return specialNode(token,*info);
+    // 21g: usrN, case-sensitive and without an argument list.
+    if(userFunctionNumber(token.text)>=0) return located(userFunction(token.text));
     const auto deferred=deferredFamily(key);
     if(!deferred.isEmpty()) return opaqueFrom(start,deferred);
 
@@ -599,6 +960,8 @@ std::optional<Expr> Parser::identifier()
     }
     if(aggregateFunctions().contains(key) && isOp("(")) return aggregateNode(token);
     if(key=="pi" || key=="e" || key=="g") return located(constant(token.text));
+    // 21f: color names are integer literals to the lexer (INTEGER_).
+    if(findColor(key)) return located(color(token.text));
     if(!elementOfGenerator(key).isEmpty() && isOp("[")) {
         take();
         auto index=expression(EQUATION);
@@ -617,8 +980,7 @@ std::optional<Expr> Parser::identifier()
         }
         return located(elementAttribute(token.text,*index,name.text));
     }
-    for(const auto &variable: internalVariables())
-        if(variable.name==key) return located(internalVariable(token.text));
+    if(findInternalVariable(key)) return located(internalVariable(token.text));
     if(isOp(".") && peek(1).type==Token::Identifier) {
         for(const auto &binding: bindings)
             if(!binding.first.isEmpty() && binding.first==token.text) {
@@ -758,6 +1120,17 @@ std::optional<Expr> Parser::expression(int minimum)
     for(;;) {
         QString op; bool right=false;
         const auto token=peek();
+        // 21g: an element's array attribute before dot_product.
+        if(token.type==Token::Identifier && lower(token.text)=="dot_product" &&
+           (left->kind==Kind::Attribute || left->kind==Kind::Opaque)) {
+            take();
+            auto rhs=arrayOperand();
+            if(!rhs) return std::nullopt;
+            const int begin=left->begin;
+            left=special(token.text,{*left,*rhs});
+            left->begin=begin; left->end=rhs->end;
+            continue;
+        }
         const int level=binaryLevel(token,&op,&right);
         if(level==0 || level<minimum) break;
         take();
@@ -793,12 +1166,6 @@ ParseResult Parser::run()
         result.diagnostics.append({Diagnostic::Error,"syntax","Unrecognized text '"+t.text+"'",{},"expression"});
         result.errorOffset=t.begin; return result;
     }
-    for(const auto &t: tokens) if(t.type==Token::Identifier && lower(t.text)=="dot_product") {
-        // An array-valued infix operator: the whole expression is matrix syntax.
-        auto opaque=node(Kind::Opaque,text.trimmed());
-        opaque.coverageId="expr.matrix"; opaque.begin=0; opaque.end=text.size();
-        assignIds(opaque); result.expr=opaque; return result;
-    }
     auto expr=expression(EQUATION);
     if(!expr && failure.isEmpty()) fail("Incomplete expression",0);
     if(expr && peek().type!=Token::End)
@@ -833,6 +1200,9 @@ int levelOf(const Expr &e)
         return PRIMARY;
     }
     case Kind::Conditional: return CONDITIONAL;
+    // 21g: written with the precedence of '*' (DOT_ in src/command.yac), so
+    // it is parenthesized under '^', a unary sign or as a right operand.
+    case Kind::Special: return e.text=="dot_product"?MULTIPLY:PRIMARY;
     default: return PRIMARY;
     }
 }
@@ -845,6 +1215,8 @@ bool rightAssociative(const QString &op)
 
 struct Printer {
     bool pretty=false;
+    // 21c: nodes whose imported spelling is kept, by AuthorId.
+    const QHash<AuthorId,QPair<Expr,QString>> *kept=nullptr;
 
     QString op(const Expr &e) const {
         if(!pretty) {
@@ -868,6 +1240,11 @@ struct Printer {
     }
 
     QString print(const Expr &e) const {
+        if(kept) {
+            const auto found=kept->constFind(e.authorId);
+            if(found!=kept->constEnd() && structurallyEqual(e,found->first) &&
+               e.spelling==found->first.spelling) return found->second;
+        }
         switch(e.kind) {
         case Kind::Hole: return pretty?QString::fromUtf8("□"):QString("<?>");
         case Kind::Number: case Kind::String: case Kind::Opaque: case Kind::Symbol:
@@ -921,6 +1298,21 @@ struct Printer {
             if(pretty && e.text=="abs" && e.children.size()==1) return "|"+arguments.value(0)+"|";
             return (e.spelling.isEmpty()?e.text:e.spelling)+"("+arguments.join(", ")+")";
         }
+        case Kind::ArrayName: return e.text;
+        case Kind::Special: {
+            // 21g: usrN is its lexeme; the rest keep their keyword spelling.
+            if(userFunctionNumber(e.text)>=0) return e.text;
+            const auto name=e.spelling.isEmpty()?e.text:e.spelling;
+            if(e.text=="dot_product") {
+                const auto &l=e.children.value(0),&r=e.children.value(1);
+                return wrap(l,levelOf(l)<MULTIPLY)+(pretty?QString::fromUtf8(" • "):" "+name+" ")+wrap(r,levelOf(r)<=MULTIPLY);
+            }
+            if(e.text=="valid_element")
+                return name+"("+(e.generator.isEmpty()?e.element:e.generator)+"["+print(e.children.value(0))+"])";
+            QStringList arguments;
+            for(const auto &child: e.children) arguments<<print(child);
+            return name+"("+arguments.join(", ")+")";
+        }
         case Kind::Aggregate: {
             QString generator=e.generator;
             if(!e.binding.isEmpty()) generator+=" "+e.binding;
@@ -947,11 +1339,19 @@ void describeInto(const Expr &e,int depth,QStringList &lines)
         {int(Kind::Unary),"Unary"},{int(Kind::Binary),"Binary"},
         {int(Kind::Conditional),"Conditional"},{int(Kind::Call),"Call"},
         {int(Kind::Aggregate),"Aggregate"},{int(Kind::Opaque),"Opaque"},
-        {int(Kind::FunctionCall),"FunctionCall"},{int(Kind::ArrayElement),"ArrayElement"}};
+        {int(Kind::FunctionCall),"FunctionCall"},{int(Kind::ArrayElement),"ArrayElement"},
+        {int(Kind::Special),"Special"},{int(Kind::ArrayName),"ArrayName"}};
     QString line=QString(depth*2,' ')+names.value(int(e.kind))+" "+e.text;
     if(e.kind==Kind::Number) line+=" ["+e.numberClass+"]";
+    if(e.kind==Kind::Constant)
+        if(const auto *c=findColor(e.text)) line+=" [color "+QString::number(c->value)+"]";
+    if(e.kind==Kind::InternalVariable)
+        if(const auto *v=findInternalVariable(e.text)) line+=" ["+v->mutability+"]";
     if(!e.element.isEmpty()) line+=" of "+e.element;
     if(!e.qualifier.isEmpty()) line+=" of "+e.qualifier;
+    if(e.kind==Kind::Special && e.text=="dot_product") line+=" [infix]";
+    if(e.kind==Kind::Special && userFunctionNumber(e.text)>=0) line+=" [user function "+
+                                                                  QString::number(userFunctionNumber(e.text))+"]";
     if(e.kind==Kind::Aggregate) line+=" over "+e.generator+(e.binding.isEmpty()?"":" "+e.binding)+
                                        (e.hasPredicate?" where":"");
     if(!e.coverageId.isEmpty()) line+=" ("+e.coverageId+")";
@@ -966,6 +1366,16 @@ QString emitSource(const Expr &expr,bool listSafe)
 {
     const auto text=Printer{false}.print(expr);
     // A space or a leading sign would split one datafile list item in two.
+    if(listSafe && (text.contains(' ') || text.startsWith('-') || text.startsWith('+')))
+        return "("+text+")";
+    return text;
+}
+
+QString emitPreserving(const Expr &expr,const QHash<AuthorId,QPair<Expr,QString>> &kept,bool listSafe)
+{
+    Printer printer{false};
+    printer.kept=&kept;
+    const auto text=printer.print(expr);
     if(listSafe && (text.contains(' ') || text.startsWith('-') || text.startsWith('+')))
         return "("+text+")";
     return text;
@@ -993,8 +1403,12 @@ bool structurallyEqual(const Expr &a,const Expr &b)
 ValueType typeOf(const Expr &e)
 {
     switch(e.kind) {
-    case Kind::Hole: case Kind::Opaque: return ValueType::Unknown;
+    case Kind::Hole: case Kind::Opaque: case Kind::ArrayName: return ValueType::Unknown;
     case Kind::String: return ValueType::String;
+    case Kind::Special: {
+        const auto *info=findSpecial(e.text);
+        return info?info->result:ValueType::Numeric;
+    }
     case Kind::Unary: return e.text=="!"?ValueType::Boolean:ValueType::Numeric;
     case Kind::Binary:
         if(const auto *info=findOperator(e.text,true)) return info->result;
@@ -1080,8 +1494,112 @@ struct Validator {
             error(e,"attribute_element","'"+e.text+"' is not an attribute of a "+element+
                   "; it applies to "+info->elements.join(", "));
     }
+    // 21g: a whole-array operand of a special function.  `dimensions` is the
+    // number of indexes the engine requires (0: any), `code` its error.
+    void arrayOperand(const Expr &parent,const Expr &child,int dimensions,const QString &code) {
+        if(child.kind==Kind::Attribute || child.kind==Kind::Opaque) { visit(child); return; }
+        if(child.kind==Kind::Hole) { visit(child); return; }
+        if(child.kind!=Kind::ArrayName) {
+            error(child,"array_operand",parent.text+" needs a whole array here: the name of an array, without an "
+                  "index (engine error "+code+")");
+            return;
+        }
+        // The largest known dimension count wins: an engine-published array
+        // (0, unknown) does not hide the program's own definition.
+        int found=-2;
+        for(const auto &a: context.arrays)
+            if(a.first.compare(child.text,Qt::CaseInsensitive)==0) found=qMax(found,a.second);
+        if(found==-2)
+            error(child,"unknown_array","'"+child.text+"' is not an array defined before this point; the engine "
+                  "reads it as an unexpected new identifier (engine error 2381)",
+                  context.allowUnknownSymbols?Diagnostic::Warning:Diagnostic::Error);
+        else if(dimensions>0 && found>0 && found!=dimensions)
+            error(child,"array_dimensions","'"+child.text+"' has "+QString::number(found)+" dimension"+
+                  (found==1?"":"s")+"; "+parent.text+" needs "+(dimensions==1?QString("a one-dimensional"):
+                  QString("a two-dimensional"))+" array (engine error "+code+")");
+    }
+    void special(const Expr &e) {
+        if(const int number=userFunctionNumber(e.text); number>=0) {
+            // Measured: usr0 is SYNTAX ERROR 1448; usr3 and above are
+            // accepted by the parser but lie past this build's userfunc[]
+            // table; a user function reads x, y, z and the engine passes
+            // them only to constraint formulas and method integrands (a
+            // command, a parameter value and an aggregate crash the CLI: an
+            // access violation, exit code 0xC0000005 on Windows).
+            if(!e.children.isEmpty()) error(e,"arity",e.text+" takes no argument list (it reads the coordinates)");
+            if(number<1)
+                error(e,"user_function_number","'"+e.text+"' is not a user function number (engine SYNTAX ERROR "
+                      "1448, invalid user function number)");
+            else if(number>userFunctions().size())
+                error(e,"user_function_build",QString("This engine's src/userfunc.c provides usr1..usr%1; '%2' lies "
+                      "past its table (the engine's parser accepts it and would call past the table)")
+                      .arg(userFunctions().size()).arg(e.text));
+            else if(!userFunctionContext(context.where))
+                error(e,"user_function_context","'"+e.text+"' is a function of the coordinates x, y, z; the engine "
+                      "passes them only in a constraint formula or a method integrand. Here the engine would crash "
+                      "(measured: print "+e.text+", a parameter value and an aggregate end the CLI with an access "
+                      "violation)");
+            else if(context.spaceDimension>0 && context.spaceDimension<3)
+                error(e,"coordinate_dimension","'"+e.text+"' reads x, y and z, but the model has only "+
+                      QString::number(context.spaceDimension)+" coordinates");
+            return;
+        }
+        const auto *info=findSpecial(e.text);
+        if(!info) { error(e,"unknown_function","'"+e.text+"' is not a built-in special function"); return; }
+        if(info->statement) {
+            error(e,"special_statement",info->name+" is a command, not a value: use a Program block (in an "
+                  "expression the engine reports ERROR 2385)");
+            return;
+        }
+        if(e.children.size()!=info->operands.size()) {
+            error(e,"arity",QString("%1 takes %2 operand%3, not %4").arg(info->name).arg(info->operands.size())
+                  .arg(info->operands.size()==1?"":"s").arg(e.children.size()));
+            return;
+        }
+        for(int i=0;i<e.children.size();++i) {
+            const auto &child=e.children[i];
+            const auto &kind=info->operands[i];
+            if(kind=="array") {
+                if(info->name=="dot_product") arrayOperand(e,child,1,"3329");
+                else if(info->name=="matrix_determinant") arrayOperand(e,child,2,"3219");
+                else arrayOperand(e,child,2,i==0?"3870":"3871");
+            } else if(kind=="sized" && child.kind==Kind::ArrayName) {
+                // An array, or an array extra attribute or string variable
+                // the builder does not know: the engine decides (3816).
+                bool known=false;
+                for(const auto &a: context.arrays) known|=a.first.compare(child.text,Qt::CaseInsensitive)==0;
+                for(const auto &p: context.parameters) known|=p.compare(child.text,Qt::CaseInsensitive)==0;
+                if(!known)
+                    error(child,"sizeof_operand","'"+child.text+"' is not an array known here; sizeof takes an "
+                          "array, an array extra attribute or a string (engine error 3816 otherwise)",
+                          Diagnostic::Warning);
+            } else if(kind=="sized" || kind=="string") {
+                visit(child);
+                const bool stringLike=typeOf(child)==ValueType::String || child.kind==Kind::Symbol ||
+                                      child.kind==Kind::FunctionCall || child.kind==Kind::Hole;
+                if(!stringLike)
+                    error(child,"string_operand",kind=="sized"?
+                          QString("sizeof takes an array, an array extra attribute or a string, not a number "
+                                  "(engine error 3816)"):
+                          QString("is_defined takes a quoted name, such as \"side\" (engine error 3814)"));
+            } else {
+                visit(child);
+                if(typeOf(child)==ValueType::String)
+                    error(child,"type_mismatch",info->name+" takes a number, not a string (engine error "+
+                          info->errors.section(',',0,0).trimmed()+")");
+            }
+        }
+        if(info->name=="valid_element" && elementOfGenerator(e.element).isEmpty())
+            error(e,"element_type","'"+e.element+"' is not an element type (engine error 3904)");
+    }
     void visit(const Expr &e) {
         switch(e.kind) {
+        case Kind::Special: special(e); return;
+        case Kind::ArrayName:
+            // Reached only outside a special function's operand.
+            error(e,"array_whole","'"+e.text+"' names a whole array, which is an operand of a matrix function; "
+                  "use one element name[i] as a value (engine error 3756)");
+            return;
         case Kind::Hole:
             error(e,"incomplete","An operand is still empty"); return;
         case Kind::Number:
@@ -1096,7 +1614,22 @@ struct Validator {
                       "portable value",Diagnostic::Warning);
             return;
         case Kind::String: return;
-        case Kind::Constant: case Kind::InternalVariable: return;
+        case Kind::Constant: return;
+        case Kind::InternalVariable: {
+            // 21f: measured on the CLI.  gap_constant/spring_constant lex as
+            // a setting token and cannot be read (print: ERROR 2385); an
+            // MPI-only name is ERROR 1208 in this build.
+            const auto *info=findInternalVariable(e.spelling.isEmpty()?e.text:e.spelling);
+            const auto shown=e.spelling.isEmpty()?e.text:e.spelling;
+            if(!info) { error(e,"unknown_internal","'"+shown+"' is not an internal variable"); return; }
+            if(!info->guard.isEmpty())
+                error(e,"internal_guard","'"+shown+"' exists only in an engine built with "+info->guard+
+                      "; this engine reports ERROR 1208 reading it");
+            else if(info->mutability=="set_only")
+                error(e,"internal_set_only","'"+shown+"' is a setting that can be assigned (`"+shown+
+                      " := value`) but not read in an expression (engine ERROR 2385)");
+            return;
+        }
         case Kind::Symbol: {
             const int parameter=boundaryParameterIndex(e.text);
             if(parameter>0 || (e.text.size()==2 && e.text[0].toLower()=='p' && e.text[1]=='0')) {
@@ -1282,6 +1815,7 @@ void Builder::select(const Path &path)
 
 void Builder::reset(Expr root,const QString &action)
 {
+    spelled.clear();
     assignIds(root);
     states={{std::move(root),{},action}};
     cursor=0;
@@ -1378,6 +1912,25 @@ bool Builder::wrapArrayElement(const QString &name,int dimensions)
     return true;
 }
 
+bool Builder::wrapSpecial(const QString &name,const QString &element)
+{
+    if(!selected()) return false;
+    if(userFunctionNumber(name)>0) return replaceSelected(userFunction(name),"Insert "+name);
+    const auto *info=findSpecial(name);
+    if(!info || info->statement) return false;
+    // The selection is the first operand; a name becomes a whole array where
+    // an array is needed.  The rest are holes.
+    auto first=*selected();
+    if(info->operands.value(0)=="array" && first.kind==Kind::Symbol) first=arrayName(first.text);
+    QVector<Expr> operands={first};
+    while(operands.size()<info->operands.size()) operands.append(hole());
+    const QString type=info->operands.value(0)=="element"?(element.isEmpty()?QString("vertex"):element):QString();
+    if(!replaceSelected(special(info->name,operands,type),"Apply "+info->name)) return false;
+    for(int i=0;i<operands.size();++i)
+        if(operands[i].kind==Kind::Hole) { auto path=selection(); path.append(i); states[cursor].selection=path; break; }
+    return true;
+}
+
 bool Builder::clearSelected() { return replaceSelected(hole(),"Clear operand"); }
 
 bool Builder::importText(const QString &text,const Context &context,QList<Diagnostic> *diagnostics)
@@ -1385,6 +1938,13 @@ bool Builder::importText(const QString &text,const Context &context,QList<Diagno
     auto result=parse(text,context);
     if(diagnostics) *diagnostics=result.diagnostics;
     if(!result.expr) return false;
+    // 21c: remember how each imported node was written.
+    std::function<void(const Expr &)> remember=[&](const Expr &e) {
+        if(e.begin>=0 && e.end>e.begin && !e.authorId.isEmpty())
+            spelled.insert(e.authorId,{e,text.mid(e.begin,e.end-e.begin)});
+        for(const auto &child: e.children) remember(child);
+    };
+    remember(*result.expr);
     return replaceSelected(*result.expr,"Import text");
 }
 

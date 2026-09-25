@@ -42,6 +42,10 @@ public:
     QComboBox *representation=nullptr,*order=nullptr;
     QSpinBox *lagrangeOrder=nullptr;
     QLineEdit *integralOrder=nullptr,*integralOrder1D=nullptr,*integralOrder2D=nullptr;
+    // 21e: load switches and dynamic libraries.
+    QCheckBox *keepMacros=nullptr,*keepOriginals=nullptr;
+    QLineEdit *loadLibraries=nullptr;
+    QLabel *loadLibraryState=nullptr;
     QPushButton *applySettings=nullptr,*useVertexAsMidpoint=nullptr,*generatedMidpoint=nullptr;
     QLabel *domain=nullptr,*status=nullptr;
     QTableWidget *midpointTable=nullptr;

@@ -807,6 +807,8 @@ void ProgramPanel::refreshCallables()
         item->setData(0,Qt::UserRole,QString("engine:%1:%2:%3").arg(symbol.kind,symbol.name).arg(symbol.argumentCount));
         if(symbol.kind=="procedure") callTarget->addItem(symbol.name+" (engine)","engine:"+symbol.name);
     }
+    // 21g: matrix_multiply is a built-in command with three whole arrays.
+    callTarget->addItem("matrix_multiply (built in: first x second stored in result)","builtin:matrix_multiply");
     auto *math=group("Math functions");
     for(const auto &f: Expressions::unaryFunctions()+Expressions::binaryFunctions()) {
         auto *item=new QTreeWidgetItem(math,{f.name+(f.arity==1?"(x)":"(a, b)"),f.summary});
@@ -892,6 +894,9 @@ QString ProgramPanel::builderSource(QString *why) const
 {
     if(!shell || !shell->expressionPanel) { if(why) *why="the Expression builder is not open"; return QString(); }
     const auto &builder=shell->expressionPanel->builder;
+    // 21g: a whole array is a matrix_multiply argument; the program's
+    // validator judges it there.
+    if(builder.root().kind==Expressions::Kind::ArrayName) return builder.source();
     Expressions::Context context;
     context.where=Expressions::Context::Command;
     context.allowUnknownSymbols=true;
@@ -1003,6 +1008,20 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
     } else if(kind=="assignment") {
         s.kind=Statement::Kind::Assignment;
         const auto name=variableName->currentText().trimmed();
+        // 21f: an internal variable is assigned by name; the validator names
+        // a read-only one with the engine's error.
+        if(const auto *info=Expressions::findInternalVariable(name)) {
+            const auto problem=Expressions::internalAssignmentProblem(*info,name);
+            if(!problem.isEmpty()) { if(why) *why=problem; return std::nullopt; }
+            s.internal=name;
+            s.assignOperator=assignOperator->currentText();
+            s.expression=expression->text().trimmed();
+            if(s.expression.isEmpty()) { if(why) *why="enter the value"; return std::nullopt; }
+            if(!indices->toPlainText().trimmed().isEmpty()) {
+                if(why) *why="'"+name+"' is an internal variable, not an array"; return std::nullopt;
+            }
+            return s;
+        }
         const auto problem=ProgramDocument::variableNameProblem(name);
         if(!problem.isEmpty()) { if(why) *why=problem; return std::nullopt; }
         const auto *existing=editor.program().variableNamed(name);
@@ -1040,7 +1059,23 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
         s.kind=Statement::Kind::Call;
         const auto target=callTarget->currentData().toString();
         if(target.isEmpty()) { if(why) *why="choose the procedure to call"; return std::nullopt; }
-        if(target.startsWith("engine:")) s.callee=target.mid(7); else s.variable=target;
+        if(target.startsWith("builtin:")) {
+            // 21g: refused before any engine with the engine's errors.
+            s.callee=target.mid(8); s.verb="builtin";
+            QStringList names;
+            for(const auto &line: callArguments->toPlainText().split('\n'))
+                if(!line.trimmed().isEmpty()) names<<line.trimmed().toLower();
+            if(names.size()!=3) {
+                if(why) *why="matrix_multiply takes three arrays: first, second and the result (engine error 3790)";
+                return std::nullopt;
+            }
+            if(names[2]==names[0] || names[2]==names[1]) {
+                if(why) *why=QString("matrix_multiply: the result must be a different array from the %1 (engine "
+                                     "error %2)").arg(names[2]==names[0]?"first":"second",names[2]==names[0]?"3866":"3867");
+                return std::nullopt;
+            }
+        }
+        else if(target.startsWith("engine:")) s.callee=target.mid(7); else s.variable=target;
         for(const auto &line: callArguments->toPlainText().split('\n'))
             if(!line.trimmed().isEmpty()) s.values.append(line.trimmed());
         if(const auto *v=editor.program().variable(s.variable); v && v->role=="command") {
@@ -1080,6 +1115,15 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
             Statement part;
             part.kind=Statement::Kind::Assignment;
             const auto name=match.captured(1);
+            if(const auto *info=Expressions::findInternalVariable(name)) {
+                const auto problem=Expressions::internalAssignmentProblem(*info,name);
+                if(!problem.isEmpty()) { if(why) *why=problem; return std::nullopt; }
+                part.internal=name;
+                part.assignOperator=match.captured(2);
+                part.expression=match.captured(3).trimmed();
+                slot->append(part);
+                continue;
+            }
             const auto problem=ProgramDocument::variableNameProblem(name);
             if(!problem.isEmpty()) { if(why) *why=problem; return std::nullopt; }
             const auto *existing=editor.program().variableNamed(name);
@@ -1180,7 +1224,8 @@ void ProgramPanel::loadForm(const Statement &s)
         break;
     case Statement::Kind::Assignment:
         blockKind->setCurrentIndex(1);
-        if(const auto *v=editor.program().variable(s.variable)) variableName->setCurrentText(v->name);
+        if(!s.internal.isEmpty()) variableName->setCurrentText(s.internal);
+        else if(const auto *v=editor.program().variable(s.variable)) variableName->setCurrentText(v->name);
         assignOperator->setCurrentText(s.assignOperator);
         expression->setText(s.expression);
         indices->setPlainText(QStringList(s.indices.begin(),s.indices.end()).join('\n'));
@@ -1213,7 +1258,9 @@ void ProgramPanel::loadForm(const Statement &s)
         break;
     case Statement::Kind::Call:
         blockKind->setCurrentIndex(blockKind->findData("call"));
-        callTarget->setCurrentIndex(callTarget->findData(s.callee.isEmpty()?s.variable:"engine:"+s.callee));
+        callTarget->setCurrentIndex(callTarget->findData(s.callee.isEmpty()?s.variable:
+                                                         (s.verb=="builtin"?"builtin:"+s.callee.toLower():
+                                                          "engine:"+s.callee)));
         callArguments->setPlainText(QStringList(s.values.begin(),s.values.end()).join('\n'));
         condition->setText(s.condition);
         break;
@@ -1345,6 +1392,15 @@ void ProgramPanel::refresh()
     for(const auto &v: program.variables)
         if(v.role!="procedure" && v.role!="function" && v.role!="command" && variableName->findText(v.name)<0)
             variableName->addItem(v.name);
+    // 21f: the engine's internal variables, each with its mutability; a
+    // read-only one is listed (it may be read) but assigning it is refused.
+    variableName->insertSeparator(variableName->count());
+    for(const auto &iv: Expressions::internalVariables()) {
+        variableName->addItem(iv.name);
+        variableName->setItemData(variableName->count()-1,
+            "internal variable, "+QString(iv.mutability).replace('_','-')+": "+iv.summary+
+            (iv.canonical.isEmpty()?QString():"; same as "+iv.canonical),Qt::ToolTipRole);
+    }
     variableName->setCurrentText(currentName);
     variables->setRowCount(program.variables.size());
     for(int r=0;r<program.variables.size();++r) {
@@ -2086,9 +2142,12 @@ bool ProgramPanel::applyText(QString *why)
     mapped.clear();
     int opaque=0;
     for(const auto &row: editor.program().rows()) opaque+=row.statement->kind==Statement::Kind::Opaque;
-    status->setText(QString("Applied the text as one Program history entry: %1 block(s)%2.")
+    QString identity;
+    for(const auto &d: diagnostics) if(d.code=="identity_changed") identity=" "+d.message;
+    status->setText(QString("Applied the text as one Program history entry: %1 block(s)%2.%3")
                     .arg(editor.program().rows().size())
-                    .arg(opaque?QString(", %1 kept as written").arg(opaque):QString()));
+                    .arg(opaque?QString(", %1 kept as written").arg(opaque):QString())
+                    .arg(identity));
     refresh();
     return true;
 }

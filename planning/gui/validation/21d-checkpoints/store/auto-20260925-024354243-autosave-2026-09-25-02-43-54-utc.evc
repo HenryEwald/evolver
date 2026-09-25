@@ -1,0 +1,64 @@
+{
+    "automatic": true,
+    "checkpoint_version": 1,
+    "counts": {
+        "bodies": "1",
+        "boundaries": "0",
+        "constraints": "0",
+        "edges": "144",
+        "facetedges": "288",
+        "facets": "96",
+        "parameters": "1",
+        "quantities": "0",
+        "vertices": "50"
+    },
+    "created_utc": "2026-09-25T02:43:54Z",
+    "dependencies": [
+        {
+            "bytes": "1281",
+            "path": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+            "present": true,
+            "role": "origin datafile",
+            "sha256": "e4314a297570add133493817650caee03b1f19ea13ccc0b945bab7c7966b7fad"
+        },
+        {
+            "bytes": "13118",
+            "path": "C:/Users/Henry/Documents/evolver/planning/gui/validation/21d-checkpoints/store/cp-20260925-024346971-evolved-and-refined.dmp",
+            "present": true,
+            "role": "file the engine currently has loaded",
+            "sha256": "ef95de9fb4ac3f4a4c7f62a5c869580c78eb065221c4038ed3ab8af8ca0c473d"
+        }
+    ],
+    "dump": {
+        "bytes": "13164",
+        "file": "auto-20260925-024354243-autosave-2026-09-25-02-43-54-utc.dmp",
+        "sha256": "160283bdf54d8be34df6f6527d53e110710993e38bc6661e7d03cf8ef84f7cf9",
+        "written_by": "the engine's own `dump` command"
+    },
+    "engine": {
+        "element_id_bits": "32",
+        "max_coordinates": "4",
+        "metis_partitioning": false,
+        "options": [
+            "-p1"
+        ],
+        "real_kind": "double",
+        "thread_count": "1"
+    },
+    "fidelity": "Structure, counts and saved settings restore identically; coordinates and every number derived from them restore to about 1e-15 relative, because src/dump.c writes a coordinate as %17.15g. Measured in planning/gui/validation/19-dump-reload/audit.txt.",
+    "kind": "evolver-gui-checkpoint",
+    "label": "Autosave 2026-09-25 02:43:54 UTC",
+    "model_path": "C:/Users/Henry/Documents/evolver/planning/gui/validation/21d-checkpoints/store/cp-20260925-024346971-evolved-and-refined.dmp",
+    "not_restored": [
+        "Files this session wrote - dumps, exports, screenshots, log files - and anything a shell or `system` command did are NOT reversed. A restore loads a surface; it deletes and rewrites nothing outside the checkpoint.",
+        "The random stream is NOT restored. `random` draws from `kb_drand()`, whose Mersenne-Twister state is a static in `src/utility.c` that no dump writes and that loading a datafile does not reset - `src/lexinit.c` re-seeds only `srand`/`srand48`. After a restore the stream carries on from wherever it had reached, so a run that used `random` does not repeat. Assign `random_seed` yourself if you need a repeatable stream (`src/evalmore.c` calls `kb_initr` for it).",
+        "The optimizer's accumulated state is not carried over. `reset_conj_grad()` (`src/command.c`) frees the conjugate-gradient direction on every reload, and no Hessian factorization is written to a dump. Toggles such as `conj_grad` itself are in the dump; the history behind them is not.",
+        "Unsaved editor text is untouched. It is this window's document (D-057): a checkpoint never copies it in and a restore never writes over it.",
+        "Coordinates come back to about 1e-15 relative, not bit for bit, because `src/dump.c` writes a coordinate as `%17.15g` - 15 significant digits where a double needs 17. Topology, counts and saved settings do come back identical."
+    ],
+    "origin_model": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+    "session": "f088bb7c-abc0-4ef4-8206-fa2fd5e5d38f",
+    "state_generation": "4",
+    "state_revision": "10",
+    "total_energy": "4.9032729263803247"
+}

@@ -1,0 +1,51 @@
+Phase 21, card 21b (2026-09-24): Authoring identity and runtime binding
+Session context: started as a phase-22 request; phase 22's prerequisite (phase 21 closed) was not met
+(V14-coverage.py: authoring 21/80, operational 140/196, 51 cards open). The user chose to run card 21b.
+Build: build-21-gui (MinGW 13.1, Qt 6.8.3, Release). Engine: bin/evolver-engine.exe; CLI bin/evolver.exe (src/ unchanged).
+Routes run with planning/gui/validation/21-native/regressions.ps1 -Prefix 21b: off the desktop
+(-qwindowgeometry 1400x900+-4000+-4000); the models route minimized (as in 21a/V14).
+Display during this session: 1920x1032 available, DPR 1 (21a recorded 2560x1392, DPR 1.5).
+
+21b gate
+PASS --verify-binding 25/25 (../21b-binding/checks.txt; in/ and out/ there hold the inputs and saved program)
+     V14 program (V14-native/cli/v14.cmd): opens with 16/18 AuthorIds from comments; Format writes
+       `// @author <for> init <id> step <id>`; the saved text reopens as the same program with 18/18 AuthorIds
+     unambiguous text edit keeps 3/3 ids, no report; 2 assignments -> 3 is ambiguous: blocks 1-3 get new ids,
+       `print xx` keeps its id, Program dock names "block(s) 1, 2 against 3 ... blocks 1, 2, 3"
+     repeated // @author comment: program block 7 and model vertex 9 get new ids and are named
+     Apply of V14-native/v14-model-final.fe: 8/8 vertices, 12/12 edges, 6/6 facets (24 engine facets:
+       each square is split into 4 triangles around a centre vertex with original 0), 1/1 body;
+       edge ends agree 12/12, facet vertices 6/6
+     keyboard (Ctrl+Home, Down, Down in the facet table) selects author facet 3 -> engine facet[3], confirmed
+       and highlighted; dock names facet[3], facet[13], facet[14], facet[15]; engine
+       `foreach facet ff where ff.original == 3 do foreach ff.vertex vv where vv.original > 0 ...` prints 1 2 5 6
+       = the author facet's vertices
+     g 5 keeps the binding; r invalidates it ("topology changed at revision 4"); second Apply binds; loading
+       fe/cube.fe invalidates it ("the model was replaced")
+     renumbered datafile (labels 1 3 7 / 2 5 9 / 4 -> ordinals 1 2 3): binds 3/3, 3/3, 1/1 by original
+     Element identity manual button -> doc/elements.htm#original
+PASS --verify-acceptance 42/42: the blank-document program reload now keeps 18/18 AuthorIds
+
+Regressions (final code; per-route checks.txt in ../21b-<route>/)
+  pass: bridge 48, state 36, geometry 28, viewport 46, actions 70, selection 84, evolution 97, mesh 101,
+  model 100, analysis 40, display 74, source 27, files 84, checkpoints 113, authoring 99, expressions 68,
+  constraints 74, quantities 62, periodic 65, simplex 51, programs 41, control 56, procedures 63,
+  integration 50, acceptance 42, workflow 62, model-text 63, models 68 (minimized)
+  roundtrip 58/69: the same 11 FAIL lines as 21-native/roundtrip-checks-crlf-worktree.txt (CRLF checkout)
+  shell 23/24: FAIL "whole window fits desktop work area" - the route is placed off the desktop
+    (x,y = -4000) and this display is 1920x1032; not run on-screen (off-screen rule). Not a code change.
+Route fixes made this session:
+  control, procedures: expected emission lines now include the for header's init/step ids (the new format).
+  periodic, simplex, models: these routes click New empty over an unsaved Author document, which asks first
+    (V13 consent). They set no confirmDiscard, so a modal "Unsaved changes" dialog blocked them. The same hang
+    reproduced on a clean HEAD build (38110d0) in a temporary worktree, so it predates 21b. The routes now
+    consent explicitly and log the question.
+  An earlier batch run's simplex failures came from this session stopping every evolver-engine process
+    while killing the hung periodic route; the rerun above passes.
+
+Other checks
+PASS smoke native bin/evolver.exe: energy 6 -> 4.90465376266204
+PASS V14-coverage.py: authoring 23/80 visual (was 21), 26 cards (+21ab); operational 140/196, 24 cards
+PASS V01-check-contracts.py 1312/1312
+PASS git diff --check (tracked); new files checked for trailing whitespace and BOM
+Not run: WSL build/smoke/harness and ctest (src/ and gui/protocol/ unchanged).

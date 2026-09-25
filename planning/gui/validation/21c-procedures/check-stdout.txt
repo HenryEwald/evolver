@@ -1,0 +1,82 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: acc := 100  // @author 81e30804-337f-4a55-b95b-fa4aa9d3a228
+Enter command: 
+Enter command: define vals real[4]  // @author 9fba1610-0b29-4053-b134-2f957e02f0e1
+Enter command: 
+Enter command: procedure fill_vals ( real base, integer nvals ) {  // @author 134961ee-cdc8-4cdb-a28f-253daea8706d
+more>   local kk;  // @author 5465d478-9f6b-43ec-9d22-dc951c75d272
+more>   for ( kk := 1 ; kk <= nvals ; kk += 1 ) {  // @author 1e7d60eb-ce97-4bed-bf83-bd2bacf9b818 init 4e7ddfe6-af62-48c7-b279-6d03dce495f3 step 5989d77d-a45c-4eee-809f-edeb537caba9
+more>     vals[kk] := base * kk + acc / 100;  // @author 5c40ae49-351e-4dbe-9a69-811c21828c08
+more>   };  // @author 1e7d60eb-ce97-4bed-bf83-bd2bacf9b818
+more>   printf "V11 fill %g %g %g\n", base, nvals, kk;  // @author 3c28133b-89c0-486f-a224-d25a56251913
+more> }  // @author 134961ee-cdc8-4cdb-a28f-253daea8706d
+Enter command: 
+Enter command: function real sum_vals ( integer upto ) {  // @author 536873f8-9f03-4a9b-a161-1520641612ba
+more>   local acc;  // @author 0e87ae0f-b76f-4aec-86b4-48dc3250153e
+more>   local jj;  // @author 6d4e6be7-2fc5-4a38-a629-cdda6c6dbea2
+more>   local pair;  // @author e6775a2a-423a-4dae-98d2-ee76be8607fc
+more>   define pair real[2];  // @author b4f2b2af-6d35-4c03-acc7-8491a56da38f
+more>   acc := 0;  // @author c4fe7db9-690c-48bb-92f9-2104fb06efeb
+more>   for ( jj := 1 ; jj <= upto ; jj += 1 ) {  // @author f1f256be-1748-4d12-ac9d-19bf8197ae12 init 4136d5b2-7f47-44c7-b581-3a574f3f1f20 step fdb030d9-7fb5-4990-bc7b-616d773dc6fe
+more>     acc += vals[jj];  // @author e307ec50-780d-4bb0-8a0a-00e75b56a510
+more>   };  // @author f1f256be-1748-4d12-ac9d-19bf8197ae12
+more>   pair[1] := acc;  // @author 7f1a3012-54cf-4606-805d-3b7abebddd61
+more>   pair[2] := acc * upto;  // @author 533f707c-d4e7-4f84-9cfe-31931714d3b1
+more>   printf "V11 sum_vals %g -> %g %g\n", upto, pair[1], pair[2];  // @author 5466276b-929b-45b4-9d96-8e398c8e990b
+more>   return pair[1] + pair[2] / 10;  // @author bba3245c-7588-40f4-95eb-04b8f74b8092
+more> }  // @author 536873f8-9f03-4a9b-a161-1520641612ba
+Enter command: 
+Enter command: fill_vals(1.5, 4)  // @author caf4827e-15be-4e0d-a6e2-52e330bed6ba
+V11 fill 1.5 4 5
+Enter command: 
+Enter command: print vals  // @author e6dd5f42-6f35-4688-ae2b-5e2c12d60406
+{2.5, 4,5.5, 7}
+Enter command: 
+Enter command: printf "V11 result %.17g %g\n", sum_vals(3), acc  // @author 912a8b55-a4a3-45e2-bdd2-b578562d12d5
+V11 sum_vals 3 -> 12 36
+V11 result 15.6 100
+Enter command: 
+Enter command: grand := sum_vals(2) * 2 + sum_vals(4)  // @author ae5210e1-c299-4109-a75b-890616ea1da4
+V11 sum_vals 2 -> 6.5 13
+V11 sum_vals 4 -> 19 76
+Enter command: 
+Enter command: printf "V11 total %.17g\n", grand  // @author 4129b144-0cb2-4562-9821-d234b999bf62
+V11 total 42.200000000000003
+Enter command: 
+Enter command: foreach vertex vt where vt.id <= 3 do {  // @author 816295f0-bb64-4937-b641-8343d0d5a278
+more>   printf "V11 v %d %.10f\n", vt.id, sum_vals(vt.id);  // @author 51336002-89f1-4f32-9cd0-46770fb4c2fe
+more> }  // @author 816295f0-bb64-4937-b641-8343d0d5a278
+V11 sum_vals 1 -> 2.5 2.5
+V11 v 1 2.7500000000
+V11 sum_vals 2 -> 6.5 13
+V11 v 2 7.8000000000
+V11 sum_vals 3 -> 12 36
+V11 v 3 15.6000000000
+Enter command: 
+Enter command: fill_vals(total_energy, 2)  // @author b77cfb17-209a-435f-8e58-90d1a5377581
+V11 fill 6 2 3
+Enter command: 
+Enter command: print vals  // @author 77480e41-87f2-40b8-8fa8-bbd5c3e0646f
+{ 7,13,5.5, 7}
+Enter command: 
+Enter command: printf "V11 final %.17g %g %.17g\n", vals[1] + vals[2] + vals[3] + vals[4], acc, total_energy  // @author 95c47443-1295-4ccf-8d3a-308a7b233abf
+V11 final 32.5 100 6
+Enter command: 

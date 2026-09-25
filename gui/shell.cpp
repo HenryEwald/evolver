@@ -391,6 +391,8 @@ void Shell::attachEngine(Engine *controller)
     selection=ElementKey(); selectionEntry=QJsonObject(); selectionStale=false;
     selectionNote.clear(); browsePage=QJsonObject();
     elementQueue.clear(); elementQueryInFlight=false; elementPagesApplied=0;
+    bindingQueryInFlight=false;
+    invalidateAuthorBinding("the engine process was replaced");
     // A new engine process is a new history: samples from the old one describe
     // a surface that no longer exists.
     solverHistory.clear(); lastDispatched.clear();
@@ -459,6 +461,9 @@ void Shell::attachEngine(Engine *controller)
         // from the published solver block. Neither asks the engine anything.
         sampleSolverHistory();
         renderSolver();
+        // 21b: generation and topology checks first, so a binding page is
+        // asked only for the model the Apply loaded.
+        updateAuthorBinding();
         applyElementPage();
         // The mesh panel is a view of the same published snapshot: element
         // counts, the engine's own operation counters, and what the last
