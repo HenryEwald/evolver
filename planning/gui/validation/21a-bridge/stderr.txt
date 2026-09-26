@@ -1,6 +1,0 @@
-syntax error
-
-ERROR 2380: Syntax: variable := rexpr | {command} 
-  Input line so far: 
-this_is_not_a_command
-

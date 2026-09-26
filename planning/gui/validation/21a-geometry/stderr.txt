@@ -1,3 +1,0 @@
-ERROR 1258: Division by zero in show expression for facet., facet 3.
-(source file stdin, line 3)
-

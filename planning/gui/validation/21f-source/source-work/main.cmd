@@ -1,1 +1,0 @@
-read "helper.cmd"
