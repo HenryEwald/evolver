@@ -1,0 +1,41 @@
+# GUI regression routes run by regressions.ps1, one per line, in run order.
+# A card that adds a --verify-<route> gate appends its route here once.
+# workflow (no --model) and shell (--verify <dir>) are launched specially.
+bridge
+state
+geometry
+viewport
+actions
+selection
+evolution
+mesh
+model
+analysis
+display
+source
+files
+checkpoints
+authoring
+expressions
+constraints
+quantities
+models
+periodic
+simplex
+programs
+control
+procedures
+roundtrip
+integration
+acceptance
+model-text
+binding
+lexical
+aliases
+macros
+internals
+special
+strings
+references
+workflow
+shell

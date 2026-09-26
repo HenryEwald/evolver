@@ -1410,3 +1410,24 @@ a new user decision.
   whole blocks, noted on card 21x. Protocol v1 and the C engine are
   unchanged. Evidence: `planning/gui/validation/21i-references/checks.txt`,
   `planning/gui/validation/21i-native/summary.txt`.
+- D-088 (phase-21 regression overhead): from card 21j on, a card's
+  regression of earlier routes runs through the shared runner
+  `planning/gui/validation/regressions.ps1`, not a per-card copy. The route
+  list is `planning/gui/validation/regression-routes.txt`; a card that adds
+  a gate route appends it there once. Routes run four at a time (38 routes
+  in about 90 s against about 300 s serially), except bridge, workflow and
+  shell, which assert keyboard focus or the startup prompt and run alone.
+  Raw regression evidence stays untracked under `build-21-gui/regressions/`;
+  a card commits only a one-line-per-route summary
+  (`<card>-native/regressions.txt`) plus its own gate directory. Before
+  this, each card committed every route's full evidence (about 500 files,
+  6-7 MB per card, one route more per card) that duplicated the previous
+  card's. Known failures are compared by the runner: roundtrip's 11
+  CRLF-checkout FAIL lines are `KNOWN`, any other FAIL line fails the run. A
+  failed route is rerun once alone and the summary records the retry and
+  the first result; this covers the pre-existing keyboard-focus flake of the
+  first bridge or shell window. Completed phase history moved from
+  `STATUS.md` (106 KB) to `STATUS-history.md`, so a session reads only the
+  current state; `STATUS.md` keeps the current card, a table of closed
+  phase-21 cards and the exact next task. The GUI, the engine and protocol
+  v1 are unchanged.

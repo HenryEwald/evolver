@@ -1,0 +1,112 @@
+# GUI regression runner shared by every phase-21 card (replaces the per-card
+# copies of 21-native/regressions.ps1).
+#
+# Runs each route of regression-routes.txt against the built GUI and the current
+# engine. Raw route evidence (screenshots, transcripts, checks.txt) goes to an
+# UNTRACKED directory, by default <build>/regressions/<route>; only the compact
+# one-line-per-route result is meant to be committed, via -Summary.
+#
+# Each route line reads: <route> <status> <passed>/<checks> <seconds>s [note]
+#   PASS   exit 0 and no FAIL line
+#   KNOWN  every FAIL line is in that route's known-failure file (see $known)
+#   FAIL   anything else; its unexpected FAIL lines are printed under it
+# The script exits 1 if any route is FAIL.
+#
+# Windows are placed off the desktop (-qwindowgeometry 1400x900+-4000+-4000),
+# so they are exposed and painted but never cover the screen. -Minimized starts
+# them minimized instead; routes that assert an exposed window or keyboard
+# focus then fail those checks.
+#
+# -Out must be inside the repository: the source and files routes write and
+# read relative paths and fail from a directory outside it.
+#
+# -Parallel N runs up to N routes at once (measured with 4: 38 routes in about
+# 90 s against about 300 s serial). Routes in $serial always run alone after
+# the others: bridge and shell assert keyboard focus, which only the
+# foreground window gets, and workflow asserts the startup prompt.
+#
+# A FAIL route is run once more, alone, and its line says "passed on retry" if
+# it then passes. That happens when another window holds the foreground (for
+# example while you type elsewhere during the run). -Retry 0 disables it.
+#
+# Usage (PowerShell, repository root):
+#   planning/gui/validation/regressions.ps1 [-Build build-21-gui] [-Parallel 4]
+#       [-Routes a,b] [-Out dir] [-Summary planning/gui/validation/21j-native/regressions.txt]
+param([string]$Build='build-21-gui',[switch]$Minimized,[string[]]$Routes,[string]$Out,
+      [int]$Parallel=4,[string]$Summary,[int]$Retry=1)
+$here=Split-Path -Parent $MyInvocation.MyCommand.Path
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+$env:EVOLVERPATH="$PWD\fe;$PWD\doc"
+$gui="$Build/gui/bin/evolver-gui.exe"
+if(-not (Test-Path $gui)){ throw "no GUI build at $gui" }
+if(-not $Out){ $Out="$Build/regressions" }
+if(-not $Routes){
+    $Routes=Get-Content "$here/regression-routes.txt" | Where-Object { $_ -and -not $_.StartsWith('#') }
+}
+# Known failures: route -> file whose FAIL lines are expected on this checkout.
+$known=@{ roundtrip="$here/21-native/roundtrip-checks-crlf-worktree.txt" }
+$serial='bridge','workflow','shell'
+$style=if($Minimized){'Minimized'}else{'Normal'}
+$place=if($Minimized){@()}else{@('-qwindowgeometry','1400x900+-4000+-4000')}
+$engine="$PWD\bin\evolver-engine.exe"
+
+function Start-Route($route){
+    $dir="$Out/$route"
+    # A route expects a fresh directory (checkpoints asserts an empty store/).
+    if(Test-Path $dir){ Remove-Item -Recurse -Force $dir }
+    $argv=switch($route){
+        'workflow' { @('--engine',$engine,'--directory','.','--verify-workflow',$dir) }
+        'shell'    { @('--verify',$dir) }
+        default    { @('--engine',$engine,'--model','fe/cube.fe','--directory','.',"--verify-$route",$dir) }
+    }
+    [pscustomobject]@{ Route=$route; Dir=$dir; Clock=[Diagnostics.Stopwatch]::StartNew()
+        Process=Start-Process -PassThru -WindowStyle $style -FilePath $gui -ArgumentList ($place+$argv) }
+}
+
+function Get-Result($job){
+    $job.Process.WaitForExit()
+    $secs=[int]$job.Clock.Elapsed.TotalSeconds
+    $file="$($job.Dir)/checks.txt"
+    $lines=if(Test-Path $file){ Get-Content $file }else{ @() }
+    $pass=@($lines | Where-Object { $_ -like 'PASS *' }).Count
+    $fails=@($lines | Where-Object { $_ -like 'FAIL *' })
+    $expected=if($known[$job.Route]){ @(Get-Content $known[$job.Route] | Where-Object { $_ -like 'FAIL *' }) }else{ @() }
+    $unexpected=@($fails | Where-Object { $expected -notcontains $_ })
+    $status=if(-not $lines){'FAIL'}elseif($unexpected.Count){'FAIL'}
+            elseif($fails.Count){'KNOWN'}elseif($job.Process.ExitCode -ne 0){'FAIL'}else{'PASS'}
+    $note=if(-not $lines){'no checks.txt'}elseif($status -eq 'KNOWN'){"$($fails.Count) known"}
+          elseif($status -eq 'FAIL'){"exit $($job.Process.ExitCode)"}else{''}
+    $text="$($job.Route) $status $pass/$($pass+$fails.Count) ${secs}s $note".TrimEnd()
+    [pscustomobject]@{ Status=$status; Lines=@($text)+($unexpected | ForEach-Object { "    $_" }) }
+}
+
+New-Item -ItemType Directory -Force $Out | Out-Null
+$clock=[Diagnostics.Stopwatch]::StartNew()
+$results=@{}
+$queue=[Collections.Generic.Queue[string]]::new()
+$Routes | Where-Object { $serial -notcontains $_ } | ForEach-Object { $queue.Enqueue($_) }
+$running=@()
+while($queue.Count -or $running.Count){
+    while($queue.Count -and $running.Count -lt [Math]::Max(1,$Parallel)){ $running+=Start-Route $queue.Dequeue() }
+    $done=@($running | Where-Object { $_.Process.HasExited })
+    if(-not $done){ Start-Sleep -Milliseconds 200; continue }
+    foreach($job in $done){ $results[$job.Route]=Get-Result $job }
+    $running=@($running | Where-Object { $done -notcontains $_ })
+}
+foreach($route in $Routes | Where-Object { $serial -contains $_ }){ $results[$route]=Get-Result (Start-Route $route) }
+foreach($route in @($Routes | Where-Object { $results[$_].Status -eq 'FAIL' })){
+    for($i=0; $i -lt $Retry -and $results[$route].Status -eq 'FAIL'; $i++){
+        $first=$results[$route].Lines[0]
+        $again=Get-Result (Start-Route $route)
+        if($again.Status -ne 'FAIL'){ $again.Lines[0]+=" (passed on retry; first run: $first)" }
+        $results[$route]=$again
+    }
+}
+
+$report=@()
+foreach($route in $Routes){ $report+=$results[$route].Lines }
+$bad=@($Routes | Where-Object { $results[$_].Status -eq 'FAIL' }).Count
+$report+="TOTAL $($Routes.Count) routes, $bad FAIL, $([int]$clock.Elapsed.TotalSeconds)s, parallel $Parallel, evidence $Out (not committed)"
+$report
+if($Summary){ $report | Set-Content -Encoding utf8 $Summary }
+if($bad){ exit 1 }

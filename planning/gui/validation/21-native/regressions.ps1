@@ -1,3 +1,6 @@
+# SUPERSEDED 2026-09-26 by planning/gui/validation/regressions.ps1 (parallel,
+# untracked evidence, compact summary). Kept only because cards V13a-21i ran it.
+#
 # Phase 21 regressions (card V13a): every native GUI route on build-21-gui and
 # the current engine, each into planning/gui/validation/21-<route>, then the
 # workflow route (no model, it asserts the startup prompt) and the shell route.
