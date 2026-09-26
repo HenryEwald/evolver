@@ -775,6 +775,12 @@ struct Parser {
             int index=0;
             while(is(p,",")) {
                 ++p;
+                // 21h: an sprintf value takes every value after it (the
+                // grammar's exprlist is right-recursive), so the engine reads
+                // fewer printf values than the commas show.
+                if(word(p)=="sprintf" && is(scan(p,top,{",",">>",">>>","|"}),","))
+                    throw Unsupported{"program.io","an sprintf value before other printf values (the engine's sprintf "
+                                      "takes the rest of the list)"};
                 s.values.append(expr(p,top,s,syn,"value:"+QString::number(index++),{",",">>",">>>","|"}));
             }
             return finish();

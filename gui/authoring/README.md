@@ -221,10 +221,11 @@ yacc table exactly: `^` is left associative and binds tighter than unary minus
 (`-2^2` is `-(2^2)`), comparisons are right associative and bind tighter than
 `!`, and `?:` binds looser than `||`. In a command `=` is the comparison the
 lexer returns as `EQ_`; in datafile values and constraint formulas it is the
-lowest-precedence equation. Recognized families outside V06 (quantity members,
-indexed or relative generators, backquotes, string builders; matrix operations,
-`sizeof`/`is_defined`/`valid_*` and `usrN` until card 21g, user functions and
-arrays until V11) import as
+lowest-precedence equation. Recognized families outside V06 (indexed or
+relative generators, backquotes; quantity members and relative element paths
+until card 21i; string builders until card 21h;
+matrix operations, `sizeof`/`is_defined`/`valid_*` and `usrN` until card 21g,
+user functions and arrays until V11) import as
 Opaque nodes that keep their exact text and name the owning coverage row; they
 are warnings, never guessed nodes. Invalid text is refused whole and leaves the
 last valid tree unchanged.
@@ -807,6 +808,96 @@ text, Discard text edits, Format, Reload from disk and Compare with disk
   Manual link; valid_element takes the element type from the element
   choice, and "Set as text" places the literal field as a quoted string.
   The Program dock's call target list has the built-in matrix_multiply.
+
+### 21h string expressions
+
+- **Nodes.**  Every `stringexpr` form of `src/command.yac` is typed.  A
+  quoted literal stays `Kind::String`; `Kind::StringExpr` is one of
+  `Expressions::stringForms()`: `concat` (adjacent literals, which the lexer
+  joins; its children are the literals), `sprintf` (children: the format,
+  then the values), and the keywords date_and_time, datafilename,
+  warning_messages and transform_expr (spelling kept).  `Kind::StringVariable`
+  is a variable that holds a text; the parser makes one for a name in
+  `Context::strings`.  The program validator and `ProgramDocument::
+  stringVariables()` track which globals hold a text in parse order (`:=`
+  of a text makes one, `:=` of a number undoes it) and add the engine's
+  published string symbols.
+- **Grammar as measured.**  sprintf's format is any string expression and is
+  never parenthesized (`sprintf("%d", 3)` is ERROR 3894); its value list is
+  right-recursive, so the importer gives an sprintf every value after it.
+  A text is never in parentheses (2401), in a conditional (3824) or beside an
+  operator or comparison (2333).  The tokenizer ends a literal at the first
+  quote not preceded by a backslash, as the lexer does.
+- **Checks.**  `formatConversions()` reads a fixed format as
+  `src/evalmore.c` does (`%%` is a percent sign; `%` runs to the first
+  letter; `%0.0s`/`%.0s` are dropped).  More conversions than values is 2044;
+  `%s` of a number, warning_messages, transform_expr or an sprintf with
+  values is 3111 (the engine accepts a literal, a string variable, sprintf
+  without values, date_and_time and datafilename).  A numeric conversion of
+  a text and an unrecognized conversion (`%i`, `%c`, `%ld`) are refused
+  although the engine prints a wrong value without an error.  A computed
+  format is a warning: the engine checks it when it runs.  In programs, a
+  text assigned to a variable that holds a number is refused (the CLI
+  crashes), and `+=` of a text is 3988.
+- **UI.**  The picker lists the six string forms and the string variables in
+  scope, each with a Manual link.  "Set as text" quotes the literal field
+  (`\q` for a quote, `\\` for a backslash; a text ending in a backslash is
+  refused); sprintf takes the selection as its format and adds one empty
+  value per conversion of a fixed format; "Add value" appends a value to the
+  selected sprintf or joined texts.  The GUI never formats: the engine
+  prints every text.  print/printf blocks stay `program.io` (21z); a printf
+  whose sprintf value is followed by other values stays a labelled block.
+
+### 21i quantity values and attribute references
+
+- **Nodes.**  `Kind::QuantityValue` is `name.attribute` of a named quantity,
+  a method instance or a variable, or `total name` (`generator` keeps the
+  `total` spelling); the attributes are `Expressions::quantityAttributes()`,
+  checked against the grammar's `QUANTITY_NAME_ '.'`, `METHOD_NAME_ '.'` and
+  `IDENT_ '.'` rules (pscale is also spelled scale).  `Kind::ElementRef` is
+  one element as the grammar's `single` names it: an element name, a
+  `type[index]` or a subelement `parent.type[index]`; an attribute of a
+  subelement has the ElementRef as its child (`ff.x` and `vertex[1].x` keep
+  their V06/V10 forms).  `Kind::IndexedAttribute` is an attribute with its
+  indexes (`x[2]`, `vv.newx[1]`, `edge[1].ebox[2][1]`).  The grammar's
+  dotless paths (`edge[1] vertex[2] id`, `ff area`) import as the same nodes;
+  canonical text writes the dots.
+- **Catalog.**  `attributes()` is every `getattrib` rule with its lexer
+  spellings plus the predefined array extras (vertexnormal, the constraint
+  lists, __force, __velocity), each with the element types the CLI accepts
+  (measured for all five types), the engine error for the others, its index
+  count and a doc/elements.htm anchor.  `sq_mean_curvature` is not an
+  attribute (3573); the lexer word is `sqcurve`.  `subelementIndexProblem()`
+  is `src/yexparse.c` INDEXED_SUBTYPE_ (1418-1423).
+- **Names.**  `Context::quantities`, `methodInstances` and `extraAttributes`
+  come from the Author model (its quantities, named instances and `define
+  ... attribute` lines, `extraAttributesIn()`), the program's text and the
+  engine's published quantities.  A known quantity or instance name inside
+  an element scope is the element's own share; a name the builder does not
+  know is a warning, and the engine checks it.
+- **Checks (measured).**  Quantity 3819, instance 3907, variable 3817,
+  `total` of an instance 2385, a quantity name alone 1896; `.value` in a
+  datafile value ends the CLI and in a constraint formula never finishes, so
+  both are refused; `total` is not a datafile word (2381).  Index counts
+  3268, a scalar's index 1498, a coordinate's one index 2568, index 0 2238,
+  a subelement index 0 2229, a facet's third body 1287, a whole array in an
+  operation 2333, a generator such as `vertex[1].edges` as a value 3574, an
+  element name out of scope 2381.  An indexed extra attribute with no element
+  is refused: the engine silently reads element 1.  `midv` warns that it
+  needs the quadratic model (2066).
+- **UI.**  The picker lists every attribute with its elements, each known
+  extra attribute, quantity and instance (as an element's share, `name.attr`
+  and `total name`) and each variable's pdelta/pscale/fixed, with Manual
+  links.  The Element path row gives the selected attribute an element
+  without syntax: Of named element (the names in scope), Of element[index],
+  Through subelement (adds `.type[ ]`), Add attribute index.  The builder's
+  element names are the Program dock's at the insertion point
+  (`ProgramPanel::builderScopes()`, including the form's own foreach or set
+  element for its where condition), and the program check uses them too.
+- **Program text.**  `ProgramDocument::expressionFields()` lists each
+  expression field with its element scopes; `--verify-acceptance` now tallies
+  expression nodes that way (before 21i, `name.attr` of an enclosing foreach
+  was parsed out of scope and counted as a quantity value).
 
 ## Program and expression IR
 

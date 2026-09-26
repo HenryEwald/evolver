@@ -132,35 +132,89 @@ const QList<OperatorInfo> &operators()
 
 const QList<AttributeInfo> &attributes()
 {
+    // 21i: every src/command.yac getattrib rule with a src/datafile.lex
+    // spelling, plus the predefined array extra attributes the lexer names
+    // (vertexnormal reads __vertex_normal).  Elements and errors measured
+    // on the CLI for each element type (planning/gui/validation/
+    // 21i-references/cli/attributes-by-element.txt).  STAR_ has no spelling,
+    // so no text reads it; sq_mean_curvature is not an attribute (3573).
+    // The first entry stands for every coordinate (x, y, z, w, xN).
+    const QStringList all={"vertex","edge","facet","body","facetedge"};
+    auto a=[](const char *name,QStringList elements,const char *summary,const char *token,const char *error,
+              const char *anchor,QStringList spellings={},int dimensions=0,const char *note="",
+              const char *file="elements.htm") {
+        AttributeInfo info;
+        info.name=QLatin1String(name); info.elements=elements; info.summary=QLatin1String(summary);
+        info.token=QLatin1String(token); info.error=QLatin1String(error); info.dimensions=dimensions;
+        info.note=QLatin1String(note);
+        info.spellings=spellings.isEmpty()?QStringList{info.name}:spellings;
+        info.helpFile=QLatin1String(file); info.helpAnchor=QLatin1String(anchor);
+        return info;
+    };
     static const QList<AttributeInfo> list={
-        {"x",{"vertex","edge","facet"},"first coordinate or component"},
-        {"y",{"vertex","edge","facet"},"second coordinate or component"},
-        {"z",{"vertex","edge","facet"},"third coordinate or component"},
-        {"w",{"vertex","edge","facet"},"fourth coordinate or component"},
-        {"length",{"edge"},"edge length"},
-        {"area",{"facet"},"facet area"},
-        {"volume",{"body"},"actual body volume"},
-        {"target",{"body"},"body target volume"},
-        {"pressure",{"body"},"body pressure"},
-        {"volconst",{"body"},"body volume constant"},
-        {"density",{"edge","facet","body"},"surface tension or density"},
-        {"valence",{"vertex","edge","facet"},"number of incident edges, facets or edges"},
-        {"id",{"vertex","edge","facet","body","facetedge"},"current element id"},
-        {"oid",{"vertex","edge","facet","body","facetedge"},"oriented element id"},
-        {"original",{"vertex","edge","facet","body"},"datafile element number"},
-        {"tag",{"vertex","edge","facet","body"},"user tag"},
-        {"fixed",{"vertex","edge","facet","body"},"fixed flag"},
-        {"no_refine",{"edge","facet"},"no_refine flag"},
-        {"bare",{"vertex","edge"},"bare flag"},
-        {"dihedral",{"edge"},"dihedral angle"},
-        {"orientation",{"edge","facet"},"orientation sign"},
-        {"color",{"edge","facet"},"display color"},
-        {"frontcolor",{"facet"},"front display color"},
-        {"backcolor",{"facet"},"back display color"},
-        {"frontbody",{"facet"},"body on the facet's front"},
-        {"backbody",{"facet"},"body on the facet's back"},
-        {"mean_curvature",{"vertex"},"mean curvature"},
-        {"sq_mean_curvature",{"vertex"},"squared mean curvature"}};
+        a("x",{"vertex","edge","facet"},"coordinate (vertex), edge vector or facet normal component; x y z w "
+          "or x1, x2, ...; x[i] is component i","COORD_","2650","coordinates",{},0,
+          "a coordinate above the space dimension is ERROR 2475"),
+        a("y",{"vertex","edge","facet"},"second coordinate or component","COORD_","2650","coordinates"),
+        a("z",{"vertex","edge","facet"},"third coordinate or component","COORD_","2650","coordinates"),
+        a("w",{"vertex","edge","facet"},"fourth coordinate or component (space dimension 4 or more, else "
+          "ERROR 2475)","COORD_","2650","coordinates"),
+        a("length",{"edge"},"edge length","LENGTH_","1462","edge length"),
+        a("area",{"facet"},"facet area","AREA_","1468","facet area"),
+        a("volume",{"body"},"actual body volume","VOLUME_","1473","body volume"),
+        a("target",{"body"},"body target volume","TARGET_","1471","target volume"),
+        a("pressure",{"body"},"body pressure (Lagrange multiplier)","PRESSURE_","1267","body pressure"),
+        a("volconst",{"body"},"body volume constant","VOLCONST_","1472","body volconst"),
+        a("volfixed",{"body"},"1 when the body volume is fixed","FIXEDVOL_","1463","volfixed"),
+        a("density",{"edge","facet","body"},"surface tension (edge, facet) or density (body); also spelled "
+          "tension","DENSITY_","1474 (vertex), 1269 (facetedge)","facet density",{"density","tension"}),
+        a("valence",{"vertex","edge","facet","body"},"number of incident edges (vertex), facets (edge), edges "
+          "(facet) or facets (body)","VALENCE_","1298 (facetedge: engine internal error)","vertex valence",{},0,
+          "a facetedge's valence is an engine internal error (1298), refused"),
+        a("id",all,"current element number","ID_","","id"),
+        a("oid",all,"oriented element number (negative when reversed)","OID_","","oid"),
+        a("original",all,"datafile element number","ORIGINAL_","","original"),
+        a("tag",{"facet"},"user tag","TAG_","1455","attr values",{},0,"",
+          "syntax.htm"),
+        a("fixed",all,"1 when the element is fixed","FIXED_","","fixed vertex"),
+        a("no_refine",all,"1 when refine skips the element","NO_REFINE_","","no_refine"),
+        a("bare",all,"1 when the element is bare","BARE_","","bare vertex"),
+        a("noncontent",all,"1 when the element is noncontent","NONCONTENT_","","noncontent"),
+        a("no_display",all,"1 when the element is not displayed; also spelled nodisplay","NODISPLAY_","",
+          "no_display",{"no_display","nodisplay"}),
+        a("hit_partner",all,"1 when the element hit its partner constraint","HIT_PARTNER_","","attr values",{},0,
+          "","syntax.htm"),
+        a("axial_point",all,"1 for an axial point","AXIAL_POINT_","","axial_point"),
+        a("triple_point",all,"1 for a triple point","TRIPLE_POINT_","","triple_point"),
+        a("tetra_point",all,"1 for a tetra point","TETRA_POINT_","","tetra_point"),
+        a("mpi_task",all,"MPI task owning the element (0 in this build)","MPI_TASK_ATTR_","","attr values",{},0,
+          "always 0 without MPI","syntax.htm"),
+        a("dihedral",{"edge"},"dihedral angle between the edge's facets","DIHEDRAL_","1465","dihedral"),
+        a("orientation",{"edge","facet"},"orientation sign","ORIENTATION_","1461","orientation"),
+        a("show",{"edge","facet"},"1 when the element passes the show criterion","SHOW_","2243","show"),
+        a("color",{"edge","facet"},"display color","COLOR_","1459","facet color"),
+        a("frontcolor",{"facet"},"front display color","FRONTCOLOR_","1458","frontcolor"),
+        a("backcolor",{"facet"},"back display color","BACKCOLOR_","1458","backcolor"),
+        a("frontbody",{"facet"},"body on the facet's front (0: none)","FRONTBODY_","1297","frontbody"),
+        a("backbody",{"facet"},"body on the facet's back (0: none)","BACKBODY_","1297","backbody"),
+        a("phase",{"facet","body"},"phase number","PHASE_","1268","facet phase"),
+        a("wrap",{"edge"},"torus wrap code","WRAP_","1464","wrap"),
+        a("midv",{"edge"},"midpoint vertex of a quadratic edge","MIDV_","1456 (not an edge), 2066 (linear model)",
+          "midv",{},0,"only in the quadratic model (ERROR 2066 otherwise)"),
+        a("mean_curvature",{"vertex"},"mean curvature","MEAN_CURVATURE_","2872","mean_curvature"),
+        a("sqcurve",{"vertex"},"squared mean curvature","SQ_MEAN_CURV_","1457","sq_mean_curv"),
+        a("mid_edge",{"vertex"},"1 for a quadratic or Lagrange edge midpoint","MID_EDGE_","3112","mid_edge"),
+        a("mid_facet",{"vertex"},"1 for a Lagrange facet interior point","MID_FACET_","3113","mid_facet"),
+        a("vertexnormal",{"vertex"},"unit normal at the vertex; one index, 1 to the space dimension (3023 "
+          "past it)","VERTEXNORMAL_","3678","vertexnormal",{},1),
+        a("__v_constraint_list",{"vertex"},"the vertex's constraint list: [1] the count, then the numbers",
+          "EXTRA_ATTRIBUTE_","3678","__v_constraint_list",{},1),
+        a("__e_constraint_list",{"edge"},"the edge's constraint list: [1] the count, then the numbers",
+          "EXTRA_ATTRIBUTE_","3678","__e_constraint_list",{},1),
+        a("__f_constraint_list",{"facet"},"the facet's constraint list: [1] the count, then the numbers",
+          "EXTRA_ATTRIBUTE_","3678","__f_constraint_list",{},1),
+        a("__force",{"vertex"},"force on the vertex; one index","EXTRA_ATTRIBUTE_","3678","__force",{},1),
+        a("__velocity",{"vertex"},"velocity of the vertex; one index","EXTRA_ATTRIBUTE_","3678","__velocity",{},1)};
     return list;
 }
 
@@ -411,7 +465,7 @@ const OperatorInfo *findOperator(const QString &op,bool binary)
 const AttributeInfo *findAttribute(const QString &name)
 {
     const auto key=lower(name);
-    for(const auto &item: attributes()) if(item.name==key) return &item;
+    for(const auto &item: attributes()) if(item.spellings.contains(key)) return &item;
     if(isCoordinate(key)) return &attributes().first();
     return nullptr;
 }
@@ -421,10 +475,158 @@ QString deferredFamily(const QString &keyword)
     // 21g: the matrix and special functions are typed Special nodes now.
     static const QHash<QString,QString> families={
         {"new_vertex","program.element_ops"},{"new_edge","program.element_ops"},
-        {"new_facet","program.element_ops"},{"new_body","program.element_ops"},
-        {"sprintf","lex.strings"},{"date_and_time","lex.strings"},
-        {"total","expr.quantity_values"}};
+        {"new_facet","program.element_ops"},{"new_body","program.element_ops"}};
     return families.value(lower(keyword));
+}
+
+
+// ---- 21i quantity values and element references ---------------------------------
+
+const QList<QuantityAttributeInfo> &quantityAttributes()
+{
+    // src/command.yac rexpr rules QUANTITY_NAME_ '.' ..., METHOD_NAME_ '.'
+    // VALUE_/MODULUS_, IDENT_ '.' FIXED_ and the lvalues IDENT_ '.' DELTA_/SCALE_
+    // (pdelta; pscale, also spelled scale).  Results and errors measured on
+    // the CLI (21i-references).
+    static const QList<QuantityAttributeInfo> list={
+        {"value",{"quantity","method_instance"},"the current total value (total name is the same for a "
+         "quantity); a datafile value cannot read it: in a parameter value the CLI ends (access violation) and "
+         "in a constraint formula it never finishes (measured)","quants.htm","quantity value",false},
+        {"modulus",{"quantity","method_instance"},"the multiplier applied to the value","quants.htm",
+         "quantity modulus"},
+        {"target",{"quantity"},"the target value of a fixed quantity","quants.htm","quantity target"},
+        {"pressure",{"quantity"},"the Lagrange multiplier of a fixed quantity","quants.htm","quantity pressure"},
+        {"volconst",{"quantity"},"the constant added to the value","quants.htm","quantity volconst"},
+        {"tolerance",{"quantity"},"the constraint tolerance (-1: the global target_tolerance)","quants.htm",
+         "quantity tolerance"},
+        {"fixed",{"quantity","parameter"},"1 when the quantity is a fixed constraint, or the optimizing parameter is fixed","quants.htm","fixed quantity"},
+        {"energy",{"quantity"},"1 when the quantity is an energy","quants.htm","energy quantity"},
+        {"info_only",{"quantity"},"1 when the quantity is info_only","quants.htm","info_only quantity"},
+        {"conserved",{"quantity"},"1 when the quantity is conserved","quants.htm","conserved quantity"},
+        {"pdelta",{"parameter"},"the finite-difference step of an optimizing parameter (0.0001 unless set; 0 for "
+         "an ordinary variable)","datafile.htm","pdelta"},
+        {"pscale",{"parameter"},"the scale of an optimizing parameter's motion (1 unless set; 0 for an ordinary "
+         "variable)","datafile.htm","pscale"}};
+    return list;
+}
+
+const QuantityAttributeInfo *findQuantityAttribute(const QString &name)
+{
+    auto key=lower(name);
+    if(key=="scale") key="pscale";   // SCALE_ is spelled scale and pscale
+    for(const auto &item: quantityAttributes()) if(item.name==key) return &item;
+    return nullptr;
+}
+
+QString subelementIndexProblem(const QString &parent,const QString &child)
+{
+    // src/yexparse.c INDEXED_SUBTYPE_; the codes were each seen on the CLI.
+    static const QHash<QString,QPair<QStringList,QString>> table={
+        {"vertex",{{"edge","facet"},"1419"}},
+        {"edge",{{"vertex","facet","facetedge"},"1420"}},
+        {"facet",{{"vertex","edge","body"},"1421"}},
+        {"body",{{"facet"},"1422"}},
+        {"facetedge",{{"edge","facet"},"1423"}}};
+    if(parent.isEmpty() || !table.contains(parent) || elementOfGenerator(child).isEmpty()) return QString();
+    const auto type=elementOfGenerator(child);
+    if(type==parent) return "a "+parent+" has no indexed "+parent+" of its own (engine error 1418)";
+    const auto &row=table.value(parent);
+    if(row.first.contains(type)) return QString();
+    return "a "+parent+"'s indexed subelements are its "+row.first.join(", ")+"; ."+type+"[i] is engine error "+
+           row.second+" (unimplemented subtype)";
+}
+
+Expr quantityValue(const QString &name,const QString &attribute)
+{
+    const auto *info=findQuantityAttribute(attribute);
+    Expr result; result.kind=Kind::QuantityValue;
+    result.text=info?info->name:attribute;
+    if(result.text!=attribute) result.spelling=attribute;
+    result.qualifier=name;
+    return result;
+}
+
+Expr totalValue(const QString &name,const QString &keyword)
+{
+    Expr result; result.kind=Kind::QuantityValue;
+    result.text="value"; result.qualifier=name; result.generator=keyword;
+    return result;
+}
+
+Expr elementName(const QString &binding,const QString &element)
+{
+    Expr result; result.kind=Kind::ElementRef; result.text="name";
+    result.qualifier=binding; result.element=element;
+    return result;
+}
+
+Expr indexedElement(const QString &element,Expr index)
+{
+    Expr result; result.kind=Kind::ElementRef; result.text="indexed";
+    result.element=elementOfGenerator(element);
+    if(result.element!=element) result.spelling=element;
+    result.children={std::move(index)};
+    return result;
+}
+
+Expr subelement(Expr parent,const QString &element,Expr index)
+{
+    Expr result; result.kind=Kind::ElementRef; result.text="sub";
+    result.element=elementOfGenerator(element);
+    if(result.element!=element) result.spelling=element;
+    result.children={std::move(parent),std::move(index)};
+    return result;
+}
+
+QString elementTypeOf(const Expr &ref)
+{
+    if(ref.kind==Kind::ElementRef) return ref.element;
+    return QString();
+}
+
+QVector<ExtraAttributeInfo> extraAttributesIn(const QString &text)
+{
+    // Comments removed first, so a commented-out definition does not count.
+    QString plain=text;
+    plain.remove(QRegularExpression("/\\*.*?\\*/",QRegularExpression::DotMatchesEverythingOption));
+    plain.remove(QRegularExpression("//[^\n]*"));
+    static const QRegularExpression pattern(
+        "\\bdefine\\s+(vertex|vertices|edge|edges|facet|facets|face|faces|body|bodies|facetedge|facetedges)\\s+"
+        "attribute\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+([A-Za-z_]+)((?:\\s*\\[[^\\]]*\\])*)",
+        QRegularExpression::CaseInsensitiveOption);
+    QVector<ExtraAttributeInfo> list;
+    for(auto it=pattern.globalMatch(plain);it.hasNext();) {
+        const auto m=it.next();
+        ExtraAttributeInfo info;
+        info.element=elementOfGenerator(m.captured(1));
+        info.name=m.captured(2);
+        info.type=m.captured(3).toLower();
+        info.dimensions=int(m.captured(4).count('['));
+        list.removeIf([&](const ExtraAttributeInfo &x) { return x.name.compare(info.name,Qt::CaseInsensitive)==0; });
+        list.append(info);
+    }
+    return list;
+}
+
+Expr attributeOf(Expr element,const QString &name)
+{
+    if(element.kind==Kind::ElementRef && element.text=="name") return attribute(name,element.qualifier);
+    if(element.kind==Kind::ElementRef && element.text=="indexed") {
+        auto result=elementAttribute(element.spelling.isEmpty()?element.element:element.spelling,
+                                     element.children.value(0),name);
+        return result;
+    }
+    Expr result; result.kind=Kind::Attribute; result.text=name;
+    result.children={std::move(element)};
+    return result;
+}
+
+Expr indexedAttribute(Expr attribute,QVector<Expr> indices)
+{
+    Expr result; result.kind=Kind::IndexedAttribute;
+    result.children={std::move(attribute)};
+    for(auto &index: indices) result.children.append(std::move(index));
+    return result;
 }
 
 // ---- 21g matrix and special functions ------------------------------------------
@@ -494,6 +696,118 @@ int userFunctionNumber(const QString &lexeme)
 bool userFunctionContext(int where)
 {
     return where==Context::ConstraintFormula || where==Context::MethodIntegrand;
+}
+
+// ---- 21h string expressions ------------------------------------------------------
+
+const QList<StringFormInfo> &stringForms()
+{
+    // src/command.yac stringexpr and src/datafile.lex tokens; the %s column
+    // is src/evalmore.c's check, confirmed on the CLI (planning/gui/
+    // validation/21h-strings).  Keywords are case-insensitive.
+    static const QList<StringFormInfo> list={
+        {"concat","QUOTATION_","adjacent texts","successive quoted texts, joined into one text when read (a variable "
+         "or sprintf cannot be joined this way: SYNTAX ERROR 2333)",true,false,"syntax.htm","stringexpr"},
+        {"sprintf","SPRINTF_","sprintf format, values","the text a printf would print: the format's conversions "
+         "take the values in order (%s a text, %d %u %o %x %X %p an integer, %f %g %e %E %G a real); more conversions "
+         "than values is ERROR 2044, a text for %s that is not a literal, string variable, sprintf without values, "
+         "date_and_time or datafilename is ERROR 3111",false,false,"commands.htm","sprintf"},
+        {"date_and_time","DATE_AND_TIME_","date_and_time","the current date and time, such as Fri Sep 25 21:44:51 "
+         "2026",true,true,"syntax.htm","date_and_time"},
+        {"datafilename","DATAFILENAME_","datafilename","the datafile name as given on the command line or to load",
+         true,false,"syntax.htm","datafilename"},
+        {"warning_messages","WARNING_MESSAGES_","warning_messages","the warning messages accumulated so far; not "
+         "accepted by sprintf's %s (ERROR 3111, measured): assign it to a string variable first",false,true,
+         "commands.htm","warning_messages"},
+        {"transform_expr","TRANSFORM_EXPR_","transform_expr","the current view transform generator expression; not "
+         "accepted by sprintf's %s (ERROR 3111, measured): assign it to a string variable first",false,false,
+         "commands.htm","transform_expr"}};
+    return list;
+}
+
+const StringFormInfo *findStringForm(const QString &name)
+{
+    const auto key=lower(name);
+    for(const auto &item: stringForms()) if(item.name==key) return &item;
+    return nullptr;
+}
+
+QString decodeString(const QString &quotedLexeme)
+{
+    auto body=quotedLexeme;
+    if(body.startsWith('"')) body.remove(0,1);
+    if(body.endsWith('"')) body.chop(1);
+    // src/evalmore.c reduce_string(); a newline inside the quotes is omitted.
+    QString out;
+    for(int i=0;i<body.size();++i) {
+        const QChar c=body.at(i);
+        if(c=='\n') continue;
+        if(c!='\\' || i+1>=body.size()) { out+=c; continue; }
+        const QChar next=body.at(++i);
+        out+=next=='n'?QChar('\n'):next=='t'?QChar('\t'):next=='b'?QChar('\b'):next=='r'?QChar('\r'):
+             next=='q'?QChar('"'):next;
+    }
+    return out;
+}
+
+QString quoteText(const QString &text)
+{
+    // The engine's lexer ends a literal at the first quote whose preceding
+    // character is not a backslash, so a text ending in a backslash has no
+    // literal (its closing quote would read as escaped).
+    if(text.endsWith('\\')) return QString();
+    QString body;
+    for(const QChar c: text) {
+        if(c=='\\') body+="\\\\";
+        else if(c=='"') body+="\\q";
+        else if(c=='\n') body+="\\n";
+        else if(c=='\t') body+="\\t";
+        else body+=c;
+    }
+    return "\""+body+"\"";
+}
+
+std::optional<QString> constantString(const Expr &expr)
+{
+    if(expr.kind==Kind::String) return decodeString(expr.text);
+    if(expr.kind==Kind::StringExpr && expr.text=="concat") {
+        QString joined;
+        for(const auto &part: expr.children) {
+            if(part.kind!=Kind::String) return std::nullopt;
+            joined+=decodeString(part.text);
+        }
+        return joined;
+    }
+    return std::nullopt;
+}
+
+QVector<FormatConversion> formatConversions(const QString &given)
+{
+    // src/evalmore.c: strip %0.0s and %.0s, then '%%' is a percent sign and
+    // any other '%' runs to the first letter, the conversion character.
+    QString format=given;
+    for(const auto &munge: {QStringLiteral("%0.0s"),QStringLiteral("%.0s")})
+        for(int at;(at=format.indexOf(munge))>=0;) format.remove(at,munge.size());
+    QVector<FormatConversion> list;
+    for(int i=0;i<format.size();++i) {
+        if(format.at(i)!='%') continue;
+        if(i+1<format.size() && format.at(i+1)=='%') { ++i; continue; }
+        FormatConversion c; c.begin=i;
+        int j=i+1;
+        while(j<format.size() && !format.at(j).isLetter()) ++j;
+        if(j>=format.size()) {
+            c.kind=FormatConversion::Incomplete; c.end=format.size(); c.text=format.mid(i);
+            list.append(c); break;
+        }
+        const QChar letter=format.at(j);
+        c.end=j+1; c.text=format.mid(i,j+1-i);
+        c.kind=letter=='s'?FormatConversion::String:
+               QString("duoxXp").contains(letter)?FormatConversion::Integer:
+               QString("fgeEG").contains(letter)?FormatConversion::Real:FormatConversion::Unrecognized;
+        list.append(c);
+        i=j;
+    }
+    return list;
 }
 
 // ---- construction -----------------------------------------------------------
@@ -632,6 +946,31 @@ Expr arrayName(const QString &name) { return node(Kind::ArrayName,name); }
 
 Expr userFunction(const QString &lexeme) { return node(Kind::Special,lexeme); }
 
+Expr concat(QVector<Expr> literals)
+{
+    auto result=node(Kind::StringExpr,"concat");
+    result.children=std::move(literals);
+    return result;
+}
+
+Expr sprintfExpr(Expr format,QVector<Expr> values,const QString &spelling)
+{
+    auto result=node(Kind::StringExpr,"sprintf");
+    if(spelling!="sprintf") result.spelling=spelling;
+    result.children.append(std::move(format));
+    for(auto &v: values) result.children.append(std::move(v));
+    return result;
+}
+
+Expr stringKeyword(const QString &name)
+{
+    auto result=node(Kind::StringExpr,lower(name));
+    if(name!=lower(name)) result.spelling=name;
+    return result;
+}
+
+Expr stringVariable(const QString &name) { return node(Kind::StringVariable,name); }
+
 void assignIds(Expr &expr)
 {
     if(expr.authorId.isEmpty()) expr.authorId=newAuthorId();
@@ -709,6 +1048,19 @@ private:
     std::optional<Expr> opaqueFrom(int startToken,const QString &coverage);
     std::optional<Expr> arrayOperand();                       // 21g
     std::optional<Expr> specialNode(const Token &function,const SpecialInfo &info);   // 21g
+    std::optional<Expr> sprintfNode(const Token &keyword);   // 21h
+    // 21i: the rest of an element path after its first element: indexed
+    // subelements, then an attribute and its indexes.
+    std::optional<Expr> elementPath(Expr base,const Token &first);
+    std::optional<Expr> attributeIndexes(Expr attribute);
+    bool knownExtra(const QString &name) const {
+        for(const auto &x: context.extraAttributes) if(x.name.compare(name,Qt::CaseInsensitive)==0) return true;
+        return false;
+    }
+    bool knownQuantity(const QString &name) const {
+        return context.quantities.contains(name,Qt::CaseInsensitive) ||
+               context.methodInstances.contains(name,Qt::CaseInsensitive);
+    }
     int binaryLevel(const Token &token,QString *op,bool *right) const;
     int matching(int openToken) const;
 };
@@ -759,7 +1111,9 @@ void Parser::tokenize()
         }
         if(c=='"') {
             ++i;
-            while(i<n && text.at(i)!='"') { if(text.at(i)=='\\') ++i; ++i; }
+            // src/datafile.lex: the literal ends at the first quote whose
+            // preceding character is not a backslash ("a\\" does not end).
+            while(i<n && !(text.at(i)=='"' && text.at(i-1)!='\\')) ++i;
             if(i>=n) { push(Token::Bad,begin,n); return; }
             ++i; push(Token::String,begin,i); continue;
         }
@@ -809,12 +1163,35 @@ std::optional<Expr> Parser::opaqueFrom(int startToken,const QString &coverage)
 std::optional<Expr> Parser::arrayOperand()
 {
     // src/command.yac arraylvalue: an array name without an index, or an
-    // element's array attribute (vertex[1].vat), which stays labelled for
-    // the attribute row.
+    // element's whole array attribute (singlep ARRAY_ATTRIBUTE_, such as
+    // vertex[1].vat or ff.vat; 21i: typed as that attribute).
     if(peek().type!=Token::Identifier) { fail("A whole array is needed here: its name",peek().begin); return std::nullopt; }
-    const int start=position;
     const auto name=take();
-    if(!elementOfGenerator(name.text).isEmpty() && isOp("[")) return opaqueFrom(start,"expr.attributes");
+    std::optional<Expr> path;
+    bool element=false;
+    if(!elementOfGenerator(name.text).isEmpty() && isOp("[")) {
+        take();
+        auto index=expression(EQUATION);
+        if(!index) return std::nullopt;
+        if(!isOp("]")) { fail("Missing ']' after element index",peek().begin); return std::nullopt; }
+        take();
+        element=true;
+        path=elementPath(indexedElement(name.text,*index),name);
+    } else if(isOp(".")) {
+        for(int i=bindings.size()-1;i>=0 && !element;--i)
+            if(!bindings[i].first.isEmpty() && bindings[i].first==name.text) {
+                element=true;
+                path=elementPath(elementName(name.text,bindings[i].second),name);
+            }
+    }
+    if(element) {
+        if(!path) return std::nullopt;
+        if(path->kind!=Kind::Attribute) {
+            fail("A whole array attribute is needed here, without an index",path->end);
+            return std::nullopt;
+        }
+        return path;
+    }
     if(isOp("[") || isOp("(") || isOp(".")) {
         fail("A whole array is needed here: '"+name.text+"' without an index or argument list",peek().begin);
         return std::nullopt;
@@ -861,7 +1238,9 @@ std::optional<Expr> Parser::specialNode(const Token &function,const SpecialInfo 
             if(!isOp("]")) { fail("Missing ']' after the element index",peek().begin); return std::nullopt; }
             take();
         } else if(kind=="sized" && peek().type==Token::Identifier && isOp(")",1) &&
-                  !findInternalVariable(peek().text) && lower(peek().text)!="datafilename") {
+                  !findInternalVariable(peek().text) &&
+                  (!findStringForm(peek().text) || lower(peek().text)=="concat") &&
+                  !context.strings.contains(peek().text,Qt::CaseInsensitive)) {
             // A lone name is an array or an array extra attribute; the
             // lexer's token decides which (SIZEOF_ARRAY_ or SIZEOF_ATTR_).
             const auto name=take();
@@ -938,8 +1317,16 @@ std::optional<Expr> Parser::identifier()
         return result;
     }
     if(const auto *info=findSpecial(key)) return specialNode(token,*info);
+    // 21h: sprintf and the string keywords (src/command.yac stringexpr).
+    if(key=="sprintf") return sprintfNode(token);
+    if(key!="concat" && findStringForm(key)) return located(stringKeyword(token.text));
     // 21g: usrN, case-sensitive and without an argument list.
     if(userFunctionNumber(token.text)>=0) return located(userFunction(token.text));
+    // 21i: `total name` is name.value (TOTAL_ QUANTITY_NAME_).
+    if(key=="total" && peek().type==Token::Identifier && !isOp(".",1)) {
+        const auto name=take();
+        return located(totalValue(name.text,token.text));
+    }
     const auto deferred=deferredFamily(key);
     if(!deferred.isEmpty()) return opaqueFrom(start,deferred);
 
@@ -963,36 +1350,40 @@ std::optional<Expr> Parser::identifier()
     // 21f: color names are integer literals to the lexer (INTEGER_).
     if(findColor(key)) return located(color(token.text));
     if(!elementOfGenerator(key).isEmpty() && isOp("[")) {
+        // 21i: type[index], then its subelements and attribute.
         take();
         auto index=expression(EQUATION);
         if(!index) return std::nullopt;
         if(!isOp("]")) { fail("Missing ']' after element index",peek().begin); return std::nullopt; }
         take();
-        if(!isOp(".") || peek(1).type!=Token::Identifier) {
-            // A bare element reference or a relative generator is V10a syntax.
-            position=start; return opaqueFrom(start,"expr.attributes");
-        }
-        take();
-        const auto name=take();
-        // edge[1].vertices and chained member access are generators (V10a).
-        if(isOp(".") || isOp("[") || !elementOfGenerator(name.text).isEmpty()) {
-            position=start; return opaqueFrom(start,"expr.attributes");
-        }
-        return located(elementAttribute(token.text,*index,name.text));
+        return elementPath(indexedElement(token.text,*index),token);
     }
     if(findInternalVariable(key)) return located(internalVariable(token.text));
     if(isOp(".") && peek(1).type==Token::Identifier) {
-        for(const auto &binding: bindings)
-            if(!binding.first.isEmpty() && binding.first==token.text) {
-                take(); const auto name=take();
-                return located(attribute(name.text,token.text));
-            }
-        return opaqueFrom(start,"expr.quantity_values");
+        for(int i=bindings.size()-1;i>=0;--i)
+            if(!bindings[i].first.isEmpty() && bindings[i].first==token.text)
+                return elementPath(elementName(token.text,bindings[i].second),token);
+        // 21i: name.attribute of a quantity, method instance or variable
+        // (QUANTITY_NAME_ / METHOD_NAME_ / IDENT_ '.' ...).  Anything else
+        // after an unbound name is an element name out of scope; the
+        // validator reports it (engine error 2381).
+        const auto member=peek(1).text;
+        if(findQuantityAttribute(member) || knownQuantity(token.text)) {
+            take(); take();
+            return located(quantityValue(token.text,member));
+        }
+        return elementPath(elementName(token.text),token);
     }
+    // 21i: an element name followed by an attribute or subelement without
+    // the dot (ff area, ff vertex[1] id) is the same path (measured).
+    if(peek().type==Token::Identifier &&
+       !QStringList({"and","or","not","mod","idiv","imod","dot_product","where","do","then","else"})
+            .contains(lower(peek().text)))
+        for(int i=bindings.size()-1;i>=0;--i)
+            if(!bindings[i].first.isEmpty() && bindings[i].first==token.text)
+                return elementPath(elementName(token.text,bindings[i].second),token);
     // V11: name(args) is a user-defined function call and name[i]... an
-    // array element (the lexer's FUNCTION_IDENT_ and ARRAYIDENT_).  An
-    // attribute keyword followed by '[' is extra-attribute array syntax,
-    // which stays labelled (card V10a).
+    // array element (the lexer's FUNCTION_IDENT_ and ARRAYIDENT_).
     if(isOp("(")) {
         take();
         QVector<Expr> arguments;
@@ -1007,8 +1398,16 @@ std::optional<Expr> Parser::identifier()
         take();
         return located(functionCall(token.text,arguments));
     }
+    // 21i: an attribute keyword or a known extra attribute followed by '['
+    // is an indexed attribute of the element in scope (x[2], newx[1]).
+    const bool attributeWord=(findAttribute(key) || knownExtra(token.text)) &&
+                             !context.parameters.contains(token.text);
     if(isOp("[")) {
-        if(findAttribute(key) && !context.parameters.contains(token.text)) return opaqueFrom(start,"expr.attributes");
+        if(attributeWord) {
+            auto base=attribute(token.text);
+            base.begin=token.begin; base.end=token.end;
+            return attributeIndexes(base);
+        }
         QVector<Expr> indices;
         while(isOp("[")) {
             take();
@@ -1018,14 +1417,121 @@ std::optional<Expr> Parser::identifier()
             take();
             indices.append(*index);
         }
-        if(isOp(".")) { position=start; return opaqueFrom(start,"expr.attributes"); }
+        if(isOp(".")) {
+            fail("An array element has no attributes; '.' after "+token.text+"[...] is not valid",peek().begin);
+            return std::nullopt;
+        }
         return located(arrayElement(token.text,indices));
     }
     // Attribute words and coordinates are keywords in src/datafile.lex, so a
-    // declared parameter cannot share their spelling.
-    if(findAttribute(key) && !context.parameters.contains(token.text))
+    // declared parameter cannot share their spelling.  21i: a known extra
+    // attribute, quantity or method instance is the element's own value.
+    if(attributeWord || (knownQuantity(token.text) && !context.parameters.contains(token.text)))
         return located(attribute(token.text));
+    // 21h: a variable that holds a string here is the lexer's STRINGGLOBAL_.
+    if(context.strings.contains(token.text,Qt::CaseInsensitive)) return located(stringVariable(token.text));
     return located(symbol(token.text));
+}
+
+std::optional<Expr> Parser::elementPath(Expr base,const Token &first)
+{
+    // src/command.yac: singlep eltype '[' rexpr ']' (INDEXED_SUBTYPE_) any
+    // number of times, then singlep fullattrib, where singlep is an element
+    // with or without a following '.' (measured: edge[1] vertex[2] id and
+    // ff area read like edge[1].vertex[2].id and ff.area).
+    base.begin=first.begin; base.end=tokens[position-1].end;
+    static const QStringList operatorWords={"and","or","not","mod","idiv","imod","dot_product","where","do",
+                                            "then","else"};
+    for(;;) {
+        const bool dot=isOp(".") && peek(1).type==Token::Identifier;
+        const int ahead=dot?1:0;
+        if(peek(ahead).type!=Token::Identifier || (!dot && operatorWords.contains(lower(peek().text)))) {
+            fail("An element is not a value by itself: add an attribute, such as ."+
+                 QString(base.element=="edge"?"length":"id")+" (engine error 3574, missing attribute)",peek().begin);
+            return std::nullopt;
+        }
+        const auto word=peek(ahead);
+        if(!elementOfGenerator(word.text).isEmpty() && isOp("[",ahead+1)) {
+            if(dot) take();
+            take(); take();
+            auto index=expression(EQUATION);
+            if(!index) return std::nullopt;
+            if(!isOp("]")) { fail("Missing ']' after the subelement index",peek().begin); return std::nullopt; }
+            take();
+            const int begin=base.begin;
+            base=subelement(base,word.text,*index);
+            base.begin=begin; base.end=tokens[position-1].end;
+            continue;
+        }
+        if(!elementOfGenerator(word.text).isEmpty()) {
+            // vertex[1].edges lists elements: a generator for foreach or an
+            // aggregate, not a value (measured: ERROR 3574, missing attribute).
+            fail("'"+word.text+"' without an index lists elements (a generator for foreach or an aggregate); in a "
+                 "value give one of them and an attribute, such as ."+word.text+"[1].id (engine error 3574)",
+                 word.begin);
+            return std::nullopt;
+        }
+        if(dot) take();
+        take();
+        const int begin=base.begin;
+        auto result=attributeOf(base,word.text);
+        result.begin=begin; result.end=word.end;
+        if(isOp(".") && peek(1).type==Token::Identifier) {
+            fail("'"+word.text+"' is an attribute; an attribute has no members (a subelement needs an index, as in "
+                 ".vertex[1])",peek().begin);
+            return std::nullopt;
+        }
+        if(isOp("[")) return attributeIndexes(result);
+        return result;
+    }
+}
+
+std::optional<Expr> Parser::attributeIndexes(Expr attribute)
+{
+    // ggetattrib indexset: one or more [index].
+    const int begin=attribute.begin;
+    QVector<Expr> indices;
+    while(isOp("[")) {
+        take();
+        auto index=expression(EQUATION);
+        if(!index) return std::nullopt;
+        if(!isOp("]")) { fail("Missing ']' after the attribute index",peek().begin); return std::nullopt; }
+        take();
+        indices.append(*index);
+    }
+    auto result=indexedAttribute(attribute,indices);
+    result.begin=begin; result.end=tokens[position-1].end;
+    return result;
+}
+
+std::optional<Expr> Parser::sprintfNode(const Token &keyword)
+{
+    // src/command.yac: SPRINTF_ stringexpr [',' exprlist].  The format is a
+    // string expression, never parenthesized (`sprintf("%d", 3)` is ERROR
+    // 3894, measured); the value list is right-recursive, so it takes every
+    // remaining comma-separated value.
+    if(isOp("(")) {
+        fail("sprintf takes its format without parentheses: sprintf \"format\", values (the engine reports ERROR "
+             "3894, missing format string)",peek().begin);
+        return std::nullopt;
+    }
+    if(peek().type!=Token::String && peek().type!=Token::Identifier) {
+        fail("sprintf needs a format text after it (engine ERROR 3894)",peek().begin);
+        return std::nullopt;
+    }
+    auto format=prefix();
+    if(!format) return std::nullopt;
+    QVector<Expr> values;
+    while(isOp(",")) {
+        take();
+        auto value=expression(EQUATION);
+        if(!value) return std::nullopt;
+        values.append(*value);
+    }
+    const int end=values.isEmpty()?format->end:values.last().end;
+    auto result=sprintfExpr(*format,values,keyword.text);
+    result.begin=keyword.begin; result.end=end;
+    return result;
 }
 
 std::optional<Expr> Parser::prefix()
@@ -1044,7 +1550,19 @@ std::optional<Expr> Parser::prefix()
     }
     case Token::String: {
         take(); auto result=string(token.text);
-        result.begin=token.begin; result.end=token.end; return result;
+        result.begin=token.begin; result.end=token.end;
+        // 21h: successive literals are one text (quotation_concat).
+        if(peek().type!=Token::String) return result;
+        QVector<Expr> parts={result};
+        while(peek().type==Token::String) {
+            const auto next=take();
+            auto part=string(next.text);
+            part.begin=next.begin; part.end=next.end;
+            parts.append(part);
+        }
+        auto joined=concat(parts);
+        joined.begin=token.begin; joined.end=parts.last().end;
+        return joined;
     }
     case Token::Identifier:
         if(isWord("not")) {
@@ -1067,6 +1585,13 @@ std::optional<Expr> Parser::prefix()
             take(); auto inner=expression(EQUATION);
             if(!inner) return std::nullopt;
             if(!isOp(")")) { fail("Missing ')'",peek().begin); return std::nullopt; }
+            // 21h: a string expression is never parenthesized (measured:
+            // print (sprintf "%d", 3) is ERROR 2401).
+            if(typeOf(*inner)==ValueType::String) {
+                fail("A text cannot be put in parentheses (the engine reports ERROR 2401, missing closing "
+                     "parenthesis)",token.begin);
+                return std::nullopt;
+            }
             take(); return inner;
         }
         if(token.text=="-" || token.text=="+" || token.text=="!") {
@@ -1254,9 +1779,27 @@ struct Printer {
             return e.spelling.isEmpty()?e.text:e.spelling;
         case Kind::InternalVariable: return e.spelling.isEmpty()?e.text:e.spelling;
         case Kind::Attribute:
+            // 21i: the relative form's element is its ElementRef child.
+            if(!e.children.isEmpty() && e.children[0].kind==Kind::ElementRef)
+                return print(e.children[0])+"."+e.text;
             if(!e.element.isEmpty())
                 return (e.spelling.isEmpty()?e.element:e.spelling)+"["+print(e.children.value(0))+"]."+e.text;
             return e.qualifier.isEmpty()?e.text:e.qualifier+"."+e.text;
+        case Kind::ElementRef: {
+            const auto word=e.spelling.isEmpty()?e.element:e.spelling;
+            if(e.text=="name") return e.qualifier;
+            if(e.text=="indexed") return word+"["+print(e.children.value(0))+"]";
+            return print(e.children.value(0))+"."+word+"["+print(e.children.value(1))+"]";
+        }
+        case Kind::IndexedAttribute: {
+            QString out=print(e.children.value(0));
+            for(int i=1;i<e.children.size();++i) out+="["+print(e.children[i])+"]";
+            return out;
+        }
+        case Kind::QuantityValue: {
+            if(!e.generator.isEmpty()) return e.generator+" "+e.qualifier;
+            return e.qualifier+"."+(e.spelling.isEmpty()?e.text:e.spelling);
+        }
         case Kind::Unary: {
             const auto &operand=e.children.value(0);
             bool parens=levelOf(operand)<levelOf(e) ||
@@ -1298,7 +1841,17 @@ struct Printer {
             if(pretty && e.text=="abs" && e.children.size()==1) return "|"+arguments.value(0)+"|";
             return (e.spelling.isEmpty()?e.text:e.spelling)+"("+arguments.join(", ")+")";
         }
-        case Kind::ArrayName: return e.text;
+        case Kind::ArrayName: case Kind::StringVariable: return e.text;
+        case Kind::StringExpr: {
+            // 21h: adjacent literals are separated by one space; sprintf's
+            // format follows the keyword and its values follow commas.
+            QStringList parts;
+            for(const auto &child: e.children) parts<<print(child);
+            if(e.text=="concat") return parts.join(' ');
+            const auto name=e.spelling.isEmpty()?e.text:e.spelling;
+            if(e.text=="sprintf") return name+" "+parts.join(", ");
+            return name;
+        }
         case Kind::Special: {
             // 21g: usrN is its lexeme; the rest keep their keyword spelling.
             if(userFunctionNumber(e.text)>=0) return e.text;
@@ -1340,7 +1893,10 @@ void describeInto(const Expr &e,int depth,QStringList &lines)
         {int(Kind::Conditional),"Conditional"},{int(Kind::Call),"Call"},
         {int(Kind::Aggregate),"Aggregate"},{int(Kind::Opaque),"Opaque"},
         {int(Kind::FunctionCall),"FunctionCall"},{int(Kind::ArrayElement),"ArrayElement"},
-        {int(Kind::Special),"Special"},{int(Kind::ArrayName),"ArrayName"}};
+        {int(Kind::Special),"Special"},{int(Kind::ArrayName),"ArrayName"},
+        {int(Kind::StringExpr),"StringExpr"},{int(Kind::StringVariable),"StringVariable"},
+        {int(Kind::ElementRef),"ElementRef"},{int(Kind::IndexedAttribute),"IndexedAttribute"},
+        {int(Kind::QuantityValue),"QuantityValue"}};
     QString line=QString(depth*2,' ')+names.value(int(e.kind))+" "+e.text;
     if(e.kind==Kind::Number) line+=" ["+e.numberClass+"]";
     if(e.kind==Kind::Constant)
@@ -1352,6 +1908,7 @@ void describeInto(const Expr &e,int depth,QStringList &lines)
     if(e.kind==Kind::Special && e.text=="dot_product") line+=" [infix]";
     if(e.kind==Kind::Special && userFunctionNumber(e.text)>=0) line+=" [user function "+
                                                                   QString::number(userFunctionNumber(e.text))+"]";
+    if(e.kind==Kind::QuantityValue && !e.generator.isEmpty()) line+=" [total]";
     if(e.kind==Kind::Aggregate) line+=" over "+e.generator+(e.binding.isEmpty()?"":" "+e.binding)+
                                        (e.hasPredicate?" where":"");
     if(!e.coverageId.isEmpty()) line+=" ("+e.coverageId+")";
@@ -1403,8 +1960,8 @@ bool structurallyEqual(const Expr &a,const Expr &b)
 ValueType typeOf(const Expr &e)
 {
     switch(e.kind) {
-    case Kind::Hole: case Kind::Opaque: case Kind::ArrayName: return ValueType::Unknown;
-    case Kind::String: return ValueType::String;
+    case Kind::Hole: case Kind::Opaque: case Kind::ArrayName: case Kind::ElementRef: return ValueType::Unknown;
+    case Kind::String: case Kind::StringExpr: case Kind::StringVariable: return ValueType::String;
     case Kind::Special: {
         const auto *info=findSpecial(e.text);
         return info?info->result:ValueType::Numeric;
@@ -1438,6 +1995,7 @@ struct Validator {
     QList<Diagnostic> out;
     QVector<QPair<QString,QString>> scope;   // binding -> element
     const Expr *root=nullptr;
+    bool wholeArrayOk=false;   // 21i: inside a whole-array operand
     bool datafile() const { return context.where!=Context::Command; }
 
     void error(const Expr &e,const QString &code,const QString &message,
@@ -1445,22 +2003,187 @@ struct Validator {
         out.append({severity,code,message,e.authorId,"expression"});
     }
     void numeric(const Expr &parent,const Expr &child,const QString &role) {
-        if(typeOf(child)==ValueType::String)
-            error(child,"type_mismatch","A string cannot be the "+role+" of "+
-                  (parent.kind==Kind::Call?parent.text+"()":"'"+parent.text+"'")+
-                  "; a numeric or boolean value is required");
+        if(typeOf(child)!=ValueType::String) return;
+        // 21h, measured: the engine has no string operator or comparison;
+        // "a" == "a", s + 1 and s < t are SYNTAX ERROR 2333.
+        const bool operation=parent.kind==Kind::Binary || parent.kind==Kind::Unary || parent.kind==Kind::Conditional;
+        error(child,"type_mismatch","A string cannot be the "+role+" of "+
+              (parent.kind==Kind::Call?parent.text+"()":"'"+parent.text+"'")+
+              "; a numeric or boolean value is required"+
+              (operation?QString(" (Evolver has no string operators or comparisons: engine SYNTAX ERROR 2333)"):
+                         QString()));
     }
-    void attribute(const Expr &e) {
+    // 21h: whether the engine's sprintf/printf accepts `value` for %s
+    // (src/evalmore.c; ERROR 3111 otherwise, measured).
+    static bool formatArgument(const Expr &value) {
+        switch(value.kind) {
+        case Kind::String: case Kind::StringVariable: return true;
+        case Kind::StringExpr:
+            if(value.text=="sprintf") return value.children.size()==1;
+            if(const auto *form=findStringForm(value.text)) return form->formatArgument;
+            return false;
+        default: return false;
+        }
+    }
+    void stringExpr(const Expr &e) {
+        if(e.text=="concat") {
+            for(const auto &part: e.children)
+                if(part.kind!=Kind::String && part.kind!=Kind::Hole)
+                    error(part,"concat_part","Only quoted texts are joined by writing them side by side; a variable, "
+                          "sprintf or keyword next to a text is engine SYNTAX ERROR 2333. Use sprintf \"%s%s\", a, b");
+                else visit(part);
+            if(e.children.size()<2) error(e,"arity","Adjacent texts need at least two quoted texts");
+            return;
+        }
+        if(e.text!="sprintf") {
+            if(!findStringForm(e.text)) error(e,"unknown_string","'"+e.text+"' is not a string expression");
+            if(!e.children.isEmpty()) error(e,"arity",e.text+" takes no operand");
+            return;
+        }
+        if(e.children.isEmpty()) { error(e,"arity","sprintf needs a format (engine ERROR 3894)"); return; }
+        const auto &format=e.children[0];
+        visit(format);
+        if(format.kind!=Kind::Hole && typeOf(format)!=ValueType::String) {
+            if(format.kind==Kind::Symbol)
+                error(format,"sprintf_format","'"+format.text+"' is not known to hold a text here; sprintf's format "
+                      "must be a text (engine ERROR 3894 otherwise)",
+                      context.allowUnknownSymbols?Diagnostic::Warning:Diagnostic::Error);
+            else error(format,"sprintf_format","sprintf's format must be a text, such as \"%g\\n\" (engine ERROR "
+                       "3894, missing format string)");
+        }
+        const int values=e.children.size()-1;
+        for(int i=1;i<e.children.size();++i) {
+            const auto &value=e.children[i];
+            visit(value);
+            // The value list is right-recursive: an inner sprintf with
+            // values takes every value after it.
+            if(value.kind==Kind::StringExpr && value.text=="sprintf" && value.children.size()>1 &&
+               i+1<e.children.size())
+                error(value,"sprintf_nested","An sprintf with values takes every value after it in the list, so the "
+                      "engine would not read this list as shown; assign it to a string variable first");
+        }
+        const auto fixed=constantString(format);
+        if(!fixed) {
+            if(format.kind!=Kind::Hole)
+                error(format,"sprintf_dynamic","The format is computed when the command runs, so its conversions are "
+                      "checked by the engine then (ERROR 2044, 3111)",Diagnostic::Warning);
+            return;
+        }
+        int used=0;
+        for(const auto &c: formatConversions(*fixed)) {
+            if(c.kind==FormatConversion::Incomplete) {
+                error(format,"sprintf_conversion","The format ends in '"+c.text+"' without a conversion letter; the "
+                      "engine drops it (measured: sprintf \"abc%\", 1 gives abc). Write %% for a percent sign");
+                continue;
+            }
+            if(c.kind==FormatConversion::Unrecognized) {
+                error(format,"sprintf_conversion","The engine does not recognize the conversion '"+c.text+"': it "
+                      "takes no value and prints whatever the C library makes of it (measured: %i gives 0, %c "
+                      "nothing, %ld the letter d). Use %d, %u, %o, %x, %X, %f, %g, %e, %E, %G or %s");
+                continue;
+            }
+            ++used;
+            if(used>values) continue;
+            const auto &value=e.children[used];
+            if(value.kind==Kind::Hole) continue;
+            const auto type=typeOf(value);
+            if(c.kind==FormatConversion::String) {
+                if(formatArgument(value)) continue;
+                if(type==ValueType::String)
+                    error(value,"sprintf_argument",QString("Conversion %1 (%2) is given %3, which the engine does not "
+                          "accept for %s (ERROR 3111, measured); assign it to a string variable first")
+                          .arg(used).arg(c.text).arg(value.kind==Kind::StringExpr && value.text=="sprintf"?
+                          QString("an sprintf with values"):value.text));
+                else if(value.kind==Kind::Symbol)
+                    error(value,"sprintf_argument",QString("Conversion %1 (%2) needs a text; '%3' is not known to hold "
+                          "one here (engine ERROR 3111 if it holds a number)").arg(used).arg(c.text).arg(value.text),
+                          context.allowUnknownSymbols?Diagnostic::Warning:Diagnostic::Error);
+                else
+                    error(value,"sprintf_argument",QString("Conversion %1 (%2) needs a text, but the value is a "
+                          "number (engine ERROR 3111, string format does not have string argument)")
+                          .arg(used).arg(c.text));
+            } else if(type==ValueType::String) {
+                error(value,"sprintf_argument",QString("Conversion %1 (%2) prints a number, but the value is a text: "
+                      "the engine prints a number made from the text's address, not the text, and reports no error "
+                      "(measured: %d of \"x\" gives 0). Use %s").arg(used).arg(c.text));
+            }
+        }
+        if(used>values)
+            error(e,"sprintf_arity",QString("The format has %1 conversion(s) but sprintf gives %2 value(s) (engine "
+                  "ERROR 2044, format string has more formats than arguments)").arg(used).arg(values));
+        else if(used<values)
+            error(e,"sprintf_arity",QString("The format has %1 conversion(s) but sprintf gives %2 value(s); the "
+                  "engine evaluates the extra values and prints nothing for them (measured)").arg(used).arg(values),
+                  Diagnostic::Warning);
+    }
+    // 21i: the element an ElementRef names, checked as the engine parses
+    // it; empty when unknown or wrong (the error is reported).
+    QString elementOf(const Expr &ref) {
+        if(ref.kind!=Kind::ElementRef) { visit(ref); return QString(); }
+        if(datafile()) {
+            error(ref,"attribute_context","Elements do not exist while the datafile is read; element references "
+                  "belong in commands");
+            return QString();
+        }
+        if(ref.text=="name") {
+            for(int i=scope.size()-1;i>=0;--i) if(scope[i].first==ref.qualifier) return scope[i].second;
+            error(ref,"attribute_scope","'"+ref.qualifier+"' is not an element name bound by an enclosing foreach "
+                  "or aggregate here; the engine reads an unexpected new identifier (engine error 2381)");
+            return QString();
+        }
+        const auto &index=ref.children.value(ref.text=="sub"?1:0);
+        visit(index); numeric(ref,index,"index");
+        if(ref.text=="indexed") {
+            // INDEXED_ELEMENT_: a negative number is the element reversed.
+            if(index.kind==Kind::Number && index.text.toDouble()==0)
+                error(index,"element_index","An element number is not 0 (engine error 2228)");
+            return ref.element;
+        }
+        const auto parent=elementOf(ref.children.value(0));
+        if(index.kind==Kind::Number && index.text.toDouble()<=0)
+            error(index,"element_index","A subelement index starts at 1 (engine error 2229)");
+        if(index.kind==Kind::Unary && index.text=="-")
+            error(index,"element_index","A subelement index must be positive (engine error 2229)");
+        if(parent.isEmpty()) return ref.element;
+        const auto problem=subelementIndexProblem(parent,ref.element);
+        if(!problem.isEmpty()) { error(ref,"subelement",problem.left(1).toUpper()+problem.mid(1)); return QString(); }
+        if(parent=="facet" && ref.element=="body" && index.kind==Kind::Number && index.text.toDouble()>2)
+            error(index,"element_index","A facet has bodies 1 (front) and 2 (back) only (engine error 1287)");
+        if(parent=="edge" && ref.element=="vertex" && index.kind==Kind::Number && index.text.toDouble()>2)
+            error(index,"element_index","A linear edge has vertices 1 and 2 (engine error 1280 past its "
+                  "vertices)",Diagnostic::Warning);
+        return ref.element;
+    }
+    // The extra attribute `name` names in this context, if any.
+    const ExtraAttributeInfo *extra(const QString &name) const {
+        for(const auto &x: context.extraAttributes) if(x.name.compare(name,Qt::CaseInsensitive)==0) return &x;
+        return nullptr;
+    }
+    // Number of indexes an attribute takes: 0 a scalar, -1 unknown.
+    int attributeDimensions(const Expr &e) const {
+        if(isCoordinate(e.text)) return 0;
+        if(const auto *info=findAttribute(e.text)) return info->dimensions;
+        if(const auto *x=extra(e.text)) return x->dimensions;
+        if(context.quantities.contains(e.text,Qt::CaseInsensitive) ||
+           context.methodInstances.contains(e.text,Qt::CaseInsensitive)) return 0;
+        return -1;
+    }
+    void attribute(const Expr &e,bool indexed=false) {
         const auto *info=findAttribute(e.text);
         QString element;
-        if(!e.element.isEmpty()) {
+        const bool relative=!e.children.isEmpty() && e.children[0].kind==Kind::ElementRef;
+        if(relative) {
+            element=elementOf(e.children[0]);
+            if(element.isEmpty()) return;
+        } else if(!e.element.isEmpty()) {
             element=e.element;
             if(datafile())
                 error(e,"attribute_context","Element attributes do not exist while the datafile is read");
         } else if(!e.qualifier.isEmpty()) {
             for(int i=scope.size()-1;i>=0;--i) if(scope[i].first==e.qualifier) { element=scope[i].second; break; }
             if(element.isEmpty()) {
-                error(e,"attribute_scope","'"+e.qualifier+"' is not an element name bound by an enclosing aggregate");
+                error(e,"attribute_scope","'"+e.qualifier+"' is not an element name bound by an enclosing foreach "
+                      "or aggregate here; the engine reads an unexpected new identifier (engine error 2381)");
                 return;
             }
         } else if(!scope.isEmpty()) {
@@ -1480,24 +2203,139 @@ struct Validator {
                   "parameters p1..p"+QString::number(qMax(1,context.boundaryParameters))+
                   "; '"+e.text+"' is a space coordinate");
             return;
+        } else if(indexed) {
+            // Measured: an indexed extra attribute with no element in scope
+            // is read from element 1 without an error (print newx[1] printed
+            // vertex[1].newx[1]).
+            error(e,"attribute_scope","'"+e.text+"[...]' has no element here: the engine silently reads element 1's "
+                  "value (measured, no error). Name the element, such as vertex[1]."+e.text+"[1], or use it inside "
+                  "an aggregate or foreach");
+            return;
         } else {
             error(e,"attribute_scope","'"+e.text+"' is an element attribute: use it inside an aggregate "
-                  "or as element[index]."+e.text);
+                  "or foreach, or of one element such as vertex[1]."+e.text+" (engine error 1896, missing element)");
             return;
         }
+        // Whole array attributes are values only where the engine prints
+        // or sizes an array; in an operation they are SYNTAX ERROR 2333.
+        const int dimensions=attributeDimensions(e);
+        if(!indexed && dimensions>0 && &e!=root && !wholeArrayOk)
+            error(e,"array_attribute","'"+e.text+"' is an array attribute: give its index, such as "+e.text+"[1] "
+                  "(a whole array in an operation is engine SYNTAX ERROR 2333)");
+        if(element.isEmpty()) return;
+        if(boundaryParameterIndex(e.text)>0) {
+            if(element!="vertex")
+                error(e,"attribute_element","'"+e.text+"' is a vertex's boundary parameter, not an attribute of a "+
+                      element);
+            return;
+        }
+        if(info) {
+            if(!info->elements.contains(element))
+                error(e,"attribute_element","'"+e.text+"' is not an attribute of a "+element+"; it applies to "+
+                      info->elements.join(", ")+(info->error.isEmpty()?QString():" (engine error "+info->error+")"));
+            else if(isCoordinate(e.text) && context.spaceDimension>0 && coordinateIndex(e.text)>context.spaceDimension)
+                error(e,"coordinate_dimension","'"+e.text+"' is coordinate "+QString::number(coordinateIndex(e.text))+
+                      " but the model has "+QString::number(context.spaceDimension)+" (engine error 2475)");
+            else if(info->name=="midv")
+                error(e,"attribute_model","midv exists only in the quadratic model; in a linear or Lagrange model "
+                      "the engine reports ERROR 2066",Diagnostic::Warning);
+            return;
+        }
+        if(const auto *x=extra(e.text)) {
+            if(!x->element.isEmpty() && x->element!=element)
+                error(e,"attribute_element","'"+e.text+"' is a "+x->element+" extra attribute, not a "+element+
+                      " attribute (engine error 3678)");
+            return;
+        }
+        // A quantity or method instance name reads the element's own
+        // contribution (0 where the method does not apply; measured).
+        if(context.quantities.contains(e.text,Qt::CaseInsensitive) ||
+           context.methodInstances.contains(e.text,Qt::CaseInsensitive)) return;
+        error(e,"attribute_unknown","'"+e.text+"' is not a built-in attribute, a known extra attribute or a "
+              "quantity; the engine checks the name (an unknown one is engine error 3573)",
+              context.allowUnknownSymbols?Diagnostic::Warning:Diagnostic::Error);
+    }
+    void indexedAttribute(const Expr &e) {
+        const auto &base=e.children.value(0);
+        if(base.kind!=Kind::Attribute) {
+            if(base.kind!=Kind::Hole) error(base,"attribute_index","Only an attribute takes an index here");
+            visit(base);
+            return;
+        }
+        if(!base.element.isEmpty() && (base.children.isEmpty() || base.children[0].kind!=Kind::ElementRef)) {
+            visit(base.children.value(0)); numeric(base,base.children.value(0),"index");
+        }
+        attribute(base,true);
+        const int given=e.children.size()-1;
+        const int dimensions=attributeDimensions(base);
+        if(isCoordinate(base.text)) {
+            if(given!=1) error(e,"attribute_index","A coordinate takes one index, as in x[2] (engine error 2568)");
+        } else if(dimensions==0) {
+            error(e,"attribute_index","'"+base.text+"' is not an array attribute; it takes no index (engine error "
+                  "1498, illegal subscript)");
+        } else if(dimensions>0 && given!=dimensions) {
+            error(e,"attribute_index",QString("'%1' takes %2 index(es); this has %3 (engine error 3268)")
+                  .arg(base.text).arg(dimensions).arg(given));
+        }
+        for(int i=1;i<e.children.size();++i) {
+            const auto &index=e.children[i];
+            visit(index); numeric(e,index,"index");
+            if((index.kind==Kind::Number && index.text.toDouble()<1) || (index.kind==Kind::Unary && index.text=="-"))
+                error(index,"attribute_index","An attribute index starts at 1 (engine error 2238)");
+            if(isCoordinate(base.text) && index.kind==Kind::Number && context.spaceDimension>0 &&
+               index.text.toDouble()>context.spaceDimension)
+                error(index,"attribute_index","x["+index.text+"] is past the space dimension "+
+                      QString::number(context.spaceDimension)+" (engine error 2061)");
+        }
+    }
+    void quantityValue(const Expr &e) {
+        const auto *info=findQuantityAttribute(e.text);
+        const bool quantity=context.quantities.contains(e.qualifier,Qt::CaseInsensitive);
+        const bool instance=context.methodInstances.contains(e.qualifier,Qt::CaseInsensitive);
+        bool parameter=false;
+        for(const auto &name: context.parameters) if(name.compare(e.qualifier,Qt::CaseInsensitive)==0) parameter=true;
         if(!info) {
-            error(e,"attribute_unknown","'"+e.text+"' is not a built-in attribute; a user extra attribute "
-                  "is checked by the engine (V08c)",Diagnostic::Warning);
+            error(e,"quantity_attribute","'"+e.text+"' is not a quantity attribute; a quantity has value, modulus, "
+                  "pressure, target, tolerance, volconst, fixed, energy, info_only, conserved (engine error 3819)");
             return;
         }
-        if(!info->elements.contains(element))
-            error(e,"attribute_element","'"+e.text+"' is not an attribute of a "+element+
-                  "; it applies to "+info->elements.join(", "));
+        if(!e.generator.isEmpty()) {
+            if(datafile())
+                error(e,"quantity_context","'total' is not a datafile keyword (engine errors 2381, 1351); write "
+                      +e.qualifier+".value in a command");
+            if(instance && !quantity)
+                error(e,"quantity_owner","'total' takes a named quantity; '"+e.qualifier+"' is a method instance: "
+                      "write "+e.qualifier+".value (engine error 2385)");
+        }
+        if(datafile() && !info->datafile)
+            error(e,"quantity_context",e.qualifier+".value is computed from the surface, which a datafile value "
+                  "cannot read: the CLI ends in a parameter value and never finishes in a constraint formula "
+                  "(measured). Read it in a command");
+        const bool forParameter=info->owners.contains("parameter");
+        if(quantity && !info->owners.contains("quantity"))
+            error(e,"quantity_attribute","'"+e.qualifier+"' is a quantity; it has no "+e.text+" (engine error 3819)");
+        else if(instance && !quantity && !info->owners.contains("method_instance"))
+            error(e,"quantity_attribute","'"+e.qualifier+"' is a method instance; it has only value and modulus "
+                  "(engine error 3907)");
+        else if(!quantity && !instance && forParameter) {
+            if(!parameter)
+                error(e,"unknown_symbol","'"+e.qualifier+"' is not a declared parameter or variable",
+                      context.allowUnknownSymbols?Diagnostic::Warning:Diagnostic::Error);
+        } else if(!quantity && !instance) {
+            if(parameter)
+                error(e,"quantity_attribute","'"+e.qualifier+"' is a variable; a variable has only pdelta and pscale "
+                      "(engine error 3817)");
+            else
+                error(e,"unknown_quantity","'"+e.qualifier+"' is not a quantity or method instance known here; the "
+                      "engine checks the name",context.allowUnknownSymbols?Diagnostic::Warning:Diagnostic::Error);
+        }
     }
     // 21g: a whole-array operand of a special function.  `dimensions` is the
     // number of indexes the engine requires (0: any), `code` its error.
     void arrayOperand(const Expr &parent,const Expr &child,int dimensions,const QString &code) {
-        if(child.kind==Kind::Attribute || child.kind==Kind::Opaque) { visit(child); return; }
+        if(child.kind==Kind::Attribute || child.kind==Kind::Opaque) {
+            wholeArrayOk=true; visit(child); wholeArrayOk=false; return;
+        }
         if(child.kind==Kind::Hole) { visit(child); return; }
         if(child.kind!=Kind::ArrayName) {
             error(child,"array_operand",parent.text+" needs a whole array here: the name of an array, without an "
@@ -1595,6 +2433,8 @@ struct Validator {
     void visit(const Expr &e) {
         switch(e.kind) {
         case Kind::Special: special(e); return;
+        case Kind::StringExpr: stringExpr(e); return;
+        case Kind::StringVariable: return;
         case Kind::ArrayName:
             // Reached only outside a special function's operand.
             error(e,"array_whole","'"+e.text+"' names a whole array, which is an operand of a matrix function; "
@@ -1656,6 +2496,13 @@ struct Validator {
         case Kind::Attribute:
             if(!e.element.isEmpty()) { visit(e.children.value(0)); numeric(e,e.children.value(0),"index"); }
             attribute(e); return;
+        case Kind::IndexedAttribute: indexedAttribute(e); return;
+        case Kind::QuantityValue: quantityValue(e); return;
+        case Kind::ElementRef:
+            elementOf(e);
+            error(e,"element_value","An element is not a value by itself: choose one of its attributes (engine "
+                  "error 3574, missing attribute)");
+            return;
         case Kind::Unary:
             if(e.children.size()!=1) { error(e,"arity","'"+e.text+"' takes one operand"); return; }
             visit(e.children[0]); numeric(e,e.children[0],"operand"); return;
@@ -1672,6 +2519,13 @@ struct Validator {
             if(e.children.size()!=3) { error(e,"arity","A conditional has a test and two branches"); return; }
             for(const auto &child: e.children) visit(child);
             numeric(e,e.children[0],"test");
+            // 21h: a conditional is a numeric expression (rexpr); strings
+            // are not rexpr in src/command.yac (measured: 1 ? "a" : "b" is
+            // ERROR 3824).
+            for(int i=1;i<3;++i)
+                if(typeOf(e.children[i])==ValueType::String)
+                    error(e.children[i],"type_mismatch","A conditional chooses between numbers; a text branch is "
+                          "engine ERROR 3824 (conditional expression syntax). Use if ... then ... else blocks");
             return;
         case Kind::Call: {
             const auto *info=findFunction(e.text);
@@ -1928,6 +2782,115 @@ bool Builder::wrapSpecial(const QString &name,const QString &element)
     if(!replaceSelected(special(info->name,operands,type),"Apply "+info->name)) return false;
     for(int i=0;i<operands.size();++i)
         if(operands[i].kind==Kind::Hole) { auto path=selection(); path.append(i); states[cursor].selection=path; break; }
+    return true;
+}
+
+bool Builder::wrapString(const QString &form)
+{
+    const auto *info=findStringForm(form);
+    if(!info || !selected()) return false;
+    const auto current=*selected();
+    auto selectFirstHole=[&] {
+        const auto *made=selected();
+        for(int i=0;made && i<made->children.size();++i)
+            if(made->children[i].kind==Kind::Hole) {
+                auto path=selection(); path.append(i); states[cursor].selection=path; break;
+            }
+        return true;
+    };
+    if(info->name=="sprintf") {
+        // The selection is the format; a fixed format gets one empty value
+        // per conversion the engine reads.
+        QVector<Expr> values;
+        if(const auto fixed=constantString(current))
+            for(const auto &c: formatConversions(*fixed))
+                if(c.kind!=FormatConversion::Unrecognized && c.kind!=FormatConversion::Incomplete) values.append(hole());
+        return replaceSelected(sprintfExpr(current,values),"Apply sprintf") && selectFirstHole();
+    }
+    if(info->name=="concat") {
+        QVector<Expr> parts;
+        if(current.kind==Kind::StringExpr && current.text=="concat") parts=current.children;
+        else parts={current};
+        parts.append(hole());
+        return replaceSelected(concat(parts),"Join texts") && selectFirstHole();
+    }
+    return replaceSelected(stringKeyword(info->name),"Insert "+info->name);
+}
+
+bool Builder::addOperand()
+{
+    // The selected sprintf or concat, or the nearest one above the selection.
+    auto path=selection();
+    for(;;) {
+        const auto *e=at(root(),path);
+        if(e && e->kind==Kind::StringExpr && (e->text=="sprintf" || e->text=="concat")) break;
+        if(path.isEmpty()) return false;
+        path.removeLast();
+    }
+    auto next=root();
+    auto *target=at(next,path);
+    target->children.append(hole());
+    auto selected=path; selected.append(target->children.size()-1);
+    push(next,selected,target->text=="sprintf"?"Add sprintf value":"Add text");
+    return true;
+}
+
+namespace {
+
+// 21i: the element an attribute is of, as an ElementRef (none for a bare
+// attribute of the element in scope).
+std::optional<Expr> elementOfAttribute(const Expr &a)
+{
+    if(!a.children.isEmpty() && a.children[0].kind==Kind::ElementRef) return a.children[0];
+    if(!a.element.isEmpty()) return indexedElement(a.spelling.isEmpty()?a.element:a.spelling,a.children.value(0));
+    if(!a.qualifier.isEmpty()) return elementName(a.qualifier);
+    return std::nullopt;
+}
+
+} // namespace
+
+bool Builder::ofElement(Expr ref)
+{
+    auto path=selection();
+    const auto *e=selected();
+    if(e && e->kind==Kind::IndexedAttribute) { path.append(0); e=at(root(),path); }
+    if(!e || e->kind!=Kind::Attribute || ref.kind!=Kind::ElementRef) return false;
+    auto next=root();
+    *at(next,path)=attributeOf(ref,e->text);
+    push(next,path,"Attribute of "+emitSource(ref));
+    return true;
+}
+
+bool Builder::throughSubelement(const QString &element)
+{
+    auto path=selection();
+    const auto *e=selected();
+    if(e && e->kind==Kind::IndexedAttribute) { path.append(0); e=at(root(),path); }
+    if(!e || e->kind!=Kind::Attribute || elementOfGenerator(element).isEmpty()) return false;
+    const auto base=elementOfAttribute(*e);
+    if(!base) return false;
+    auto next=root();
+    *at(next,path)=attributeOf(subelement(*base,element,hole()),e->text);
+    auto selected=path; selected<<0<<1;
+    push(next,selected,"Through "+element+" subelement");
+    return true;
+}
+
+bool Builder::addAttributeIndex()
+{
+    auto path=selection();
+    const auto *e=selected();
+    if(!e) return false;
+    auto next=root();
+    auto *target=at(next,path);
+    if(e->kind==Kind::Attribute) {
+        *target=indexedAttribute(*e,{hole()});
+        path.append(1);
+    } else if(e->kind==Kind::IndexedAttribute) {
+        target->children.append(hole());
+        path.append(target->children.size()-1);
+    } else return false;
+    push(next,path,"Index attribute");
     return true;
 }
 

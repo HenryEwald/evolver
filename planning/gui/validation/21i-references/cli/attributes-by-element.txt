@@ -1,0 +1,858 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: @@0
+Enter command:                    0
+Enter command: @@1
+Enter command:                    1
+Enter command: @@2
+Enter command:                   -0
+Enter command: @@3
+Enter command: ERROR 2650: "x" is not a body attribute.
+  Input line so far: 
+print body[1].x
+
+Enter command: @@4
+Enter command: ERROR 2650: "x" is not a facetedge attribute.
+  Input line so far: 
+print facetedge[1].x
+
+Enter command: @@5
+Enter command:                    0
+Enter command: @@6
+Enter command:                    0
+Enter command: @@7
+Enter command:                -0.25
+Enter command: @@8
+Enter command: ERROR 2650: "x" is not a body attribute.
+  Input line so far: 
+print body[1].y
+
+Enter command: @@9
+Enter command: ERROR 2650: "x" is not a facetedge attribute.
+  Input line so far: 
+print facetedge[1].y
+
+Enter command: @@10
+Enter command:                    0
+Enter command: @@11
+Enter command:                    0
+Enter command: @@12
+Enter command:                   -0
+Enter command: @@13
+Enter command: ERROR 2650: "x" is not a body attribute.
+  Input line so far: 
+print body[1].z
+
+Enter command: @@14
+Enter command: ERROR 2650: "x" is not a facetedge attribute.
+  Input line so far: 
+print facetedge[1].z
+
+Enter command: @@15
+Enter command: ERROR 2475: Coordinate dimension exceeds space dimension.
+  Input line so far: 
+print vertex[1].w
+
+Enter command: @@16
+Enter command: ERROR 2475: Coordinate dimension exceeds space dimension.
+  Input line so far: 
+print edge[1].w
+
+Enter command: @@17
+Enter command: ERROR 2475: Coordinate dimension exceeds space dimension.
+  Input line so far: 
+print facet[1].w
+
+Enter command: @@18
+Enter command: ERROR 2650: "x" is not a body attribute.
+  Input line so far: 
+print body[1].w
+
+Enter command: @@19
+Enter command: ERROR 2650: "x" is not a facetedge attribute.
+  Input line so far: 
+print facetedge[1].w
+
+Enter command: @@20
+Enter command: ERROR 1462: Length only for edges.
+  Input line so far: 
+print vertex[1].length
+
+Enter command: @@21
+Enter command:                    1
+Enter command: @@22
+Enter command: ERROR 1462: Length only for edges.
+  Input line so far: 
+print facet[1].length
+
+Enter command: @@23
+Enter command: ERROR 1462: Length only for edges.
+  Input line so far: 
+print body[1].length
+
+Enter command: @@24
+Enter command: ERROR 1462: Length only for edges.
+  Input line so far: 
+print facetedge[1].length
+
+Enter command: @@25
+Enter command: ERROR 1468: Area only for facets.
+  Input line so far: 
+print vertex[1].area
+
+Enter command: @@26
+Enter command: ERROR 1468: Area only for facets.
+  Input line so far: 
+print edge[1].area
+
+Enter command: @@27
+Enter command:                 0.25
+Enter command: @@28
+Enter command: ERROR 1468: Area only for facets.
+  Input line so far: 
+print body[1].area
+
+Enter command: @@29
+Enter command: ERROR 1468: Area only for facets.
+  Input line so far: 
+print facetedge[1].area
+
+Enter command: @@30
+Enter command: ERROR 1473: Volume only for bodies.
+  Input line so far: 
+print vertex[1].volume
+
+Enter command: @@31
+Enter command: ERROR 1473: Volume only for bodies.
+  Input line so far: 
+print edge[1].volume
+
+Enter command: @@32
+Enter command: ERROR 1473: Volume only for bodies.
+  Input line so far: 
+print facet[1].volume
+
+Enter command: @@33
+Enter command:                    1
+Enter command: @@34
+Enter command: ERROR 1473: Volume only for bodies.
+  Input line so far: 
+print facetedge[1].volume
+
+Enter command: @@35
+Enter command: ERROR 1471: Target only for bodies.
+  Input line so far: 
+print vertex[1].target
+
+Enter command: @@36
+Enter command: ERROR 1471: Target only for bodies.
+  Input line so far: 
+print edge[1].target
+
+Enter command: @@37
+Enter command: ERROR 1471: Target only for bodies.
+  Input line so far: 
+print facet[1].target
+
+Enter command: @@38
+Enter command:                    1
+Enter command: @@39
+Enter command: ERROR 1471: Target only for bodies.
+  Input line so far: 
+print facetedge[1].target
+
+Enter command: @@40
+Enter command: ERROR 1267: Pressure only for bodies, in command.
+(source file stdin, line 83)
+
+Enter command: @@41
+Enter command: ERROR 1267: Pressure only for bodies, in command.
+(source file stdin, line 85)
+
+Enter command: @@42
+Enter command: ERROR 1267: Pressure only for bodies, in command.
+(source file stdin, line 87)
+
+Enter command: @@43
+Enter command:                    0
+Enter command: @@44
+Enter command: ERROR 1267: Pressure only for bodies, in command.
+(source file stdin, line 91)
+
+Enter command: @@45
+Enter command: ERROR 1472: Volconst only for bodies.
+  Input line so far: 
+print vertex[1].volconst
+
+Enter command: @@46
+Enter command: ERROR 1472: Volconst only for bodies.
+  Input line so far: 
+print edge[1].volconst
+
+Enter command: @@47
+Enter command: ERROR 1472: Volconst only for bodies.
+  Input line so far: 
+print facet[1].volconst
+
+Enter command: @@48
+Enter command:                    0
+Enter command: @@49
+Enter command: ERROR 1472: Volconst only for bodies.
+  Input line so far: 
+print facetedge[1].volconst
+
+Enter command: @@50
+Enter command: ERROR 1463: Fixedvol only for bodies.
+  Input line so far: 
+print vertex[1].volfixed
+
+Enter command: @@51
+Enter command: ERROR 1463: Fixedvol only for bodies.
+  Input line so far: 
+print edge[1].volfixed
+
+Enter command: @@52
+Enter command: ERROR 1463: Fixedvol only for bodies.
+  Input line so far: 
+print facet[1].volfixed
+
+Enter command: @@53
+Enter command:                    1
+Enter command: @@54
+Enter command: ERROR 1463: Fixedvol only for bodies.
+  Input line so far: 
+print facetedge[1].volfixed
+
+Enter command: @@55
+Enter command: ERROR 1474: No density for vertices.
+  Input line so far: 
+print vertex[1].density
+
+Enter command: @@56
+Enter command:                    0
+Enter command: @@57
+Enter command:                    1
+Enter command: @@58
+Enter command:                    0
+Enter command: @@59
+Enter command: ERROR 1269: Density of wrong type element in command.
+(source file stdin, line 121)
+
+Enter command: @@60
+Enter command:                    6
+Enter command: @@61
+Enter command:                    2
+Enter command: @@62
+Enter command:                    3
+Enter command: @@63
+Enter command:                   24
+Enter command: @@64
+Enter command: 1.19362263241797e-314
+ERROR 1298: Internal error: Stack misalignment by -1 in eval()
+(source file stdin, line 0)
+
+Enter command: @@65
+Enter command:                    1
+Enter command: @@66
+Enter command:                    1
+Enter command: @@67
+Enter command:                    1
+Enter command: @@68
+Enter command:                    1
+Enter command: @@69
+Enter command:                    1
+Enter command: @@70
+Enter command:                    1
+Enter command: @@71
+Enter command:                    1
+Enter command: @@72
+Enter command:                    1
+Enter command: @@73
+Enter command:                    1
+Enter command: @@74
+Enter command:                    1
+Enter command: @@75
+Enter command:                    1
+Enter command: @@76
+Enter command:                    1
+Enter command: @@77
+Enter command:                    1
+Enter command: @@78
+Enter command:                    1
+Enter command: @@79
+Enter command:                    1
+Enter command: @@80
+Enter command: ERROR 1455: Tag only for facets now.
+  Input line so far: 
+print vertex[1].tag
+
+Enter command: @@81
+Enter command: ERROR 1455: Tag only for facets now.
+  Input line so far: 
+print edge[1].tag
+
+Enter command: @@82
+Enter command:                    0
+Enter command: @@83
+Enter command: ERROR 1455: Tag only for facets now.
+  Input line so far: 
+print body[1].tag
+
+Enter command: @@84
+Enter command: ERROR 1455: Tag only for facets now.
+  Input line so far: 
+print facetedge[1].tag
+
+Enter command: @@85
+Enter command:                    0
+Enter command: @@86
+Enter command:                    0
+Enter command: @@87
+Enter command:                    0
+Enter command: @@88
+Enter command:                    1
+Enter command: @@89
+Enter command:                    0
+Enter command: @@90
+Enter command:                    0
+Enter command: @@91
+Enter command:                    0
+Enter command: @@92
+Enter command:                    0
+Enter command: @@93
+Enter command:                    0
+Enter command: @@94
+Enter command:                    0
+Enter command: @@95
+Enter command:                    0
+Enter command: @@96
+Enter command:                    0
+Enter command: @@97
+Enter command:                    0
+Enter command: @@98
+Enter command:                    0
+Enter command: @@99
+Enter command:                    0
+Enter command: @@100
+Enter command:                    0
+Enter command: @@101
+Enter command:                    0
+Enter command: @@102
+Enter command:                    0
+Enter command: @@103
+Enter command:                    0
+Enter command: @@104
+Enter command:                    0
+Enter command: @@105
+Enter command:                    0
+Enter command: @@106
+Enter command:                    0
+Enter command: @@107
+Enter command:                    0
+Enter command: @@108
+Enter command:                    0
+Enter command: @@109
+Enter command:                    0
+Enter command: @@110
+Enter command:                    0
+Enter command: @@111
+Enter command:                    0
+Enter command: @@112
+Enter command:                    0
+Enter command: @@113
+Enter command:                    0
+Enter command: @@114
+Enter command:                    0
+Enter command: @@115
+Enter command:                    0
+Enter command: @@116
+Enter command:                    0
+Enter command: @@117
+Enter command:                    0
+Enter command: @@118
+Enter command:                    0
+Enter command: @@119
+Enter command:                    0
+Enter command: @@120
+Enter command:                    0
+Enter command: @@121
+Enter command:                    0
+Enter command: @@122
+Enter command:                    0
+Enter command: @@123
+Enter command:                    0
+Enter command: @@124
+Enter command:                    0
+Enter command: @@125
+Enter command:                    0
+Enter command: @@126
+Enter command:                    0
+Enter command: @@127
+Enter command:                    0
+Enter command: @@128
+Enter command:                    0
+Enter command: @@129
+Enter command:                    0
+Enter command: @@130
+Enter command:                    0
+Enter command: @@131
+Enter command:                    0
+Enter command: @@132
+Enter command:                    0
+Enter command: @@133
+Enter command:                    0
+Enter command: @@134
+Enter command:                    0
+Enter command: @@135
+Enter command: ERROR 1465: Dihedral only for edges.
+  Input line so far: 
+print vertex[1].dihedral
+
+Enter command: @@136
+Enter command:      1.5707963267949
+Enter command: @@137
+Enter command: ERROR 1465: Dihedral only for edges.
+  Input line so far: 
+print facet[1].dihedral
+
+Enter command: @@138
+Enter command: ERROR 1465: Dihedral only for edges.
+  Input line so far: 
+print body[1].dihedral
+
+Enter command: @@139
+Enter command: ERROR 1465: Dihedral only for edges.
+  Input line so far: 
+print facetedge[1].dihedral
+
+Enter command: @@140
+Enter command: ERROR 1461: Orientation only for edges or facets.
+  Input line so far: 
+print vertex[1].orientation
+
+Enter command: @@141
+Enter command:                    1
+Enter command: @@142
+Enter command:                    1
+Enter command: @@143
+Enter command: ERROR 1461: Orientation only for edges or facets.
+  Input line so far: 
+print body[1].orientation
+
+Enter command: @@144
+Enter command: ERROR 1461: Orientation only for edges or facets.
+  Input line so far: 
+print facetedge[1].orientation
+
+Enter command: @@145
+Enter command: ERROR 2243: "Show" only for edges or facets.
+  Input line so far: 
+print vertex[1].show
+
+Enter command: @@146
+Enter command:                    0
+Enter command: @@147
+Enter command:                    1
+Enter command: @@148
+Enter command: ERROR 2243: "Show" only for edges or facets.
+  Input line so far: 
+print body[1].show
+
+Enter command: @@149
+Enter command: ERROR 2243: "Show" only for edges or facets.
+  Input line so far: 
+print facetedge[1].show
+
+Enter command: @@150
+Enter command: ERROR 1459: Color only for edges or facets.
+  Input line so far: 
+print vertex[1].color
+
+Enter command: @@151
+Enter command:                    0
+Enter command: @@152
+Enter command:                   15
+Enter command: @@153
+Enter command: ERROR 1459: Color only for edges or facets.
+  Input line so far: 
+print body[1].color
+
+Enter command: @@154
+Enter command: ERROR 1459: Color only for edges or facets.
+  Input line so far: 
+print facetedge[1].color
+
+Enter command: @@155
+Enter command: ERROR 1458: Frontcolor or backcolor only for facets.
+  Input line so far: 
+print vertex[1].frontcolor
+
+Enter command: @@156
+Enter command: ERROR 1458: Frontcolor or backcolor only for facets.
+  Input line so far: 
+print edge[1].frontcolor
+
+Enter command: @@157
+Enter command:                   15
+Enter command: @@158
+Enter command: ERROR 1458: Frontcolor or backcolor only for facets.
+  Input line so far: 
+print body[1].frontcolor
+
+Enter command: @@159
+Enter command: ERROR 1458: Frontcolor or backcolor only for facets.
+  Input line so far: 
+print facetedge[1].frontcolor
+
+Enter command: @@160
+Enter command: ERROR 1458: Frontcolor or backcolor only for facets.
+  Input line so far: 
+print vertex[1].backcolor
+
+Enter command: @@161
+Enter command: ERROR 1458: Frontcolor or backcolor only for facets.
+  Input line so far: 
+print edge[1].backcolor
+
+Enter command: @@162
+Enter command:                   15
+Enter command: @@163
+Enter command: ERROR 1458: Frontcolor or backcolor only for facets.
+  Input line so far: 
+print body[1].backcolor
+
+Enter command: @@164
+Enter command: ERROR 1458: Frontcolor or backcolor only for facets.
+  Input line so far: 
+print facetedge[1].backcolor
+
+Enter command: @@165
+Enter command: ERROR 1297: Frontbody or backbody only for facets, or string model edges.
+  Input line so far: 
+print vertex[1].frontbody
+
+Enter command: @@166
+Enter command: ERROR 1297: Frontbody or backbody only for facets, or string model edges.
+  Input line so far: 
+print edge[1].frontbody
+
+Enter command: @@167
+Enter command:                    1
+Enter command: @@168
+Enter command: ERROR 1297: Frontbody or backbody only for facets, or string model edges.
+  Input line so far: 
+print body[1].frontbody
+
+Enter command: @@169
+Enter command: ERROR 1297: Frontbody or backbody only for facets, or string model edges.
+  Input line so far: 
+print facetedge[1].frontbody
+
+Enter command: @@170
+Enter command: ERROR 1297: Frontbody or backbody only for facets, or string model edges.
+  Input line so far: 
+print vertex[1].backbody
+
+Enter command: @@171
+Enter command: ERROR 1297: Frontbody or backbody only for facets, or string model edges.
+  Input line so far: 
+print edge[1].backbody
+
+Enter command: @@172
+Enter command:                    0
+Enter command: @@173
+Enter command: ERROR 1297: Frontbody or backbody only for facets, or string model edges.
+  Input line so far: 
+print body[1].backbody
+
+Enter command: @@174
+Enter command: ERROR 1297: Frontbody or backbody only for facets, or string model edges.
+  Input line so far: 
+print facetedge[1].backbody
+
+Enter command: @@175
+Enter command: ERROR 1268: Phase of wrong type element in command.
+(source file stdin, line 353)
+
+Enter command: @@176
+Enter command: ERROR 1268: Phase of wrong type element in command.
+(source file stdin, line 355)
+
+Enter command: @@177
+Enter command:                    0
+Enter command: @@178
+Enter command:                    0
+Enter command: @@179
+Enter command: ERROR 1268: Phase of wrong type element in command.
+(source file stdin, line 361)
+
+Enter command: @@180
+Enter command: ERROR 1464: Wrap only for edges.
+  Input line so far: 
+print vertex[1].wrap
+
+Enter command: @@181
+Enter command:                    0
+Enter command: @@182
+Enter command: ERROR 1464: Wrap only for edges.
+  Input line so far: 
+print facet[1].wrap
+
+Enter command: @@183
+Enter command: ERROR 1464: Wrap only for edges.
+  Input line so far: 
+print body[1].wrap
+
+Enter command: @@184
+Enter command: ERROR 1464: Wrap only for edges.
+  Input line so far: 
+print facetedge[1].wrap
+
+Enter command: @@185
+Enter command: ERROR 1456: Midv only for quadratic edges.
+  Input line so far: 
+print vertex[1].midv
+
+Enter command: @@186
+Enter command: ERROR 2066: Cannot do MIDV except in QUADRATIC model (in command).
+(source file stdin, line 375)
+
+Enter command: @@187
+Enter command: ERROR 1456: Midv only for quadratic edges.
+  Input line so far: 
+print facet[1].midv
+
+Enter command: @@188
+Enter command: ERROR 1456: Midv only for quadratic edges.
+  Input line so far: 
+print body[1].midv
+
+Enter command: @@189
+Enter command: ERROR 1456: Midv only for quadratic edges.
+  Input line so far: 
+print facetedge[1].midv
+
+Enter command: @@190
+Enter command:                    3
+Enter command: @@191
+Enter command: ERROR 2872: Mean_curvature only for vertices.
+  Input line so far: 
+print edge[1].mean_curvature
+
+Enter command: @@192
+Enter command: ERROR 2872: Mean_curvature only for vertices.
+  Input line so far: 
+print facet[1].mean_curvature
+
+Enter command: @@193
+Enter command: ERROR 2872: Mean_curvature only for vertices.
+  Input line so far: 
+print body[1].mean_curvature
+
+Enter command: @@194
+Enter command: ERROR 2872: Mean_curvature only for vertices.
+  Input line so far: 
+print facetedge[1].mean_curvature
+
+Enter command: @@195
+Enter command:                    3
+Enter command: @@196
+Enter command: ERROR 1457: Square mean curvature only for vertices.
+  Input line so far: 
+print edge[1].sqcurve
+
+Enter command: @@197
+Enter command: ERROR 1457: Square mean curvature only for vertices.
+  Input line so far: 
+print facet[1].sqcurve
+
+Enter command: @@198
+Enter command: ERROR 1457: Square mean curvature only for vertices.
+  Input line so far: 
+print body[1].sqcurve
+
+Enter command: @@199
+Enter command: ERROR 1457: Square mean curvature only for vertices.
+  Input line so far: 
+print facetedge[1].sqcurve
+
+Enter command: @@200
+Enter command:                    0
+Enter command: @@201
+Enter command: ERROR 3112: Mid_edge only for vertices.
+  Input line so far: 
+print edge[1].mid_edge
+
+Enter command: @@202
+Enter command: ERROR 3112: Mid_edge only for vertices.
+  Input line so far: 
+print facet[1].mid_edge
+
+Enter command: @@203
+Enter command: ERROR 3112: Mid_edge only for vertices.
+  Input line so far: 
+print body[1].mid_edge
+
+Enter command: @@204
+Enter command: ERROR 3112: Mid_edge only for vertices.
+  Input line so far: 
+print facetedge[1].mid_edge
+
+Enter command: @@205
+Enter command:                    0
+Enter command: @@206
+Enter command: ERROR 3113: Mid_facet only for vertices.
+  Input line so far: 
+print edge[1].mid_facet
+
+Enter command: @@207
+Enter command: ERROR 3113: Mid_facet only for vertices.
+  Input line so far: 
+print facet[1].mid_facet
+
+Enter command: @@208
+Enter command: ERROR 3113: Mid_facet only for vertices.
+  Input line so far: 
+print body[1].mid_facet
+
+Enter command: @@209
+Enter command: ERROR 3113: Mid_facet only for vertices.
+  Input line so far: 
+print facetedge[1].mid_facet
+
+Enter command: @@210
+Enter command:   -0.577350269189626
+Enter command: @@211
+Enter command: ERROR 3678: "__vertex_normal" is a vertex attribute, not edge.
+  Input line so far: 
+print edge[1].vertexnormal[
+
+Enter command: @@212
+Enter command: ERROR 3678: "__vertex_normal" is a vertex attribute, not facet.
+  Input line so far: 
+print facet[1].vertexnormal[
+
+Enter command: @@213
+Enter command: ERROR 3678: "__vertex_normal" is a vertex attribute, not body.
+  Input line so far: 
+print body[1].vertexnormal[
+
+Enter command: @@214
+Enter command: ERROR 3678: "__vertex_normal" is a vertex attribute, not facetedge.
+  Input line so far: 
+print facetedge[1].vertexnormal[
+
+Enter command: @@215
+Enter command: {}
+Enter command: @@216
+Enter command: ERROR 3678: "__v_constraint_list" is a vertex attribute, not edge.
+  Input line so far: 
+print edge[1].__v_constraint_list
+
+Enter command: @@217
+Enter command: ERROR 3678: "__v_constraint_list" is a vertex attribute, not facet.
+  Input line so far: 
+print facet[1].__v_constraint_list
+
+Enter command: @@218
+Enter command: ERROR 3678: "__v_constraint_list" is a vertex attribute, not body.
+  Input line so far: 
+print body[1].__v_constraint_list
+
+Enter command: @@219
+Enter command: ERROR 3678: "__v_constraint_list" is a vertex attribute, not facetedge.
+  Input line so far: 
+print facetedge[1].__v_constraint_list
+
+Enter command: @@220
+Enter command: ERROR 3678: "__e_constraint_list" is a edge attribute, not vertex.
+  Input line so far: 
+print vertex[1].__e_constraint_list
+
+Enter command: @@221
+Enter command: {}
+Enter command: @@222
+Enter command: ERROR 3678: "__e_constraint_list" is a edge attribute, not facet.
+  Input line so far: 
+print facet[1].__e_constraint_list
+
+Enter command: @@223
+Enter command: ERROR 3678: "__e_constraint_list" is a edge attribute, not body.
+  Input line so far: 
+print body[1].__e_constraint_list
+
+Enter command: @@224
+Enter command: ERROR 3678: "__e_constraint_list" is a edge attribute, not facetedge.
+  Input line so far: 
+print facetedge[1].__e_constraint_list
+
+Enter command: @@225
+Enter command: ERROR 3678: "__f_constraint_list" is a facet attribute, not vertex.
+  Input line so far: 
+print vertex[1].__f_constraint_list
+
+Enter command: @@226
+Enter command: ERROR 3678: "__f_constraint_list" is a facet attribute, not edge.
+  Input line so far: 
+print edge[1].__f_constraint_list
+
+Enter command: @@227
+Enter command: {}
+Enter command: @@228
+Enter command: ERROR 3678: "__f_constraint_list" is a facet attribute, not body.
+  Input line so far: 
+print body[1].__f_constraint_list
+
+Enter command: @@229
+Enter command: ERROR 3678: "__f_constraint_list" is a facet attribute, not facetedge.
+  Input line so far: 
+print facetedge[1].__f_constraint_list
+
+Enter command: @@230
+Enter command:                    0
+Enter command: @@231
+Enter command: ERROR 3678: "__force" is a vertex attribute, not edge.
+  Input line so far: 
+print edge[1].__force[
+
+Enter command: @@232
+Enter command: ERROR 3678: "__force" is a vertex attribute, not facet.
+  Input line so far: 
+print facet[1].__force[
+
+Enter command: @@233
+Enter command: ERROR 3678: "__force" is a vertex attribute, not body.
+  Input line so far: 
+print body[1].__force[
+
+Enter command: @@234
+Enter command: ERROR 3678: "__force" is a vertex attribute, not facetedge.
+  Input line so far: 
+print facetedge[1].__force[
+
+Enter command: @@235
+Enter command:                    0
+Enter command: @@236
+Enter command: ERROR 3678: "__velocity" is a vertex attribute, not edge.
+  Input line so far: 
+print edge[1].__velocity[
+
+Enter command: @@237
+Enter command: ERROR 3678: "__velocity" is a vertex attribute, not facet.
+  Input line so far: 
+print facet[1].__velocity[
+
+Enter command: @@238
+Enter command: ERROR 3678: "__velocity" is a vertex attribute, not body.
+  Input line so far: 
+print body[1].__velocity[
+
+Enter command: @@239
+Enter command: ERROR 3678: "__velocity" is a vertex attribute, not facetedge.
+  Input line so far: 
+print facetedge[1].__velocity[
+
+Enter command: @@end
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

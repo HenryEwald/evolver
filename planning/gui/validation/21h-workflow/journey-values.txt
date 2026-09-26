@@ -1,0 +1,10 @@
+snapshot C:\Users\Henry\Documents\evolver\planning\gui\validation\21h-workflow\journey-cube.dmp
+total_energy 5.5360060386439214
+total_area 5.5360060386439214
+vertices 50
+edges 144
+facets 96
+bodies 1
+body1_volume 1.2000000004896036
+body1_target 1.2
+body1_pressure 3.0735653243518897

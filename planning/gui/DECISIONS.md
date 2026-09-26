@@ -1345,3 +1345,68 @@ a new user decision.
   Protocol v1 and the C engine are unchanged. Evidence:
   `planning/gui/validation/21g-special/checks.txt`,
   `planning/gui/validation/21g-native/summary.txt`.
+- D-086 (card 21h: string expressions): every `stringexpr` form of
+  `src/command.yac` is a typed expression node. A quoted literal stays a
+  String leaf; a new kind, `StringExpr`, covers adjacent literals
+  (`concat`, which the lexer joins), `sprintf` (children: the format, then
+  the values) and the keywords date_and_time, datafilename,
+  warning_messages and transform_expr (spelling kept); a second new kind,
+  `StringVariable`, is a variable that holds a text. The catalog is checked
+  mechanically against the lexer rows, the grammar rules and the list of
+  forms `src/evalmore.c` accepts for `%s`. Which globals hold a text is
+  derived in parse order from the program's own assignments (`:=` of a text
+  makes one, `:=` of a number undoes it, as measured) plus the engine's
+  published string symbols; there is no separate declaration. The GUI
+  never formats a text: sprintf conversions are only checked, as
+  `src/evalmore.c` reads a fixed format, with the measured engine errors
+  (2044, 3111), and a numeric or unrecognized conversion of a text is
+  refused although the engine prints a wrong value without an error.
+  Semantics are measured on the CLI, not taken from the manual: Evolver has
+  no string operator or comparison (2333), a text is never parenthesized
+  (2401) or a conditional branch (3824), `sprintf(...)` is 3894, sprintf's
+  value list takes every value after it, and a text assigned to a variable
+  that holds a number crashes the CLI (access violation), so the program
+  check refuses it; `+=` of a text is 3988. print/printf blocks stay
+  `program.io` (card 21z); a printf whose sprintf value is followed by other
+  values stays one labelled block rather than being split wrongly. The
+  expression tokenizer now ends a literal where the lexer does (at the
+  first quote not preceded by a backslash), and "Set as text" writes a
+  quote as `\q` and refuses a text ending in a backslash. Measured on the
+  way: a variable named `g21` lexes as the command `g 21` (a program.variables
+  observation for card 21x). Protocol v1 and the C engine are unchanged.
+  Evidence: `planning/gui/validation/21h-strings/checks.txt`,
+  `planning/gui/validation/21h-native/summary.txt`.
+- D-087 (card 21i: quantity values and attribute references): named
+  quantity, method instance and variable values and element attribute
+  references are typed expression nodes. `QuantityValue` is `name.attribute`
+  (value, modulus, pressure, target, tolerance, volconst, fixed, energy,
+  info_only, conserved; an instance's value and modulus; a variable's pdelta,
+  pscale (also spelled scale) and fixed) or `total name`; `ElementRef` is one
+  element as the grammar's `single` names it (an element name, `type[index]`
+  or `parent.type[index]`), the element of an attribute reached through
+  subelements; `IndexedAttribute` is an attribute with its indexes. The
+  earlier forms `ff.x` and `vertex[1].x` keep their nodes; the grammar's
+  dotless paths (`edge[1] vertex[2] id`, `ff area`) import as the same nodes.
+  The attribute catalog was rebuilt from the grammar: every `getattrib` rule
+  with its lexer spellings plus the predefined array extra attributes, with
+  the element types the CLI accepts, measured for all five element types
+  (the V06 table had tag on four types, sq_mean_curvature, which is not an
+  attribute, and no flags, phase, wrap, midv or the arrays). Semantics are
+  measured, not taken from the manual: the INDEXED_SUBTYPE_ rules
+  (1418-1423), `.value` in a datafile value ends the CLI and in a constraint
+  formula never finishes (refused), `total` is not a datafile word, an
+  indexed extra attribute with no element silently reads element 1
+  (refused), a facetedge's valence is an engine internal error (refused),
+  midv needs the quadratic model (a warning). Names come from the Author
+  model (quantities, named instances, `define ... attribute` lines), the
+  program text and the engine's published quantities; unknown names stay
+  warnings and the engine decides. The builder's element names are the
+  Program dock's at the insertion point, including the form's own foreach
+  element for its where condition. The acceptance tally now parses each
+  expression field in its element scopes (`ProgramDocument::
+  expressionFields()`): the 183 `expr.quantity_values` nodes V14 and 21h
+  counted were almost all `ff.attr` of an enclosing foreach parsed out of
+  scope. Assignments to a quantity attribute (`hooke.modulus := 0`) stay
+  whole blocks, noted on card 21x. Protocol v1 and the C engine are
+  unchanged. Evidence: `planning/gui/validation/21i-references/checks.txt`,
+  `planning/gui/validation/21i-native/summary.txt`.

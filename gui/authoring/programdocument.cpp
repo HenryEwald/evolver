@@ -263,7 +263,7 @@ void collectNames(const Expressions::Expr &expr,QStringList &symbols,QStringList
        expr.children.value(0).kind==Expressions::Kind::ArrayName) return;
     // 21g: a whole array named as a matrix function's operand.
     if(expr.kind==Expressions::Kind::ArrayName) arrays<<expr.text;
-    if(expr.kind==Expressions::Kind::Symbol) symbols<<expr.text;
+    if(expr.kind==Expressions::Kind::Symbol || expr.kind==Expressions::Kind::StringVariable) symbols<<expr.text;
     if(expr.kind==Expressions::Kind::FunctionCall) calls<<expr.text;
     if(expr.kind==Expressions::Kind::ArrayElement) arrays<<expr.text;
     for(const auto &child: expr.children) collectNames(child,symbols,calls,arrays);
@@ -449,6 +449,54 @@ int ProgramDocument::arrayDimensions(const AuthorId &id) const
         if(!dimensions && s.kind==Statement::Kind::DefineArray && s.variable==id) dimensions=int(s.values.size());
     });
     return dimensions;
+}
+
+QStringList ProgramDocument::stringVariables() const
+{
+    QStringList names;
+    walk(statements,[&](const Statement &s) {
+        if(s.kind!=Statement::Kind::Assignment || !s.internal.isEmpty() || !s.indices.isEmpty() ||
+           s.assignOperator!=":=") return;
+        const auto *v=variable(s.variable);
+        if(!v || v->role!="global" || arrayDimensions(v->authorId)>0) return;
+        Expressions::Context context;
+        context.allowUnknownSymbols=true;
+        context.strings=names;
+        const auto parsed=Expressions::parse(s.expression,context);
+        const bool text=parsed.expr && Expressions::typeOf(*parsed.expr)==Expressions::ValueType::String;
+        names.removeIf([&](const QString &n) { return n.compare(v->name,Qt::CaseInsensitive)==0; });
+        if(text) names<<v->name;
+    });
+    return names;
+}
+
+QVector<ProgramDocument::ExpressionField> ProgramDocument::expressionFields() const
+{
+    QVector<ExpressionField> fields;
+    using Elements=QVector<QPair<QString,QString>>;
+    auto add=[&](const Statement &s,const QString &field,const QString &text,const Elements &elements) {
+        if(!text.trimmed().isEmpty()) fields.append({&s,field,text,elements});
+    };
+    std::function<void(const QVector<Statement> &,const Elements &)> visit=
+        [&](const QVector<Statement> &list,const Elements &elements) {
+        for(const auto &s: list) {
+            auto inner=elements;
+            const bool opens=s.kind==Statement::Kind::Foreach || s.kind==Statement::Kind::SetAttribute ||
+                             s.kind==Statement::Kind::ElementVerb;
+            if(opens) inner.append({s.selector.binding,s.selector.element});
+            add(s,"expression",s.expression,s.kind==Statement::Kind::SetAttribute?inner:elements);
+            for(const auto &value: s.values) add(s,"value",value,elements);
+            for(const auto &index: s.indices) add(s,"index",index,elements);
+            add(s,"selector index",s.selector.index,elements);
+            add(s,"where",s.selector.where,opens?inner:elements);
+            add(s,"condition",s.condition,elements);
+            visit(s.init,elements); visit(s.step,elements);
+            visit(s.body,s.kind==Statement::Kind::Foreach?inner:elements);
+            visit(s.elseBody,elements);
+        }
+    };
+    visit(statements,{});
+    return fields;
 }
 
 QString ProgramDocument::signature(const AuthorId &callable) const
@@ -942,6 +990,10 @@ struct Checker {
     QHash<AuthorId,const Statement *> current;
     QHash<AuthorId,int> arrays;                // arrays defined so far -> dimensions
     QStringList opaque;                        // names an opaque block may create (V12)
+    // 21h: globals that hold a string at this point (lower case).  `:=` of a
+    // string makes a new global a string variable and `:=` of a number
+    // makes it numeric again (measured on the CLI).
+    QSet<QString> strings;
 
     QVector<QPair<QString,QString>> elementContext() const {
         QVector<QPair<QString,QString>> list;
@@ -1043,8 +1095,15 @@ struct Checker {
             if(symbol.kind=="function") context.functions.append({symbol.name,symbol.argumentCount});
             else if(symbol.kind=="array") context.arrays.append({symbol.name,0});
             else if(symbol.kind=="variable") context.parameters<<symbol.name;
+            else if(symbol.kind=="string") { context.parameters<<symbol.name; context.strings<<symbol.name; }
+            else if(symbol.kind=="quantity") context.quantities<<symbol.name;              // 21i
+            else if(symbol.kind=="method_instance") context.methodInstances<<symbol.name;  // 21i
+            else if(symbol.kind=="extra_attribute")                                       // 21i
+                context.extraAttributes.append({symbol.name,symbol.argumentTypes.value(0),qMax(0,symbol.argumentCount),
+                                                symbol.argumentTypes.value(1)});
         }
         context.allowUnknownSymbols=true;
+        for(const auto &name: strings) context.strings<<name;
         context.elements=elementContext();
         if(extra) context.elements.append({extra->binding,extra->element});
         // An element name used outside the block that binds it.  The parser
@@ -1151,6 +1210,39 @@ struct Checker {
                 issue(out,"array_before_define","'"+name+"' is indexed, but no earlier block in scope defines it "
                       "as an array (engine error 2381)",s.authorId,field);
         }
+    }
+
+    // 21h: whether an expression text is a string expression here.
+    bool stringValued(const QString &text) const {
+        Expressions::Context context;
+        context.allowUnknownSymbols=true;
+        for(const auto &name: strings) context.strings<<name;
+        for(const auto &symbol: engine) if(symbol.kind=="string") context.strings<<symbol.name;
+        const auto parsed=Expressions::parse(text,context);
+        return parsed.expr && Expressions::typeOf(*parsed.expr)==Expressions::ValueType::String;
+    }
+    // 21h: `name := text`, measured on the CLI: only := takes a text (s +=
+    // "x" is ERROR 3988), and a text into a variable that holds a number
+    // ends the engine with an access violation (exit code 139 under Git
+    // Bash), so that is refused; a string variable may take a number.
+    void stringAssignment(const Statement &s,const ProgramVariable &v) {
+        if(s.assignOperator!=":=") {
+            issue(out,"string_assign_operator","Only := assigns a text; '"+s.assignOperator+"' with a text is engine "
+                  "ERROR 3988 (illegal command syntax)",s.authorId,"operator");
+            return;
+        }
+        const auto key=v.name.toLower();
+        if(strings.contains(key)) return;
+        // A string the engine already holds, not yet reassigned here.
+        if(const auto *symbol=engineSymbol(v.name); symbol && symbol->kind=="string" &&
+           !assigned.contains(v.name,Qt::CaseInsensitive)) return;
+        const bool numeric=assigned.contains(v.name,Qt::CaseInsensitive) ||
+                           parameters.contains(v.name,Qt::CaseInsensitive) ||
+                           (engineSymbol(v.name) && engineSymbol(v.name)->kind=="variable");
+        if(numeric)
+            issue(out,"string_into_number","'"+v.name+"' holds a number here; assigning a text to a numeric "
+                  "variable ends the engine (measured on the CLI: an access violation). Use a new name for the text",
+                  s.authorId,"expression");
     }
 
     void assign(const Statement &s,const ProgramVariable &v) {
@@ -1417,8 +1509,21 @@ struct Checker {
             if(s.assignOperator!=":=" && v->role=="global" && !array && !assigned.contains(v->name,Qt::CaseInsensitive))
                 issue(out,"used_before_assignment",s.assignOperator+" reads '"+v->name+"' before any earlier "
                       "block assigns it",s.authorId,"operator");
+            // 21h: a plain global may take a string expression.
+            const bool scalarGlobal=v->role=="global" && !array && s.indices.isEmpty() &&
+                                    doc.arrayDimensions(v->authorId)==0;
+            const bool text=stringValued(s.expression);
+            if(text && scalarGlobal) stringAssignment(s,*v);
+            else if(text && (v->role=="local" || v->role=="parameter"))
+                issue(out,"string_into_number","'"+v->name+"' is "+describeEntity(*v)+", which holds a number; "
+                      "assigning a text to a numeric variable ends the engine (measured on the CLI: an access "
+                      "violation). Assign the text to a new global",s.authorId,"expression");
             // A whole array takes a scalar or another whole array (measured).
-            expression(s,s.expression,"expression",false,{},true,array && s.indices.isEmpty());
+            expression(s,s.expression,"expression",text && scalarGlobal,{},true,array && s.indices.isEmpty());
+            if(scalarGlobal) {
+                if(text && s.assignOperator==":=") strings.insert(v->name.toLower());
+                else if(s.assignOperator==":=") strings.remove(v->name.toLower());
+            }
             if(v->role=="global" && !array && doc.arrayDimensions(v->authorId)==0) assign(s,*v);
             break;
         }

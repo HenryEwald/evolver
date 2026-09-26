@@ -1,0 +1,105 @@
+name,canonical,catalog,cli,cli_read,cli_assign,builder_read_error,program_assign_error,help
+autochop_length,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'autochop_length'.",0,1,toggle.htm#autochop_length
+string_curve_tolerance,,read_write,read_write,"2","",0,0,syntax.htm#string_curve_tolerance
+corona_state,,guarded,guarded,"ERROR 1208: Internal: illegal variable number 2297.","ERROR 1208: Internal: illegal variable number 2297.",1,1,syntax.htm#internal variables
+mpi_maxtask,,read_only,read_only,"1","SYNTAX ERROR 1414: Cannot set internal variable 'mpi_maxtask'.",0,1,syntax.htm#internal variables
+this_task,,read_only,read_only,"1","SYNTAX ERROR 1414: Cannot set internal variable 'this_task'.",0,1,syntax.htm#internal variables
+window_aspect_ratio,,read_write,read_write,"0","",0,0,syntax.htm#window_aspect_ratio
+mindeg_debug_level,,read_write,read_write,"0","",0,0,debugging.htm#mindeg_debug_level
+mindeg_min_region_size,,read_write,read_write,"0","",0,0,debugging.htm#mindeg_min_region_size
+mindeg_margin,,read_write,read_write,"5","",0,0,debugging.htm#mindeg_margin
+fix_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'fix_count'.",0,1,syntax.htm#fix_count
+unfix_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'unfix_count'.",0,1,syntax.htm#unfix_count
+edge_delete_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'edge_delete_count'.",0,1,syntax.htm#edge_delete_count
+facet_delete_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'facet_delete_count'.",0,1,syntax.htm#facet_delete_count
+vertex_dissolve_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'vertex_dissolve_count'.",0,1,syntax.htm#vertex_dissolve_count
+edge_dissolve_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'edge_dissolve_count'.",0,1,syntax.htm#edge_dissolve_count
+facet_dissolve_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'facet_dissolve_count'.",0,1,syntax.htm#facet_dissolve_count
+body_dissolve_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'body_dissolve_count'.",0,1,syntax.htm#body_dissolve_count
+edge_refine_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'edge_refine_count'.",0,1,syntax.htm#edge_refine_count
+facet_refine_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'facet_refine_count'.",0,1,syntax.htm#facet_refine_count
+vertex_pop_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'vertex_pop_count'.",0,1,syntax.htm#vertex_pop_count
+edge_pop_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'edge_pop_count'.",0,1,syntax.htm#edge_pop_count
+pop_tri_to_edge_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'pop_tri_to_edge_count'.",0,1,syntax.htm#pop_tri_to_edge_count
+pop_edge_to_tri_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'pop_edge_to_tri_count'.",0,1,syntax.htm#pop_edge_to_tri_count
+pop_quad_to_quad_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'pop_quad_to_quad_count'.",0,1,syntax.htm#pop_quad_to_quad_count
+edgeswap_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'edgeswap_count'.",0,1,syntax.htm#edgeswap_count
+t1_edgeswap_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 't1_edgeswap_count'.",0,1,syntax.htm#t1_edgeswap_count
+ps_labelsize,,read_write,read_write,"3","",0,0,graphics.htm#ps_labelsize
+ps_stringwidth,,read_write,read_write,"0.004","",0,0,graphics.htm#ps_stringwidth
+ps_fixededgewidth,,read_write,read_write,"0.004","",0,0,graphics.htm#ps_fixededgewidth
+ps_tripleedgewidth,,read_write,read_write,"0.003","",0,0,graphics.htm#ps_tripleedgewidth
+ps_conedgewidth,,read_write,read_write,"0.004","",0,0,graphics.htm#ps_conedgewidth
+ps_bareedgewidth,,read_write,read_write,"0.005","",0,0,graphics.htm#ps_bareedgewidth
+ps_gridedgewidth,,read_write,read_write,"0.002","",0,0,graphics.htm#ps_gridedgewidth
+scrollbuffersize,,read_write,read_write,"25","WARNING 2429: ScrollBufferSize not implemented on this system.",0,0,syntax.htm#scrollbuffersize
+visibility_debug,,read_write,read_write,"0","",0,0,graphics.htm#visibility_debug
+check_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'check_count'.",0,1,syntax.htm#check_count
+breakflag,,read_write,read_write,"0","",0,0,syntax.htm#breakflag
+everything_quantities,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'everything_quantities'.",0,1,datafile.htm#everything_quantities
+gravity_constant,,read_write,read_write,"1","",0,0,syntax.htm#gravity_constant
+hessian_slant_cutoff,,read_write,read_write,"0","",0,0,syntax.htm#hessian_slant_cutoff
+ambient_pressure_value,,read_write,read_write,"0","",0,0,syntax.htm#ambient_pressure_value
+last_error,,read_write,read_write,"1414","",0,0,syntax.htm#last_error
+memory_arena,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'memory_arena'.",0,1,syntax.htm#memory_arena
+memory_used,,read_only,read_only,"42774","SYNTAX ERROR 1414: Cannot set internal variable 'memory_used'.",0,1,syntax.htm#memory_used
+background,,read_write,read_write,"15","",0,0,syntax.htm#background
+brightness,,read_write,read_write,"0.65","",0,0,syntax.htm#brightness
+diffusion_coeff,,read_write,read_write,"0","",0,0,iterate.htm#diffusion_coeff
+transform_count,,read_only,read_only,"1","SYNTAX ERROR 1414: Cannot set internal variable 'transform_count'.",0,1,syntax.htm#transform_count
+scale_limit,,read_write,read_write,"1","",0,0,datafile.htm#scale_limit
+clock,,read_only,read_only,"0.006","SYNTAX ERROR 1414: Cannot set internal variable 'clock'.",0,1,syntax.htm#clock
+cpu_counter,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'cpu_counter'.",0,1,syntax.htm#cpu_counter
+target_tolerance,,read_write,read_write,"0.0001","",0,0,syntax.htm#target_tolerance
+thickness,,read_write,read_write,"0.001","",0,0,syntax.htm#thickness
+spring_constant,gap_constant,set_only,set_only,"syntax error","syntax error",1,0,datafile.htm#spring_constant
+gap_constant,,set_only,set_only,"syntax error","syntax error",1,0,datafile.htm#gap_constant
+lagrange_order,,read_only,read_only,"1","SYNTAX ERROR 1414: Cannot set internal variable 'lagrange_order'.",0,1,syntax.htm#lagrange_order
+last_eigenvalue,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'last_eigenvalue'.",0,1,syntax.htm#last_eigenvalue
+last_hessian_scale,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'last_hessian_scale'.",0,1,syntax.htm#last_hessian_scale
+integral_order,,read_write,read_write,"2.5","WARNING 1413: Please use integral_order_1d or integral_order_2d.",0,0,syntax.htm#integral_order
+integral_order_1d,,read_write,read_write,"2","",0,0,syntax.htm#integral_order_1d
+integral_order_2d,,read_write,read_write,"2","",0,0,syntax.htm#integral_order_2d
+integration_order,integral_order,read_write,read_write,"2","WARNING 1413: Please use integral_order_1d or integral_order_2d.",0,0,syntax.htm#integration_order
+integration_order_1d,integral_order_1d,read_write,read_write,"2","",0,0,syntax.htm#integration_order_1d
+integration_order_2d,integral_order_2d,read_write,read_write,"2","",0,0,syntax.htm#integration_order_2d
+random_seed,,read_write,read_write,"1","",0,0,syntax.htm#random_seed
+random,,read_only,read_only,"0.973821102381653","SYNTAX ERROR 1414: Cannot set internal variable 'random'.",0,1,syntax.htm#random
+linear_metric_mix,,read_write,read_write,"0.5","",0,0,syntax.htm#linear_metric_mix
+quadratic_metric_mix,,read_write,read_write,"1","",0,0,syntax.htm#quadratic_metric_mix
+pickvnum,,read_write,read_write,"0","",0,0,syntax.htm#pickvnum
+pickenum,,read_write,read_write,"0","",0,0,syntax.htm#pickenum
+pickfnum,,read_write,read_write,"0","",0,0,syntax.htm#pickfnum
+eigen_pos,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'eigen_pos'.",0,1,syntax.htm#eigen_pos
+eigen_neg,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'eigen_neg'.",0,1,syntax.htm#eigen_neg
+eigen_zero,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'eigen_zero'.",0,1,syntax.htm#eigen_zero
+eigenpos,eigen_pos,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'eigen_pos'.",0,1,syntax.htm#eigenpos
+eigenneg,eigen_neg,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'eigen_neg'.",0,1,syntax.htm#eigenneg
+eigenzero,eigen_zero,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'eigen_zero'.",0,1,syntax.htm#eigenzero
+total_time,,read_write,read_write,"0","",0,0,syntax.htm#total_time
+jiggle_temperature,,read_write,read_write,"0.05","",0,0,syntax.htm#jiggle_temperature
+iteration_counter,,read_only,read_only,"1","SYNTAX ERROR 1414: Cannot set internal variable 'iteration_counter'.",0,1,syntax.htm#iteration_counter
+scale_scale,,read_write,read_write,"1","",0,0,syntax.htm#scale_scale
+vertex_count,,read_only,read_only,"14","SYNTAX ERROR 1414: Cannot set internal variable 'vertex_count'.",0,1,syntax.htm#vertex_count
+edge_count,,read_only,read_only,"36","SYNTAX ERROR 1414: Cannot set internal variable 'edge_count'.",0,1,syntax.htm#edge_count
+facet_count,,read_only,read_only,"24","SYNTAX ERROR 1414: Cannot set internal variable 'facet_count'.",0,1,syntax.htm#facet_count
+body_count,,read_only,read_only,"1","SYNTAX ERROR 1414: Cannot set internal variable 'body_count'.",0,1,syntax.htm#body_count
+facetedge_count,,read_only,read_only,"72","SYNTAX ERROR 1414: Cannot set internal variable 'facetedge_count'.",0,1,syntax.htm#facetedge_count
+total_energy,,read_only,read_only,"6","SYNTAX ERROR 1414: Cannot set internal variable 'total_energy'.",0,1,syntax.htm#total_energy
+total_area,,read_only,read_only,"6","SYNTAX ERROR 1414: Cannot set internal variable 'total_area'.",0,1,syntax.htm#total_area
+total_length,,read_only,read_only,"6","SYNTAX ERROR 1414: Cannot set internal variable 'total_length'.",0,1,syntax.htm#total_length
+scale,,read_write,read_write,"0.1","",0,0,syntax.htm#scale
+space_dimension,,read_only,read_only,"3","SYNTAX ERROR 1414: Cannot set internal variable 'space_dimension'.",0,1,syntax.htm#space_dimension
+surface_dimension,,read_only,read_only,"2","SYNTAX ERROR 1414: Cannot set internal variable 'surface_dimension'.",0,1,syntax.htm#surface_dimension
+torus,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'torus'.",0,1,syntax.htm#torus
+symmetry_group,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'symmetry_group'.",0,1,syntax.htm#symmetry_group
+simplex_representation,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'simplex_representation'.",0,1,syntax.htm#simplex_representation
+constraint_tolerance,,read_write,read_write,"1e-12","",0,0,syntax.htm#constraint_tolerance
+hessian_epsilon,,read_write,read_write,"1e-10","",0,0,syntax.htm#hessian_epsilon
+equi_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'equi_count'.",0,1,syntax.htm#equi_count
+delete_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'delete_count'.",0,1,syntax.htm#delete_count
+refine_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'refine_count'.",0,1,syntax.htm#refine_count
+notch_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'notch_count'.",0,1,syntax.htm#notch_count
+dissolve_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'dissolve_count'.",0,1,syntax.htm#dissolve_count
+pop_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'pop_count'.",0,1,syntax.htm#pop_count
+where_count,,read_only,read_only,"0","SYNTAX ERROR 1414: Cannot set internal variable 'where_count'.",0,1,syntax.htm#where_count

@@ -1,0 +1,92 @@
+PASS real native Windows window exposed
+PASS actual OpenGL widget drawing
+GL renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 version 4.6.0 NVIDIA 591.86
+PASS hardware GL context, not a rasterizer
+PASS engine reached a boundary or its file-name prompt
+PASS cube.fe loaded through the ordinary dispatcher
+PASS the engine published geometry into the viewport
+PASS the Selection panel is a real dock in the real window
+PASS the browser asked the engine for a page
+PASS the first page's total is the engine's own vertex count
+PASS every element in the published page is a row in the browser
+PASS refine ran
+PASS the browser has an element-type control
+PASS switching type asks the engine for that type's first page
+PASS the refined edge collection (144) is larger than one page (50)
+PASS a large collection is paged, not flattened: 16 of 144 in one page
+PASS Next asks for the following page at the engine's own next_offset
+PASS the second page holds different elements from the first
+PASS Previous returns to the first page
+PASS facets page against the engine's facet count
+PASS bodies page against the engine's body count
+PASS facetedges page too
+PASS the snapshot carries facet primitives to pick
+facet pick id 1342177281, nearest covering 1342177281, 2 facets cover that pixel
+vertex pick id 268435479, nearest within 9 px 268435479
+PASS the clicked pixel is covered by published facets
+PASS a click picks the nearest facet covering that pixel, by its engine source ID
+PASS a click near a corner picks the nearest source vertex
+PASS a click on nothing picks nothing
+PASS the engine confirmed the picked element
+PASS the selection key is the packed source ID the snapshot carried
+PASS the selection is stamped with the generation and revision it holds at
+PASS the confirmed ordinal is inside the engine's facet count
+PASS the inspector states the picked orientation
+PASS an inverted identity is spelled with its sign
+PASS the inspector's area is the engine's own value, digit for digit: 0.0625 vs 0.0625
+PASS the vertex page is listed again
+PASS a vertex chosen in the browser becomes the selection
+PASS the vertex inspector offers an editable x coordinate
+PASS the field shows the engine's published coordinate exactly
+PASS committing the unedited field sends no command at all
+PASS and says so instead of pretending to have applied it
+PASS the edit reached a boundary
+PASS History records the exact command the inspector sent: 23:01:58  [Inspector]  vertex[3].x := 0.375  - ok at READY_MAIN
+PASS the engine's republished coordinate is the edited one
+PASS a typed print agrees with the inspector: 0.375
+PASS the typed edit ran
+PASS a typed edit is reconciled into the same inspector, without re-picking
+PASS a body is selectable and its properties are queried
+PASS the body's target volume is shown as published
+PASS an edge is selected for the deletion check
+PASS the delete ran
+PASS the selection is dropped when its element is deleted
+PASS and the reason is stated: the element it named no longer exists; its storage slot was freed
+PASS the viewport stops highlighting a dropped selection
+PASS the engine answered the direct identity question
+deleted id 805306371 is a free slot
+PASS the packed ID no longer names the element that was selected
+PASS a second edge is selected for the recycling check
+PASS the delete-and-reallocate execution ran
+PASS a recycled storage slot does not become the selected element
+recycling note: the element it named no longer exists; its storage slot was freed
+PASS a vertex is selected before the reload
+PASS the reload ran
+PASS a reload drops the selection instead of retargeting its ID
+PASS the engine is in a later model generation
+PASS the model is the quadratic (curved) one
+PASS curved geometry arrived
+PASS the curved display is a tessellation: 96 primitives for 24 facets
+curved pick type 1 id 939524106 published 1 synthetic 0
+PASS every curved primitive carries a source facet ID
+PASS a pick on the tessellated display resolves to an engine element the snapshot published, with a real ordinal
+PASS the model is linear again
+PASS the periodic fixture loaded
+PASS its geometry arrived
+PASS transform copies were turned on
+PASS the engine published transformed copies
+PASS the view was fitted to the copies
+PASS 2760 primitives come from a copy
+PASS one source facet appears as several overlapping copies
+overlap at pixel 208.897,348.076: 3 candidates, picked depth -0.00751073, nearest -0.00751073
+PASS 3 copies cover the picked pixel
+PASS a pick on a periodic copy selects the source element it was made from
+PASS and the inspector reports which copy was clicked
+PASS the nearer primitive wins where copies overlap
+PASS the copy index is shown, not hidden
+PASS the element-list action opens its generated form
+PASS the selector field offers the confirmed selection
+PASS it fills the field with the selection's own reference
+PASS and the preview is the command that will be sent: list facet[86]
+PASS the selection's ordinal is the engine's own element id: 86
+ALL CHECKS PASSED

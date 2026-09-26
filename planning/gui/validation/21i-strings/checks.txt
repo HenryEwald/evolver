@@ -1,0 +1,52 @@
+PASS prerequisite: the 21g gate evidence records RESULT PASS
+PASS active simulation reaches a ready boundary
+PASS the string forms are src/datafile.lex keyword rows with src/command.yac stringexpr rules: concat=QUOTATION_, sprintf=SPRINTF_, date_and_time=DATE_AND_TIME_, datafilename=DATAFILENAME_, warning_messages=WARNING_MESSAGES_, transform_expr=TRANSFORM_EXPR_
+PASS the forms accepted for sprintf's %s are src/evalmore.c's list (a literal carries HAS_STRING): DATAFILENAME_ DATE_AND_TIME_ PERM_STRINGGLOBAL_ SPRINTFHEAD_ STRINGGLOBAL_ (catalog: DATAFILENAME_ DATE_AND_TIME_ PERM_STRINGGLOBAL_ SPRINTFHEAD_ STRINGGLOBAL_)
+PASS each form imports as typed string nodes with its spelling and spacing kept, no opaque region, the same bytes emitted and no error: 24/24 (import-forms.txt)
+PASS adjacent texts are emitted one space apart and stand for the joined text; escapes decode as src/evalmore.c reduce_string does (\t, \q); Set as text writes a quote as \q and refuses a text ending in a backslash
+builder sources: "hello, \qyou\q" | "<%g>" | sprintf "%s-%d-%5.2f|%g", s21, 42, 3.14159, 0.001 | "ab" "cd" | sprintf f21, 2.5 | datafilename | sprintf "%d|%d", sizeof(date_and_time), is_defined(sprintf "s%d", 21) | warning_messages | s21 | m21 | j21 | gs21 | n21 | sizeof(m21) | sizeof(d21) > 0 | sprintf "21h print %s %d", j21, sizeof(w21) >= 0
+PASS every string value is built with picker and gesture widgets (Set as text, sprintf, joined texts, string keywords, string variables, Add value, next empty) and has no builder error: "hello, \qyou\q" | "<%g>" | sprintf "%s-%d-%5.2f|%g", s21, 42, 3.14159, 0.001 | "ab" "cd" | sprintf f21, 2.5 | datafilename | sprintf "%d|%d", sizeof(date_and_time), is_defined(sprintf "s%d", 21) | warning_messages | s21 | m21 | j21 | gs21 | n21 | sizeof(m21) | sizeof(d21) > 0 | sprintf "21h print %s %d", j21, sizeof(w21) >= 0
+program blocks:
+  s21 := "hello, \qyou\q"
+  f21 := "<%g>"
+  m21 := sprintf "%s-%d-%5.2f|%g", s21, 42, 3.14159, 0.001
+  j21 := "ab" "cd"
+  gs21 := sprintf f21, 2.5
+  d21 := datafilename
+  n21 := sprintf "%d|%d", sizeof(date_and_time), is_defined(sprintf "s%d", 21)
+  w21 := warning_messages
+  printf "21h %s|%s|%s|%s|%s|%d|%d\n", s21, m21, j21, gs21, n21, sizeof(m21), sizeof(d21) > 0
+  print sprintf "21h print %s %d", j21, sizeof(w21) >= 0
+PASS 10 blocks from dock widgets: eight assignments of texts (the program knows the eight string variables: s21 f21 m21 j21 gs21 d21 n21 w21), a printf of string variables and a print of an sprintf; no error (warning sprintf_dynamic: The format is computed when the command runs, so its conversions are checked by the engine then (ERROR 2044, 3111))
+PASS a separate real engine loads fe/cube.fe
+gui run:     21h hello, "you"|hello, "you"-42- 3.14|0.001|abcd|<2.5>|24|1|27|1 | 21h print abcd 1
+probe (hand): 21h hello, "you"|hello, "you"-42- 3.14|0.001|abcd|<2.5>|24|1|27|1 | 21h print abcd 1
+cli (gen):   21h hello, "you"|hello, "you"-42- 3.14|0.001|abcd|<2.5>|24|1|27|1 | 21h print abcd 1
+cli (hand):  21h hello, "you"|hello, "you"-42- 3.14|0.001|abcd|<2.5>|24|1|27|1 | 21h print abcd 1
+PASS Run in the active engine, the handwritten file (other spellings and spacing) in a separate engine and both files in the CLI print the same text, formatted by the engine: 21h hello, "you"|hello, "you"-42- 3.14|0.001|abcd|<2.5>|24|1|27|1 | 21h print abcd 1
+refusals:
+  sprintf "%d %d", 1: builder "The format has 2 conversion(s) but sprintf gives 1 value(s) (engine ERROR 2044, format string has more formats than arguments)", engine 2044
+  sprintf "%s", 3: builder "Conversion 1 (%s) needs a text, but the value is a number (engine ERROR 3111, string format does not have string argument)", engine 3111
+  sprintf "[%s]", warning_messages: builder "Conversion 1 (%s) is given warning_messages, which the engine does not accept for %s (ERROR 3111, measured); assign it to a string variable first", engine 3111
+  sprintf "[%s]", transform_expr: builder "Conversion 1 (%s) is given transform_expr, which the engine does not accept for %s (ERROR 3111, measured); assign it to a string variable first", engine 3111
+  sprintf "%s", sprintf "%d", 5: builder "Conversion 1 (%s) is given an sprintf with values, which the engine does not accept for %s (ERROR 3111, measured); assign it to a string variable first", engine 3111
+  "a" == "a": builder "A string cannot be the right operand of '=='; a numeric or boolean value is required (Evolver has no string operators or comparisons: engine SYNTAX ERROR 2333)", engine 2408,2333
+  s21 + 1: builder "A string cannot be the left operand of '+'; a numeric or boolean value is required (Evolver has no string operators or comparisons: engine SYNTAX ERROR 2333)", engine 2408,2333
+  1 ? "a" : "b": builder "A conditional chooses between numbers; a text branch is engine ERROR 3824 (conditional expression syntax). Use if ... then ... else blocks", engine 2408,3824
+  sprintf("%d", 3): builder "sprintf takes its format without parentheses: sprintf "format", values (the engine reports ERROR 3894, missing format string)", engine 2408,3894
+  (sprintf "%d", 3): builder "A text cannot be put in parentheses (the engine reports ERROR 2401, missing closing parenthesis)", engine 2408,2401
+PASS the builder refuses with the engine's error and a real engine gives the same code: 10/10 (more conversions than values 2044; %s of a number, warning_messages, transform_expr or an sprintf with values 3111; string comparison and arithmetic 2333; a text conditional 3824; sprintf(...) 3894; a parenthesized text 2401)
+silent:
+  sprintf "%d", "x": builder "Conversion 1 (%d) prints a number, but the value is a text: the engine prints a number made from the text's address, not the text, and reports no error (measured: %d of "x" gives 0). Use %s", engine printed "0" codes 
+  sprintf "[%i|%c]", 5, 6: builder "The engine does not recognize the conversion '%c': it takes no value and prints whatever the C library makes of it (measured: %i gives 0, %c nothing, %ld the letter d). Use %d, %u, %o, %x, %X, %f, %g, %e, %E, %G or %s", engine printed "[0|]" codes 
+PASS a numeric conversion of a text and an unrecognized conversion are refused by the builder; a real engine gives no error and prints the wrong text (0 for %d of "x"; [0|] for %i and %c): sprintf "%d", "x": builder "Conversion 1 (%d) prints a number, but the value is a text: the engine prints a number made from the text's address, not the text, and reports no error (measured: %d of "x" gives 0). Use %s", engine printed "0" codes  | sprintf "[%i|%c]", 5, 6: builder "The engine does not recognize the conversion '%c': it takes no value and prints whatever the C library makes of it (measured: %i gives 0, %c nothing, %ld the letter d). Use %d, %u, %o, %x, %X, %f, %g, %e, %E, %G or %s", engine printed "[0|]" codes 
+  string_into_number at block 2: 'k21' holds a number here; assigning a text to a numeric variable ends the engine (measured on the CLI: an access violation). Use a new name for the text
+  string_assign_operator at block 4: Only := assigns a text; '+=' with a text is engine ERROR 3988 (illegal command syntax)
+assignment refusals: string_into_number,string_assign_operator | engine += 2408,3988 | crash exit -1073741819 | retype 21h retyped 7
+PASS a text assigned to a variable that holds a number ends the CLI (exit code -1073741819), so the program check refuses it; += of a text is refused and a real engine gives 3988; a string variable may take a number and then a text again (q21 := 7 prints 7): string_into_number, string_assign_operator
+PASS program text with string expressions in other spellings imports with 0 opaque block, re-emits its exact bytes, and runs in the CLI: 21h import onetwo:002.5 fe/cube.fe | 21h import 3
+PASS a printf whose sprintf value is followed by other values stays one labelled program.io block (the engine's sprintf takes the rest of the list): program.io
+PASS the picker's Manual button reaches a local doc anchor for every string form and string variable: 14/14 (8 string variables)
+PASS sample programs: 61 valid imports hold 107 typed string nodes (datafilename 19, sprintf 26, variable 62; fe/bonnet_movie.cmd (1), fe/compdump.cmd (3), fe/gzipdump.cmd (5), fe/iges.cmd (33), fe/iges128.cmd (27), fe/iges136.cmd (31), fe/jvx.cmd (1), fe/povray.cmd (1), fe/rib.cmd (1), fe/vrml.cmd (1), fe/wavefront.cmd (2), fe/x3d.cmd (1)); 0 source-only node or block of lex.strings; 1 statements with string text stay whole blocks of other rows (corpus-strings.txt)
+checks 17
+RESULT PASS

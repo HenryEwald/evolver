@@ -1,0 +1,68 @@
+line 9 bytes 283-287 method_instance cvol name = cvol
+line 9 bytes 295-316 method_instance cvol method = facet_vector_integral
+line 11 bytes 395-396 method_instance cvol vector_formula:0 = 0
+line 12 bytes 401-402 method_instance cvol vector_formula:1 = 0
+line 13 bytes 407-408 method_instance cvol vector_formula:2 = z
+line 15 bytes 419-422 quantity vol name = vol
+line 15 bytes 423-428 quantity vol role = fixed
+line 15 bytes 431-440 quantity vol target = TARGETVOL
+line 15 bytes 451-455 quantity vol tolerance = 1e-9
+line 15 bytes 463-467 quantity vol method:0:method = cvol
+line 16 bytes 526-529 quantity pot name = pot
+line 16 bytes 530-536 quantity pot role = energy
+line 16 bytes 545-549 quantity pot modulus = GRAV
+line 16 bytes 557-578 quantity pot method:0:method = facet_vector_integral
+line 18 bytes 657-658 quantity pot method:0:vector_formula:0 = 0
+line 19 bytes 663-664 quantity pot method:0:vector_formula:1 = 0
+line 20 bytes 669-678 quantity pot method:0:vector_formula:2 = z ^ 2 / 2
+line 21 bytes 688-692 quantity flux name = flux
+line 21 bytes 693-702 quantity flux role = info_only
+line 21 bytes 710-730 quantity flux method:0:method = facet_2form_integral
+line 23 bytes 807-808 quantity flux method:0:form_formula:0 = x
+line 24 bytes 813-814 quantity flux method:0:form_formula:1 = y
+line 25 bytes 819-820 quantity flux method:0:form_formula:2 = z
+line 26 bytes 830-836 quantity toplen name = toplen
+line 26 bytes 837-846 quantity toplen role = info_only
+line 26 bytes 854-874 quantity toplen method:0:method = edge_scalar_integral
+line 27 bytes 942-943 quantity toplen method:0:scalar_formula = 1
+line 28 bytes 953-957 quantity zsum name = zsum
+line 28 bytes 958-967 quantity zsum role = info_only
+line 28 bytes 975-997 quantity zsum method:0:method = vertex_scalar_integral
+line 29 bytes 1065-1066 quantity zsum method:0:scalar_formula = z
+
+# handwritten import signature
+dimension 3 soapfilm
+parameter GRAV = 0.5
+parameter TARGETVOL = 1
+method_instance cvol facet_vector_integral global=1 modulus= k= scalar=[] vector=[0 | 0 | z] form=[]
+quantity vol fixed target=TARGETVOL modulus= tolerance=1e-9 volconst= : method method cvol
+quantity pot energy target= modulus=GRAV tolerance= volconst= : inline facet_vector_integral global=1 modulus= k= scalar=[] vector=[0 | 0 | z ^ 2 / 2] form=[]
+quantity flux info_only target= modulus= tolerance= volconst= : inline facet_2form_integral global=1 modulus= k= scalar=[] vector=[] form=[x | y | z]
+quantity toplen info_only target= modulus= tolerance= volconst= : inline edge_scalar_integral global=0 modulus= k= scalar=[1] vector=[] form=[]
+quantity zsum info_only target= modulus= tolerance= volconst= : inline vertex_scalar_integral global=0 modulus= k= scalar=[z] vector=[] form=[]
+vertex 1 0 0 0 []
+vertex 2 1 0 0 []
+vertex 3 1 1 0 []
+vertex 4 0 1 0 []
+vertex 5 0 0 1 [zsum]
+vertex 6 1 0 1 [zsum]
+vertex 7 1 1 1 [zsum]
+vertex 8 0 1 1 [zsum]
+edge 1 1 2 []
+edge 2 2 3 []
+edge 3 3 4 []
+edge 4 4 1 []
+edge 5 5 6 [toplen]
+edge 6 6 7 [toplen]
+edge 7 7 8 [toplen]
+edge 8 8 5 [toplen]
+edge 9 1 5 []
+edge 10 2 6 []
+edge 11 3 7 []
+edge 12 4 8 []
+facet 1 -4 -3 -2 -1 []
+facet 2 5 6 7 8 []
+facet 3 1 10 -5 -9 []
+facet 4 2 11 -6 -10 []
+facet 5 3 12 -7 -11 []
+facet 6 4 9 -8 -12 []

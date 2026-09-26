@@ -43,7 +43,10 @@ public:
     QCheckBox *withPredicate=nullptr;
     QPushButton *insert=nullptr,*insertIndexed=nullptr,*setLiteral=nullptr,*setString=nullptr,*combine=nullptr,
                 *conditional=nullptr,*aggregate=nullptr,*clear=nullptr,*undo=nullptr,*redo=nullptr,
-                *importButton=nullptr,*commit=nullptr,*nextHole=nullptr,*manual=nullptr;
+                *importButton=nullptr,*commit=nullptr,*nextHole=nullptr,*manual=nullptr,
+                *addOperand=nullptr,   // 21h
+                *ofNamed=nullptr,*ofIndexed=nullptr,*throughSubelement=nullptr,*attributeIndex=nullptr;   // 21i
+    QComboBox *elementName=nullptr;   // 21i: element names in scope
 
 private:
     Shell *shell;

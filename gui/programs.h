@@ -69,6 +69,10 @@ public:
 
     // The block currently selected in the list, or empty.
     Authoring::AuthorId selectedBlock() const;
+    // 21i: the element names in scope where the next block goes (the named
+    // foreach blocks around the insertion point, outermost first), as the
+    // expression builder's element scopes.
+    QVector<QPair<QString,QString>> builderScopes() const;
     void selectBlock(const Authoring::AuthorId &id);
     // The block the form fields describe.  Empty with `why` set when the
     // fields are not a block yet.

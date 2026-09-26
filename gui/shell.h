@@ -635,5 +635,7 @@ int verifyAliases(Shell &,Engine &,const QString &,const QString &);
 int verifyMacros(Shell &,Engine &,const QString &,const QString &);
 int verifyInternals(Shell &,Engine &,const QString &,const QString &);
 int verifySpecial(Shell &,Engine &,const QString &,const QString &);   // 21g
+int verifyStrings(Shell &,Engine &,const QString &,const QString &);   // 21h
+int verifyReferences(Shell &,Engine &,const QString &,const QString &);   // 21i
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);

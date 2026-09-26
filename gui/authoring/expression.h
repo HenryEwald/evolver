@@ -42,7 +42,37 @@ enum class Kind {
     // VALID_ELEMENT_, VALID_CONSTRAINT_, VALID_BOUNDARY_ and USERFUNC_), and
     // a whole array named as the operand of one (the grammar's arraylvalue).
     Special,
-    ArrayName
+    ArrayName,
+    // 21h: a string expression of src/command.yac stringexpr other than one
+    // quoted literal.  `text` names the form: "concat" (adjacent quoted
+    // literals, the grammar's quotation_concat; children the literals),
+    // "sprintf" (children [format, values...]), or a string keyword leaf:
+    // "date_and_time", "datafilename", "warning_messages", "transform_expr".
+    // A keyword's spelling is kept.
+    StringExpr,
+    // 21h: a user string variable read by name (the lexer's STRINGGLOBAL_).
+    StringVariable,
+    // 21i: one element, as src/command.yac `single` names it, used as the
+    // element of an attribute.  `text` is the form: "name" (an element
+    // name bound by an enclosing foreach or aggregate, in `qualifier`),
+    // "indexed" (type[index]; children [index]) or "sub" (an indexed
+    // subelement of another element, parent.type[index]; children
+    // [parent, index]).  `element` is the element type (for "name" the
+    // binding's type when known) and `spelling` the type word as written.
+    ElementRef,
+    // 21i: an indexed attribute (the grammar's `ggetattrib indexset`):
+    // children [attribute, index, index...], such as vv.newx[2] or x[1].
+    IndexedAttribute,
+    // 21i: a named quantity, method instance or optimizing parameter value
+    // (src/command.yac rexpr QUANTITY_NAME_ '.' ..., METHOD_NAME_ '.' ...,
+    // TOTAL_ QUANTITY_NAME_ and IDENT_ '.' DELTA_/SCALE_).  `qualifier` is
+    // the name as written, `text` the canonical attribute (value, modulus,
+    // pressure, target, tolerance, volconst, fixed, energy, info_only,
+    // conserved, pdelta, pscale) with its spelling in `spelling`, and
+    // `generator` the `total` keyword as written for `total name` (text is
+    // then "value").  `element` is "quantity", "method_instance" or
+    // "parameter" when the name is known, else empty.
+    QuantityValue
 };
 
 enum class ValueType { Unknown, Numeric, Boolean, String };
@@ -80,7 +110,30 @@ struct OperatorInfo {
     QString op, label; int precedence=0; bool binary=true; bool rightAssociative=false;
     ValueType result=ValueType::Numeric; QString summary;
 };
-struct AttributeInfo { QString name; QStringList elements; QString summary; };
+// A built-in element attribute: one src/command.yac getattrib rule (and the
+// predefined vertexnormal and constraint-list extra attributes), with the
+// element types the engine reads it for, measured on the CLI for every
+// element type (21i, planning/gui/validation/21i-references).  `token` is the
+// lexer token, `spellings` every src/datafile.lex spelling of it, `error` the
+// engine error for another element type and `dimensions` the number of
+// indexes an array attribute takes (0: a scalar; vertexnormal and the
+// constraint lists are arrays).
+struct AttributeInfo {
+    QString name; QStringList elements; QString summary;
+    QString token; QStringList spellings; QString error; int dimensions=0; QString note;
+    QString helpFile, helpAnchor;
+};
+// 21i: an attribute of a named quantity, method instance or optimizing
+// parameter (`owners` lists which), read as name.attribute.  `datafile`
+// tells whether a datafile value may read it (measured: `.value` ends the
+// CLI in a parameter value and never finishes in a constraint formula).
+struct QuantityAttributeInfo {
+    QString name; QStringList owners; QString summary;
+    QString helpFile, helpAnchor; bool datafile=true;
+};
+// 21i: a user extra attribute (`define vertex attribute newx real[3]`):
+// its element type, number of indexes and data type.
+struct ExtraAttributeInfo { QString name; QString element; int dimensions=0; QString type; };
 struct SymbolInfo {
     QString name; QString category; QString summary; bool mutableValue=false;
     // 21f: internal variables only.  `mutability` is read_only, read_write or
@@ -111,6 +164,22 @@ struct SpecialInfo {
 };
 // 21g: a src/userfunc.c user function of this build, read as `usrN`.
 struct UserFunctionInfo { int number=0; QString name; QString formula; QString summary; };
+// 21h: a string expression form (Kind::StringExpr).  `token` is the lexer's
+// token; `formatArgument` whether the engine's sprintf/printf accepts it as
+// a %s value (src/evalmore.c accepts a literal, a string variable, sprintf
+// without values, date_and_time and datafilename; measured ERROR 3111 for
+// the others); `volatileValue` a value that changes between reads.
+struct StringFormInfo {
+    QString name; QString token; QString label; QString summary; bool formatArgument=true;
+    bool volatileValue=false; QString helpFile, helpAnchor;
+};
+// 21h: one conversion of an sprintf format, as src/evalmore.c reads it: a
+// '%' then every character up to the first letter, which is the conversion.
+struct FormatConversion {
+    enum Class { String, Integer, Real, Unrecognized, Incomplete } kind=Unrecognized;
+    int begin=0, end=0;   // in the decoded format text
+    QString text;         // the conversion as written, such as %-69s
+};
 
 const QList<FunctionInfo> &unaryFunctions();   // src/datafile.lex mathfunc_keywords
 const QList<FunctionInfo> &binaryFunctions();  // src/datafile.lex mathfunc2_keywords
@@ -141,6 +210,48 @@ bool userFunctionContext(int where);
 Expr special(const QString &name,QVector<Expr> operands,const QString &element={});
 Expr arrayName(const QString &name);
 Expr userFunction(const QString &lexeme);
+// 21h: the string expression forms and the string construction helpers.
+const QList<StringFormInfo> &stringForms();     // concat, sprintf and the four keywords
+const StringFormInfo *findStringForm(const QString &name);   // any case
+Expr concat(QVector<Expr> literals);            // adjacent quoted literals
+Expr sprintfExpr(Expr format,QVector<Expr> values,const QString &spelling={});
+Expr stringKeyword(const QString &name);        // date_and_time, datafilename, ...
+Expr stringVariable(const QString &name);
+// The text a quoted literal stands for, with src/evalmore.c reduce_string's
+// escapes applied (\n \t \b \r \\ \q, and \c for any other c).
+QString decodeString(const QString &quotedLexeme);
+// A quoted literal for plain text.  A quote is written \q (the manual's
+// escape); a backslash is written \\.
+QString quoteText(const QString &text);
+// The text a format expression stands for, when it is fixed at authoring
+// time (a literal or adjacent literals); std::nullopt otherwise.
+std::optional<QString> constantString(const Expr &expr);
+// The conversions of a decoded format, as the engine reads them (%% is a
+// literal percent; %0.0s and %.0s are removed first).
+QVector<FormatConversion> formatConversions(const QString &format);
+// 21i: quantity and parameter attributes, and the relative element rules.
+const QList<QuantityAttributeInfo> &quantityAttributes();
+const QuantityAttributeInfo *findQuantityAttribute(const QString &name);   // any case
+// Why `parent.child[i]` names no element (src/yexparse.c INDEXED_SUBTYPE_,
+// errors 1418-1423 as measured), or empty when the engine accepts it.
+QString subelementIndexProblem(const QString &parent,const QString &child);
+// 21i construction.  quantityValue(name, attribute) is name.attribute;
+// totalValue(name) is `total name` (`keyword` its spelling).
+Expr quantityValue(const QString &name,const QString &attribute);
+Expr totalValue(const QString &name,const QString &keyword="total");
+Expr elementName(const QString &binding,const QString &element={});
+Expr indexedElement(const QString &element,Expr index);
+Expr subelement(Expr parent,const QString &element,Expr index);
+// An attribute of an element: `vertex[1].x` and `ff.x` keep their V06/V10
+// forms; a subelement gives the relative form.
+Expr attributeOf(Expr element,const QString &name);
+Expr indexedAttribute(Expr attribute,QVector<Expr> indices);
+// The element type an ElementRef names (empty when unknown).
+QString elementTypeOf(const Expr &ref);
+// The extra attributes a datafile or command text defines with
+// `define <type> attribute <name> <datatype>[dims]...` (src/command.yac
+// defextra, the datafile's define lines), in order; comments are skipped.
+QVector<ExtraAttributeInfo> extraAttributesIn(const QString &text);
 const QStringList &aggregateFunctions();
 const QStringList &elementGenerators();         // plural generator words
 QString elementOfGenerator(const QString &generator);   // facets -> facet
@@ -177,6 +288,16 @@ struct Context {
     // unknown function or array (a warning with allowUnknownSymbols).
     QVector<QPair<QString,int>> functions;
     QVector<QPair<QString,int>> arrays;
+    // 21h: user variables that hold a string here (the lexer reads their
+    // name as STRINGGLOBAL_).  Such a name imports as a StringVariable.
+    QStringList strings;
+    // 21i: the named quantities and method instances the engine or the
+    // model knows (the lexer reads them as QUANTITY_NAME_ / METHOD_NAME_),
+    // and the user extra attributes.  A name absent here is still accepted
+    // as name.value (a warning with allowUnknownSymbols).
+    QStringList quantities;
+    QStringList methodInstances;
+    QVector<ExtraAttributeInfo> extraAttributes;
 };
 
 // V07 domain helpers.  A coordinate name (x, y, z, w or xN) gives its 1-based
@@ -282,6 +403,23 @@ public:
     // (the index for valid_element, whose element type is `element`); the
     // other operands are holes.  usrN replaces the selection.
     bool wrapSpecial(const QString &name,const QString &element={});
+    // 21h: a string form at the selection.  sprintf takes the selection as
+    // its format and adds one empty value per conversion of a fixed format;
+    // concat takes the selection as its first literal and adds an empty
+    // second; a keyword replaces the selection.  addOperand() appends an
+    // empty value (or literal) to the sprintf or concat that is selected or
+    // encloses the selection.
+    bool wrapString(const QString &form);
+    bool addOperand();
+    // 21i: element paths of the selected attribute.  ofElement() gives the
+    // selected attribute (or the attribute of a selected indexed attribute)
+    // the element `ref` (a name, type[index] or subelement); throughSubelement
+    // inserts one step `.type[<index>]` after its element, the index a hole;
+    // addAttributeIndex() indexes the selected attribute (or adds one more
+    // index), the index a hole.
+    bool ofElement(Expr ref);
+    bool throughSubelement(const QString &element);
+    bool addAttributeIndex();
     bool clearSelected();                               // back to a hole
     bool importText(const QString &text,const Context &context,QList<Diagnostic> *diagnostics);
     bool selectNextHole();

@@ -1,0 +1,240 @@
+vertex[1].x | engine ok | builder ok
+edge[1].x | engine ok | builder ok
+facet[1].x | engine ok | builder ok
+body[1].x | engine 2650 | builder refused ('x' is not an attribute of a body; it applies to vertex, edge, facet (engine error 2650))
+facetedge[1].x | engine 2650 | builder refused ('x' is not an attribute of a facetedge; it applies to vertex, edge, facet (engine error 26)
+vertex[1].y | engine ok | builder ok
+edge[1].y | engine ok | builder ok
+facet[1].y | engine ok | builder ok
+body[1].y | engine 2650 | builder refused ('y' is not an attribute of a body; it applies to vertex, edge, facet (engine error 2650))
+facetedge[1].y | engine 2650 | builder refused ('y' is not an attribute of a facetedge; it applies to vertex, edge, facet (engine error 26)
+vertex[1].z | engine ok | builder ok
+edge[1].z | engine ok | builder ok
+facet[1].z | engine ok | builder ok
+body[1].z | engine 2650 | builder refused ('z' is not an attribute of a body; it applies to vertex, edge, facet (engine error 2650))
+facetedge[1].z | engine 2650 | builder refused ('z' is not an attribute of a facetedge; it applies to vertex, edge, facet (engine error 26)
+vertex[1].w | engine 2475 | builder refused ('w' is coordinate 4 but the model has 3 (engine error 2475))
+edge[1].w | engine 2475 | builder refused ('w' is coordinate 4 but the model has 3 (engine error 2475))
+facet[1].w | engine 2475 | builder refused ('w' is coordinate 4 but the model has 3 (engine error 2475))
+body[1].w | engine 2650 | builder refused ('w' is not an attribute of a body; it applies to vertex, edge, facet (engine error 2650))
+facetedge[1].w | engine 2650 | builder refused ('w' is not an attribute of a facetedge; it applies to vertex, edge, facet (engine error 26)
+vertex[1].length | engine 1462 | builder refused ('length' is not an attribute of a vertex; it applies to edge (engine error 1462))
+edge[1].length | engine ok | builder ok
+facet[1].length | engine 1462 | builder refused ('length' is not an attribute of a facet; it applies to edge (engine error 1462))
+body[1].length | engine 1462 | builder refused ('length' is not an attribute of a body; it applies to edge (engine error 1462))
+facetedge[1].length | engine 1462 | builder refused ('length' is not an attribute of a facetedge; it applies to edge (engine error 1462))
+vertex[1].area | engine 1468 | builder refused ('area' is not an attribute of a vertex; it applies to facet (engine error 1468))
+edge[1].area | engine 1468 | builder refused ('area' is not an attribute of a edge; it applies to facet (engine error 1468))
+facet[1].area | engine ok | builder ok
+body[1].area | engine 1468 | builder refused ('area' is not an attribute of a body; it applies to facet (engine error 1468))
+facetedge[1].area | engine 1468 | builder refused ('area' is not an attribute of a facetedge; it applies to facet (engine error 1468))
+vertex[1].volume | engine 1473 | builder refused ('volume' is not an attribute of a vertex; it applies to body (engine error 1473))
+edge[1].volume | engine 1473 | builder refused ('volume' is not an attribute of a edge; it applies to body (engine error 1473))
+facet[1].volume | engine 1473 | builder refused ('volume' is not an attribute of a facet; it applies to body (engine error 1473))
+body[1].volume | engine ok | builder ok
+facetedge[1].volume | engine 1473 | builder refused ('volume' is not an attribute of a facetedge; it applies to body (engine error 1473))
+vertex[1].target | engine 1471 | builder refused ('target' is not an attribute of a vertex; it applies to body (engine error 1471))
+edge[1].target | engine 1471 | builder refused ('target' is not an attribute of a edge; it applies to body (engine error 1471))
+facet[1].target | engine 1471 | builder refused ('target' is not an attribute of a facet; it applies to body (engine error 1471))
+body[1].target | engine ok | builder ok
+facetedge[1].target | engine 1471 | builder refused ('target' is not an attribute of a facetedge; it applies to body (engine error 1471))
+vertex[1].pressure | engine 1267 | builder refused ('pressure' is not an attribute of a vertex; it applies to body (engine error 1267))
+edge[1].pressure | engine 1267 | builder refused ('pressure' is not an attribute of a edge; it applies to body (engine error 1267))
+facet[1].pressure | engine 1267 | builder refused ('pressure' is not an attribute of a facet; it applies to body (engine error 1267))
+body[1].pressure | engine ok | builder ok
+facetedge[1].pressure | engine 1267 | builder refused ('pressure' is not an attribute of a facetedge; it applies to body (engine error 1267))
+vertex[1].volconst | engine 1472 | builder refused ('volconst' is not an attribute of a vertex; it applies to body (engine error 1472))
+edge[1].volconst | engine 1472 | builder refused ('volconst' is not an attribute of a edge; it applies to body (engine error 1472))
+facet[1].volconst | engine 1472 | builder refused ('volconst' is not an attribute of a facet; it applies to body (engine error 1472))
+body[1].volconst | engine ok | builder ok
+facetedge[1].volconst | engine 1472 | builder refused ('volconst' is not an attribute of a facetedge; it applies to body (engine error 1472))
+vertex[1].volfixed | engine 1463 | builder refused ('volfixed' is not an attribute of a vertex; it applies to body (engine error 1463))
+edge[1].volfixed | engine 1463 | builder refused ('volfixed' is not an attribute of a edge; it applies to body (engine error 1463))
+facet[1].volfixed | engine 1463 | builder refused ('volfixed' is not an attribute of a facet; it applies to body (engine error 1463))
+body[1].volfixed | engine ok | builder ok
+facetedge[1].volfixed | engine 1463 | builder refused ('volfixed' is not an attribute of a facetedge; it applies to body (engine error 1463))
+vertex[1].density | engine 1474 | builder refused ('density' is not an attribute of a vertex; it applies to edge, facet, body (engine error 1)
+edge[1].density | engine ok | builder ok
+facet[1].density | engine ok | builder ok
+body[1].density | engine ok | builder ok
+facetedge[1].density | engine 1269 | builder refused ('density' is not an attribute of a facetedge; it applies to edge, facet, body (engine erro)
+vertex[1].valence | engine ok | builder ok
+edge[1].valence | engine ok | builder ok
+facet[1].valence | engine ok | builder ok
+body[1].valence | engine ok | builder ok
+facetedge[1].valence | engine 1298 | builder refused ('valence' is not an attribute of a facetedge; it applies to vertex, edge, facet, body (eng)
+vertex[1].id | engine ok | builder ok
+edge[1].id | engine ok | builder ok
+facet[1].id | engine ok | builder ok
+body[1].id | engine ok | builder ok
+facetedge[1].id | engine ok | builder ok
+vertex[1].oid | engine ok | builder ok
+edge[1].oid | engine ok | builder ok
+facet[1].oid | engine ok | builder ok
+body[1].oid | engine ok | builder ok
+facetedge[1].oid | engine ok | builder ok
+vertex[1].original | engine ok | builder ok
+edge[1].original | engine ok | builder ok
+facet[1].original | engine ok | builder ok
+body[1].original | engine ok | builder ok
+facetedge[1].original | engine ok | builder ok
+vertex[1].tag | engine 1455 | builder refused ('tag' is not an attribute of a vertex; it applies to facet (engine error 1455))
+edge[1].tag | engine 1455 | builder refused ('tag' is not an attribute of a edge; it applies to facet (engine error 1455))
+facet[1].tag | engine ok | builder ok
+body[1].tag | engine 1455 | builder refused ('tag' is not an attribute of a body; it applies to facet (engine error 1455))
+facetedge[1].tag | engine 1455 | builder refused ('tag' is not an attribute of a facetedge; it applies to facet (engine error 1455))
+vertex[1].fixed | engine ok | builder ok
+edge[1].fixed | engine ok | builder ok
+facet[1].fixed | engine ok | builder ok
+body[1].fixed | engine ok | builder ok
+facetedge[1].fixed | engine ok | builder ok
+vertex[1].no_refine | engine ok | builder ok
+edge[1].no_refine | engine ok | builder ok
+facet[1].no_refine | engine ok | builder ok
+body[1].no_refine | engine ok | builder ok
+facetedge[1].no_refine | engine ok | builder ok
+vertex[1].bare | engine ok | builder ok
+edge[1].bare | engine ok | builder ok
+facet[1].bare | engine ok | builder ok
+body[1].bare | engine ok | builder ok
+facetedge[1].bare | engine ok | builder ok
+vertex[1].noncontent | engine ok | builder ok
+edge[1].noncontent | engine ok | builder ok
+facet[1].noncontent | engine ok | builder ok
+body[1].noncontent | engine ok | builder ok
+facetedge[1].noncontent | engine ok | builder ok
+vertex[1].no_display | engine ok | builder ok
+edge[1].no_display | engine ok | builder ok
+facet[1].no_display | engine ok | builder ok
+body[1].no_display | engine ok | builder ok
+facetedge[1].no_display | engine ok | builder ok
+vertex[1].hit_partner | engine ok | builder ok
+edge[1].hit_partner | engine ok | builder ok
+facet[1].hit_partner | engine ok | builder ok
+body[1].hit_partner | engine ok | builder ok
+facetedge[1].hit_partner | engine ok | builder ok
+vertex[1].axial_point | engine ok | builder ok
+edge[1].axial_point | engine ok | builder ok
+facet[1].axial_point | engine ok | builder ok
+body[1].axial_point | engine ok | builder ok
+facetedge[1].axial_point | engine ok | builder ok
+vertex[1].triple_point | engine ok | builder ok
+edge[1].triple_point | engine ok | builder ok
+facet[1].triple_point | engine ok | builder ok
+body[1].triple_point | engine ok | builder ok
+facetedge[1].triple_point | engine ok | builder ok
+vertex[1].tetra_point | engine ok | builder ok
+edge[1].tetra_point | engine ok | builder ok
+facet[1].tetra_point | engine ok | builder ok
+body[1].tetra_point | engine ok | builder ok
+facetedge[1].tetra_point | engine ok | builder ok
+vertex[1].mpi_task | engine ok | builder ok
+edge[1].mpi_task | engine ok | builder ok
+facet[1].mpi_task | engine ok | builder ok
+body[1].mpi_task | engine ok | builder ok
+facetedge[1].mpi_task | engine ok | builder ok
+vertex[1].dihedral | engine 1465 | builder refused ('dihedral' is not an attribute of a vertex; it applies to edge (engine error 1465))
+edge[1].dihedral | engine ok | builder ok
+facet[1].dihedral | engine 1465 | builder refused ('dihedral' is not an attribute of a facet; it applies to edge (engine error 1465))
+body[1].dihedral | engine 1465 | builder refused ('dihedral' is not an attribute of a body; it applies to edge (engine error 1465))
+facetedge[1].dihedral | engine 1465 | builder refused ('dihedral' is not an attribute of a facetedge; it applies to edge (engine error 1465))
+vertex[1].orientation | engine 1461 | builder refused ('orientation' is not an attribute of a vertex; it applies to edge, facet (engine error 146)
+edge[1].orientation | engine ok | builder ok
+facet[1].orientation | engine ok | builder ok
+body[1].orientation | engine 1461 | builder refused ('orientation' is not an attribute of a body; it applies to edge, facet (engine error 1461))
+facetedge[1].orientation | engine 1461 | builder refused ('orientation' is not an attribute of a facetedge; it applies to edge, facet (engine error )
+vertex[1].show | engine 2243 | builder refused ('show' is not an attribute of a vertex; it applies to edge, facet (engine error 2243))
+edge[1].show | engine ok | builder ok
+facet[1].show | engine ok | builder ok
+body[1].show | engine 2243 | builder refused ('show' is not an attribute of a body; it applies to edge, facet (engine error 2243))
+facetedge[1].show | engine 2243 | builder refused ('show' is not an attribute of a facetedge; it applies to edge, facet (engine error 2243))
+vertex[1].color | engine 1459 | builder refused ('color' is not an attribute of a vertex; it applies to edge, facet (engine error 1459))
+edge[1].color | engine ok | builder ok
+facet[1].color | engine ok | builder ok
+body[1].color | engine 1459 | builder refused ('color' is not an attribute of a body; it applies to edge, facet (engine error 1459))
+facetedge[1].color | engine 1459 | builder refused ('color' is not an attribute of a facetedge; it applies to edge, facet (engine error 1459))
+vertex[1].frontcolor | engine 1458 | builder refused ('frontcolor' is not an attribute of a vertex; it applies to facet (engine error 1458))
+edge[1].frontcolor | engine 1458 | builder refused ('frontcolor' is not an attribute of a edge; it applies to facet (engine error 1458))
+facet[1].frontcolor | engine ok | builder ok
+body[1].frontcolor | engine 1458 | builder refused ('frontcolor' is not an attribute of a body; it applies to facet (engine error 1458))
+facetedge[1].frontcolor | engine 1458 | builder refused ('frontcolor' is not an attribute of a facetedge; it applies to facet (engine error 1458))
+vertex[1].backcolor | engine 1458 | builder refused ('backcolor' is not an attribute of a vertex; it applies to facet (engine error 1458))
+edge[1].backcolor | engine 1458 | builder refused ('backcolor' is not an attribute of a edge; it applies to facet (engine error 1458))
+facet[1].backcolor | engine ok | builder ok
+body[1].backcolor | engine 1458 | builder refused ('backcolor' is not an attribute of a body; it applies to facet (engine error 1458))
+facetedge[1].backcolor | engine 1458 | builder refused ('backcolor' is not an attribute of a facetedge; it applies to facet (engine error 1458))
+vertex[1].frontbody | engine 1297 | builder refused ('frontbody' is not an attribute of a vertex; it applies to facet (engine error 1297))
+edge[1].frontbody | engine 1297 | builder refused ('frontbody' is not an attribute of a edge; it applies to facet (engine error 1297))
+facet[1].frontbody | engine ok | builder ok
+body[1].frontbody | engine 1297 | builder refused ('frontbody' is not an attribute of a body; it applies to facet (engine error 1297))
+facetedge[1].frontbody | engine 1297 | builder refused ('frontbody' is not an attribute of a facetedge; it applies to facet (engine error 1297))
+vertex[1].backbody | engine 1297 | builder refused ('backbody' is not an attribute of a vertex; it applies to facet (engine error 1297))
+edge[1].backbody | engine 1297 | builder refused ('backbody' is not an attribute of a edge; it applies to facet (engine error 1297))
+facet[1].backbody | engine ok | builder ok
+body[1].backbody | engine 1297 | builder refused ('backbody' is not an attribute of a body; it applies to facet (engine error 1297))
+facetedge[1].backbody | engine 1297 | builder refused ('backbody' is not an attribute of a facetedge; it applies to facet (engine error 1297))
+vertex[1].phase | engine 1268 | builder refused ('phase' is not an attribute of a vertex; it applies to facet, body (engine error 1268))
+edge[1].phase | engine 1268 | builder refused ('phase' is not an attribute of a edge; it applies to facet, body (engine error 1268))
+facet[1].phase | engine ok | builder ok
+body[1].phase | engine ok | builder ok
+facetedge[1].phase | engine 1268 | builder refused ('phase' is not an attribute of a facetedge; it applies to facet, body (engine error 1268))
+vertex[1].wrap | engine 1464 | builder refused ('wrap' is not an attribute of a vertex; it applies to edge (engine error 1464))
+edge[1].wrap | engine ok | builder ok
+facet[1].wrap | engine 1464 | builder refused ('wrap' is not an attribute of a facet; it applies to edge (engine error 1464))
+body[1].wrap | engine 1464 | builder refused ('wrap' is not an attribute of a body; it applies to edge (engine error 1464))
+facetedge[1].wrap | engine 1464 | builder refused ('wrap' is not an attribute of a facetedge; it applies to edge (engine error 1464))
+vertex[1].midv | engine 1456 | builder refused ('midv' is not an attribute of a vertex; it applies to edge (engine error 1456 (not an edge)
+edge[1].midv | engine 2066 | builder refused (midv exists only in the quadratic model; in a linear or Lagrange model the engine reports )
+facet[1].midv | engine 1456 | builder refused ('midv' is not an attribute of a facet; it applies to edge (engine error 1456 (not an edge))
+body[1].midv | engine 1456 | builder refused ('midv' is not an attribute of a body; it applies to edge (engine error 1456 (not an edge),)
+facetedge[1].midv | engine 1456 | builder refused ('midv' is not an attribute of a facetedge; it applies to edge (engine error 1456 (not an e)
+vertex[1].mean_curvature | engine ok | builder ok
+edge[1].mean_curvature | engine 2872 | builder refused ('mean_curvature' is not an attribute of a edge; it applies to vertex (engine error 2872))
+facet[1].mean_curvature | engine 2872 | builder refused ('mean_curvature' is not an attribute of a facet; it applies to vertex (engine error 2872))
+body[1].mean_curvature | engine 2872 | builder refused ('mean_curvature' is not an attribute of a body; it applies to vertex (engine error 2872))
+facetedge[1].mean_curvature | engine 2872 | builder refused ('mean_curvature' is not an attribute of a facetedge; it applies to vertex (engine error 28)
+vertex[1].sqcurve | engine ok | builder ok
+edge[1].sqcurve | engine 1457 | builder refused ('sqcurve' is not an attribute of a edge; it applies to vertex (engine error 1457))
+facet[1].sqcurve | engine 1457 | builder refused ('sqcurve' is not an attribute of a facet; it applies to vertex (engine error 1457))
+body[1].sqcurve | engine 1457 | builder refused ('sqcurve' is not an attribute of a body; it applies to vertex (engine error 1457))
+facetedge[1].sqcurve | engine 1457 | builder refused ('sqcurve' is not an attribute of a facetedge; it applies to vertex (engine error 1457))
+vertex[1].mid_edge | engine ok | builder ok
+edge[1].mid_edge | engine 3112 | builder refused ('mid_edge' is not an attribute of a edge; it applies to vertex (engine error 3112))
+facet[1].mid_edge | engine 3112 | builder refused ('mid_edge' is not an attribute of a facet; it applies to vertex (engine error 3112))
+body[1].mid_edge | engine 3112 | builder refused ('mid_edge' is not an attribute of a body; it applies to vertex (engine error 3112))
+facetedge[1].mid_edge | engine 3112 | builder refused ('mid_edge' is not an attribute of a facetedge; it applies to vertex (engine error 3112))
+vertex[1].mid_facet | engine ok | builder ok
+edge[1].mid_facet | engine 3113 | builder refused ('mid_facet' is not an attribute of a edge; it applies to vertex (engine error 3113))
+facet[1].mid_facet | engine 3113 | builder refused ('mid_facet' is not an attribute of a facet; it applies to vertex (engine error 3113))
+body[1].mid_facet | engine 3113 | builder refused ('mid_facet' is not an attribute of a body; it applies to vertex (engine error 3113))
+facetedge[1].mid_facet | engine 3113 | builder refused ('mid_facet' is not an attribute of a facetedge; it applies to vertex (engine error 3113))
+vertex[1].vertexnormal[1] | engine ok | builder ok
+edge[1].vertexnormal[1] | engine 3678 | builder refused ('vertexnormal' is not an attribute of a edge; it applies to vertex (engine error 3678))
+facet[1].vertexnormal[1] | engine 3678 | builder refused ('vertexnormal' is not an attribute of a facet; it applies to vertex (engine error 3678))
+body[1].vertexnormal[1] | engine 3678 | builder refused ('vertexnormal' is not an attribute of a body; it applies to vertex (engine error 3678))
+facetedge[1].vertexnormal[1] | engine 3678 | builder refused ('vertexnormal' is not an attribute of a facetedge; it applies to vertex (engine error 3678)
+vertex[1].__v_constraint_list | engine ok | builder ok
+edge[1].__v_constraint_list | engine 3678 | builder refused ('__v_constraint_list' is not an attribute of a edge; it applies to vertex (engine error 36)
+facet[1].__v_constraint_list | engine 3678 | builder refused ('__v_constraint_list' is not an attribute of a facet; it applies to vertex (engine error 3)
+body[1].__v_constraint_list | engine 3678 | builder refused ('__v_constraint_list' is not an attribute of a body; it applies to vertex (engine error 36)
+facetedge[1].__v_constraint_list | engine 3678 | builder refused ('__v_constraint_list' is not an attribute of a facetedge; it applies to vertex (engine err)
+vertex[1].__e_constraint_list | engine 3678 | builder refused ('__e_constraint_list' is not an attribute of a vertex; it applies to edge (engine error 36)
+edge[1].__e_constraint_list | engine ok | builder ok
+facet[1].__e_constraint_list | engine 3678 | builder refused ('__e_constraint_list' is not an attribute of a facet; it applies to edge (engine error 367)
+body[1].__e_constraint_list | engine 3678 | builder refused ('__e_constraint_list' is not an attribute of a body; it applies to edge (engine error 3678)
+facetedge[1].__e_constraint_list | engine 3678 | builder refused ('__e_constraint_list' is not an attribute of a facetedge; it applies to edge (engine error)
+vertex[1].__f_constraint_list | engine 3678 | builder refused ('__f_constraint_list' is not an attribute of a vertex; it applies to facet (engine error 3)
+edge[1].__f_constraint_list | engine 3678 | builder refused ('__f_constraint_list' is not an attribute of a edge; it applies to facet (engine error 367)
+facet[1].__f_constraint_list | engine ok | builder ok
+body[1].__f_constraint_list | engine 3678 | builder refused ('__f_constraint_list' is not an attribute of a body; it applies to facet (engine error 367)
+facetedge[1].__f_constraint_list | engine 3678 | builder refused ('__f_constraint_list' is not an attribute of a facetedge; it applies to facet (engine erro)
+vertex[1].__force[1] | engine ok | builder ok
+edge[1].__force[1] | engine 3678 | builder refused ('__force' is not an attribute of a edge; it applies to vertex (engine error 3678))
+facet[1].__force[1] | engine 3678 | builder refused ('__force' is not an attribute of a facet; it applies to vertex (engine error 3678))
+body[1].__force[1] | engine 3678 | builder refused ('__force' is not an attribute of a body; it applies to vertex (engine error 3678))
+facetedge[1].__force[1] | engine 3678 | builder refused ('__force' is not an attribute of a facetedge; it applies to vertex (engine error 3678))
+vertex[1].__velocity[1] | engine ok | builder ok
+edge[1].__velocity[1] | engine 3678 | builder refused ('__velocity' is not an attribute of a edge; it applies to vertex (engine error 3678))
+facet[1].__velocity[1] | engine 3678 | builder refused ('__velocity' is not an attribute of a facet; it applies to vertex (engine error 3678))
+body[1].__velocity[1] | engine 3678 | builder refused ('__velocity' is not an attribute of a body; it applies to vertex (engine error 3678))
+facetedge[1].__velocity[1] | engine 3678 | builder refused ('__velocity' is not an attribute of a facetedge; it applies to vertex (engine error 3678))

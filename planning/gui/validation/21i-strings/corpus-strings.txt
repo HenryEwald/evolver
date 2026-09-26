@@ -1,0 +1,4 @@
+typed string nodes by form: datafilename 19, sprintf 26, variable 62
+files: fe/bonnet_movie.cmd (1), fe/compdump.cmd (3), fe/gzipdump.cmd (5), fe/iges.cmd (33), fe/iges128.cmd (27), fe/iges136.cmd (31), fe/jvx.cmd (1), fe/povray.cmd (1), fe/rib.cmd (1), fe/vrml.cmd (1), fe/wavefront.cmd (2), fe/x3d.cmd (1)
+string text inside blocks another row owns:
+  fe/bonnet_movie.cmd [program.files]: postscript sprintf"%s.%03d",datafilename,angle

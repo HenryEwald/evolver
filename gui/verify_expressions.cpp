@@ -471,11 +471,12 @@ int verifyExpressions(Shell &shell,Engine &active,const QString &engineExecutabl
     struct Deferred { QString text,coverage; };
     // 21g: expr.matrix and expr.misc are typed Special nodes now (checked
     // below), so they left this list.
+    // 21i: expr.quantity_values and expr.attributes are typed too (checked
+    // below): q1.value is a QuantityValue node and vertex[1].edges, a
+    // generator, is refused like the engine (3574).
     const QList<Deferred> deferred={
-        {"q1.value * 2","expr.quantity_values"},
         {"sum(edge[1].vertices, x)","expr.aggregate"},
-        {"`print 1`","program.exec"},
-        {"vertex[1].edges","expr.attributes"}};
+        {"`print 1`","program.exec"}};
     bool opaqueOk=true; QStringList opaqueLog;
     for(const auto &item: deferred) {
         const auto parsed=parse(item.text,commandContext);
@@ -486,6 +487,15 @@ int verifyExpressions(Shell &shell,Engine &active,const QString &engineExecutabl
         if(parsed.expr) opaqueOk&=emitSource(*parsed.expr).contains(item.text.section(' ',0,0));
     }
     check(opaqueOk,"deferred grammar families import as labelled opaque nodes with coverage owners");
+    {
+        const auto value=parse("q1.value * 2",commandContext);
+        const auto generator=parse("vertex[1].edges",commandContext);
+        check(value.expr && value.expr->children.value(0).kind==Kind::QuantityValue &&
+              emitSource(*value.expr)=="q1.value * 2" && !hasErrors(validate(*value.expr,[&] { auto c=commandContext; c.quantities={"q1"}; return c; }())) &&
+              !generator.expr && generator.diagnostics.value(0).message.contains("3574"),
+              "21i: the former V06 fixtures are typed: q1.value * 2 is a QuantityValue node, and vertex[1].edges (a "
+              "generator, not a value) is refused with the engine's 3574");
+    }
     // V11 converted user function calls and array elements (D-074): they
     // import as FunctionCall and ArrayElement nodes; an undeclared name is an
     // error (a warning with allowUnknownSymbols) and a declared one is checked.

@@ -1,0 +1,52 @@
+// 21i measurement model: fe/cube.fe with a named quantity, a method
+// instance, an info_only quantity, a parameter and extra attributes.
+parameter side21 = 3
+define vertex attribute newx real[3]
+define edge attribute ebox real[2][2]
+define facet attribute fmark integer
+define body attribute bnote real
+
+quantity qarea energy modulus 2 method facet_area global
+method_instance elen method edge_length global
+quantity qvol info_only method facet_vector_integral global
+vector_integrand:
+q1: 0
+q2: 0
+q3: z
+
+parameter pp21 = qarea.modulus
+
+vertices
+1  0.0 0.0 0.0
+2  1.0 0.0 0.0
+3  1.0 1.0 0.0
+4  0.0 1.0 0.0
+5  0.0 0.0 1.0
+6  1.0 0.0 1.0
+7  1.0 1.0 1.0
+8  0.0 1.0 1.0
+
+edges
+1   1 2
+2   2 3
+3   3 4
+4   4 1
+5   5 6
+6   6 7
+7   7 8
+8   8 5
+9   1 5
+10  2 6
+11  3 7
+12  4 8
+
+faces
+1   1 10 -5  -9
+2   2 11 -6 -10
+3   3 12 -7 -11
+4   4  9 -8 -12
+5   5  6  7   8
+6  -4 -3 -2  -1
+
+bodies
+1   1 2 3 4 5 6  volume 1

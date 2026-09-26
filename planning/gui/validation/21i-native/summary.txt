@@ -1,0 +1,68 @@
+Phase 21, card 21i (2026-09-25): Quantity values and attribute references in expressions
+Build: build-21-gui (MinGW 13.1, Qt 6.8.3, Release). Engine: bin/evolver-engine.exe; CLI bin/evolver.exe -p1 (src/ unchanged).
+Routes run with planning/gui/validation/21-native/regressions.ps1 -Prefix 21i, off the desktop
+(-qwindowgeometry 1400x900+-4000+-4000). Raw route lines: regressions.txt (all routes); after the last build
+(dotless element paths): regressions-rerun.txt (every authoring and expression route).
+
+Engine behaviour measured in the CLI before coding (21i-references/q21i.fe: fe/cube.fe plus qarea, elen, qvol,
+side21 and extra attributes newx real[3], ebox real[2][2], fmark, bnote; raw output in 21i-references/cli/):
+  qarea.value 12 (modulus 2 included), elen.value 28.97, total qarea 12; names and attributes any case, spaces
+    around '.' allowed; qarea.foo 3819, elen.target 3907, x.velocity/x.foo 3817, total elen 2385, qarea alone 1896
+  a variable's members: pdelta (0.0001 default; also for a plain datafile parameter), pscale/scale, fixed
+  datafile: parameter pp = qarea.value ends the CLI (exit 139 / 0xC0000005, also elen.value); modulus, target,
+    pressure, volconst, tolerance, fixed, energy, info_only, conserved read fine; total is 2381/1351;
+    constraint formula z = qarea.value/24 never finishes at g 1 (0 CPU; constraint-quantity-value-hang.*);
+    z = qarea.modulus/4 works; an element attribute in a formula is 2407
+  attribute x element: every getattrib attribute printed for vertex, edge, facet, body, facetedge
+    (attributes-by-element.txt); tag only facets (1455), sq_mean_curvature is not an attribute (3573: the lexer
+    word is sqcurve), facetedge valence is an engine internal error (1298), midv needs the quadratic model (2066)
+  indexed subelements: same type 1418, vertex.body/facetedge 1419, edge.body 1420, facet.facetedge 1421,
+    body.vertex/edge/facetedge 1422, facetedge.vertex/body 1423; index 0 2229; facet body index 3 is 1287,
+    body 2 of a facet with none 2070 (run time); vertex[1].edges (a generator) 3574
+  indexed attributes: newx[4] 3023 (run time), newx[0] 2238, newx[1][1] 3268, ebox[1] 3268, x[1][1] 2568, x[4]
+    2061, id[1] 1498, vertex[1].ebox 3678, vertex[1].newx + 1 2333 (print vertex[1].newx prints the array);
+    newx[1] with no element reads element 1 silently (printed vertex[1].newx[1])
+  dotless paths: edge[1] vertex[2] id, edge[1]length, ff area, ff vertex[1] id read like the dotted ones
+
+21i gate
+PASS --verify-references 21/21 (../21i-references/checks.txt; attributes-by-element.txt, subelements.txt,
+  quantities.txt, import-forms.txt, corpus-references.txt, program files, cli/)
+  catalog: every getattrib rule with its lexer spellings (48 attributes, 44 grammar tokens; STAR_ has none);
+    quantity attributes = QUANTITY_NAME_ '.' / METHOD_NAME_ '.' rules, variable members = IDENT_ '.'
+    DELTA_/SCALE_/FIXED_, and TOTAL_
+  builder vs live CLI: 240/240 attribute x element, 29/29 subelement rules, 73/73 quantity/instance/variable/
+    indexed rules (the silent newx[1] refused with its measured reason: 21i silent 10 10 80)
+  43/43 forms (other spellings, spacing, dotless paths) import typed with exact bytes and no error
+  a 6-block program built with picker and Element path widgets only prints in the active engine, a separate
+    engine (handwritten file in other spellings) and the CLI (both files):
+    21i q 12 12 0 0 0 28.9706 | 21i a 5.57735 0.5 1 0 0.25 | 21i ff 0 5 0.5
+  18/18 builder refusals carry the engine's code, confirmed by a real engine; datafile .value refused (CLI crash
+    measured again), total refused (2381), modulus accepted (prints 2)
+  mapped fixtures: fe/rewrap.cmd 0 source-only nodes, canonical re-emission runs like the original on
+    fe/twointor.fe (21i rewrap 57 0 1 both); fe/knotty.fe 9 quantities read by dock-built total/modulus/instance
+    value equal the handwritten CLI reads and the published state (9/9)
+  picker Manual reaches a local anchor for 88/88 attribute, quantity value, total and variable entries
+  corpus: 61 valid sample program imports, 0 source-only node or block of the two rows, 0 fields that do not parse;
+    typed attribute 816, indexed attribute 114, subelement 460
+  fixtures.csv expr.attributes (fe/rewrap.cmd, import_and_cli) and expr.quantity_values (fe/knotty.fe,
+    load_and_import): observed by the fixture checks above
+
+Regressions (per-route checks.txt in ../21i-<route>/)
+  pass: bridge, state, geometry, viewport, actions, selection, evolution, mesh, model, analysis, display, source,
+  files, checkpoints, authoring 99, expressions 70, constraints 74, quantities 62, models 68, periodic 65,
+  simplex 51, programs 41, control 56, procedures 63, integration 50, acceptance 44, model-text 63, binding 25,
+  lexical 55, aliases 54, macros 49, internals 18, special 19, strings 17, references 21, workflow, shell
+  roundtrip 58/69: the same 11 FAIL lines as 21-native/roundtrip-checks-crlf-worktree.txt (CRLF checkout; diffed equal)
+  expressions: its deferred-family list lost q1.value and vertex[1].edges (now typed / refused 3574; new check)
+
+Other checks
+PASS smoke native (cmake -P scripts/smoke.cmake)
+PASS V14-coverage.py --tally planning/gui/validation/21i-acceptance/source-only-tally.csv:
+  authoring 41/80 visual (was 39); operational 140/196; no expr.* row in the tally
+  (the tally now parses each field in its element scopes: roundtrip.opaque 297 -> 95, program.io 40 -> 14,
+   program.element_ops 179 -> 199 as where clauses are counted and statements with element paths parse)
+PASS V01-check-contracts.py 1294/1294 (21h 1296: two rows no longer need a card check)
+PASS git diff --check; new files checked for trailing whitespace
+Not run: WSL build/smoke/harness and ctest (src/ and gui/protocol/ unchanged).
+Not done (outside the rows): assignments to a quantity attribute (hooke.modulus := 0) stay whole blocks (21x);
+  aggregates over relative generators avg(ff.vertex, x) stay expr.aggregate (21v).

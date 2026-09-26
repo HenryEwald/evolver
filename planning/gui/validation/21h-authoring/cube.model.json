@@ -1,0 +1,488 @@
+{
+    "author_id": "00000000-0000-4000-8000-000000000001",
+    "declarations": {
+        "constraints": [
+        ],
+        "parameters": [
+        ]
+    },
+    "format_version": 1,
+    "geometry": {
+        "bodies": [
+            {
+                "author_id": "00000000-0000-4000-8000-000000000046",
+                "boundary": [
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-000000000032"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-000000000033"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-000000000034"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-000000000035"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-000000000036"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-000000000037"
+                    }
+                ],
+                "source_label": "1",
+                "target_volume": "1"
+            }
+        ],
+        "edges": [
+            {
+                "author_id": "00000000-0000-4000-8000-00000000001e",
+                "head": "00000000-0000-4000-8000-00000000000b",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "1",
+                "tail": "00000000-0000-4000-8000-00000000000a"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-00000000001f",
+                "head": "00000000-0000-4000-8000-00000000000c",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "2",
+                "tail": "00000000-0000-4000-8000-00000000000b"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-000000000020",
+                "head": "00000000-0000-4000-8000-00000000000d",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "3",
+                "tail": "00000000-0000-4000-8000-00000000000c"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-000000000021",
+                "head": "00000000-0000-4000-8000-00000000000a",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "4",
+                "tail": "00000000-0000-4000-8000-00000000000d"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-000000000022",
+                "head": "00000000-0000-4000-8000-00000000000f",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "5",
+                "tail": "00000000-0000-4000-8000-00000000000e"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-000000000023",
+                "head": "00000000-0000-4000-8000-000000000010",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "6",
+                "tail": "00000000-0000-4000-8000-00000000000f"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-000000000024",
+                "head": "00000000-0000-4000-8000-000000000011",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "7",
+                "tail": "00000000-0000-4000-8000-000000000010"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-000000000025",
+                "head": "00000000-0000-4000-8000-00000000000e",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "8",
+                "tail": "00000000-0000-4000-8000-000000000011"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-000000000026",
+                "head": "00000000-0000-4000-8000-00000000000e",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "9",
+                "tail": "00000000-0000-4000-8000-00000000000a"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-000000000027",
+                "head": "00000000-0000-4000-8000-00000000000f",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "10",
+                "tail": "00000000-0000-4000-8000-00000000000b"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-000000000028",
+                "head": "00000000-0000-4000-8000-000000000010",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "11",
+                "tail": "00000000-0000-4000-8000-00000000000c"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-000000000029",
+                "head": "00000000-0000-4000-8000-000000000011",
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "12",
+                "tail": "00000000-0000-4000-8000-00000000000d"
+            }
+        ],
+        "facets": [
+            {
+                "author_id": "00000000-0000-4000-8000-000000000032",
+                "boundary": [
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-00000000001e"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-000000000027"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "00000000-0000-4000-8000-000000000022"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "00000000-0000-4000-8000-000000000026"
+                    }
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "1"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-000000000033",
+                "boundary": [
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-00000000001f"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-000000000028"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "00000000-0000-4000-8000-000000000023"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "00000000-0000-4000-8000-000000000027"
+                    }
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "2"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-000000000034",
+                "boundary": [
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-000000000020"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-000000000029"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "00000000-0000-4000-8000-000000000024"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "00000000-0000-4000-8000-000000000028"
+                    }
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "3"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-000000000035",
+                "boundary": [
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-000000000021"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-000000000026"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "00000000-0000-4000-8000-000000000025"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "00000000-0000-4000-8000-000000000029"
+                    }
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "4"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-000000000036",
+                "boundary": [
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-000000000022"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-000000000023"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-000000000024"
+                    },
+                    {
+                        "reversed": false,
+                        "target": "00000000-0000-4000-8000-000000000025"
+                    }
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "5"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-000000000037",
+                "boundary": [
+                    {
+                        "reversed": true,
+                        "target": "00000000-0000-4000-8000-000000000021"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "00000000-0000-4000-8000-000000000020"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "00000000-0000-4000-8000-00000000001f"
+                    },
+                    {
+                        "reversed": true,
+                        "target": "00000000-0000-4000-8000-00000000001e"
+                    }
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "6"
+            }
+        ],
+        "vertices": [
+            {
+                "author_id": "00000000-0000-4000-8000-00000000000a",
+                "coordinates": [
+                    "0.0",
+                    "0.0",
+                    "0.0"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "1"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-00000000000b",
+                "coordinates": [
+                    "1.0",
+                    "0.0",
+                    "0.0"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "2"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-00000000000c",
+                "coordinates": [
+                    "1.0",
+                    "1.0",
+                    "0.0"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "3"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-00000000000d",
+                "coordinates": [
+                    "0.0",
+                    "1.0",
+                    "0.0"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "4"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-00000000000e",
+                "coordinates": [
+                    "0.0",
+                    "0.0",
+                    "1.0"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "5"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-00000000000f",
+                "coordinates": [
+                    "1.0",
+                    "0.0",
+                    "1.0"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "6"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-000000000010",
+                "coordinates": [
+                    "1.0",
+                    "1.0",
+                    "1.0"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "7"
+            },
+            {
+                "author_id": "00000000-0000-4000-8000-000000000011",
+                "coordinates": [
+                    "0.0",
+                    "1.0",
+                    "1.0"
+                ],
+                "properties": {
+                    "constraints": [
+                    ],
+                    "fixed": false,
+                    "no_refine": false
+                },
+                "source_label": "8"
+            }
+        ]
+    },
+    "settings": {
+        "order": "linear",
+        "representation": "soapfilm",
+        "space_dimension": 3
+    }
+}

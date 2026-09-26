@@ -1,0 +1,57 @@
+{
+    "automatic": false,
+    "checkpoint_version": 1,
+    "counts": {
+        "bodies": "1",
+        "boundaries": "0",
+        "constraints": "0",
+        "edges": "144",
+        "facetedges": "288",
+        "facets": "96",
+        "parameters": "1",
+        "quantities": "0",
+        "vertices": "50"
+    },
+    "created_utc": "2026-09-26T03:03:04Z",
+    "dependencies": [
+        {
+            "bytes": "1281",
+            "path": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+            "present": true,
+            "role": "origin datafile",
+            "sha256": "e4314a297570add133493817650caee03b1f19ea13ccc0b945bab7c7966b7fad"
+        }
+    ],
+    "dump": {
+        "bytes": "13118",
+        "file": "truncated.dmp",
+        "sha256": "c57d6154a921046deaa375a765f185ffbc71ef439104865db3cae3f19d4e9d9f",
+        "written_by": "the engine's own `dump` command"
+    },
+    "engine": {
+        "element_id_bits": "32",
+        "max_coordinates": "4",
+        "metis_partitioning": false,
+        "options": [
+            "-p1"
+        ],
+        "real_kind": "double",
+        "thread_count": "1"
+    },
+    "fidelity": "Structure, counts and saved settings restore identically; coordinates and every number derived from them restore to about 1e-15 relative, because src/dump.c writes a coordinate as %17.15g. Measured in planning/gui/validation/19-dump-reload/audit.txt.",
+    "kind": "evolver-gui-checkpoint",
+    "label": "evolved and refined",
+    "model_path": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+    "not_restored": [
+        "Files this session wrote - dumps, exports, screenshots, log files - and anything a shell or `system` command did are NOT reversed. A restore loads a surface; it deletes and rewrites nothing outside the checkpoint.",
+        "The random stream is NOT restored. `random` draws from `kb_drand()`, whose Mersenne-Twister state is a static in `src/utility.c` that no dump writes and that loading a datafile does not reset - `src/lexinit.c` re-seeds only `srand`/`srand48`. After a restore the stream carries on from wherever it had reached, so a run that used `random` does not repeat. Assign `random_seed` yourself if you need a repeatable stream (`src/evalmore.c` calls `kb_initr` for it).",
+        "The optimizer's accumulated state is not carried over. `reset_conj_grad()` (`src/command.c`) frees the conjugate-gradient direction on every reload, and no Hessian factorization is written to a dump. Toggles such as `conj_grad` itself are in the dump; the history behind them is not.",
+        "Unsaved editor text is untouched. It is this window's document (D-057): a checkpoint never copies it in and a restore never writes over it.",
+        "Coordinates come back to about 1e-15 relative, not bit for bit, because `src/dump.c` writes a coordinate as `%17.15g` - 15 significant digits where a double needs 17. Topology, counts and saved settings do come back identical."
+    ],
+    "origin_model": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+    "session": "c967511f-216a-4836-8fa6-c174fdc7871b",
+    "state_generation": "1",
+    "state_revision": "7",
+    "total_energy": "4.9046537626615123"
+}

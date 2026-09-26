@@ -729,20 +729,21 @@ int verifyAcceptance(Shell &shell,Engine &active,const QString &engineExecutable
             collectStatements(imported.program.statements,all);
             int opaque=0,opaqueNodes=0;
             QMap<QString,int> rows;
-            for(const auto *s: all) {
-                if(s->kind==Statement::Kind::Opaque) { ++opaque; rows[s->coverage]+=1; noteOpaque(s->coverage,sourceName); continue; }
-                QStringList expressions={s->expression,s->condition};
-                for(const auto &v: s->values) expressions<<v;
-                for(const auto &v: s->indices) expressions<<v;
-                if(s->kind==Statement::Kind::Printf) expressions.removeAll(QString());
-                for(const auto &e: expressions) {
-                    if(e.trimmed().isEmpty()) continue;
-                    Expressions::Context context; context.allowUnknownSymbols=true;
-                    const auto parsed=Expressions::parse(e,context);
-                    if(!parsed.expr) continue;
-                    for(const auto &row: Expressions::opaqueCoverage(*parsed.expr)) {
-                        ++opaqueNodes; rows[row]+=1; noteOpaque(row,sourceName);
-                    }
+            for(const auto *s: all)
+                if(s->kind==Statement::Kind::Opaque) { ++opaque; rows[s->coverage]+=1; noteOpaque(s->coverage,sourceName); }
+            // 21i: every expression field parsed as the program validator
+            // parses it, in its element scopes and with the program's string
+            // variables (before 21i, name.attr of an enclosing foreach was
+            // parsed out of scope and counted as a quantity value).
+            const auto strings=imported.program.stringVariables();
+            for(const auto &field: imported.program.expressionFields()) {
+                if(field.statement->kind==Statement::Kind::Opaque) continue;
+                Expressions::Context context; context.allowUnknownSymbols=true;
+                context.elements=field.elements; context.strings=strings;
+                const auto parsed=Expressions::parse(field.text,context);
+                if(!parsed.expr) continue;
+                for(const auto &row: Expressions::opaqueCoverage(*parsed.expr)) {
+                    ++opaqueNodes; rows[row]+=1; noteOpaque(row,sourceName);
                 }
             }
             QStringList rowText; for(auto it=rows.begin();it!=rows.end();++it) rowText<<it.key()+":"+QString::number(it.value());

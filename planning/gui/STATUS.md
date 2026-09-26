@@ -5,12 +5,52 @@ Updated: 2026-09-25
 ## Current state
 
 Phase **21 - Coverage closure batches** is **in progress** (2026-09-25).
-The exact next task is card **[21h](sessions/21h.md)** (String
-expressions); its copy/paste prompt is in
+The exact next task is card **[21j](sessions/21j.md)** (Constraint and
+boundary integrands); its copy/paste prompt is in
 [session 21](sessions/21.md). **Full release remains incomplete.** Phase 22
 is blocked on phase 21: four phase-22 requests found the prerequisite
 unmet, took no phase-22 measurement, and ran cards 21b, 21c, 21d and 21e
 instead at the user's choice ([session 22](sessions/22.md)).
+
+Card [21i](sessions/21i.md) is closed (**D-087**). Quantity, method
+instance and variable values (`name.value`, `total name`, `name.pdelta`) are
+typed QuantityValue nodes; element paths through indexed subelements
+(`ff.edge[1].vertex[2].x`, dotless spellings too) are ElementRef chains;
+indexed attributes (`vv.newx[2]`, `x[i]`) are typed. The attribute catalog
+is the grammar's getattrib rules with the element types measured on the CLI
+for all five types (240/240 agree). The builder builds them with the picker
+and a new Element path row, and knows the Program dock's element names at
+the insertion point. Measured and refused: `.value` in a datafile value (the
+CLI ends) or constraint formula (never finishes), an indexed extra attribute
+with no element (silently reads element 1), a facetedge's valence (engine
+internal error). The acceptance tally now parses each field in its element
+scopes (the 183 quantity-value nodes were an out-of-scope artifact). Gate
+`--verify-references` 21/21: a dock-built program prints the same lines in
+the active engine, a separate engine and the CLI; fe/rewrap.cmd and
+fe/knotty.fe fixtures agree with the engine. Visual authoring **41 of 80**,
+operational **140 of 196**. Regressions pass except the known roundtrip
+CRLF failures (same 11 lines). `src/` and protocol v1 are unchanged. See
+[validation summary](validation/21i-native/summary.txt).
+
+Card [21h](sessions/21h.md) is closed (**D-086**). Every `stringexpr` form
+is a typed node: adjacent literals, sprintf (format, then values), the
+keywords date_and_time, datafilename, warning_messages and transform_expr,
+and string variables (typed by the program's assignments in parse order and
+the engine's string symbols); the catalog is checked against the lexer, the
+grammar and `src/evalmore.c`'s `%s` list. The builder makes them with Set as
+text, sprintf (one empty value per conversion), joined texts and Add value;
+the engine formats every text. Measured on the CLI and refused before any
+engine: string operators and comparisons (2333), a parenthesized text
+(2401), a text conditional (3824), `sprintf(...)` (3894), more conversions
+than values (2044), `%s` of a number, warning_messages, transform_expr or an
+sprintf with values (3111), `%d` of a text and `%i`/`%c` (wrong output, no
+error), a text into a numeric variable (the CLI crashes) and `+=` of a text
+(3988). Gate `--verify-strings` 17/17: a dock-built program prints the same
+lines in the active engine, a separate engine and the CLI; the samples hold
+101 typed string nodes and no source-only node of the row. Visual authoring
+**39 of 80**, operational **140 of 196**. Regressions pass except the known
+roundtrip CRLF failures (same 11 lines). `src/` and protocol v1 are
+unchanged. See [validation summary](validation/21h-native/summary.txt).
 
 Card [21g](sessions/21g.md) is closed (**D-085**). matrix_inverse,
 matrix_determinant, the infix dot_product, sizeof, is_defined,

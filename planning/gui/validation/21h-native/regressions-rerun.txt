@@ -1,0 +1,5 @@
+﻿strings exit 0 fails 0 checks 17 RESULT PASS
+expressions exit 0 fails 0 checks 69 RESULT PASS
+special exit 0 fails 0 checks 19 RESULT PASS
+acceptance exit 0 fails 0 checks 44 RESULT PASS
+programs exit 0 fails 0 checks 41 RESULT PASS

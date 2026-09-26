@@ -1,0 +1,14 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: Enter command: // 21i handwritten reference
+Enter command: s21 := 3
+Enter command: printf "21i q %g %g %g %g %g %g\n", TOTAL  qarea, QAREA.VALUE/elen . MODULUS, qvol.Target, s21.PDELTA, s21.pscale, ELEN.value
+21i q 12 12 0 0 0 28.9706
+Enter command: a21 := FACET[1].EDGE[1].VERTEX[2].ID + edges[1].vertices[2].vertexnormal[1]
+Enter command: printf "21i a %g %g %g %g %g\n", a21, facet[1].QAREA, edge[1].ELEN, vertex[1].NEWX[3], bodies[1].facets[2].area
+21i a 5.57735 0.5 1 0 0.25
+Enter command: foreach facets ff where id == 1 do printf "21i ff %g %g %g\n", ff . vertex[2] . x, ff.edge[1].vertex[2].id, ff.qarea
+21i ff 0 5 0.5
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

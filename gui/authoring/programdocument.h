@@ -277,6 +277,21 @@ public:
     const Statement *definitionOf(const AuthorId &callable) const;
     // Dimensions of an array from its first define block; 0 for a scalar.
     int arrayDimensions(const AuthorId &variable) const;
+    // 21h: the globals that hold a string after the last block, in parse
+    // order: `name := text` makes one, `name := number` undoes it.
+    QStringList stringVariables() const;
+    // 21i: every expression field of every block, in document order, with
+    // the element scopes that enclose it (binding name, element), outermost
+    // first, exactly as the validator parses it: a foreach, set or element
+    // operation opens its element for its predicate, a set's value and a
+    // foreach's body.  Empty fields are left out.
+    struct ExpressionField {
+        const Statement *statement=nullptr;
+        QString field;   // expression, condition, value, index, selector index, where
+        QString text;
+        QVector<QPair<QString,QString>> elements;
+    };
+    QVector<ExpressionField> expressionFields() const;
     // V12: every definition block of a callable (procedure, function or
     // command) in parse order; the first is its declaration, later ones are
     // redefinitions (the engine replaces the body, measured).

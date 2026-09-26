@@ -1,0 +1,61 @@
+Phase 21, card 21h (2026-09-25): String expressions
+Build: build-21-gui (MinGW 13.1, Qt 6.8.3, Release). Engine: bin/evolver-engine.exe; CLI bin/evolver.exe -p1 (src/ unchanged).
+Routes run with planning/gui/validation/21-native/regressions.ps1 -Prefix 21h, off the desktop
+(-qwindowgeometry 1400x900+-4000+-4000). Raw route lines: regressions.txt; after the last build: regressions-rerun.txt.
+
+Engine behaviour measured in the CLI before coding (fe/cube.fe):
+  "ab" "cd" is abcd (quotation_concat); a literal on the next top-level line is a new command (3988)
+  sprintf "%s-%d-%5.2f|%g", s1, 42, 3.14159, 1e-3 gives hello-42- 3.14|0.001; SPRINTF/DATE_AND_TIME/DataFileName any case
+  sprintf("%d", 3) ERROR 3894; (sprintf "%d", 3) ERROR 2401; 1 ? "a" : "b" ERROR 3824
+  "a" == "a", s1 == "hello", s1 < s2, s1 + 1: SYNTAX ERROR 2333 (no string operators or comparisons)
+  sprintf "%d %d", 1: ERROR 2044; sprintf "%d", 1, 2: prints 1 (extra values ignored)
+  %s of 3, of warning_messages, of transform_expr, of an sprintf with values: ERROR 3111 (src/evalmore.c accepts a literal,
+    STRINGGLOBAL_, PERM_STRINGGLOBAL_, SPRINTFHEAD_, DATE_AND_TIME_, DATAFILENAME_)
+  %d of "x" prints 0 with no error; %i prints 0 and %c nothing, neither takes a value; %ld prints d; "abc%" prints abc;
+    %0.0s and %.0s are removed
+  sprintf fmt, 2.5 with fmt := "<%g>" gives <2.5>; sprintf s1 prints s1; a nested sprintf format takes the values after it
+  sizeof(s1) 5, sizeof(sprintf "%d", 12345) 5, sizeof("a" "bc") 3, sizeof(date_and_time) 24, sizeof(warning_messages) 0
+  is_defined(sprintf "s%d", 1) 1; is_defined(s1) with s1 numeric ERROR 3814
+  s1 := 7 after s1 := "hello" makes s1 numeric; n1 := 3 then n1 := "text" or n1 := sprintf ... ends the CLI (access
+    violation: exit 139 under Git Bash, 0xC0000005 from QProcess); s1 += "x" ERROR 3988; s1 := s1 "x" ERROR 2333
+  a variable named g21 lexes as the command g 21 (g21 := "x" is ERROR 2333); s21, m21 etc. are ordinary names
+  escapes: \q is a quote, \t a tab (reduce_string); the lexer ends a literal at the first quote not preceded by a backslash
+
+21h gate
+PASS --verify-strings 17/17 (../21h-strings/checks.txt; import-forms.txt, corpus-strings.txt, cli/, program files)
+  catalog = src/datafile.lex rows and src/command.yac stringexpr rules for sprintf, date_and_time, datafilename,
+    warning_messages, transform_expr and quotation_concat; the %s list equals src/evalmore.c's
+  24/24 forms (spacing, spellings, nested sprintf, sizeof/is_defined of a string) import typed, no opaque region, same bytes
+  16 values built with picker and gesture widgets only (Set as text, sprintf, joined texts, keywords, string variables,
+    Add value); a 10-block dock program (8 string variables, a printf and a print of an sprintf) runs in the active engine;
+    the handwritten file (\" escapes, SPRINTF, no spaces, "a" "b"   "cd") in a separate engine and both files in the CLI
+    print the same two lines, formatted by the engine:
+    21h hello, "you"|hello, "you"-42- 3.14|0.001|abcd|<2.5>|24|1|27|1 / 21h print abcd 1
+  refusals before any engine, engine confirms: 2044, 3111 (x4), 2333 (x2), 3824, 3894, 2401; a numeric conversion of a
+    text and %i/%c refused (engine: no error, prints 0 and [0|]); a text into a numeric variable refused (CLI crash
+    measured again, exit -1073741819); += of a text refused (engine 3988); string then number then printed 7
+  program text in other spellings imports with 0 opaque blocks, exact bytes, runs in the CLI; a printf whose sprintf
+    value is followed by other values stays one labelled program.io block
+  picker Manual reaches a local doc anchor for 14/14 string forms and string variables
+  corpus: 61 valid sample program imports hold 101 typed string nodes (sprintf 21, datafilename 19, string variables 61);
+    0 source-only node or block of lex.strings. Statements with string text that other rows still own: postscript
+    sprintf (program.files, 21aa) and five sprintf assignments whose values are ff.vertex[i].x (expr.attributes, 21i)
+  fixtures.csv lex.strings ("concatenation and string expressions retain order"): observed by the import and print checks
+
+Regressions (per-route checks.txt in ../21h-<route>/)
+  pass: bridge, state, geometry, viewport, actions, selection, evolution, mesh, model, analysis, display, source, files,
+  checkpoints, authoring 99, expressions 69, constraints 74, quantities 62, models 68, periodic 65, simplex 51,
+  programs 41, control 56, procedures 63, integration 50, acceptance 44, model-text 63, binding 25, lexical 55,
+  aliases 54, macros 49, internals 18, special 19, strings 17, workflow, shell
+  roundtrip 58/69: the same 11 FAIL lines as 21-native/roundtrip-checks-crlf-worktree.txt (CRLF checkout; diffed equal)
+  after the final build (sizeof(concat) edge): strings, expressions, special, acceptance, programs rerun and pass
+
+Other checks
+PASS smoke native (cmake -P scripts/smoke.cmake)
+PASS V14-coverage.py --tally planning/gui/validation/21h-acceptance/source-only-tally.csv:
+  authoring 39/80 visual (was 38); operational 140/196; no lex.strings row in the tally
+  (roundtrip.opaque 318 -> 297; expr.quantity_values 180 -> 183 as sprintf lines now parse up to their quantity values)
+PASS V01-check-contracts.py 1296/1296 (21g 1297: one row no longer needs a card check)
+PASS git diff --check (tracked); new files checked for trailing whitespace
+Not run: WSL build/smoke/harness and ctest (src/ and gui/protocol/ unchanged).
+Not done (outside the row): string locals and string arrays (21x); printf's own conversion count (21z).

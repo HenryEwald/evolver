@@ -1,0 +1,13 @@
+{
+    "clean_exit": false,
+    "engine_options": [
+        "-p1"
+    ],
+    "kind": "evolver-gui-recovery",
+    "model_path": "C:/Users/Henry/Documents/evolver/planning/gui/validation/21h-integration/v13-model.fe",
+    "newest_valid_checkpoint": "C:/Users/Henry/Documents/evolver/planning/gui/validation/21h-integration/checkpoints/cp-20260926-020212724-before-program-run.evc",
+    "origin_model": "C:/Users/Henry/Documents/evolver/planning/gui/validation/21h-integration/v13-model.fe",
+    "recovery_version": 1,
+    "session": "fc2a0963-8d88-4bd1-92bd-d1c3399d3441",
+    "updated_utc": "2026-09-26T02:02:12Z"
+}

@@ -759,6 +759,31 @@ QVector<EngineSymbol> ProgramPanel::engineSymbols() const
         }
         if(!symbol.name.isEmpty()) list.append(symbol);
     }
+    // 21i: the engine's named quantities and their method instances, as
+    // guidance for name.value and element quantity values.
+    for(const auto &value: shell->engine->stateValues.value("quantities").toArray()) {
+        const auto o=value.toObject();
+        EngineSymbol quantity; quantity.name=o.value("name").toString(); quantity.kind="quantity";
+        if(!quantity.name.isEmpty()) list.append(quantity);
+        for(const auto &m: o.value("methods").toArray()) {
+            EngineSymbol instance; instance.name=m.toObject().value("name").toString(); instance.kind="method_instance";
+            if(!instance.name.isEmpty()) list.append(instance);
+        }
+    }
+    // The Author model's quantities, named method instances and extra
+    // attributes (a standalone method instance is not in the engine's list).
+    if(shell->authorDocument) {
+        const auto &model=shell->authorDocument->model();
+        for(const auto &q: model.quantities) { EngineSymbol s; s.name=q.name; s.kind="quantity"; if(!s.name.isEmpty()) list.append(s); }
+        for(const auto &m: model.methodInstances) {
+            EngineSymbol s; s.name=m.name; s.kind="method_instance"; if(!s.name.isEmpty()) list.append(s);
+        }
+        for(const auto &x: Expressions::extraAttributesIn(QString::fromUtf8(shell->authorDocument->source()))) {
+            EngineSymbol s; s.name=x.name; s.kind="extra_attribute"; s.argumentCount=x.dimensions;
+            s.argumentTypes={x.element,x.type};
+            list.append(s);
+        }
+    }
     return list;
 }
 
@@ -900,6 +925,13 @@ QString ProgramPanel::builderSource(QString *why) const
     Expressions::Context context;
     context.where=Expressions::Context::Command;
     context.allowUnknownSymbols=true;
+    // 21i: element names of the insertion point, and the quantities and
+    // extra attributes the builder knows.
+    context.elements=builderScopes();
+    const auto known=shell->expressionPanel->context();
+    context.quantities=known.quantities;
+    context.methodInstances=known.methodInstances;
+    context.extraAttributes=known.extraAttributes;
     const auto found=Expressions::validate(builder.root(),context);
     if(Expressions::hasErrors(found)) { if(why) *why="the builder expression is not complete: "+found.first().message; return QString(); }
     return builder.source();
@@ -1336,6 +1368,27 @@ AuthorId ProgramPanel::selectedBlock() const
 {
     const int row=blocks->currentRow();
     return row>=0 && row<rowIds.size()?rowIds[row]:AuthorId();
+}
+
+QVector<QPair<QString,QString>> ProgramPanel::builderScopes() const
+{
+    QVector<QPair<QString,QString>> scopes;
+    const auto id=selectedBlock();
+    const auto &program=editor.program();
+    if(const auto *block=program.find(id)) {
+        for(const auto *a: program.ancestors(id))
+            if(a->kind==Statement::Kind::Foreach) scopes.append({a->selector.binding,a->selector.element});
+        if(block->kind==Statement::Kind::Foreach && insertWhere->currentData().toString()=="body")
+            scopes.append({block->selector.binding,block->selector.element});
+    }
+    // The block in the form opens its own element for its where condition
+    // and a set block's value (the engine's element_gen scope).
+    const auto kind=blockKind->currentData().toString();
+    if(kind=="foreach" || kind=="set_attribute" || kind=="element_verb") {
+        const auto element=Expressions::elementOfGenerator(selectorElement->currentText());
+        if(!element.isEmpty()) scopes.append({selectorBinding->text().trimmed(),element});
+    }
+    return scopes;
 }
 
 void ProgramPanel::selectBlock(const AuthorId &id)
