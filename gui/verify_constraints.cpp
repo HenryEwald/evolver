@@ -486,9 +486,8 @@ int verifyConstraints(Shell &shell,Engine &active,const QString &engineExecutabl
     check(cat.currentTextValid() && cat.document().boundaries.size()==2 && catBoundaryVertices==12 &&
           catBoundaryEdges==12 && cat.document().boundaries[1].components.value(2)=="-ZMAX",
           "fe/cat.fe imports two boundaries, 12 parameterized vertices and 12 boundary edges");
-    // fe/mound.fe's body is closed only by the constraint's content integral,
-    // which is V07a scope, so the whole file is (correctly) not a valid V05
-    // body.  Its declarations, vertices and edges are imported on their own.
+    // fe/mound.fe's declarations, vertices and edges, imported on their own.
+    // 21j: its energy integrand is e1..e3 of constraint 1, not opaque.
     const auto moundBytes=moundFile.readAll();
     const auto mound=SourceDocument::importRoot(moundBytes.left(moundBytes.indexOf("\nfaces")),moundFile.fileName());
     bool integrandOpaque=false;
@@ -497,9 +496,10 @@ int verifyConstraints(Shell &shell,Engine &active,const QString &engineExecutabl
     for(const auto &v: mound.document().vertices) moundOnConstraint+=v.properties.constraints.size();
     for(const auto &e: mound.document().edges) moundOnConstraint+=e.properties.constraints.size();
     check(mound.currentTextValid() && mound.document().constraints.size()==1 &&
-          mound.document().constraints[0].formula=="x3 = 0" && moundOnConstraint==8 && integrandOpaque,
+          mound.document().constraints[0].formula=="x3 = 0" && moundOnConstraint==8 && !integrandOpaque &&
+          mound.document().constraints[0].integrands.energy==QVector<QString>{"-(WALLT*y)","0","0"},
           "fe/mound.fe's multi-line constraint imports with 4 vertex and 4 edge assignments; "
-          "its energy integrand stays labelled opaque (V07a)");
+          "its energy integrand is e1..e3 of constraint 1, not opaque (21j)");
     QList<Diagnostic> roundTripDiagnostics;
     const auto roundTrip=ModelDocument::deserialize(model.serialize(),&roundTripDiagnostics);
     check(roundTrip && roundTrip->emitCanonical().source==emission.source,

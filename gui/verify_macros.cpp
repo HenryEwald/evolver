@@ -386,11 +386,16 @@ int verifyMacros(Shell &shell,Engine &active,const QString &engineExecutable,con
             const Constraint *wall=nullptr;
             for(const auto &item:author->model().constraints) if(item.sourceLabel=="2") wall=&item;
             QString said;
+            // 21j: the integrands are fields too, so their macros (wstuff,
+            // vstuff, gstuff) are bindings of the constraint as well; the
+            // formula's is the one on the `formula` field.
             if(wall) for(const auto &d:author->report().diagnostics)
-                if(d.authorId==wall->authorId && d.code=="macro_binding") said=d.message;
+                if(d.authorId==wall->authorId && d.code=="macro_binding" && d.field=="formula") said=d.message;
             const auto bindings=wall?author->macroBindings(wall->authorId):QVector<EditorDocument::MacroBinding>();
-            log<<tag<<"binding: "<<said<<'\n';
-            check(wall && wall->formula.contains("TR") && bindings.size()==1 && bindings[0].name=="TR" &&
+            QStringList bound;
+            for(const auto &b:bindings) if(!bound.contains(b.name)) bound<<b.name;
+            log<<tag<<"binding: "<<said<<"; constraint 2 uses "<<bound.join(", ")<<'\n';
+            check(wall && wall->formula.contains("TR") && bound.contains("TR") && bound.contains("wstuff") &&
                   said.contains("'TR' is datafile macro TR = 1.00 (line 25)") && said.contains("read as 1.00"),
                   tag+"constraint 2's formula "+(wall?wall->formula:QString())+" says what TR is: "+said);
         }

@@ -1,0 +1,4 @@
+value	respelled	handwritten	result
+g10 energy	4.1745232298449801	4.1745232298449801	identical
+g10 residual	0	0	identical
+g10 vol	0.99999999576582244	0.99999999576582244	identical

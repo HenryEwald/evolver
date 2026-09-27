@@ -1,0 +1,33 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+
+C:/Users/Henry/Documents/evolver/planning/gui/validation/21j-integrands/probes/rankx.fe Line 2:
+DATAFILE ERROR 3467: Need integer value for content_rank.
+  Input line so far: 
+constraint 1 content_rank x
+
+
+C:/Users/Henry/Documents/evolver/planning/gui/validation/21j-integrands/probes/rankx.fe Line 2:
+DATAFILE ERROR 1691: Expected function definition for constraint 1.
+  Input line so far: 
+constraint 1 content_rank x
+
+
+C:/Users/Henry/Documents/evolver/planning/gui/validation/21j-integrands/probes/rankx.fe Line 3:
+syntax error
+
+
+NOTE: There were warning messages. To review, do "print warning_messages"
+
+C:/Users/Henry/Documents/evolver/planning/gui/validation/21j-integrands/probes/rankx.fe Line 3:
+ERROR 3705: Expected datatype for function.
+  Input line so far: 
+function  x3 
+file C:/Users/Henry/Documents/evolver/planning/gui/validation/21j-integrands/probes/rankx.fe at line 3
+
+Enter new datafile name (none to continue, q to quit): Cannot open datafile list.
+Enter new datafile name (none to continue, q to quit): Cannot open datafile g.
+Enter new datafile name (none to continue, q to quit): Cannot open datafile printf.
+Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

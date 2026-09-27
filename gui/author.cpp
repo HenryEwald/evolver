@@ -7,6 +7,7 @@
 #include "engine.h"
 #include "actions.h"
 #include "expressions.h"
+#include "authoring/expression.h"
 
 #include <QAction>
 #include <QCheckBox>
@@ -21,6 +22,9 @@
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QHeaderView>
+#include <QIcon>
+#include <QJsonArray>
+#include <QPixmap>
 #include <QItemSelectionModel>
 #include <QJsonObject>
 #include <QLabel>
@@ -48,6 +52,43 @@ QStringList coordinateText(const QString &text)
     auto values=text.split(',',Qt::KeepEmptyParts);
     for(auto &value:values) value=value.trimmed();
     return values;
+}
+
+// 21m: the value grid of one extra attribute.  A scalar is one cell; an
+// array has one column per entry of its last dimension and one row per
+// combination of the others, row-major, so cell (r, c) is entry
+// r * lastSize + c.  Headers name the indexes as the engine prints them
+// (1-based: [2][1]).
+void shapeAttributeGrid(QTableWidget *grid,const Authoring::ExtraAttribute &item,const QVector<QString> &entries)
+{
+    const int columns=item.sizes.isEmpty()?1:qMax(0,item.sizes.last());
+    const int rows=columns>0?item.count()/columns:0;
+    grid->clearContents();
+    grid->setColumnCount(columns);
+    grid->setRowCount(rows);
+    QStringList columnLabels,rowLabels;
+    for(int c=0;c<columns;++c) columnLabels<<(item.sizes.isEmpty()?QString("value"):"["+QString::number(c+1)+"]");
+    for(int r=0;r<rows;++r) {
+        QString label;
+        int rest=r;
+        for(int d=item.sizes.size()-2;d>=0;--d) {
+            label.prepend("["+QString::number(rest%qMax(1,item.sizes[d])+1)+"]");
+            rest/=qMax(1,item.sizes[d]);
+        }
+        rowLabels<<(label.isEmpty()?QString(item.name):item.name+label);
+    }
+    grid->setHorizontalHeaderLabels(columnLabels);
+    grid->setVerticalHeaderLabels(rowLabels);
+    for(int r=0;r<rows;++r) for(int c=0;c<columns;++c)
+        grid->setItem(r,c,new QTableWidgetItem(entries.value(r*columns+c)));
+}
+
+QVector<QString> attributeGridEntries(const QTableWidget *grid)
+{
+    QVector<QString> entries;
+    for(int r=0;r<grid->rowCount();++r) for(int c=0;c<grid->columnCount();++c)
+        entries<<(grid->item(r,c)?grid->item(r,c)->text().trimmed():QString());
+    return entries;
 }
 
 }
@@ -143,6 +184,176 @@ void Shell::buildAuthorPanel()
     bodyTools->addWidget(new QLabel("Target volume:")); bodyTools->addWidget(volume);
     bodyTools->addWidget(makeBody); bodyTools->addWidget(reverseBody);
     layout->addLayout(bodyTools);
+    // 21k: valued properties of the selected elements: a keyword the
+    // selection's element types take, its value (a color from the swatch
+    // list, or a number or constant expression), Set and Clear.
+    auto valueRow=new QHBoxLayout;
+    auto valueKeyword=new QComboBox; valueKeyword->setObjectName("authorValueKeyword");
+    valueKeyword->addItems({"color","frontcolor","backcolor","density","tag","original","pressure","volconst"});
+    valueKeyword->setToolTip("Edges: color, density, original. Facets: color, frontcolor, backcolor, density "
+                             "(surface tension), tag, original. Bodies: pressure, volconst, density, original. "
+                             "Vertices: original.");
+    auto valueText=new QLineEdit; valueText->setObjectName("authorValueText");
+    valueText->setAccessibleName("Element value");
+    valueText->setPlaceholderText("value: number or constant expression (parameters allowed)");
+    auto valueColor=new QComboBox; valueColor->setObjectName("authorValueColor");
+    valueColor->setAccessibleName("Color");
+    valueColor->addItem("choose a color...",QString());
+    for(const auto &item: Authoring::Expressions::colors()) {
+        QPixmap swatch(12,12); swatch.fill(QColor(item.swatch.isEmpty()?QString("#000000"):item.swatch));
+        valueColor->addItem(QIcon(swatch),QString("%1 (%2)").arg(item.name).arg(item.value),item.name);
+    }
+    auto setValue=new QPushButton("Set on selection"); setValue->setObjectName("authorSetValue");
+    auto clearValue=new QPushButton("Clear"); clearValue->setObjectName("authorClearValue");
+    ActionSpec valueManual;
+    valueManual.manualFile="datafile.htm"; valueManual.manualAnchor="faces section";
+    const auto valueUrl=Actions::manualUrl(valueManual,Actions::documentationRoot());
+    auto valueHelp=new QPushButton("Element values manual"); valueHelp->setObjectName("authorValueManual");
+    valueHelp->setProperty("manualUrl",valueUrl); valueHelp->setEnabled(!valueUrl.isEmpty());
+    valueHelp->setToolTip(valueUrl.isEmpty()?QString("No local manual page found for datafile.htm"):valueUrl);
+    connect(valueHelp,&QPushButton::clicked,this,[valueUrl] {
+        if(!valueUrl.isEmpty()) QDesktopServices::openUrl(QUrl(valueUrl));
+    });
+    auto valueFromBuilder=new QPushButton("From builder"); valueFromBuilder->setObjectName("authorValueFromBuilder");
+    valueFromBuilder->setToolTip("Put the Expression builder's expression in the value field (density, pressure, "
+                                 "volconst: constant expressions, parameters allowed)");
+    connect(valueFromBuilder,&QPushButton::clicked,this,[this,valueText] {
+        if(expressionPanel) valueText->setText(expressionPanel->builder.preservingSource());
+    });
+    valueRow->addWidget(new QLabel("Element value:")); valueRow->addWidget(valueKeyword);
+    valueRow->addWidget(valueText,1); valueRow->addWidget(valueFromBuilder); valueRow->addWidget(valueColor);
+    valueRow->addWidget(setValue); valueRow->addWidget(clearValue); valueRow->addWidget(valueHelp);
+    layout->addLayout(valueRow);
+    connect(valueColor,&QComboBox::activated,this,[valueColor,valueText,valueKeyword](int index) {
+        const auto name=valueColor->itemData(index).toString();
+        if(name.isEmpty()) return;
+        valueText->setText(name);
+        if(!valueKeyword->currentText().contains("color")) valueKeyword->setCurrentText("color");
+    });
+    auto applyValue=[this,valueKeyword,valueText](bool clear) {
+        if(!authorDocument) return;
+        QString why;
+        if(!authorDocument->setElementValue(valueKeyword->currentText(),clear?QString():valueText->text(),&why))
+            findChild<QLabel *>("authorStatus")->setProperty("refusal","Value not set: "+why+".");
+        renderAuthor();
+    };
+    connect(setValue,&QPushButton::clicked,this,[applyValue] { applyValue(false); });
+    connect(clearValue,&QPushButton::clicked,this,[applyValue] { applyValue(true); });
+    // 21l: element flags of the selected elements, each with the element
+    // types whose reader takes it and its manual section.
+    auto flagRow=new QHBoxLayout;
+    auto flagKeyword=new QComboBox; flagKeyword->setObjectName("authorFlagKeyword");
+    flagKeyword->setAccessibleName("Element flag");
+    struct FlagInfo { const char *flag; const char *meaning; const char *anchor; };
+    static const FlagInfo flagInfo[]={
+        {"fixed","vertices, edges, facets: the solver does not move it","fixed vertex"},
+        {"efixed","edges: fixed, spelled efixed (the vertex and facet readers ignore efixed)","fixed edge"},
+        {"no_refine","edges, facets: refine does not subdivide it","no_refine"},
+        {"bare","vertices, edges: no adjacent facet or edge expected (no warning)","bare vertex"},
+        {"hit_partner","vertices: marked as hitting a partner_hitting boundary","vertices"},
+        {"noncontent","edges, facets: left out of body volume and content","noncontent"},
+        {"no_display","facets: not drawn (a file's nodisplay spelling is kept)","nodisplay"}};
+    for(const auto &info: flagInfo) {
+        flagKeyword->addItem(info.flag,QString(info.anchor));
+        flagKeyword->setItemData(flagKeyword->count()-1,QString(info.meaning),Qt::ToolTipRole);
+    }
+    flagKeyword->setToolTip("Vertices: fixed, bare, hit_partner. Edges: fixed (or efixed), no_refine, bare, "
+                            "noncontent. Facets: fixed, no_refine, noncontent, no_display (also spelled nodisplay). "
+                            "Bodies take no flag.");
+    auto flagMeaning=new QLabel; flagMeaning->setObjectName("authorFlagMeaning");
+    auto setFlag=new QPushButton("Set flag on selection"); setFlag->setObjectName("authorSetFlag");
+    auto clearFlag=new QPushButton("Clear flag"); clearFlag->setObjectName("authorClearFlag");
+    auto flagHelp=new QPushButton("Element flag manual"); flagHelp->setObjectName("authorFlagManual");
+    auto showFlag=[flagKeyword,flagMeaning,flagHelp](int index) {
+        ActionSpec spec;
+        spec.manualFile="elements.htm"; spec.manualAnchor=flagKeyword->itemData(index).toString();
+        const auto url=Actions::manualUrl(spec,Actions::documentationRoot());
+        flagHelp->setProperty("manualUrl",url); flagHelp->setEnabled(!url.isEmpty());
+        flagHelp->setToolTip(url.isEmpty()?QString("No local manual page found for elements.htm"):url);
+        flagMeaning->setText(flagKeyword->itemData(index,Qt::ToolTipRole).toString());
+    };
+    connect(flagKeyword,&QComboBox::currentIndexChanged,this,showFlag);
+    showFlag(0);
+    connect(flagHelp,&QPushButton::clicked,this,[flagHelp] {
+        const auto url=flagHelp->property("manualUrl").toString();
+        if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url));
+    });
+    auto applyFlag=[this,flagKeyword](bool on) {
+        if(!authorDocument) return;
+        QString why;
+        if(!authorDocument->setElementFlag(flagKeyword->currentText(),on,&why))
+            findChild<QLabel *>("authorStatus")->setProperty("refusal","Flag not set: "+why+".");
+        renderAuthor();
+    };
+    connect(setFlag,&QPushButton::clicked,this,[applyFlag] { applyFlag(true); });
+    connect(clearFlag,&QPushButton::clicked,this,[applyFlag] { applyFlag(false); });
+    flagRow->addWidget(new QLabel("Element flag:")); flagRow->addWidget(flagKeyword);
+    flagRow->addWidget(flagMeaning,1); flagRow->addWidget(setFlag); flagRow->addWidget(clearFlag);
+    flagRow->addWidget(flagHelp);
+    layout->addLayout(flagRow);
+    // 21m: an extra attribute's initial value on the selected elements: the
+    // attribute (declared in the Declarations dock), one cell per entry of
+    // its shape, each a number or constant expression; Set writes them as
+    // the reader's initializer.  The grid shows the value of the first
+    // selected element that has one.
+    auto attributeRow=new QHBoxLayout;
+    auto attributeChoice=new QComboBox; attributeChoice->setObjectName("authorAttribute");
+    attributeChoice->setAccessibleName("Extra attribute");
+    attributeChoice->setToolTip("Declare extra attributes in the Declarations dock");
+    auto attributeGrid=new QTableWidget; attributeGrid->setObjectName("authorAttributeEntries");
+    attributeGrid->setAccessibleName("Extra attribute value entries");
+    attributeGrid->setMaximumHeight(110);
+    attributeGrid->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    auto attributeShape=new QLabel; attributeShape->setObjectName("authorAttributeShape");
+    attributeShape->setWordWrap(true);
+    auto setAttribute=new QPushButton("Set on selection"); setAttribute->setObjectName("authorSetAttribute");
+    auto clearAttribute=new QPushButton("Clear"); clearAttribute->setObjectName("authorClearAttribute");
+    auto attributeFromBuilder=new QPushButton("Cell from builder");
+    attributeFromBuilder->setObjectName("authorAttributeFromBuilder");
+    attributeFromBuilder->setToolTip("Put the Expression builder's expression in the current cell (a constant "
+                                     "expression; parameters allowed)");
+    ActionSpec attributeManualSpec;
+    attributeManualSpec.manualFile="elements.htm"; attributeManualSpec.manualAnchor="extra attributes";
+    const auto attributeUrl=Actions::manualUrl(attributeManualSpec,Actions::documentationRoot());
+    auto attributeHelp=new QPushButton("Extra attribute manual"); attributeHelp->setObjectName("authorAttributeManual");
+    attributeHelp->setProperty("manualUrl",attributeUrl); attributeHelp->setEnabled(!attributeUrl.isEmpty());
+    attributeHelp->setToolTip(attributeUrl.isEmpty()?QString("No local manual page found for elements.htm"):attributeUrl);
+    connect(attributeHelp,&QPushButton::clicked,this,[attributeUrl] {
+        if(!attributeUrl.isEmpty()) QDesktopServices::openUrl(QUrl(attributeUrl));
+    });
+    connect(attributeFromBuilder,&QPushButton::clicked,this,[this,attributeGrid] {
+        auto *cell=attributeGrid->currentItem();
+        if(!cell && attributeGrid->rowCount() && attributeGrid->columnCount()) cell=attributeGrid->item(0,0);
+        if(cell && expressionPanel) cell->setText(expressionPanel->builder.preservingSource());
+    });
+    connect(attributeChoice,&QComboBox::currentIndexChanged,this,[this] {
+        if(auto *choice=findChild<QComboBox *>("authorAttribute"); choice && !choice->property("refreshing").toBool())
+            renderAuthor();
+    });
+    auto applyAttribute=[this,attributeChoice,attributeGrid](bool clear) {
+        if(!authorDocument) return;
+        const auto id=attributeChoice->currentData().toString();
+        const auto *item=authorDocument->model().attribute(id);
+        QString why="choose a declared extra attribute";
+        const auto text=item && !clear?Authoring::attributeInitializerText(item->sizes,attributeGridEntries(attributeGrid))
+                                      :QString();
+        if(!item || !authorDocument->setAttributeValue(id,text,&why))
+            findChild<QLabel *>("authorStatus")->setProperty("refusal","Attribute value not set: "+why+".");
+        attributeGrid->setProperty("loaded",QString());
+        renderAuthor();
+    };
+    connect(setAttribute,&QPushButton::clicked,this,[applyAttribute] { applyAttribute(false); });
+    connect(clearAttribute,&QPushButton::clicked,this,[applyAttribute] { applyAttribute(true); });
+    auto attributeControls=new QVBoxLayout;
+    auto attributeTop=new QHBoxLayout;
+    attributeTop->addWidget(new QLabel("Extra attribute:")); attributeTop->addWidget(attributeChoice,1);
+    attributeTop->addWidget(attributeFromBuilder); attributeTop->addWidget(setAttribute);
+    attributeTop->addWidget(clearAttribute); attributeTop->addWidget(attributeHelp);
+    attributeControls->addLayout(attributeTop);
+    attributeControls->addWidget(attributeShape);
+    attributeRow->addLayout(attributeControls,1);
+    attributeRow->addWidget(attributeGrid,1);
+    layout->addLayout(attributeRow);
     authorBodyTable=new QTableWidget;
     authorBodyTable->setObjectName("authorBodyTable");
     authorBodyTable->setColumnCount(4);
@@ -601,8 +812,11 @@ void Shell::renderAuthor()
         authorEdgeTable->setItem(row,2,new QTableWidgetItem(labels.value(edge.head)));
         // V08-03: the crossing this edge's wrap encodes.
         const bool wrapped=!edge.wrap.isEmpty() || !edge.wrapCode.isEmpty();
-        authorEdgeTable->setItem(row,3,new QTableWidgetItem(wrapped || document.torus()?
-                                                            document.edgeWrapText(edge):QString()));
+        // 21k: and its valued properties.
+        QString wrapText=wrapped || document.torus()?document.edgeWrapText(edge):QString();
+        if(const auto summary=document.propertySummary(edge.properties); !summary.isEmpty())
+            wrapText+=(wrapText.isEmpty()?QString():QString(" "))+"["+summary+"]";
+        authorEdgeTable->setItem(row,3,new QTableWidgetItem(wrapText));
         for(int col=0;col<4;++col) authorEdgeTable->item(row,col)->setFlags(
             authorEdgeTable->item(row,col)->flags()&~Qt::ItemIsEditable);
         if(selected.edges.contains(edge.authorId))
@@ -621,6 +835,13 @@ void Shell::renderAuthor()
         const auto &item=report.facets[row];
         QString normal=item.hasNormal?QString("[%1, %2, %3]").arg(item.normal.x(),0,'g',4)
             .arg(item.normal.y(),0,'g',4).arg(item.normal.z(),0,'g',4):"not numeric/degenerate";
+        // 21k: with a body whose volume is evaluated, which side the normal faces.
+        if(item.hasNormal) for(const auto &b:report.bodies) if(b.volume) {
+            for(const auto &body:document.bodies) if(body.authorId==b.authorId)
+                for(const auto &reference:body.boundary) if(reference.target==facet.authorId)
+                    normal+=QString((reference.reversed==(*b.volume<0))?" out of":" into")+" body "+b.label;
+        }
+        if(const auto summary=document.propertySummary(facet.properties); !summary.isEmpty()) loop<<"["+summary+"]";
         // V08-04: a simplex facet shows its ordered vertices and orientation.
         if(document.simplex()) {
             loop={"vertices "+item.vertices+" ("+item.orientation+")"};
@@ -646,7 +867,13 @@ void Shell::renderAuthor()
         const auto &item=report.bodies[row];
         QString validity=item.valid?"valid":item.problem;
         if(item.content) validity+="; oriented content "+QString::number(*item.content,'g',6);
-        const QStringList values{body.sourceLabel,shell.join(' '),item.targetVolume,validity};
+        if(!item.orientation.isEmpty()) validity+="; "+item.orientation;
+        QString bodyValues=item.targetVolume;
+        if(!body.pressure.isEmpty()) bodyValues+=(bodyValues.isEmpty()?"":"; ")+QString("pressure ")+body.pressure;
+        if(!body.volconst.isEmpty()) bodyValues+=(bodyValues.isEmpty()?"":"; ")+QString("volconst ")+body.volconst;
+        if(body.density) bodyValues+=(bodyValues.isEmpty()?"":"; ")+QString("density ")+*body.density;
+        if(!body.original.isEmpty()) bodyValues+=(bodyValues.isEmpty()?"":"; ")+QString("original ")+body.original;
+        const QStringList values{body.sourceLabel,shell.join(' '),bodyValues,validity};
         for(int col=0;col<values.size();++col) {
             auto cell=new QTableWidgetItem(values[col]); cell->setFlags(cell->flags()&~Qt::ItemIsEditable);
             if(!item.valid) cell->setBackground(QColor(120,35,35));
@@ -778,6 +1005,7 @@ void Shell::renderAuthor()
         const auto &settings=document.settings;
         if(settings.keepMacros) parts<<"keep_macros: the macros stay active for the read section and commands.";
         if(settings.keepOriginals) parts<<"keep_originals: engine element ids keep the datafile numbers.";
+        if(settings.symmetricContent) parts<<"symmetric_content: body volumes use the symmetric divergence form.";
         const auto libraryRefusal=dynamicLibraryRefusal();
         for(const auto &library:settings.loadLibraries) {
             const auto found=engineFileResolution(library,"load_library");
@@ -919,6 +1147,46 @@ void Shell::renderAuthor()
         viewport->setAuthorOverlay(points,edges,selectedVertices,selectedEdges,facets);
         viewport->setAuthorPeriodic(cell?firstCopy:-1,copyLabels,outline);
     }
+    // 21m: the extra attribute choices, and the value grid of the chosen one,
+    // loaded from the first selected element that gives it a value whenever
+    // the attribute or the selection changes (typed cells stay otherwise).
+    if(auto *choice=findChild<QComboBox *>("authorAttribute")) {
+        auto *grid=findChild<QTableWidget *>("authorAttributeEntries");
+        auto *shape=findChild<QLabel *>("authorAttributeShape");
+        const auto keep=choice->currentData().toString();
+        choice->setProperty("refreshing",true);
+        choice->clear();
+        for(const auto &item: document.attributes)
+            choice->addItem(item.name+" ("+item.element+" "+item.type+Authoring::attributeSizesText(item.sizes)+")",
+                            item.authorId);
+        const int index=choice->findData(keep);
+        if(index>=0) choice->setCurrentIndex(index);
+        choice->setProperty("refreshing",false);
+        const auto *item=document.attribute(choice->currentData().toString());
+        QString value,owner;
+        if(item) {
+            auto look=[&](const QVector<Authoring::AttributeValue> &extras,const QString &label) {
+                if(!owner.isEmpty()) return;
+                for(const auto &extra: extras) if(extra.attribute==item->authorId) { value=extra.value; owner=label; }
+            };
+            for(const auto &v: document.vertices) if(selected.vertices.contains(v.authorId)) look(v.properties.extras,"vertex "+v.sourceLabel);
+            for(const auto &e: document.edges) if(selected.edges.contains(e.authorId)) look(e.properties.extras,"edge "+e.sourceLabel);
+            for(const auto &f: document.facets) if(selected.facets.contains(f.authorId)) look(f.properties.extras,"facet "+f.sourceLabel);
+            for(const auto &b: document.bodies) if(selected.bodies.contains(b.authorId)) look(b.extras,"body "+b.sourceLabel);
+        }
+        const QString key=(item?item->authorId+Authoring::attributeSizesText(item->sizes):QString())+"|"+
+            selected.vertices.join(',')+selected.edges.join(',')+selected.facets.join(',')+selected.bodies.join(',')+
+            "|"+value;
+        if(grid && grid->property("loaded").toString()!=key) {
+            grid->setProperty("loaded",key);
+            if(item) shapeAttributeGrid(grid,*item,Authoring::parseAttributeInitializer(value,item->sizes).entries);
+            else { grid->clear(); grid->setRowCount(0); grid->setColumnCount(0); }
+        }
+        if(shape) shape->setText(!item?QString(document.attributes.isEmpty()?"No extra attributes: declare one in "
+                                     "the Declarations dock.":"Choose an extra attribute."):
+            document.attributeDomain(*item)+(owner.isEmpty()?QString(" Select ")+item->element+
+                "s and set their value; empty cells are 0.":" Showing "+owner+"'s value."));
+    }
     if(declarationPanel) declarationPanel->refresh();
     if(quantityPanel) quantityPanel->refresh();
     if(settingsPanel) settingsPanel->refresh();
@@ -992,9 +1260,35 @@ void Shell::previewAuthor(bool applyAfterValidation)
                 (result.failure.isEmpty()?QString("engine diagnostic"):result.failure));
             validation->deleteLater(); return;
         }
+        // 21k: the disposable engine's body volumes at load.  A body whose
+        // volume has the opposite sign of its target faces inward: the engine
+        // would reach the target by turning the surface inside out (V14:
+        // volume -1 against target 1).  Apply is refused; Preview says so.
+        QStringList inward;
+        for(const auto &entry: result.state.value("bodies").toArray()) {
+            const auto body=entry.toObject();
+            // Protocol v1 reals are decimal strings.
+            const double volume=body.value("volume").toString().toDouble(),
+                         target=body.value("target_volume").toString().toDouble();
+            if(body.value("fixed_volume").toBool() && volume*target<0)
+                inward<<QString("body %1 loads with volume %2 against target %3")
+                           .arg(body.value("ordinal").toVariant().toString())
+                           .arg(QString::number(volume,'g',6),QString::number(target,'g',6));
+        }
+        const QString inwardText=inward.isEmpty()?QString():
+            inward.join("; ")+" in the disposable engine: its facets face inward, and the engine would turn the "
+            "surface inside out to reach the target. Reverse body makes the normals point out";
         if(!applyAfterValidation) {
             renderAuthor();
-            findChild<QLabel *>("authorStatus")->setText("Disposable preview accepted. Active simulation unchanged.");
+            findChild<QLabel *>("authorStatus")->setText(inward.isEmpty()?
+                QString("Disposable preview accepted. Active simulation unchanged."):
+                "Disposable preview accepted with a warning: "+inwardText+". Active simulation unchanged.");
+            validation->deleteLater(); return;
+        }
+        if(!inward.isEmpty()) {
+            renderAuthor();
+            findChild<QLabel *>("authorStatus")->setText("Apply refused: "+inwardText+". Active simulation unchanged.");
+            transcript->appendPlainText("[Author Apply refused: "+inwardText+"]\n");
             validation->deleteLater(); return;
         }
         // V13: a document saved and unchanged since is applied from its own

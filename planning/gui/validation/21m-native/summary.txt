@@ -1,0 +1,74 @@
+Phase 21, card 21m (2026-09-26): Extra attribute declarations
+Build: build-21-gui (MinGW 13.1, Qt 6.8.3, Release). Engine: bin/evolver-engine.exe; CLI bin/evolver.exe -p1 (src/ unchanged).
+Windows off the desktop (-qwindowgeometry 1400x900+-4000+-4000).
+
+Engine behaviour measured in the CLI before coding (a unit cube with `parameter pp = 2`, define lines in the header and
+an initializer appended to vertex 1, edge 1, facet 1 or body 1; re-measured by the gate, 21m-attributes/probes.txt and
+cli/probe-*.txt):
+  datatypes: real, integer, ulong_int, uchar, ushort_int, uint, long_int, char and short_int are accepted and store the
+    value converted (integer 2.7 is 2); uint and long_int values on an element line are never read (warning 2105;
+    src/lexinit.c read_single_value() has no case for them); string and procedure are DATAFILE ERROR 1068; element_id
+    and the pointer types load but cannot be printed (ERROR 3667)
+  element types: vertex, edge, facet, body and facetedge in every section spelling (vertices, faces, facet_edge ...)
+  names: a new identifier across every element type; a datafile keyword, a lexer table word, a parameter, another
+    declaration or a predefined extra (vertexnormal) is 1067; a command keyword warns 2328 and cannot be read back
+    (3574); one letter warns 2329; longer than 31 characters is cut to 31 (3573 on the full name)
+  sizes: integer literals only, up to 8 dimensions (9 is 2566); -1 and 2.5 are 1069, 1+2 is 1106, a parameter name
+    is 1069 and then the CLI ends (access violation); [0] is an empty array; `real [3]` is read
+  initializers: a scalar takes one constant expression (2*pi, pp+1); an array takes nested braces or, one-dimensional
+    only, values without braces, with or without commas; `1 -2 3` is three values and `1 - 2 3` two; missing entries
+    are 0 ({{1},{3,4}} is 1 0 3 4); too many values 2511, too many rows 2133, `{1,2},{3,4}` for a matrix 2134, flat
+    values for a matrix are ignored with warnings 2105, braces on a scalar or a missing value 2587
+  a vertex attribute's value on an edge line is ignored with warning 2110; an edge attribute's on a vertex line fails
+    (2511 on an internal list); a value named twice keeps the last
+  `define ... function {...}` in a datafile is DATAFILE ERROR 2099 for every body tried (including the manual's
+    examples); without braces the CLI ends; a bare expression loads and reads 0
+  fe/relaxed.fe (space_dimension 5) is refused by this CLI: ERROR 1061, MAXCOORD is 4
+
+21m gate
+PASS --verify-attributes 20/20 (../21m-attributes/checks.txt; probes.txt, probes/, cli/, cube-values.txt,
+  mylarcube-values.txt, cube-*.fe, mylarcube-*.fe, relaxed-*.fe, corpus-attributes.csv, 21m-declarations.png,
+  21m-author.png)
+  rules: 56/56 probes, the author document accepts exactly the declarations and initializers the reader takes and
+    holds the values it reads; the canonical emission of each of the 32 accepted probes prints the same values
+  widgets on a plain cube: vertex ref_coord real[3], vertex old_vid integer, edge hooke_size, facet form_factors
+    real[2][2] and body bb declared with the Declarations form, five values set with the Author entry grid (10 Author
+    entries); six refused names and shapes (density 1067, refine 2328, q 2329, a second ref_coord 1067, nine
+    dimensions 2566, size -1 1069) and ref_coord on an edge add no entry; the grid reads facet 1's 2 x 2 value back
+    the kept text, its canonical emission and the handwritten file print the same 12 values, energy, vertex count and
+    sums of inherited values after r, and energy after g 5 (18/18 identical)
+    kept text: a cell change rewrites only its bytes (2*pi -> pi), Clear removes exactly ' hooke_size 0.25', Update
+    changes only bb's type word, Remove is refused while vertex 2 holds old_vid and then takes its define line; five
+    Undos restore the text byte for byte
+    Apply: the active engine prints the handwritten file's values and energy (13/13 identical)
+  samples: fe/mylarcube.fe (5 declarations), fe/relaxed.fe (2, and 3 values), fe/knotty.fe (1) and
+    fe/addload_example.fe (1) import with every declaration typed and no data.attributes region
+    fe/mylarcube.fe without its five define lines, declared again with the form (written above the quantities that
+    read them): same energy, attribute sums, refined counts and energy after r, g 5 (8/8 identical); the copy without
+    them does not run
+    fe/relaxed.fe without its ref_coord values, set again with the grid: the text reads back the handwritten entries
+    (no engine run: this CLI refuses the 5-dimensional file)
+  Manual: doc/datafile.htm#extra decl (Declarations) and doc/elements.htm#extra attributes (Author); author JSON keeps
+    declarations and values (additive fields)
+  corpus: 25 sample datafiles, 0 data.attributes source-only regions (9 typed declarations)
+  Tolerance: identical printed values (%.17g) for every comparison.
+
+Regressions: regressions.txt (42 routes, 0 FAIL; roundtrip KNOWN, the 11 CRLF-checkout lines). The first run of the
+  gate found two defects that were fixed before it: a kept line's `constraint 1,2` could not be word-patched against
+  the emission's `constraint 1  constraint 2` (consecutive constraint units are now one list), and a constraint list
+  took a following attribute name as a label.
+
+Other checks
+PASS --verify-acceptance 44/44 (../21m-acceptance/): source-only-tally.csv has no data.attributes row (21l: 12); no
+  other row changed
+PASS V14-coverage.py --tally planning/gui/validation/21m-acceptance/source-only-tally.csv:
+  authoring 49/80 visual (was 48); operational 140/196; 31 rows outstanding on 15 cards (+21ab)
+PASS V01-check-contracts.py 1286/1286 (21l 1287: one row no longer needs a card check; the fixture of data.attributes
+  is now fe/mylarcube.fe, since fe/cat.fe has no extra attribute)
+PASS generate_keyword_catalog.py --check (keywordcatalog.inc unchanged; datafilekeywords.inc 178 names)
+PASS smoke native (cmake -P scripts/smoke.cmake)
+PASS git diff --check
+Not run: WSL build/smoke/harness and ctest (src/ and gui/protocol/ unchanged).
+Not done (other rows): function attributes are runtime commands (every datafile form is refused by this engine);
+  extra attribute references in expressions are 21i; a global `define NAME TYPE[n]` array in a datafile header stays
+  source-only (a program array; no sample has one).

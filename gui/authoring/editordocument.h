@@ -56,6 +56,11 @@ public:
         QString targetVolume;
         QString problem;
         std::optional<double> content;   // V08-04: simplex hypersurface bodies
+        // 21k: the advisory enclosed volume of a closed soap-film body in R^3
+        // (parameters substituted) and its orientation text: "outward",
+        // "inward", or why it is not evaluated.
+        std::optional<double> volume;
+        QString orientation;
     };
     struct ValidityReport {
         bool valid=false;
@@ -102,7 +107,9 @@ public:
     bool reverseFacet(const AuthorId &facet);
     // `makeBody` propagates one consistent orientation across the shared
     // edges of the given facets and refuses a shell that is not closed or not
-    // orientable. `targetVolume` may be empty for a body with no volume.
+    // orientable; 21j: an edge on one facet only is allowed when it lies on
+    // a constraint or boundary (a rim its content integral can close).
+    // `targetVolume` may be empty for a body with no volume.
     AuthorId makeBody(const QVector<AuthorId> &facets,const QString &targetVolume,
                       QString *why=nullptr);
     AuthorId makeBodyFromRefs(const QVector<OrientedRef> &boundary,
@@ -137,6 +144,13 @@ public:
                         bool convex,bool nonwall,QString *why=nullptr);
     bool setBoundaryComponent(const AuthorId &boundary,int axis,const QString &formula,
                               QString *why=nullptr);
+    // 21j: a constraint's or boundary's energy and content integrands and
+    // content_rank (one Author entry), refused with `why` when validation
+    // reports an error on the declaration (component count, context,
+    // syntax).  `partnerHitting` is a boundary flag; for a constraint it must
+    // be false.
+    bool setIntegrands(const AuthorId &declaration,const DeclarationIntegrands &integrands,
+                       bool partnerHitting=false,QString *why=nullptr);
     // Refused while any element or expression still uses the declaration.
     bool removeDeclaration(const AuthorId &declaration,QString *why=nullptr);
     // Assignments act on the current selection (vertices, edges, facets).
@@ -150,6 +164,47 @@ public:
     // exact expressions that only the engine evaluates.
     bool releaseBoundary(QString *why=nullptr);
     bool setFixed(bool fixed,QString *why=nullptr);
+    // 21k: one valued property of every selected element (color,
+    // frontcolor, backcolor, density or its alias tension, tag, original;
+    // for bodies pressure, volconst, density, original); an empty value
+    // removes it.  One Author entry, refused with `why` when an element
+    // type does not take the keyword or validation reports an error.
+    bool setElementValue(const QString &keyword,const QString &value,QString *why=nullptr);
+    // The keywords an element type ("vertex", "edge", "facet", "body") takes.
+    static QStringList elementValueKeywords(const QString &kind);
+    // 21l: one element flag (fixed, efixed, no_refine, bare, hit_partner,
+    // noncontent, no_display or nodisplay) set or cleared on every selected
+    // element.  One Author entry, refused with `why` when an element type's
+    // reader ignores the flag.  `efixed` is the spelling written; clearing
+    // fixed or efixed clears the flag.  `nodisplay` is no_display (alias).
+    bool setElementFlag(const QString &flag,bool on,QString *why=nullptr);
+    // The flag spellings an element type ("vertex", "edge", "facet") takes.
+    static QStringList elementFlagKeywords(const QString &kind);
+    // ---- 21n optimizing parameters and warning controls ---------------------
+    // Make a parameter optimizing or fixed and set its pdelta and pscale
+    // (constant expressions, empty for the engine defaults 0.0001 and 1).
+    // One Author entry, refused with `why` when validation reports an error
+    // on the parameter or nothing changes.
+    bool setParameterOptimization(const AuthorId &parameter,bool optimizing,const QString &delta,
+                                  const QString &scale,QString *why=nullptr);
+    // Append one `suppress_warning N` or `unsuppress_warning N` line, change
+    // one, or remove one (one Author entry each).
+    AuthorId addWarningControl(bool suppress,int number,QString *why=nullptr);
+    bool updateWarningControl(const AuthorId &control,bool suppress,int number,QString *why=nullptr);
+    bool removeWarningControl(const AuthorId &control,QString *why=nullptr);
+    // ---- 21m extra attributes ---------------------------------------------
+    // Declare, change or remove one `define <element> attribute` (one Author
+    // entry each), refused with `why` when validation reports an error on it
+    // (name, datatype, sizes) or on an element value it would break.  A
+    // declaration some element still gives a value is not removed.
+    AuthorId declareAttribute(ExtraAttribute attribute,QString *why=nullptr);
+    bool updateAttribute(const AuthorId &attribute,ExtraAttribute value,QString *why=nullptr);
+    bool removeAttribute(const AuthorId &attribute,QString *why=nullptr);
+    // The initial value of `attribute` on every selected element: an
+    // initializer (attributeInitializerText() of the editor's entries), or
+    // empty to clear it.  Refused with `why` when a selected element is not
+    // of the attribute's element type or the value is not an initializer.
+    bool setAttributeValue(const AuthorId &attribute,const QString &value,QString *why=nullptr);
 
     // ---- V08-01 quantities and method instances --------------------------
     // Each successful call is one author-history entry, refused with `why`

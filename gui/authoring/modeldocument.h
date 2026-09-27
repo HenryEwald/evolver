@@ -32,6 +32,12 @@ struct Parameter {
     AuthorId authorId;
     QString name;
     QString value;
+    // 21n: `optimizing_parameter` (or `optimising_parameter`): the value
+    // joins the vertex coordinates as a degree of freedom of the iteration.
+    // `delta` (pdelta, the finite-difference step) and `scale` (pscale, the
+    // motion multiplier) are constant expressions, empty for the engine
+    // defaults 0.0001 and 1 (src/lexinit2.c read_parameter); any parameter
+    // may carry them (doc/datafile.htm#optimizing_parameter).
     bool optimizing=false;
     QString delta;
     QString scale;
@@ -40,6 +46,25 @@ struct Parameter {
     // (src/lexinit2.c, doc/misc.htm#parameter_file), and `value` is empty.
     // The spelling is kept as written; the engine opens it with path_open().
     QString valueFile;
+};
+
+// 21j: the energy and content integrands a constraint or boundary declares
+// (src/lexinit2.c read_constraint/read_boundary).  `energy` is e1..eK and
+// `content` c1..cK, exact expression text over x1..xN parsed with
+// exparse(SDIM); empty means the block is absent.  The engine integrates them
+// over the edges on the declaration (a soap film, K = N), or
+// evaluates the one component on its vertices (a string, K = 1); energy adds
+// to the total energy, content to the volume of each body whose facets hold
+// those edges.  `contentRank` is the content_rank constant expression, empty
+// for the engine default 0.  Nothing here is evaluated by the GUI.
+struct DeclarationIntegrands {
+    QVector<QString> energy;
+    QVector<QString> content;
+    QString contentRank;
+    bool operator==(const DeclarationIntegrands &other) const {
+        return energy==other.energy && content==other.content && contentRank==other.contentRank;
+    }
+    bool operator!=(const DeclarationIntegrands &other) const { return !(*this==other); }
 };
 
 // A level-set constraint f(x1..xN) = 0 (or one-sided f >= 0 / f <= 0) in the
@@ -54,6 +79,7 @@ struct Constraint {
     bool nonpositive=false;
     bool nonwall=false;
     bool global=false;       // V07: applies to every vertex without assignment
+    DeclarationIntegrands integrands;   // 21j
 };
 
 // V07: a parametric boundary x_i = f_i(p1..pk), i = 1..N.  A vertex on it is
@@ -66,6 +92,10 @@ struct Boundary {
     QVector<QString> components;   // one exact expression per space dimension
     bool convex=false;
     bool nonwall=false;
+    // 21j: integrands over x1..xN (not p1..pk), and partner_hitting, a flag
+    // for vertices with hit_partner (src/lexinit2.c).
+    DeclarationIntegrands integrands;
+    bool partnerHitting=false;
 };
 
 // V08-01: one method instance, a src/quantity.c basic_gen_methods[] method
@@ -109,6 +139,65 @@ struct Quantity {
     QVector<QuantityMethod> methods;
 };
 
+// 21m: a user extra attribute, `define <element> attribute NAME TYPE[n]...`
+// (src/lexinit.c DEFINE_, doc/datafile.htm#extra decl).  `element` is
+// vertex, edge, facet, body or facetedge (the reader's element types; any
+// section spelling of them is read the same).  `type` is one of the numeric
+// datatypes of src/skeleton.c datatype_name[] (real, integer, ulong_int,
+// uchar, ushort_int, uint, long_int, char, short_int); `sizes` holds one
+// integer literal per dimension, at most MAXARRAYDIMS = 8, and is empty for a
+// scalar.  Rules are the ones measured on the CLI (validate()).  The
+// `function` form is not offered: every datafile function attribute is
+// refused by this engine (DATAFILE ERROR 2099) or ends it.
+struct ExtraAttribute {
+    AuthorId authorId;
+    QString element="vertex";
+    QString name;
+    QString type="real";
+    QVector<int> sizes;
+    int count() const {   // values per element
+        int n=1;
+        for(const int size: sizes) n*=qMax(0,size);
+        return n;
+    }
+    bool operator==(const ExtraAttribute &other) const {
+        return authorId==other.authorId && element==other.element && name==other.name &&
+               type==other.type && sizes==other.sizes;
+    }
+};
+
+// 21m: one element's initial value of an extra attribute, the initializer
+// text as the element line states it after the attribute name: one constant
+// expression for a scalar; for an array nested braces (`{1, 2, 3}`,
+// `{{1, 2}, {3, 4}}`) or, for a one-dimensional array only, values without
+// braces (`0 0`).  Missing trailing entries are zero (the reader's rule).
+struct AttributeValue {
+    AuthorId attribute;
+    QString value;
+    bool operator==(const AttributeValue &other) const {
+        return attribute==other.attribute && value==other.value;
+    }
+};
+
+// 21m: an initializer read the way src/lexinit.c read_attribute_value()
+// reads it: `entries` holds every value in row-major order, empty where the
+// initializer leaves an entry out (the engine stores zero).  `error` is the
+// engine's refusal (with its number) when the text is not an initializer
+// for those sizes.
+struct AttributeInitializer {
+    QVector<QString> entries;
+    QString error;
+};
+AttributeInitializer parseAttributeInitializer(const QString &text,const QVector<int> &sizes);
+// The initializer the value editor writes for `entries` (row-major): a
+// scalar's one expression, or nested braces `{a, b}` / `{{a, b}, {c, d}}`.
+// An empty entry is written 0.
+QString attributeInitializerText(const QVector<int> &sizes,const QVector<QString> &entries);
+// The numeric datatype names the author model offers, in the engine's order.
+const QStringList &attributeDatatypes();
+// `[3][2]` for sizes {3, 2}; empty for a scalar.
+QString attributeSizesText(const QVector<int> &sizes);
+
 struct ElementProperties {
     bool fixed=false;
     bool noRefine=false;
@@ -117,6 +206,37 @@ struct ElementProperties {
     // V08-01: quantities and named method instances this element names.  The
     // engine applies a quantity's methods whose element type matches.
     QVector<AuthorId> quantities;
+    // 21k: valued properties an element line states (src/lexinit.c
+    // read_edges, read_faces), exact text as written, empty when absent.
+    // `color` is an edge's or a facet's color (a facet's sets both sides),
+    // `frontColor` / `backColor` a facet's sides: an integer or a color name
+    // (the lexer reads a name as its number).  `density` is an edge's or a
+    // facet's surface tension, a constant expression (also spelled
+    // `tension`).  `tag` is a facet's integer tag.  `original` is the
+    // element's `original` number, a positive integer the engine keeps in
+    // place of the datafile label.  validate() refuses a value on an element
+    // type whose reader ignores it.
+    QString color;
+    QString frontColor;
+    QString backColor;
+    QString density;
+    QString tag;
+    QString original;
+    // 21l: element flags, measured on the CLI (src/lexinit.c).  `bare`:
+    // vertices and edges; `hitPartner`: vertices; `noncontent`: edges and
+    // facets; `noDisplay`: facets (`nodisplay` is the same token, an alias
+    // spelling the kept text keeps, D-082).  `efixed` is an edge's fixed flag
+    // spelled `efixed`: its own token (EFIXED_ sets FIXED on edges only), so
+    // the model keeps it; it is meaningful only with `fixed`.  validate()
+    // refuses a flag on an element type whose reader ignores it (warnings
+    // 2105, 2110, 2115).
+    bool efixed=false;
+    bool bare=false;
+    bool hitPartner=false;
+    bool noncontent=false;
+    bool noDisplay=false;
+    // 21m: extra attribute initial values, in the order the line gives them.
+    QVector<AttributeValue> extras;
 };
 
 struct Vertex {
@@ -165,6 +285,13 @@ struct Body {
     QVector<OrientedRef> boundary;
     std::optional<QString> targetVolume;
     std::optional<QString> density;
+    // 21k: src/lexinit.c read_bodies(): a prescribed pressure and a volume
+    // constant (constant expressions; the engine refuses pressure with a
+    // target volume, error 1203) and the `original` number.  Empty is absent.
+    QString pressure;
+    QString volconst;
+    QString original;
+    QVector<AttributeValue> extras;   // 21m
 };
 
 // V08-02: representation, element order and integration orders.  Every
@@ -207,6 +334,28 @@ struct ModelSettings {
     // (doc/datafile.htm#load_library).  Only an engine built with ENABLE_DLL
     // loads one; any other refuses the datafile (error 2204).
     QStringList loadLibraries;
+    // 21l: `symmetric_content`: body volumes use the symmetric form of the
+    // divergence integrand (doc/datafile.htm#symmetric_content).
+    bool symmetricContent=false;
+    // 21n: `constraint_tolerance` (a vertex satisfies a level-set constraint
+    // within it; engine default 1e-12) and `scale_limit` (the upper bound of
+    // the iteration's scale factor; engine default 1): constant expressions,
+    // empty for the default.  The global target_tolerance is no datafile
+    // header keyword (SYNTAX ERROR 1106, measured); a fixed quantity's own
+    // `tolerance` is the datafile's target tolerance (Quantity::tolerance).
+    QString constraintTolerance;
+    QString scaleLimit;
+};
+
+// 21n: one `suppress_warning N` or `unsuppress_warning N` header line.  The
+// engine keeps a list of suppressed warning numbers while it reads the
+// datafile and afterwards (src/lexinit.c, at most MAXSUPPRESS = 100):
+// suppress appends N, unsuppress removes one entry N.  Lines are read in
+// order, so a warning is silenced only from its suppress line on.
+struct WarningControl {
+    AuthorId authorId;
+    bool suppress=true;
+    int number=0;
 };
 
 // V08-02: a quadratic edge's midpoint as emitted.  `generated` midpoints have
@@ -243,6 +392,8 @@ public:
 
     AuthorId authorId;
     ModelSettings settings;
+    QVector<WarningControl> warningControls;    // 21n: in datafile order
+    QVector<ExtraAttribute> attributes;         // 21m: extra attribute declarations
     QVector<Parameter> parameters;
     QVector<Constraint> constraints;
     QVector<Boundary> boundaries;
@@ -262,6 +413,22 @@ public:
     // ---- V07 declaration lookup and domain description ----------------------
     const Constraint *constraint(const AuthorId &id) const;
     const Boundary *boundary(const AuthorId &id) const;
+    // ---- 21n warning controls and optimizing parameters -------------------------
+    // The warning numbers the engine suppresses after the warning lines, in
+    // the order its list holds them (unsuppress moves the last entry into the
+    // removed one's place, as src/lexinit.c does).
+    QVector<int> suppressedWarnings() const;
+    // What a parameter's optimization settings mean: fixed or optimizing,
+    // with the step and motion scale the engine uses.
+    QString optimizationText(const Parameter &parameter) const;
+    // ---- 21m extra attributes -------------------------------------------------
+    const ExtraAttribute *attribute(const AuthorId &id) const;
+    // What a declaration holds: its element type, datatype and shape, and
+    // how many elements of the document give it a value.
+    QString attributeDomain(const ExtraAttribute &attribute) const;
+    // Every element's value of one attribute: (element kind, label, value).
+    struct AttributeUse { QString kind; QString label; AuthorId element; QString value; };
+    QVector<AttributeUse> attributeUses(const AuthorId &attribute) const;
     // ---- V08-01 quantities and method instances -----------------------------
     const Quantity *quantity(const AuthorId &id) const;
     const MethodInstance *methodInstance(const AuthorId &id) const;
@@ -279,6 +446,14 @@ public:
     // element's assignments leave free.
     QString constraintDomain(const Constraint &constraint) const;
     QString boundaryDomain(const Boundary &boundary) const;
+    // 21j: the number of components the engine integrates for this model: 1
+    // for a string (evaluated on vertices), N for a soap film (a vector field
+    // integrated over edges), C(N, k-1) for a k-dimensional simplex model.
+    int integrandComponents() const;
+    // What a declaration's integrands add and where the engine evaluates them.
+    QString integrandDomain(const DeclarationIntegrands &integrands) const;
+    // The declaration (constraint or boundary) with id, its integrands.
+    const DeclarationIntegrands *integrands(const AuthorId &id) const;
     QString vertexDomain(const Vertex &vertex) const;
     QString propertySummary(const ElementProperties &properties) const;
     // ---- V08-02 representation and element order ---------------------------
@@ -297,6 +472,22 @@ public:
     // The torus period vectors as numbers when every entry is a plain number
     // (the unit cell when `periods` is empty); advisory, never sent anywhere.
     std::optional<QVector<QVector<double>>> numericPeriods() const;
+    // ---- 21k advisory values and orientation --------------------------------
+    // The value of constant expression text with the declared parameters'
+    // own values substituted: numbers, pi and e, parameters, + - * / ^,
+    // unary signs, parentheses and the unary and binary math functions.
+    // Anything else (a macro, an internal variable, a coordinate) has no
+    // advisory value.  Never sent to an engine; the engine is the authority.
+    std::optional<double> advisoryValue(const QString &text) const;
+    // A vertex's position in R^3 from advisoryValue() of vertexPosition().
+    std::optional<QVector<double>> advisoryPosition(const Vertex &vertex) const;
+    // The signed volume a soap-film body in R^3 encloses by its oriented
+    // facets (each facet a fan from its vertex centroid, as the engine
+    // refines a polygon), when every position has an advisory value and the
+    // body is closed (each edge bounds two of its facets).  Positive when
+    // the facet normals point out of the body.  Not for a string, simplex or
+    // quotient model.
+    std::optional<double> advisoryBodyVolume(const Body &body) const;
     // ---- V08-04 higher-dimensional coordinates and simplex incidence --------
     bool simplex() const { return settings.representation=="simplex"; }
     // The dimension of a facet: surface_dimension for a simplex, else 2.

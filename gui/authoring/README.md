@@ -899,6 +899,39 @@ text, Discard text edits, Format, Reload from disk and Compare with disk
   expression nodes that way (before 21i, `name.attr` of an enclosing foreach
   was parsed out of scope and counted as a quantity value).
 
+### 21m extra attribute declarations
+
+- **Declarations.**  `ModelDocument::attributes` holds each `define
+  <element> attribute NAME TYPE[n]...` as an `ExtraAttribute` (element,
+  name, one of the nine numeric datatypes, integer sizes).  A name the
+  datafile reader cannot take is refused with its engine error: the
+  datafile keywords come from `datafilekeywords.inc`, generated with
+  `keywordcatalog.inc` by `generate_keyword_catalog.py` (`--check` compares
+  both with `src/datafile.lex`).  The `function` form is refused, as this
+  engine refuses it in a datafile (2099).
+- **Values.**  `ElementProperties::extras` and `Body::extras` hold each
+  initializer as written (`AttributeValue`), linked as `extra:<id>`.
+  `parseAttributeInitializer()` reads it with the reader's rules and
+  `attributeInitializerText()` writes the Author dock grid's entries as
+  nested braces.
+- **Patches.**  An attribute is a patch kind written above every other
+  declaration; a value is a linked field or a word unit inserted with its
+  own bytes; consecutive constraint units in a kept line are one list, so
+  `constraint 1,2` matches the emission's `constraint 1  constraint 2`.
+
+### 21n parameters, tolerances and warning controls
+
+- **Parameters.**  `Parameter::optimizing`, `delta` and `scale` hold
+  optimizing_parameter, pdelta and pscale; empty `delta`/`scale` are the
+  engine defaults and are not emitted.  pdelta and pscale values are linked
+  fields (`delta`, `scale`).
+- **Tolerances.**  `ModelSettings::constraintTolerance` and `scaleLimit`
+  are written after the parameters (their values may read one); a new line
+  in kept text goes after the last parameter line.
+- **Warning lines.**  `ModelDocument::warningControls` holds each
+  suppress_warning / unsuppress_warning line in order (a patch kind above
+  every declaration); `suppressedWarnings()` replays the engine's list.
+
 ## Program and expression IR
 
 `ProgramDocument` owns ordered top-level statements and definition tabs.  Order

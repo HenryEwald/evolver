@@ -1,0 +1,61 @@
+PASS prerequisite: the 21k gate evidence records RESULT PASS
+PASS active simulation reaches a ready boundary
+PASS the author document accepts exactly the flags the datafile readers take, on the element types that take them: 29/29 probes, measured live on the CLI (probes.txt, cli/probe-*.txt)
+PASS every accepted probe's canonical emission keeps efixed, writes the alias nodisplay as no_display, and prints the same flags in the CLI: 16/16
+PASS the Author dock has the element flag row (7 flags, Set, Clear, Manual; accessible name) and Model settings the symmetric_content check box with its manual button
+refusal noncontent: Flag not set: The datafile reader does not take noncontent on vertex 2 (warning 2105); it ignores it with that warning. Select elements that take it. Valid author topology - ready to preview V/E/F/B 8/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+refusal efixed: Flag not set: The datafile reader does not take efixed on vertex 2 (warning 2105); it ignores it with that warning. Select elements that take it. Valid author topology - ready to preview V/E/F/B 8/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+refusal hit_partner: Flag not set: The datafile reader does not take hit_partner on edge 1 (warning 2110); it ignores it with that warning. Select elements that take it. Valid author topology - ready to preview V/E/F/B 8/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+refusal nodisplay: Flag not set: The datafile reader does not take hit_partner on edge 1 (warning 2110); it ignores it with that warning. Select elements that take it. Valid author topology - ready to preview V/E/F/B 8/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+refusal bare: Flag not set: The datafile reader does not take bare on facet 1 (warning 2115); it ignores it with that warning. Select elements that take it. Valid author topology - ready to preview V/E/F/B 8/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+refusal fixed: Flag not set: The datafile reader does not take fixed on body 1 (warning 2119); it ignores it with that warning. Select elements that take it. Valid author topology - ready to preview V/E/F/B 8/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+widgets: opened 1 (), gestures 1, typed 1, entries 12; text:
+symmetric_content
+vertices
+1  0.0 0.0 0.0 fixed bare hit_partner
+2  1.0 0.0 0.0
+3  1.0 1.0 0.0
+4  0.0 1.0 0.0
+5  0.0 0.0 1.0
+6  1.0 0.0 1.0
+7  1.0 1.0 1.0
+8  0.0 1.0 1.0
+edges
+1   1 2 efixed no_refine bare noncontent
+2   2 3
+3   3 4
+4   4 1
+5   5 6
+6   6 7
+7   7 8
+8   8 5
+9   1 5
+10  2 6
+11  3 7
+12  4 8
+faces
+1   1 10 -5  -9 fixed no_refine noncontent no_display
+2   2 11 -6 -10
+3   3 12 -7 -11
+4   4  9 -8 -12
+5   5  6  7   8
+6  -4 -3 -2  -1
+bodies
+1   1 2 3 4 5 6 volume 1
+
+PASS 11 flags set with the flag row on the element types that take them (vertex 1: fixed, bare, hit_partner; edge 1: efixed, no_refine, bare, noncontent; facet 1: fixed, no_refine, noncontent, no_display) and symmetric_content with the Model settings check box: 12 Author entries, each flag typed in the model and written with its spelling (cube-widgets.fe)
+PASS a flag on an element type whose reader ignores it is refused with that reader's warning and adds no Author entry: noncontent: Flag not set: The datafile reader does not take noncontent on vertex 2 (warning 2105); it ignores it with that warning. Select elements that take it. Valid author topology - ready to preview V/E/F/B 8/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.; efixed: Flag not set: The datafile reader does not take efixed on vertex 2 (warning 2105); it ignores it with that warning. Select elements that take it. Valid author topology - ready to preview V/E/F/B 8/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.; hit_partner: Flag not set: The datafile reader does not take hit_partner on edge 1 (warning 2110); it ignores it with that warning. Select elements that take it. Valid author topology - ready to preview V/E/F/B 8/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.; nodisplay: Flag not set: The datafile reader does not take hit_partner on edge 1 (warning 2110); it ignores it with that warning. Select elements that take it. Valid author topology - ready to preview V/E/F/B 8/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.; bare: Flag not set: The datafile reader does not take bare on facet 1 (warning 2115); it ignores it with that warning. Select elements that take it. Valid author topology - ready to preview V/E/F/B 8/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.; fixed: Flag not set: The datafile reader does not take fixed on body 1 (warning 2119); it ignores it with that warning. Select elements that take it. Valid author topology - ready to preview V/E/F/B 8/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS the widget-built cube, its canonical emission and the handwritten file print the same 11 flags, symmetric_content (engine dump), energy and volume at load, element counts after r (129 edges: edge 1 and facet 1 are not refined) and energy after g 5: 18/18 identical (cube-values.txt)
+PASS kept text: Clear bare removes exactly ' bare' from edge 1, clearing fixed also drops the efixed spelling, and two Undos restore the text byte for byte
+PASS kept text: in the handwritten file (facet 1 spelled nodisplay) clearing no_refine removes only its bytes and the alias spelling nodisplay stays; Undo restores the file
+PASS Apply loads the widget-built cube into the active simulation, and the active engine prints the handwritten file's flags, energy and volume: 13/13 identical
+PASS fe/mound.fe, fe/quadm.fe, fe/sphere.fe and fe/tankex.fe import with no data.element_qualifiers source-only region; the flags and SYMMETRIC_CONTENT are typed: mound.fe: valid 1, 9 fixed, 5 no_refine, symmetric_content 0, 0 row regions; quadm.fe: valid 1, 8 fixed, 0 no_refine, symmetric_content 0, 0 row regions; sphere.fe: valid 1, 17 fixed, 0 no_refine, symmetric_content 1, 0 row regions; tankex.fe: valid 1, 0 fixed, 0 no_refine, symmetric_content 1, 0 row regions
+PASS fe/sphere.fe without SYMMETRIC_CONTENT, opened in the Author dock: the Model settings check box sets symmetric_content (one Author entry); the CLI prints the same energy and volume as fe/sphere.fe at load, after g 5 and after r, g 5 (5/5 identical), and the copy without it evolves differently (g 5: 2.8667152321027851 against 2.7776526921419098; sphere-values.txt)
+PASS fe/mound.fe without facet 7's no_refine and fixed: both set again with the flag row; the CLI prints the same energy, refined facet count, fixed facet count and energy after r, g 10 as fe/mound.fe (4/4 identical; mound-values.txt)
+PASS the Element flag manual button reaches doc/elements.htm at each flag's section (fixed#fixed vertex, efixed#fixed edge, no_refine#no_refine, bare#bare vertex, hit_partner#vertices, noncontent#noncontent, no_display#nodisplay) and the Symmetric content manual button doc/datafile.htm#symmetric_content
+PASS the author JSON keeps the flags, their spellings and symmetric_content (additive fields)
+PASS the row's other spellings stay typed where earlier cards put them: partner_hitting on a boundary (21j) and ignore_fixed / ignore_constraints on a method instance (V08-01)
+PASS the 25 sample datafiles hold no data.element_qualifiers source-only region (195 typed flags and settings; corpus-flags.csv)
+PASS Author dock screenshot saved as evidence
+checks 19
+RESULT PASS

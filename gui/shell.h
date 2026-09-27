@@ -637,5 +637,10 @@ int verifyInternals(Shell &,Engine &,const QString &,const QString &);
 int verifySpecial(Shell &,Engine &,const QString &,const QString &);   // 21g
 int verifyStrings(Shell &,Engine &,const QString &,const QString &);   // 21h
 int verifyReferences(Shell &,Engine &,const QString &,const QString &);   // 21i
+int verifyIntegrands(Shell &,Engine &,const QString &,const QString &);   // 21j
+int verifyElementValues(Shell &,Engine &,const QString &,const QString &);   // 21k
+int verifyElementFlags(Shell &,Engine &,const QString &,const QString &);    // 21l
+int verifyAttributes(Shell &,Engine &,const QString &,const QString &);      // 21m
+int verifyTolerances(Shell &,Engine &,const QString &,const QString &);      // 21n
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);

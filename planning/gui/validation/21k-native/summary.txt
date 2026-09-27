@@ -1,0 +1,71 @@
+Phase 21, card 21k (2026-09-26): Element values and orientation preview
+Build: build-21-gui (MinGW 13.1, Qt 6.8.3, Release). Engine: bin/evolver-engine.exe; CLI bin/evolver.exe -p1 (src/ unchanged).
+Windows off the desktop (-qwindowgeometry 1400x900+-4000+-4000).
+
+Engine behaviour measured in the CLI before coding (a unit cube with words appended to vertex 1, edge 1, facet 1 and
+body 1; re-measured by the gate, 21k-element-values/probes.txt and cli/probe-*.txt):
+  color, frontcolor, backcolor take one integer token (sign allowed) or a color name, which the lexer reads as its number;
+    `color 1+2` sets 1 and warns 2115 on the rest, `color 2.5` makes the datafile invalid (1325); 99 is stored as given
+  a facet's color sets both sides and overrides an earlier frontcolor or backcolor (`frontcolor 7 backcolor 2 color 3`
+    reads 3/3); backcolor then frontcolor are independent
+  an edge takes color, density/tension and original; frontcolor, backcolor, tag and `colour` are ignored with warning 2110
+  a vertex takes original; color and density are ignored with warning 2105; a body line ignores color and tag (2119)
+  density/tension (edges, facets, bodies), pressure and volconst are constant expressions read across words
+    (`density TT + 1` = 2.5 with TT = 1.5; `tension 2*TT` = 3); an edge density adds length energy in a soap film (6 -> 8)
+  a facet tag is one integer (1.5: invalid datafile); `opacity` is not an element word (warnings 2328 and 2115)
+  original is one integer; `original -2` is stored as a meaningless id (134217726)
+  a body with both a target volume and a pressure is refused: DATAFILE ERROR 1203
+  volconst adds to the reported volume (volume 1 volconst 0.5 loads as 1.5), in either order with the volume
+
+21k gate
+PASS --verify-element-values 27/27 (../21k-element-values/checks.txt; probes.txt, probes/, cli/, v14-cube-engines.txt,
+  phelanc-values.txt, catbody-values.txt, *-widgets.fe, corpus-values.csv, element-qualifiers-remainder.txt,
+  21k-element-values.png)
+  rules: 30/30 probes, the author document accepts exactly the element values the reader takes and refuses the rest with
+    the engine's code or measured behaviour; the canonical emission of each of the 18 accepted probes prints the same
+    values in the CLI
+  V14 blank-document cube (coordinates side, parameter side = 1, bottom on constraint z = 0), built with widgets only:
+    6 of 6 facets show a numeric normal (V14: 0 of 6); Make body assembles the shell outward (V14: inward); every facet
+    row names the side of the body its normal faces; with side = 2 the report's body encloses 8
+    Reverse body: warning inward_body before any engine (encloses volume -1); Preview states the disposable engine's
+    sign (body 1 loads with volume -1 against target 1); Apply is refused and the active simulation is unchanged
+    Reverse body again, vertex 1 original 101 from the value form, Apply: the binding binds 8 of 8 vertices (vertex 1
+    by its original); the applied cube and planning/gui/fixtures/authoring/v14-blank-cube.fe in a separate engine
+    agree 7/7 within 1e-12 (4 identical, worst 7.2e-16 relative) at load, after g 10 and after r, g 10
+  fe/phelanc.fe (54 facets with color and backcolor) and fe/catbody.fe (volconst 2*pi*rmax^2*zmax) import with no
+    source-only region of the four rows or of an element value; phelanc's remaining source-only regions are
+    data.symmetry (view_transform_generators, card 21t)
+  fe/phelanc.fe without its colors: 108 swatch gestures (color, backcolor on each facet); the CLI prints the same color
+    sums, energy at load and after g 5 and body volume as fe/phelanc.fe (5/5 identical); only the 54 facet lines differ
+    from the handwritten text (swatch names for numbers)
+  fe/catbody.fe without its volconst: 2 * pi * RMAX ^ 2 * ZMAX built in the Expression builder, From builder, Set on
+    body 1; the CLI prints the same volconst, energy, volume and pressure at load and after u, r, g 5, r, g 5 (6/6
+    identical)
+  kept text: a volconst edit changes only its bytes, pressure next to a target volume is refused (1203), Undo restores
+    fe/catbody.fe byte for byte; tag 7 is inserted after phelanc facet 1's colors and Clear removes exactly its bytes
+  Manual: doc/datafile.htm#faces section (vertices, edges, faces and bodies section anchors present); author JSON keeps
+    the values (additive fields)
+  corpus: 25 sample datafiles, 0 source-only regions of data.vertices/edges/facets/bodies and 0 source-only element
+    values (136 typed values); data.element_qualifiers keeps 2 regions (SYMMETRIC_CONTENT in fe/sphere.fe and
+    fe/tankex.fe, card 21l); relaxed.fe's `ref_coord` words name a user extra attribute and are now labelled
+    data.attributes (card 21m), so that row's tally is 12 (was 9)
+  Tolerance: 1e-12 relative (divisor max(1, |value|)) for energies and volumes; residuals 0.
+
+Regressions: regressions.txt (40 routes, 0 FAIL; roundtrip KNOWN, the 11 CRLF-checkout lines). The acceptance route's
+  V14 journey now finds 6 of 6 numeric normals and an outward as-built body; its wording names the gap as closed by 21k.
+  internals passed on retry: on its first run the route's own plain-CLI probe stopped answering at `print memory_used`
+  and hit its 180 s timeout. Two more four-route parallel runs: it passed once and stalled the same way once. src/ and
+  verify_internals.cpp are unchanged by 21k; the stall is in the CLI under load, not in the element-value code.
+
+Other checks
+PASS --verify-acceptance 44/44 (../21k-acceptance/): no data.vertices, data.edges, data.facets or data.bodies row in
+  source-only-tally.csv; data.element_qualifiers 80 -> 2
+PASS V14-coverage.py --tally planning/gui/validation/21k-acceptance/source-only-tally.csv:
+  authoring 47/80 visual (was 43); operational 140/196; 33 rows outstanding on 17 cards (+21ab)
+PASS V01-check-contracts.py 1288/1288 (21j 1292: four rows no longer need a card check)
+PASS smoke native (cmake -P scripts/smoke.cmake)
+PASS git diff --check
+Not run: WSL build/smoke/harness and ctest (src/ and gui/protocol/ unchanged).
+Not done (other rows): element flags (SYMMETRIC_CONTENT and the rest) stay data.element_qualifiers (21l); user extra
+  attribute values such as ref_coord stay data.attributes (21m); lagrange_multiplier, actual_volume and phase on
+  element lines are outside this card's value list and stay source-only if met (none in the corpus).

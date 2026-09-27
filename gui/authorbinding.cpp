@@ -6,7 +6,8 @@
 // map.  Nothing here is inferred from coordinates or from storage order.  The
 // engine publishes each element's `original` (src/lexinit.c sets it from the
 // datafile label, and it survives the load's renumbering), so the author
-// element whose label is that number is the one the engine made from it.  The
+// element whose label is that number is the one the engine made from it (21k:
+// an element that states `original N` is the one whose original is N).  The
 // pages are the phase-12 `element_page` answers, asked at ready boundaries and
 // queued behind the selection's own queries.
 //
@@ -70,17 +71,17 @@ void Shell::beginAuthorBinding(quint64 fromGeneration)
     binding.state=AuthorBinding::State::Pending;
     QHash<QString,const Authoring::Edge *> edges;
     for(const auto &vertex: model.vertices) {
-        const auto label=canonicalLabel(vertex.sourceLabel);
+        const auto label=canonicalLabel(vertex.properties.original.isEmpty()?vertex.sourceLabel:vertex.properties.original);
         if(!label.isEmpty()) binding.labels[ElementKey::Vertex].insert(label,vertex.authorId);
     }
     for(const auto &edge: model.edges) {
         edges.insert(edge.authorId,&edge);
-        const auto label=canonicalLabel(edge.sourceLabel);
+        const auto label=canonicalLabel(edge.properties.original.isEmpty()?edge.sourceLabel:edge.properties.original);
         if(!label.isEmpty()) binding.labels[ElementKey::Edge].insert(label,edge.authorId);
         binding.edgeEnds.insert(edge.authorId,{edge.tail,edge.head});
     }
     for(const auto &facet: model.facets) {
-        const auto label=canonicalLabel(facet.sourceLabel);
+        const auto label=canonicalLabel(facet.properties.original.isEmpty()?facet.sourceLabel:facet.properties.original);
         if(!label.isEmpty()) binding.labels[ElementKey::Facet].insert(label,facet.authorId);
         QVector<QString> vertices;
         if(model.simplex()) vertices=facet.vertices;
@@ -92,7 +93,7 @@ void Shell::beginAuthorBinding(quint64 fromGeneration)
         binding.facetVertices.insert(facet.authorId,vertices);
     }
     for(const auto &body: model.bodies) {
-        const auto label=canonicalLabel(body.sourceLabel);
+        const auto label=canonicalLabel(body.original.isEmpty()?body.sourceLabel:body.original);
         if(!label.isEmpty()) binding.labels[ElementKey::Body].insert(label,body.authorId);
     }
     authorBinding=binding;

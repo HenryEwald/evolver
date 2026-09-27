@@ -1,0 +1,31 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 21m r1 0.5
+Enter command: 21m r2 6.2831853071795862
+Enter command: 21m r3 -3
+Enter command: 21m r4 0
+Enter command: 21m r5 7
+Enter command: 21m r6 0.25
+Enter command: 21m r7 0
+Enter command: 21m r8 1
+Enter command: 21m r9 2
+Enter command: 21m r10 3
+Enter command: 21m r11 4
+Enter command: 21m r12 2.5
+Enter command: 21m energy 6
+Enter command: Vertices: 50  Edges: 144  Facets: 96  Bodies: 1  Facetedges: 288
+Element memory: 52696
+Total data memory: 315547 bytes.
+Enter command: 21m rvertices 50
+Enter command: 21m rhooke 0.5
+Enter command: 21m rref 6.2831853071795862
+Enter command: 21m rform 64
+Enter command:   5. area:  5.12110729535849 energy:  5.12110729535849  scale: 0.206120
+  4. area:  4.95268575512531 energy:  4.95268575512531  scale: 0.183894
+  3. area:  4.92797069278236 energy:  4.92797069278236  scale: 0.190886
+  2. area:  4.92354786687394 energy:  4.92354786687394  scale: 0.254717
+  1. area:  4.92088508312789 energy:  4.92088508312789  scale: 0.334860
+Enter command: 21m g5 4.9208850831278861
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

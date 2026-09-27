@@ -1,0 +1,39 @@
+suppress_warning 1639
+
+optimizing_parameter hh = 1.2 pdelta = 0.001 pscale = 0.5
+constraint_tolerance 1e-10
+scale_limit 0.2
+constraint 1
+formula: z = hh
+
+vertices
+1  0.0 0.0 0.0 fixed
+2  1.0 0.0 0.0 fixed
+3  1.0 1.0 0.0 fixed
+4  0.0 1.0 0.0 fixed
+5  0.0 0.0 1.2 constraint 1
+6  1.0 0.0 1.2 constraint 1
+7  1.0 1.0 1.2 constraint 1
+8  0.0 1.0 1.2 constraint 1
+edges
+1   1 2 fixed
+2   2 3 fixed
+3   3 4 fixed
+4   4 1 fixed
+5   5 6 constraint 1
+6   6 7 constraint 1
+7   7 8 constraint 1
+8   8 5 constraint 1
+9   1 5
+10  2 6
+11  3 7
+12  4 8
+faces
+1   1 10 -5  -9
+2   2 11 -6 -10
+3   3 12 -7 -11
+4   4  9 -8 -12
+5   5  6  7   8 constraint 1
+6  -4 -3 -2  -1 fixed
+bodies
+1   1 2 3 4 5 6 volume 1

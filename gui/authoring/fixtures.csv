@@ -31,13 +31,13 @@ program.exec,syntax-dynamic,planning/gui/fixtures/authoring/v12-opaque-handwritt
 program.parallel,syntax-parallel,src/command.yac,static_import,MPI-gated constructs retain source and capability requirement
 data.representation,model-representations,fe/slidestr.fe;fe/cube.fe;fe/simplex3.fe;planning/gui/fixtures/authoring/v08-string-handwritten.fe;planning/gui/fixtures/authoring/v08-simplex-handwritten.fe,load_and_import,String soapfilm and simplex settings map without 3D assumptions
 data.model_order,model-orders,fe/cube.fe;fe/quad.fe;fe/simplex3.fe;planning/gui/fixtures/authoring/v08-quadratic-cube-handwritten.fe,load_and_import,Linear quadratic and Lagrange order are distinct
-data.parameters,model-parameters,fe/mound.fe,load_and_import,Parameters values delta and scale map to typed rows
+data.parameters,model-parameters,planning/gui/validation/21n-tolerances/lift-handwritten.fe,load_and_import,Parameters values delta and scale map to typed rows
 data.vertices,model-geometry,planning/gui/validation/V04-native/v04-cube-wireframe.fe;planning/gui/fixtures/authoring/v08-simplex-handwritten.fe,visual_construct_and_real_engine_load,Empty placement snapping exact table edits and higher-dimensional coordinates preserve labels and AuthorIds
 data.edges,model-geometry,planning/gui/validation/V04-native/v04-cube-wireframe.fe,visual_construct_and_real_engine_load,Visual endpoint connection builds the twelve-edge cube wireframe and preserves topology through undo
 data.facets,model-geometry,planning/gui/validation/V05-native/v05-authored-cube.fe,visual_construct_preview_and_apply,Closed loops reversal normals and deliberately broken-loop overlay preserve oriented incidence
 data.bodies,model-geometry,planning/gui/validation/V05-native/v05-authored-cube.fe,visual_construct_preview_apply_and_evolve,Closed shell orientation target volume and deliberately reversed incidence are verified
 data.facetedges,model-geometry,planning/gui/validation/V05-native/v05-authored-cube.fe;fe/simplex3.fe,derived_incidence_validation,Every closed-shell edge occurs twice in opposite directions and every simplex body ridge cancels before real-engine apply
-data.attributes,model-attributes,fe/cat.fe,load_and_import,Typed scalar vector and array extra schemas retain element type
+data.attributes,model-attributes,fe/mylarcube.fe,load_and_import,Typed scalar vector and array extra schemas retain element type
 data.constraints,model-constraints,fe/mound.fe,load_and_import,Constraint flags formulas and assignments map completely
 data.boundaries,model-boundaries,fe/cat.fe,load_and_import,Boundary parameters coordinates flags and assignments map completely
 data.quantities,model-quantities,fe/knotty.fe;fe/qmound.fe;planning/gui/fixtures/authoring/v08-quantities-handwritten.fe,load_and_import,Quantity role target tolerance modulus and volconst map completely
@@ -48,10 +48,10 @@ data.symmetry,model-symmetry,fe/symtest.fe;src/registry.c,load_and_import,Regist
 data.metric,model-metric,fe/metric.fe,load_and_import,Metric kind matrix and expressions preserve dimension
 data.view,model-view,fe/twointor.fe,load_and_import,View matrix transforms origin clip and slice data map completely
 data.integration,model-orders,fe/quad.fe,load_and_import,Each dimensional integration order remains distinct
-data.tolerances,model-constraints,fe/mound.fe,load_and_import,Constraint target and scale tolerances retain precision
+data.tolerances,model-constraints,planning/gui/validation/21n-tolerances/lift-handwritten.fe,load_and_import,Constraint target and scale tolerances retain precision
 data.startup_program,model-read-program,fe/cube.fe,load_and_import,Read section imports as a source-mapped ProgramDocument
 data.macros,syntax-macros,src/datafile.lex,static_import,Macro policy and definitions preserve binding and spelling
-data.warning_control,syntax-warnings,src/lexinit.c,static_import,Warning numbers and suppression state map as an ordered policy
+data.warning_control,syntax-warnings,planning/gui/validation/21n-tolerances/lift-handwritten.fe,load_and_import,Warning numbers and suppression state map as an ordered policy
 data.aliases,syntax-aliases,src/datafile.lex,static_import,Every documented alias maps to canonical semantics and retained spelling
 data.colors,syntax-colors,src/datafile.lex,static_import,All color aliases retain spelling and canonical value
 data.methods_catalog,method-catalog,src/quantity.c,static_import,Every basic_gen_methods registration is searchable and capability tagged

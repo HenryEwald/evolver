@@ -2,8 +2,11 @@
 #include "shell.h"
 #include "authoring/editordocument.h"
 #include "authoring/symmetrycatalog.h"
+#include "actions.h"
 
 #include <QCheckBox>
+#include <QDesktopServices>
+#include <QUrl>
 #include <QComboBox>
 #include <QDockWidget>
 #include <QFormLayout>
@@ -67,6 +70,26 @@ ModelSettingsPanel::ModelSettingsPanel(Shell *owner,QWidget *parent):QWidget(par
     loadLibraryState->setWordWrap(true);
     fields->addRow(keepMacros);
     fields->addRow(keepOriginals);
+    // 21l: SYMMETRIC_CONTENT, with its manual section.
+    symmetricContent=new QCheckBox("symmetric_content - body volumes use the symmetric divergence form");
+    symmetricContent->setObjectName("settingsSymmetricContent");
+    symmetricContent->setToolTip("Each facet's volume integrand is the symmetric (x,y,z)/3 form instead of z; the "
+                                 "choice matters for open bodies closed by constraint content integrals");
+    ActionSpec symmetricSpec;
+    symmetricSpec.manualFile="datafile.htm"; symmetricSpec.manualAnchor="symmetric_content";
+    const auto symmetricUrl=Actions::manualUrl(symmetricSpec,Actions::documentationRoot());
+    symmetricContentManual=new QPushButton("Symmetric content manual");
+    symmetricContentManual->setObjectName("settingsSymmetricContentManual");
+    symmetricContentManual->setProperty("manualUrl",symmetricUrl);
+    symmetricContentManual->setEnabled(!symmetricUrl.isEmpty());
+    symmetricContentManual->setToolTip(symmetricUrl.isEmpty()?QString("No local manual page found for datafile.htm")
+                                                              :symmetricUrl);
+    connect(symmetricContentManual,&QPushButton::clicked,this,[symmetricUrl] {
+        if(!symmetricUrl.isEmpty()) QDesktopServices::openUrl(QUrl(symmetricUrl));
+    });
+    auto symmetricRow=new QHBoxLayout;
+    symmetricRow->addWidget(symmetricContent,1); symmetricRow->addWidget(symmetricContentManual);
+    fields->addRow(symmetricRow);
     fields->addRow("load_library:",loadLibraries);
     fields->addRow(loadLibraryState);
     applySettings=new QPushButton("Apply model settings"); applySettings->setObjectName("settingsApply");
@@ -192,6 +215,76 @@ ModelSettingsPanel::ModelSettingsPanel(Shell *owner,QWidget *parent):QWidget(par
                                        "vertices; Assemble body orients the selected facets so every ridge cancels."));
     layout->addWidget(higher);
 
+    // 21n: constraint_tolerance, scale_limit and the warning lines.
+    auto tolerances=new QGroupBox("Tolerances and warnings");
+    auto toleranceLayout=new QVBoxLayout(tolerances);
+    auto toleranceFields=new QFormLayout;
+    auto manualButton=[this](const QString &name,const QString &text,const QString &file,const QString &anchor) {
+        ActionSpec spec; spec.manualFile=file; spec.manualAnchor=anchor;
+        const auto url=Actions::manualUrl(spec,Actions::documentationRoot());
+        auto *button=new QPushButton(text); button->setObjectName(name);
+        button->setProperty("manualUrl",url); button->setEnabled(!url.isEmpty());
+        button->setToolTip(url.isEmpty()?"No local manual page found for "+file:url);
+        connect(button,&QPushButton::clicked,this,[url] { if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url)); });
+        return button;
+    };
+    constraintTolerance=new QLineEdit; constraintTolerance->setObjectName("settingsConstraintTolerance");
+    constraintTolerance->setAccessibleName("Constraint tolerance");
+    constraintTolerance->setPlaceholderText("engine default 1e-12");
+    constraintTolerance->setToolTip("constraint_tolerance: a vertex satisfies a level-set constraint within this "
+                                    "distance (a positive constant expression)");
+    constraintToleranceManual=manualButton("settingsConstraintToleranceManual","Manual","datafile.htm",
+                                           "constraint_tolerance decl");
+    auto toleranceRow=new QHBoxLayout;
+    toleranceRow->addWidget(constraintTolerance,1); toleranceRow->addWidget(constraintToleranceManual);
+    toleranceFields->addRow("Constraint tolerance:",toleranceRow);
+    scaleLimit=new QLineEdit; scaleLimit->setObjectName("settingsScaleLimit");
+    scaleLimit->setAccessibleName("Scale limit");
+    scaleLimit->setPlaceholderText("engine default 1");
+    scaleLimit->setToolTip("scale_limit: the upper bound of the iteration's scale factor; with surface tension as "
+                           "the main energy, the inverse of the tension");
+    scaleLimitManual=manualButton("settingsScaleLimitManual","Manual","datafile.htm","scale_limit");
+    auto scaleRow=new QHBoxLayout;
+    scaleRow->addWidget(scaleLimit,1); scaleRow->addWidget(scaleLimitManual);
+    toleranceFields->addRow("Scale limit:",scaleRow);
+    toleranceLayout->addLayout(toleranceFields);
+    auto targetNote=new QLabel("Target tolerance: a fixed quantity's own tolerance (Quantities dock) judges its "
+                               "convergence; without one the engine uses target_tolerance (default 0.0001), which "
+                               "a datafile header cannot set.");
+    targetNote->setObjectName("settingsTargetToleranceNote"); targetNote->setWordWrap(true);
+    toleranceLayout->addWidget(targetNote);
+    applyTolerances=new QPushButton("Apply tolerances"); applyTolerances->setObjectName("settingsApplyTolerances");
+    toleranceLayout->addWidget(applyTolerances);
+    toleranceLayout->addWidget(new QLabel("Warning lines, read in order before every declaration:"));
+    warningTable=new QTableWidget; warningTable->setObjectName("settingsWarningTable");
+    warningTable->setColumnCount(3);
+    warningTable->setHorizontalHeaderLabels({"Line","Warning","Effect"});
+    warningTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    warningTable->setSelectionBehavior(QAbstractItemView::SelectRows);
+    warningTable->setSelectionMode(QAbstractItemView::SingleSelection);
+    warningTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    warningTable->setMinimumHeight(90);
+    toleranceLayout->addWidget(warningTable);
+    auto warningRow=new QHBoxLayout;
+    warningNumber=new QSpinBox; warningNumber->setObjectName("settingsWarningNumber");
+    warningNumber->setAccessibleName("Warning number");
+    warningNumber->setRange(1,99999); warningNumber->setValue(1000);
+    warningNumber->setToolTip("The number the engine prints in WARNING nnnn");
+    suppressWarning=new QPushButton("Suppress"); suppressWarning->setObjectName("settingsSuppressWarning");
+    unsuppressWarning=new QPushButton("Unsuppress"); unsuppressWarning->setObjectName("settingsUnsuppressWarning");
+    updateWarning=new QPushButton("Change selected"); updateWarning->setObjectName("settingsUpdateWarning");
+    removeWarning=new QPushButton("Remove selected"); removeWarning->setObjectName("settingsRemoveWarning");
+    warningManual=manualButton("settingsWarningManual","Manual","datafile.htm","suppress_warning");
+    warningRow->addWidget(new QLabel("Warning:")); warningRow->addWidget(warningNumber);
+    for(auto *button:{suppressWarning,unsuppressWarning,updateWarning,removeWarning,warningManual})
+        warningRow->addWidget(button);
+    toleranceLayout->addLayout(warningRow);
+    suppressedWarnings=new QLabel; suppressedWarnings->setObjectName("settingsSuppressedWarnings");
+    suppressedWarnings->setWordWrap(true);
+    toleranceLayout->addWidget(suppressedWarnings);
+    // Right below the representation form and its domain statement.
+    layout->insertWidget(layout->indexOf(domain)+1,tolerances);
+
     layout->addWidget(new QLabel("Settings diagnostics"));
     diagnostics=new QListWidget; diagnostics->setObjectName("settingsDiagnostics"); diagnostics->setMaximumHeight(90);
     layout->addWidget(diagnostics);
@@ -229,6 +322,42 @@ ModelSettingsPanel::ModelSettingsPanel(Shell *owner,QWidget *parent):QWidget(par
     });
     connect(order,&QComboBox::currentIndexChanged,this,[this](int) {
         if(!refreshing) lagrangeOrder->setEnabled(order->currentData().toString()=="lagrange");
+    });
+    connect(applyTolerances,&QPushButton::clicked,this,[this] {
+        QString why;
+        const bool ok=shell->authorDocument->setModelSettings(editorSettings(),&why);
+        report(ok,"Tolerances applied as one Author entry",why);
+    });
+    auto selectedWarning=[this] { return selectedWarningId(); };
+    for(auto *button:{suppressWarning,unsuppressWarning}) {
+        const bool suppress=button==suppressWarning;
+        connect(button,&QPushButton::clicked,this,[this,suppress] {
+            QString why;
+            const bool ok=!shell->authorDocument->addWarningControl(suppress,warningNumber->value(),&why).isEmpty();
+            report(ok,QString(suppress?"suppress_warning ":"unsuppress_warning ")+QString::number(warningNumber->value())+
+                   " added as one Author entry",why);
+        });
+    }
+    connect(updateWarning,&QPushButton::clicked,this,[this,selectedWarning] {
+        QString why;
+        const auto id=selectedWarning();
+        const auto &controls=shell->authorDocument->model().warningControls;
+        bool suppress=true;
+        for(const auto &item: controls) if(item.authorId==id) suppress=item.suppress;
+        const bool ok=!id.isEmpty() && shell->authorDocument->updateWarningControl(id,suppress,warningNumber->value(),&why);
+        report(ok,"Warning line changed as one Author entry",id.isEmpty()?"select a warning line":why);
+    });
+    connect(removeWarning,&QPushButton::clicked,this,[this,selectedWarning] {
+        QString why;
+        const auto id=selectedWarning();
+        const bool ok=!id.isEmpty() && shell->authorDocument->removeWarningControl(id,&why);
+        report(ok,"Warning line removed as one Author entry",id.isEmpty()?"select a warning line":why);
+    });
+    connect(warningTable,&QTableWidget::itemSelectionChanged,this,[this,selectedWarning] {
+        if(refreshing) return;
+        const auto id=selectedWarning();
+        for(const auto &item: shell->authorDocument->model().warningControls)
+            if(item.authorId==id) warningNumber->setValue(qMax(1,item.number));
     });
     connect(applySettings,&QPushButton::clicked,this,[this] {
         QString why;
@@ -378,6 +507,9 @@ ModelSettings ModelSettingsPanel::editorSettings() const
     result.surfaceDimension=result.representation=="simplex"?surfaceDimension->value():2;
     result.keepMacros=keepMacros->isChecked();
     result.keepOriginals=keepOriginals->isChecked();
+    result.symmetricContent=symmetricContent->isChecked();
+    result.constraintTolerance=constraintTolerance->text().trimmed();   // 21n
+    result.scaleLimit=scaleLimit->text().trimmed();
     result.loadLibraries.clear();
     for(const auto &name:loadLibraries->text().split(';',Qt::SkipEmptyParts))
         if(!name.trimmed().isEmpty()) result.loadLibraries<<name.trimmed();
@@ -412,6 +544,9 @@ void ModelSettingsPanel::loadSettings(const ModelSettings &settings)
     integralOrder2D->setText(settings.integralOrder2D);
     keepMacros->setChecked(settings.keepMacros);
     keepOriginals->setChecked(settings.keepOriginals);
+    symmetricContent->setChecked(settings.symmetricContent);
+    constraintTolerance->setText(settings.constraintTolerance);   // 21n
+    scaleLimit->setText(settings.scaleLimit);
     loadLibraries->setText(settings.loadLibraries.join("; "));
     loadLibraryState->setText(settings.loadLibraries.isEmpty()?QString():
         shell->dynamicLibraryRefusal().isEmpty()?QString("The engine can load dynamic libraries."):
@@ -436,6 +571,13 @@ void ModelSettingsPanel::loadSettings(const ModelSettings &settings)
     displayPeriods->setChecked(!settings.displayPeriods.isEmpty());
     displayPeriodTable->setEnabled(!settings.displayPeriods.isEmpty());
     loadGroupParameters(settings.symmetryGroup);
+}
+
+QString ModelSettingsPanel::selectedWarningId() const
+{
+    const auto rows=warningTable->selectionModel()->selectedRows();
+    const auto *item=rows.size()==1?warningTable->item(rows[0].row(),0):nullptr;
+    return item?item->data(Qt::UserRole).toString():QString();
 }
 
 void ModelSettingsPanel::report(bool ok,const QString &done,const QString &why)
@@ -529,6 +671,41 @@ void ModelSettingsPanel::refresh()
     }
     for(auto *button:{addSimplexFacet,setSimplexFacet,useSelectedVertices}) button->setEnabled(simplexModel);
 
+    // 21n: the warning lines in order, what each does, and the list the
+    // engine holds after them.
+    {
+        const auto keep=selectedWarningId();
+        const auto &controls=model.warningControls;
+        warningTable->setRowCount(controls.size());
+        QVector<int> list;
+        for(int row=0;row<controls.size();++row) {
+            const auto &item=controls[row];
+            QString effect;
+            if(item.suppress) {
+                effect=list.contains(item.number)?"already suppressed (listed twice)":"suppressed from here on";
+                if(list.size()<100) list.append(item.number);
+            } else {
+                const int at=list.indexOf(item.number);
+                effect=at<0?"not suppressed here: no effect":"printed again from here on";
+                if(at>=0) { list[at]=list.last(); list.removeLast(); }
+            }
+            const QStringList values{QString::number(row+1),
+                                     QString(item.suppress?"suppress_warning ":"unsuppress_warning ")+QString::number(item.number),
+                                     effect};
+            for(int column=0;column<values.size();++column) {
+                auto cell=new QTableWidgetItem(values[column]);
+                cell->setData(Qt::UserRole,item.authorId); cell->setToolTip(values[column]);
+                warningTable->setItem(row,column,cell);
+            }
+            if(item.authorId==keep) warningTable->selectRow(row);
+        }
+        QStringList numbers;
+        for(const int number: model.suppressedWarnings()) numbers<<QString::number(number);
+        suppressedWarnings->setText(numbers.isEmpty()?QString("No warning is suppressed."):
+                                    "The engine suppresses warning(s) "+numbers.join(", ")+
+                                    " while it reads the datafile and afterwards.");
+    }
+
     diagnostics->clear();
     QSet<AuthorId> edges,facets;
     for(const auto &edge: model.edges) edges.insert(edge.authorId);
@@ -536,6 +713,7 @@ void ModelSettingsPanel::refresh()
         for(const auto &facet: model.facets) facets.insert(facet.authorId);
         for(const auto &body: model.bodies) facets.insert(body.authorId);
     }
+    for(const auto &item: model.warningControls) facets.insert(item.authorId);   // 21n
     for(const auto &diagnostic: validation) {
         if(diagnostic.authorId!=model.authorId && !facets.contains(diagnostic.authorId) &&
                 !(edges.contains(diagnostic.authorId) &&

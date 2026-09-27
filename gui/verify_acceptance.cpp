@@ -271,8 +271,8 @@ int verifyAcceptance(Shell &shell,Engine &active,const QString &engineExecutable
     for(const auto &f: author->report().facets) numericNormals+=f.hasNormal;
     log<<"facets reversed from the report's normals: "<<reversed.join(',')<<"; numeric normals "<<numericNormals<<'\n';
     check(author->model().facets.size()==6,
-          QString("six facets from edge-row selections; %1 of them show a numeric normal in the report (coordinates "
-                  "that name the parameter side are not evaluated there), so the body gesture orients the shell")
+          QString("six facets from edge-row selections; %1 of them show a numeric normal in the report (V14: 0; "
+                  "since 21k coordinates that name the parameter side are evaluated with its declared value)")
               .arg(numericNormals));
     selectRows(shell.authorFacetTable,{0,1,2,3,4,5});
     shell.findChild<QLineEdit *>("authorBodyVolume")->setText("1");
@@ -346,7 +346,8 @@ int verifyAcceptance(Shell &shell,Engine &active,const QString &engineExecutable
           inward?QString("measured gap: with parameter-valued coordinates the Author report shows no numeric normal and "
                          "Make body assembles the shell inward (engine volume -1 at load, energy then climbs); nothing "
                          "warns before Apply - card 21k"):
-                 QString("the as-built body is outward"));
+                 QString("the as-built body is outward (gap measured in V14, closed by card 21k: the report evaluates "
+                         "parameter-valued normals and Make body orients a closed shell outward)"));
     if(inward) {
         selectRows(shell.authorBodyTable,{0});
         click(shell.findChild<QPushButton *>("authorReverseBody"));

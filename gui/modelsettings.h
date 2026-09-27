@@ -44,7 +44,19 @@ public:
     QLineEdit *integralOrder=nullptr,*integralOrder1D=nullptr,*integralOrder2D=nullptr;
     // 21e: load switches and dynamic libraries.
     QCheckBox *keepMacros=nullptr,*keepOriginals=nullptr;
+    QCheckBox *symmetricContent=nullptr;   // 21l
+    QPushButton *symmetricContentManual=nullptr;
     QLineEdit *loadLibraries=nullptr;
+    // 21n: constraint_tolerance and scale_limit (Apply tolerances), and the
+    // ordered suppress_warning / unsuppress_warning lines.
+    QLineEdit *constraintTolerance=nullptr,*scaleLimit=nullptr;
+    QPushButton *constraintToleranceManual=nullptr,*scaleLimitManual=nullptr,*applyTolerances=nullptr;
+    QTableWidget *warningTable=nullptr;
+    QSpinBox *warningNumber=nullptr;
+    QPushButton *suppressWarning=nullptr,*unsuppressWarning=nullptr,*updateWarning=nullptr,*removeWarning=nullptr,
+                *warningManual=nullptr;
+    QLabel *suppressedWarnings=nullptr;
+    QString selectedWarningId() const;
     QLabel *loadLibraryState=nullptr;
     QPushButton *applySettings=nullptr,*useVertexAsMidpoint=nullptr,*generatedMidpoint=nullptr;
     QLabel *domain=nullptr,*status=nullptr;

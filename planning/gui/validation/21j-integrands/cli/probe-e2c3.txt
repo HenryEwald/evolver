@@ -1,0 +1,42 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+
+C:/Users/Henry/Documents/evolver/planning/gui/validation/21j-integrands/probes/e2c3.fe Line 12:
+WARNING 1695: Inconsistent number of components in content integrand.
+
+
+C:/Users/Henry/Documents/evolver/planning/gui/validation/21j-integrands/probes/e2c3.fe Line 22:
+WARNING 1139: Inconsistent number of components in edge 1 constraint 1 content or energy integrands.
+
+
+C:/Users/Henry/Documents/evolver/planning/gui/validation/21j-integrands/probes/e2c3.fe Line 23:
+WARNING 1139: Inconsistent number of components in edge 2 constraint 1 content or energy integrands.
+
+
+C:/Users/Henry/Documents/evolver/planning/gui/validation/21j-integrands/probes/e2c3.fe Line 24:
+WARNING 1139: Inconsistent number of components in edge 3 constraint 1 content or energy integrands.
+
+
+C:/Users/Henry/Documents/evolver/planning/gui/validation/21j-integrands/probes/e2c3.fe Line 25:
+WARNING 1139: Inconsistent number of components in edge 4 constraint 1 content or energy integrands.
+
+
+NOTE: There were warning messages. To review, do "print warning_messages"
+Enter command: 
+CONSTRAINT 1  
+FUNCTION:  z
+ENERGY 
+E1: y
+E2: 0
+CONTENT 
+C1: 0
+C2: 0
+Enter command:   5. area:  4.34094914489077 energy:  4.34094914489077  scale: 0.204541
+  4. area:  4.18671675044850 energy:  4.18671675044850  scale: 0.478800
+  3. area:  4.11467919616078 energy:  4.11467919616078  scale: 0.260975
+  2. area:  4.07562152934363 energy:  4.07562152934363  scale: 0.382299
+  1. area:  4.05713278237139 energy:  4.05713278237139  scale: 0.254160
+Enter command: 21j probe energy 4.0571327823713927
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

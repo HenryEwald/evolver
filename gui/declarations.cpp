@@ -21,6 +21,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QTableWidget>
@@ -75,9 +76,26 @@ QString flagsText(const Constraint &item)
     return flags.isEmpty()?QString("two-sided"):flags.join(", ");
 }
 
+// 21j: "energy e1..e3, content c1..c3, content_rank 2".
+QString integrandText(const DeclarationIntegrands &in)
+{
+    QStringList parts;
+    auto range=[](const QString &letter,int count) {
+        return letter+"1"+(count>1?".."+letter+QString::number(count):QString());
+    };
+    if(!in.energy.isEmpty()) parts<<"energy "+range("e",in.energy.size());
+    if(!in.content.isEmpty()) parts<<"content "+range("c",in.content.size());
+    if(!in.contentRank.trimmed().isEmpty()) parts<<"content_rank "+in.contentRank.trimmed();
+    return parts.join(", ");
+}
+
 QString roleText(const QString &role)
 {
     const auto kind=role.section(':',0,0),index=role.section(':',1);
+    if(kind=="energy_formula") return "e"+QString::number(index.toInt()+1)+" formula";
+    if(kind=="content_formula") return "c"+QString::number(index.toInt()+1)+" formula";
+    if(kind=="energy" && !index.isEmpty()) return "e"+QString::number(index.toInt()+1)+" line";
+    if(kind=="content" && !index.isEmpty()) return "c"+QString::number(index.toInt()+1)+" line";
     if(kind=="component_formula") return "x"+QString::number(index.toInt()+1)+" formula";
     if(kind=="component") return "x"+QString::number(index.toInt()+1)+" line";
     if(kind=="boundary_parameter") return "p"+QString::number(index.toInt()+1);
@@ -97,7 +115,7 @@ DeclarationPanel::DeclarationPanel(Shell *owner,QWidget *parent):QWidget(parent)
     // ---- parameters ------------------------------------------------------
     auto parameters=new QGroupBox("Parameters - exact datafile values, read top to bottom");
     auto parameterLayout=new QVBoxLayout(parameters);
-    parameterTable=declarationTable("declParameterTable",{"Name","Exact value","Declared"});
+    parameterTable=declarationTable("declParameterTable",{"Name","Exact value","Optimization","Declared"});
     parameterLayout->addWidget(parameterTable);
     auto parameterRow=new QHBoxLayout;
     parameterName=new QLineEdit; parameterName->setObjectName("declParameterName");
@@ -110,6 +128,36 @@ DeclarationPanel::DeclarationPanel(Shell *owner,QWidget *parent):QWidget(parent)
     parameterRow->addWidget(parameterValue,1); parameterRow->addWidget(setParameter);
     parameterRow->addWidget(removeParameter);
     parameterLayout->addLayout(parameterRow);
+    // 21n: optimizing_parameter with its pdelta and pscale.
+    auto optimizationRow=new QHBoxLayout;
+    parameterOptimizing=new QCheckBox("Optimizing");
+    parameterOptimizing->setObjectName("declParameterOptimizing");
+    parameterOptimizing->setToolTip("optimizing_parameter: the iteration moves the value with the vertex coordinates, "
+                                    "by a finite-difference gradient");
+    parameterDelta=new QLineEdit; parameterDelta->setObjectName("declParameterDelta");
+    parameterDelta->setAccessibleName("Parameter pdelta");
+    parameterDelta->setPlaceholderText("engine default 0.0001");
+    parameterDelta->setToolTip("pdelta: the parameter step of the finite-difference gradient (a constant expression)");
+    parameterScale=new QLineEdit; parameterScale->setObjectName("declParameterScale");
+    parameterScale->setAccessibleName("Parameter pscale");
+    parameterScale->setPlaceholderText("engine default 1");
+    parameterScale->setToolTip("pscale: multiplies the parameter's motion, matching it to the surface energy");
+    setOptimization=new QPushButton("Set optimization"); setOptimization->setObjectName("declSetOptimization");
+    ActionSpec optimizingSpec; optimizingSpec.manualFile="datafile.htm"; optimizingSpec.manualAnchor="optimizing_parameter";
+    const auto optimizingUrl=Actions::manualUrl(optimizingSpec,Actions::documentationRoot());
+    optimizationManual=new QPushButton("Manual"); optimizationManual->setObjectName("declOptimizationManual");
+    optimizationManual->setProperty("manualUrl",optimizingUrl);
+    optimizationManual->setEnabled(!optimizingUrl.isEmpty());
+    optimizationManual->setToolTip(optimizingUrl.isEmpty()?QString("No local manual page found for datafile.htm")
+                                                           :optimizingUrl);
+    connect(optimizationManual,&QPushButton::clicked,this,[optimizingUrl] {
+        if(!optimizingUrl.isEmpty()) QDesktopServices::openUrl(QUrl(optimizingUrl));
+    });
+    optimizationRow->addWidget(parameterOptimizing);
+    optimizationRow->addWidget(new QLabel("pdelta:")); optimizationRow->addWidget(parameterDelta,1);
+    optimizationRow->addWidget(new QLabel("pscale:")); optimizationRow->addWidget(parameterScale,1);
+    optimizationRow->addWidget(setOptimization); optimizationRow->addWidget(optimizationManual);
+    parameterLayout->addLayout(optimizationRow);
     // 21e: a parameter whose values the engine reads from a file of
     // `element-number value` lines when it loads the datafile.
     auto fileRow=new QHBoxLayout;
@@ -131,6 +179,50 @@ DeclarationPanel::DeclarationPanel(Shell *owner,QWidget *parent):QWidget(parent)
     parameterFileState->setWordWrap(true);
     parameterLayout->addWidget(parameterFileState);
     layout->addWidget(parameters);
+
+    // ---- 21m extra attributes ---------------------------------------------
+    auto attributes=new QGroupBox("Extra attributes - values every element of one type holds");
+    attributes->setObjectName("declAttributes");
+    auto attributeLayout=new QVBoxLayout(attributes);
+    attributeTable=declarationTable("declAttributeTable",{"Name","Element","Type","Sizes","Values given","Domain"});
+    attributeLayout->addWidget(attributeTable);
+    auto attributeRow=new QHBoxLayout;
+    attributeElement=new QComboBox; attributeElement->setObjectName("declAttributeElement");
+    attributeElement->setAccessibleName("Extra attribute element type");
+    attributeElement->addItems({"vertex","edge","facet","body","facetedge"});
+    attributeName=new QLineEdit; attributeName->setObjectName("declAttributeName");
+    attributeName->setAccessibleName("Extra attribute name");
+    attributeName->setPlaceholderText("name, e.g. ref_coord"); attributeName->setMaximumWidth(160);
+    attributeType=new QComboBox; attributeType->setObjectName("declAttributeType");
+    attributeType->setAccessibleName("Extra attribute datatype");
+    attributeType->addItems(attributeDatatypes());
+    attributeType->setToolTip("real holds any number; the integer types store the value converted (2.7 is 2)");
+    attributeSizes=new QLineEdit; attributeSizes->setObjectName("declAttributeSizes");
+    attributeSizes->setAccessibleName("Extra attribute array sizes");
+    attributeSizes->setPlaceholderText("sizes: empty = one value, 3 = a vector, 3 2 = a 3 by 2 array");
+    attributeRow->addWidget(new QLabel("Element:")); attributeRow->addWidget(attributeElement);
+    attributeRow->addWidget(attributeName); attributeRow->addWidget(new QLabel("Type:"));
+    attributeRow->addWidget(attributeType); attributeRow->addWidget(attributeSizes,1);
+    attributeLayout->addLayout(attributeRow);
+    auto attributeButtons=new QHBoxLayout;
+    addAttribute=new QPushButton("Declare attribute"); addAttribute->setObjectName("declAddAttribute");
+    updateAttribute=new QPushButton("Update selected"); updateAttribute->setObjectName("declUpdateAttribute");
+    removeAttribute=new QPushButton("Remove selected"); removeAttribute->setObjectName("declRemoveAttribute");
+    ActionSpec attributeHelp; attributeHelp.manualFile="datafile.htm"; attributeHelp.manualAnchor="extra decl";
+    const auto attributeUrl=Actions::manualUrl(attributeHelp,Actions::documentationRoot());
+    attributeManual=new QPushButton("Extra attribute manual"); attributeManual->setObjectName("declAttributeManual");
+    attributeManual->setProperty("manualUrl",attributeUrl); attributeManual->setEnabled(!attributeUrl.isEmpty());
+    attributeManual->setToolTip(attributeUrl.isEmpty()?QString("No local manual page found for datafile.htm"):attributeUrl);
+    connect(attributeManual,&QPushButton::clicked,this,[attributeUrl] {
+        if(!attributeUrl.isEmpty()) QDesktopServices::openUrl(QUrl(attributeUrl));
+    });
+    attributeButtons->addWidget(addAttribute); attributeButtons->addWidget(updateAttribute);
+    attributeButtons->addWidget(removeAttribute); attributeButtons->addStretch();
+    attributeButtons->addWidget(attributeManual);
+    attributeLayout->addLayout(attributeButtons);
+    attributeDomain=new QLabel; attributeDomain->setObjectName("declAttributeDomain"); attributeDomain->setWordWrap(true);
+    attributeLayout->addWidget(attributeDomain);
+    layout->addWidget(attributes);
 
     // ---- level-set constraints --------------------------------------------
     auto constraints=new QGroupBox("Level-set constraints f(x1..xN) = 0");
@@ -214,6 +306,52 @@ DeclarationPanel::DeclarationPanel(Shell *owner,QWidget *parent):QWidget(parent)
     boundaryLayout->addLayout(boundaryButtons);
     layout->addWidget(boundaries);
 
+    // ---- 21j energy and content integrands --------------------------------
+    auto integrands=new QGroupBox("Energy and content integrands of the selected constraint or boundary");
+    integrands->setObjectName("declIntegrands");
+    auto integrandLayout=new QVBoxLayout(integrands);
+    integrandTarget=new QLabel; integrandTarget->setObjectName("declIntegrandTarget");
+    integrandTarget->setWordWrap(true);
+    integrandDomain=new QLabel; integrandDomain->setObjectName("declIntegrandDomain");
+    integrandDomain->setWordWrap(true);
+    integrandLayout->addWidget(integrandTarget); integrandLayout->addWidget(integrandDomain);
+    hasEnergy=new QCheckBox("Energy integrand (e1..eK), added to the total energy");
+    hasEnergy->setObjectName("declHasEnergy");
+    energyForm=new QFormLayout;
+    hasContent=new QCheckBox("Content integrand (c1..cK), added to the volume of bodies on its edges");
+    hasContent->setObjectName("declHasContent");
+    contentForm=new QFormLayout;
+    integrandLayout->addWidget(hasEnergy); integrandLayout->addLayout(energyForm);
+    integrandLayout->addWidget(hasContent); integrandLayout->addLayout(contentForm);
+    auto rankRow=new QHBoxLayout;
+    contentRank=new QLineEdit; contentRank->setObjectName("declContentRank");
+    contentRank->setPlaceholderText("content_rank (constant; empty = 0)");
+    contentRank->setAccessibleName("Content rank");
+    contentRank->setToolTip("content_rank: where two constraints with content meet, the content of the one with the "
+                            "higher rank counts on a positively oriented facet (src/lexinit2.c); the engine truncates "
+                            "it to an integer");
+    partnerHitting=new QCheckBox("partner_hitting (boundary)"); partnerHitting->setObjectName("declPartnerHitting");
+    partnerHitting->setToolTip("partner_hitting: a boundary flag read with convex and nonwall, used with the "
+                               "hit_partner vertex attribute");
+    rankRow->addWidget(new QLabel("content_rank:")); rankRow->addWidget(contentRank,1);
+    rankRow->addWidget(partnerHitting);
+    integrandLayout->addLayout(rankRow);
+    auto integrandBuilderRow=new QHBoxLayout;
+    integrandComponent=new QComboBox; integrandComponent->setObjectName("declIntegrandComponent");
+    integrandComponent->setAccessibleName("Integrand component");
+    integrandToBuilder=new QPushButton("Component to builder"); integrandToBuilder->setObjectName("declIntegrandToBuilder");
+    integrandToBuilder->setToolTip("Edit the chosen component as a tree in the Expression builder (checked as an "
+                                   "integrand over x1..xN)");
+    integrandFromBuilder=new QPushButton("Component from builder"); integrandFromBuilder->setObjectName("declIntegrandFromBuilder");
+    integrandFromBuilder->setToolTip("Put the Expression builder's expression in the chosen component");
+    setIntegrands=new QPushButton("Set integrands"); setIntegrands->setObjectName("declSetIntegrands");
+    integrandManual=new QPushButton("Integrand manual"); integrandManual->setObjectName("declIntegrandManual");
+    integrandBuilderRow->addWidget(integrandComponent); integrandBuilderRow->addWidget(integrandToBuilder);
+    integrandBuilderRow->addWidget(integrandFromBuilder); integrandBuilderRow->addStretch();
+    integrandBuilderRow->addWidget(setIntegrands); integrandBuilderRow->addWidget(integrandManual);
+    integrandLayout->addLayout(integrandBuilderRow);
+    layout->addWidget(integrands);
+
     // ---- assignments to the author selection -------------------------------
     auto assignments=new QGroupBox("Assign the Author selection (vertices, edges, facets)");
     auto assignmentLayout=new QVBoxLayout(assignments);
@@ -284,12 +422,55 @@ DeclarationPanel::DeclarationPanel(Shell *owner,QWidget *parent):QWidget(parent)
         }
         report(!id.isEmpty(),"Parameter "+name+" = "+parameterValue->text().trimmed(),why);
     });
+    connect(setOptimization,&QPushButton::clicked,this,[=] {
+        const auto id=selectedParameter();
+        QString why;
+        const bool ok=!id.isEmpty() && document().setParameterOptimization(id,parameterOptimizing->isChecked(),
+            parameterDelta->text(),parameterScale->text(),&why);
+        report(ok,parameterName->text().trimmed()+(parameterOptimizing->isChecked()?" is optimizing":" is fixed"),
+               id.isEmpty()?"select a parameter row":why);
+        if(ok) selectDeclaration(id);
+    });
     connect(setParameterFile,&QPushButton::clicked,this,[=] {
         const auto name=parameterName->text().trimmed();
         QString why;
         const auto id=document().setParameterFile(name,parameterFile->text().trimmed(),&why);
         if(id.isEmpty() && why.isEmpty()) why=document().takeRefusal();
         report(!id.isEmpty(),"Parameter "+name+" reads its values from "+parameterFile->text().trimmed(),why);
+    });
+    // ---- 21m extra attribute gestures -------------------------------------
+    connect(addAttribute,&QPushButton::clicked,this,[=] {
+        QString why;
+        const auto value=attributeFromForm(&why);
+        const auto id=value?document().declareAttribute(*value,&why):AuthorId();
+        report(!id.isEmpty(),"Extra attribute "+attributeName->text().trimmed()+" declared",why);
+        if(!id.isEmpty()) selectDeclaration(id);
+    });
+    connect(updateAttribute,&QPushButton::clicked,this,[=] {
+        QString why;
+        const auto id=selectedAttribute();
+        const auto value=attributeFromForm(&why);
+        const bool ok=!id.isEmpty() && value && document().updateAttribute(id,*value,&why);
+        report(ok,"Extra attribute updated",id.isEmpty()?"select an extra attribute row":why);
+        if(ok) selectDeclaration(id);
+    });
+    connect(removeAttribute,&QPushButton::clicked,this,[=] {
+        QString why;
+        const auto id=selectedAttribute();
+        const bool ok=!id.isEmpty() && document().removeAttribute(id,&why);
+        report(ok,"Extra attribute removed",id.isEmpty()?"select an extra attribute row":why);
+    });
+    connect(attributeTable,&QTableWidget::itemSelectionChanged,this,[this] {
+        if(refreshing) return;
+        const auto *item=shell->authorDocument?shell->authorDocument->model().attribute(selectedAttribute()):nullptr;
+        if(!item) return;
+        attributeElement->setCurrentText(item->element);
+        attributeName->setText(item->name);
+        attributeType->setCurrentText(item->type);
+        QStringList sizes;
+        for(const int size: item->sizes) sizes<<QString::number(size);
+        attributeSizes->setText(sizes.join(' '));
+        attributeDomain->setText(shell->authorDocument->model().attributeDomain(*item));
     });
     connect(removeParameter,&QPushButton::clicked,this,[=] {
         QString why; const bool ok=document().removeDeclaration(selectedParameter(),&why);
@@ -377,6 +558,37 @@ DeclarationPanel::DeclarationPanel(Shell *owner,QWidget *parent):QWidget(parent)
     connect(unfix,&QPushButton::clicked,this,[=] {
         QString why; const bool ok=document().setFixed(false,&why); report(ok,"Selection unfixed",why);
     });
+    // ---- 21j integrand gestures ---------------------------------------------
+    connect(hasEnergy,&QCheckBox::toggled,this,[this](bool on) { for(auto edit:energyEdits) edit->setEnabled(on); });
+    connect(hasContent,&QCheckBox::toggled,this,[this](bool on) { for(auto edit:contentEdits) edit->setEnabled(on); });
+    connect(integrandToBuilder,&QPushButton::clicked,this,[this] {
+        if(auto *edit=integrandEdit(integrandComponent->currentIndex())) toBuilder(edit->text(),4);
+    });
+    connect(integrandFromBuilder,&QPushButton::clicked,this,[this] {
+        const int index=integrandComponent->currentIndex();
+        auto *edit=integrandEdit(index);
+        if(!edit || !shell->expressionPanel) return;
+        edit->setText(shell->expressionPanel->builder.preservingSource());
+        (index<energyEdits.size()?hasEnergy:hasContent)->setChecked(true);
+        status->setText("The builder's expression is in "+integrandComponent->currentText()+"; use Set integrands.");
+    });
+    connect(setIntegrands,&QPushButton::clicked,this,[=] {
+        const auto id=integrandOwner();
+        DeclarationIntegrands value;
+        if(hasEnergy->isChecked()) for(auto edit:energyEdits) value.energy<<edit->text();
+        if(hasContent->isChecked()) for(auto edit:contentEdits) value.content<<edit->text();
+        value.contentRank=contentRank->text();
+        QString why;
+        const bool ok=!id.isEmpty() && document().setIntegrands(id,value,
+            partnerHitting->isEnabled() && partnerHitting->isChecked(),&why);
+        report(ok,"Integrands set",id.isEmpty()?"select a constraint or boundary row":why);
+        if(ok) selectDeclaration(id);
+    });
+    connect(integrandManual,&QPushButton::clicked,this,[this] {
+        const auto url=integrandManual->property("manualUrl").toString();
+        if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url));
+    });
+
     for(auto table:{parameterTable,constraintTable,boundaryTable})
         connect(table,&QTableWidget::itemSelectionChanged,this,[this,table] {
             if(refreshing) return;
@@ -406,13 +618,111 @@ void DeclarationPanel::rebuildComponents(int dimension)
     builderComponent->setRange(1,dimension);
 }
 
+void DeclarationPanel::rebuildIntegrands(int count)
+{
+    if(energyEdits.size()==count) return;
+    auto rebuild=[&](QFormLayout *form,QVector<QLineEdit *> &edits,const QString &letter,QCheckBox *box) {
+        while(form->rowCount()>0) form->removeRow(0);
+        edits.clear();
+        for(int k=0;k<count;++k) {
+            auto edit=new QLineEdit;
+            const auto name=letter+QString::number(k+1);
+            edit->setObjectName("declIntegrand"+name);
+            edit->setAccessibleName("Integrand component "+name);
+            edit->setPlaceholderText(name+" over the coordinates x1..xN");
+            edit->setEnabled(box->isChecked());
+            form->addRow(name+":",edit);
+            edits<<edit;
+        }
+    };
+    rebuild(energyForm,energyEdits,"e",hasEnergy);
+    rebuild(contentForm,contentEdits,"c",hasContent);
+    integrandComponent->clear();
+    for(int k=0;k<count;++k) integrandComponent->addItem("e"+QString::number(k+1));
+    for(int k=0;k<count;++k) integrandComponent->addItem("c"+QString::number(k+1));
+}
+
+QLineEdit *DeclarationPanel::integrandEdit(int index) const
+{
+    if(index<0) return nullptr;
+    if(index<energyEdits.size()) return energyEdits[index];
+    index-=energyEdits.size();
+    return index<contentEdits.size()?contentEdits[index]:nullptr;
+}
+
+AuthorId DeclarationPanel::integrandOwner() const
+{
+    const auto constraint=selectedConstraint();
+    return constraint.isEmpty()?selectedBoundary():constraint;
+}
+
+void DeclarationPanel::loadIntegrands(bool force)
+{
+    const auto &model=shell->authorDocument->model();
+    const auto id=integrandOwner();
+    const auto *in=model.integrands(id);
+    const auto *constraint=model.constraint(id);
+    const auto *boundary=model.boundary(id);
+    int count=model.integrandComponents();
+    if(in) count=qMax(count,qMax(in->energy.size(),in->content.size()));
+    const std::optional<DeclarationIntegrands> stored=in?std::optional<DeclarationIntegrands>(*in):std::nullopt;
+    const bool partner=boundary && boundary->partnerHitting;
+    if(!force && id==loadedOwner && stored==loadedIntegrands && partner==loadedPartner && count==loadedComponents)
+        return;
+    loadedOwner=id; loadedIntegrands=stored; loadedPartner=partner; loadedComponents=count;
+    rebuildIntegrands(qMax(1,count));
+    const QString name=constraint?"constraint "+constraint->sourceLabel:boundary?"boundary "+boundary->sourceLabel:QString();
+    integrandTarget->setText(name.isEmpty()?QString("Select a constraint or boundary row to edit its integrands."):
+        "Editing "+name+": each component is an expression over x1..x"+
+        QString::number(model.settings.spaceDimension)+" (not p1..pk); "+
+        QString::number(model.integrandComponents())+" component(s) in this model.");
+    integrandDomain->setText(in?model.integrandDomain(*in):QString());
+    hasEnergy->setChecked(in && !in->energy.isEmpty());
+    hasContent->setChecked(in && !in->content.isEmpty());
+    for(int k=0;k<energyEdits.size();++k) energyEdits[k]->setText(in?in->energy.value(k):QString());
+    for(int k=0;k<contentEdits.size();++k) contentEdits[k]->setText(in?in->content.value(k):QString());
+    contentRank->setText(in?in->contentRank:QString());
+    partnerHitting->setEnabled(boundary!=nullptr);
+    partnerHitting->setChecked(boundary && boundary->partnerHitting);
+    for(auto widget:std::initializer_list<QWidget *>{hasEnergy,hasContent,contentRank,integrandComponent,
+                                                     integrandToBuilder,integrandFromBuilder,setIntegrands})
+        widget->setEnabled(in!=nullptr);
+    // The manual's declaration section for the owner's kind.
+    ActionSpec manual; manual.manualFile="datafile.htm";
+    manual.manualAnchor=boundary?"boundary decl":"constraint decl";
+    const auto url=Actions::manualUrl(manual,Actions::documentationRoot());
+    integrandManual->setProperty("manualUrl",url);
+    integrandManual->setEnabled(!url.isEmpty());
+}
+
 AuthorId DeclarationPanel::selectedConstraint() const { return currentId(constraintTable); }
 AuthorId DeclarationPanel::selectedBoundary() const { return currentId(boundaryTable); }
 AuthorId DeclarationPanel::selectedParameter() const { return currentId(parameterTable); }
+AuthorId DeclarationPanel::selectedAttribute() const { return currentId(attributeTable); }
+
+std::optional<ExtraAttribute> DeclarationPanel::attributeFromForm(QString *why) const
+{
+    ExtraAttribute value;
+    value.element=attributeElement->currentText();
+    value.name=attributeName->text().trimmed();
+    value.type=attributeType->currentText();
+    // Sizes are whole numbers separated by spaces, commas or x ("3 2", "3x2").
+    const auto words=attributeSizes->text().split(QRegularExpression("[\\s,xX\\[\\]]+"),Qt::SkipEmptyParts);
+    for(const auto &word: words) {
+        bool ok=false; const int size=word.toInt(&ok);
+        if(!ok || size<0) {
+            if(why) *why="the sizes '"+attributeSizes->text()+"' are not whole numbers of at least 0, one per "
+                         "dimension (the reader takes integer literals only, engine error 1069)";
+            return std::nullopt;
+        }
+        value.sizes.append(size);
+    }
+    return value;
+}
 
 void DeclarationPanel::selectDeclaration(const AuthorId &id)
 {
-    for(auto table:{parameterTable,constraintTable,boundaryTable})
+    for(auto table:{parameterTable,attributeTable,constraintTable,boundaryTable})
         for(int row=0;row<table->rowCount();++row)
             if(table->item(row,0) && table->item(row,0)->data(IdRole).toString()==id) {
                 table->selectRow(row);
@@ -437,7 +747,10 @@ void DeclarationPanel::loadSelectedIntoForms()
     for(const auto &item:model.parameters) if(item.authorId==selectedParameter()) {
         parameterName->setText(item.name); parameterValue->setText(item.value);
         parameterFile->setText(item.valueFile);
+        parameterOptimizing->setChecked(item.optimizing);
+        parameterDelta->setText(item.delta); parameterScale->setText(item.scale);
     }
+    loadIntegrands(true);
 }
 
 void DeclarationPanel::toBuilder(const QString &text,int context)
@@ -475,7 +788,19 @@ void DeclarationPanel::refresh()
         .arg(n).arg(model.settings.representation));
 
     const auto keepParameter=selectedParameter(),keepConstraint=selectedConstraint(),
-               keepBoundary=selectedBoundary();
+               keepBoundary=selectedBoundary(),keepAttribute=selectedAttribute();
+    // 21m: extra attribute declarations and how many elements give a value.
+    attributeTable->setRowCount(model.attributes.size());
+    for(int row=0;row<model.attributes.size();++row) {
+        const auto &item=model.attributes[row];
+        setRow(attributeTable,row,item.authorId,{item.name,item.element,item.type,
+            item.sizes.isEmpty()?QString("scalar"):attributeSizesText(item.sizes),
+            QString::number(model.attributeUses(item.authorId).size()),model.attributeDomain(item)});
+    }
+    if(const auto *item=model.attribute(keepAttribute)) attributeDomain->setText(model.attributeDomain(*item));
+    else attributeDomain->setText(model.attributes.isEmpty()?QString("No extra attributes. Declare one to give "
+        "every element of a type its own value (vector, matrix or number); set values in the Author dock."):
+        QString());
     auto assigned=[&](auto test) {
         int v=0,e=0,f=0;
         for(const auto &item:model.vertices) v+=test(item.properties);
@@ -487,7 +812,7 @@ void DeclarationPanel::refresh()
     for(int row=0;row<model.parameters.size();++row) {
         const auto &item=model.parameters[row];
         setRow(parameterTable,row,item.authorId,{item.name,item.valueFile.isEmpty()?item.value:
-                   "values from file \""+item.valueFile+"\"",QString::number(row+1)});
+                   "values from file \""+item.valueFile+"\"",model.optimizationText(item),QString::number(row+1)});
     }
     // 21e: where the engine would open each parameter_file.
     QStringList files;
@@ -500,7 +825,9 @@ void DeclarationPanel::refresh()
     constraintTable->setRowCount(model.constraints.size());
     for(int row=0;row<model.constraints.size();++row) {
         const auto &item=model.constraints[row];
-        setRow(constraintTable,row,item.authorId,{item.sourceLabel,item.formula,flagsText(item),
+        const auto withIntegrands=integrandText(item.integrands);
+        setRow(constraintTable,row,item.authorId,{item.sourceLabel,item.formula,
+            flagsText(item)+(withIntegrands.isEmpty()?QString():"; "+withIntegrands),
             model.constraintDomain(item),
             assigned([&](const ElementProperties &p) { return p.constraints.contains(item.authorId); })});
     }
@@ -512,10 +839,12 @@ void DeclarationPanel::refresh()
             functions<<"x"+QString::number(axis+1)+": "+item.components[axis];
         setRow(boundaryTable,row,item.authorId,{item.sourceLabel,
             "p1"+(item.parameterCount>1?"..p"+QString::number(item.parameterCount):QString()),
-            functions.join(";  "),model.boundaryDomain(item),
+            functions.join(";  ")+(integrandText(item.integrands).isEmpty()?QString():
+                                   ";  "+integrandText(item.integrands)+(item.partnerHitting?", partner_hitting":"")),
+            model.boundaryDomain(item),
             assigned([&](const ElementProperties &p) { return p.boundary==item.authorId; })});
     }
-    for(const auto &id:{keepParameter,keepConstraint,keepBoundary}) if(!id.isEmpty()) selectDeclaration(id);
+    for(const auto &id:{keepParameter,keepAttribute,keepConstraint,keepBoundary}) if(!id.isEmpty()) selectDeclaration(id);
 
     auto fill=[](QComboBox *box,const QVector<QPair<QString,AuthorId>> &items) {
         const auto keep=box->currentData().toString();
@@ -550,6 +879,7 @@ void DeclarationPanel::refresh()
     diagnostics->clear();
     QHash<AuthorId,QString> owners;
     for(const auto &item:model.parameters) owners.insert(item.authorId,"parameter "+item.name);
+    for(const auto &item:model.attributes) owners.insert(item.authorId,"extra attribute "+item.name);
     for(const auto &item:model.constraints) owners.insert(item.authorId,"constraint "+item.sourceLabel);
     for(const auto &item:model.boundaries) owners.insert(item.authorId,"boundary "+item.sourceLabel);
     for(const auto &item:model.vertices) owners.insert(item.authorId,"vertex "+item.sourceLabel);
@@ -562,6 +892,7 @@ void DeclarationPanel::refresh()
     }
     if(diagnostics->count()==0) diagnostics->addItem("No declaration or assignment problems.");
 
+    loadIntegrands();
     refreshSourceMap();
     refreshing=wasRefreshing;
 }

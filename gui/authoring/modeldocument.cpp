@@ -13,6 +13,7 @@
 #include <QSet>
 #include <QUuid>
 #include <algorithm>
+#include <functional>
 #include <cmath>
 
 namespace Authoring {
@@ -75,6 +76,24 @@ QJsonArray refsJson(const QVector<OrientedRef> &references)
     return result;
 }
 
+// 21m: extra attribute values as [{attribute, value}] in line order.
+QJsonArray extrasJson(const QVector<AttributeValue> &extras)
+{
+    QJsonArray result;
+    for(const auto &extra: extras) result.append(QJsonObject{{"attribute",extra.attribute},{"value",extra.value}});
+    return result;
+}
+
+QVector<AttributeValue> readExtras(const QJsonValue &value)
+{
+    QVector<AttributeValue> result;
+    for(const auto &entry: value.toArray()) {
+        const auto object=entry.toObject();
+        result.append({object.value("attribute").toString(),object.value("value").toString()});
+    }
+    return result;
+}
+
 QJsonObject propertiesJson(const ElementProperties &properties)
 {
     QJsonArray constraints;
@@ -87,6 +106,17 @@ QJsonObject propertiesJson(const ElementProperties &properties)
         for(const auto &id: properties.quantities) quantities.append(id);
         result.insert("quantities",quantities);
     }
+    // 21k, additive: optional fields; format_version stays 1.
+    auto value=[&](const char *key,const QString &text) { if(!text.isEmpty()) result.insert(key,text); };
+    value("color",properties.color); value("frontcolor",properties.frontColor);
+    value("backcolor",properties.backColor); value("density",properties.density);
+    value("tag",properties.tag); value("original",properties.original);
+    // 21l, additive: element flags, written only when set.
+    auto flag=[&](const char *key,bool on) { if(on) result.insert(key,true); };
+    flag("efixed",properties.efixed); flag("bare",properties.bare); flag("hit_partner",properties.hitPartner);
+    flag("noncontent",properties.noncontent); flag("no_display",properties.noDisplay);
+    // 21m, additive: extra attribute values, written only when present.
+    if(!properties.extras.isEmpty()) result.insert("extras",extrasJson(properties.extras));
     return result;
 }
 
@@ -122,14 +152,38 @@ void appendParts(Emission &emission, const AuthorId &id, const QString &role,
     emission.fields.append(fields);
 }
 
+// 21j: a declaration's energy and content blocks after its formula or
+// coordinate functions: a keyword line (span role `energy` / `content`) and
+// one `eK:` / `cK:` line per component (span `energy:k`, field
+// `energy_formula:k`), as doc/datafile.htm writes them.
+void appendIntegrands(Emission &emission,const AuthorId &id,const DeclarationIntegrands &integrands)
+{
+    auto block=[&](const QVector<QString> &list,const QString &name,const QString &letter) {
+        if(list.isEmpty()) return;
+        appendLine(emission,id,name,"  "+name+":");
+        for(int k=0;k<list.size();++k)
+            appendParts(emission,id,name+":"+QString::number(k),
+                {{"    "+letter+QString::number(k+1)+": ",{}},{list[k],name+"_formula:"+QString::number(k)}});
+    };
+    block(integrands.energy,"energy","e");
+    block(integrands.content,"content","c");
+}
+
+
 QString propertyText(const ElementProperties &properties,
                      const QHash<AuthorId,QString> &constraintLabels,
                      const QHash<AuthorId,QString> &boundaryLabels,
-                     const QHash<AuthorId,QString> &quantityWords={})
+                     const QHash<AuthorId,QString> &quantityWords={},
+                     const QHash<AuthorId,QString> &attributeNames={})
 {
     QStringList values;
-    if(properties.fixed) values << "fixed";
+    // 21l: an edge's fixed flag keeps its `efixed` spelling (its own token).
+    if(properties.fixed) values << (properties.efixed ? "efixed" : "fixed");
     if(properties.noRefine) values << "no_refine";
+    if(properties.bare) values << "bare";
+    if(properties.hitPartner) values << "hit_partner";
+    if(properties.noncontent) values << "noncontent";
+    if(properties.noDisplay) values << "no_display";
     for(const auto &id: properties.constraints)
         values << "constraint " + constraintLabels.value(id,"<missing>");
     if(!properties.boundary.isEmpty())
@@ -138,6 +192,19 @@ QString propertyText(const ElementProperties &properties,
     // (QUANTITY_NAME_); `quantity NAME` fails on vertex and facet lines in
     // src/lexinit.c (errors 1121/1179).  A named instance is `method NAME`.
     for(const auto &id: properties.quantities) values << quantityWords.value(id,"<missing>");
+    // 21k: valued properties.  A facet's `color` sets both sides, so it goes
+    // before frontcolor and backcolor (a later color overrides them).  A
+    // constant expression is written as typed: the reader takes it across
+    // words (`density TT + 1`, measured), and the importer joins them again.
+    auto value=[&](const char *keyword,const QString &text) {
+        if(!text.isEmpty()) values << QString(keyword)+" "+text.trimmed();
+    };
+    value("color",properties.color); value("frontcolor",properties.frontColor);
+    value("backcolor",properties.backColor); value("density",properties.density);
+    value("tag",properties.tag); value("original",properties.original);
+    // 21m: extra attribute values, each its name and initializer as held.
+    for(const auto &extra: properties.extras)
+        values << attributeNames.value(extra.attribute,"<missing>")+" "+extra.value.trimmed();
     return values.isEmpty() ? QString() : "  " + values.join("  ");
 }
 
@@ -191,10 +258,65 @@ bool reservedName(const QString &name)
     return key=="pi" || key=="e" || key=="g";
 }
 
+// 21m: why the datafile reader would not take `name` as a new extra
+// attribute name (empty when it would), measured on the CLI.  The tables are
+// generated from src/datafile.lex (gui/authoring/generate_keyword_catalog.py).
+struct LexerKeyword { const char *name; const char *table; };
+const LexerKeyword lexerKeywords[]={
+#include "keywordcatalog.inc"
+};
+const char *datafileKeywords[]={
+#include "datafilekeywords.inc"
+};
+
+QString attributeNameClash(const QString &name)
+{
+    const auto key=name.toLower();
+    if(reservedName(name)) return "an engine token (a coordinate, a boundary parameter p1..p9, or pi/e/G): "
+                                  "DATAFILE ERROR 1067";
+    static const QSet<QString> datafileWords=[] {
+        QSet<QString> words;
+        for(const char *word: datafileKeywords) words.insert(QString::fromLatin1(word));
+        return words;
+    }();
+    if(datafileWords.contains(key)) return "a datafile keyword: DATAFILE ERROR 1067 (Need new identifier)";
+    // The predefined extra attributes (vertexnormal, the constraint lists,
+    // __force, __velocity) are found before the command keywords (measured:
+    // vertexnormal is 1067, while area or refine only warn 2328).
+    if(const auto *builtin=Ex::findAttribute(name);
+       builtin && (builtin->token=="EXTRA_ATTRIBUTE_" || builtin->token=="VERTEXNORMAL_"))
+        return "a predefined extra attribute: DATAFILE ERROR 1067 (Need new identifier)";
+    for(const auto &row: lexerKeywords) if(key==QLatin1String(row.name)) {
+        const QString table=QString::fromLatin1(row.table);
+        if(table=="command_keywords" || table=="togglenames")
+            return "a command keyword: the engine warns 2328 and the attribute cannot be read back (ERROR 3574)";
+        return "a lexer keyword ("+table+"): DATAFILE ERROR 1067 (Need new identifier)";
+    }
+    if(Ex::findAttribute(name)) return "a built-in element attribute: DATAFILE ERROR 1067 (Need new identifier)";
+    return {};
+}
+
 QJsonArray stringsJson(const QVector<QString> &values)
 {
     QJsonArray result;
     for(const auto &value: values) result.append(value);
+    return result;
+}
+
+// 21j, additive: optional fields; format_version stays 1.
+void integrandsJson(QJsonObject &object,const DeclarationIntegrands &integrands)
+{
+    if(!integrands.energy.isEmpty()) object.insert("energy",stringsJson(integrands.energy));
+    if(!integrands.content.isEmpty()) object.insert("content",stringsJson(integrands.content));
+    if(!integrands.contentRank.isEmpty()) object.insert("content_rank",integrands.contentRank);
+}
+
+DeclarationIntegrands readIntegrands(const QJsonObject &object)
+{
+    DeclarationIntegrands result;
+    for(const auto &entry: object.value("energy").toArray()) result.energy.append(entry.toString());
+    for(const auto &entry: object.value("content").toArray()) result.content.append(entry.toString());
+    result.contentRank=object.value("content_rank").toString();
     return result;
 }
 
@@ -209,6 +331,18 @@ ElementProperties readProperties(const QJsonValue &value)
     result.boundary=object.value("boundary").toString();
     for(const auto &entry: object.value("quantities").toArray())
         result.quantities.append(entry.toString());
+    result.color=object.value("color").toString();
+    result.frontColor=object.value("frontcolor").toString();
+    result.backColor=object.value("backcolor").toString();
+    result.density=object.value("density").toString();
+    result.tag=object.value("tag").toString();
+    result.original=object.value("original").toString();
+    result.efixed=object.value("efixed").toBool();
+    result.bare=object.value("bare").toBool();
+    result.hitPartner=object.value("hit_partner").toBool();
+    result.noncontent=object.value("noncontent").toBool();
+    result.noDisplay=object.value("no_display").toBool();
+    result.extras=readExtras(object.value("extras"));
     return result;
 }
 
@@ -416,6 +550,8 @@ QList<Diagnostic> ModelDocument::validate() const
         ids.insert(value);
     };
     id(authorId,"Document");
+    for(const auto &item: warningControls) id(item.authorId,"Warning control");
+    for(const auto &item: attributes) id(item.authorId,"Extra attribute");
     for(const auto &item: parameters) id(item.authorId,"Parameter");
     for(const auto &item: constraints) id(item.authorId,"Constraint");
     for(const auto &item: boundaries) id(item.authorId,"Boundary");
@@ -480,9 +616,67 @@ QList<Diagnostic> ModelDocument::validate() const
         Ex::Context sequential=value; sequential.parameters=earlier;
         checkExpression(item.value,sequential,item.authorId,"value","Parameter "+item.name+" value");
         earlier<<item.name;
-        if(item.optimizing && item.delta.trimmed().isEmpty()) issue(result,"missing_delta",
-            "Optimizing parameter "+item.name+" needs a positive delta expression",
-            item.authorId,"delta");
+        // 21n: pdelta and pscale are constant expressions read after the
+        // value (the parameter itself is declared by then); empty is the
+        // engine default (0.0001 and 1).  The reader takes any value,
+        // measured: a delta of 0 or less and a scale of 0 load.
+        sequential.parameters=earlier;
+        checkExpression(item.delta,sequential,item.authorId,"delta","Parameter "+item.name+" pdelta");
+        checkExpression(item.scale,sequential,item.authorId,"scale","Parameter "+item.name+" pscale");
+        if(!item.delta.trimmed().isEmpty()) {
+            const auto delta=advisoryValue(item.delta);
+            if(delta && *delta<=0) result.append({Diagnostic::Warning,"nonpositive_delta","Parameter "+item.name+
+                " pdelta "+item.delta.trimmed()+" is not positive: the engine takes it, but its finite-difference "
+                "gradient divides by it",item.authorId,"delta"});
+        }
+        if(!item.scale.trimmed().isEmpty()) {
+            const auto scale=advisoryValue(item.scale);
+            if(scale && *scale==0 && item.optimizing) result.append({Diagnostic::Warning,"zero_scale","Optimizing "
+                "parameter "+item.name+" has pscale 0: the engine takes it and never moves the parameter",
+                item.authorId,"scale"});
+        }
+    }
+    // 21n: constraint_tolerance and scale_limit are constant expressions over
+    // the parameters.  A tolerance of 0 or less is replaced by the default
+    // with warning 2102 (measured), so the author refuses it.
+    {
+        Ex::Context setting=value; setting.parameters=parameterNames;
+        checkExpression(settings.constraintTolerance,setting,authorId,"constraint_tolerance","constraint_tolerance");
+        checkExpression(settings.scaleLimit,setting,authorId,"scale_limit","scale_limit");
+        if(!settings.constraintTolerance.trimmed().isEmpty()) {
+            const auto tolerance=advisoryValue(settings.constraintTolerance);
+            if(tolerance && *tolerance<=0) issue(result,"invalid_constraint_tolerance","constraint_tolerance "+
+                settings.constraintTolerance.trimmed()+" must be positive: the engine replaces it with 1e-12 "
+                "(warning 2102)",authorId,"constraint_tolerance");
+        }
+        if(!settings.scaleLimit.trimmed().isEmpty()) {
+            const auto limit=advisoryValue(settings.scaleLimit);
+            if(limit && *limit<=0) result.append({Diagnostic::Warning,"nonpositive_scale_limit","scale_limit "+
+                settings.scaleLimit.trimmed()+" is not positive: the engine takes it, and the iteration's scale "
+                "factor can then not be positive",authorId,"scale_limit"});
+        }
+    }
+    // 21n: warning numbers are integers; the engine keeps at most 100
+    // suppressed (warning 4532 refuses the rest).
+    {
+        QVector<int> list;
+        for(const auto &item: warningControls) {
+            const QString what=(item.suppress?"suppress_warning ":"unsuppress_warning ")+QString::number(item.number);
+            if(item.number<1) result.append({Diagnostic::Warning,"warning_number",what+": no engine warning has a "
+                "number below 1; the engine takes it",item.authorId,"number"});
+            if(item.suppress) {
+                if(list.contains(item.number)) result.append({Diagnostic::Warning,"warning_suppressed",what+
+                    ": the warning is already suppressed; the engine lists it twice",item.authorId,"number"});
+                if(list.size()>=100) issue(result,"too_many_suppressed",what+": the engine suppresses at most 100 "
+                    "warnings (warning 4532)",item.authorId,"number");
+                else list.append(item.number);
+            } else {
+                const int at=list.indexOf(item.number);
+                if(at<0) result.append({Diagnostic::Warning,"warning_not_suppressed",what+": the warning is not "
+                    "suppressed here, so the line has no effect",item.authorId,"number"});
+                else { list[at]=list.last(); list.removeLast(); }
+            }
+        }
     }
     auto declarationLabel=[&](const QString &kind,const QString &label,const AuthorId &owner) {
         if(!(sourceLabel(label)||identifier(label))) {
@@ -497,6 +691,76 @@ QList<Diagnostic> ModelDocument::validate() const
             "Declaration name '"+label+"' is duplicated",owner,"source_label");
         declarationNames.insert(label.toLower());
     };
+    // 21j: energy and content integrands (src/lexinit2.c).  Each component is
+    // an exparse(SDIM) expression: coordinates, parameters, no boundary
+    // parameter and no equation (measured: the engine reads `e1: p1` and
+    // `e1: y = 0` without an error, as P1 and as y).  The engine integrates
+    // an integrand only when it has exactly integrandComponents() components
+    // (src/cnstrnt.c); any other count is an engine error or is silently
+    // ignored, so every other count is refused here.
+    auto checkIntegrands=[&](const DeclarationIntegrands &in,const AuthorId &owner,const QString &what,
+                             bool boundary) {
+        const int wanted=integrandComponents();
+        const int n=settings.spaceDimension;
+        // MAXCONCOMP = MAXCOORD*(MAXCOORD-1)/2 energy components for a
+        // constraint, MAXCOORD for a boundary; content stops at SDIM.
+        const int energyLimit=boundary?4:6;
+        auto components=[&](const QVector<QString> &list,const QString &block,QChar letter) {
+            for(int k=0;k<list.size();++k) {
+                const QString field=block+":"+QString::number(k);
+                const QString name=what+" "+QString(letter)+QString::number(k+1);
+                if(list[k].trimmed().isEmpty()) issue(result,"missing_expression",name+" is empty",owner,field);
+                Ex::Context integrand=value;
+                integrand.where=Ex::Context::MethodIntegrand;
+                integrand.integrandCoordinates=n;
+                checkExpression(list[k],integrand,owner,field,name);
+            }
+        };
+        components(in.energy,"energy",'e');
+        components(in.content,"content",'c');
+        const QString shape=settings.representation=="string"?QString("a string model evaluates one component on "
+                                                                     "the vertices on it"):
+                            simplex()?QString("this simplex model integrates %1 components").arg(wanted):
+                            QString("a soap film in R^%1 integrates a vector field of %1 components over the edges "
+                                    "on it").arg(n);
+        if(in.energy.size()>energyLimit)
+            issue(result,"integrand_components",what+" energy has "+QString::number(in.energy.size())+
+                  " components; the engine reads at most e"+QString::number(energyLimit)+" and stops at the next "
+                  "(engine error 1106, illegal token)",owner,"energy");
+        else if(!in.energy.isEmpty() && in.energy.size()!=wanted)
+            issue(result,"integrand_components",what+" energy has "+QString::number(in.energy.size())+
+                  " component(s), but "+shape+"; the engine ignores it (warning 1139 on each edge on it, "
+                  "measured)",owner,"energy");
+        if(in.content.size()>n)
+            issue(result,"integrand_components",what+" content has "+QString::number(in.content.size())+
+                  " components; the engine reads at most c"+QString::number(n)+" in R^"+QString::number(n)+
+                  " (engine error 1106, illegal token)",owner,"content");
+        else if(!in.energy.isEmpty() && !in.content.isEmpty() && in.content.size()!=in.energy.size())
+            issue(result,"integrand_components",what+" has "+QString::number(in.energy.size())+" energy and "+
+                  QString::number(in.content.size())+" content components; the engine warns ("+
+                  (boundary?"1381":"1695")+") and evaluates the missing ones as null expressions (warning 1253, "
+                  "measured)",owner,"content");
+        else if(in.energy.isEmpty() && !in.content.isEmpty() && in.content.size()!=1 && in.content.size()!=n)
+            issue(result,"integrand_components",what+" content has "+QString::number(in.content.size())+
+                  " components; without energy the engine reads 1 or "+QString::number(n)+" (engine error "+
+                  (boundary?"1449":"1696")+")",owner,"content");
+        else if(!in.content.isEmpty() && in.content.size()!=wanted)
+            issue(result,"integrand_components",what+" content has "+QString::number(in.content.size())+
+                  " component(s), but "+shape+"; the engine ignores it (measured)",owner,"content");
+        if(!in.contentRank.trimmed().isEmpty()) {
+            // read_const(): a constant expression, truncated to an integer
+            // (measured: 1.5 reads as 1, angle/20 with angle 45 as 2).
+            checkExpression(in.contentRank,value,owner,"content_rank",what+" content_rank");
+            bool integer=false;
+            in.contentRank.trimmed().toInt(&integer);
+            bool number=false;
+            in.contentRank.trimmed().toDouble(&number);
+            if(number && !integer) result.append({Diagnostic::Warning,"content_rank_fraction",what+" content_rank "+
+                in.contentRank.trimmed()+" is not an integer; the engine truncates it (measured: 1.5 reads as 1)",
+                owner,"content_rank"});
+        }
+    };
+
     QSet<QString> constraintLabels;
     QSet<AuthorId> constraintIds;
     for(const auto &item: constraints) {
@@ -513,6 +777,7 @@ QList<Diagnostic> ModelDocument::validate() const
         if(item.nonnegative && item.nonpositive) issue(result,"conflicting_constraint_sign",
             "Constraint "+item.sourceLabel+" cannot be both nonnegative and nonpositive",
             item.authorId,"properties");
+        checkIntegrands(item.integrands,item.authorId,"Constraint "+item.sourceLabel,false);
     }
     QSet<QString> boundaryLabels;
     QHash<AuthorId,const Boundary *> boundaryById;
@@ -540,6 +805,7 @@ QList<Diagnostic> ModelDocument::validate() const
             checkExpression(item.components[axis],component,item.authorId,field,
                             "Boundary "+item.sourceLabel+" x"+QString::number(axis+1));
         }
+        checkIntegrands(item.integrands,item.authorId,"Boundary "+item.sourceLabel,true);
     }
     // ---- V08-01 named method instances and quantities -----------------------
     // Names share the engine's global symbol table with parameters and named
@@ -1181,13 +1447,38 @@ QList<Diagnostic> ModelDocument::validate() const
                         " exactly twice in opposite directions",body.authorId,"boundary");
                 }
             }
-        if(!rims.isEmpty()) {
-            std::sort(rims.begin(),rims.end(),[](const QString &a,const QString &b) {
+        // 21j: a rim edge on a constraint or boundary with a content
+        // integrand is closed by that integral: the engine adds it to the
+        // body's volume along the edge (src/calcforc.c calc_content(), fixed
+        // edges included).  Only rims without one leave the body open.
+        auto closedByContent=[&](const QString &label) -> QString {
+            for(const auto &edge: edges) if(edge.sourceLabel==label) {
+                for(const auto &id: edge.properties.constraints)
+                    if(const auto *on=constraint(id); on && !on->integrands.content.isEmpty())
+                        return "constraint "+on->sourceLabel;
+                if(const auto *on=boundary(edge.properties.boundary); on && !on->integrands.content.isEmpty())
+                    return "boundary "+on->sourceLabel;
+                return {};
+            }
+            return {};
+        };
+        QStringList open,closers;
+        for(const auto &rim: rims) {
+            const auto by=closedByContent(rim);
+            if(by.isEmpty()) open<<rim;
+            else if(!closers.contains(by)) closers<<by;
+        }
+        if(!open.isEmpty()) {
+            std::sort(open.begin(),open.end(),[](const QString &a,const QString &b) {
                 return a.size()!=b.size()?a.size()<b.size():a<b; });
             result.append({Diagnostic::Warning,"open_body","Body "+body.sourceLabel+" is open: edge(s) "+
-                rims.join(", ")+" bound only one of its facets. The engine accepts it and computes the "
+                open.join(", ")+" bound only one of its facets"+
+                (closers.isEmpty()?QString():" (its other rims are closed by the content integral of "+
+                 closers.join(", ")+")")+". The engine accepts it and computes the "
                 "volume from these facets alone, so the open side must add nothing (the plane z = 0 "
-                "for the default volume integral, as in fe/mound.fe) or be closed by constraint content integrals",body.authorId,"boundary"});
+                "for the default volume integral, as in fe/mound.fe) or be closed by constraint content integrals: "
+                "put the rim edges on a constraint or boundary with a content integrand",
+                body.authorId,"boundary"});
         }
         if(body.targetVolume && body.targetVolume->trimmed().isEmpty()) issue(result,
             "missing_expression","Body "+body.sourceLabel+" has an empty target volume",
@@ -1196,6 +1487,194 @@ QList<Diagnostic> ModelDocument::validate() const
                                               "Body "+body.sourceLabel+" target volume");
         if(body.density) checkExpression(*body.density,value,body.authorId,"density",
                                          "Body "+body.sourceLabel+" density");
+    }
+
+    // ---- 21m: extra attribute declarations and values ----------------------
+    // Measured on the CLI (src/lexinit.c DEFINE_, read_attribute_value()).
+    // The name must be a new identifier: a datafile keyword, a math function,
+    // an internal variable, a color, a predefined attribute or any declared
+    // name is DATAFILE ERROR 1067; a command keyword draws warning 2328 and
+    // the attribute cannot be read back (ERROR 3574); a single letter draws
+    // warning 2329 (it is a one-letter command); a longer name than 31
+    // characters is cut to 31 (ATTR_NAME_SIZE) and no longer reads back.
+    {
+        QSet<QString> attributeNames;
+        for(const auto &item: attributes) {
+            const QString what="Extra attribute "+item.name;
+            const auto key=item.name.toLower();
+            static const QStringList elementTypes={"vertex","edge","facet","body","facetedge"};
+            if(!elementTypes.contains(item.element))
+                issue(result,"attribute_element",what+" is declared for '"+item.element+"'; the element type is "
+                      "vertex, edge, facet, body or facetedge (engine error 1065)",item.authorId,"element");
+            if(!identifier(item.name))
+                issue(result,"invalid_name",what+": the name is not an Evolver identifier (engine error 1067)",
+                      item.authorId,"name");
+            else if(item.name.size()>31)
+                issue(result,"attribute_name_length",what+": the name is longer than 31 characters; the engine keeps "
+                      "only the first 31 (ATTR_NAME_SIZE) and the full name does not read it back (ERROR 3573, "
+                      "measured)",item.authorId,"name");
+            else if(item.name.size()==1)
+                issue(result,"attribute_single_letter",what+": a one-letter name is a single-letter command "
+                      "(engine warning 2329); choose a longer name",item.authorId,"name");
+            else if(const auto clash=attributeNameClash(item.name); !clash.isEmpty())
+                issue(result,"reserved_name",what+": the name is "+clash,item.authorId,"name");
+            else if(declarationNames.contains(key) || attributeNames.contains(key))
+                issue(result,"duplicate_declaration",what+": the name is already declared; the reader needs a new "
+                      "identifier, across every element type (DATAFILE ERROR 1067)",item.authorId,"name");
+            attributeNames.insert(key);
+            if(!attributeDatatypes().contains(item.type))
+                issue(result,"attribute_type",what+": '"+item.type+"' is not a numeric datatype ("+
+                      attributeDatatypes().join(", ")+(item.type=="string" || item.type=="procedure"?
+                      "; the reader refuses it: DATAFILE ERROR 1068)":")"),item.authorId,"type");
+            if(item.sizes.size()>8)
+                issue(result,"attribute_dimensions",what+" has "+QString::number(item.sizes.size())+
+                      " dimensions; the engine allows 8 (MAXARRAYDIMS, error 2566)",item.authorId,"sizes");
+            for(const int size: item.sizes) if(size<0) {
+                issue(result,"attribute_size",what+": a size is an integer of at least 0 (engine error 1069)",
+                      item.authorId,"sizes");
+                break;
+            }
+        }
+    }
+    auto extraValues=[&](const QVector<AttributeValue> &extras,const QString &kind,const QString &label,
+                         const AuthorId &owner) {
+        const QString what=kind.left(1).toUpper()+kind.mid(1)+" "+label;
+        QSet<AuthorId> seen;
+        for(const auto &extra: extras) {
+            const auto *item=attribute(extra.attribute);
+            const QString field="extra:"+extra.attribute;
+            if(!item) {
+                issue(result,"missing_attribute",what+" gives a value to an extra attribute the document does not "
+                      "declare",owner,field);
+                continue;
+            }
+            const QString name=what+" "+item->name;
+            if(item->element!=kind) {
+                issue(result,"attribute_element",name+": "+item->name+" is a "+item->element+" attribute; the "+kind+
+                      " reader misreads its name (measured: the value is ignored with a warning on an edge "
+                      "line, or the line fails with DATAFILE ERROR 2511 on a vertex line)",owner,field);
+                continue;
+            }
+            if(seen.contains(extra.attribute))
+                issue(result,"attribute_twice",name+" is given twice on one line; the reader keeps the last",
+                      owner,field);
+            seen.insert(extra.attribute);
+            // src/lexinit.c read_single_value() has no case for uint and
+            // long_int: the reader skips the value with warning 2105 (measured).
+            if(item->type=="uint" || item->type=="long_int") {
+                issue(result,"attribute_value_type",name+": the datafile reader does not read "+item->type+
+                      " values (it ignores them with warning 2105, measured); declare the attribute integer, or set "
+                      "it with a command",owner,field);
+                continue;
+            }
+            const auto parsed=parseAttributeInitializer(extra.value,item->sizes);
+            if(!parsed.error.isEmpty()) { issue(result,"attribute_value",name+": "+parsed.error,owner,field); continue; }
+            for(const auto &entry: parsed.entries)
+                checkExpression(entry,value,owner,field,name+" value");
+        }
+    };
+    for(const auto &item: vertices) extraValues(item.properties.extras,"vertex",item.sourceLabel,item.authorId);
+    for(const auto &item: edges) extraValues(item.properties.extras,"edge",item.sourceLabel,item.authorId);
+    for(const auto &item: facets) extraValues(item.properties.extras,"facet",item.sourceLabel,item.authorId);
+    for(const auto &item: bodies) extraValues(item.extras,"body",item.sourceLabel,item.authorId);
+
+    // ---- 21k: element values, measured on the CLI (src/lexinit.c) -----------
+    // A color is one integer token or a color name (gettok(INTEGER_)): `1+2`
+    // and `2.5` are refused by the reader (warning 2115 or an invalid
+    // datafile).  A value on an element type whose reader does not take it
+    // is ignored with warning 2105 (vertex) or 2110 (edge).
+    static const QRegularExpression integer("^[-+]?[0-9]+$");
+    auto colorValue=[&](const QString &text,const AuthorId &owner,const QString &field,const QString &what) {
+        const auto t=text.trimmed();
+        if(t.isEmpty()) { issue(result,"missing_value",what+" is empty",owner,field); return; }
+        if(integer.match(t).hasMatch()) {
+            const int number=t.toInt();
+            if(number<-1 || number>15)
+                result.append({Diagnostic::Warning,"color_range",what+" "+t+" is not one of the 16 colors "
+                    "(0-15) or clear (-1); the engine stores the number as given",owner,field});
+            return;
+        }
+        if(!Ex::findColor(t)) issue(result,"invalid_color",what+" '"+t+"' must be an integer or a color name; "
+            "the reader takes one integer token (engine error 1136/1169-1171 or warning 2115)",owner,field);
+    };
+    auto integerValue=[&](const QString &text,const AuthorId &owner,const QString &field,const QString &what,
+                          bool positive,const QString &engine) {
+        const auto t=text.trimmed();
+        const bool ok=integer.match(t).hasMatch() && (!positive || t.toLongLong()>0);
+        if(!ok) issue(result,"invalid_integer",what+" '"+text+"' must be "+(positive?"a positive":"an")+
+                      " integer ("+engine+")",owner,field);
+    };
+    auto elementValues=[&](const ElementProperties &p,const QString &kind,const QString &label,const AuthorId &owner) {
+        const QString what=kind+" "+label;
+        const bool edge=kind=="Edge",facet=kind=="Facet";
+        const QString ignored=kind=="Vertex"?"2105":kind=="Edge"?"2110":"2115";
+        auto refuse=[&](const QString &keyword,const QString &text) {
+            if(text.isEmpty()) return false;
+            issue(result,"value_not_read",what+": the datafile reader does not take "+keyword+" on a "+
+                  kind.toLower()+" line; it ignores it with warning "+ignored,owner,keyword);
+            return true;
+        };
+        if(!edge && !facet) { refuse("color",p.color); refuse("density",p.density); }
+        if(!facet) { refuse("frontcolor",p.frontColor); refuse("backcolor",p.backColor); refuse("tag",p.tag); }
+        if((edge || facet) && !p.color.isEmpty()) colorValue(p.color,owner,"color",what+" color");
+        if(facet && !p.frontColor.isEmpty()) colorValue(p.frontColor,owner,"frontcolor",what+" frontcolor");
+        if(facet && !p.backColor.isEmpty()) colorValue(p.backColor,owner,"backcolor",what+" backcolor");
+        if((edge || facet) && !p.density.isEmpty()) {
+            if(p.density.trimmed().isEmpty()) issue(result,"missing_value",what+" density is empty",owner,"density");
+            checkExpression(p.density,value,owner,"density",what+" density");
+        }
+        if(facet && !p.tag.isEmpty()) integerValue(p.tag,owner,"tag",what+" tag",false,"engine error 1172");
+        if(!p.original.isEmpty()) integerValue(p.original,owner,"original",what+" original",true,
+            "the reader takes one integer token; a negative number is stored as a meaningless id, measured");
+        // 21l: element flags.  Vertices take fixed, bare and hit_partner;
+        // edges fixed/efixed, no_refine, bare and noncontent; facets fixed,
+        // no_refine, noncontent and no_display (nodisplay).  Any other flag
+        // is ignored by the reader with the element type's warning.
+        const bool vertex=kind=="Vertex";
+        auto refuseFlag=[&](const QString &keyword,bool on) {
+            if(!on) return;
+            issue(result,"flag_not_read",what+": the datafile reader does not take "+keyword+" on a "+
+                  kind.toLower()+" line; it ignores it with warning "+ignored,owner,keyword);
+        };
+        refuseFlag("efixed",p.efixed && !edge);
+        refuseFlag("no_refine",p.noRefine && vertex);
+        refuseFlag("bare",p.bare && facet);
+        refuseFlag("hit_partner",p.hitPartner && !vertex);
+        refuseFlag("noncontent",p.noncontent && vertex);
+        refuseFlag("no_display",p.noDisplay && !facet);
+        if(edge && p.efixed && !p.fixed) issue(result,"flag_spelling",what+" is spelled efixed but is not fixed",
+                                               owner,"efixed");
+    };
+    for(const auto &item: vertices) elementValues(item.properties,"Vertex",item.sourceLabel,item.authorId);
+    for(const auto &item: edges) elementValues(item.properties,"Edge",item.sourceLabel,item.authorId);
+    for(const auto &item: facets) elementValues(item.properties,"Facet",item.sourceLabel,item.authorId);
+    for(const auto &body: bodies) {
+        const QString what="Body "+body.sourceLabel;
+        if(!body.pressure.isEmpty()) {
+            if(body.targetVolume) issue(result,"pressure_and_volume",what+" has both a target volume and a "
+                "prescribed pressure; the engine refuses the datafile (error 1203: Body can't have fixed volume "
+                "and fixed pressure)",body.authorId,"pressure");
+            if(body.pressure.trimmed().isEmpty()) issue(result,"missing_value",what+" pressure is empty",
+                                                        body.authorId,"pressure");
+            checkExpression(body.pressure,value,body.authorId,"pressure",what+" pressure");
+        }
+        if(!body.volconst.isEmpty()) {
+            if(body.volconst.trimmed().isEmpty()) issue(result,"missing_value",what+" volconst is empty",
+                                                        body.authorId,"volconst");
+            checkExpression(body.volconst,value,body.authorId,"volconst",what+" volconst");
+        }
+        if(!body.original.isEmpty()) integerValue(body.original,body.authorId,"original",what+" original",true,
+            "the reader takes one integer token (engine error 2117)");
+        // The orientation preview: a closed body whose facets enclose a
+        // negative volume faces inward, and the engine loads it so (V14:
+        // volume -1 against target 1, then the surface turns inside out).
+        if(const auto volume=advisoryBodyVolume(body); volume && *volume<0)
+            result.append({Diagnostic::Warning,"inward_body",what+" faces inward: its oriented facets enclose "
+                "volume "+QString::number(*volume,'g',6)+" (coordinates evaluated with the declared parameter "
+                "values). The engine would load it with that sign"+
+                (body.targetVolume?QString(" and drive it toward target "+*body.targetVolume+
+                                           " by turning the surface inside out"):QString())+
+                ". Reverse body makes its normals point out",body.authorId,"boundary"});
     }
     return result;
 }
@@ -1250,7 +1729,27 @@ Emission ModelDocument::emitCanonical() const
     for(int i=0;i<settings.loadLibraries.size();++i)
         appendParts(result,authorId,"setting",{{"load_library \"",{}},
             {settings.loadLibraries[i],"load_library:"+QString::number(i)},{"\"",{}}});
+    // 21l: the symmetric content switch, its own header line.
+    if(settings.symmetricContent) appendLine(result,authorId,"setting","symmetric_content");
     result.source.append('\n');
+
+    // 21n: warning controls come before every declaration, so a suppressed
+    // warning is silent for the whole datafile.
+    for(const auto &item: warningControls)
+        appendParts(result,item.authorId,"declaration",{{item.suppress?"suppress_warning ":"unsuppress_warning ",{}},
+            {QString::number(item.number),"number"},{"  // @author "+item.authorId,{}}});
+    if(!warningControls.isEmpty()) result.source.append('\n');
+
+    // 21m: extra attribute declarations come first, so every formula,
+    // integrand and element line below may read them.
+    QHash<AuthorId,QString> attributeNames;
+    for(const auto &attribute: attributes) {
+        attributeNames.insert(attribute.authorId,attribute.name);
+        appendParts(result,attribute.authorId,"declaration",{{"define ",{}},{attribute.element,"element"},
+            {" attribute ",{}},{attribute.name,"name"},{" ",{}},{attribute.type,"type"},
+            {attributeSizesText(attribute.sizes),"sizes"},{"  // @author "+attribute.authorId,{}}});
+    }
+    if(!attributes.isEmpty()) result.source.append('\n');
 
     for(const auto &parameter: parameters) {
         QVector<Part> parts{{(parameter.optimizing ? "optimizing_parameter " : "parameter ")+
@@ -1259,12 +1758,21 @@ Emission ModelDocument::emitCanonical() const
         if(!parameter.valueFile.isEmpty())
             parts={{(parameter.optimizing ? "optimizing_parameter " : "parameter ")+parameter.name+
                      " parameter_file \"",{}},{parameter.valueFile,"value_file"},{"\"",{}}};
-        if(parameter.optimizing) parts.append(Part{" pdelta = "+parameter.delta,{}});
-        if(!parameter.scale.isEmpty()) parts.append(Part{" pscale = "+parameter.scale,{}});
+        // 21n: pdelta and pscale only when given; empty is the engine default.
+        if(!parameter.delta.isEmpty()) parts<<Part{" pdelta = ",{}}<<Part{parameter.delta,"delta"};
+        if(!parameter.scale.isEmpty()) parts<<Part{" pscale = ",{}}<<Part{parameter.scale,"scale"};
         parts.append(Part{"  // @author "+parameter.authorId,{}});
         appendParts(result,parameter.authorId,"declaration",parts);
     }
     if(!parameters.isEmpty()) result.source.append('\n');
+    // 21n: the tolerances, each its own header line after the parameters
+    // their constant expressions may read (the header is read in order).
+    if(!settings.constraintTolerance.isEmpty())
+        appendParts(result,authorId,"setting",{{"constraint_tolerance ",{}},
+            {settings.constraintTolerance,"constraint_tolerance"}});
+    if(!settings.scaleLimit.isEmpty())
+        appendParts(result,authorId,"setting",{{"scale_limit ",{}},{settings.scaleLimit,"scale_limit"}});
+    if(!settings.constraintTolerance.isEmpty() || !settings.scaleLimit.isEmpty()) result.source.append('\n');
 
     QHash<AuthorId,QString> constraintLabels;
     for(const auto &constraint: constraints) {
@@ -1277,8 +1785,13 @@ Emission ModelDocument::emitCanonical() const
         if(constraint.global) flags << "global";
         QString head="constraint "+constraint.sourceLabel;
         if(!flags.isEmpty()) head += " "+flags.join(' ');
-        appendParts(result,constraint.authorId,"declaration",{{head+" formula: ",{}},
-            {constraint.formula,"formula"},{"  // @author "+constraint.authorId,{}}});
+        QVector<Part> parts{{head,{}}};
+        // 21j: content_rank is read with the flags, before the formula.
+        if(!constraint.integrands.contentRank.trimmed().isEmpty())
+            parts<<Part{" content_rank ",{}}<<Part{constraint.integrands.contentRank.trimmed(),"content_rank"};
+        parts<<Part{" formula: ",{}}<<Part{constraint.formula,"formula"}<<Part{"  // @author "+constraint.authorId,{}};
+        appendParts(result,constraint.authorId,"declaration",parts);
+        appendIntegrands(result,constraint.authorId,constraint.integrands);
     }
     if(!constraints.isEmpty()) result.source.append('\n');
 
@@ -1291,11 +1804,17 @@ Emission ModelDocument::emitCanonical() const
                      QString::number(boundary.parameterCount);
         if(boundary.convex) head += " convex";
         if(boundary.nonwall) head += " nonwall";
-        appendLine(result,boundary.authorId,"declaration",head+"  // @author "+boundary.authorId);
+        if(boundary.partnerHitting) head += " partner_hitting";   // 21j
+        QVector<Part> parts{{head,{}}};
+        if(!boundary.integrands.contentRank.trimmed().isEmpty())
+            parts<<Part{" content_rank ",{}}<<Part{boundary.integrands.contentRank.trimmed(),"content_rank"};
+        parts<<Part{"  // @author "+boundary.authorId,{}};
+        appendParts(result,boundary.authorId,"declaration",parts);
         for(int axis=0;axis<boundary.components.size();++axis)
             appendParts(result,boundary.authorId,"component:"+QString::number(axis),
                 {{"  x"+QString::number(axis+1)+": ",{}},
                  {boundary.components[axis],"component_formula:"+QString::number(axis)}});
+        appendIntegrands(result,boundary.authorId,boundary.integrands);
     }
     if(!boundaries.isEmpty()) result.source.append('\n');
 
@@ -1400,7 +1919,7 @@ Emission ModelDocument::emitCanonical() const
             parts.append(Part{"  ",{}});
             parts.append(Part{vertex.coordinates[axis],role+QString::number(axis)});
         }
-        parts.append(Part{propertyText(vertex.properties,constraintLabels,boundaryLabels,quantityWords),"properties"});
+        parts.append(Part{propertyText(vertex.properties,constraintLabels,boundaryLabels,quantityWords,attributeNames),"properties"});
         parts.append(Part{"  // @author "+vertex.authorId,{}});
         appendParts(result,vertex.authorId,"geometry",parts);
     }
@@ -1445,7 +1964,7 @@ Emission ModelDocument::emitCanonical() const
                 parts.append(Part{wrapSymbol(edge.wrap.value(axis,0)),"wrap:"+QString::number(axis)});
             }
         }
-        parts.append(Part{propertyText(edge.properties,constraintLabels,boundaryLabels,quantityWords),{}});
+        parts.append(Part{propertyText(edge.properties,constraintLabels,boundaryLabels,quantityWords,attributeNames),{}});
         parts.append(Part{"  // @author "+edge.authorId,{}});
         appendParts(result,edge.authorId,"geometry",parts);
     }
@@ -1463,7 +1982,7 @@ Emission ModelDocument::emitCanonical() const
                     parts.append(Part{"  ",{}});
                     parts.append(Part{vertexLabels.value(facet.vertices[k],"<missing>"),"vertex:"+QString::number(k)});
                 }
-                parts.append(Part{propertyText(facet.properties,constraintLabels,boundaryLabels,quantityWords),{}});
+                parts.append(Part{propertyText(facet.properties,constraintLabels,boundaryLabels,quantityWords,attributeNames),{}});
                 parts.append(Part{"  // @author "+facet.authorId,{}});
                 appendParts(result,facet.authorId,"geometry",parts);
                 continue;
@@ -1473,7 +1992,7 @@ Emission ModelDocument::emitCanonical() const
                 references << (reference.reversed?"-":"")+
                     edgeLabels.value(reference.target,"<missing>");
             appendLine(result,facet.authorId,"geometry",facet.sourceLabel+"  "+
-                references.join("  ")+propertyText(facet.properties,constraintLabels,boundaryLabels,quantityWords)+
+                references.join("  ")+propertyText(facet.properties,constraintLabels,boundaryLabels,quantityWords,attributeNames)+
                 "  // @author "+facet.authorId);
         }
         result.source.append('\n');
@@ -1487,7 +2006,13 @@ Emission ModelDocument::emitCanonical() const
                     facetLabels.value(reference.target,"<missing>");
             QString line=body.sourceLabel+"  "+references.join("  ");
             if(body.targetVolume) line += "  volume "+*body.targetVolume;
+            // 21k: pressure, volconst and original after the volume.
+            if(!body.pressure.isEmpty()) line += "  pressure "+body.pressure.trimmed();
+            if(!body.volconst.isEmpty()) line += "  volconst "+body.volconst.trimmed();
             if(body.density) line += "  density "+*body.density;
+            if(!body.original.isEmpty()) line += "  original "+body.original;
+            for(const auto &extra: body.extras)   // 21m
+                line += "  "+attributeNames.value(extra.attribute,"<missing>")+" "+extra.value.trimmed();
             appendLine(result,body.authorId,"geometry",line+"  // @author "+body.authorId);
         }
     }
@@ -1511,14 +2036,39 @@ QJsonObject ModelDocument::toJson() const
             {"source_label",item.sourceLabel},{"formula",item.formula},{"convex",item.convex},
             {"nonnegative",item.nonnegative},{"nonpositive",item.nonpositive},{"nonwall",item.nonwall}};
         if(item.global) object.insert("global",true);
+        integrandsJson(object,item.integrands);
         constraintArray.append(object);
     }
     QJsonArray boundaryArray;
-    for(const auto &item: boundaries) boundaryArray.append(QJsonObject{{"author_id",item.authorId},
-        {"source_label",item.sourceLabel},{"parameter_count",item.parameterCount},
-        {"components",stringsJson(item.components)},{"convex",item.convex},{"nonwall",item.nonwall}});
+    for(const auto &item: boundaries) {
+        QJsonObject object{{"author_id",item.authorId},
+            {"source_label",item.sourceLabel},{"parameter_count",item.parameterCount},
+            {"components",stringsJson(item.components)},{"convex",item.convex},{"nonwall",item.nonwall}};
+        integrandsJson(object,item.integrands);
+        if(item.partnerHitting) object.insert("partner_hitting",true);
+        boundaryArray.append(object);
+    }
     QJsonObject declarationObject{{"parameters",parameterArray},{"constraints",constraintArray}};
+    // 21m, additive: format_version stays 1.
+    if(!attributes.isEmpty()) {
+        QJsonArray attributeArray;
+        for(const auto &item: attributes) {
+            QJsonArray sizes;
+            for(const int size: item.sizes) sizes.append(size);
+            attributeArray.append(QJsonObject{{"author_id",item.authorId},{"element",item.element},
+                                              {"name",item.name},{"type",item.type},{"sizes",sizes}});
+        }
+        declarationObject.insert("attributes",attributeArray);
+    }
     if(!boundaries.isEmpty()) declarationObject.insert("boundaries",boundaryArray);
+    // 21n, additive: format_version stays 1.
+    if(!warningControls.isEmpty()) {
+        QJsonArray warningArray;
+        for(const auto &item: warningControls)
+            warningArray.append(QJsonObject{{"author_id",item.authorId},{"suppress",item.suppress},
+                                            {"number",item.number}});
+        declarationObject.insert("warning_controls",warningArray);
+    }
     // V08-01, additive: format_version stays 1.
     if(!methodInstances.isEmpty()) {
         QJsonArray instanceArray;
@@ -1574,6 +2124,11 @@ QJsonObject ModelDocument::toJson() const
                            {"boundary",refsJson(item.boundary)}};
         if(item.targetVolume) object.insert("target_volume",*item.targetVolume);
         if(item.density) object.insert("density",*item.density);
+        // 21k, additive: optional fields; format_version stays 1.
+        if(!item.pressure.isEmpty()) object.insert("pressure",item.pressure);
+        if(!item.volconst.isEmpty()) object.insert("volconst",item.volconst);
+        if(!item.original.isEmpty()) object.insert("original",item.original);
+        if(!item.extras.isEmpty()) object.insert("extras",extrasJson(item.extras));   // 21m, additive
         bodyArray.append(object);
     }
     QJsonObject settingsObject{{"representation",settings.representation},
@@ -1594,6 +2149,10 @@ QJsonObject ModelDocument::toJson() const
     // 21e, additive: optional fields; format_version stays 1.
     if(settings.keepMacros) settingsObject.insert("keep_macros",true);
     if(settings.keepOriginals) settingsObject.insert("keep_originals",true);
+    if(settings.symmetricContent) settingsObject.insert("symmetric_content",true);
+    // 21n, additive: optional fields; format_version stays 1.
+    if(!settings.constraintTolerance.isEmpty()) settingsObject.insert("constraint_tolerance",settings.constraintTolerance);
+    if(!settings.scaleLimit.isEmpty()) settingsObject.insert("scale_limit",settings.scaleLimit);
     if(!settings.loadLibraries.isEmpty())
         settingsObject.insert("load_libraries",QJsonArray::fromStringList(settings.loadLibraries));
     return {{"format_version",FormatVersion},{"author_id",authorId},
@@ -1643,9 +2202,26 @@ std::optional<ModelDocument> ModelDocument::deserialize(const QByteArray &bytes,
     document.settings.surfaceDimension=settings.value("surface_dimension").toInt(2);
     document.settings.keepMacros=settings.value("keep_macros").toBool();
     document.settings.keepOriginals=settings.value("keep_originals").toBool();
+    document.settings.symmetricContent=settings.value("symmetric_content").toBool();
+    document.settings.constraintTolerance=settings.value("constraint_tolerance").toString();
+    document.settings.scaleLimit=settings.value("scale_limit").toString();
     for(const auto &entry: settings.value("load_libraries").toArray())
         document.settings.loadLibraries.append(entry.toString());
     const auto declarations=root.value("declarations").toObject();
+    for(const auto &entry: declarations.value("warning_controls").toArray()) {
+        const auto item=entry.toObject();
+        document.warningControls.append({item.value("author_id").toString(),item.value("suppress").toBool(true),
+                                         item.value("number").toInt()});
+    }
+    for(const auto &entry: declarations.value("attributes").toArray()) {
+        const auto item=entry.toObject(); ExtraAttribute attribute;
+        attribute.authorId=item.value("author_id").toString();
+        attribute.element=item.value("element").toString();
+        attribute.name=item.value("name").toString();
+        attribute.type=item.value("type").toString();
+        for(const auto &size: item.value("sizes").toArray()) attribute.sizes.append(size.toInt());
+        document.attributes.append(attribute);
+    }
     for(const auto &entry: declarations.value("parameters").toArray()) {
         const auto item=entry.toObject();
         document.parameters.append({item.value("author_id").toString(),item.value("name").toString(),
@@ -1659,7 +2235,7 @@ std::optional<ModelDocument> ModelDocument::deserialize(const QByteArray &bytes,
             item.value("source_label").toString(),item.value("formula").toString(),
             item.value("convex").toBool(),item.value("nonnegative").toBool(),
             item.value("nonpositive").toBool(),item.value("nonwall").toBool(),
-            item.value("global").toBool()});
+            item.value("global").toBool(),readIntegrands(item)});
     }
     for(const auto &entry: declarations.value("boundaries").toArray()) {
         const auto item=entry.toObject(); Boundary boundary;
@@ -1670,6 +2246,8 @@ std::optional<ModelDocument> ModelDocument::deserialize(const QByteArray &bytes,
             boundary.components.append(component.toString());
         boundary.convex=item.value("convex").toBool();
         boundary.nonwall=item.value("nonwall").toBool();
+        boundary.integrands=readIntegrands(item);
+        boundary.partnerHitting=item.value("partner_hitting").toBool();
         document.boundaries.append(boundary);
     }
     for(const auto &entry: declarations.value("method_instances").toArray())
@@ -1724,6 +2302,10 @@ std::optional<ModelDocument> ModelDocument::deserialize(const QByteArray &bytes,
         body.boundary=readRefs(item.value("boundary"));
         if(item.contains("target_volume")) body.targetVolume=item.value("target_volume").toString();
         if(item.contains("density")) body.density=item.value("density").toString();
+        body.pressure=item.value("pressure").toString();
+        body.volconst=item.value("volconst").toString();
+        body.original=item.value("original").toString();
+        body.extras=readExtras(item.value("extras"));
         document.bodies.append(body);
     }
     local=document.validate();
@@ -1854,6 +2436,44 @@ QString ModelDocument::constraintDomain(const Constraint &item) const
     return "Level set "+sign+" in R^"+QString::number(n)+" over "+axes(n)+
            "; codimension 1, so each assigned vertex keeps "+QString::number(n-1)+
            " degree(s) of freedom"+(item.global?"; global: applies to every vertex":"");
+}
+
+int ModelDocument::integrandComponents() const
+{
+    // src/cnstrnt.c: the string model's vertex integrals need compcount 1,
+    // the soap film's edge integrals SDIM; src/lexinit.c read_edges() and
+    // src/simplex.c use C(SDIM, k-1) for a k-dimensional simplex model.
+    const int n=settings.spaceDimension;
+    if(settings.representation=="string") return 1;
+    if(!simplex()) return n;
+    const int k=settings.surfaceDimension-1;
+    long long value=1;
+    for(int i=1;i<=k;++i) value=value*(n-k+i)/i;
+    return int(value);
+}
+
+QString ModelDocument::integrandDomain(const DeclarationIntegrands &integrands) const
+{
+    const int n=settings.spaceDimension,wanted=integrandComponents();
+    const bool string=settings.representation=="string";
+    QString where=string?QString("evaluated at each vertex on it (one component, e1 / c1)"):
+                  QString("a vector field of %1 components over x1..x%2, integrated along each edge on "
+                          "it").arg(wanted).arg(n);
+    QStringList parts;
+    if(!integrands.energy.isEmpty()) parts<<"energy: "+where+", added to the total energy";
+    if(!integrands.content.isEmpty()) parts<<"content: "+where+", added to the volume of each body whose facets "
+        "contain those edges (the edge's and facet's orientations give the sign)";
+    if(parts.isEmpty()) parts<<"no integrands; an energy or content integrand is "+where;
+    if(!integrands.contentRank.trimmed().isEmpty()) parts<<"content_rank "+integrands.contentRank.trimmed()+
+        " decides which content counts where two constraints with content meet";
+    return parts.join("; ");
+}
+
+const DeclarationIntegrands *ModelDocument::integrands(const AuthorId &id) const
+{
+    if(const auto *item=constraint(id)) return &item->integrands;
+    if(const auto *item=boundary(id)) return &item->integrands;
+    return nullptr;
 }
 
 QString ModelDocument::boundaryDomain(const Boundary &item) const
@@ -2109,10 +2729,195 @@ QString ModelDocument::periodicDomain() const
     return parts.join("; ");
 }
 
+// ---- 21k advisory values and orientation --------------------------------------
+
+namespace {
+
+std::optional<double> evaluateTree(const Ex::Expr &e,const QHash<QString,QString> &parameters,int depth)
+{
+    using Ex::Kind;
+    if(depth>32) return std::nullopt;
+    auto child=[&](int k) { return evaluateTree(e.children[k],parameters,depth+1); };
+    switch(e.kind) {
+    case Kind::Number: {
+        if(e.numberClass!="integer" && e.numberClass!="real") return std::nullopt;
+        bool ok=false;
+        auto text=e.text; text.replace('d','e').replace('D','e');
+        const double v=QLocale::c().toDouble(text,&ok);
+        return ok?std::optional<double>(v):std::nullopt;
+    }
+    case Kind::Constant: {
+        const auto name=e.text.toLower();
+        if(name=="pi") return 3.14159265358979323846;
+        if(name=="e") return 2.71828182845904523536;
+        return std::nullopt;
+    }
+    case Kind::Symbol: {
+        const auto it=parameters.constFind(e.text.toLower());
+        if(it==parameters.cend()) return std::nullopt;
+        const auto parsed=Ex::parse(it.value());
+        return parsed.expr?evaluateTree(*parsed.expr,parameters,depth+1):std::nullopt;
+    }
+    case Kind::Unary: {
+        if(e.children.size()!=1) return std::nullopt;
+        const auto a=child(0);
+        if(!a) return std::nullopt;
+        if(e.text=="-") return -*a;
+        if(e.text=="+") return *a;
+        return std::nullopt;
+    }
+    case Kind::Binary: {
+        if(e.children.size()!=2) return std::nullopt;
+        const auto a=child(0),b=child(1);
+        if(!a || !b) return std::nullopt;
+        if(e.text=="+") return *a+*b;
+        if(e.text=="-") return *a-*b;
+        if(e.text=="*") return *a**b;
+        if(e.text=="/") return *b==0?std::nullopt:std::optional<double>(*a / *b);
+        if(e.text=="^" || e.text=="**") return std::pow(*a,*b);
+        return std::nullopt;
+    }
+    case Kind::Call: {
+        QVector<double> args;
+        for(int k=0;k<e.children.size();++k) {
+            const auto v=child(k);
+            if(!v) return std::nullopt;
+            args<<*v;
+        }
+        const auto f=e.text.toLower();
+        if(args.size()==1) {
+            const double x=args[0];
+            static const QHash<QString,double(*)(double)> unary={
+                {"abs",[](double v) { return std::fabs(v); }},{"sqr",[](double v) { return v*v; }},
+                {"sqrt",[](double v) { return std::sqrt(v); }},{"sin",[](double v) { return std::sin(v); }},
+                {"cos",[](double v) { return std::cos(v); }},{"tan",[](double v) { return std::tan(v); }},
+                {"asin",[](double v) { return std::asin(v); }},{"acos",[](double v) { return std::acos(v); }},
+                {"atan",[](double v) { return std::atan(v); }},{"sinh",[](double v) { return std::sinh(v); }},
+                {"cosh",[](double v) { return std::cosh(v); }},{"tanh",[](double v) { return std::tanh(v); }},
+                {"asinh",[](double v) { return std::asinh(v); }},{"acosh",[](double v) { return std::acosh(v); }},
+                {"atanh",[](double v) { return std::atanh(v); }},{"log",[](double v) { return std::log(v); }},
+                {"exp",[](double v) { return std::exp(v); }},{"ceil",[](double v) { return std::ceil(v); }},
+                {"floor",[](double v) { return std::floor(v); }}};
+            const auto fn=unary.value(f,nullptr);
+            if(!fn) return std::nullopt;
+            const double v=fn(x);
+            return std::isfinite(v)?std::optional<double>(v):std::nullopt;
+        }
+        if(args.size()==2) {
+            if(f=="atan2") return std::atan2(args[0],args[1]);
+            if(f=="pow") return std::pow(args[0],args[1]);
+            if(f=="minimum") return qMin(args[0],args[1]);
+            if(f=="maximum") return qMax(args[0],args[1]);
+        }
+        return std::nullopt;
+    }
+    default:
+        return std::nullopt;
+    }
+}
+
+}
+
+QVector<int> ModelDocument::suppressedWarnings() const
+{
+    QVector<int> list;
+    for(const auto &item: warningControls) {
+        if(item.suppress) { if(list.size()<100) list.append(item.number); continue; }
+        const int at=list.indexOf(item.number);
+        if(at>=0) { list[at]=list.last(); list.removeLast(); }
+    }
+    return list;
+}
+
+QString ModelDocument::optimizationText(const Parameter &parameter) const
+{
+    const QString delta=parameter.delta.trimmed().isEmpty()?QString("0.0001 (default)"):parameter.delta.trimmed();
+    const QString scale=parameter.scale.trimmed().isEmpty()?QString("1 (default)"):parameter.scale.trimmed();
+    if(!parameter.optimizing)
+        return parameter.delta.trimmed().isEmpty() && parameter.scale.trimmed().isEmpty()?QString("fixed")
+            :"fixed; pdelta "+delta+", pscale "+scale+" if made optimizing";
+    return "optimizing; pdelta "+delta+", pscale "+scale;
+}
+
+std::optional<double> ModelDocument::advisoryValue(const QString &text) const
+{
+    QHash<QString,QString> values;
+    for(const auto &item: parameters) if(item.valueFile.isEmpty()) values.insert(item.name.toLower(),item.value);
+    const auto parsed=Ex::parse(text);
+    if(!parsed.expr) return std::nullopt;
+    const auto v=evaluateTree(*parsed.expr,values,0);
+    return v && std::isfinite(*v)?v:std::nullopt;
+}
+
+std::optional<QVector<double>> ModelDocument::advisoryPosition(const Vertex &vertex) const
+{
+    const auto position=vertexPosition(vertex);
+    if(position.size()<3) return std::nullopt;
+    QVector<double> result;
+    for(const auto &text: position) {
+        const auto v=advisoryValue(text);
+        if(!v) return std::nullopt;
+        result<<*v;
+    }
+    return result;
+}
+
+std::optional<double> ModelDocument::advisoryBodyVolume(const Body &body) const
+{
+    if(settings.representation!="soapfilm" || settings.spaceDimension!=3 || torus() ||
+       !settings.symmetryGroup.isEmpty() || body.boundary.isEmpty())
+        return std::nullopt;
+    QHash<AuthorId,const Vertex *> vertexById;
+    QHash<AuthorId,const Edge *> edgeById;
+    QHash<AuthorId,const Facet *> facetById;
+    for(const auto &item: vertices) vertexById.insert(item.authorId,&item);
+    for(const auto &item: edges) edgeById.insert(item.authorId,&item);
+    for(const auto &item: facets) facetById.insert(item.authorId,&item);
+    QHash<AuthorId,int> uses;
+    QHash<AuthorId,std::optional<QVector<double>>> positions;
+    double total=0;
+    for(const auto &reference: body.boundary) {
+        const auto *facet=facetById.value(reference.target,nullptr);
+        if(!facet || facet->boundary.size()<3) return std::nullopt;
+        QVector<QVector<double>> loop;
+        for(const auto &edgeReference: facet->boundary) {
+            const auto *edge=edgeById.value(edgeReference.target,nullptr);
+            if(!edge) return std::nullopt;
+            ++uses[edge->authorId];
+            const auto id=edgeReference.reversed?edge->head:edge->tail;
+            if(!positions.contains(id)) {
+                const auto *vertex=vertexById.value(id,nullptr);
+                positions.insert(id,vertex?advisoryPosition(*vertex):std::nullopt);
+            }
+            const auto &p=positions.value(id);
+            if(!p) return std::nullopt;
+            loop<<*p;
+        }
+        // A fan from the loop's centroid: the sum of the cone volumes
+        // (origin, centroid, a, b) / 6 over the loop's edges.
+        QVector<double> c(3,0.0);
+        for(const auto &p: loop) for(int i=0;i<3;++i) c[i]+=p[i]/loop.size();
+        double facetVolume=0;
+        for(int k=0;k<loop.size();++k) {
+            const auto &a=loop[k],&b=loop[(k+1)%loop.size()];
+            facetVolume+=c[0]*(a[1]*b[2]-a[2]*b[1])+c[1]*(a[2]*b[0]-a[0]*b[2])+c[2]*(a[0]*b[1]-a[1]*b[0]);
+        }
+        total+=(reference.reversed?-1:1)*facetVolume/6;
+    }
+    for(const int count: uses) if(count!=2) return std::nullopt;   // open: content integrals decide
+    return total;
+}
+
 QString ModelDocument::propertySummary(const ElementProperties &properties) const
 {
     QStringList parts;
-    if(properties.fixed) parts<<"fixed";
+    if(properties.fixed) parts<<(properties.efixed?"efixed":"fixed");
+    // 21l: element flags.
+    if(properties.noRefine) parts<<"no_refine";
+    if(properties.bare) parts<<"bare";
+    if(properties.hitPartner) parts<<"hit_partner";
+    if(properties.noncontent) parts<<"noncontent";
+    if(properties.noDisplay) parts<<"no_display";
     for(const auto &id: properties.constraints)
         if(const auto *item=constraint(id)) parts<<"constraint "+item->sourceLabel;
     if(const auto *on=boundary(properties.boundary)) parts<<"boundary "+on->sourceLabel;
@@ -2120,7 +2925,224 @@ QString ModelDocument::propertySummary(const ElementProperties &properties) cons
         const auto name=quantityTargetName(id);
         if(!name.isEmpty()) parts<<(name.startsWith("method ")?name:"quantity "+name);
     }
+    // 21k: valued properties.
+    if(!properties.color.isEmpty()) parts<<"color "+properties.color;
+    if(!properties.frontColor.isEmpty()) parts<<"frontcolor "+properties.frontColor;
+    if(!properties.backColor.isEmpty()) parts<<"backcolor "+properties.backColor;
+    if(!properties.density.isEmpty()) parts<<"density "+properties.density;
+    if(!properties.tag.isEmpty()) parts<<"tag "+properties.tag;
+    if(!properties.original.isEmpty()) parts<<"original "+properties.original;
+    // 21m: extra attribute values.
+    for(const auto &extra: properties.extras) {
+        const auto *item=attribute(extra.attribute);
+        parts<<(item?item->name:QString("<missing attribute>"))+" "+extra.value;
+    }
     return parts.join(", ");
+}
+
+// ---- 21m extra attributes -------------------------------------------------
+
+const QStringList &attributeDatatypes()
+{
+    // src/skeleton.c datatype_name[], the numeric types (REAL_TYPE ..
+    // SHORT_TYPE); each is accepted by `define` and stores the value
+    // converted to that type (measured: integer 2.7 is 2).
+    static const QStringList types={"real","integer","ulong_int","uchar","ushort_int","uint","long_int","char",
+                                    "short_int"};
+    return types;
+}
+
+QString attributeSizesText(const QVector<int> &sizes)
+{
+    QString text;
+    for(const int size: sizes) text+="["+QString::number(size)+"]";
+    return text;
+}
+
+namespace {
+
+// One structural token of an initializer, or one value expression.
+struct InitToken { enum Kind { Open, Close, Comma, Value } kind=Value; QString text; };
+
+// The reader's tokens: braces and commas are structure; the words between
+// them join into one constant expression as read_const() reads it across
+// words (`1 - 2` is -1 and `2 * pp` one value), while a sign that starts a
+// word after a space starts a new value (`1 -2 3` is three, measured).
+QVector<InitToken> initializerTokens(const QString &text)
+{
+    QVector<InitToken> tokens;
+    QVector<QString> atoms;
+    auto flushAtoms=[&]() {
+        QString current;
+        int depth=0;
+        auto endsWithOperator=[](const QString &t) {
+            return !t.isEmpty() && QString("+-*/^(").contains(t.back());
+        };
+        for(const auto &atom: atoms) {
+            bool join=!current.isEmpty() && (depth>0 || endsWithOperator(current) ||
+                                              QString("*/^)").contains(atom.front()) || atom=="+" || atom=="-");
+            if(!current.isEmpty() && !join) { tokens.append({InitToken::Value,current}); current.clear(); }
+            current+=(current.isEmpty()?QString():QString(" "))+atom;
+            for(const QChar ch: atom) { if(ch=='(') ++depth; else if(ch==')') --depth; }
+        }
+        if(!current.isEmpty()) tokens.append({InitToken::Value,current});
+        atoms.clear();
+    };
+    int at=0,depth=0;
+    while(at<text.size()) {
+        const QChar ch=text[at];
+        if(ch.isSpace()) { ++at; continue; }
+        if(depth==0 && (ch=='{' || ch=='}' || ch==',')) {
+            flushAtoms();
+            tokens.append({ch=='{'?InitToken::Open:ch=='}'?InitToken::Close:InitToken::Comma,QString(ch)});
+            ++at;
+            continue;
+        }
+        const int begin=at;
+        while(at<text.size()) {
+            const QChar c=text[at];
+            if(c=='(') ++depth; else if(c==')') --depth;
+            else if(depth<=0 && (c.isSpace() || c=='{' || c=='}' || c==',')) break;
+            ++at;
+        }
+        atoms.append(text.mid(begin,at-begin));
+        if(depth<0) depth=0;
+    }
+    flushAtoms();
+    return tokens;
+}
+
+} // namespace
+
+AttributeInitializer parseAttributeInitializer(const QString &text,const QVector<int> &sizes)
+{
+    AttributeInitializer result;
+    const auto tokens=initializerTokens(text);
+    int total=1;
+    for(const int size: sizes) total*=qMax(0,size);
+    if(sizes.isEmpty()) {
+        if(tokens.isEmpty()) { result.error="the value is missing (engine error 2587)"; return result; }
+        if(tokens.first().kind!=InitToken::Value)
+            { result.error="a scalar takes one value, not braces (engine error 2587)"; return result; }
+        if(tokens.size()>1)
+            { result.error="a scalar takes one value; the reader reads '"+tokens[1].text+
+                           "' as an unexpected token"; return result; }
+        result.entries={tokens.first().text};
+        return result;
+    }
+    result.entries=QVector<QString>(total);
+    if(tokens.isEmpty()) { result.error="the value is missing (engine error 2587)"; return result; }
+    if(tokens.first().kind!=InitToken::Open) {
+        if(sizes.size()>1) {
+            result.error=QString("a %1-dimensional attribute needs its values in nested braces; the reader ignores "
+                                 "values without them with a warning (2105, measured)").arg(sizes.size());
+            return result;
+        }
+        int count=0; bool comma=true;
+        for(const auto &token: tokens) {
+            if(token.kind==InitToken::Comma) {
+                if(comma) { result.error="an empty value between commas"; return result; }
+                comma=true; continue;
+            }
+            if(token.kind!=InitToken::Value) { result.error="illegal token '"+token.text+
+                "' in the values (engine error 2134)"; return result; }
+            if(count>=total) { result.error=QString("too many values: the attribute holds %1 (engine error 2511)")
+                                            .arg(total); return result; }
+            result.entries[count++]=token.text; comma=false;
+        }
+        return result;
+    }
+    int at=0;
+    // One brace group at `depth`, whose first entry is `base`.
+    std::function<bool(int,int)> group=[&](int depth,int base) -> bool {
+        if(at>=tokens.size() || tokens[at].kind!=InitToken::Open) {
+            result.error="a '{' is missing (engine error 2134)"; return false;
+        }
+        ++at;
+        int stride=1;
+        for(int k=depth+1;k<sizes.size();++k) stride*=qMax(0,sizes[k]);
+        int count=0;
+        const bool innermost=depth==sizes.size()-1;
+        while(true) {
+            if(at>=tokens.size()) { result.error="a '}' is missing"; return false; }
+            const auto &token=tokens[at];
+            if(token.kind==InitToken::Close) { ++at; return true; }
+            if(token.kind==InitToken::Comma) { ++at; continue; }
+            if(count>=sizes[depth]) {
+                result.error=innermost?QString("too many values in a row: it holds %1 (engine error 2511)").arg(sizes[depth])
+                                      :QString("too many rows: the dimension holds %1 (engine error 2133)").arg(sizes[depth]);
+                return false;
+            }
+            if(innermost) {
+                if(token.kind!=InitToken::Value) {
+                    result.error="illegal token '"+token.text+"' in the values (engine error 2134)"; return false;
+                }
+                result.entries[base+count]=token.text; ++at;
+            } else {
+                if(token.kind!=InitToken::Open) {
+                    result.error="a value where the reader needs '{' for the next dimension (engine error 2134)";
+                    return false;
+                }
+                if(!group(depth+1,base+count*stride)) return false;
+            }
+            ++count;
+        }
+    };
+    if(!group(0,0)) return result;
+    if(at<tokens.size()) result.error="text after the closing '}': '"+tokens[at].text+"'";
+    return result;
+}
+
+QString attributeInitializerText(const QVector<int> &sizes,const QVector<QString> &entries)
+{
+    auto entry=[&](int k) {
+        const auto text=entries.value(k).trimmed();
+        return text.isEmpty()?QString("0"):text;
+    };
+    if(sizes.isEmpty()) return entry(0);
+    std::function<QString(int,int)> build=[&](int depth,int base) {
+        int stride=1;
+        for(int k=depth+1;k<sizes.size();++k) stride*=qMax(0,sizes[k]);
+        QStringList parts;
+        for(int i=0;i<qMax(0,sizes[depth]);++i)
+            parts<<(depth==sizes.size()-1?entry(base+i):build(depth+1,base+i*stride));
+        return "{"+parts.join(", ")+"}";
+    };
+    return build(0,0);
+}
+
+const ExtraAttribute *ModelDocument::attribute(const AuthorId &id) const
+{
+    for(const auto &item: attributes) if(item.authorId==id) return &item;
+    return nullptr;
+}
+
+QVector<ModelDocument::AttributeUse> ModelDocument::attributeUses(const AuthorId &id) const
+{
+    QVector<AttributeUse> uses;
+    auto scan=[&](const QVector<AttributeValue> &extras,const QString &kind,const QString &label,const AuthorId &element) {
+        for(const auto &extra: extras) if(extra.attribute==id) uses.append({kind,label,element,extra.value});
+    };
+    for(const auto &item: vertices) scan(item.properties.extras,"vertex",item.sourceLabel,item.authorId);
+    for(const auto &item: edges) scan(item.properties.extras,"edge",item.sourceLabel,item.authorId);
+    for(const auto &item: facets) scan(item.properties.extras,"facet",item.sourceLabel,item.authorId);
+    for(const auto &item: bodies) scan(item.extras,"body",item.sourceLabel,item.authorId);
+    return uses;
+}
+
+QString ModelDocument::attributeDomain(const ExtraAttribute &item) const
+{
+    QString shape;
+    if(item.sizes.isEmpty()) shape="one "+item.type+" value";
+    else {
+        QStringList sizes;
+        for(const int size: item.sizes) sizes<<QString::number(size);
+        shape=QString("an array of %1 %2 value(s) (%3)").arg(item.count()).arg(item.type,sizes.join(" x "));
+    }
+    const auto uses=attributeUses(item.authorId).size();
+    QString given=item.element=="facetedge"?QString("facet-edges have no datafile lines, so only commands set it"):
+        QString("%1 %2(s) give an initial value; the others start at 0").arg(uses).arg(item.element);
+    return "Each "+item.element+" holds "+shape+"; "+given+". Elements made by refining inherit it.";
 }
 
 } // namespace Authoring

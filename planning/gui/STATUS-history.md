@@ -2,11 +2,118 @@
 
 Moved out of [STATUS.md](STATUS.md) on 2026-09-26 so that each session reads
 only the current state. Nothing here is current: it is the closing record of
-phase-21 cards 21a to 21h, the phase-21 coordinator session, every earlier
+phase-21 cards 21a to 21m, the phase-21 coordinator session, every earlier
 phase in reverse order, and the gate summary of phases 01 to 18. The text is
-unchanged except for this header.
+unchanged except for this header and the 21i, 21j, 21k, 21l and 21m
+paragraphs, moved here when cards 21j, 21k, 21l, 21m and 21n closed.
 
-## Phase 21 cards 21a to 21h and the coordinator session
+## Phase 21 cards 21a to 21m and the coordinator session
+
+Card [21m](sessions/21m.md) is closed (**D-092**). Extra attribute
+declarations (`define <element> attribute NAME TYPE[n]...`) and element
+initial values are typed fields of the Author model, declared with the
+Declarations dock's Extra attributes form (element, name, numeric
+datatype, sizes) and valued with the Author dock's entry grid (one cell per
+entry, read back from the selection). The rules are measured on the CLI (56
+probes): new names across every element type (1067; command keywords only
+warn 2328 and cannot be read back), string/procedure 1068, at most 8
+integer-literal sizes (2566, 1069), the reader's initializer forms (2511,
+2133, 2134, 2587), uint and long_int values never read (2105), a value on
+another element type's line misread, and every datafile function attribute
+refused (2099). Gate `--verify-attributes` 20/20: the widget-built cube,
+its canonical emission and the handwritten file print the same 18 values
+(also after `r` and `g 5`) and Apply agrees; fe/mylarcube.fe's five
+declarations made again with the form print identical CLI values; the 25
+samples hold no data.attributes region. Visual authoring **49 of 80**,
+operational **140 of 196**. Regressions: 42 routes, 0 FAIL (roundtrip
+KNOWN). `src/` and protocol v1 are unchanged. See
+[validation summary](validation/21m-native/summary.txt).
+
+Card [21l](sessions/21l.md) is closed (**D-091**). Element flags are
+typed fields of the Author model: bare, hit_partner, noncontent, no_display
+and efixed (the edge spelling of fixed, its own lexer token) beside fixed
+and no_refine, set and cleared from the Author dock's Element flag row
+(one flag on the selection, a manual button for that flag's section of
+doc/elements.htm); symmetric_content is a Model settings check box. The
+rules are measured on the CLI (29 probes): a vertex takes fixed, bare and
+hit_partner, an edge fixed, efixed, no_refine, bare and noncontent, a facet
+fixed, no_refine, noncontent and no_display; any other flag is refused
+with the reader's warning (2105, 2110, 2115; a body line takes none,
+2119), and area_fixed is refused like the engine (2101). nodisplay stays a
+21d alias that only kept text keeps. Gate `--verify-element-flags` 19/19:
+the widget-built cube, its canonical emission and the handwritten file
+print identical flags, dump, refined counts and energies, and Apply agrees;
+fe/sphere.fe's SYMMETRIC_CONTENT and fe/mound.fe's facet flags set again
+with the widgets print identical CLI values; the 25 samples hold no
+data.element_qualifiers region. Visual authoring **48 of 80**, operational
+**140 of 196**. Regressions: 41 routes, 0 FAIL (roundtrip KNOWN). `src/`
+and protocol v1 are unchanged. See
+[validation summary](validation/21l-native/summary.txt).
+
+Card [21k](sessions/21k.md) is closed (**D-090**). Element values are
+typed fields of the Author model: color, frontcolor, backcolor (an integer
+or a color name), density/tension (a constant expression), tag and
+original on edges and facets, original on vertices, and pressure, volconst,
+density and original on bodies, set from the Author dock's value form
+(color swatches, From builder). The rules are measured on the CLI: a color
+is one token, a facet's color sets both sides and overrides earlier side
+colors, values on an element type the reader ignores (2105/2110/2119) and
+`opacity` are refused, pressure with a target volume is error 1203. The
+orientation preview evaluates parameter-valued coordinates with the
+declared values: the report shows every facet normal and the side of the
+body it faces, Make body orients a closed shell outward, an inward body is
+warning `inward_body`, Preview states the disposable engine's volume sign
+and Apply is refused when a body loads with the opposite sign of its
+target (V14's cube). Gate `--verify-element-values` 27/27: 30/30 CLI
+probes; the V14 cube applied after Reverse body matches the handwritten
+reference in two real engines (7/7 within 1e-12); fe/phelanc.fe's colors
+(swatches) and fe/catbody.fe's volconst (builder) print identical CLI
+values; the samples hold no source-only element value. Visual authoring
+**47 of 80**, operational **140 of 196**. Regressions: 40 routes, 0 FAIL
+(roundtrip KNOWN; internals passed on retry after its plain-CLI probe
+stalled at `print memory_used`). `src/` and protocol v1 are unchanged. See
+[validation summary](validation/21k-native/summary.txt).
+
+Card [21j](sessions/21j.md) is closed (**D-089**). Constraint and boundary
+energy (e1..eK) and content (c1..cK) integrands, content_rank and a
+boundary's partner_hitting are typed fields of the Constraints and
+boundaries dock, each component a V06 tree built in the Expression builder.
+The rules are measured on the CLI: keyword case, colon and a component on
+the keyword line read the same; the engine integrates only exactly N
+components for a soap film (1 for a string), and the author document
+refuses every other count with the engine's error or its silent behaviour
+(1139 ignored, 1695 null expressions); `e1: p1` and `e1: y = 0` load
+silently misread and are refused. A body rim on a constraint or boundary
+with content is closed by it (fixed edges included, measured in
+src/calcforc.c); Make body accepts rims on a constraint. Kept text takes
+integrand blocks and content_rank as preserving patches. Gate
+`--verify-integrands` 32/32: fe/mound.fe built with widgets matches the
+handwritten file in two real engines at angles 90, 45 and 30 (11/11 within
+1e-12); mound, qmound, tankex and column re-spelled through the dock print
+identical CLI values; the samples hold no source-only region of the rows.
+Visual authoring **43 of 80**, operational **140 of 196**. Regressions: 39
+routes, 0 FAIL (roundtrip KNOWN). `src/` and protocol v1 are unchanged. See
+[validation summary](validation/21j-native/summary.txt).
+
+Card [21i](sessions/21i.md) is closed (**D-087**). Quantity, method
+instance and variable values (`name.value`, `total name`, `name.pdelta`) are
+typed QuantityValue nodes; element paths through indexed subelements
+(`ff.edge[1].vertex[2].x`, dotless spellings too) are ElementRef chains;
+indexed attributes (`vv.newx[2]`, `x[i]`) are typed. The attribute catalog
+is the grammar's getattrib rules with the element types measured on the CLI
+for all five types (240/240 agree). The builder builds them with the picker
+and a new Element path row, and knows the Program dock's element names at
+the insertion point. Measured and refused: `.value` in a datafile value (the
+CLI ends) or constraint formula (never finishes), an indexed extra attribute
+with no element (silently reads element 1), a facetedge's valence (engine
+internal error). The acceptance tally now parses each field in its element
+scopes (the 183 quantity-value nodes were an out-of-scope artifact). Gate
+`--verify-references` 21/21: a dock-built program prints the same lines in
+the active engine, a separate engine and the CLI; fe/rewrap.cmd and
+fe/knotty.fe fixtures agree with the engine. Visual authoring **41 of 80**,
+operational **140 of 196**. Regressions pass except the known roundtrip
+CRLF failures (same 11 lines). `src/` and protocol v1 are unchanged. See
+[validation summary](validation/21i-native/summary.txt).
 
 Card [21h](sessions/21h.md) is closed (**D-086**). Every `stringexpr` form
 is a typed node: adjacent literals, sprintf (format, then values), the

@@ -1,0 +1,74 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Converting to named quantities for boundary integrals.
+Converting to all named quantities...Done.
+Enter command: 
+Enter command: // horizontal force on upper pad by central differences
+Enter command: dy := .0001
+Enter command: do_yforce := { oldshift := shift; shift := shift + dy;
+more>                set vertex y  y+dy*z/zh; // uniform shear
+more>                recalc;
+more>                energy1 := total_energy - 
+more>                      body[1].pressure*(body[1].volume - body[1].target);
+more>                oldshift := shift; shift := shift - 2*dy;
+more>                set vertex y  y-2*dy*z/zh; // uniform shear
+more>                recalc;
+more>                energy2 := total_energy - 
+more>                      body[1].pressure*(body[1].volume - body[1].target);
+more>                yforce := -(energy1-energy2)/2/dy;
+more>                printf "restoring force: %20.15f\n",yforce;
+more>                // restore everything
+more>                oldshift := shift; shift := shift + dy;
+more>                set vertex y  y+dy*z/zh; // uniform shear
+more>                recalc;
+more>              }
+Enter command: 
+Enter command: // vertical force on upper pad by central differences.
+Enter command: dz := .0001
+Enter command: do_zforce := { oldzh := zh; zh := zh + dz; 
+more>                set vertex z  z+dz*z/oldzh; recalc; // uniform stretch
+more>                energy1 := total_energy - 
+more>                      body[1].pressure*(body[1].volume - body[1].target);
+more>                oldzh := zh; zh := zh - 2*dz; 
+more>                set vertex z  z-2*dz*z/oldzh; recalc; // uniform stretch
+more>                energy2 := total_energy - 
+more>                      body[1].pressure*(body[1].volume - body[1].target);
+more>                zforce := -(energy1-energy2)/2/dz;
+more>                printf "vertical force:  %20.15f\n",zforce;
+more>                // restore everything
+more>                oldzh := zh; zh := zh + dz; 
+more>                set vertex z  z+dz*z/oldzh; recalc; // uniform stretch
+more>              }
+Enter command: 
+Enter command: // Sample evolution and force calculation
+Enter command: gogo := {  u; g 5; r; g 5 ; r; g 5; hessian; hessian;
+more>            do_yforce; do_zforce;
+more> }
+Enter command:  10. area: 0.0255587865442390 energy:  11.7555793878709  scale: 0.200000
+  9. area: 0.0255585009240631 energy:  11.7554460499307  scale: 0.000548916
+  8. area: 0.0255585753749558 energy:  11.7554124092038  scale: 0.0232749
+  7. area: 0.0255585501703978 energy:  11.7554003876017  scale: 0.000566973
+  6. area: 0.0255585524951483 energy:  11.7553958075478  scale: 0.00583076
+  5. area: 0.0255585498970655 energy:  11.7553938663507  scale: 0.000589571
+  4. area: 0.0255585613483912 energy:  11.7553922305228  scale: 0.00612354
+  3. area: 0.0255585598721611 energy:  11.7553908355615  scale: 0.000589228
+  2. area: 0.0255585700496133 energy:  11.7553896571670  scale: 0.00602467
+  1. area: 0.0255585693256866 energy:  11.7553886445113  scale: 0.000588135
+Enter command: Vertices: 60  Edges: 156  Facets: 96  Bodies: 1  Facetedges: 288
+Element memory: 59920
+Total data memory: 598108 bytes.
+Enter command:  10. area: 0.0235680291108401 energy:  10.8175914770319  scale: 0.000399815
+  9. area: 0.0233603983914385 energy:  10.7221418807675  scale: 0.000268605
+  8. area: 0.0233032539341190 energy:  10.6959080612120  scale: 0.000553934
+  7. area: 0.0232642579816398 energy:  10.6779835414158  scale: 0.000368715
+  6. area: 0.0232317960815218 energy:  10.6630478422583  scale: 0.000510756
+  5. area: 0.0232028480366300 energy:  10.6497383030417  scale: 0.000389505
+  4. area: 0.0231777988814022 energy:  10.6382128341846  scale: 0.000503343
+  3. area: 0.0231552668670322 energy:  10.6278536928120  scale: 0.000403441
+  2. area: 0.0231354752647365 energy:  10.6187472617760  scale: 0.000497977
+  1. area: 0.0231175348227625 energy:  10.6104993114932  scale: 0.000412738
+Enter command: 21j g10 energy 10.610499311493225
+Enter command: 21j g10 volume 0.00044999999829334867
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

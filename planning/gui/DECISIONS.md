@@ -1431,3 +1431,178 @@ a new user decision.
   current state; `STATUS.md` keeps the current card, a table of closed
   phase-21 cards and the exact next task. The GUI, the engine and protocol
   v1 are unchanged.
+- D-089 (card 21j: constraint and boundary integrands): a constraint's or
+  boundary's energy (`e1..eK`) and content (`c1..cK`) integrands and its
+  `content_rank` are typed fields of the declaration
+  (`DeclarationIntegrands`), and a boundary's `partner_hitting` is a flag.
+  Each component is a V06 tree checked in the `MethodIntegrand` context
+  (exparse(SDIM): coordinates x1..xN, parameters, no p1..pk, no equation),
+  built in the Expression builder and set from the Constraints and
+  boundaries dock. The rules are measured on the CLI, not taken from the
+  manual: `energy`/`content` in any case, with or without the colon, and a
+  first component on the keyword line read the same; content may come
+  before energy; a second energy block replaces the first (refused: the
+  model keeps one); flags and `content_rank` may continue on the lines
+  before the formula or first coordinate function, and a boundary's must
+  follow the parameter count (1672 before it); `content_rank` is a constant
+  expression truncated to an integer. The engine integrates an integrand
+  only with exactly `integrandComponents()` components (a soap film N, a
+  string 1, a k-simplex C(N,k-1), src/cnstrnt.c); every other count is
+  refused, citing the engine's error (1696/1449, 3228/5932, 1106) or what it
+  does silently (1139: the integrand is ignored; 1695/1381: missing content
+  components are evaluated as null expressions, 1253). `e1: p1` and
+  `e1: y = 0` load without an error but read as P1 and y, so both are
+  refused. The V05 body rule: a rim edge on a constraint or boundary with a
+  content integrand is closed by it (src/calcforc.c adds it, fixed edges
+  included; doc/constrnt.htm's "not evaluated over FIXED edges" does not
+  hold for content), and only rims without content are named in the
+  `open_body` warning; Make body accepts rims that lie on a constraint or
+  boundary. Kept text takes a component as a field patch and whole
+  energy/content blocks (added after the declaration, removed with their
+  lines, replaced in place when their count changes) and `content_rank` as
+  preserving patches. Author JSON fields are additive (`energy`,
+  `content`, `content_rank`, `partner_hitting`); format_version stays 1.
+  Rows `data.constraints` and `data.boundaries` are `implemented_21j`.
+  `src/` and protocol v1 are unchanged.
+- D-090 (card 21k: element values and orientation preview): an element
+  line's valued properties are typed fields of the Author model, stored as
+  written: `color`, `frontcolor`, `backcolor`, `density` (spelled `tension`
+  too), `tag` and `original` on `ElementProperties`, and `pressure`,
+  `volconst` and `original` on `Body` beside its volume and density. The
+  rules are measured on the CLI, not taken from the manual: a color is one
+  integer token or a color name (`color 1+2` warns 2115, `color 2.5` makes
+  the datafile invalid); a facet's `color` sets both sides and overrides an
+  earlier `frontcolor`/`backcolor`, so the importer clears them and the
+  emission writes color first; density, pressure and volconst are constant
+  expressions the reader takes across words, written without parentheses;
+  a value on an element type the reader ignores (vertex 2105, edge 2110,
+  body 2119), `opacity` (not an element word) and `colour` are refused;
+  `original` must be a positive integer (a negative one is stored as a
+  meaningless id); pressure with a target volume is refused as the engine
+  refuses it (1203). The Author dock's value form sets one keyword on the
+  selection (one Author entry) from a color swatch list or the Expression
+  builder (From builder). The Apply binding follows an explicit `original`.
+  Orientation preview: `ModelDocument::advisoryValue()` evaluates constant
+  expression text with the declared parameters' values (numbers, pi, e,
+  parameters, arithmetic, the math functions; anything else has no value),
+  and the report's facet normals and a closed soap-film body's enclosed
+  volume in R^3 use it; nothing evaluated there is sent to an engine. Make
+  body orients a closed shell outward when its volume is known; an inward
+  body is warning `inward_body`. The engine stays the authority: Preview
+  reads each body's volume from the disposable engine's state and names a
+  sign opposite to its target, and Apply is refused in that case. A word
+  that names a user extra attribute on an element line is labelled
+  `data.attributes` (21m); flags stay `data.element_qualifiers` (21l).
+  Author JSON fields are additive; format_version stays 1. Rows
+  `data.vertices`, `data.edges`, `data.facets` and `data.bodies` are
+  `implemented_21k`. `src/` and protocol v1 are unchanged.
+- D-091 (card 21l: element flags and qualifiers): an element line's flags
+  are typed booleans of `ElementProperties` beside `fixed` and `no_refine`:
+  `bare`, `hit_partner`, `noncontent` and `no_display`, and `efixed`, the
+  edge spelling of fixed. Which reader takes which flag is measured on the
+  CLI (29 probes), not taken from the manual: a vertex takes fixed, bare and
+  hit_partner; an edge fixed, efixed, no_refine, bare and noncontent; a
+  facet fixed, no_refine, noncontent and no_display; every other flag is
+  ignored with the reader's warning (vertex 2105, edge 2110, facet 2115) and
+  a body line takes none (2119). The author document refuses exactly those,
+  which also removes the importer's silent acceptance of `no_refine` on a
+  vertex. `efixed` is its own lexer token (EFIXED_), so the model keeps the
+  spelling and the emission writes it; `nodisplay` is the same token as
+  `no_display`, so it stays a 21d alias: the model is canonical and only
+  kept text keeps the spelling (storing it in the model broke the 21d rule
+  that a respelled file imports as the same model; measured by the aliases
+  route). `symmetric_content` is a model setting (its own header line,
+  Model settings check box), read back from the engine's dump in the gate;
+  `area_fixed`/`fixed_area` is refused as the engine refuses it (DATAFILE
+  ERROR 2101, invalid datafile). The row's other spellings stay where
+  earlier cards typed them: partner_hitting on a boundary (21j) and
+  ignore_fixed/ignore_constraints on a method instance (V08-01). `self` is
+  not an element-line word; it is the element in a `define ... attribute
+  ... function` body and belongs to data.attributes (21m). axial_point is
+  labelled data.symmetry (21t). The Author dock's Element flag row sets or
+  clears one flag on the selection (one Author entry) with a manual button
+  for that flag's section of doc/elements.htm. Author JSON fields are
+  additive; format_version stays 1. Row `data.element_qualifiers` is
+  `implemented_21l`. `src/` and protocol v1 are unchanged.
+- D-092 (card 21m: extra attribute declarations): `define <element>
+  attribute NAME TYPE[n]...` is a typed `ExtraAttribute` of the Author
+  model (element vertex, edge, facet, body or facetedge; name; one of the
+  nine numeric datatypes of src/skeleton.c datatype_name[]; one integer
+  literal per dimension), and an element line's initial value is a typed
+  `AttributeValue`: the attribute's AuthorId and the initializer text as the
+  reader takes it (a scalar's constant expression, nested braces, or a
+  one-dimensional array's values without braces). The text is kept as
+  written so kept text is untouched; `parseAttributeInitializer()` reads it
+  with the reader's rules (src/lexinit.c read_attribute_value(): a sign
+  after a space starts a value, `1 - 2` is one value, missing entries are
+  zero) and the value grid writes nested braces. The rules are measured on
+  the CLI (56 probes), not taken from the manual: the manual's "dim is an
+  expression" is wrong (the reader takes digits only, error 1069; a
+  parameter name ends the CLI); uint and long_int are accepted by `define`
+  but their datafile values are never read (read_single_value() has no case
+  for them; warning 2105), so a value of those types is refused; string and
+  procedure are error 1068 and element_id and the pointer types are not
+  offered (the engine cannot print them, error 3667); a name must be new
+  across every element type (1067 for datafile keywords, lexer tables,
+  parameters, other declarations and the predefined extras such as
+  vertexnormal), a command keyword only warns 2328 but the attribute
+  cannot be read back, a one-letter name warns 2329, and a name longer than
+  31 characters is cut; a value on another element type's line is misread
+  (2110 or 2511); a value named twice keeps the last. The datafile
+  `function` form is refused: this engine rejects every braced function
+  body in a datafile (DATAFILE ERROR 2099, or a crash without braces), so
+  function attributes stay runtime commands (the read section). The
+  datafile keyword table is generated from src/datafile.lex into
+  gui/authoring/datafilekeywords.inc by generate_keyword_catalog.py (the
+  command-side keywordcatalog.inc is unchanged). Declarations come first in
+  the emission, and a first declaration patched into kept text goes above
+  every other declaration, so formulas and quantities that read it follow
+  it (fe/mylarcube.fe's relaxed_elastic_A reads form_factors). In a kept
+  line, consecutive constraint units are one list, so `constraint 1,2`
+  matches the emission's `constraint 1  constraint 2` (fe/relaxed.fe could
+  not take any word patch before). The Declarations dock's Extra attributes
+  form declares, changes and removes (refused while an element holds a
+  value); the Author dock's value row sets or clears a value on the
+  selection from an entry grid (one cell per entry, index headers, Cell
+  from builder) and shows the selected element's value. Author JSON fields
+  are additive; format_version stays 1. Row `data.attributes` is
+  `implemented_21m`. `src/` and protocol v1 are unchanged.
+- D-093 (card 21n: parameters, tolerances and warning controls): a
+  parameter's optimization is typed: `optimizing` (optimizing_parameter or
+  optimising_parameter), `delta` (pdelta) and `scale` (pscale) as constant
+  expressions, empty for the engine defaults 0.0001 and 1
+  (src/lexinit2.c read_parameter). This decides the question 21d left
+  open (D-082): an optimizing parameter without pdelta takes the engine's
+  default and imports, instead of the old `missing_delta` refusal. The
+  rules are measured on the CLI (33 probes): pdelta/PDELTA/delta and
+  pscale/PSCALE/scale in either order, with or without spaces around `=`,
+  the last of a repeated keyword, and any parameter may carry them; a
+  pdelta of 0 or less and a pscale of 0 load, so the author only warns.
+  `constraint_tolerance` and `scale_limit` are model settings (constant
+  expressions, empty for the defaults 1e-12 and 1). The emission writes them
+  after the parameters, and kept text inserts a new one after the last
+  parameter line, because the header is read in order and the value may
+  read a parameter (the first gate run found `constraint_tolerance pp*1e-9`
+  emitted before `pp`). A tolerance of 0 or less is refused (the engine
+  replaces it with 1e-12, warning 2102), as is a missing value (warnings
+  1099/1089, after which the reader misreads the next line); a negative
+  scale limit loads and only warns. The colon spellings `dump` writes
+  (`SCALE_LIMIT:`) are read. The card's "target tolerance" is a fixed
+  quantity's own `tolerance`, already typed by V08-01 and set with the
+  Quantities dock; the global `target_tolerance` is no datafile header
+  keyword (SYNTAX ERROR 1106, measured) but a runtime internal variable,
+  set by an assignment in the read section (`target_tolerance := x`, as
+  dump writes it; program.variables, card 21x). Each `suppress_warning N` /
+  `unsuppress_warning N` line is a `WarningControl` of the Author model in
+  file order (a patch kind with its own AuthorId, written above every
+  declaration so the warning is silent for the whole file). The engine keeps
+  a list, measured by its dump and by WARNING 1639 (`m 0.1`, `U`): suppress
+  appends (duplicates are listed), unsuppress removes one entry and does
+  nothing when the number is absent, one integer literal per line (a sign
+  is read, 1.5 or a second number is SYNTAX ERROR 1106, none warns 4531),
+  at most 100 (4532). `ModelDocument::suppressedWarnings()` replays that
+  list, and the Model settings dock shows each line's effect. Warning lines
+  keep their identity by word, number and occurrence. Author JSON fields
+  are additive; format_version stays 1. Rows `data.parameters`,
+  `data.tolerances` and `data.warning_control` are `implemented_21n`.
+  `src/` and protocol v1 are unchanged.

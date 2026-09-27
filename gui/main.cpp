@@ -27,7 +27,7 @@ int main(int argc, char **argv)
         QTimer::singleShot(1000,&shell,[&] { app.exit(verifyShell(shell,args[2])); });
     } else {
         QString executable=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-engine.exe");
-        QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir,verifyAcceptanceDir,verifyModelTextDir,verifyBindingDir,verifyLexicalDir,verifyAliasesDir,verifyMacrosDir,verifyInternalsDir,verifySpecialDir,verifyStringsDir,verifyReferencesDir;
+        QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir,verifyAcceptanceDir,verifyModelTextDir,verifyBindingDir,verifyLexicalDir,verifyAliasesDir,verifyMacrosDir,verifyInternalsDir,verifySpecialDir,verifyStringsDir,verifyReferencesDir,verifyIntegrandsDir,verifyElementValuesDir,verifyElementFlagsDir,verifyAttributesDir,verifyTolerancesDir;
         for(int i=1;i<args.size();i++) {
             if(i+1>=args.size()) return 2;
             const auto option=args[i],value=args[++i];
@@ -78,6 +78,11 @@ int main(int argc, char **argv)
             else if(option=="--verify-special") verifySpecialDir=value;
             else if(option=="--verify-strings") verifyStringsDir=value;
             else if(option=="--verify-references") verifyReferencesDir=value;
+            else if(option=="--verify-integrands") verifyIntegrandsDir=value;
+            else if(option=="--verify-element-values") verifyElementValuesDir=value;
+            else if(option=="--verify-element-flags") verifyElementFlagsDir=value;
+            else if(option=="--verify-attributes") verifyAttributesDir=value;
+            else if(option=="--verify-tolerances") verifyTolerancesDir=value;
             else if(option=="--verify-worker-crash") verifyCrash=value;
             else if(option=="--verify-startup-failure") verifyStartup=value;
             else return 2;
@@ -222,6 +227,21 @@ int main(int argc, char **argv)
         });
         if(!verifyReferencesDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyReferencesDir,executable] {
             app.exit(verifyReferences(shell,*shell.engine,executable,verifyReferencesDir));
+        });
+        if(!verifyIntegrandsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyIntegrandsDir,executable] {
+            app.exit(verifyIntegrands(shell,*shell.engine,executable,verifyIntegrandsDir));
+        });
+        if(!verifyElementValuesDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyElementValuesDir,executable] {
+            app.exit(verifyElementValues(shell,*shell.engine,executable,verifyElementValuesDir));
+        });
+        if(!verifyElementFlagsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyElementFlagsDir,executable] {
+            app.exit(verifyElementFlags(shell,*shell.engine,executable,verifyElementFlagsDir));
+        });
+        if(!verifyAttributesDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyAttributesDir,executable] {
+            app.exit(verifyAttributes(shell,*shell.engine,executable,verifyAttributesDir));
+        });
+        if(!verifyTolerancesDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyTolerancesDir,executable] {
+            app.exit(verifyTolerances(shell,*shell.engine,executable,verifyTolerancesDir));
         });
         if(!verifyCrash.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyCrash] {
             app.exit(verifyWorkerCrash(shell,*engine,verifyCrash));

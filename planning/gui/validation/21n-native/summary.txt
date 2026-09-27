@@ -1,0 +1,71 @@
+Phase 21, card 21n (2026-09-26): Parameters, tolerances and warning controls
+Build: build-21-gui (MinGW 13.1, Qt 6.8.3, Release). Engine: bin/evolver-engine.exe; CLI bin/evolver.exe -p1 (src/ unchanged).
+Windows off the desktop (-qwindowgeometry 1400x900+-4000+-4000).
+
+Engine behaviour measured in the CLI before coding (a unit cube with `parameter pp = 2` and the lines in the header;
+re-measured by the gate, 21n-tolerances/probes.txt and cli/probe-*.txt):
+  parameters: an optimizing_parameter without pdelta loads with pdelta 0.0001 and pscale 1 (hh.pdelta, hh.pscale);
+    pdelta/PDELTA/delta and pscale/PSCALE/scale are read in either order, with or without spaces around =, as
+    constant expressions (hh/10, 1/pp), and a repeated keyword keeps the last; a plain parameter takes them too
+    (gg.fixed 1); pdelta 0 or -0.01 and pscale 0 load (dump then drops a pscale of 0, so a dump reloads it as 1);
+    a pdelta on the next line is read (the reader reads tokens)
+  constraint_tolerance: a constant expression (pp*1e-9); `CONSTRAINT_TOLERANCE:` (the dump spelling) is read; 0 or
+    less is replaced by 1e-12 with WARNING 2102; no value warns 1099 and the reader then takes the next line's
+    words; default 1e-12
+  scale_limit: a constant expression (1/pp); `SCALE_LIMIT:` is read; -0.5 and 0 load as written; no value warns 1089;
+    default 1
+  target tolerance: `target_tolerance` in the header is SYNTAX ERROR 1106 (both `x` and `:= x`); a fixed quantity's
+    `tolerance` is read back as cvol.tolerance (-1 when unset: the target_tolerance default 0.0001 applies)
+  warnings: suppress_warning N appends N to the engine's list (dump writes it; duplicates listed; -3 is read),
+    unsuppress_warning N removes one entry and does nothing when N is absent; `suppress_warning:` is read; 1.5 or two
+    numbers on a line are SYNTAX ERROR 1106 (warning 4531 first), none warns 4531; suppressed from the line on (a
+    missing scale_limit after suppress_warning 1089 prints nothing); at runtime `m 0.1` then `U` prints WARNING 1639
+    unless 1639 is suppressed
+
+21n gate
+PASS --verify-tolerances 17/17 (../21n-tolerances/checks.txt; probes.txt, probes/, cli/, lift-values.txt,
+  lift-*.fe, quantity-*.fe, corpus-tolerances.csv, 21n-declarations.png, 21n-settings.png)
+  rules: 33/33 probes, the author document accepts exactly what the reader takes and holds the values it reads; the
+    engine's dumped warning list equals the author's replay for all 26 accepted probes; the canonical emission of
+    each accepted probe prints the same values and warnings
+  widgets on lift-plain.fe (top face on constraint 1, z = hh): hh made optimizing with pdelta 0.001 and pscale 0.5
+    (Declarations), constraint_tolerance 1e-10 and scale_limit 0.2 applied and warning 1639 suppressed (Model
+    settings), an unsuppress and a second suppress added and removed again (7 Author entries); tolerance -1 and pdelta
+    `0.001*` refused with no entry; the warning table states each line's effect and the list the engine holds
+    the kept text, its canonical emission and the handwritten file print the same hh, pdelta, pscale, fixed flag,
+    constraint_tolerance, scale_limit and energy and evolve identically: hh 1.2 -> 0.92654846719273209 after r, g 10
+    and 0.93766054716454728 after g 5 more, energy 5.2287337203158151 (11/11 identical); the plain file keeps hh
+    1.2; WARNING 1639 is silent in all three and printed for the plain file
+    kept text: pdelta 0.001 -> 0.002, tolerance 1e-10 -> 1e-11 and warning 1639 -> 1640 change only their bytes, an
+    emptied tolerance takes its line, Remove takes the warning line, Optimizing off changes only the keyword; six
+    Undos restore the text byte for byte
+    Apply: the active engine prints the handwritten file's values (7/7 identical)
+  target tolerance: on quantity-plain.fe the Quantities dock refuses tolerance -1 and sets 1e-6 on cvol (one entry);
+    the text becomes quantity-handwritten.fe byte for byte and the CLI prints the same tolerance, target, value and
+    energy after g 5
+  Manual: doc/datafile.htm#optimizing_parameter, #constraint_tolerance decl, #scale_limit, #suppress_warning; author
+    JSON keeps the warning lines, tolerances and optimization (additive fields)
+  corpus: 25 sample datafiles, 0 regions of these rows (no sample uses optimizing parameters, pdelta/pscale,
+    tolerances or warning lines)
+  Tolerance: identical printed values (%.17g) for every comparison.
+
+The first gate run found one defect, fixed before the passing run: the canonical emission wrote
+constraint_tolerance and scale_limit with the other settings, above the parameters, so `constraint_tolerance
+pp*1e-9` referred to pp before its declaration. They are now written after the parameters, and a new line in kept
+text goes after the last parameter line.
+
+Regressions: regressions.txt (43 routes, 0 FAIL; roundtrip KNOWN, the 11 CRLF-checkout lines).
+
+Other checks
+PASS --verify-acceptance 44/44 (../21n-acceptance/): source-only-tally.csv is unchanged from 21m and has no
+  data.parameters, data.tolerances or data.warning_control row
+PASS V14-coverage.py --tally planning/gui/validation/21n-acceptance/source-only-tally.csv:
+  authoring 52/80 visual (was 49); operational 140/196; 28 rows outstanding on 14 cards (+21ab)
+PASS V01-check-contracts.py 1284/1284 (21m: 1286; three rows no longer carry a card; the fixture of all three rows
+  is now 21n-tolerances/lift-handwritten.fe, since no sample uses these lines)
+PASS generate_keyword_catalog.py --check (keywordcatalog.inc and datafilekeywords.inc unchanged)
+PASS smoke native (cmake -P scripts/smoke.cmake)
+PASS git diff --check
+Not run: WSL build/smoke/harness and ctest (src/ and gui/protocol/ unchanged).
+Not done (other rows): the global target_tolerance default is a runtime internal variable set by a read-section
+  assignment (program.variables, card 21x).

@@ -40,6 +40,11 @@ public:
     QLineEdit *parameterFile=nullptr;     // 21e
     QPushButton *setParameterFile=nullptr;
     QLabel *parameterFileState=nullptr;
+    // 21n: the selected parameter's optimization (optimizing_parameter,
+    // pdelta, pscale).
+    QCheckBox *parameterOptimizing=nullptr;
+    QLineEdit *parameterDelta=nullptr,*parameterScale=nullptr;
+    QPushButton *setOptimization=nullptr,*optimizationManual=nullptr;
     QLineEdit *parameterName=nullptr,*parameterValue=nullptr,*constraintLabel=nullptr,
               *constraintFormula=nullptr,*boundaryLabel=nullptr,*boundaryValues=nullptr;
     QVector<QLineEdit *> components;
@@ -53,12 +58,44 @@ public:
                 *componentFromBuilder=nullptr,*putOnConstraint=nullptr,*takeOffConstraint=nullptr,
                 *putOnBoundary=nullptr,*releaseBoundary=nullptr,*fix=nullptr,*unfix=nullptr;
     QListWidget *diagnostics=nullptr,*sourceMap=nullptr;
+    // 21j: energy and content integrands of the selected constraint or
+    // boundary, content_rank and a boundary's partner_hitting.
+    QLabel *integrandTarget=nullptr,*integrandDomain=nullptr;
+    QCheckBox *hasEnergy=nullptr,*hasContent=nullptr,*partnerHitting=nullptr;
+    QVector<QLineEdit *> energyEdits,contentEdits;
+    QLineEdit *contentRank=nullptr;
+    QComboBox *integrandComponent=nullptr;
+    QPushButton *integrandToBuilder=nullptr,*integrandFromBuilder=nullptr,*setIntegrands=nullptr,
+                *integrandManual=nullptr;
+    // The declaration the integrand group edits: the selected constraint,
+    // else the selected boundary.
+    Authoring::AuthorId integrandOwner() const;
+    // 21m: extra attribute declarations (define <element> attribute NAME
+    // TYPE[n]...): element type, name, datatype and array sizes.
+    QTableWidget *attributeTable=nullptr;
+    QLineEdit *attributeName=nullptr,*attributeSizes=nullptr;
+    QComboBox *attributeElement=nullptr,*attributeType=nullptr;
+    QLabel *attributeDomain=nullptr;
+    QPushButton *addAttribute=nullptr,*updateAttribute=nullptr,*removeAttribute=nullptr,*attributeManual=nullptr;
+    Authoring::AuthorId selectedAttribute() const;
+    // The declaration the form states, or nothing with `why` (sizes that
+    // are not whole numbers of at least 0).
+    std::optional<Authoring::ExtraAttribute> attributeFromForm(QString *why) const;
 
 private:
     Shell *shell;
-    QFormLayout *componentForm=nullptr;
+    QFormLayout *componentForm=nullptr,*energyForm=nullptr,*contentForm=nullptr;
     bool refreshing=false;
     void rebuildComponents(int dimension);
+    void rebuildIntegrands(int count);
+    // Reloads the integrand fields only when the owner or its stored
+    // integrands changed, so typed but unset text survives a refresh.
+    void loadIntegrands(bool force=false);
+    QLineEdit *integrandEdit(int index) const;
+    Authoring::AuthorId loadedOwner;
+    std::optional<Authoring::DeclarationIntegrands> loadedIntegrands;
+    bool loadedPartner=false;
+    int loadedComponents=0;
     void report(bool ok,const QString &done,const QString &why);
     // 21c: import a field's text into the Expression builder in `context`
     // (the builder's context list index) as a new tree.
