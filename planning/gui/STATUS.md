@@ -1,37 +1,38 @@
 # Integrated GUI implementation status
 
-Updated: 2026-09-26
+Updated: 2026-09-27
 
 ## Current state
 
 Phase **21 - Coverage closure batches** is **in progress** (2026-09-26).
-The exact next task is card **[21o](sessions/21o.md)** (Evolution
-settings in datafiles); its copy/paste prompt is in
+The exact next task is card **[21q](sessions/21q.md)** (Legacy energy
+declarations); its copy/paste prompt is in
 [session 21](sessions/21.md). **Full release remains incomplete.** Phase 22
 is blocked on phase 21: five phase-22 requests found the prerequisite
 unmet, took no phase-22 measurement, and ran cards 21b, 21c, 21d, 21e and
 21j instead ([session 22](sessions/22.md)).
 
-Card [21n](sessions/21n.md) is closed (**D-093**). A parameter's
-optimization is a typed field of the Author model: optimizing_parameter
-with pdelta and pscale as constant expressions, empty for the engine
-defaults 0.0001 and 1 (an optimizing parameter without pdelta now imports;
-21d refused it), set with the Declarations dock's optimization row;
-constraint_tolerance and scale_limit are model settings in the Model
-settings dock's Tolerances and warnings group, written after the
-parameters they may read; each suppress_warning / unsuppress_warning line
-is an ordered warning control (warning table: number, Suppress, Unsuppress,
-Change, Remove, each line's effect and the list the engine holds). The
-target tolerance is a fixed quantity's own tolerance (Quantities dock); the
-global target_tolerance is no datafile header keyword (SYNTAX ERROR 1106).
-The rules are measured on the CLI (33 probes, the engine's dumped warning
-list, WARNING 1639 printed or silenced). Gate `--verify-tolerances` 17/17:
-an optimizing fixture authored with the widgets, its canonical emission and
-the handwritten file print the same values and evolve identically (hh 1.2
-to 0.9377 after r, g 10, g 5), and Apply agrees; kept text takes each change as
-a byte patch. Visual authoring **52 of 80**, operational **140 of 196**.
-Regressions: 43 routes, 0 FAIL (roundtrip KNOWN). `src/` and protocol v1
-are unchanged. See [validation summary](validation/21n-native/summary.txt).
+Card [21p](sessions/21p.md) is closed (**D-095**). A compound quantity
+(`function`, from the Expression builder under a new Quantity function
+check context), a quantity's starting `lagrange_multiplier`, a method
+instance's `element_modulus`, the three default method names and
+`hessian_special_normal_vector` are typed fields, set with the Quantities
+dock and the Model settings dock's Default methods and special normal
+group. The method catalog gains generated gradient and Hessian columns
+(14 rows have no gradient: info_only only, else error 1578), and the knot,
+curvature and elastic families (74 methods) carry measured requirements
+(2-D facets, the linear model, the elastic facet attributes, ackerman's
+dimension). The rules are measured on the CLI (47 probes). Gate
+`--verify-quantity-methods` 20/20: the browser equals basic_gen_methods[]
+row by row; every family method in a soap-film cube, a string loop, without
+its attributes and after `M 2` is refused by the author exactly where the
+CLI refuses it (233/233); the compound and default-method fixtures built
+with the widgets print and evolve like the handwritten files, and Apply
+agrees. fe/mylarcube.fe without its define lines is now refused on open
+(the engine refuses it too); the 21m route was adapted. Visual authoring
+**56 of 80**, operational **140 of 196**. Regressions: 45 routes, 0 FAIL
+(roundtrip KNOWN). `src/` and protocol v1 are unchanged. See [validation
+summary](validation/21p-native/summary.txt).
 
 ### Closed phase-21 cards
 
@@ -52,6 +53,8 @@ are unchanged. See [validation summary](validation/21n-native/summary.txt).
 | [21l](sessions/21l.md) | Element flags and qualifiers | D-091 | `--verify-element-flags` 19/19 | 48 of 80 |
 | [21m](sessions/21m.md) | Extra attribute declarations | D-092 | `--verify-attributes` 20/20 | 49 of 80 |
 | [21n](sessions/21n.md) | Parameters, tolerances and warning controls | D-093 | `--verify-tolerances` 17/17 | 52 of 80 |
+| [21o](sessions/21o.md) | Evolution settings in datafiles | D-094 | `--verify-evolution-settings` 16/16 | 53 of 80 |
+| [21p](sessions/21p.md) | Named quantity and method closure | D-095 | `--verify-quantity-methods` 20/20 | 56 of 80 |
 
 Operational coverage has stayed at **140 of 196** through these cards. The
 full closing paragraph of each card, the coordinator session and every
@@ -70,6 +73,6 @@ card's own gate directory. See the procedure in [session 21](sessions/21.md).
 
 ## Exact next task
 
-Card **[21o](sessions/21o.md)** - Evolution settings in datafiles.
+Card **[21q](sessions/21q.md)** - Legacy energy declarations.
 
-Copy/paste prompt: `Implement continuation 21o (Evolution settings in datafiles) from planning/gui/sessions/21o.md. Read the V14 evidence and the background card first; run its real-engine gate, update coverage/status, and stop.`
+Copy/paste prompt: `Implement continuation 21q (Legacy energy declarations) from planning/gui/sessions/21q.md. Read the V14 evidence and the background card first; run its real-engine gate, update coverage/status, and stop.`

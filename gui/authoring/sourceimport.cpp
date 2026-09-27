@@ -503,7 +503,8 @@ QString headerCoverage(const QByteArray &first, const QString &previous)
         {"area_normalization","data.evolution_settings"},{"scale","data.evolution_settings"},
         {"conj_grad","data.evolution_settings"},{"effective_area","data.evolution_settings"},
         {"jiggle","data.evolution_settings"},{"runge_kutta","data.evolution_settings"},
-        {"diffusion","data.evolution_settings"},{"approximate_curvature","data.legacy_energies"},
+        {"diffusion","data.evolution_settings"},{"autopop_quartic","data.evolution_settings"},
+        {"approximate_curvature","data.legacy_energies"},
         {"define","data.attributes"},
         {"gravity_constant","data.legacy_energies"},{"gravity","data.legacy_energies"},
         {"wulff","data.legacy_energies"},{"surface_energy","data.legacy_energies"},
@@ -523,7 +524,8 @@ QString headerCoverage(const QByteArray &first, const QString &previous)
         {"unsuppress_warning","data.warning_control"},{"boundary","data.boundaries"},
         {"constraint","data.constraints"},
         {"area_method_name","data.method_defaults"},{"length_method_name","data.method_defaults"},
-        {"volume_method_name","data.method_defaults"},{"keep_macros","data.macros"},
+        {"volume_method_name","data.method_defaults"},{"hessian_special_normal_vector","data.method_defaults"},
+        {"keep_macros","data.macros"},
         {"keep_originals","data.macros"},{"load_library","data.startup_program"},
         {"parameter_file","data.startup_program"},{"view_matrix","data.view"},
         {"clip_coeff","data.view"},{"slice_coeff","data.view"},{"display_origin","data.view"},
@@ -599,7 +601,8 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     // declaration that is kept as exact labelled source.
     // V08-03 adds Periods: the N x N values of `periods` / `display_periods`,
     // which may span any number of lines.
-    enum class Pending { None, Constraint, Boundary, Quantity, Instance, Opaque, Periods } pending=Pending::None;
+    // 21p adds Hessian: the cK lines of hessian_special_normal_vector.
+    enum class Pending { None, Constraint, Boundary, Quantity, Instance, Opaque, Periods, Hessian } pending=Pending::None;
     int pendingIndex=-1;
     bool pendingFormula=false;
     qsizetype pendingOffset=0;
@@ -655,6 +658,16 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                       (periodField=="period"?"3903":"1670")+")",pendingOffset,result.document.authorId);
         }
         if(pending==Pending::Constraint || pending==Pending::Boundary) endBlock();
+        // 21p: measured, a block with fewer than N components loads, and each
+        // use of the missing component is engine warning 1253.
+        if(pending==Pending::Hessian) {
+            const int n=result.document.settings.spaceDimension;
+            const int given=result.document.settings.hessianNormal.size();
+            if(given<n)
+                issue(result,file,"hessian_normal","hessian_special_normal_vector lists "+QString::number(given)+
+                      " of c1..c"+QString::number(n)+"; each use of a missing component is engine warning 1253 "
+                      "(measured)",pendingOffset,result.document.authorId);
+        }
         if(pending==Pending::Constraint && pendingFormula)
             issue(result,file,"missing_expression","Constraint "+
                   result.document.constraints[pendingIndex].sourceLabel+" has no formula line",
@@ -773,6 +786,27 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             if(word=="global") { item->global=true; ++n; }
             else if(word=="ignore_fixed") { item->ignoreFixed=true; ++n; }
             else if(word=="ignore_constraints") { item->ignoreConstraints=true; ++n; }
+            // 21p: `element_modulus NAME`, an extra attribute name.
+            else if(word=="element_modulus") {
+                if(n+1>=w.size() || attributeWords.contains(canonicalKeyword(w[n+1].first))) {
+                    issue(result,file,"element_modulus","element_modulus needs an extra attribute name (engine "
+                          "DATAFILE ERROR 2123)",w[n].second.first,owner);
+                    n=w.size();
+                    return 1;
+                }
+                item->elementModulus=QString::fromUtf8(w[n+1].first);
+                addLink(result,file,owner,w[n+1].second.first,w[n+1].second.second,prefix+"element_modulus");
+                // The reader looks the name up when it reads it (measured: a
+                // declaration below is DATAFILE ERROR 2123).
+                bool declared=false;
+                for(const auto &attribute: result.document.attributes)
+                    declared|=attribute.name.compare(item->elementModulus,Qt::CaseInsensitive)==0;
+                if(!declared)
+                    issue(result,file,"element_modulus","element_modulus "+item->elementModulus+" is not an extra "
+                          "attribute declared above; the reader looks it up here (engine DATAFILE ERROR 2123, "
+                          "measured)",w[n+1].second.first,owner);
+                n+=2;
+            }
             else if(word=="modulus" || word=="parameter_1" || word=="k_vector_order") {
                 ++n; QString text;
                 if(!valueAt(line,w,n,text,owner,prefix+QString::fromLatin1(word))) return -1;
@@ -780,12 +814,19 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             } else if(starts("scalar_integrand")) {
                 n+=skip;
                 if(n>=w.size()) return -1;
-                const auto begin=w[n].second.first,end=codeEnd(line);
+                // 21p: the expression ends at the next quantity or method
+                // keyword (measured: `scalar_integrand: x^2
+                // lagrange_multiplier 2.5` reads both).
+                int stop=n;
+                while(stop<w.size() && !attributeWords.contains(canonicalKeyword(w[stop].first))) ++stop;
+                if(stop==n) return -1;
+                const auto begin=w[n].second.first;
+                const auto end=stop==w.size()?codeEnd(line):w[stop-1].second.second;
                 item->scalarIntegrand=codeText(line,begin,end);
                 addLink(result,file,owner,begin,end,prefix+"scalar_formula");
                 integrandKind.clear();
-                n=w.size();
-                return 1;
+                n=stop;
+                if(n>=w.size()) return 1;
             } else if(starts("vector_integrand") || starts("form_integrand")) {
                 integrandKind=word.startsWith("vector")?"vector":"form";
                 n+=skip;
@@ -811,6 +852,44 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         addLink(result,file,currentOwner(),begin,end,currentPrefix()+integrandKind+"_formula:"+component);
         return true;
     };
+    // 21p: hessian_special_normal_vector components from word `from`: cK
+    // (or cK:, any case) and the expression up to the next cK.  False when
+    // the line does not start with a component word.
+    static const QRegularExpression normalWord("^c([1-9])(:?)$",QRegularExpression::CaseInsensitiveOption);
+    auto hessianWords=[&](const Line &line,const Words &w,int from) -> bool {
+        auto &normal=result.document.settings.hessianNormal;
+        const int dimension=result.document.settings.spaceDimension;
+        auto component=[&](int k) { return normalWord.match(QString::fromUtf8(w[k].first)); };
+        if(from>=w.size()) return true;
+        if(!component(from).hasMatch()) return false;
+        int n=from;
+        while(n<w.size()) {
+            const auto m=component(n);
+            const int k=m.captured(1).toInt();
+            int at=n+1;
+            if(m.captured(2).isEmpty() && at<w.size() && w[at].first==":") ++at;
+            if(k!=int(normal.size())+1 || k>dimension) {
+                issue(result,file,"hessian_normal","hessian_special_normal_vector lists "+QString::fromUtf8(w[n].first)+
+                      (k>dimension?" beyond c"+QString::number(dimension)+" of R^"+QString::number(dimension):
+                                   " where the engine reads c"+QString::number(normal.size()+1))+
+                      " (engine SYNTAX ERROR 1106, measured)",w[n].second.first,result.document.authorId);
+                return true;
+            }
+            int end=at;
+            while(end<w.size() && !component(end).hasMatch()) ++end;
+            if(end==at) {
+                issue(result,file,"hessian_normal","hessian_special_normal_vector c"+QString::number(k)+" has no "
+                      "expression (engine error 2095)",w[n].second.first,result.document.authorId);
+                return true;
+            }
+            const auto begin=w[at].second.first,stop=w[end-1].second.second;
+            normal.append(codeText(line,begin,stop));
+            addLink(result,file,result.document.authorId,begin,stop,
+                    "hessian_normal_formula:"+QString::number(normal.size()-1));
+            n=end;
+        }
+        return true;
+    };
     // Quantity settings and methods from word n: 1 = consumed, -1 = not converted.
     auto readQuantityWords=[&](const Line &line,const Words &w,int &n) {
         while(n<w.size()) {
@@ -824,6 +903,44 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 ++n; QString text;
                 if(!valueAt(line,w,n,text,item.authorId,QString::fromLatin1(word))) return -1;
                 (word=="modulus"?item.modulus:word=="tolerance"?item.tolerance:item.volconst)=text;
+            } else if(word=="lagrange_multiplier") {
+                // 21p: the starting multiplier, one constant expression.
+                ++n;
+                if(!valueAt(line,w,n,item.lagrangeMultiplier,item.authorId,"lagrange_multiplier")) {
+                    issue(result,file,"missing_expression","Quantity "+item.name+": lagrange_multiplier needs a "
+                          "value (engine DATAFILE ERROR 2126; the reader then misreads the next word)",
+                          w[n-1].second.first,item.authorId);
+                    n=w.size();
+                    return 1;
+                }
+            } else if(word=="formula" || word=="formula:") {
+                // 21p: a compound quantity, `function EXPR` (FUNCTION_, either
+                // spelling); the reader parses one expression, which ends at
+                // the next quantity keyword.
+                ++n;
+                if(n<w.size() && w[n].first==":") ++n;
+                if(!valueAt(line,w,n,item.function,item.authorId,"function")) {
+                    issue(result,file,"missing_expression","Quantity "+item.name+": function needs an expression "
+                          "(engine DATAFILE ERROR 1741)",w[n-1].second.first,item.authorId);
+                    n=w.size();
+                    return 1;
+                }
+                // The reader knows only the method instances and quantities
+                // above (measured: a later one is errors 2381 and 1741).
+                static const QRegularExpression owner("([A-Za-z_][A-Za-z0-9_]*)\\s*\\.\\s*[A-Za-z_]");
+                for(auto it=owner.globalMatch(item.function);it.hasNext();) {
+                    const auto spelled=it.next().captured(1);
+                    const auto name=spelled.toLower();
+                    const bool parameter=std::any_of(result.document.parameters.cbegin(),
+                        result.document.parameters.cend(),[&](const Parameter &x) { return x.name.toLower()==name; });
+                    if(!quantityIds.contains(name) && !instanceIds.contains(name) && !parameter &&
+                       name!=item.name.toLower())
+                        issue(result,file,"function_reference","Quantity "+item.name+": the function reads "+
+                              spelled+" before it is declared; the reader knows only the method "
+                              "instances and quantities above (engine errors 2381 and 1741, measured)",
+                              line.begin,item.authorId);
+                }
+                pendingMethod=-1;
             } else if((word=="method" || word=="global_method") && n+1<w.size()) {
                 const auto name=QString::fromUtf8(w[n+1].first);
                 const int index=item.methods.size();
@@ -1035,6 +1152,10 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     QVector<PendingFacet> pendingFacets;
     QVector<PendingBody> pendingBodies;
     QString unconvertedHeader;   // V14: the row of the last unconverted header line
+    QByteArray headerFirst;      // 21o
+    QSet<QByteArray> evolutionSeen;   // 21o: evolution settings already read
+    struct EvolutionValue { QString keyword,text; qsizetype offset; int parametersAbove; };
+    QVector<EvolutionValue> evolutionValues;   // 21o
 
     for(int lineIndex=0;lineIndex<sourceLines.size();++lineIndex) {
         const auto &line=sourceLines[lineIndex];
@@ -1043,6 +1164,10 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         // 21d: keywords are compared by their canonical spelling.
         const auto first=canonicalKeyword(fields[0].first);
         if(section==Read) continue;
+        // 21o: the first word of the header's previous code line (the engine
+        // reads tokens, so comment and blank lines do not separate).
+        const auto previousFirst=headerFirst;
+        if(section==Header) headerFirst=first;
         // 21d: each alias spelling, with its canonical keyword and bytes.
         for(const auto &field:fields) {
             const auto canonical=canonicalKeyword(field.first);
@@ -1169,9 +1294,9 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                         continue;
                     }
                     opaque(result,file,line.begin,line.end,pending==Pending::Instance?
-                           "Method instance setting not converted in V08-01":
-                           "Quantity setting not converted in V08-01 (function, lagrange_multiplier, "
-                           "element_modulus)",pending==Pending::Instance?"data.methods":"data.quantities");
+                           "Method instance setting the reader does not take here (a keyword without its value)":
+                           "Quantity setting the reader does not take here (a keyword without its value)",
+                           pending==Pending::Instance?"data.methods":"data.quantities");
                     continue;
                 }
             }
@@ -1182,6 +1307,11 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                            opaqueCoverage);
                     continue;
                 }
+            }
+            // 21p: cK lines of hessian_special_normal_vector.
+            if(pending==Pending::Hessian && hessianWords(line,fields,0)) {
+                addLink(result,file,result.document.authorId,line.begin,line.contentEnd,"continuation");
+                continue;
             }
             // 21j: energy and content integrands of the declaration above,
             // after a constraint's formula or among a boundary's lines.
@@ -1311,6 +1441,48 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             if(first=="symmetric_content" && fields.size()==1) {
                 settings.symmetricContent=true; settingLink(0,"symmetric_content"); continue;
             }
+            // 21p: LENGTH_METHOD_NAME_, AREA_METHOD_NAME_, VOLUME_METHOD_NAME_
+            // (src/lexinit.c): one quoted name, else DATAFILE ERROR 2485 /
+            // 2590 / 2096.  A second line replaces the first (measured), so
+            // the model keeps one and the text is refused.
+            if(first=="length_method_name" || first=="area_method_name" || first=="volume_method_name") {
+                const QString keyword=QString::fromLatin1(first);
+                const QString number=first=="length_method_name"?"2485":first=="area_method_name"?"2590":"2096";
+                auto &target=first=="length_method_name"?settings.lengthMethodName:
+                             first=="area_method_name"?settings.areaMethodName:settings.volumeMethodName;
+                const auto &quoted=fields.size()>1?fields[1].first:QByteArray();
+                if(fields.size()!=2 || quoted.size()<3 || !quoted.startsWith('"') || !quoted.endsWith('"')) {
+                    issue(result,file,"method_name",keyword+" needs one quoted method name (engine DATAFILE ERROR "+
+                          number+")",fields[0].second.first);
+                    continue;
+                }
+                if(!target.isEmpty()) {
+                    issue(result,file,"method_name",keyword+" appears twice in the header; the engine keeps the last "
+                          "name (measured): write it once",fields[0].second.first);
+                    continue;
+                }
+                target=QString::fromUtf8(quoted.mid(1,quoted.size()-2));
+                addLink(result,file,result.document.authorId,fields[1].second.first+1,fields[1].second.second-1,keyword);
+                continue;
+            }
+            // 21p: HESSIAN_SPECIAL_NORMAL_VECTOR, then c1..cN, each an
+            // expression, on this line or the lines below (measured: the
+            // colon is optional, case is ignored, several may share a line).
+            if(first=="hessian_special_normal_vector") {
+                if(!settings.hessianNormal.isEmpty()) {
+                    issue(result,file,"hessian_normal","hessian_special_normal_vector appears twice; the engine keeps "
+                          "the last block (measured): write it once",fields[0].second.first);
+                    continue;
+                }
+                settingLink(0,"hessian_normal");
+                pending=Pending::Hessian; pendingIndex=-1; pendingOffset=line.begin;
+                if(!hessianWords(line,fields,1)) {
+                    issue(result,file,"hessian_normal","hessian_special_normal_vector is followed by c1: expression "
+                          "(engine SYNTAX ERROR 1106 otherwise)",fields[1].second.first);
+                    closePending();
+                }
+                continue;
+            }
             // 21n: CONSTRAINT_TOLERANCE_ and SCALE_LIMIT_ (src/lexinit.c) read
             // one constant expression, the rest of the line here; the colon
             // spelling is the one dump writes.  A missing value is warning
@@ -1330,6 +1502,84 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 (tolerance?settings.constraintTolerance:settings.scaleLimit)=text;
                 addLink(result,file,result.document.authorId,fields[1].second.first,fields.last().second.second,keyword);
                 continue;
+            }
+            // 21o: the evolution settings (src/lexinit.c): bare toggles,
+            // autochop and diffusion with one constant expression, and scale
+            // with one constant expression and an optional `fixed`.  The
+            // colon spelling is the one dump writes.
+            {
+                static const QHash<QByteArray,QByteArray> keywords={
+                    {"autopop","autopop"},{"autopop_quartic","autopop_quartic"},
+                    {"area_normalization","area_normalization"},{"effective_area","effective_area"},
+                    {"jiggle","jiggle"},{"runge_kutta","runge_kutta"},{"autochop","autochop"},
+                    {"diffusion","diffusion"},{"scale","scale"}};
+                auto bare=first;
+                if(bare.endsWith(':')) bare.chop(1);
+                if(bare=="conj_grad") {
+                    issue(result,file,"conj_grad_header","conj_grad is no datafile header keyword (engine SYNTAX "
+                          "ERROR 1106); it is a toggle for the read section, `conj_grad on`, as dump writes it",
+                          fields[0].second.first);
+                    continue;
+                }
+                if(first=="fixed" && previousFirst.startsWith("scale") && !previousFirst.startsWith("scale_")) {
+                    issue(result,file,"scale_fixed_line","fixed on the line after scale: the engine reads it as that "
+                          "scale's fixed; write it on the scale line",fields[0].second.first);
+                    continue;
+                }
+                if(keywords.contains(bare)) {
+                    auto &e=settings.evolution;
+                    const QString keyword=QString::fromLatin1(bare);
+                    if(evolutionSeen.contains(bare)) {
+                        issue(result,file,"duplicate_"+keyword,keyword+" appears twice in the header; the engine "
+                              "reads both (the last value wins, and a fixed scale stays fixed): write it once",
+                              fields[0].second.first);
+                        continue;
+                    }
+                    const bool valued=bare=="autochop" || bare=="diffusion" || bare=="scale";
+                    if(!valued) {
+                        if(fields.size()>1) {
+                            issue(result,file,"evolution_words",keyword+" takes no value; write one setting per line "
+                                  "(`"+keyword+" on` is SYNTAX ERROR 1106)",fields[1].second.first);
+                            continue;
+                        }
+                        (bare=="autopop"?e.autopop:bare=="autopop_quartic"?e.autopopQuartic:
+                         bare=="area_normalization"?e.areaNormalization:bare=="effective_area"?e.effectiveArea:
+                         bare=="jiggle"?e.jiggle:e.rungeKutta)=true;
+                        evolutionSeen.insert(bare);
+                        settingLink(0,keyword);
+                        continue;
+                    }
+                    const bool scale=bare=="scale";
+                    int end=fields.size();
+                    const bool fixed=scale && end>1 && fields[end-1].first.toLower()=="fixed";
+                    if(fixed) --end;
+                    const QString number=bare=="autochop"?"1080":bare=="diffusion"?"1079":"1103";
+                    if(scale && (previousFirst=="parameter" || previousFirst=="optimizing_parameter")) {
+                        issue(result,file,"scale_after_parameter","scale directly after a parameter declaration: the "
+                              "engine reads it as that parameter's pscale (SYNTAX ERROR 1106 without =); put "
+                              "another setting line between them, or the scale line above the parameters",
+                              fields[0].second.first);
+                        continue;
+                    }
+                    if(end<2 || fields[1].first.startsWith('=')) {
+                        issue(result,file,"missing_"+keyword,keyword+" needs a value (engine warning "+number+
+                              (end<2 && fixed?QString("; `fixed` is then SYNTAX ERROR 1106)"):
+                               end<2?QString("; the reader then misreads the next line)"):
+                                     QString("; `=` is then SYNTAX ERROR 1106)")),fields[0].second.first);
+                        continue;
+                    }
+                    const auto text=QString::fromUtf8(file.bytes.mid(fields[1].second.first,
+                        fields[end-1].second.second-fields[1].second.first)).trimmed();
+                    (bare=="autochop"?e.autochop:bare=="diffusion"?e.diffusion:e.scale)=text;
+                    evolutionValues.append({keyword,text,fields[1].second.first,
+                                            int(result.document.parameters.size())});
+                    if(fixed) e.scaleFixed=true;
+                    evolutionSeen.insert(bare);
+                    addLink(result,file,result.document.authorId,fields[1].second.first,fields[end-1].second.second,
+                            keyword);
+                    if(fixed) settingLink(end,"scale_fixed");
+                    continue;
+                }
             }
             // 21n: SUPPRESS_WARNING_ / UNSUPPRESS_WARNING_ take one integer
             // literal (gettok(INTEGER_); a sign is part of it, measured).
@@ -1647,8 +1897,8 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 }
                 result.links.remove(item.authorId);
                 result.document.methodInstances.removeLast();
-                keepOpaque(line,"Method instance with syntax not converted in V08-01 (element_modulus, "
-                           "integrand on the keyword line)","data.methods");
+                keepOpaque(line,"Method instance with syntax not converted (integrand components on the "
+                           "keyword line, or a keyword without its value)","data.methods");
                 continue;
             }
             if(first=="quantity" && fields.size()>=3) {
@@ -1678,8 +1928,8 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                     }
                     result.links.remove(item.authorId);
                     result.document.quantities.removeLast();
-                    keepOpaque(line,"Quantity declaration with syntax not converted in V08-01 (function, "
-                               "lagrange_multiplier, element_modulus)","data.quantities");
+                    keepOpaque(line,"Quantity declaration with syntax not converted (integrand components on "
+                               "the keyword line, or a keyword without its value)","data.quantities");
                     continue;
                 }
             }
@@ -2027,6 +2277,23 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         }
     }
 
+    closePending();
+    // 21o: the header is read in order, so an evolution value may read only
+    // the parameters declared above it.
+    for(const auto &value:evolutionValues) {
+        int index=0;
+        for(const auto &parameter:result.document.parameters) {
+            ++index;
+            if(index<=value.parametersAbove) continue;
+            const QRegularExpression word("(^|[^A-Za-z0-9_.])"+QRegularExpression::escape(parameter.name)+
+                                          "($|[^A-Za-z0-9_])",QRegularExpression::CaseInsensitiveOption);
+            if(word.match(value.text).hasMatch()) {
+                issue(result,file,"parameter_below",value.keyword+" "+value.text+" reads parameter "+parameter.name+
+                      ", declared below it; the header is read in order",value.offset);
+                break;
+            }
+        }
+    }
     closePending();
     for(const auto &pending:pendingEdges) {
         auto &edge=result.document.edges[pending.index];
@@ -2571,6 +2838,15 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
         field(from.authorId,"constraint_tolerance",from.settings.constraintTolerance,mid.settings.constraintTolerance);
     if(!from.settings.scaleLimit.isEmpty() && !mid.settings.scaleLimit.isEmpty())
         field(from.authorId,"scale_limit",from.settings.scaleLimit,mid.settings.scaleLimit);
+    // 21o: an autochop length, diffusion coefficient or scale that stays present.
+    {
+        const auto &was=from.settings.evolution;
+        auto &now=mid.settings.evolution;
+        if(!was.autochop.isEmpty() && !now.autochop.isEmpty()) field(from.authorId,"autochop",was.autochop,now.autochop);
+        if(!was.diffusion.isEmpty() && !now.diffusion.isEmpty())
+            field(from.authorId,"diffusion",was.diffusion,now.diffusion);
+        if(!was.scale.isEmpty() && !now.scale.isEmpty()) field(from.authorId,"scale",was.scale,now.scale);
+    }
     for(auto &item:mid.warningControls) for(const auto &was:from.warningControls)
         if(was.authorId==item.authorId && was.number!=item.number && was.suppress==item.suppress) {
             QString number=QString::number(item.number);
@@ -2650,6 +2926,27 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
     };
     for(auto &item:mid.methodInstances) for(const auto &was:from.methodInstances)
         if(was.authorId==item.authorId) integrands(was.authorId,{},was,item);
+    // 21p: a function, a lagrange_multiplier and an element_modulus name that
+    // stay present; the special normal's components.
+    for(auto &item:mid.quantities) for(const auto &was:from.quantities)
+        if(was.authorId==item.authorId) {
+            if(!was.function.isEmpty() && !item.function.isEmpty()) field(was.authorId,"function",was.function,item.function);
+            if(!was.lagrangeMultiplier.isEmpty() && !item.lagrangeMultiplier.isEmpty())
+                field(was.authorId,"lagrange_multiplier",was.lagrangeMultiplier,item.lagrangeMultiplier);
+            if(was.methods.size()==item.methods.size())
+                for(int i=0;i<item.methods.size();++i)
+                    if(was.methods[i].inlineInstance && item.methods[i].inlineInstance &&
+                       !was.methods[i].instance.elementModulus.isEmpty() && !item.methods[i].instance.elementModulus.isEmpty())
+                        field(was.authorId,"method:"+QString::number(i)+":element_modulus",
+                              was.methods[i].instance.elementModulus,item.methods[i].instance.elementModulus);
+        }
+    for(auto &item:mid.methodInstances) for(const auto &was:from.methodInstances)
+        if(was.authorId==item.authorId && !was.elementModulus.isEmpty() && !item.elementModulus.isEmpty())
+            field(was.authorId,"element_modulus",was.elementModulus,item.elementModulus);
+    if(from.settings.hessianNormal.size()==mid.settings.hessianNormal.size())
+        for(int k=0;k<mid.settings.hessianNormal.size();++k)
+            field(from.authorId,"hessian_normal_formula:"+QString::number(k),from.settings.hessianNormal[k],
+                  mid.settings.hessianNormal[k]);
     for(auto &item:mid.quantities) for(const auto &was:from.quantities)
         if(was.authorId==item.authorId && was.methods.size()==item.methods.size())
             for(int i=0;i<item.methods.size();++i)
@@ -2837,8 +3134,26 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
             {"display_periods",{"display_periods"}},{"keep_macros",{"keep_macros"}},
             {"keep_originals",{"keep_originals"}},{"load_library",{"load_library"}},
             {"symmetric_content",{"symmetric_content"}},
+            // 21p: the default method names.
+            {"length_method_name",{"length_method_name"}},{"area_method_name",{"area_method_name"}},
+            {"volume_method_name",{"volume_method_name"}},
             {"constraint_tolerance",{"constraint_tolerance","constraint_tolerance:"}},
-            {"scale_limit",{"scale_limit","scale_limit:"}}};
+            {"scale_limit",{"scale_limit","scale_limit:"}},
+            // 21o: the evolution settings, after the tolerances.
+            {"autopop",{"autopop","autopop:"}},{"autopop_quartic",{"autopop_quartic","autopop_quartic:"}},
+            {"autochop",{"autochop","autochop:"}},{"area_normalization",{"area_normalization","area_normalization:"}},
+            {"effective_area",{"effective_area","effective_area:"}},{"jiggle",{"jiggle","jiggle:"}},
+            {"runge_kutta",{"runge_kutta","runge_kutta:"}},{"diffusion",{"diffusion","diffusion:"}},
+            {"scale",{"scale","scale:"}},
+            // 21p: the special normal block, after the evolution settings.
+            {"hessian_special_normal_vector",{"hessian_special_normal_vector"}}};
+        // 21n/21o: the settings written after the parameters.
+        auto afterParameters=[&](int g) {
+            static const QStringList names={"constraint_tolerance","scale_limit","autopop","autopop_quartic",
+                "autochop","area_normalization","effective_area","jiggle","runge_kutta","diffusion","scale",
+                "hessian_special_normal_vector"};
+            return names.contains(groups[g].first);
+        };
         auto groupOf=[&](const QByteArray &word) {
             for(int g=0;g<groups.size();++g)
                 if(groups[g].second.contains(QString::fromLatin1(canonicalKeyword(word)))) return g;
@@ -2875,13 +3190,21 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
             for(int k=0;same && k<before.size();++k) same=before[k].code==after[k].code;
             if(same) continue;
             const QString name="the "+groups[g].first+" setting";
-            if(groups[g].first.endsWith("periods") || before.size()>1 || after.size()>1)
+            // 21p: the special normal block is added or removed whole; its
+            // components are fields above.
+            const bool block=groups[g].first=="hessian_special_normal_vector" && (before.isEmpty() || after.isEmpty());
+            if(groups[g].first.endsWith("periods") || ((before.size()>1 || after.size()>1) && !block))
                 return refuse(name+" changes shape; a period matrix is patched value by value only");
             const auto lines=spelled.value(g);
             if(lines.size()>1) return refuse(name+" is spelled on more than one line of the text");
             if(!lines.isEmpty()) {
                 if(after.isEmpty()) {
-                    edits.append({fileLines[lines[0]].begin,fileLines[lines[0]].end,{},order++});
+                    int last=lines[0];
+                    static const QRegularExpression component("^\\s*[cC][0-9]\\s*:?");
+                    if(block)
+                        while(last+1<headerEnd && component.match(QString::fromUtf8(fileLines[last+1].code)).hasMatch())
+                            ++last;
+                    edits.append({fileLines[lines[0]].begin,fileLines[last].end,{},order++});
                     continue;
                 }
                 if(before.isEmpty()) return refuse(name+" is in the text but not in the model");
@@ -2894,23 +3217,45 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
             // setting, else before the first code line of the header.  21n: a
             // tolerance goes after the last parameter line, since its value
             // may read any parameter and the header is read in order.
+            // 21o: an evolution setting too; a scale line that would then
+            // directly follow a parameter line (which reads it as its pscale)
+            // goes above the first parameter when it reads no parameter.
             std::optional<qsizetype> position;
-            if(groups[g].first=="constraint_tolerance" || groups[g].first=="scale_limit") {
-                int last=-1;
-                for(const auto &node:patchNodes(from,"parameter")) last=qMax(last,primaryLine(node.id));
+            if(afterParameters(g)) {
+                int last=-1,firstParameter=-1,lastSetting=-1;
+                for(const auto &node:patchNodes(from,"parameter")) {
+                    const int line=primaryLine(node.id);
+                    last=qMax(last,line);
+                    if(line>=0 && (firstParameter<0 || line<firstParameter)) firstParameter=line;
+                }
                 for(int e=0;e<groups.size();++e)
-                    if(groups[e].first=="constraint_tolerance" || groups[e].first=="scale_limit")
-                        for(const int line:spelled.value(e)) last=qMax(last,line);
-                if(last>=0) position=fileLines[lastLine(last)].end;
+                    if(afterParameters(e)) for(const int line:spelled.value(e)) lastSetting=qMax(lastSetting,line);
+                if(groups[g].first=="scale" && last>lastSetting && firstParameter>=0 &&
+                   !to.evolutionReadsParameter(to.settings.evolution.scale))
+                    position=fileLines[leadingLine(firstParameter)].begin;
+                // Before the text's first line of a later such setting below the
+                // parameters, so the canonical order holds (scale stays last).
+                int later=-1;
+                for(int e=g+1;e<groups.size();++e)
+                    if(afterParameters(e)) for(const int line:spelled.value(e))
+                        if(line>last && (later<0 || line<later)) later=line;
+                if(!position && later>=0) position=fileLines[leadingLine(later)].begin;
+                last=qMax(last,lastSetting);
+                if(!position && last>=0) position=fileLines[lastLine(last)].end;
+                // 21o: with no parameter or such setting yet, the end of the
+                // header (the nearest earlier setting may be a period matrix
+                // keyword, whose rows follow it).
+                if(!position && headerEnd<fileLines.size()) position=fileLines[leadingLine(headerEnd)].begin;
             }
             for(int e=g-1;e>=0 && !position;--e)
                 if(!spelled.value(e).isEmpty()) position=fileLines[spelled.value(e).last()].end;
-            if(!position && (groups[g].first=="constraint_tolerance" || groups[g].first=="scale_limit") &&
-               headerEnd<fileLines.size())
+            if(!position && afterParameters(g) && headerEnd<fileLines.size())
                 position=fileLines[leadingLine(headerEnd)].begin;
             if(!position) position=firstCode>=0?fileLines[leadingLine(firstCode)].begin:
                                    headerEnd<fileLines.size()?fileLines[leadingLine(headerEnd)].begin:source.size();
-            edits.append({*position,*position,atLineStart(*position,after[0].code+newline),order++});
+            QByteArray inserted;
+            for(const auto &line:after) inserted+=line.code+newline;
+            edits.append({*position,*position,atLineStart(*position,inserted),order++});
         }
     }
 
@@ -3061,13 +3406,19 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
             }
             if(!position) {
                 // A first declaration of its kind: after the last declaration of
-                // an earlier kind, else before the first section.
-                for(int k=kindIndex-1;k>=0 && !position;--k) {
-                    const auto earlier=patchNodes(from,patchKinds()[k]);
-                    if(earlier.isEmpty()) continue;
-                    const int line=primaryLine(earlier.last().id);
-                    if(line>=0) position=fileLines[lastLine(line)].end;
+                // an earlier kind, else before the first section.  21p: the
+                // latest such line in the text, since kept text need not follow
+                // the canonical kind order (an attribute declared below a
+                // parameter must still precede a quantity that reads it).
+                int latest=-1;
+                for(int k=kindIndex-1;k>=0;--k) {
+                    if(sectionWords.contains(patchKinds()[k])) continue;
+                    for(const auto &node:patchNodes(from,patchKinds()[k])) {
+                        const int line=primaryLine(node.id);
+                        if(line>=0) latest=qMax(latest,lastLine(line));
+                    }
                 }
+                if(latest>=0) position=fileLines[latest].end;
                 if(!position) {
                     int first=readLine;
                     for(const int line:sectionLines) if(first<0 || line<first) first=line;

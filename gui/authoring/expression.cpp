@@ -2198,6 +2198,11 @@ struct Validator {
                       ", but the "+(limit==context.spaceDimension?QString("model has"):QString("integrand has"))+
                       " only "+QString::number(limit)+" coordinates (x1..x"+QString::number(limit)+")");
             return;
+        } else if(context.where==Context::QuantityFunction && isCoordinate(e.text)) {
+            error(e,"function_coordinate","A compound quantity's function reads global values, not coordinates: '"+
+                  e.text+"' is SYNTAX ERROR 1447 and the datafile is refused (DATAFILE ERROR 1741, measured); use "
+                  "method instances' values, such as name.value");
+            return;
         } else if(context.where==Context::BoundaryComponent && isCoordinate(e.text)) {
             error(e,"boundary_coordinate","A boundary coordinate function depends only on its "
                   "parameters p1..p"+QString::number(qMax(1,context.boundaryParameters))+
@@ -2307,7 +2312,7 @@ struct Validator {
                 error(e,"quantity_owner","'total' takes a named quantity; '"+e.qualifier+"' is a method instance: "
                       "write "+e.qualifier+".value (engine error 2385)");
         }
-        if(datafile() && !info->datafile)
+        if(datafile() && !info->datafile && context.where!=Context::QuantityFunction)
             error(e,"quantity_context",e.qualifier+".value is computed from the surface, which a datafile value "
                   "cannot read: the CLI ends in a parameter value and never finishes in a constraint formula "
                   "(measured). Read it in a command");

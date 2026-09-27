@@ -1,4 +1,6 @@
 #include "modelsettings.h"
+#include "authoring/methodcatalog.h"
+#include "expressions.h"
 #include "shell.h"
 #include "authoring/editordocument.h"
 #include "authoring/symmetrycatalog.h"
@@ -285,6 +287,188 @@ ModelSettingsPanel::ModelSettingsPanel(Shell *owner,QWidget *parent):QWidget(par
     // Right below the representation form and its domain statement.
     layout->insertWidget(layout->indexOf(domain)+1,tolerances);
 
+    // 21o: the header's evolution settings.  Each row's words come from the
+    // phase-13 action registry where it has the runtime control (title,
+    // summary, manual section); autopop, autopop_quartic, autochop and
+    // effective_area have no registry entry and name their toggle.htm section.
+    auto evolutionGroup=new QGroupBox("Evolution settings (datafile header)");
+    evolutionGroup->setObjectName("settingsEvolutionGroup");
+    auto evolutionLayout=new QVBoxLayout(evolutionGroup);
+    auto evolutionIntro=new QLabel("How each iteration moves the surface from the start: these lines are read with "
+                                   "the datafile, and the Evolution dock changes the same settings at runtime.");
+    evolutionIntro->setWordWrap(true);
+    evolutionLayout->addWidget(evolutionIntro);
+    auto evolutionFields=new QFormLayout;
+    auto registryManual=[&](const QString &name,const QString &actionId) {
+        const auto *spec=Actions::find(actionId);
+        return manualButton(name,"Manual",spec?spec->manualFile:QString(),spec?spec->manualAnchor:QString());
+    };
+    auto described=[&](QWidget *widget,const QString &actionId,const QString &keyword,const QString &fallback) {
+        const auto *spec=Actions::find(actionId);
+        const QString meaning=spec?spec->summary:fallback;
+        widget->setToolTip(keyword+": "+meaning);
+        widget->setAccessibleDescription(meaning);
+        return meaning;
+    };
+    auto flagRow=[&](QCheckBox *&box,const QString &name,const QString &keyword,const QString &actionId,
+                     const QString &title,const QString &fallback,const QString &anchor) {
+        const auto *spec=Actions::find(actionId);
+        box=new QCheckBox((spec?spec->title:title)+" - "+keyword);
+        box->setObjectName("settingsEvolution"+name);
+        box->setAccessibleName(spec?spec->title:title);
+        described(box,actionId,keyword,fallback);
+        auto *manual=spec?registryManual("settingsEvolution"+name+"Manual",actionId)
+                         :manualButton("settingsEvolution"+name+"Manual","Manual","toggle.htm",anchor);
+        evolutionManuals<<manual;
+        auto row=new QHBoxLayout; row->addWidget(box,1); row->addWidget(manual);
+        evolutionFields->addRow(row);
+    };
+    auto valueRow=[&](QCheckBox *&box,QLineEdit *&edit,const QString &name,const QString &keyword,
+                      const QString &actionId,const QString &title,const QString &fallback,const QString &file,
+                      const QString &anchor,const QString &placeholder) {
+        const auto *spec=Actions::find(actionId);
+        box=new QCheckBox((spec?spec->title:title)+" - "+keyword);
+        box->setObjectName("settingsEvolution"+name);
+        box->setAccessibleName(spec?spec->title:title);
+        described(box,actionId,keyword,fallback);
+        edit=new QLineEdit; edit->setObjectName("settingsEvolution"+name+"Value");
+        edit->setAccessibleName((spec?spec->title:title)+" value");
+        edit->setPlaceholderText(placeholder);
+        auto *manual=spec?registryManual("settingsEvolution"+name+"Manual",actionId)
+                         :manualButton("settingsEvolution"+name+"Manual","Manual",file,anchor);
+        evolutionManuals<<manual;
+        auto row=new QHBoxLayout; row->addWidget(box); row->addWidget(edit,1); row->addWidget(manual);
+        evolutionFields->addRow(row);
+    };
+    flagRow(evolutionAutopop,"Autopop","autopop","","Automatic popping","Before each iteration, delete edges "
+            "(and facets) projected to shrink below a critical length sqrt(2*scale), then pop improper vertices; "
+            "use with a fixed scale","autopop");
+    flagRow(evolutionAutopopQuartic,"AutopopQuartic","autopop_quartic","","Quartic autopop critical length",
+            "Autopop with the critical length 2*sqrt(sqrt(scale)), for fourth-order motion such as "
+            "laplacian_mean_curvature","autopop_quartic");
+    valueRow(evolutionAutochop,evolutionAutochopLength,"Autochop","autochop","","Automatic chopping",
+             "Each iteration, bisect every edge projected to grow longer than the autochop length","toggle.htm",
+             "autochop","length (a constant expression)");
+    flagRow(evolutionAreaNormalization,"AreaNormalization","area_normalization","evolve.normalize_force","","","");
+    flagRow(evolutionEffectiveArea,"EffectiveArea","effective_area","","Effective area","With area normalization, "
+            "the resistance to motion is only the vertex star area projected perpendicular to the motion",
+            "effective_area");
+    flagRow(evolutionJiggle,"Jiggle","jiggle","evolve.jiggle","","","");
+    flagRow(evolutionRungeKutta,"RungeKutta","runge_kutta","evolve.runge_kutta","","","");
+    valueRow(evolutionDiffusion,evolutionDiffusionCoefficient,"Diffusion","diffusion","evolve.diffusion","","",
+             QString(),QString(),"coefficient (a constant expression)");
+    {
+        const auto *fix=Actions::find("evolve.fix_scale");
+        evolutionScale=new QLineEdit; evolutionScale->setObjectName("settingsEvolutionScale");
+        evolutionScale->setAccessibleName("Scale");
+        evolutionScale->setPlaceholderText("engine default 0.1, optimizing");
+        described(evolutionScale,"evolve.scale","scale",QString());
+        evolutionScaleFixed=new QCheckBox("fixed"); evolutionScaleFixed->setObjectName("settingsEvolutionScaleFixed");
+        evolutionScaleFixed->setAccessibleName(fix?fix->title:QString("Fix the scale"));
+        described(evolutionScaleFixed,"evolve.fix_scale","scale ... fixed",QString());
+        auto *manual=registryManual("settingsEvolutionScaleManual","evolve.scale");
+        evolutionManuals<<manual;
+        auto row=new QHBoxLayout; row->addWidget(evolutionScale,1); row->addWidget(evolutionScaleFixed);
+        row->addWidget(manual);
+        evolutionFields->addRow("Scale - scale:",row);
+    }
+    evolutionLayout->addLayout(evolutionFields);
+    evolutionNote=new QLabel("Conjugate gradient (conj_grad) is not a header setting: the datafile reader refuses it "
+                             "(SYNTAX ERROR 1106). Turn it on in the Evolution dock, or with `conj_grad on` in the "
+                             "read section.");
+    evolutionNote->setObjectName("settingsEvolutionNote"); evolutionNote->setWordWrap(true);
+    evolutionLayout->addWidget(evolutionNote);
+    applyEvolution=new QPushButton("Apply evolution settings"); applyEvolution->setObjectName("settingsApplyEvolution");
+    evolutionLayout->addWidget(applyEvolution);
+    layout->insertWidget(layout->indexOf(tolerances)+1,evolutionGroup);
+    connect(evolutionAutochop,&QCheckBox::toggled,evolutionAutochopLength,&QWidget::setEnabled);
+    connect(evolutionDiffusion,&QCheckBox::toggled,evolutionDiffusionCoefficient,&QWidget::setEnabled);
+    connect(applyEvolution,&QPushButton::clicked,this,[this] {
+        QString why;
+        if(evolutionAutochop->isChecked() && evolutionAutochopLength->text().trimmed().isEmpty())
+            why="Automatic chopping needs a length (a missing autochop length is engine warning 1080)";
+        else if(evolutionDiffusion->isChecked() && evolutionDiffusionCoefficient->text().trimmed().isEmpty())
+            why="Diffusion needs a coefficient (a missing diffusion value is engine warning 1079)";
+        const bool ok=why.isEmpty() && shell->authorDocument->setModelSettings(editorSettings(),&why);
+        report(ok,"Evolution settings applied as one Author entry",why);
+    });
+
+    // 21p: the default method names and the special normal vector.
+    auto methodsGroup=new QGroupBox("Default methods and special normal (datafile header)");
+    methodsGroup->setObjectName("settingsMethodDefaultsGroup");
+    auto methodsLayout=new QVBoxLayout(methodsGroup);
+    auto methodsIntro=new QLabel("Which method computes the model's default edge length, facet area and body "
+                                 "volume, and the vector field second-order commands perturb along when "
+                                 "hessian_special_normal is on. Empty keeps the engine's method.");
+    methodsIntro->setWordWrap(true);
+    methodsLayout->addWidget(methodsIntro);
+    auto methodsForm=new QFormLayout;
+    auto methodRow=[&](QComboBox *&box,const QString &name,const QString &keyword,const QString &label,
+                       const QString &meaning) {
+        box=new QComboBox; box->setObjectName(name); box->setEditable(false);
+        box->setAccessibleName(label); box->setToolTip(keyword+": "+meaning);
+        box->setAccessibleDescription(meaning);
+        auto *manual=manualButton(name+"Manual","Manual","datafile.htm",keyword);
+        methodDefaultManuals<<manual;
+        auto row=new QHBoxLayout; row->addWidget(box,1); row->addWidget(manual);
+        methodsForm->addRow(label+" - "+keyword+":",row);
+    };
+    methodRow(lengthMethod,"settingsLengthMethod","length_method_name","Length method",
+              "the method of the default edge length (an energy only in a string model)");
+    methodRow(areaMethod,"settingsAreaMethod","area_method_name","Area method",
+              "the method of the default facet area (in a string model, of each body's area)");
+    methodRow(volumeMethod,"settingsVolumeMethod","volume_method_name","Volume method",
+              "the method of each body's volume (in R^2 the reader stores it as the area method)");
+    methodsLayout->addLayout(methodsForm);
+    {
+        hessianNormal=new QCheckBox("Special normal vector - hessian_special_normal_vector");
+        hessianNormal->setObjectName("settingsHessianNormal");
+        hessianNormal->setAccessibleName("Special normal vector");
+        hessianNormal->setToolTip("With hessian_special_normal on, hessian commands, vertexnormal and vertex "
+                                  "averaging use this vector field instead of the surface normal");
+        auto *manual=manualButton("settingsHessianNormalManual","Manual","datafile.htm","hessian_special_normal_vector");
+        methodDefaultManuals<<manual;
+        auto row=new QHBoxLayout; row->addWidget(hessianNormal,1); row->addWidget(manual);
+        methodsLayout->addLayout(row);
+        hessianForm=new QFormLayout;
+        methodsLayout->addLayout(hessianForm);
+        auto builderRow=new QHBoxLayout;
+        hessianFromBuilder=new QPushButton("Component from builder");
+        hessianFromBuilder->setObjectName("settingsHessianFromBuilder");
+        hessianFromBuilder->setToolTip("Copy the Expression builder's current source into the chosen component");
+        hessianBuilderTarget=new QComboBox; hessianBuilderTarget->setObjectName("settingsHessianBuilderTarget");
+        builderRow->addWidget(hessianFromBuilder); builderRow->addWidget(hessianBuilderTarget); builderRow->addStretch();
+        methodsLayout->addLayout(builderRow);
+    }
+    methodDefaultsNote=new QLabel("Any default method name converts every energy to named quantities while the "
+                                  "datafile loads (as convert_to_quantities does).");
+    methodDefaultsNote->setObjectName("settingsMethodDefaultsNote"); methodDefaultsNote->setWordWrap(true);
+    methodsLayout->addWidget(methodDefaultsNote);
+    applyMethodDefaults=new QPushButton("Apply default methods");
+    applyMethodDefaults->setObjectName("settingsApplyMethodDefaults");
+    methodsLayout->addWidget(applyMethodDefaults);
+    layout->insertWidget(layout->indexOf(evolutionGroup)+1,methodsGroup);
+    connect(hessianNormal,&QCheckBox::toggled,this,[this](bool on) {
+        for(auto *edit: hessianComponents) edit->setEnabled(on);
+    });
+    connect(hessianFromBuilder,&QPushButton::clicked,this,[this] {
+        if(!shell->expressionPanel) return;
+        const int k=hessianBuilderTarget->currentIndex();
+        if(k<0 || k>=hessianComponents.size()) return;
+        hessianNormal->setChecked(true);
+        hessianComponents[k]->setText(shell->expressionPanel->builder.preservingSource());
+    });
+    connect(applyMethodDefaults,&QPushButton::clicked,this,[this] {
+        QString why;
+        if(hessianNormal->isChecked())
+            for(int k=0;k<hessianComponents.size() && why.isEmpty();++k)
+                if(hessianComponents[k]->text().trimmed().isEmpty())
+                    why="The special normal vector needs every component; c"+QString::number(k+1)+" is empty "
+                        "(engine error 2095)";
+        const bool ok=why.isEmpty() && shell->authorDocument->setModelSettings(editorSettings(),&why);
+        report(ok,"Default methods applied as one Author entry",why);
+    });
+
     layout->addWidget(new QLabel("Settings diagnostics"));
     diagnostics=new QListWidget; diagnostics->setObjectName("settingsDiagnostics"); diagnostics->setMaximumHeight(90);
     layout->addWidget(diagnostics);
@@ -495,6 +679,46 @@ void ModelSettingsPanel::loadGroupParameters(const QString &name)
     setGroupParameters->setEnabled(!parameters.isEmpty());
 }
 
+// 21p: one component field per coordinate, c1..cN.
+void ModelSettingsPanel::shapeHessian(int dimension)
+{
+    if(hessianComponents.size()==dimension) return;
+    while(hessianForm->rowCount()>0) hessianForm->removeRow(0);
+    hessianComponents.clear();
+    hessianBuilderTarget->clear();
+    for(int k=0;k<dimension;++k) {
+        auto *edit=new QLineEdit; edit->setObjectName("settingsHessianNormal"+QString::number(k+1));
+        edit->setAccessibleName("Special normal component c"+QString::number(k+1));
+        edit->setPlaceholderText("component "+QString::number(k+1)+", an expression of x1..x"+QString::number(dimension));
+        hessianForm->addRow("c"+QString::number(k+1)+":",edit);
+        hessianComponents<<edit;
+        hessianBuilderTarget->addItem("c"+QString::number(k+1));
+    }
+}
+
+// 21p: each default lists "engine default", the model's named method
+// instances of the element it sums over, then the compiled methods of that
+// element (src/lexinit2.c tries an instance name first).
+void ModelSettingsPanel::populateMethodChoices()
+{
+    const auto &model=shell->authorDocument->model();
+    const bool string=model.settings.representation=="string";
+    auto fill=[&](QComboBox *box,const QString &element) {
+        box->clear();
+        box->addItem("engine default",QString());
+        for(const auto &instance: model.methodInstances) {
+            const auto *info=findMethod(instance.method);
+            if(info && info->element==element)
+                box->addItem(instance.name+"  (method instance: "+info->name+")",instance.name);
+        }
+        for(const auto &method: methodCatalog())
+            if(method.element==element) box->addItem(method.name,method.name);
+    };
+    fill(lengthMethod,"edge");
+    fill(areaMethod,string?"edge":"facet");
+    fill(volumeMethod,string && model.settings.spaceDimension==2?"edge":"facet");
+}
+
 ModelSettings ModelSettingsPanel::editorSettings() const
 {
     ModelSettings result=shell->authorDocument->model().settings;
@@ -510,6 +734,24 @@ ModelSettings ModelSettingsPanel::editorSettings() const
     result.symmetricContent=symmetricContent->isChecked();
     result.constraintTolerance=constraintTolerance->text().trimmed();   // 21n
     result.scaleLimit=scaleLimit->text().trimmed();
+    // 21o: a length or coefficient counts only while its toggle is ticked.
+    auto &e=result.evolution;
+    e.autopop=evolutionAutopop->isChecked();
+    e.autopopQuartic=evolutionAutopopQuartic->isChecked();
+    e.autochop=evolutionAutochop->isChecked()?evolutionAutochopLength->text().trimmed():QString();
+    e.areaNormalization=evolutionAreaNormalization->isChecked();
+    e.effectiveArea=evolutionEffectiveArea->isChecked();
+    e.jiggle=evolutionJiggle->isChecked();
+    e.rungeKutta=evolutionRungeKutta->isChecked();
+    e.diffusion=evolutionDiffusion->isChecked()?evolutionDiffusionCoefficient->text().trimmed():QString();
+    e.scale=evolutionScale->text().trimmed();
+    e.scaleFixed=evolutionScaleFixed->isChecked();
+    // 21p: the method names by choice; the special normal while ticked.
+    result.lengthMethodName=lengthMethod->currentData().toString();
+    result.areaMethodName=areaMethod->currentData().toString();
+    result.volumeMethodName=volumeMethod->currentData().toString();
+    result.hessianNormal.clear();
+    if(hessianNormal->isChecked()) for(auto *edit: hessianComponents) result.hessianNormal<<edit->text().trimmed();
     result.loadLibraries.clear();
     for(const auto &name:loadLibraries->text().split(';',Qt::SkipEmptyParts))
         if(!name.trimmed().isEmpty()) result.loadLibraries<<name.trimmed();
@@ -547,6 +789,43 @@ void ModelSettingsPanel::loadSettings(const ModelSettings &settings)
     symmetricContent->setChecked(settings.symmetricContent);
     constraintTolerance->setText(settings.constraintTolerance);   // 21n
     scaleLimit->setText(settings.scaleLimit);
+    {   // 21o
+        const auto &e=settings.evolution;
+        evolutionAutopop->setChecked(e.autopop);
+        evolutionAutopopQuartic->setChecked(e.autopopQuartic);
+        evolutionAutochop->setChecked(!e.autochop.isEmpty());
+        evolutionAutochopLength->setText(e.autochop);
+        evolutionAutochopLength->setEnabled(!e.autochop.isEmpty());
+        evolutionAreaNormalization->setChecked(e.areaNormalization);
+        evolutionEffectiveArea->setChecked(e.effectiveArea);
+        evolutionJiggle->setChecked(e.jiggle);
+        evolutionRungeKutta->setChecked(e.rungeKutta);
+        evolutionDiffusion->setChecked(!e.diffusion.isEmpty());
+        evolutionDiffusionCoefficient->setText(e.diffusion);
+        evolutionDiffusionCoefficient->setEnabled(!e.diffusion.isEmpty());
+        evolutionScale->setText(e.scale);
+        evolutionScaleFixed->setChecked(e.scaleFixed);
+    }
+    {   // 21p
+        populateMethodChoices();
+        auto choose=[](QComboBox *box,const QString &name) {
+            int index=box->findData(name);
+            if(index<0) {   // a name the lists do not hold stays visible and chosen
+                box->addItem(name+" (not a method here)",name);
+                index=box->count()-1;
+            }
+            box->setCurrentIndex(index);
+        };
+        choose(lengthMethod,settings.lengthMethodName);
+        choose(areaMethod,settings.areaMethodName);
+        choose(volumeMethod,settings.volumeMethodName);
+        shapeHessian(settings.spaceDimension);
+        hessianNormal->setChecked(!settings.hessianNormal.isEmpty());
+        for(int k=0;k<hessianComponents.size();++k) {
+            hessianComponents[k]->setText(settings.hessianNormal.value(k));
+            hessianComponents[k]->setEnabled(!settings.hessianNormal.isEmpty());
+        }
+    }
     loadLibraries->setText(settings.loadLibraries.join("; "));
     loadLibraryState->setText(settings.loadLibraries.isEmpty()?QString():
         shell->dynamicLibraryRefusal().isEmpty()?QString("The engine can load dynamic libraries."):

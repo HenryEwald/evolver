@@ -270,8 +270,11 @@ struct Context {
     // V08-01 adds MethodIntegrand: a method instance's scalar, vector or form
     // integrand component, parsed with exparse(SDIM) (or 2*SDIM for
     // SPEC_EXTRADIM methods), so coordinates x1..xN are in scope.
+    // 21p adds QuantityFunction: a compound quantity's `function` (src/lexinit2.c
+    // read_named_quantity() FUNCTION_, exparse(0)): no coordinates, and the
+    // values of method instances and quantities declared above it.
     enum Where { Command, DatafileValue, ConstraintFormula, BoundaryComponent,
-                 MethodIntegrand } where=Command;
+                 MethodIntegrand, QuantityFunction } where=Command;
     QStringList parameters;        // declared user symbols in scope
     bool allowUnknownSymbols=false; // report an unknown name as a warning only
     int spaceDimension=0;          // coordinates x1..xN exist when N>0 (0: unchecked)

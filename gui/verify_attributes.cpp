@@ -45,6 +45,8 @@
 #include <QUrl>
 #include <QtTest/QTest>
 
+#include <tuple>
+
 using namespace Authoring;
 
 namespace {
@@ -603,20 +605,43 @@ int verifyAttributes(Shell &shell,Engine &active,const QString &engineExecutable
     {
         // fe/mylarcube.fe without its five define lines: the Declarations
         // form declares them again; the read section then runs on them.
+        // 21p: the copy without them is refused on open, since its
+        // relaxed_elastic_A quantities need poisson_ratio and form_factors
+        // (engine error 2165, measured by 21p); so the copy opened here also
+        // lacks those three quantities, which are declared again after the
+        // attributes.
         const auto mylar=readPath("fe/mylarcube.fe");
         auto without=QString::fromUtf8(mylar);
         without.replace(QRegularExpression("(?m)^define [^\n]*\n"),QString());
         const auto withoutPath=evidence("mylarcube-nodefines.fe");
         writePath(withoutPath,without.toUtf8());
-        const bool openedMylar=document.openSource(without.toUtf8(),withoutPath,&why);
+        QString refusedWhy;
+        const bool refusedOpen=!document.openSource(without.toUtf8(),withoutPath,&refusedWhy) &&
+                               refusedWhy.contains("poisson_ratio");
+        auto withoutElastic=without;
+        withoutElastic.replace(QRegularExpression("(?m)^quantity stretch[12]? [^\n]*\n"),QString());
+        const auto withoutElasticPath=evidence("mylarcube-noelastic.fe");
+        writePath(withoutElasticPath,withoutElastic.toUtf8());
+        const bool openedMylar=document.openSource(withoutElastic.toUtf8(),withoutElasticPath,&why);
         shell.renderAuthor();
         const int before=entries;
-        bool declared=openedMylar;
+        bool declared=openedMylar && refusedOpen;
         declared&=declareWith("facet","poisson_ratio","real","");
         declared&=declareWith("facet","form_factors","real","3");
         declared&=declareWith("vertex","ref_coord","real","3");
         declared&=declareWith("vertex","old_vid","integer","");
         declared&=declareWith("edge","old_eid","integer","");
+        for(const auto &[quantity,role,modulus,method]: std::initializer_list<std::tuple<QString,QString,QString,QString>>{
+                {"stretch","energy","10","relaxed_elastic_A"},{"stretch1","info_only","","relaxed_elastic1_A"},
+                {"stretch2","info_only","","relaxed_elastic2_A"}}) {
+            Quantity item; item.name=quantity; item.role=role; item.modulus=modulus;
+            QuantityMethod use; use.instance.method=method; use.instance.global=true;
+            item.methods<<use;
+            QString quantityWhy;
+            declared&=!document.declareQuantity(item,&quantityWhy).isEmpty();
+            if(!quantityWhy.isEmpty()) log<<"mylarcube quantity "<<quantity<<": "<<quantityWhy<<'\n';
+        }
+        log<<"mylarcube: the copy without its define lines is refused on open: "<<refusedWhy<<'\n';
         const auto builtMylar=evidence("mylarcube-widgets.fe");
         writePath(builtMylar,document.source());
         const QStringList script={"printf \"21m load %.17g\n\", total_energy",
@@ -640,7 +665,9 @@ int verifyAttributes(Shell &shell,Engine &active,const QString &engineExecutable
         const bool placed=builtText.indexOf("define edge attribute old_eid integer")<builtText.indexOf("quantity stretch ");
         check(declared && entries-before==5 && placed && handValues.size()==8 && same==8 && plainValues.size()<8,
               QString("fe/mylarcube.fe without its five define lines, opened in the Author document: the Declarations "
-                      "form declares them again (five Author entries, written above the quantities that read them); "
+                      "form declares them again (five Author entries, written above the quantities that read them; 21p: "
+                      "the copy without them is refused on open, as its relaxed_elastic_A quantities need poisson_ratio "
+                      "and form_factors, so those three quantities are declared again after the attributes); "
                       "the CLI prints the same energy, attribute sums, refined counts and energy after r, g 5 as "
                       "fe/mylarcube.fe (%1/%2 identical), and the copy without them does not run (mylarcube-values.txt)")
                   .arg(same).arg(handValues.size()));

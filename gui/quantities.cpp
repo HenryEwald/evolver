@@ -4,10 +4,13 @@
 #include "shell.h"
 #include "authoring/editordocument.h"
 #include "authoring/methodcatalog.h"
+#include "actions.h"
 
 #include <QCheckBox>
 #include <QColor>
 #include <QComboBox>
+#include <QDesktopServices>
+#include <QUrl>
 #include <QDockWidget>
 #include <QFormLayout>
 #include <QGroupBox>
@@ -86,6 +89,42 @@ QString integrandText(const MethodInstance &item)
     return parts.isEmpty()?QString("-"):parts.join("; ");
 }
 
+// 21p: a button that opens one local manual section.
+QPushButton *manualButton(QWidget *owner,const QString &name,const QString &text,const QString &file,
+                          const QString &anchor)
+{
+    ActionSpec spec; spec.manualFile=file; spec.manualAnchor=anchor;
+    const auto url=Actions::manualUrl(spec,Actions::documentationRoot());
+    auto *button=new QPushButton(text); button->setObjectName(name);
+    button->setProperty("manualUrl",url); button->setEnabled(!url.isEmpty());
+    button->setToolTip(url.isEmpty()?"No local manual page found for "+file:url);
+    QObject::connect(button,&QPushButton::clicked,owner,[url] { if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url)); });
+    return button;
+}
+
+// 21p: what a method needs beyond its integrand, from the catalog's
+// gradient column and the measured family notes.
+QString needsText(const MethodInfo &info)
+{
+    QStringList parts;
+    const auto notes=methodNotes(info.name);
+    if(!notes.family.isEmpty()) parts<<notes.family+" family";
+    if(!info.gradient) parts<<"no gradient: info_only only (energy, fixed or conserved is engine error 1578)";
+    else if(!info.hessian) parts<<"no Hessian";
+    if(!notes.facetsError.isEmpty()) parts<<(notes.soapfilmOnly?"soapfilm model only":"needs 2-D facets, not a "
+                                             "string model")+QString(" (error %1)").arg(notes.facetsError);
+    if(!notes.linearError.isEmpty()) parts<<"linear model only (error "+notes.linearError+")";
+    for(const auto &need: notes.attributes) {
+        QString sized;
+        for(const int size: need.sizes) sized+="["+QString::number(size)+"]";
+        parts<<"needs "+need.element+" attribute "+need.name+(need.real?" real"+sized:QString())+
+               " (error "+need.error+")";
+    }
+    if(notes.maxSpaceDimension>0) parts<<"space dimension at most "+QString::number(notes.maxSpaceDimension)+
+                                         " (error "+notes.maxDimensionError+")";
+    return parts.join("; ");
+}
+
 // Readable names for generated field roles.
 QString roleText(const QString &role)
 {
@@ -131,6 +170,16 @@ QuantityPanel::QuantityPanel(Shell *owner,QWidget *parent):QWidget(parent),shell
     head->addRow("",instanceGlobal);
     head->addRow("Instance modulus:",instanceModulus);
     head->addRow("k_vector_order:",kVectorOrder);
+    // 21p: a per-element modulus, a real extra attribute of the method's element.
+    elementModulus=new QComboBox; elementModulus->setObjectName("quantityElementModulus");
+    elementModulus->setToolTip("element_modulus: each element's value of this real extra attribute multiplies its "
+                               "contribution");
+    {
+        auto row=new QHBoxLayout; row->addWidget(elementModulus,1);
+        auto *manual=manualButton(this,"quantityElementModulusManual","Manual","quants.htm","element_modulus");
+        manuals<<manual; row->addWidget(manual);
+        head->addRow("element_modulus:",row);
+    }
     editorLayout->addLayout(head);
     integrandKind=new QLabel; integrandKind->setObjectName("quantityIntegrandKind"); integrandKind->setWordWrap(true);
     editorLayout->addWidget(integrandKind);
@@ -169,6 +218,17 @@ QuantityPanel::QuantityPanel(Shell *owner,QWidget *parent):QWidget(parent),shell
     quantityModulus=field("quantityModulus","quantity modulus (default 1)");
     quantityTolerance=field("quantityTolerance","tolerance (positive)");
     quantityVolconst=field("quantityVolconst","volconst (added to the value)");
+    // 21p: a sum of methods, or a compound function of values.
+    quantityKind=new QComboBox; quantityKind->setObjectName("quantityKind");
+    quantityKind->addItem("sum of methods (the method below)","methods");
+    quantityKind->addItem("function of values (compound)","function");
+    quantityKind->setToolTip("A compound quantity is a function of the values of method instances and quantities "
+                             "declared above it, such as qa.value^3");
+    quantityLagrange=field("quantityLagrangeMultiplier","starting Lagrange multiplier (fixed or conserved)");
+    quantityFunction=field("quantityFunction","function of values, e.g. qa.value^3 (from the Expression builder)");
+    functionFromBuilder=new QPushButton("Function from builder");
+    functionFromBuilder->setObjectName("quantityFunctionFromBuilder");
+    functionFromBuilder->setToolTip("Copy the Expression builder's current source into the function");
     methodSource=new QComboBox; methodSource->setObjectName("quantityMethodSource");
     globalMethod=new QCheckBox("global_method (a named instance on every element)");
     globalMethod->setObjectName("quantityGlobalMethod");
@@ -180,6 +240,19 @@ QuantityPanel::QuantityPanel(Shell *owner,QWidget *parent):QWidget(parent),shell
     settings->addRow("Modulus:",quantityModulus);
     settings->addRow("Tolerance:",quantityTolerance);
     settings->addRow("Volconst:",quantityVolconst);
+    {
+        auto row=new QHBoxLayout; row->addWidget(quantityLagrange,1);
+        auto *manual=manualButton(this,"quantityLagrangeManual","Manual","datafile.htm","lagrange_multiplier");
+        manuals<<manual; row->addWidget(manual);
+        settings->addRow("Lagrange multiplier:",row);
+    }
+    settings->addRow("Kind:",quantityKind);
+    {
+        auto row=new QHBoxLayout; row->addWidget(quantityFunction,1); row->addWidget(functionFromBuilder);
+        auto *manual=manualButton(this,"quantityFunctionManual","Manual","datafile.htm","named quantity decl");
+        manuals<<manual; row->addWidget(manual);
+        settings->addRow("Function:",row);
+    }
     settings->addRow("Method:",methodSource);
     settings->addRow("",globalMethod);
     settings->addRow("Method number:",methodIndex);
@@ -194,6 +267,15 @@ QuantityPanel::QuantityPanel(Shell *owner,QWidget *parent):QWidget(parent),shell
     quantityLayout->addLayout(quantityButtons);
     quantityTable=table("quantityTable",{"Quantity","Role","Settings","Methods","Domain","Named by V/E/F"});
     quantityLayout->addWidget(quantityTable);
+    {
+        auto row=new QHBoxLayout;
+        for(auto *manual: {manualButton(this,"quantityManual","Named quantities manual","quants.htm","named quantities"),
+                           manualButton(this,"quantityMethodListManual","Method list manual","quants.htm","method list")}) {
+            manuals<<manual; row->addWidget(manual);
+        }
+        row->addStretch();
+        quantityLayout->addLayout(row);
+    }
     layout->addWidget(quantities);
 
     // ---- element naming ----------------------------------------------------
@@ -241,6 +323,17 @@ QuantityPanel::QuantityPanel(Shell *owner,QWidget *parent):QWidget(parent),shell
             if(c>=0 && c<components.size()) components[c]->setText(text);
         }
     });
+    connect(functionFromBuilder,&QPushButton::clicked,this,[this] {
+        if(!shell->expressionPanel) return;
+        quantityFunction->setText(shell->expressionPanel->builder.preservingSource());
+        quantityKind->setCurrentIndex(quantityKind->findData("function"));
+    });
+    connect(quantityKind,&QComboBox::currentIndexChanged,this,[this](int) {
+        const bool compound=quantityKind->currentData().toString()=="function";
+        quantityFunction->setEnabled(compound);   // Function from builder also switches the kind
+        methodSource->setEnabled(!compound); globalMethod->setEnabled(!compound);
+    });
+    quantityFunction->setEnabled(false);
     connect(declareInstance,&QPushButton::clicked,this,[=] {
         QString why;
         const auto id=document().declareMethodInstance(editorInstance(),&why);
@@ -270,8 +363,9 @@ QuantityPanel::QuantityPanel(Shell *owner,QWidget *parent):QWidget(parent),shell
         if(existing) {
             // Settings from the form; the editor's method replaces method N.
             auto value=editorQuantity();
-            value.methods=existing->methods;
-            const int index=methodIndex->value()-1;
+            // 21p: a compound quantity keeps no method list.
+            value.methods=value.function.isEmpty()?existing->methods:QVector<QuantityMethod>();
+            const int index=value.function.isEmpty()?methodIndex->value()-1:-1;
             auto method=editorMethod();
             if(index>=0 && index<value.methods.size()) {
                 if(method.inlineInstance && value.methods[index].inlineInstance)
@@ -371,11 +465,26 @@ void QuantityPanel::rebuildIntegrandFields()
     kVectorOrder->setEnabled(!info || info->kVectorIntegrand());
     methodDetail->setText(info?info->name+" acts on each "+info->element+"; "+info->integrandSummary(n)+
                                (info->orientable()?"; orientable (a reversed element subtracts)":"")+
-                               (info->needs.isEmpty()?QString():"; engine needs "+info->needs.join(", ")):
+                               (info->needs.isEmpty()?QString():"; engine needs "+info->needs.join(", "))+
+                               (needsText(*info).isEmpty()?QString():"; "+needsText(*info)):
                           methodName->text().trimmed().isEmpty()?QString("Choose a method in the browser."):
                           "'"+methodName->text().trimmed()+"' is not a compiled method (engine error 1559).");
     integrandKind->setText(!info?QString("No integrand fields until a compiled method is chosen."):
         QString("%1 reads: %2.").arg(info->name,info->integrandSummary(n)));
+    // 21p: real scalar extra attributes of the method's element.
+    {
+        const auto keep=elementModulus->currentData().toString();
+        elementModulus->clear();
+        elementModulus->addItem("none (the instance modulus only)",QString());
+        if(shell && shell->authorDocument && info)
+            for(const auto &attribute: shell->authorDocument->model().attributes)
+                if(attribute.element==info->element && attribute.type=="real" && attribute.sizes.isEmpty())
+                    elementModulus->addItem(attribute.name+"  ("+attribute.element+" attribute)",attribute.name);
+        int index=elementModulus->findData(keep);
+        if(index<0 && !keep.isEmpty()) { elementModulus->addItem(keep+" (not a real "+(info?info->element:QString())+
+                                                                 " attribute)",keep); index=elementModulus->count()-1; }
+        elementModulus->setCurrentIndex(qMax(0,index));
+    }
     const auto keepField=builderField->currentData().toString();
     builderField->clear();
     if(!info || info->scalarIntegrand()) builderField->addItem("scalar_integrand","scalar");
@@ -397,6 +506,7 @@ MethodInstance QuantityPanel::editorInstance() const
     QVector<QString> values;
     for(auto edit:components) values<<edit->text().trimmed();
     if(info && info->formIntegrand()) item.formIntegrand=values; else item.vectorIntegrand=values;
+    item.elementModulus=elementModulus->currentData().toString();   // 21p
     return item;
 }
 
@@ -424,7 +534,9 @@ Quantity QuantityPanel::editorQuantity() const
     item.modulus=quantityModulus->text().trimmed();
     item.tolerance=quantityTolerance->text().trimmed();
     item.volconst=quantityVolconst->text().trimmed();
-    item.methods.append(editorMethod());
+    item.lagrangeMultiplier=quantityLagrange->text().trimmed();   // 21p
+    if(quantityKind->currentData().toString()=="function") item.function=quantityFunction->text().trimmed();
+    else item.methods.append(editorMethod());
     return item;
 }
 
@@ -475,6 +587,14 @@ void QuantityPanel::loadInstance(const MethodInstance &item)
     instanceModulus->setText(item.modulus);
     kVectorOrder->setText(item.kVectorOrder);
     rebuildIntegrandFields();
+    {   // 21p
+        int index=elementModulus->findData(item.elementModulus);
+        if(index<0 && !item.elementModulus.isEmpty()) {
+            elementModulus->addItem(item.elementModulus+" (not a real attribute of this element)",item.elementModulus);
+            index=elementModulus->count()-1;
+        }
+        elementModulus->setCurrentIndex(qMax(0,index));
+    }
     scalarIntegrand->setText(item.scalarIntegrand);
     const auto &values=item.formIntegrand.isEmpty()?item.vectorIntegrand:item.formIntegrand;
     for(int c=0;c<components.size();++c) components[c]->setText(values.value(c));
@@ -489,6 +609,9 @@ void QuantityPanel::loadSelectedIntoForms()
         quantityRole->setCurrentText(item->role);
         quantityTarget->setText(item->target); quantityModulus->setText(item->modulus);
         quantityTolerance->setText(item->tolerance); quantityVolconst->setText(item->volconst);
+        quantityLagrange->setText(item->lagrangeMultiplier);   // 21p
+        quantityFunction->setText(item->function);
+        quantityKind->setCurrentIndex(quantityKind->findData(item->function.isEmpty()?"methods":"function"));
         const int index=qBound(0,methodIndex->value()-1,qMax(0,int(item->methods.size())-1));
         if(index<item->methods.size()) {
             const auto &use=item->methods[index];
@@ -540,7 +663,8 @@ void QuantityPanel::refresh()
         for(const auto &q:model.quantities) for(const auto &use:q.methods)
             if(!use.inlineInstance && use.reference==item.authorId) users<<"quantity "+q.name;
         users<<"elements "+named(item.authorId);
-        setRow(instanceTable,row,item.authorId,{item.name,item.method+(item.global?" (global)":""),
+        setRow(instanceTable,row,item.authorId,{item.name,item.method+(item.global?" (global)":"")+
+            (item.elementModulus.isEmpty()?QString():" element_modulus "+item.elementModulus),
             info?info->element:QString("?"),integrandText(item),model.instanceDomain(item),users.join(", ")});
     }
     quantityTable->setRowCount(model.quantities.size());
@@ -551,6 +675,8 @@ void QuantityPanel::refresh()
         if(!item.modulus.isEmpty()) settings<<"modulus "+item.modulus;
         if(!item.tolerance.isEmpty()) settings<<"tolerance "+item.tolerance;
         if(!item.volconst.isEmpty()) settings<<"volconst "+item.volconst;
+        if(!item.lagrangeMultiplier.isEmpty()) settings<<"lagrange_multiplier "+item.lagrangeMultiplier;   // 21p
+        if(!item.function.isEmpty()) methods<<"function "+item.function;
         for(const auto &use:item.methods) {
             if(use.inlineInstance) methods<<use.instance.method+(use.instance.global?" global":"")+
                                             " {"+integrandText(use.instance)+"}";

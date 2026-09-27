@@ -932,6 +932,55 @@ text, Discard text edits, Format, Reload from disk and Compare with disk
   suppress_warning / unsuppress_warning line in order (a patch kind above
   every declaration); `suppressedWarnings()` replays the engine's list.
 
+### 21o evolution settings
+
+- **Model.**  `ModelSettings::evolution` (`EvolutionSettings`) holds the
+  six header toggles, the autochop length, the diffusion coefficient and
+  the scale as constant expressions (empty = absent; the scale's default
+  is 0.1) and `scaleFixed`.  Links: each toggle's keyword, the values
+  (`autochop`, `diffusion`, `scale`) and the `fixed` word (`scale_fixed`).
+- **Order.**  The emission writes them after the parameters and
+  tolerances, scale last.  A scale line directly after a parameter is that
+  parameter's pscale in the engine, so `scaleLeadsHeader()` writes a lone
+  scale that reads no parameter above the parameters and
+  `scaleFollowsParameter()` refuses one that reads a parameter.  In kept
+  text a new line goes before the first later setting line, else after the
+  last parameter or setting line, else at the end of the header.
+- **Refused.**  A missing value, a repeated line, two settings on a line,
+  `fixed` on its own line, scale directly after a parameter, a value that
+  reads a parameter declared below it, and `conj_grad` (no header keyword).
+
+### 21p named quantity and method closure
+
+- **Catalog.**  `methodcatalog.inc` has two more generated columns: whether
+  a row's gradient and Hessian are real functions (`null_q_grad` /
+  `null_q_hess` or NULL mean none).  `MethodInfo::gradient`/`hessian` hold
+  them.  `methodNotes()` is a measured table for the knot, curvature and
+  elastic families (74 methods): the engine error in a string model (the
+  method needs 2-D facets, or the soapfilm representation), the error
+  outside the linear model (`M 2`), the facet or edge extra attributes the
+  init looks up (with sizes and errors) and ackerman's largest dimension.
+- **Model.**  `Quantity::function` (a compound quantity, no method list),
+  `Quantity::lagrangeMultiplier`, `MethodInstance::elementModulus` (an
+  attribute name), `ModelSettings::lengthMethodName`, `areaMethodName`,
+  `volumeMethodName` and `hessianNormal` (c1..cN).  Links: `function`,
+  `lagrange_multiplier`, `[method:i:]element_modulus`, each method name
+  inside its quotes, `hessian_normal` (the keyword) and
+  `hessian_normal_formula:k`.
+- **Checks.**  A function is parsed in the `QuantityFunction` context: no
+  coordinates, the values of method instances and of quantities declared
+  above.  A method without a gradient is refused in an energy, fixed or
+  conserved quantity (error 1578 at the first iteration).  element_modulus
+  names a real scalar attribute of the method's element, declared above.
+  A default method name is a compiled method or instance name of the
+  element the default sums over.  The special normal has exactly N
+  components.
+- **Order.**  The function ends the quantity's head line.  The method names
+  follow symmetric_content in the header; the special normal block follows
+  the evolution settings, since its expressions may read parameters.  Kept
+  text patches the function, lagrange_multiplier, element_modulus and
+  normal components as fields and a method name line as words.
+
 ## Program and expression IR
 
 `ProgramDocument` owns ordered top-level statements and definition tabs.  Order

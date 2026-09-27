@@ -224,6 +224,7 @@ QJsonObject instanceJson(const MethodInstance &item)
     for(const auto &value: item.formIntegrand) form.append(value);
     if(!vector.isEmpty()) object.insert("vector_integrand",vector);
     if(!form.isEmpty()) object.insert("form_integrand",form);
+    if(!item.elementModulus.isEmpty()) object.insert("element_modulus",item.elementModulus);   // 21p, additive
     return object;
 }
 
@@ -242,6 +243,7 @@ MethodInstance readInstance(const QJsonObject &object)
     item.scalarIntegrand=object.value("scalar_integrand").toString();
     for(const auto &value: object.value("vector_integrand").toArray()) item.vectorIntegrand.append(value.toString());
     for(const auto &value: object.value("form_integrand").toArray()) item.formIntegrand.append(value.toString());
+    item.elementModulus=object.value("element_modulus").toString();
     return item;
 }
 
@@ -656,6 +658,51 @@ QList<Diagnostic> ModelDocument::validate() const
                 "factor can then not be positive",authorId,"scale_limit"});
         }
     }
+    // 21o: autochop, diffusion and scale are constant expressions over the
+    // parameters.  What the reader takes as written but the manual warns
+    // about is a warning; what it cannot read is an error.
+    {
+        const auto &e=settings.evolution;
+        Ex::Context setting=value; setting.parameters=parameterNames;
+        checkExpression(e.autochop,setting,authorId,"autochop","autochop length");
+        checkExpression(e.diffusion,setting,authorId,"diffusion","diffusion coefficient");
+        checkExpression(e.scale,setting,authorId,"scale","scale");
+        auto warn=[&](const QString &code,const QString &message,const QString &field) {
+            result.append({Diagnostic::Warning,code,message,authorId,field});
+        };
+        if(e.scaleFixed && e.scale.trimmed().isEmpty()) issue(result,"missing_scale","A fixed scale needs a value: "
+            "`scale fixed` is engine warning 1103 and SYNTAX ERROR 1106",authorId,"scale");
+        if(!e.scale.trimmed().isEmpty()) {
+            const auto scale=advisoryValue(e.scale);
+            if(scale && *scale<=0 && e.scaleFixed) warn("nonpositive_scale","Fixed scale "+e.scale.trimmed()+" is not "
+                "positive: the engine takes it; a fixed scale of 0 never moves the surface and a negative one moves "
+                "it against the force","scale");
+        }
+        if(scaleFollowsParameter())
+            issue(result,"scale_after_parameter","scale "+e.scale.trimmed()+" reads a parameter, so it follows the "
+                  "parameter declarations; the engine reads a scale line directly after a parameter declaration as "
+                  "that parameter's pscale (SYNTAX ERROR 1106 without =). Give scale a value that reads no "
+                  "parameter, or set a tolerance or another evolution setting",authorId,"scale");
+        if(!e.autochop.trimmed().isEmpty()) {
+            const auto length=advisoryValue(e.autochop);
+            if(length && *length<=0) warn("nonpositive_autochop","autochop length "+e.autochop.trimmed()+" is not "
+                "positive: the engine takes it, and every edge is then longer than the cutoff","autochop");
+            if(settings.representation!="string") warn("autochop_soapfilm","autochop on a "+settings.representation+
+                " model: in the 21o measurement the native engine crashed at the first iteration of a soap-film cube "
+                "(the runtime autochop toggle too); fe/100grain.fe uses it with the string model","autochop");
+        }
+        if(!e.diffusion.trimmed().isEmpty()) {
+            const auto coefficient=advisoryValue(e.diffusion);
+            if(coefficient && *coefficient==0) warn("zero_diffusion","diffusion 0: the engine turns diffusion on with "
+                "coefficient 0, so nothing diffuses, and dump drops the line","diffusion");
+        }
+        if(e.autopop && !e.scaleFixed) warn("autopop_optimizing","autopop with an optimizing scale: its critical "
+            "length follows the scale factor, and the manual says to use it only with a fixed scale","scale");
+        if(e.autopopQuartic && !e.autopop) warn("quartic_without_autopop","autopop_quartic without autopop: it only "
+            "changes autopop's critical length, so it has no effect until autopop is on","autopop_quartic");
+        if(e.rungeKutta && !e.scaleFixed) warn("runge_kutta_optimizing","runge_kutta applies to a fixed scale only; "
+            "the scale here is optimizing","scale");
+    }
     // 21n: warning numbers are integers; the engine keeps at most 100
     // suppressed (warning 4532 refuses the rest).
     {
@@ -892,6 +939,64 @@ QList<Diagnostic> ModelDocument::validate() const
                 what+" form component q"+QString::number(c+1)+" is empty",owner,field);
             checkExpression(item.formIntegrand[c],integrand,owner,field,what+" form q"+QString::number(c+1));
         }
+        // 21p: element_modulus names a real scalar extra attribute of the
+        // method's element type (src/lexinit2.c read_instance_attr(); the
+        // CLI refuses the datafile with each error below, measured).
+        if(!item.elementModulus.trimmed().isEmpty()) {
+            const ExtraAttribute *modulus=nullptr;
+            for(const auto &attribute: attributes)
+                if(attribute.name.compare(item.elementModulus.trimmed(),Qt::CaseInsensitive)==0) modulus=&attribute;
+            const QString field=prefix+"element_modulus";
+            if(!modulus)
+                issue(result,"element_modulus",what+": element_modulus "+item.elementModulus+" is not a declared "
+                      "extra attribute; declare it above the method (engine errors 2123 and 2124)",owner,field);
+            else if(modulus->element!=info->element)
+                issue(result,"element_modulus",what+": element_modulus "+modulus->name+" is a "+modulus->element+
+                      " attribute, but "+info->name+" sums over "+info->element+"s (engine error 2124)",owner,field);
+            else if(!modulus->sizes.isEmpty())
+                issue(result,"element_modulus",what+": element_modulus "+modulus->name+" is an array; the reader "
+                      "takes a scalar attribute only (engine error 2123)",owner,field);
+            else if(modulus->type!="real")
+                issue(result,"element_modulus",what+": element_modulus "+modulus->name+" is "+modulus->type+
+                      "; it must be real (engine error 2125)",owner,field);
+        }
+        // 21p: the knot, curvature and elastic families' measured needs.
+        const auto notes=methodNotes(info->name);
+        if(!notes.facetsError.isEmpty() && settings.representation=="string")
+            issue(result,"method_model",what+": "+info->name+" needs 2-D facets; the engine refuses it in a string "
+                  "model (engine error "+notes.facetsError+", measured)",owner,prefix+"method");
+        if(notes.soapfilmOnly && settings.representation=="simplex")
+            issue(result,"method_model",what+": "+info->name+" requires the soapfilm representation (engine error "+
+                  notes.facetsError+")",owner,prefix+"method");
+        if(!notes.linearError.isEmpty() && settings.order!="linear")
+            issue(result,"method_model",what+": "+info->name+" is only for the linear model; the engine refuses it "
+                  "in the "+settings.order+" model (engine error "+notes.linearError+", measured with M 2)",
+                  owner,prefix+"method");
+        if(notes.maxSpaceDimension>0 && n>notes.maxSpaceDimension)
+            issue(result,"method_model",what+": "+info->name+" works in phase space of 2N coordinates, at most "
+                  "MAXCOORD 4, so R^"+QString::number(n)+" is too high (engine error "+notes.maxDimensionError+
+                  ", measured)",owner,prefix+"method");
+        for(const auto &need: notes.attributes) {
+            const ExtraAttribute *found=nullptr;
+            for(const auto &attribute: attributes)
+                if(attribute.name.compare(need.name,Qt::CaseInsensitive)==0) found=&attribute;
+            const QString sized=need.sizes.isEmpty()?QString():"["+[&] {
+                QStringList s; for(const int size: need.sizes) s<<QString::number(size); return s.join("][");
+            }()+"]";
+            if(!found || found->element!=need.element) {
+                issue(result,"method_attribute",what+": "+info->name+" needs the "+need.element+" extra attribute "+
+                      need.name+(need.real?" real"+sized:QString())+"; declare it (engine error "+need.error+
+                      ", measured)",owner,prefix+"method");
+                continue;
+            }
+            if(!need.sizes.isEmpty() && found->sizes!=need.sizes)
+                issue(result,"method_attribute",what+": "+info->name+" needs "+need.name+sized+" (engine error "+
+                      need.sizeError+")",owner,prefix+"method");
+            else if(need.real && found->type!="real")
+                result.append({Diagnostic::Warning,"method_attribute",what+": "+info->name+" reads "+need.name+
+                    " as real, but it is declared "+found->type+"; the engine does not check the type",
+                    owner,prefix+"method"});
+        }
         // A string model's facets are areas bounded by edges (fe/slidestr.fe);
         // the engine decides what a facet method computes there.
         if(settings.representation=="string" && info->element=="facet")
@@ -928,8 +1033,66 @@ QList<Diagnostic> ModelDocument::validate() const
         const double tolerance=item.tolerance.trimmed().toDouble(&numeric);
         if(numeric && tolerance<=0) issue(result,"invalid_tolerance",what+" tolerance must be positive "
             "(engine error 2128)",item.authorId,"tolerance");
-        if(item.methods.isEmpty()) result.append({Diagnostic::Warning,"no_methods",what+
+        checkExpression(item.lagrangeMultiplier,value,item.authorId,"lagrange_multiplier",what+" lagrange_multiplier");
+        // 21p: measured, the reader stores it for every role, but only a fixed
+        // or conserved quantity uses it (and dump writes it only for them).
+        if(!item.lagrangeMultiplier.trimmed().isEmpty() && item.role!="fixed" && item.role!="conserved")
+            result.append({Diagnostic::Warning,"unused_setting",what+" is "+item.role+": the engine takes its "
+                "lagrange_multiplier but never uses it, and dump drops it (measured); it is the starting multiplier "
+                "of a fixed or conserved quantity",item.authorId,"lagrange_multiplier"});
+        const bool compound=!item.function.trimmed().isEmpty();
+        if(compound) {
+            if(!item.methods.isEmpty()) issue(result,"function_methods",what+" has a function and a method list; "
+                "the engine takes one or the other (engine errors 1737 and 1740, measured)",item.authorId,"function");
+            // Values of the named instances and of the quantities above this one.
+            Ex::Context function=value; function.where=Ex::Context::QuantityFunction;
+            for(const auto &instance: methodInstances) function.methodInstances<<instance.name;
+            for(const auto &earlier: quantities) {
+                if(earlier.authorId==item.authorId) break;
+                function.quantities<<earlier.name;
+            }
+            const auto parsed=Ex::parse(item.function,function);
+            checkExpression(item.function,function,item.authorId,"function",what+" function");
+            if(parsed.expr) {
+                QStringList later;
+                bool after=false;
+                for(const auto &other: quantities) {
+                    if(other.authorId==item.authorId) { after=true; continue; }
+                    if(after) later<<other.name;
+                }
+                std::function<void(const Ex::Expr &)> names=[&](const Ex::Expr &e) {
+                    if(e.kind==Ex::Kind::QuantityValue) {
+                        const auto name=e.qualifier;
+                        if(name.compare(item.name,Qt::CaseInsensitive)==0)
+                            issue(result,"function_reference",what+"'s function reads its own value",
+                                  item.authorId,"function");
+                        else if(later.contains(name,Qt::CaseInsensitive))
+                            issue(result,"function_reference",what+"'s function reads quantity "+name+", which is "
+                                  "declared below it; the reader knows only names above (engine errors 2381 and "
+                                  "1741, measured)",item.authorId,"function");
+                        else if(!function.quantities.contains(name,Qt::CaseInsensitive) &&
+                                !function.methodInstances.contains(name,Qt::CaseInsensitive))
+                            issue(result,"function_reference",what+"'s function reads "+name+", which is no method "
+                                  "instance or quantity declared above it (engine errors 2381 and 1741, measured)",
+                                  item.authorId,"function");
+                    }
+                    for(const auto &child: e.children) names(child);
+                };
+                names(*parsed.expr);
+            }
+        }
+        if(item.methods.isEmpty() && !compound) result.append({Diagnostic::Warning,"no_methods",what+
             " has no method; its value stays 0 until a method is added",item.authorId,"methods"});
+        // 21p: a method without a gradient can only be reported.
+        if(item.role!="info_only") for(int i=0;i<item.methods.size();++i) {
+            const auto &use=item.methods[i];
+            const auto *instance=use.inlineInstance?&use.instance:methodInstance(use.reference);
+            const auto *info=instance?findMethod(instance->method):nullptr;
+            if(info && !info->gradient)
+                issue(result,"method_gradient",what+" is "+item.role+", but "+info->name+" has no gradient: the first "
+                      "iteration stops with engine error 1578 (measured). Make the quantity info_only",
+                      item.authorId,"method:"+QString::number(i)+":method");
+        }
         QSet<AuthorId> referenced;
         QStringList elements;
         for(int i=0;i<item.methods.size();++i) {
@@ -952,6 +1115,66 @@ QList<Diagnostic> ModelDocument::validate() const
             if(const auto *info=findMethod(named->method)) elements<<info->element;
         }
         quantityElements.insert(item.authorId,elements);
+    }
+
+    // 21p: the default method names resolve, when the datafile is read, to a
+    // method_instance of that name or else a compiled method (src/lexinit2.c);
+    // an unknown name is refused (engine errors 1559 and 2446, measured).
+    for(const auto &[keyword,name]: std::initializer_list<std::pair<QString,QString>>{
+            {"length_method_name",settings.lengthMethodName},{"area_method_name",settings.areaMethodName},
+            {"volume_method_name",settings.volumeMethodName}}) {
+        const auto text=name.trimmed();
+        if(text.isEmpty()) continue;
+        if(text.contains('"') || text.contains(QRegularExpression("\\s"))) {
+            issue(result,"method_name",keyword+" is one quoted method name without spaces or quotes (engine errors "
+                  "2485, 2590, 2096)",authorId,keyword);
+            continue;
+        }
+        const MethodInfo *info=nullptr;
+        for(const auto &instance: methodInstances)
+            if(instance.name.compare(text,Qt::CaseInsensitive)==0) info=findMethod(instance.method);
+        if(!info) info=findMethod(text);
+        if(!info) {
+            issue(result,"method_name",keyword+" \""+text+"\" is no compiled method or method_instance (engine errors "
+                  "1559 and 2446: the datafile is refused, measured)",authorId,keyword);
+            continue;
+        }
+        // Which element each default acts on (src/lexinit2.c): the length on
+        // edges; the area on facets, or in a string model body areas from
+        // edges; the volume on facets.  In R^2 the reader stores
+        // volume_method_name as the area method.
+        const bool string=settings.representation=="string";
+        QString element="edge";
+        if(keyword=="area_method_name") element=string?"edge":"facet";
+        if(keyword=="volume_method_name") element=string && settings.spaceDimension==2?"edge":"facet";
+        if(info->element!=element)
+            issue(result,"method_name",keyword+" \""+text+"\" is "+(info->element=="edge"?"an ":"a ")+info->element+" method; the "+
+                  keyword.section('_',0,0)+" of this model is summed over "+element+"s (measured: area_method_name "
+                  "\"edge_area\" in a soap film loads with area 0)",authorId,keyword);
+        if(keyword=="volume_method_name" && settings.spaceDimension==2)
+            result.append({Diagnostic::Warning,"method_name","In R^2 the reader stores volume_method_name as the area "
+                "method (src/lexinit.c); area_method_name says the same",authorId,keyword});
+        if(keyword=="length_method_name" && !string)
+            result.append({Diagnostic::Warning,"method_name","length_method_name in a "+settings.representation+
+                " model: the default length is info_only there, so it changes no energy (measured: default_length)",
+                authorId,keyword});
+    }
+    if(!settings.hessianNormal.isEmpty()) {
+        const int n=settings.spaceDimension;
+        if(settings.hessianNormal.size()!=n)
+            issue(result,"hessian_normal","hessian_special_normal_vector lists "+
+                  QString::number(settings.hessianNormal.size())+" component(s); R^"+QString::number(n)+" needs c1..c"+
+                  QString::number(n)+" (measured: a missing one is engine warning 1253 at each use, one too many is "
+                  "SYNTAX ERROR 1106)",authorId,"hessian_normal");
+        Ex::Context normal=value; normal.where=Ex::Context::MethodIntegrand; normal.integrandCoordinates=n;
+        for(int k=0;k<settings.hessianNormal.size();++k) {
+            const QString field="hessian_normal_formula:"+QString::number(k);
+            if(settings.hessianNormal[k].trimmed().isEmpty())
+                issue(result,"missing_expression","hessian_special_normal_vector c"+QString::number(k+1)+" is empty "
+                      "(engine error 2095)",authorId,field);
+            checkExpression(settings.hessianNormal[k],normal,authorId,field,
+                            "hessian_special_normal_vector c"+QString::number(k+1));
+        }
     }
 
     // 21e: a load_library name is one quoted string (src/lexinit.c error 2098).
@@ -1731,6 +1954,22 @@ Emission ModelDocument::emitCanonical() const
             {settings.loadLibraries[i],"load_library:"+QString::number(i)},{"\"",{}}});
     // 21l: the symmetric content switch, its own header line.
     if(settings.symmetricContent) appendLine(result,authorId,"setting","symmetric_content");
+    // 21p: the default method names, each a quoted name on its own line; the
+    // reader resolves them when the whole datafile is read.
+    for(const auto &[keyword,value]: std::initializer_list<std::pair<QString,QString>>{
+            {"length_method_name",settings.lengthMethodName},{"area_method_name",settings.areaMethodName},
+            {"volume_method_name",settings.volumeMethodName}})
+        if(!value.isEmpty()) appendParts(result,authorId,"setting",{{keyword+" \"",{}},{value,keyword},{"\"",{}}});
+    // 21o: a scale that would be the only line after the parameters goes
+    // here instead (a scale line directly after a parameter is its pscale).
+    const auto &evolution=settings.evolution;
+    auto scaleLine=[&] {
+        QVector<Part> parts{{"scale ",{}},{evolution.scale,"scale"}};
+        if(evolution.scaleFixed) parts<<Part{" ",{}}<<Part{"fixed","scale_fixed"};
+        appendParts(result,authorId,"setting",parts);
+    };
+    const bool scaleFirst=scaleLeadsHeader();
+    if(scaleFirst) scaleLine();
     result.source.append('\n');
 
     // 21n: warning controls come before every declaration, so a suppressed
@@ -1773,6 +2012,40 @@ Emission ModelDocument::emitCanonical() const
     if(!settings.scaleLimit.isEmpty())
         appendParts(result,authorId,"setting",{{"scale_limit ",{}},{settings.scaleLimit,"scale_limit"}});
     if(!settings.constraintTolerance.isEmpty() || !settings.scaleLimit.isEmpty()) result.source.append('\n');
+    // 21o: the evolution settings, each its own header line after the
+    // parameters their constant expressions may read; scale last, so it
+    // never directly follows a parameter declaration while another line can
+    // stand between.
+    {
+        bool any=false;
+        auto flag=[&](bool on,const QString &keyword) {
+            if(on) { appendParts(result,authorId,"setting",{{keyword,keyword}}); any=true; }
+        };
+        auto valued=[&](const QString &text,const QString &keyword) {
+            if(text.isEmpty()) return;
+            appendParts(result,authorId,"setting",{{keyword+" ",{}},{text,keyword}});
+            any=true;
+        };
+        flag(evolution.autopop,"autopop");
+        flag(evolution.autopopQuartic,"autopop_quartic");
+        valued(evolution.autochop,"autochop");
+        flag(evolution.areaNormalization,"area_normalization");
+        flag(evolution.effectiveArea,"effective_area");
+        flag(evolution.jiggle,"jiggle");
+        flag(evolution.rungeKutta,"runge_kutta");
+        valued(evolution.diffusion,"diffusion");
+        if(!evolution.scale.isEmpty() && !scaleFirst) { scaleLine(); any=true; }
+        if(any) result.source.append('\n');
+    }
+    // 21p: hessian_special_normal_vector, one cK line per coordinate, after
+    // the parameters and attributes its expressions may read.
+    if(!settings.hessianNormal.isEmpty()) {
+        appendLine(result,authorId,"setting","hessian_special_normal_vector");
+        for(int k=0;k<settings.hessianNormal.size();++k)
+            appendParts(result,authorId,"hessian_normal:"+QString::number(k),
+                {{"c"+QString::number(k+1)+": ",{}},{settings.hessianNormal[k],"hessian_normal_formula:"+QString::number(k)}});
+        result.source.append('\n');
+    }
 
     QHash<AuthorId,QString> constraintLabels;
     for(const auto &constraint: constraints) {
@@ -1839,6 +2112,10 @@ Emission ModelDocument::emitCanonical() const
         if(!item.kVectorOrder.isEmpty()) {
             parts.append(Part{" k_vector_order ",{}}); parts.append(Part{item.kVectorOrder,prefix+"k_vector_order"});
         }
+        // 21p: the per-element modulus attribute, as dump writes it.
+        if(!item.elementModulus.isEmpty()) {
+            parts.append(Part{" element_modulus ",{}}); parts.append(Part{item.elementModulus,prefix+"element_modulus"});
+        }
     };
     auto integrandLines=[&](const MethodInstance &item,const AuthorId &owner,const QString &prefix) {
         if(!item.scalarIntegrand.isEmpty())
@@ -1876,6 +2153,10 @@ Emission ModelDocument::emitCanonical() const
         setting("modulus",item.modulus);
         setting("tolerance",item.tolerance);
         setting("volconst",item.volconst);
+        setting("lagrange_multiplier",item.lagrangeMultiplier);   // 21p
+        // 21p: a compound quantity's function ends the head line; the reader
+        // takes the rest of it as one expression.
+        if(!item.function.isEmpty()) { parts.append(Part{" function ",{}}); parts.append(Part{item.function,"function"}); }
         // The first method shares the head line; each further method starts
         // its own line.  Integrand lines follow the method they belong to.
         for(int i=0;i<item.methods.size();++i) {
@@ -2092,6 +2373,9 @@ QJsonObject ModelDocument::toJson() const
             if(!item.modulus.isEmpty()) object.insert("modulus",item.modulus);
             if(!item.tolerance.isEmpty()) object.insert("tolerance",item.tolerance);
             if(!item.volconst.isEmpty()) object.insert("volconst",item.volconst);
+            // 21p, additive: format_version stays 1.
+            if(!item.lagrangeMultiplier.isEmpty()) object.insert("lagrange_multiplier",item.lagrangeMultiplier);
+            if(!item.function.isEmpty()) object.insert("function",item.function);
             quantityArray.append(object);
         }
         declarationObject.insert("quantities",quantityArray);
@@ -2153,6 +2437,26 @@ QJsonObject ModelDocument::toJson() const
     // 21n, additive: optional fields; format_version stays 1.
     if(!settings.constraintTolerance.isEmpty()) settingsObject.insert("constraint_tolerance",settings.constraintTolerance);
     if(!settings.scaleLimit.isEmpty()) settingsObject.insert("scale_limit",settings.scaleLimit);
+    // 21o, additive: an `evolution` object with the settings that are set.
+    {
+        const auto &e=settings.evolution;
+        QJsonObject evolution;
+        for(const auto &[key,on]: std::initializer_list<std::pair<const char *,bool>>{
+                {"autopop",e.autopop},{"autopop_quartic",e.autopopQuartic},{"area_normalization",e.areaNormalization},
+                {"effective_area",e.effectiveArea},{"jiggle",e.jiggle},{"runge_kutta",e.rungeKutta},
+                {"scale_fixed",e.scaleFixed}})
+            if(on) evolution.insert(key,true);
+        if(!e.autochop.isEmpty()) evolution.insert("autochop",e.autochop);
+        if(!e.diffusion.isEmpty()) evolution.insert("diffusion",e.diffusion);
+        if(!e.scale.isEmpty()) evolution.insert("scale",e.scale);
+        if(!evolution.isEmpty()) settingsObject.insert("evolution",evolution);
+    }
+    // 21p, additive: the default method names and the special normal.
+    if(!settings.lengthMethodName.isEmpty()) settingsObject.insert("length_method_name",settings.lengthMethodName);
+    if(!settings.areaMethodName.isEmpty()) settingsObject.insert("area_method_name",settings.areaMethodName);
+    if(!settings.volumeMethodName.isEmpty()) settingsObject.insert("volume_method_name",settings.volumeMethodName);
+    if(!settings.hessianNormal.isEmpty())
+        settingsObject.insert("hessian_special_normal_vector",QJsonArray::fromStringList(settings.hessianNormal));
     if(!settings.loadLibraries.isEmpty())
         settingsObject.insert("load_libraries",QJsonArray::fromStringList(settings.loadLibraries));
     return {{"format_version",FormatVersion},{"author_id",authorId},
@@ -2205,6 +2509,25 @@ std::optional<ModelDocument> ModelDocument::deserialize(const QByteArray &bytes,
     document.settings.symmetricContent=settings.value("symmetric_content").toBool();
     document.settings.constraintTolerance=settings.value("constraint_tolerance").toString();
     document.settings.scaleLimit=settings.value("scale_limit").toString();
+    {
+        const auto evolution=settings.value("evolution").toObject();
+        auto &e=document.settings.evolution;
+        e.autopop=evolution.value("autopop").toBool();
+        e.autopopQuartic=evolution.value("autopop_quartic").toBool();
+        e.areaNormalization=evolution.value("area_normalization").toBool();
+        e.effectiveArea=evolution.value("effective_area").toBool();
+        e.jiggle=evolution.value("jiggle").toBool();
+        e.rungeKutta=evolution.value("runge_kutta").toBool();
+        e.scaleFixed=evolution.value("scale_fixed").toBool();
+        e.autochop=evolution.value("autochop").toString();
+        e.diffusion=evolution.value("diffusion").toString();
+        e.scale=evolution.value("scale").toString();
+    }
+    document.settings.lengthMethodName=settings.value("length_method_name").toString();
+    document.settings.areaMethodName=settings.value("area_method_name").toString();
+    document.settings.volumeMethodName=settings.value("volume_method_name").toString();
+    for(const auto &entry: settings.value("hessian_special_normal_vector").toArray())
+        document.settings.hessianNormal.append(entry.toString());
     for(const auto &entry: settings.value("load_libraries").toArray())
         document.settings.loadLibraries.append(entry.toString());
     const auto declarations=root.value("declarations").toObject();
@@ -2261,6 +2584,8 @@ std::optional<ModelDocument> ModelDocument::deserialize(const QByteArray &bytes,
         quantity.modulus=item.value("modulus").toString();
         quantity.tolerance=item.value("tolerance").toString();
         quantity.volconst=item.value("volconst").toString();
+        quantity.lagrangeMultiplier=item.value("lagrange_multiplier").toString();
+        quantity.function=item.value("function").toString();
         for(const auto &methodEntry: item.value("methods").toArray()) {
             const auto method=methodEntry.toObject(); QuantityMethod use;
             use.inlineInstance=method.contains("inline");
@@ -2384,6 +2709,9 @@ QString ModelDocument::quantityDomain(const Quantity &item) const
             methods<<named->name+": "+instanceDomain(*named)+(use.globalMethod?" (global_method)":"");
         else methods<<"missing method instance";
     }
+    // 21p: a compound quantity is its function of global values.
+    if(!item.function.isEmpty() && methods.isEmpty())
+        return roleSentence(item)+"; compound: function "+item.function+" of method instance and quantity values";
     return roleSentence(item)+(methods.isEmpty()?QString("; no method"):"; "+methods.join("; "));
 }
 
@@ -2837,6 +3165,32 @@ QString ModelDocument::optimizationText(const Parameter &parameter) const
         return parameter.delta.trimmed().isEmpty() && parameter.scale.trimmed().isEmpty()?QString("fixed")
             :"fixed; pdelta "+delta+", pscale "+scale+" if made optimizing";
     return "optimizing; pdelta "+delta+", pscale "+scale;
+}
+
+bool ModelDocument::evolutionReadsParameter(const QString &text) const
+{
+    for(const auto &item: parameters) {
+        const QRegularExpression word("(^|[^A-Za-z0-9_.])"+QRegularExpression::escape(item.name)+"($|[^A-Za-z0-9_])",
+                                      QRegularExpression::CaseInsensitiveOption);
+        if(word.match(text).hasMatch()) return true;
+    }
+    return false;
+}
+
+bool ModelDocument::scaleLeadsHeader() const
+{
+    const auto &e=settings.evolution;
+    if(e.scale.trimmed().isEmpty() || parameters.isEmpty() || evolutionReadsParameter(e.scale)) return false;
+    auto rest=e; rest.scale.clear(); rest.scaleFixed=false;
+    return rest.empty() && settings.constraintTolerance.isEmpty() && settings.scaleLimit.isEmpty();
+}
+
+bool ModelDocument::scaleFollowsParameter() const
+{
+    const auto &e=settings.evolution;
+    if(e.scale.trimmed().isEmpty() || parameters.isEmpty() || !evolutionReadsParameter(e.scale)) return false;
+    auto rest=e; rest.scale.clear(); rest.scaleFixed=false;
+    return rest.empty() && settings.constraintTolerance.isEmpty() && settings.scaleLimit.isEmpty();
 }
 
 std::optional<double> ModelDocument::advisoryValue(const QString &text) const

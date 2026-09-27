@@ -40,8 +40,8 @@ data.facetedges,model-geometry,planning/gui/validation/V05-native/v05-authored-c
 data.attributes,model-attributes,fe/mylarcube.fe,load_and_import,Typed scalar vector and array extra schemas retain element type
 data.constraints,model-constraints,fe/mound.fe,load_and_import,Constraint flags formulas and assignments map completely
 data.boundaries,model-boundaries,fe/cat.fe,load_and_import,Boundary parameters coordinates flags and assignments map completely
-data.quantities,model-quantities,fe/knotty.fe;fe/qmound.fe;planning/gui/fixtures/authoring/v08-quantities-handwritten.fe,load_and_import,Quantity role target tolerance modulus and volconst map completely
-data.methods,model-quantities,fe/knotty.fe;planning/gui/fixtures/authoring/v08-quantities-handwritten.fe,load_and_import,Method selection flags modulus and integrands map completely
+data.quantities,model-quantities,fe/knotty.fe;fe/qmound.fe;planning/gui/fixtures/authoring/v08-quantities-handwritten.fe;planning/gui/fixtures/authoring/21p-compound-handwritten.fe,load_and_import,Quantity role target tolerance modulus volconst lagrange_multiplier and a compound function map completely; the widget-built compound fixture prints and evolves like the handwritten one
+data.methods,model-quantities,fe/knotty.fe;planning/gui/fixtures/authoring/v08-quantities-handwritten.fe;planning/gui/fixtures/authoring/21p-compound-handwritten.fe,load_and_import,"Method selection flags modulus element_modulus and integrands map completely; every knot, curvature and elastic method is refused exactly where the engine refuses it"
 data.legacy_energies,model-energies,fe/mound.fe;fe/knotty.fe,load_and_import,Legacy energy settings remain guided declarations
 data.torus,model-periodic,fe/twointor.fe;fe/100grain.fe;planning/gui/fixtures/authoring/v08-periodic-handwritten.fe,load_and_import,Period matrices display periods and wraps preserve orientation
 data.symmetry,model-symmetry,fe/symtest.fe;src/registry.c,load_and_import,Registered symmetry and view transforms map without expansion
@@ -59,7 +59,7 @@ roundtrip.valid,roundtrip-model,fe/cube.fe,preserving_roundtrip,Untouched bytes 
 roundtrip.invalid,roundtrip-invalid,planning/gui/fixtures/authoring/invalid.cmd,static_import,Invalid text and last-valid IR both survive with diagnostics
 roundtrip.opaque,roundtrip-opaque,planning/gui/fixtures/authoring/opaque.cmd;planning/gui/fixtures/authoring/v12-opaque-handwritten.cmd,static_import,Opaque built-in text is byte-preserved and remains outstanding coverage
 data.identity_metadata,model-metadata,fe/100grain.fe,load_and_import,Writable and read-only metadata are distinguished
-data.method_defaults,model-method-defaults,fe/cube.fe,load_and_import,Default method names and special normal vector map explicitly
+data.method_defaults,model-method-defaults,planning/gui/fixtures/authoring/21p-defaults-handwritten.fe,load_and_import,"Default method names and the special normal vector map explicitly; the widget-built copy prints the same energy, area, volume, special normal and hessian energy"
 data.physical_settings,model-physical,fe/mound.fe;fe/knotty.fe,load_and_import,Every physical scalar vector or expression setting has a typed editor
 data.legacy_energy_aliases,syntax-aliases,src/datafile.lex,static_import,Legacy energy aliases retain spelling and canonical meaning
 data.element_qualifiers,model-qualifiers,fe/cat.fe,load_and_import,Every qualifier is scoped to valid element and representation types
@@ -79,4 +79,4 @@ source.includes,roundtrip-model,planning/gui/fixtures/authoring/v03-lossless.fe,
 program.action_blocks,registry-actions,gui/commands/coverage.csv;planning/gui/fixtures/authoring/v09-program-handwritten.cmd,static_contract,Operation blocks foreign-key the complete accepted action registry
 integration.run_session,v13-session,planning/gui/validation/V13-native/cli/v13-session.cmd,gui_and_cli,The GUI session and the plain CLI replay of the saved .fe and .cmd print the same lines
 integration.history_import,v13-history,planning/gui/validation/V13-native/v13-program-P2.cmd,gui_and_cli,Typed History appends as blocks; earlier blocks keep bytes and AuthorIds; a failed command is skipped
-data.evolution_settings,model-evolution-settings,fe/100grain.fe,static_import,"autopop, autochop, area_normalization and scale header lines import as labelled source owned by data.evolution_settings until card 21o gives them typed forms"
+data.evolution_settings,model-evolution-settings,fe/100grain.fe,load_and_import,"autopop, autochop, area_normalization and scale 5e-006 fixed import as typed evolution settings; the canonical emission reports the same toggles and scale in the engine and evolves identically"

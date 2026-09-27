@@ -1606,3 +1606,106 @@ a new user decision.
   are additive; format_version stays 1. Rows `data.parameters`,
   `data.tolerances` and `data.warning_control` are `implemented_21n`.
   `src/` and protocol v1 are unchanged.
+- D-094 (card 21o: evolution settings in datafiles): the header's evolution
+  settings are typed fields of the Author model, `ModelSettings::evolution`:
+  the toggles autopop, autopop_quartic, area_normalization, effective_area,
+  jiggle and runge_kutta; autochop and diffusion with one constant
+  expression each (empty = the line is absent, the toggle off); scale with
+  one constant expression (empty = the engine's 0.1) and `fixed`. The
+  Model settings dock's Evolution settings group sets them with one Author
+  entry (Apply evolution settings). A row whose runtime control is in the
+  phase-13 action registry (evolve.normalize_force, evolve.jiggle,
+  evolve.runge_kutta, evolve.diffusion, evolve.scale, evolve.fix_scale)
+  takes its title, meaning and manual section from the registry; autopop,
+  autopop_quartic, autochop and effective_area have no registry entry
+  (their runtime rows are cards 21ak and 21av) and name their toggle.htm
+  sections. The rules are measured on the CLI (38 probes): the colon
+  spellings dump writes (`DIFFUSION:`, `SCALE: x FIXED`) and any case load;
+  a missing value warns 1080/1079/1103 and the reader then misreads the next
+  line, `=` after the keyword is SYNTAX ERROR 1106, and `scale fixed` is
+  1103 then 1106, so all are refused; a repeated line keeps the last value
+  (a fixed scale stays fixed) and a second setting on the same line is read
+  too, but the author refuses both and asks for one line each; `fixed` on
+  the line after scale is read as that scale's fixed and is refused.
+  autochop 0 or less, diffusion 0 and a fixed scale of 0 or less load:
+  the author only warns (a negative diffusion or starting scale loads as
+  written). It also warns about autopop with an optimizing
+  scale (the manual says to use a fixed scale), runge_kutta with an
+  optimizing scale (the manual: fixed scale only), autopop_quartic without
+  autopop, and autochop on a soap film: in the measurement the native engine
+  crashed (exit 139) at the first `g` of a soap-film cube with autochop,
+  from the header and from the runtime toggle alike. That is an engine
+  defect this card does not investigate; `src/` is unchanged. The reader
+  takes a `scale` line directly after a parameter declaration as that
+  parameter's pscale (src/lexinit2.c read_parameter reads tokens, so a
+  comment or blank line does not separate): `scale 0.05` is then SYNTAX
+  ERROR 1106 and `scale = 0.05` silently sets the parameter's pscale. The
+  importer refuses such a line. The emission writes the evolution settings
+  after the parameters and tolerances (their values may read a parameter),
+  scale last. When scale would be the only line there, it goes above the
+  parameters if it reads none, and the author refuses it if it reads one.
+  Kept text inserts a new setting before the first later setting line, or
+  after the last parameter or setting line, or at the end of the header
+  (not after a period matrix keyword). A scale that reads no parameter goes
+  above the first parameter; an evolution value that reads a parameter
+  declared below it is refused. conj_grad is no datafile header keyword
+  (SYNTAX ERROR 1106, measured): the importer refuses it and names the
+  read-section toggle `conj_grad on` (as dump writes it), and the dock
+  says so. Author JSON adds an optional `evolution` object; format_version
+  stays 1. Row `data.evolution_settings` is `implemented_21o`. `src/` and
+  protocol v1 are unchanged.
+- D-095 (card 21p: named quantity and method closure): a compound quantity,
+  a quantity's starting Lagrange multiplier, a method instance's element
+  modulus, the default method names and the special normal vector are typed
+  fields of the Author model: `Quantity::function` (either spelling,
+  `function` or `formula`, which excludes a method list),
+  `Quantity::lagrangeMultiplier`, `MethodInstance::elementModulus`,
+  `ModelSettings::lengthMethodName`, `areaMethodName`, `volumeMethodName`
+  and `hessianNormal` (c1..cN). The Quantities dock sets the first three
+  (Kind "function of values", Function from builder, Lagrange multiplier,
+  and an element_modulus choice of the real scalar extra attributes of the
+  method's element); the Model settings dock's "Default methods and special
+  normal" group sets the rest (each default lists the model's method
+  instances and the compiled methods of the element it sums over; the
+  components come from the Expression builder). A function is checked in a
+  new expression context, QuantityFunction: no coordinates, the values of
+  method instances and of quantities declared above. The rules are measured
+  on the CLI (47 probes): a method list with a function is 1737/1740, a
+  name declared below is 2381/1741, a coordinate 1447/1741, an empty
+  function 1741; lagrange_multiplier is read for every role but used and
+  dumped only for fixed and conserved quantities, so other roles warn, and
+  a missing value is 2126; element_modulus must name a real scalar
+  attribute of the method's element declared above (2123 undeclared, below
+  or an array, 2124 another element, 2125 not real); a default method name
+  is an instance name first, then a compiled method (any case), unknown is
+  1559/2446 and unquoted 2485/2590/2096; an edge method as a soap film's
+  area method loads with area 0 and is refused; a repeated name line or
+  normal block keeps the last and is refused; a missing normal component
+  loads and warns 1253 at each use and is refused; an out-of-order or extra
+  component is 1106 and an empty one 2095. The engine ends a scalar
+  integrand at the next keyword, so the importer now does too. The method
+  catalog adds two generated columns from basic_gen_methods[]: whether the
+  gradient and the Hessian are real functions (null_q_grad / null_q_hess
+  mean none; 14 rows have no gradient). A method without a gradient is
+  refused in an energy, fixed or conserved quantity (engine error 1578 at
+  the first iteration). The knot, curvature and elastic families (74
+  methods) carry a measured table (`methodNotes()`): the error in a string
+  model (the init needs 2-D facets), the error outside the linear model
+  (reported by `M 2` once the value is computed), the facet extra
+  attributes the elastic inits look up with their sizes, and ackerman's
+  largest space dimension. Every family method in a soap-film cube, a string
+  loop, the cube without the attributes it needs and after `M 2` is refused
+  by the author exactly where the CLI refuses it (233 probes). Three knot
+  normalizers compute for minutes after `M 2`; the probe stops them after
+  20 s and counts them as taken, as the author does. Because a text with a
+  model error cannot be opened, fe/mylarcube.fe without its define lines is
+  now refused on open (its relaxed_elastic_A quantities need poisson_ratio,
+  2165); the 21m route checks that refusal and declares the attributes on a
+  copy without those quantities, then the quantities again. A first
+  declaration of its kind in kept text now goes after the last line of any
+  earlier kind (it went after the nearest earlier kind, which could put a
+  quantity above an attribute it reads). Author JSON adds optional fields;
+  format_version stays 1. Rows `data.quantities`, `data.methods` and
+  `data.method_defaults` are `implemented_21p`. Measured and not in this
+  card: `parameter pp=2` (no spaces) loads in the engine but the parameters
+  importer does not read it. `src/` and protocol v1 are unchanged.

@@ -23,6 +23,7 @@
 
 class QCheckBox;
 class QComboBox;
+class QFormLayout;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -56,6 +57,24 @@ public:
     QPushButton *suppressWarning=nullptr,*unsuppressWarning=nullptr,*updateWarning=nullptr,*removeWarning=nullptr,
                 *warningManual=nullptr;
     QLabel *suppressedWarnings=nullptr;
+    // 21o: the header's evolution settings (Apply evolution settings).
+    QCheckBox *evolutionAutopop=nullptr,*evolutionAutopopQuartic=nullptr,*evolutionAutochop=nullptr,
+              *evolutionAreaNormalization=nullptr,*evolutionEffectiveArea=nullptr,*evolutionJiggle=nullptr,
+              *evolutionRungeKutta=nullptr,*evolutionDiffusion=nullptr,*evolutionScaleFixed=nullptr;
+    QLineEdit *evolutionAutochopLength=nullptr,*evolutionDiffusionCoefficient=nullptr,*evolutionScale=nullptr;
+    QPushButton *applyEvolution=nullptr;
+    QList<QPushButton *> evolutionManuals;
+    QLabel *evolutionNote=nullptr;
+    // 21p: default method names and hessian_special_normal_vector (Apply
+    // default methods).  Each method choice lists the compiled methods of
+    // the element it sums over and the model's named method instances.
+    QComboBox *lengthMethod=nullptr,*areaMethod=nullptr,*volumeMethod=nullptr;
+    QCheckBox *hessianNormal=nullptr;
+    QVector<QLineEdit *> hessianComponents;
+    QComboBox *hessianBuilderTarget=nullptr;
+    QPushButton *hessianFromBuilder=nullptr,*applyMethodDefaults=nullptr;
+    QList<QPushButton *> methodDefaultManuals;
+    QLabel *methodDefaultsNote=nullptr;
     QString selectedWarningId() const;
     QLabel *loadLibraryState=nullptr;
     QPushButton *applySettings=nullptr,*useVertexAsMidpoint=nullptr,*generatedMidpoint=nullptr;
@@ -85,6 +104,9 @@ public:
     QTableWidget *simplexTable=nullptr;
 
 private:
+    QFormLayout *hessianForm=nullptr;
+    void shapeHessian(int dimension);
+    void populateMethodChoices();
     Shell *shell;
     bool refreshing=false;
     QWidget *wrapAxisRow=nullptr,*projectionRow=nullptr;

@@ -1,0 +1,10 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Converting to all named quantities...Done.
+Enter command: 21p v0 0
+Enter command: 21p v1 6
+Enter command: 21p v2 1
+Enter command: Dumping to C:/Users/Henry/Documents/evolver/planning/gui/validation/21p-quantity-methods/dumps/probe-area_null-canonical.dmp.
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

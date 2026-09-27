@@ -1310,8 +1310,13 @@ bool EditorDocument::setModelSettings(const ModelSettings &settings,QString *why
     value.symmetryGroup=value.symmetryGroup.trimmed();
     value.constraintTolerance=value.constraintTolerance.trimmed();   // 21n
     value.scaleLimit=value.scaleLimit.trimmed();
+    for(auto *text:{&value.evolution.autochop,&value.evolution.diffusion,&value.evolution.scale})   // 21o
+        *text=text->trimmed();
     for(auto *matrix:{&value.periods,&value.displayPeriods})
         for(auto &row:*matrix) for(auto &entry:row) entry=entry.trimmed();
+    for(auto *name:{&value.lengthMethodName,&value.areaMethodName,&value.volumeMethodName})   // 21p
+        *name=name->trimmed();
+    for(auto &component:value.hessianNormal) component=component.trimmed();
     const auto &old=document.settings;
     if(value.representation==old.representation && value.order==old.order &&
             value.lagrangeOrder==old.lagrangeOrder && value.integralOrder==old.integralOrder &&
@@ -1321,7 +1326,10 @@ bool EditorDocument::setModelSettings(const ModelSettings &settings,QString *why
             value.surfaceDimension==old.surfaceDimension && value.keepMacros==old.keepMacros &&
             value.keepOriginals==old.keepOriginals && value.loadLibraries==old.loadLibraries &&
             value.symmetricContent==old.symmetricContent &&
-            value.constraintTolerance==old.constraintTolerance && value.scaleLimit==old.scaleLimit) {
+            value.constraintTolerance==old.constraintTolerance && value.scaleLimit==old.scaleLimit &&
+            value.evolution==old.evolution && value.lengthMethodName==old.lengthMethodName &&
+            value.areaMethodName==old.areaMethodName && value.volumeMethodName==old.volumeMethodName &&
+            value.hessianNormal==old.hessianNormal) {
         if(why) *why="The model settings are unchanged";
         return false;
     }

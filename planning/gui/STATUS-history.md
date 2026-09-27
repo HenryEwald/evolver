@@ -2,12 +2,56 @@
 
 Moved out of [STATUS.md](STATUS.md) on 2026-09-26 so that each session reads
 only the current state. Nothing here is current: it is the closing record of
-phase-21 cards 21a to 21m, the phase-21 coordinator session, every earlier
+phase-21 cards 21a to 21o, the phase-21 coordinator session, every earlier
 phase in reverse order, and the gate summary of phases 01 to 18. The text is
-unchanged except for this header and the 21i, 21j, 21k, 21l and 21m
-paragraphs, moved here when cards 21j, 21k, 21l, 21m and 21n closed.
+unchanged except for this header and the 21i, 21j, 21k, 21l, 21m, 21n and
+21o paragraphs, moved here when cards 21j, 21k, 21l, 21m, 21n, 21o and 21p
+closed.
 
-## Phase 21 cards 21a to 21m and the coordinator session
+## Phase 21 cards 21a to 21o and the coordinator session
+
+Card [21o](sessions/21o.md) is closed (**D-094**). The datafile header's
+evolution settings are typed fields of the Author model: the toggles
+autopop, autopop_quartic, area_normalization, effective_area, jiggle and
+runge_kutta, the autochop length, the diffusion coefficient and the scale
+with `fixed`, set with the Model settings dock's Evolution settings group
+(titles, meanings and manuals from the phase-13 action registry where it
+has the runtime control). The rules are measured on the CLI (38 probes): a
+missing value, a repeated line and two settings on one line are refused;
+a scale line directly after a parameter declaration is that parameter's
+pscale, so the emission never writes one there; conj_grad is no header
+keyword (SYNTAX ERROR 1106) and is refused with the read-section toggle
+named. Gate `--verify-evolution-settings` 16/16: fe/100grain.fe imports
+with no source-only region, and the engine reports the same toggle states
+and scale after loading the original and the generated file, which evolve
+identically (g 50: energy 19.269210353500032); the same settings made with
+the widgets agree, kept text takes each change as a byte patch, and Apply's
+state snapshot reports the fixed scale 5e-06 and area normalization. Measured
+and not investigated: autochop on a soap film crashes the native engine at
+the first `g`; the author warns. Visual authoring **53 of 80**, operational
+**140 of 196**. Regressions: 44 routes, 0 FAIL (roundtrip KNOWN). `src/` and
+protocol v1 are unchanged. See [validation summary](validation/21o-native/summary.txt).
+
+Card [21n](sessions/21n.md) is closed (**D-093**). A parameter's
+optimization is a typed field of the Author model: optimizing_parameter
+with pdelta and pscale as constant expressions, empty for the engine
+defaults 0.0001 and 1 (an optimizing parameter without pdelta now imports;
+21d refused it), set with the Declarations dock's optimization row;
+constraint_tolerance and scale_limit are model settings in the Model
+settings dock's Tolerances and warnings group, written after the
+parameters they may read; each suppress_warning / unsuppress_warning line
+is an ordered warning control (warning table: number, Suppress, Unsuppress,
+Change, Remove, each line's effect and the list the engine holds). The
+target tolerance is a fixed quantity's own tolerance (Quantities dock); the
+global target_tolerance is no datafile header keyword (SYNTAX ERROR 1106).
+The rules are measured on the CLI (33 probes, the engine's dumped warning
+list, WARNING 1639 printed or silenced). Gate `--verify-tolerances` 17/17:
+an optimizing fixture authored with the widgets, its canonical emission and
+the handwritten file print the same values and evolve identically (hh 1.2
+to 0.9377 after r, g 10, g 5), and Apply agrees; kept text takes each change as
+a byte patch. Visual authoring **52 of 80**, operational **140 of 196**.
+Regressions: 43 routes, 0 FAIL (roundtrip KNOWN). `src/` and protocol v1
+are unchanged. See [validation summary](validation/21n-native/summary.txt).
 
 Card [21m](sessions/21m.md) is closed (**D-092**). Extra attribute
 declarations (`define <element> attribute NAME TYPE[n]...`) and element

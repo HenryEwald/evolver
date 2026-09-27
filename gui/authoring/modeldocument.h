@@ -116,6 +116,10 @@ struct MethodInstance {
     QString scalarIntegrand;       // scalar_integrand expression
     QVector<QString> vectorIntegrand;   // vector_integrand q1..
     QVector<QString> formIntegrand;     // form_integrand q1..
+    // 21p: `element_modulus NAME`: a real scalar extra attribute of the
+    // method's element type, declared above, whose value on each element
+    // multiplies that element's contribution (engine errors 2123-2125).
+    QString elementModulus;
 };
 
 // A quantity's method: an inline instance, or a reference to a named
@@ -136,7 +140,15 @@ struct Quantity {
     QString modulus;               // constant expressions; empty = engine default
     QString tolerance;
     QString volconst;
+    // 21p: `lagrange_multiplier`: the constant expression the engine takes
+    // as the quantity's starting Lagrange multiplier (its pressure).
+    QString lagrangeMultiplier;
     QVector<QuantityMethod> methods;
+    // 21p: `function EXPR`: a compound quantity, a function of the values
+    // of method instances and quantities declared above it
+    // (doc/quants.htm, read_named_quantity() FUNCTION_).  It excludes a
+    // method list (engine errors 1737/1740).
+    QString function;
 };
 
 // 21m: a user extra attribute, `define <element> attribute NAME TYPE[n]...`
@@ -298,6 +310,36 @@ struct Body {
 // value is a datafile header setting (src/lexinit.c) and is emitted only when
 // it differs from the engine default, except the representation and order
 // keywords, which are always written.
+
+// 21o: the datafile header's evolution settings (src/lexinit.c).  The flags
+// are bare keywords (AUTOPOP_, AUTOPOP_QUARTIC_, MEAN_CURV_ for
+// area_normalization, EFFECTIVE_AREA_, JIGGLE_, RUNGE_KUTTA_); autochop and
+// diffusion read one constant expression, empty meaning the line is absent
+// (the toggle off); scale reads one constant expression, empty for the
+// engine's 0.1, and `fixed` after it puts the scale in fixed mode.  A
+// missing value is refused (engine warnings 1080, 1079, 1103; the reader
+// then misreads the next line).  conj_grad is no header keyword (SYNTAX ERROR
+// 1106, measured): it is a read-section toggle.
+struct EvolutionSettings {
+    bool autopop=false;
+    bool autopopQuartic=false;
+    QString autochop;          // autochop length
+    bool areaNormalization=false;
+    bool effectiveArea=false;
+    bool jiggle=false;
+    bool rungeKutta=false;
+    QString diffusion;         // diffusion coefficient
+    QString scale;
+    bool scaleFixed=false;
+    bool operator==(const EvolutionSettings &o) const {
+        return autopop==o.autopop && autopopQuartic==o.autopopQuartic && autochop==o.autochop &&
+               areaNormalization==o.areaNormalization && effectiveArea==o.effectiveArea && jiggle==o.jiggle &&
+               rungeKutta==o.rungeKutta && diffusion==o.diffusion && scale==o.scale && scaleFixed==o.scaleFixed;
+    }
+    bool operator!=(const EvolutionSettings &o) const { return !(*this==o); }
+    bool empty() const { return *this==EvolutionSettings{}; }
+};
+
 struct ModelSettings {
     int spaceDimension=3;
     QString representation="soapfilm";   // string, soapfilm or simplex (V08-04)
@@ -345,6 +387,19 @@ struct ModelSettings {
     // `tolerance` is the datafile's target tolerance (Quantity::tolerance).
     QString constraintTolerance;
     QString scaleLimit;
+    // 21o: the header's evolution toggles and scale (EvolutionSettings).
+    EvolutionSettings evolution;
+    // 21p: default method names (src/lexinit.c LENGTH_METHOD_NAME_,
+    // AREA_METHOD_NAME_, VOLUME_METHOD_NAME_): a compiled method or a
+    // method_instance name, empty for the engine's default.  Any of them
+    // converts the model to named quantities while it loads.  In R^2 the
+    // reader stores volume_method_name as the area method.
+    QString lengthMethodName;
+    QString areaMethodName;
+    QString volumeMethodName;
+    // 21p: hessian_special_normal_vector c1..cN: N expressions of the
+    // coordinates, empty for none (doc/datafile.htm).
+    QVector<QString> hessianNormal;
 };
 
 // 21n: one `suppress_warning N` or `unsuppress_warning N` header line.  The
@@ -479,6 +534,15 @@ public:
     // Anything else (a macro, an internal variable, a coordinate) has no
     // advisory value.  Never sent to an engine; the engine is the authority.
     std::optional<double> advisoryValue(const QString &text) const;
+    // 21o: the engine reads a `scale` line directly after a parameter
+    // declaration as that parameter's pscale (measured).  The emission writes
+    // the evolution settings after the parameters and tolerances, scale last;
+    // when scale would be the only line there, it goes above the parameters
+    // if it reads none (scaleLeadsHeader) and is refused if it reads one
+    // (scaleFollowsParameter).
+    bool evolutionReadsParameter(const QString &text) const;
+    bool scaleLeadsHeader() const;
+    bool scaleFollowsParameter() const;
     // A vertex's position in R^3 from advisoryValue() of vertexPosition().
     std::optional<QVector<double>> advisoryPosition(const Vertex &vertex) const;
     // The signed volume a soap-film body in R^3 encloses by its oriented

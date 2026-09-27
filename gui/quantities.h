@@ -9,6 +9,12 @@
 // scalar, vector (q1..qN), k-vector or 2-form (q1..qN(N-1)/2) fields that
 // method reads in the model's dimension.  Integrand text is exact, from the V06
 // Expression builder or typed text checked in the MethodIntegrand context.
+//
+// 21p adds compound quantities (a function of method instance and quantity
+// values, built with the Expression builder), the starting Lagrange
+// multiplier, an instance's element_modulus attribute, the measured needs of
+// the knot, curvature and elastic families in the browser and the method
+// checks, and manual links for each.
 #include "authoring/modeldocument.h"
 
 #include <QWidget>
@@ -52,6 +58,11 @@ public:
     QComboBox *quantityRole=nullptr,*methodSource=nullptr,*builderField=nullptr,*assignTarget=nullptr;
     QSpinBox *methodIndex=nullptr;
     QTableWidget *quantityTable=nullptr,*instanceTable=nullptr;
+    // 21p
+    QComboBox *quantityKind=nullptr,*elementModulus=nullptr;
+    QLineEdit *quantityLagrange=nullptr,*quantityFunction=nullptr;
+    QPushButton *functionFromBuilder=nullptr;
+    QList<QPushButton *> manuals;
     QPushButton *declareInstance=nullptr,*updateInstance=nullptr,*removeInstance=nullptr,
                 *declareQuantity=nullptr,*updateQuantity=nullptr,*addMethod=nullptr,*removeQuantity=nullptr,
                 *integrandFromBuilder=nullptr,*nameOnSelection=nullptr,*stopNaming=nullptr;

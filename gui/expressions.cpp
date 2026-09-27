@@ -181,7 +181,8 @@ ExpressionPanel::ExpressionPanel(Shell *owner,QWidget *parent):QWidget(parent),s
     views->addRow("Evolver source:",source);
     contextChoice=new QComboBox; contextChoice->setObjectName("expressionContext");
     contextChoice->addItems({"Command expression","Datafile value","Constraint formula",
-                             "Boundary coordinate function","Method integrand"});
+                             "Boundary coordinate function","Method integrand",
+                             "Quantity function"});   // 21p: a compound quantity's function
     views->addRow("Checked as:",contextChoice);
     layout->addLayout(views);
 
@@ -414,6 +415,7 @@ Context ExpressionPanel::context() const
                  contextChoice && contextChoice->currentIndex()==2?Context::ConstraintFormula:
                  contextChoice && contextChoice->currentIndex()==3?Context::BoundaryComponent:
                  contextChoice && contextChoice->currentIndex()==4?Context::MethodIntegrand:
+                 contextChoice && contextChoice->currentIndex()==5?Context::QuantityFunction:
                  Context::Command;
     if(shell && shell->authorDocument) {
         const auto &model=shell->authorDocument->model();
