@@ -3,6 +3,7 @@
 #include <QByteArray>
 #include <QJsonObject>
 #include <QList>
+#include <QMap>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -245,6 +246,7 @@ struct ElementProperties {
     bool efixed=false;
     bool bare=false;
     bool hitPartner=false;
+    bool axialPoint=false; // vertex on a symmetry axis (src/lexinit.c)
     bool noncontent=false;
     bool noDisplay=false;
     // 21m: extra attribute initial values, in the order the line gives them.
@@ -277,6 +279,8 @@ struct Edge {
     // V08-03: a symmetry group's `wrap` value, exact integer expression text
     // encoding a group element (src/quotient.c); empty for the identity.
     QString wrapCode;
+    // 21s: interior points in tail-to-head order. Empty generates chord points.
+    QVector<AuthorId> lagrangePoints;
 };
 
 struct Facet {
@@ -289,6 +293,9 @@ struct Facet {
     // orientation, and an odd permutation of it is the opposite facet.  A
     // simplex facet has no edge boundary: the engine derives its edges.
     QVector<AuthorId> vertices;
+    // 21s: complete triangular lattice, including corners and edge points.
+    // Empty generates the list from the oriented boundary.
+    QVector<AuthorId> lagrangePoints;
 };
 
 struct Body {
@@ -365,6 +372,17 @@ struct ModelSettings {
     QVector<QVector<QString>> periods;
     QVector<QVector<QString>> displayPeriods;
     QString symmetryGroup;
+    // 21t1: the torus display mode the model starts in (raw_cells, clipped or
+    // connected).  The engine has these as commands only (src/evalmore.c),
+    // so it is emitted as the first read-section line.  Empty leaves the
+    // engine's default display.
+    QString torusDisplay;
+    // 21t: each view transform is a homogeneous (N+1) x (N+1) matrix.
+    // The two declarations have different engine semantics, so keep the kind.
+    QString viewTransformKind; // view_transforms or view_transform_generators
+    QVector<QVector<QVector<QString>>> viewTransforms;
+    QVector<bool> viewSwapColors;
+    QVector<QString> viewTransformColors;
     // 21e: `keep_macros` keeps the datafile's #define macros active for the
     // read section and later commands (doc/datafile.htm#keep_macros);
     // `keep_originals` keeps datafile element numbers as engine ids, like
@@ -387,6 +405,22 @@ struct ModelSettings {
     // `tolerance` is the datafile's target tolerance (Quantity::tolerance).
     QString constraintTolerance;
     QString scaleLimit;
+    // 21q: datafile gravity_constant, an exact constant expression. Empty
+    // leaves the engine default (1); zero explicitly disables gravity.
+    QString gravityConstant;
+    // 21q1-4: accepted legacy header energies. A present key with an empty
+    // value is a bare flag; Wulff stores the unquoted filename. The key is
+    // canonical, while a source patch keeps the original keyword spelling.
+    QMap<QString,QString> legacyEnergies;
+    // 21r: header physical settings. A present empty value is a bare switch;
+    // mobility_tensor is stored as N rows of N formula cells.
+    QMap<QString,QString> physicalSettings;
+    QVector<QVector<QString>> mobilityTensor;
+    // Imported header identity declarations are displayed but not editable.
+    QMap<QString,QString> identityMetadata;
+    // Source observations for contextual metadata (element/quantity fields).
+    // These are informational and are never emitted as header declarations.
+    QMap<QString,QString> identityObservations;
     // 21o: the header's evolution toggles and scale (EvolutionSettings).
     EvolutionSettings evolution;
     // 21p: default method names (src/lexinit.c LENGTH_METHOD_NAME_,

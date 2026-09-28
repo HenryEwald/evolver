@@ -138,6 +138,11 @@ struct FileResolution {
 FileResolution resolveEngineFile(const QString &spelling,const QString &kind,
                                  const QString &workingDirectory,const QString &evolverPath);
 
+// 21t2: doc/model.htm (flip_rotate) tells users to label axis vertices
+// double_axial_point, but the engine has no such keyword.  The guidance the
+// importer and the element-flag editor give for it.
+QString doubleAxialGuidance();
+
 struct SourceDiagnostic {
     Diagnostic::Severity severity=Diagnostic::Error;
     QString code;

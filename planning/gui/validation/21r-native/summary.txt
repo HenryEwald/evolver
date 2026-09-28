@@ -1,0 +1,29 @@
+Phase 21, card 21r (2026-09-28), D-101.
+
+Native GUI: build-21-gui, Qt 6.8.3 / MinGW 13.1; real engine:
+bin/evolver.exe -p1. No src/ or protocol changes.
+
+PASS --verify-physical-settings 30/30 (../21r-physical/checks.txt).
+fe/tankex.fe imports SPRING_CONSTANT as a typed gap constant with no
+data.physical_settings or data.identity_metadata source-only region. A
+preserving patch changes 1 to 0.75 while keeping the SPRING_CONSTANT
+spelling. Generated and handwritten files both read back GAP_CONSTANT:
+0.75 and load at energy 2.1215339059327389 (difference 0, tolerance
+1e-10). Temperature, merit_factor, homothety, scalar mobility, both
+curvature switches and all nine mobility_tensor cells read back from
+generated and handwritten cube sources with load energies within 1e-10.
+The Author form applies a physical value, JSON keeps it, and all physical
+and identity controls link to a local HTML manual page. Imported identity
+metadata is displayed in labels and refuses an Author settings edit.
+
+PASS --verify-acceptance 44/44 (../21r-acceptance/checks.txt): neither row
+appears in source-only-tally.csv. PASS earlier routes: 45 routes, 0 FAIL;
+roundtrip has its 11 recorded known checks (regressions.txt). A contextual
+identity observation initially entered model equality and blocked two
+integrand preserving patches; observations are now derived display data,
+and the integrands route passes 32/32 in the final complete run.
+
+PASS V01-check-contracts.py 1279/1279. PASS cmake -P scripts/smoke.cmake:
+cube energy 6 -> 4.90465376266204. PASS git diff --check.
+Coverage: data.physical_settings and data.identity_metadata are
+implemented_21r; visual authoring 59/80, operational coverage 140/196.

@@ -487,7 +487,7 @@ int verifyLexical(Shell &shell,Engine &active,const QString &engineExecutable,co
               tag+"Author Undo back to Open restores the opened bytes and every AuthorId");
     }
 
-    // ---- a settings edit the text cannot take (card 21s) --------------------------------------
+    // ---- 21s: a kept-text order change inserts generated points ------------------------------
     {
         QString why;
         author->newEmpty();
@@ -499,11 +499,12 @@ int verifyLexical(Shell &shell,Engine &active,const QString &engineExecutable,co
         if(quadratic>=0) order->setCurrentIndex(quadratic);
         click(applySettings);
         log<<"quadratic in kept text: "<<(settingsStatus?settingsStatus->text():QString())<<'\n';
-        check(quadratic>=0 && author->source()==opened && author->model().settings.order=="linear" &&
-              settingsStatus && settingsStatus->text().startsWith("Refused") &&
-              settingsStatus->text().contains("cannot be patched"),
-              "settings: switching fe/quad.fe to quadratic is refused with the reason (its edges would name "
-              "generated midpoint vertices the kept text lacks; card 21s) and the text is unchanged");
+        const auto changed=author->source();
+        const auto reread=SourceDocument::importRoot(changed,"quad-order.fe",&author->model());
+        check(quadratic>=0 && changed!=opened && author->model().settings.order=="quadratic" &&
+              changed.contains("read") && reread.currentTextValid() &&
+              settingsStatus && settingsStatus->text().startsWith("Model settings applied"),
+              "settings: switching fe/quad.fe to quadratic inserts midpoint vertices and keeps its read section");
     }
 
     // ---- 5. comment ownership and section creation ------------------------------------------

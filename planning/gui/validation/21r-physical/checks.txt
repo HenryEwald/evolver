@@ -1,0 +1,32 @@
+PASS 21q prerequisite gate recorded PASS
+PASS tankex spring_constant imports as the typed gap constant without a source-only region
+PASS tankex preserves spring_constant spelling and patches only its value: 
+PASS patched tankex reads back the same typed constant
+PASS generated and handwritten tankex read back 0.75 with energy within 1e-10
+PASS temperature imports into its typed field
+PASS temperature reads back from generated and handwritten source within 1e-10 energy
+PASS merit_factor imports into its typed field
+PASS merit_factor reads back from generated and handwritten source within 1e-10 energy
+PASS gap_constant imports into its typed field
+PASS gap_constant reads back from generated and handwritten source within 1e-10 energy
+PASS homothety imports into its typed field
+PASS homothety reads back from generated and handwritten source within 1e-10 energy
+PASS mobility imports into its typed field
+PASS mobility reads back from generated and handwritten source within 1e-10 energy
+PASS normal_curvature imports into its typed field
+PASS normal_curvature reads back from generated and handwritten source within 1e-10 energy
+PASS boundary_curvature imports into its typed field
+PASS boundary_curvature reads back from generated and handwritten source within 1e-10 energy
+PASS mobility_tensor imports as a 3 by 3 formula grid
+PASS tensor generated and handwritten source read back all nine values in the real engine
+PASS cube opens in the Author document
+PASS Model settings panel exists
+PASS temperature form applies one Author edit
+PASS physical values survive Author JSON
+PASS each physical field has a reachable local manual link
+PASS identity header values import as read-only metadata
+PASS Author setting edits cannot change imported identity metadata
+PASS metadata is displayed as a label without an editor
+PASS every identity metadata label has a reachable local manual page
+checks 30
+RESULT PASS

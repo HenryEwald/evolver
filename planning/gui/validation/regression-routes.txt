@@ -44,5 +44,7 @@ attributes
 tolerances
 evolution-settings
 quantity-methods
+torus-display
+view-transforms
 workflow
 shell

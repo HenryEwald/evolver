@@ -286,8 +286,8 @@ int verifyElementFlags(Shell &shell,Engine &active,const QString &engineExecutab
     auto *symmetricManual=shell.findChild<QPushButton *>("settingsSymmetricContentManual");
     auto *applySettings=shell.findChild<QPushButton *>("settingsApply");
     check(status && flagKeyword && setFlag && clearFlag && flagManual && symmetric && symmetricManual && applySettings &&
-          flagKeyword->count()==7 && flagKeyword->accessibleName()=="Element flag",
-          "the Author dock has the element flag row (7 flags, Set, Clear, Manual; accessible name) and Model "
+          flagKeyword->count()==8 && flagKeyword->accessibleName()=="Element flag",
+          "the Author dock has the element flag row (8 flags, Set, Clear, Manual; accessible name) and Model "
           "settings the symmetric_content check box with its manual button");
     shell.authorDock->raise();
     QTest::qWait(50);

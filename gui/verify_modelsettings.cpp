@@ -177,6 +177,10 @@ int verifyModelSettings(Shell &shell,Engine &active,const QString &engineExecuta
     auto *quantities=shell.quantityPanel;
     check(panel && declarations && quantities && shell.settingsDock && shell.settingsDock->isVisible(),
           "Model settings dock is part of the Author workspace");
+    auto *lagrangeHelp=shell.findChild<QPushButton *>("settingsLagrangeManual");
+    check(lagrangeHelp && lagrangeHelp->isEnabled() &&
+          lagrangeHelp->property("manualUrl").toString().contains("model.htm"),
+          "the Lagrange order control links to the local model manual");
     shell.settingsDock->raise();
     QTest::qWait(150);
     auto &document=*shell.authorDocument;
@@ -321,8 +325,8 @@ int verifyModelSettings(Shell &shell,Engine &active,const QString &engineExecuta
     }
     {
         auto s=base; s.order="lagrange"; s.lagrangeOrder=2;
-        check(refused(s,"V08-02a","lagrange with elements"),
-              "a Lagrange document with edges is refused and names card V08-02a");
+        check(refused(s,"exactly three edges","lagrange quadrilaterals"),
+              "a Lagrange film refuses quadrilateral facets before the engine");
     }
     {
         auto s=base; s.integralOrder1D="0";
@@ -613,14 +617,169 @@ int verifyModelSettings(Shell &shell,Engine &active,const QString &engineExecuta
     int lagrangeOpaque=0;
     for(const auto &o: lagrange.opaqueRegions()) lagrangeOpaque+=o.coverageId=="data.model_order";
     check(lagrange.currentTextValid() && ld.settings.order=="lagrange" && ld.settings.lagrangeOrder==2 &&
-          ld.settings.integralOrder=="4" && ld.vertices.size()==6 && ld.edges.isEmpty() && lagrangeOpaque==4 &&
+          ld.settings.integralOrder=="4" && ld.vertices.size()==6 && ld.edges.size()==3 &&
+          ld.facets.size()==1 && ld.edges[0].lagrangePoints.size()==1 &&
+          ld.facets[0].lagrangePoints.size()==6 && lagrangeOpaque==0 &&
           linkText(lagrange,ld.authorId,"lagrange_order")=="2",
-          "a Lagrange header imports as lagrange_order 2; its edge and facet point lists stay exact labelled "
-          "source owned by data.model_order (card V08-02a)");
+          "a Lagrange header imports typed edge and facet point lists without source-only regions");
+
+    // 21s: build triangular films and a string entirely with Author widgets.
+    // The handwritten files use literal interpolation coordinates, while the
+    // editor emits exact affine expressions. The engine compares the values.
+    auto lagrangeGate=[&](const QString &name,int degree,bool stringModel) {
+        auto *representation=shell.findChild<QComboBox *>("authorRepresentation");
+        representation->setCurrentText(stringModel?"string":"soapfilm");
+        shell.findChild<QSpinBox *>("authorDimension")->setValue(stringModel?2:3);
+        click(shell.findChild<QPushButton *>("authorNewEmpty"));
+        const QStringList coordinates=stringModel?QStringList{"0, 0","1, 0"}:
+            QStringList{"0, 0, 0","1, 0, 0","0, 1, 0"};
+        for(const auto &point:coordinates) {
+            shell.findChild<QLineEdit *>("authorCoordinates")->setText(point);
+            click(shell.findChild<QPushButton *>("authorPlaceVertex"));
+        }
+        const QVector<QPair<int,int>> pairs=stringModel?QVector<QPair<int,int>>{{0,1}}:
+            QVector<QPair<int,int>>{{0,1},{1,2},{0,2}};
+        for(const auto &pair:pairs) {
+            selectRows(vertices,{pair.first,pair.second});
+            click(shell.findChild<QPushButton *>("authorConnect"));
+        }
+        if(!stringModel) {
+            selectRows(edgesTable,{2}); click(shell.findChild<QPushButton *>("authorReverseEdge"));
+            selectRows(edgesTable,{0,1,2}); click(shell.findChild<QPushButton *>("authorMakeFacet"));
+        }
+        clearAll();
+        setForm(stringModel?"string":"soapfilm","lagrange",degree,"","","");
+        const auto generated=document.source();
+        check(document.report().valid && generated.contains("lagrange_order "+QByteArray::number(degree)) &&
+              (stringModel || generated.contains("  vertices  ")),
+              name+": Author widgets produce a valid Lagrange point-list document");
+        const auto imported=SourceDocument::importRoot(generated,name+".fe");
+        int opaque=0;
+        for(const auto &region:imported.opaqueRegions()) opaque+=region.coverageId=="data.model_order";
+        check(imported.currentTextValid() && opaque==0 &&
+              imported.document().edges.size()==pairs.size(),
+              name+": generated source re-imports with typed point lists and no model-order source region");
+        QString hand=stringModel?"space_dimension 2\nstring\n":"soapfilm\n";
+        hand+="lagrange_order "+QString::number(degree)+"\n\nvertices\n";
+        if(stringModel) {
+            hand+="1 0 0\n2 1 0\n";
+            for(int i=1;i<degree;++i) hand+=QString::number(i+2)+" "+
+                QString::number(double(i)/degree,'g',17)+" 0\n";
+        } else {
+            hand+="1 0 0 0\n2 1 0 0\n3 0 1 0\n";
+            if(degree==2)
+                hand+="4 0.5 0 0\n5 0.5 0.5 0\n6 0 0.5 0\n";
+            else hand+="4 0.33333333333333331 0 0\n5 0.66666666666666663 0 0\n"
+                       "6 0.66666666666666663 0.33333333333333331 0\n"
+                       "7 0.33333333333333331 0.66666666666666663 0\n"
+                       "8 0 0.66666666666666663 0\n9 0 0.33333333333333331 0\n"
+                       "10 0.33333333333333331 0.33333333333333331 0\n";
+        }
+        hand+="\nedges\n";
+        if(stringModel) {
+            hand+="1 1";
+            for(int i=1;i<degree;++i) hand+=" "+QString::number(i+2);
+            hand+=" 2\n";
+        } else if(degree==2)
+            hand+="1 1 4 2\n2 2 5 3\n3 3 6 1\n\nfaces\n1 1 2 3 vertices 1 4 2 6 5 3\n";
+        else
+            hand+="1 1 4 5 2\n2 2 6 7 3\n3 3 8 9 1\n\nfaces\n"
+                  "1 1 2 3 vertices 1 4 5 2 9 10 6 8 7 3\n";
+        hand+="\nread\n";
+        const auto generatedPath=QDir(directory).filePath(name+"-generated.fe");
+        const auto handPath=QDir(directory).filePath(name+"-handwritten.fe");
+        check(save(name+"-generated.fe",generated) && save(name+"-handwritten.fe",hand.toUtf8()),
+              name+": generated and handwritten sources saved");
+        auto measure=[&](const QString &path) {
+            Engine probe(nullptr); probe.options={"-p1"};
+            probe.launch(engineExecutable,path,root.absolutePath());
+            const bool loaded=wait([&] { return (probe.ready && probe.haveState) || probe.failed || probe.finished; });
+            QJsonObject state=probe.stateValues;
+            QStringList energy;
+            if(loaded && probe.ready && !probe.failed) for(const auto &command:QStringList{
+                    "printf \"21S %.17g\\n\",total_energy","g 5",
+                    "printf \"21S %.17g\\n\",total_energy"}) {
+                probe.submit(command);
+                wait([&] { return (probe.ready && !probe.busy()) || probe.failed || probe.finished; });
+            }
+            const QRegularExpression line("21S ([0-9eE+.-]+)");
+            auto match=line.globalMatch(QString::fromUtf8(probe.stdoutBytes));
+            while(match.hasNext()) energy<<match.next().captured(1);
+            probe.stop(); wait([&] { return probe.finished; },10000);
+            return qMakePair(state,energy);
+        };
+        const auto actual=measure(generatedPath),expected=measure(handPath);
+        const auto a=actual.first,b=expected.first;
+        log<<name<<" counts generated "<<QJsonDocument(a.value("counts").toObject()).toJson(QJsonDocument::Compact)
+           <<" handwritten "<<QJsonDocument(b.value("counts").toObject()).toJson(QJsonDocument::Compact)<<'\n';
+        check(a.value("model_type")==b.value("model_type") && a.value("representation")==b.value("representation") &&
+              a.value("lagrange_order")==b.value("lagrange_order") && a.value("counts")==b.value("counts") &&
+              a.value("model_type")=="lagrange" &&
+              a.value("counts").toObject().value("vertices").toString()==QString::number(
+                  stringModel?degree+1:(degree+1)*(degree+2)/2),
+              name+": real engines agree on model type, order and exact vertex counts");
+        bool same=actual.second.size()==2 && expected.second.size()==2;
+        for(int i=0;same && i<2;++i) same=std::fabs(actual.second[i].toDouble()-expected.second[i].toDouble())<1e-9;
+        log<<name<<" energies generated "<<actual.second.join(",")<<" handwritten "<<expected.second.join(",")<<'\n';
+        check(same,name+": load and g 5 energies agree within 1e-9");
+    };
+    lagrangeGate("lagrange-film-2",2,false);
+    lagrangeGate("lagrange-film-3",3,false);
+    lagrangeGate("lagrange-string-3",3,true);
+    {
+        const QByteArray kept="soapfilm\nlinear\n\nvertices\n1 0 0 0\n2 1 0 0\n3 0 1 0\n\n"
+            "edges\n1 1 2\n2 2 3\n3 3 1\n\nfaces\n1 1 2 3\n\nread\nmarker := 1\n";
+        const auto source=SourceDocument::importRoot(kept,"kept-linear.fe");
+        auto next=source.document(); next.settings.order="lagrange"; next.settings.lagrangeOrder=3;
+        QString why;
+        const auto patched=SourceDocument::patchModel(kept,source.document(),next,&why);
+        bool keptValid=false;
+        if(patched) {
+            const auto reread=SourceDocument::importRoot(*patched,"kept-lagrange.fe",&next);
+            keptValid=reread.currentTextValid() && reread.document().settings.order=="lagrange" &&
+                reread.document().vertices.size()==10 && patched->contains("marker := 1") &&
+                patched->contains("vertices") && patched->contains("lagrange_order 3");
+            save("lagrange-kept-patched.fe",*patched);
+        }
+        log<<"kept Lagrange order change: "<<why<<'\n';
+        check(keptValid,"kept linear film converts to Lagrange 3 and retains its read program");
+    }
+    {
+        const QString dumpPath=QDir(directory).absoluteFilePath("engine-cube-lagrange.fe").replace('\\','/');
+        QFile::remove(dumpPath);
+        Engine probe(nullptr); probe.options={"-p1"};
+        probe.launch(engineExecutable,root.filePath("fe/cube.fe"),root.absolutePath());
+        bool ready=wait([&] { return (probe.ready && probe.haveState) || probe.failed || probe.finished; });
+        if(ready && probe.ready) {
+            probe.submit("lagrange 2");
+            ready=wait([&] { return (probe.ready && !probe.busy()) || probe.failed || probe.finished; });
+        }
+        if(ready && probe.ready) {
+            probe.submit("dump \""+dumpPath+"\"");
+            ready=wait([&] { return QFile::exists(dumpPath) || probe.failed || probe.finished; });
+        }
+        probe.stop(); wait([&] { return probe.finished; },10000);
+        QFile dump(dumpPath);
+        bool imported=false;
+        if(ready && dump.open(QIODevice::ReadOnly)) {
+            const auto source=SourceDocument::importRoot(dump.readAll(),dumpPath);
+            int modelOrderRegions=0;
+            for(const auto &region:source.opaqueRegions())
+                modelOrderRegions+=region.coverageId=="data.model_order";
+            imported=source.currentTextValid() && source.document().settings.order=="lagrange" &&
+                source.document().edges.size()==36 && source.document().facets.size()==24 &&
+                modelOrderRegions==0;
+            log<<"engine dump: "<<source.document().edges.size()<<" edges, "
+               <<source.document().facets.size()<<" facets, "<<modelOrderRegions
+               <<" model-order source regions\n";
+        }
+        check(imported,"an engine dump after lagrange 2 imports typed edge and facet lists");
+    }
 
     // ---- 7. history and evidence ------------------------------------------------------
     const auto actions=document.historyActions();
-    check(actions.contains("Model settings string linear"),"the settings change is a named Author history entry");
+    check(actions.contains("Model settings string lagrange_order 3"),
+          "the Lagrange settings change is a named Author history entry");
     QFile map(QDir(directory).filePath("sourcemap.txt"));
     if(map.open(QIODevice::WriteOnly|QIODevice::Text)) {
         QTextStream out(&map);

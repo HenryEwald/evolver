@@ -1,0 +1,2 @@
+﻿integrands PASS 32/32 9s
+TOTAL 1 routes, 0 FAIL, 9s, parallel 4, evidence build-21-gui/regressions-r-integrands (not committed)

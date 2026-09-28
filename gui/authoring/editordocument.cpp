@@ -1001,7 +1001,7 @@ QStringList EditorDocument::elementFlagKeywords(const QString &kind)
     // Measured on the CLI: the vertex, edge and facet readers of
     // src/lexinit.c; anything else draws warning 2105, 2110 or 2115, and a
     // body line takes no flag (2119).
-    if(kind=="vertex") return {"fixed","bare","hit_partner"};
+    if(kind=="vertex") return {"fixed","bare","hit_partner","axial_point"};
     if(kind=="edge") return {"fixed","efixed","no_refine","bare","noncontent"};
     if(kind=="facet") return {"fixed","no_refine","noncontent","no_display","nodisplay"};   // nodisplay: alias
     return {};
@@ -1025,11 +1025,12 @@ bool EditorDocument::setElementFlag(const QString &flag,bool on,QString *why)
         } else if(key=="no_refine") p.noRefine=on;
         else if(key=="bare") p.bare=on;
         else if(key=="hit_partner") p.hitPartner=on;
+        else if(key=="axial_point") p.axialPoint=on;
         else if(key=="noncontent") p.noncontent=on;
         else p.noDisplay=on;   // no_display or its alias nodisplay
         if(p.fixed!=before.fixed || p.efixed!=before.efixed || p.noRefine!=before.noRefine ||
            p.bare!=before.bare || p.hitPartner!=before.hitPartner || p.noncontent!=before.noncontent ||
-           p.noDisplay!=before.noDisplay) { ++changed; owners<<id; }
+           p.noDisplay!=before.noDisplay || p.axialPoint!=before.axialPoint) { ++changed; owners<<id; }
     };
     for(auto &v:document.vertices) if(selected.vertices.contains(v.authorId)) apply(v.properties,"vertex",v.sourceLabel,v.authorId);
     for(auto &e:document.edges) if(selected.edges.contains(e.authorId)) apply(e.properties,"edge",e.sourceLabel,e.authorId);
@@ -1039,6 +1040,11 @@ bool EditorDocument::setElementFlag(const QString &flag,bool on,QString *why)
     if(!refused.isEmpty()) {
         if(why) *why="The datafile reader does not take "+key+" on "+refused.join(", ")+
                      "; it ignores it with that warning. Select elements that take it";
+        // 21t2: doc/model.htm (flip_rotate) names double_axial_point, but
+        // src/datafile.lex has no such keyword (measured: warning 2105 and
+        // the vertex loads without the flag).
+        if(why && key=="double_axial_point")
+            *why+=". "+doubleAxialGuidance();
         return false;
     }
     if(!changed) { if(why) *why=on?"Nothing selected lacks "+key:"Nothing selected has "+key; return false; }
@@ -1310,6 +1316,15 @@ bool EditorDocument::setModelSettings(const ModelSettings &settings,QString *why
     value.symmetryGroup=value.symmetryGroup.trimmed();
     value.constraintTolerance=value.constraintTolerance.trimmed();   // 21n
     value.scaleLimit=value.scaleLimit.trimmed();
+    value.gravityConstant=value.gravityConstant.trimmed();
+    for(auto it=value.physicalSettings.begin();it!=value.physicalSettings.end();++it)
+        it.value()=it.value().trimmed();
+    for(auto &row:value.mobilityTensor) for(auto &entry:row) entry=entry.trimmed();
+    // Identity lines come from the imported source, never from a form edit.
+    value.identityMetadata=document.settings.identityMetadata;
+    value.identityObservations=document.settings.identityObservations;
+    for(auto it=value.legacyEnergies.begin();it!=value.legacyEnergies.end();++it)
+        it.value()=it.value().trimmed();
     for(auto *text:{&value.evolution.autochop,&value.evolution.diffusion,&value.evolution.scale})   // 21o
         *text=text->trimmed();
     for(auto *matrix:{&value.periods,&value.displayPeriods})
@@ -1323,10 +1338,15 @@ bool EditorDocument::setModelSettings(const ModelSettings &settings,QString *why
             value.integralOrder1D==old.integralOrder1D && value.integralOrder2D==old.integralOrder2D &&
             value.periodic==old.periodic && value.periods==old.periods &&
             value.displayPeriods==old.displayPeriods && value.symmetryGroup==old.symmetryGroup &&
+            value.torusDisplay==old.torusDisplay && value.viewTransformKind==old.viewTransformKind &&
+            value.viewTransforms==old.viewTransforms && value.viewSwapColors==old.viewSwapColors &&
+            value.viewTransformColors==old.viewTransformColors &&
             value.surfaceDimension==old.surfaceDimension && value.keepMacros==old.keepMacros &&
             value.keepOriginals==old.keepOriginals && value.loadLibraries==old.loadLibraries &&
             value.symmetricContent==old.symmetricContent &&
             value.constraintTolerance==old.constraintTolerance && value.scaleLimit==old.scaleLimit &&
+            value.gravityConstant==old.gravityConstant && value.legacyEnergies==old.legacyEnergies &&
+            value.physicalSettings==old.physicalSettings && value.mobilityTensor==old.mobilityTensor &&
             value.evolution==old.evolution && value.lengthMethodName==old.lengthMethodName &&
             value.areaMethodName==old.areaMethodName && value.volumeMethodName==old.volumeMethodName &&
             value.hessianNormal==old.hessianNormal) {
@@ -1344,6 +1364,7 @@ bool EditorDocument::setModelSettings(const ModelSettings &settings,QString *why
     if(value.representation=="simplex") order="surface_dimension "+QString::number(value.surfaceDimension)+" "+order;
     QString quotient=value.periodic;
     if(!value.symmetryGroup.isEmpty()) quotient+=(quotient.isEmpty()?"":" ")+QString("symmetry_group ")+value.symmetryGroup;
+    if(!value.torusDisplay.isEmpty()) quotient+=(quotient.isEmpty()?"":" ")+QString("display ")+value.torusDisplay;   // 21t1
     return commitChecked(document,current.selection,"Model settings "+value.representation+" "+order+
                          (quotient.isEmpty()?QString():" "+quotient),owners,why);
 }

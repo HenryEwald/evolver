@@ -486,7 +486,7 @@ bool elementPropertyWord(const QByteArray &word)
         "hit_partner","volume","energy","content","frontcolor","backcolor",
         "orientation","noncontent","wrap","phase","area_fixed","ignore_constraints",
         "ignore_fixed","opacity","method","lagrange_multiplier","volconst","pressure","actual_volume",
-        "quantity"};
+        "quantity","axial_point"};
     return words.contains(canonicalKeyword(word));
 }
 
@@ -519,7 +519,8 @@ QString headerCoverage(const QByteArray &first, const QString &previous)
         {"spring_constant","data.physical_settings"},{"gap_constant","data.physical_settings"},
         {"temperature","data.physical_settings"},{"merit_factor","data.physical_settings"},
         {"mobility","data.physical_settings"},{"mobility_tensor","data.physical_settings"},
-        {"homothety","data.physical_settings"},{"constraint_tolerance","data.tolerances"},
+        {"homothety","data.physical_settings"},{"normal_curvature","data.physical_settings"},
+        {"boundary_curvature","data.physical_settings"},{"constraint_tolerance","data.tolerances"},
         {"scale_limit","data.tolerances"},{"suppress_warning","data.warning_control"},
         {"unsuppress_warning","data.warning_control"},{"boundary","data.boundaries"},
         {"constraint","data.constraints"},
@@ -532,7 +533,8 @@ QString headerCoverage(const QByteArray &first, const QString &previous)
         {"high_boundary","data.display_defaults"},{"high_constraint","data.display_defaults"},
         {"zoom_vertex","data.display_defaults"},{"zoom_radius","data.display_defaults"},
         {"interp_bdry_param","data.display_defaults"},{"evolver_version","data.identity_metadata"},
-        {"phasefile","data.identity_metadata"},{"parameter","data.parameters"},
+        {"phasefile","data.identity_metadata"},{"total_time","data.identity_metadata"},
+        {"parameter","data.parameters"},
         {"optimizing_parameter","data.parameters"},{"quantity","data.quantities"},
         {"method_instance","data.methods"}};
     // 21d: an alias spelling names its canonical keyword's row.
@@ -602,7 +604,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     // V08-03 adds Periods: the N x N values of `periods` / `display_periods`,
     // which may span any number of lines.
     // 21p adds Hessian: the cK lines of hessian_special_normal_vector.
-    enum class Pending { None, Constraint, Boundary, Quantity, Instance, Opaque, Periods, Hessian } pending=Pending::None;
+    enum class Pending { None, Constraint, Boundary, Quantity, Instance, Opaque, Periods, Hessian, ViewTransforms } pending=Pending::None;
     int pendingIndex=-1;
     bool pendingFormula=false;
     qsizetype pendingOffset=0;
@@ -610,6 +612,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     QString integrandKind;         // "vector" or "form" while qK: lines are expected
     QString opaqueCoverage;
     QString periodField;           // Periods: "period" or "display_period"
+    int viewExpected=0;
     // 21j: the energy or content block of the constraint or boundary being
     // read ("energy", "content" or empty) and where its keyword line starts.
     QString declarationBlock;
@@ -641,7 +644,8 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         declarationBlock.clear();
     };
     auto periodMatrix=[&]() -> QVector<QVector<QString>> & {
-        return periodField=="display_period"?result.document.settings.displayPeriods:result.document.settings.periods;
+        return periodField=="mobility_tensor"?result.document.settings.mobilityTensor:
+            periodField=="display_period"?result.document.settings.displayPeriods:result.document.settings.periods;
     };
     auto periodValues=[&]() {
         int total=0;
@@ -649,13 +653,20 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         return total;
     };
     auto closePending=[&]() {
+        if(pending==Pending::ViewTransforms &&
+           (result.document.settings.viewTransforms.size()!=viewExpected ||
+            (!result.document.settings.viewTransforms.isEmpty() &&
+             result.document.settings.viewTransforms.last().size()!=result.document.settings.spaceDimension+1)))
+            issue(result,file,"view_transform_count","View transform declaration needs "+
+                  QString::number(viewExpected)+" complete matrices",pendingOffset,result.document.authorId);
         if(pending==Pending::Periods) {
             const int n=result.document.settings.spaceDimension;
             if(periodValues()!=n*n)
                 issue(result,file,"period_count",QString(periodField=="period"?"periods":"display_periods")+
                       " lists "+QString::number(periodValues())+" value(s); a "+QString::number(n)+
                       "-dimensional model reads "+QString::number(n*n)+" (engine error "+
-                      (periodField=="period"?"3903":"1670")+")",pendingOffset,result.document.authorId);
+                      (periodField=="period"?"3903":periodField=="mobility_tensor"?"1088":"1670")+")",
+                      pendingOffset,result.document.authorId);
         }
         if(pending==Pending::Constraint || pending==Pending::Boundary) endBlock();
         // 21p: measured, a block with fewer than N components loads, and each
@@ -683,6 +694,54 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         pending=Pending::None; pendingIndex=-1; pendingFormula=false;
         pendingMethod=-1; integrandKind.clear(); opaqueCoverage.clear(); periodField.clear();
         declarationBlock.clear();
+    };
+    auto readViewWords=[&](const Line &line,
+        const QVector<QPair<QByteArray,QPair<qsizetype,qsizetype>>> &words,int start) {
+        auto &settings=result.document.settings;
+        const int side=settings.spaceDimension+1;
+        int at=start;
+        while(at<words.size() && (settings.viewTransforms.size()<viewExpected ||
+              (!settings.viewTransforms.isEmpty() &&
+               settings.viewTransforms.last().size()<side))) {
+            if(settings.viewTransforms.isEmpty() ||
+               settings.viewTransforms.last().size()==side) {
+                settings.viewTransforms.append(QVector<QVector<QString>>{});
+                settings.viewSwapColors.append(false);
+                settings.viewTransformColors.append(QString{});
+            }
+            const int k=settings.viewTransforms.size()-1;
+            if(settings.viewTransforms[k].isEmpty() &&
+               (words[at].first.toLower()=="swap_colors" || words[at].first.toLower()=="color")) {
+                // 21t2: the whole mode (swap_colors, or color and its value)
+                // is linked too, so a kept text can change or drop it.
+                if(words[at].first.toLower()=="swap_colors") {
+                    settings.viewSwapColors[k]=true;
+                    addLink(result,file,result.document.authorId,words[at].second.first,
+                            words[at].second.second,"view_transform_mode:"+QString::number(k));
+                    ++at;
+                } else if(at+1<words.size()) {
+                    settings.viewTransformColors[k]=QString::fromUtf8(words[at+1].first);
+                    addLink(result,file,result.document.authorId,words[at+1].second.first,
+                            words[at+1].second.second,"view_transform_color:"+QString::number(k));
+                    addLink(result,file,result.document.authorId,words[at].second.first,
+                            words[at+1].second.second,"view_transform_mode:"+QString::number(k));
+                    at+=2;
+                } else break;
+            }
+            if(at>=words.size()) break;
+            QVector<QString> row;
+            const int i=settings.viewTransforms[k].size();
+            for(int j=0;j<side && at<words.size();++j,++at) {
+                row.append(QString::fromUtf8(words[at].first));
+                addLink(result,file,result.document.authorId,words[at].second.first,
+                        words[at].second.second,"view_transform:"+QString::number(k)+":"+
+                        QString::number(i)+":"+QString::number(j));
+            }
+            if(row.size()!=side) issue(result,file,"view_transform_shape","View transform row needs "+
+                QString::number(side)+" values",line.begin,result.document.authorId);
+            settings.viewTransforms[k].append(row);
+        }
+        return at;
     };
     // 21j: one line of a constraint's or boundary's integrands.  The engine
     // takes `energy` / `content` in any case, with or without a colon, and
@@ -1143,8 +1202,10 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     auto isDeclarationWord=[&](const QHash<QString,AuthorId> &ids,const QByteArray &word) {
         return signedLabel(word) || ids.contains(QString::fromUtf8(word).toLower());
     };
-    struct PendingEdge { int index; QString tail; QString head; qsizetype offset; QString midpoint={}; };
-    struct PendingFacet { int index; QVector<QPair<QString,bool>> refs; qsizetype offset; };
+    struct PendingEdge { int index; QString tail; QString head; qsizetype offset; QString midpoint={};
+        QVector<QString> lagrangePoints; };
+    struct PendingFacet { int index; QVector<QPair<QString,bool>> refs; qsizetype offset;
+        QVector<QString> lagrangePoints; };
     struct PendingBody { int index; QVector<QPair<QString,bool>> refs; qsizetype offset; };
     struct PendingSimplex { int index; QVector<QString> labels; qsizetype offset; };   // V08-04
     QVector<PendingSimplex> pendingSimplices;
@@ -1163,6 +1224,21 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         if(fields.isEmpty()) continue;
         // 21d: keywords are compared by their canonical spelling.
         const auto first=canonicalKeyword(fields[0].first);
+        // 21r: contextual identity values belong to their element, quantity,
+        // or constraint. Show their source observations without turning them
+        // into writable model-wide header settings.
+        if(section!=Read) for(int k=0;k+1<fields.size();++k) {
+            const auto word=canonicalKeyword(fields[k].first);
+            const bool element=(section==Facets || section==Bodies) && word=="phase";
+            const bool body=section==Bodies && (word=="actual_volume" || word=="lagrange_multiplier");
+            const bool declaration=section==Header && (word=="parameter_1" ||
+                word=="lagrange_multiplier" || word=="content_rank");
+            if(!element && !body && !declaration) continue;
+            const auto key=QString::fromLatin1(word);
+            auto &shown=result.document.settings.identityObservations[key];
+            if(!shown.isEmpty()) shown+="; ";
+            shown+="line "+QString::number(lineIndex+1)+": "+QString::fromUtf8(fields[k+1].first);
+        }
         if(section==Read) continue;
         // 21o: the first word of the header's previous code line (the engine
         // reads tokens, so comment and blank lines do not separate).
@@ -1180,6 +1256,18 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             }
         }
         if(section==Header && pending!=Pending::None) {
+            if(pending==Pending::ViewTransforms) {
+                const int next=readViewWords(line,fields,0);
+                addLink(result,file,result.document.authorId,line.begin,line.contentEnd,"continuation");
+                const auto &matrices=result.document.settings.viewTransforms;
+                if(matrices.size()==viewExpected && !matrices.isEmpty() &&
+                   matrices.last().size()==result.document.settings.spaceDimension+1) {
+                    if(next<fields.size()) issue(result,file,"view_transform_words",
+                        "Text follows the view matrices",fields[next].second.first,result.document.authorId);
+                    closePending();
+                }
+                continue;
+            }
             // V08-03: further lines of a period matrix, until N x N values.
             if(pending==Pending::Periods) {
                 if(!sectionKeyword(first) && first!="read") {
@@ -1348,6 +1436,24 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 read.hasCode=!code.isEmpty();
             }
             result.readSection=read;
+            // 21t1: a first read-section line that is only a torus display
+            // command is the model's startup display mode; the rest of the
+            // section stays the program.  src/datafile.lex spells them
+            // raw_cells, clipped/clipped_cells, connected/connected_cells.
+            if(fields.size()==1) for(int k=lineIndex+1;k<sourceLines.size();++k) {
+                const auto next=words(sourceLines[k]);
+                if(next.isEmpty()) continue;
+                const auto word=next[0].first.toLower();
+                const QString mode=word=="raw_cells"?"raw_cells":
+                    (word=="clipped" || word=="clipped_cells")?"clipped":
+                    (word=="connected" || word=="connected_cells")?"connected":QString();
+                if(next.size()==1 && !mode.isEmpty()) {
+                    result.document.settings.torusDisplay=mode;
+                    addLink(result,file,result.document.authorId,next[0].second.first,next[0].second.second,
+                            "torus_display");
+                }
+                break;
+            }
             continue;
         }
         if(sectionKeyword(first)) {
@@ -1425,6 +1531,51 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 addLink(result,file,result.document.authorId,fields[index].second.first,
                         fields[index].second.second,role);
             };
+            // 21r: scalar header values, formula, switches, and the tensor's
+            // N x N formula cells. The current lexical spelling remains in
+            // source; gap_constant is the canonical spring_constant token.
+            {
+                const auto key=QString::fromLatin1(first.endsWith(':')?first.chopped(1):first);
+                static const QSet<QString> physical={"temperature","merit_factor","gap_constant",
+                    "homothety","mobility","normal_curvature","boundary_curvature"};
+                if(physical.contains(key)) {
+                    const bool bare=key=="normal_curvature" || key=="boundary_curvature";
+                    if(!bare && fields.size()<2 && key!="homothety")
+                        issue(result,file,"missing_physical_setting",key+" needs a value",fields[0].second.first);
+                    else if(bare && fields.size()!=1)
+                        issue(result,file,"physical_setting_words",key+" takes no value",fields[1].second.first);
+                    else {
+                        const auto value=fields.size()>1?codeText(line,fields[1].second.first,codeEnd(line)):QString();
+                        settings.physicalSettings.insert(key,value);
+                        if(fields.size()>1) addLink(result,file,result.document.authorId,fields[1].second.first,
+                            codeEnd(line),key);
+                        else settingLink(0,key);
+                    }
+                    continue;
+                }
+                if(key=="mobility_tensor") {
+                    settings.mobilityTensor.clear();
+                    periodField="mobility_tensor"; pending=Pending::Periods; pendingOffset=line.begin;
+                    settingLink(0,key);
+                    const int next=readPeriodWords(line,fields,1);
+                    const int n=settings.spaceDimension;
+                    if(periodValues()==n*n) {
+                        if(next<fields.size()) issue(result,file,"mobility_tensor_count",
+                            "Text follows the tensor values",fields[next].second.first);
+                        closePending();
+                    }
+                    continue;
+                }
+                if(key=="evolver_version" || key=="phasefile" || key=="total_time") {
+                    if(fields.size()<2) issue(result,file,"identity_value",key+" needs a value",
+                        fields[0].second.first);
+                    else {
+                        settings.identityMetadata.insert(key,codeText(line,fields[1].second.first,codeEnd(line)));
+                        addLink(result,file,result.document.authorId,fields[1].second.first,codeEnd(line),key);
+                    }
+                    continue;
+                }
+            }
             if(first=="soapfilm" || first=="string") {
                 settings.representation=QString::fromLatin1(first); settingLink(0,"representation"); continue;
             }
@@ -1502,6 +1653,68 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 (tolerance?settings.constraintTolerance:settings.scaleLimit)=text;
                 addLink(result,file,result.document.authorId,fields[1].second.first,fields.last().second.second,keyword);
                 continue;
+            }
+            // 21q: GRAV_CONST_ reads one constant expression. Keep the exact
+            // value text, including parameters, for a preserving patch.
+            if(first=="gravity_constant" || first=="gravity_constant:") {
+                if(fields.size()<2) {
+                    issue(result,file,"missing_gravity_constant","gravity_constant needs a value (engine warning 1101)",
+                          fields[0].second.first);
+                    continue;
+                }
+                settings.gravityConstant=QString::fromUtf8(file.bytes.mid(fields[1].second.first,
+                    fields.last().second.second-fields[1].second.first)).trimmed();
+                addLink(result,file,result.document.authorId,fields[1].second.first,
+                        fields.last().second.second,"gravity_constant");
+                continue;
+            }
+            if(first=="surface_energy" || first=="knot_energy" || first=="gravity") {
+                const QString keyword=QString::fromLatin1(first);
+                issue(result,file,"unsupported_legacy_energy",keyword=="surface_energy"?
+                      "surface_energy is obsolete and refused by this engine (error 1702); use a named quantity "
+                      "with facet_vector_integral":keyword=="knot_energy"?
+                      "knot_energy is a named quantity method, not a datafile header declaration":
+                      "gravity is a runtime command; use gravity_constant in the datafile header",
+                      fields[0].second.first);
+                continue;
+            }
+            // 21q1-4: accepted legacy energy declarations. The obsolete
+            // surface_energy reader always raises error 1702, and knot_energy
+            // alone is a named method, not a datafile header keyword.
+            {
+                const auto keyword=QString::fromLatin1(first.endsWith(':')?first.chopped(1):first);
+                static const QStringList bare={"approximate_curvature"};
+                static const QStringList valued={"wulff","square_curvature","square_gaussian_curvature",
+                    "mean_curvature_integral","gauss_curvature","conducting_knot_energy",
+                    "insulating_knot_energy"};
+                if(bare.contains(keyword) || valued.contains(keyword)) {
+                    if(bare.contains(keyword)) {
+                        settings.legacyEnergies.insert(keyword,{});
+                        addLink(result,file,result.document.authorId,fields[0].second.first,
+                                fields[0].second.second,keyword);
+                    } else if(fields.size()<2 && keyword!="gauss_curvature" &&
+                              keyword!="conducting_knot_energy" && keyword!="insulating_knot_energy") {
+                        issue(result,file,"missing_legacy_energy",keyword+" needs a value",fields[0].second.first);
+                    } else {
+                        const int valueIndex=fields.size()>1 &&
+                            (keyword=="gauss_curvature" || keyword.endsWith("knot_energy")) &&
+                            canonicalKeyword(fields[1].first)=="modulus"?2:1;
+                        const auto raw=fields.size()>valueIndex?file.bytes.mid(fields[valueIndex].second.first,
+                            fields.last().second.second-fields[valueIndex].second.first).trimmed():QByteArray();
+                        if(keyword=="wulff" && (raw.size()<2 || raw.front()!='"' || raw.back()!='"'))
+                            issue(result,file,"wulff_file","Wulff needs a quoted file name (engine error 1076)",
+                                  fields[0].second.first);
+                        else {
+                            const auto value=keyword=="wulff"?raw.mid(1,raw.size()-2):raw;
+                            settings.legacyEnergies.insert(keyword,value.isEmpty() && keyword!="wulff"?
+                                QString("1"):QString::fromUtf8(value));
+                            if(fields.size()>valueIndex) addLink(result,file,result.document.authorId,
+                                fields[valueIndex].second.first+(keyword=="wulff"?1:0),
+                                fields.last().second.second-(keyword=="wulff"?1:0),keyword);
+                        }
+                    }
+                    continue;
+                }
             }
             // 21o: the evolution settings (src/lexinit.c): bare toggles,
             // autochop and diffusion with one constant expression, and scale
@@ -1678,6 +1891,23 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 settings.symmetryGroup=QString::fromUtf8(fields[1].first.mid(1,fields[1].first.size()-2));
                 addLink(result,file,result.document.authorId,fields[1].second.first+1,fields[1].second.second-1,
                         "symmetry_group");
+                continue;
+            }
+            if((first=="view_transforms" || first=="view_transform_generators") && fields.size()==2) {
+                bool ok=false;
+                viewExpected=fields[1].first.toInt(&ok);
+                if(!ok || viewExpected<0 || viewExpected>1000) {
+                    issue(result,file,"view_transform_count","View transform count needs a nonnegative integer",
+                          fields[1].second.first,result.document.authorId);
+                    continue;
+                }
+                settings.viewTransformKind=QString::fromLatin1(first);
+                settings.viewTransforms.clear(); settings.viewSwapColors.clear(); settings.viewTransformColors.clear();
+                settingLink(0,"view_transform_kind");
+                addLink(result,file,result.document.authorId,fields[1].second.first,fields[1].second.second,
+                        "view_transform_count");
+                pending=Pending::ViewTransforms; pendingOffset=line.begin;
+                if(viewExpected==0) closePending();
                 continue;
             }
             if(first=="periods" || first=="torus_periods" || first=="display_periods") {
@@ -2002,16 +2232,6 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             continue;
         }
 
-        // V08-02: a Lagrange datafile's edge and facet lines carry every
-        // interpolation point (and facets a `vertices` list; bodies name those
-        // facets).  Generated and imported Lagrange point lists are card
-        // V08-02a, so these lines stay exact labelled source rather than being
-        // read as linear elements.
-        if(result.document.settings.order=="lagrange" && (section==Edges || section==Facets || section==Bodies)) {
-            opaque(result,file,line.begin,line.end,"Lagrange element point list (card V08-02a; not visually "
-                   "editable)","data.model_order");
-            continue;
-        }
         if(!positiveLabel(fields[0].first)) {
             issue(result,file,"invalid_element","Expected a positive element label",
                   fields[0].second.first);
@@ -2055,7 +2275,16 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             const int properties=n;
             for(;n<fields.size();++n) {
                 const auto property=canonicalKeyword(fields[n].first);
-                if(elementFlagWord(fields[n].first,item.properties)) {
+                if(property=="axial_point") {
+                    item.properties.axialPoint=true;
+                    addLink(result,file,item.authorId,fields[n].second.first,fields[n].second.second,"axial_point");
+                } else if(property=="double_axial_point" && supported) {
+                    // 21t2: the engine skips this word (warning 2105) and
+                    // reads the rest of the line; keep it exactly, with
+                    // guidance, and read on the same way.
+                    opaque(result,file,fields[n].second.first,fields[n].second.second,
+                           doubleAxialGuidance(),"data.symmetry");
+                } else if(elementFlagWord(fields[n].first,item.properties)) {
                 } else if(property=="constraint" && n+1<fields.size() &&
                         isDeclarationWord(constraintIds,fields[n+1].first)) {
                     while(n+1<fields.size() && isDeclarationWord(constraintIds,fields[n+1].first)) {
@@ -2079,7 +2308,9 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             if(!supported) opaque(result,file,fields[properties].second.first,line.end,
                 "Unsupported vertex properties (not visually editable)",qualifierRow(fields,properties));
         } else if(section==Edges) {
-            if(fields.size()<3 || !positiveLabel(fields[1].first) || !positiveLabel(fields[2].first)) {
+            const bool lagrange=result.document.settings.order=="lagrange";
+            const int headAt=lagrange?result.document.settings.lagrangeOrder+1:2;
+            if(fields.size()<=headAt || !positiveLabel(fields[1].first) || !positiveLabel(fields[headAt].first)) {
                 issue(result,file,"invalid_edge","Edge "+label+" needs two positive vertex labels",line.begin);
                 continue;
             }
@@ -2087,10 +2318,25 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             bool supported=true;
             int propertiesAt=3;
             QString midpointLabel;
+            QVector<QString> lagrangeLabels;
             if(result.document.settings.order=="quadratic" && fields.size()>3 && positiveLabel(fields[3].first)) {
                 midpointLabel=QString::fromLatin1(fields[3].first);
                 addLink(result,file,item.authorId,fields[3].second.first,fields[3].second.second,"midpoint");
                 propertiesAt=4;
+            }
+            if(lagrange) {
+                const int count=result.document.settings.lagrangeOrder-1;
+                propertiesAt=headAt+1;
+                for(int point=0;point<count;++point) {
+                    const int at=point+2;
+                    if(!positiveLabel(fields[at].first)) break;
+                    lagrangeLabels.append(QString::fromLatin1(fields[at].first));
+                    addLink(result,file,item.authorId,fields[at].second.first,
+                            fields[at].second.second,"lagrange_point:"+QString::number(point));
+                }
+                if(lagrangeLabels.size()!=count)
+                    issue(result,file,"lagrange_edge_count","Edge "+label+" needs "+QString::number(count)+
+                          " interior points",line.begin,item.authorId);
             }
             // V08-03: a torus edge's `* + -` wrap symbols follow its vertices,
             // one per axis; `**` is two symbols as the lexer reads it.  Each
@@ -2142,7 +2388,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             }
             result.document.edges.append(item); edgeIds.insert(label,item.authorId);
             pendingEdges.append({int(result.document.edges.size()-1),QString::fromLatin1(fields[1].first),
-                QString::fromLatin1(fields[2].first),line.begin,midpointLabel});
+                QString::fromLatin1(fields[headAt].first),line.begin,midpointLabel,lagrangeLabels});
             addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
             if(!supported) opaque(result,file,fields[propertiesAt].second.first,line.end,
                 "Unsupported edge properties (not visually editable)",
@@ -2186,6 +2432,25 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 const auto text=QString::fromLatin1(fields[n].first);
                 pending.refs.append({text.startsWith('-')?text.mid(1):text,text.startsWith('-')}); ++n;
             }
+            QVector<QString> lagrangeLabels;
+            if(result.document.settings.order=="lagrange" &&
+               result.document.settings.representation=="soapfilm") {
+                if(n>=fields.size() || canonicalKeyword(fields[n].first)!="vertices")
+                    issue(result,file,"lagrange_vertices","Facet "+label+" needs a vertices lattice list",
+                          line.begin);
+                else {
+                    ++n;
+                    const int count=(result.document.settings.lagrangeOrder+1)*
+                        (result.document.settings.lagrangeOrder+2)/2;
+                    for(int point=0;point<count && n<fields.size();++point,++n) {
+                        if(!positiveLabel(fields[n].first)) break;
+                        lagrangeLabels.append(QString::fromLatin1(fields[n].first));
+                    }
+                    if(lagrangeLabels.size()!=count)
+                        issue(result,file,"lagrange_facet_count","Facet "+label+" needs "+
+                              QString::number(count)+" lattice points",line.begin);
+                }
+            }
             // A string model's facet may be bounded by any number of edges.
             const int fewest=result.document.settings.representation=="string"?1:3;
             if(pending.refs.size()<fewest) {
@@ -2216,6 +2481,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 } else if(quantityWord(fields,property,item.properties)) {
                 } else supported=false;
             }
+            pending.lagrangePoints=lagrangeLabels;
             result.document.facets.append(item); facetIds.insert(label,item.authorId); pendingFacets.append(pending);
             addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
             if(!supported) opaque(result,file,fields[n].second.first,line.end,
@@ -2305,9 +2571,21 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             if(edge.midpoint.isEmpty()) issue(result,file,"missing_reference","Edge "+edge.sourceLabel+
                 " midpoint references missing vertex "+pending.midpoint,pending.offset,edge.authorId);
         }
+        for(const auto &label:pending.lagrangePoints) {
+            const auto id=vertexIds.value(label);
+            if(id.isEmpty()) issue(result,file,"missing_reference","Edge "+edge.sourceLabel+
+                " Lagrange point references missing vertex "+label,pending.offset,edge.authorId);
+            else edge.lagrangePoints.append(id);
+        }
     }
     for(const auto &pending:pendingFacets) {
         auto &facet=result.document.facets[pending.index];
+        for(const auto &label:pending.lagrangePoints) {
+            const auto id=vertexIds.value(label);
+            if(id.isEmpty()) issue(result,file,"missing_reference","Facet "+facet.sourceLabel+
+                " Lagrange point references missing vertex "+label,pending.offset,facet.authorId);
+            else facet.lagrangePoints.append(id);
+        }
         for(const auto &reference:pending.refs) {
             const auto id=edgeIds.value(reference.first);
             if(id.isEmpty()) issue(result,file,"missing_reference","Facet "+facet.sourceLabel+
@@ -2497,6 +2775,13 @@ std::optional<QByteArray> SourceDocument::withMacroBody(int index,const QString 
     return bytes;
 }
 
+QString doubleAxialGuidance()
+{
+    return "double_axial_point is named in doc/model.htm (flip_rotate) but src/datafile.lex has no such "
+           "keyword: the engine skips it with warning 2105 and the vertex loads without an axial flag "
+           "(measured). Use axial_point, the vertex flag src/check.c tests for points on a symmetry axis";
+}
+
 FileResolution resolveEngineFile(const QString &spelling,const QString &kind,
                                  const QString &workingDirectory,const QString &evolverPath)
 {
@@ -2670,11 +2955,13 @@ QHash<AuthorId,QVector<CanonicalLine>> canonicalLines(const ModelDocument &d,QVe
         auto full=emission.source.mid(span.byteBegin,span.byteEnd-span.byteBegin);
         while(full.endsWith('\n') || full.endsWith('\r')) full.chop(1);
         if(span.authorId==d.authorId) {
-            if(span.role!="section" && span.role!="document" && span.role!="identity")
+            if(span.role!="section" && span.role!="document" && span.role!="identity" &&
+               span.role!="startup_display")   // 21t1: a read-section line, patched on its own
                 settings.append({span.role,full,withoutComment(full)});
             continue;
         }
-        if(span.role=="midpoint") continue;
+        if(span.role=="midpoint" || span.role=="lagrange_edge_point" ||
+           span.role=="lagrange_facet_point") continue;
         result[span.authorId].append({span.role,full,withoutComment(full)});
     }
     return result;
@@ -2838,6 +3125,26 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
         field(from.authorId,"constraint_tolerance",from.settings.constraintTolerance,mid.settings.constraintTolerance);
     if(!from.settings.scaleLimit.isEmpty() && !mid.settings.scaleLimit.isEmpty())
         field(from.authorId,"scale_limit",from.settings.scaleLimit,mid.settings.scaleLimit);
+    if(!from.settings.gravityConstant.isEmpty() && !mid.settings.gravityConstant.isEmpty())
+        field(from.authorId,"gravity_constant",from.settings.gravityConstant,mid.settings.gravityConstant);
+    for(auto it=from.settings.legacyEnergies.cbegin();it!=from.settings.legacyEnergies.cend();++it)
+        if(!it.value().isEmpty() && mid.settings.legacyEnergies.contains(it.key()) &&
+           !mid.settings.legacyEnergies.value(it.key()).isEmpty()) {
+            auto &now=mid.settings.legacyEnergies[it.key()];
+            field(from.authorId,it.key(),it.value(),now);
+        }
+    for(auto it=from.settings.physicalSettings.cbegin();it!=from.settings.physicalSettings.cend();++it)
+        if(!it.value().isEmpty() && mid.settings.physicalSettings.contains(it.key())) {
+            auto &now=mid.settings.physicalSettings[it.key()];
+            field(from.authorId,it.key(),it.value(),now);
+        }
+    for(int row=0;row<from.settings.mobilityTensor.size() && row<mid.settings.mobilityTensor.size();++row)
+        for(int column=0;column<from.settings.mobilityTensor[row].size() &&
+                column<mid.settings.mobilityTensor[row].size();++column) {
+            auto &now=mid.settings.mobilityTensor[row][column];
+            field(from.authorId,"mobility_tensor:"+QString::number(row)+":"+QString::number(column),
+                  from.settings.mobilityTensor[row][column],now);
+        }
     // 21o: an autochop length, diffusion coefficient or scale that stays present.
     {
         const auto &was=from.settings.evolution;
@@ -2961,8 +3268,108 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
             for(int j=0;j<now[i].size();++j)
                 field(from.authorId,role+":"+QString::number(i)+":"+QString::number(j),was[i][j],now[i][j]);
     };
+    // 21t1: a startup display mode that stays present changes its word only.
+    if(!from.settings.torusDisplay.isEmpty() && !mid.settings.torusDisplay.isEmpty())
+        field(from.authorId,"torus_display",from.settings.torusDisplay,mid.settings.torusDisplay);
     matrixFields("period",from.settings.periods,mid.settings.periods);
     matrixFields("display_period",from.settings.displayPeriods,mid.settings.displayPeriods);
+    if(from.settings.viewTransforms.size()==mid.settings.viewTransforms.size() &&
+       from.settings.viewTransformKind==mid.settings.viewTransformKind)
+        for(int k=0;k<mid.settings.viewTransforms.size();++k)
+            matrixFields("view_transform:"+QString::number(k),from.settings.viewTransforms[k],
+                         mid.settings.viewTransforms[k]);
+    // 21t2: a view matrix's color mode.  With the same declaration and
+    // shape, a color value is a field and swap_colors / color c is added,
+    // changed or dropped in front of its matrix; any other change (kind,
+    // count, a declaration added or removed) replaces the declaration's
+    // lines with the generated ones.
+    {
+        const QByteArray eol=source.contains("\r\n")?"\r\n":"\n";
+        auto lineStart=[&](qsizetype at) {
+            while(at>0 && source[at-1]!='\n') --at;
+            return at;
+        };
+        auto lineEnd=[&](qsizetype at) {
+            while(at<source.size() && source[at]!='\n') ++at;
+            return at<source.size()?at+1:at;
+        };
+        auto blank=[&](qsizetype begin,qsizetype end) {
+            for(qsizetype k=begin;k<end;++k) if(!isSpace(source[k]) && source[k]!='\r' && source[k]!='\n') return false;
+            return true;
+        };
+        auto &was=from.settings; auto &now=mid.settings;
+        bool sameShape=was.viewTransformKind==now.viewTransformKind &&
+            was.viewTransforms.size()==now.viewTransforms.size() &&
+            was.viewSwapColors.size()==now.viewSwapColors.size() &&
+            was.viewTransformColors.size()==now.viewTransformColors.size();
+        for(int k=0;sameShape && k<was.viewTransforms.size();++k) sameShape=was.viewTransforms[k]==now.viewTransforms[k];
+        if(sameShape) for(int k=0;k<was.viewTransforms.size();++k) {
+            const QString index=QString::number(k);
+            auto &color=now.viewTransformColors[k];
+            if(!was.viewSwapColors[k] && !now.viewSwapColors[k] &&
+               !was.viewTransformColors[k].isEmpty() && !color.isEmpty())
+                field(from.authorId,"view_transform_color:"+index,was.viewTransformColors[k],color);
+            const QString oldMode=was.viewSwapColors[k]?"swap_colors":
+                was.viewTransformColors[k].isEmpty()?QString():"color "+was.viewTransformColors[k];
+            const QString newMode=now.viewSwapColors[k]?"swap_colors":
+                color.isEmpty()?QString():"color "+color.trimmed();
+            if(oldMode==newMode) continue;
+            if(!oldMode.isEmpty()) {
+                const auto mode=linkOf(from.authorId,"view_transform_mode:"+index);
+                if(!mode) return refuse("view matrix "+QString::number(k+1)+"'s color mode is not linked to the text");
+                qsizetype begin=mode->byteBegin,end=mode->byteEnd;
+                if(newMode.isEmpty() && blank(lineStart(begin),begin) && blank(end,lineEnd(end))) {
+                    begin=lineStart(begin); end=lineEnd(end);
+                }
+                edits.append({begin,end,newMode.toUtf8(),order++});
+            } else {
+                const auto first=linkOf(from.authorId,"view_transform:"+index+":0:0");
+                if(!first) return refuse("view matrix "+QString::number(k+1)+" is not linked to the text");
+                const auto start=lineStart(first->byteBegin);
+                if(blank(start,first->byteBegin)) edits.append({start,start,newMode.toUtf8()+eol,order++});
+                else edits.append({first->byteBegin,first->byteBegin,newMode.toUtf8()+" ",order++});
+            }
+            now.viewSwapColors[k]=was.viewSwapColors[k]; color=was.viewTransformColors[k];
+        } else {
+            // The generated declaration lines, without their @author comments.
+            QByteArray block;
+            const auto emission=to.emitCanonical();
+            bool inside=false;
+            for(const auto &span:emission.spans) {
+                if(span.authorId!=to.authorId) { inside=false; continue; }
+                auto text=emission.source.mid(span.byteBegin,span.byteEnd-span.byteBegin);
+                while(text.endsWith('\n') || text.endsWith('\r')) text.chop(1);
+                if(span.role=="setting") inside=!now.viewTransformKind.isEmpty() &&
+                    text.startsWith(now.viewTransformKind.toUtf8()+" ");
+                else if(span.role!="view_transform_color" && span.role!="view_transform_row") inside=false;
+                if(inside) block+=withoutComment(text)+eol;
+            }
+            qsizetype begin=-1,end=-1;
+            if(!was.viewTransforms.isEmpty()) {
+                const auto kind=linkOf(from.authorId,"view_transform_kind");
+                const int last=was.viewTransforms.size()-1;
+                const int side=was.viewTransforms[last].size();
+                const auto tail=linkOf(from.authorId,"view_transform:"+QString::number(last)+":"+
+                                       QString::number(side-1)+":"+QString::number(side-1));
+                if(!kind || !tail) return refuse("the view transform declaration is not linked to the text");
+                begin=lineStart(kind->byteBegin); end=lineEnd(tail->byteEnd);
+                if(!blank(tail->byteEnd,lineEnd(tail->byteEnd)))
+                    return refuse("the view transform declaration shares its last line with other text");
+            } else {
+                // A new declaration: at the end of the header, before the
+                // first section (every header setting it reads is above).
+                static const QRegularExpression section("(^|\\n)[ \\t]*(vertices|edges|faces|facets|bodies|read)\\b",
+                                                        QRegularExpression::CaseInsensitiveOption);
+                const auto match=section.match(QString::fromLatin1(source));
+                begin=end=match.hasMatch()?match.capturedStart(2):source.size();
+                begin=end=lineStart(begin);
+                if(!block.isEmpty()) block+=eol;
+            }
+            edits.append({begin,end,block,order++});
+            now.viewTransformKind=was.viewTransformKind; now.viewTransforms=was.viewTransforms;
+            now.viewSwapColors=was.viewSwapColors; now.viewTransformColors=was.viewTransformColors;
+        }
+    }
     // 21e: library and parameter file names are linked fields too.
     if(from.settings.loadLibraries.size()==mid.settings.loadLibraries.size())
         for(int i=0;i<mid.settings.loadLibraries.size();++i)
@@ -3132,6 +3539,7 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
             {"integral_order_2d",{"integral_order_2d"}},{"periodic",{"torus","torus_filled"}},
             {"symmetry_group",{"symmetry_group"}},{"periods",{"periods","torus_periods"}},
             {"display_periods",{"display_periods"}},{"keep_macros",{"keep_macros"}},
+            {"view_transform_kind",{"view_transforms","view_transform_generators"}},
             {"keep_originals",{"keep_originals"}},{"load_library",{"load_library"}},
             {"symmetric_content",{"symmetric_content"}},
             // 21p: the default method names.
@@ -3139,6 +3547,26 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
             {"volume_method_name",{"volume_method_name"}},
             {"constraint_tolerance",{"constraint_tolerance","constraint_tolerance:"}},
             {"scale_limit",{"scale_limit","scale_limit:"}},
+            {"gravity_constant",{"gravity_constant","gravity_constant:"}},
+            {"wulff",{"wulff","wulff:"}},
+            {"approximate_curvature",{"approximate_curvature"}},
+            {"square_curvature",{"square_curvature","square_curvature:"}},
+            {"square_gaussian_curvature",{"square_gaussian_curvature","square_gaussian_curvature:"}},
+            {"mean_curvature_integral",{"mean_curvature_integral","mean_curvature_integral:"}},
+            {"gauss_curvature",{"gauss_curvature","gauss_curvature:"}},
+            {"conducting_knot_energy",{"conducting_knot_energy","conducting_knot_energy:"}},
+            {"insulating_knot_energy",{"insulating_knot_energy","insulating_knot_energy:"}},
+            {"temperature",{"temperature","temperature:"}},
+            {"merit_factor",{"merit_factor","merit_factor:"}},
+            {"gap_constant",{"gap_constant","gap_constant:","spring_constant","spring_constant:"}},
+            {"homothety",{"homothety","homothety:"}},
+            {"mobility",{"mobility","mobility:"}},
+            {"mobility_tensor",{"mobility_tensor","mobility_tensor:"}},
+            {"normal_curvature",{"normal_curvature"}},
+            {"boundary_curvature",{"boundary_curvature"}},
+            {"evolver_version",{"evolver_version"}},
+            {"phasefile",{"phasefile"}},
+            {"total_time",{"total_time"}},
             // 21o: the evolution settings, after the tolerances.
             {"autopop",{"autopop","autopop:"}},{"autopop_quartic",{"autopop_quartic","autopop_quartic:"}},
             {"autochop",{"autochop","autochop:"}},{"area_normalization",{"area_normalization","area_normalization:"}},
@@ -3150,7 +3578,12 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
         // 21n/21o: the settings written after the parameters.
         auto afterParameters=[&](int g) {
             static const QStringList names={"constraint_tolerance","scale_limit","autopop","autopop_quartic",
-                "autochop","area_normalization","effective_area","jiggle","runge_kutta","diffusion","scale",
+                "gravity_constant","wulff","approximate_curvature","square_curvature",
+                "square_gaussian_curvature","mean_curvature_integral","gauss_curvature",
+                "conducting_knot_energy","insulating_knot_energy","temperature","merit_factor",
+                "gap_constant","homothety","mobility","mobility_tensor","normal_curvature",
+                "boundary_curvature","evolver_version","phasefile","total_time","autochop","area_normalization",
+                "effective_area","jiggle","runge_kutta","diffusion","scale",
                 "hessian_special_normal_vector"};
             return names.contains(groups[g].first);
         };
@@ -3432,6 +3865,46 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
         }
     }
 
+    // 21t1: a startup display mode added or removed is the first line of the
+    // read section; the kept read program after it is untouched.
+    if(from.settings.torusDisplay.isEmpty()!=to.settings.torusDisplay.isEmpty()) {
+        if(to.settings.torusDisplay.isEmpty()) {
+            const auto found=linkOf(from.authorId,"torus_display");
+            int line=-1;
+            for(int i=0;found && i<fileLines.size() && line<0;++i)
+                if(found->byteBegin>=fileLines[i].begin && found->byteBegin<fileLines[i].end) line=i;
+            if(line<0) return refuse("the startup display mode is not a line of the text");
+            edits.append({fileLines[line].begin,fileLines[line].end,{},order++});
+        } else {
+            const auto mode=to.settings.torusDisplay.toUtf8();
+            const qsizetype position=readLine>=0?fileLines[readLine].end:source.size();
+            const auto text=(readLine>=0?QByteArray():"read"+newline)+mode+newline;
+            edits.append({position,position,atLineStart(position,text),order++});
+        }
+    }
+
+    // 21s: a kept linear file changing to a higher order needs the generated
+    // interpolation vertices before its existing edges section. The header,
+    // edge and facet lines above remain preserving patches, including a kept
+    // read program and unrelated comments.
+    if(from.settings.order=="linear" &&
+       (to.settings.order=="quadratic" || to.settings.order=="lagrange")) {
+        if(!sectionOf.contains("edge")) return refuse("an element-order change needs an edges section");
+        QByteArray points;
+        const auto emission=to.emitCanonical();
+        for(const auto &span:emission.spans)
+            if(span.role=="midpoint" || span.role=="lagrange_edge_point" ||
+               span.role=="lagrange_facet_point") {
+                auto line=emission.source.mid(span.byteBegin,span.byteEnd-span.byteBegin);
+                while(line.endsWith('\n') || line.endsWith('\r')) line.chop(1);
+                points+=(annotated?line:withoutComment(line))+newline;
+            }
+        if(!points.isEmpty()) {
+            const auto position=fileLines[leadingLine(sectionOf.value("edge"))].begin;
+            edits.append({position,position,atLineStart(position,points+newline),order++});
+        }
+    }
+
     // ---- 7. apply from the end; read back ---------------------------------------
     std::sort(edits.begin(),edits.end(),[](const Edit &x,const Edit &y) {
         if(x.begin!=y.begin) return x.begin>y.begin;
@@ -3449,8 +3922,22 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
         const auto first=check.diagnostics().isEmpty()?QString():check.diagnostics().first().message;
         return refuse("the patched text is not valid ("+first+")");
     }
-    if(check.document().toJson()!=to.toJson())
-        return refuse("the patched text does not read back as the edited model");
+    if(check.document().toJson()!=to.toJson()) {
+        // The generated interpolation vertices become explicit author
+        // vertices on import. That is the intended representation of a
+        // kept-text order change; all original nodes and their edits are
+        // otherwise the same document.
+        ModelDocument settingsOnly=from;
+        settingsOnly.settings=to.settings;
+        const bool generatedOrder=from.settings.order=="linear" &&
+            (to.settings.order=="quadratic" || to.settings.order=="lagrange") &&
+            settingsOnly.toJson()==to.toJson() &&
+            check.document().vertices.size()>=to.vertices.size() &&
+            check.document().edges.size()==to.edges.size() &&
+            check.document().facets.size()==to.facets.size() &&
+            check.document().bodies.size()==to.bodies.size();
+        if(!generatedOrder) return refuse("the patched text does not read back as the edited model");
+    }
     return patched;
 }
 

@@ -6,7 +6,7 @@
 // states what each setting means for the document: the representation's
 // element kinds, the points per edge and facet of the chosen order, and which
 // quadratic midpoints are author vertices and which the emitter generates on
-// the chord.  A Lagrange model's point lists are card V08-02a.
+// the chord. Lagrange edge and facet point lists are emitted and imported.
 //
 // V08-03 adds the periodic and symmetry form: torus / torus_filled, the
 // period matrix, display periods, a symmetry group chosen from the engine's
@@ -65,6 +65,17 @@ public:
     QPushButton *applyEvolution=nullptr;
     QList<QPushButton *> evolutionManuals;
     QLabel *evolutionNote=nullptr;
+    // 21q: gravitational energy declared in the datafile header.
+    QLineEdit *gravityConstant=nullptr;
+    QPushButton *applyGravity=nullptr,*gravityManual=nullptr;
+    QMap<QString,QLineEdit *> legacyEnergyFields;
+    QMap<QString,QLineEdit *> physicalFields;
+    QCheckBox *normalCurvature=nullptr,*boundaryCurvature=nullptr;
+    QTableWidget *mobilityTensor=nullptr;
+    QPushButton *applyPhysical=nullptr;
+    QMap<QString,QLabel *> identityValues;
+    QCheckBox *approximateCurvature=nullptr;
+    QPushButton *chooseWulff=nullptr,*applyLegacyEnergies=nullptr;
     // 21p: default method names and hessian_special_normal_vector (Apply
     // default methods).  Each method choice lists the compiled methods of
     // the element it sums over and the model's named method instances.
@@ -86,12 +97,18 @@ public:
     // expressions, the chosen group's parameters, and the selected edge's wrap
     // (one - * + per axis, or a group wrap code) with every edge's crossing.
     QComboBox *periodic=nullptr,*symmetryGroup=nullptr;
+    // 21t1: the startup torus display mode (first read-section command).
+    QComboBox *torusDisplay=nullptr;
     QTableWidget *periodTable=nullptr,*displayPeriodTable=nullptr,*groupParameters=nullptr,*wrapTable=nullptr;
     QCheckBox *displayPeriods=nullptr;
     QPushButton *applyPeriodic=nullptr,*setGroupParameters=nullptr,*setWrap=nullptr;
     QLabel *periodicDomain=nullptr;
     QVector<QComboBox *> wrapAxes;
     QLineEdit *wrapCode=nullptr;
+    QComboBox *viewTransformKind=nullptr;
+    QSpinBox *viewTransformCount=nullptr;
+    QTableWidget *viewTransformTable=nullptr;
+    void shapeViewTransforms(int count,int dimension);
     // V08-04: surface_dimension (simplex only), the viewport projection (the
     // space axis each of the viewport's X, Y, Z shows) and the simplex
     // incidence tools: an ordered vertex-label list, a facet from it or from

@@ -329,8 +329,9 @@ opaque region owned by `data.quantities`/`data.methods` (card V08a).
 `simplex` is refused until V08-04), the element order (`linear`, `quadratic`
 or `lagrange` with `lagrangeOrder` 1..20) and the exact integer text of
 `integral_order`, `integral_order_1d` and `integral_order_2d` (empty is the
-engine default). JSON adds `lagrange_order`, the three integration orders and
-an edge's `midpoint` as optional fields; `format_version` stays 1.
+engine default). JSON adds `lagrange_order`, the three integration orders,
+an edge's `midpoint`, and Lagrange edge and facet `lagrange_points` as
+optional fields; `format_version` stays 1.
 
 A quadratic datafile lists each edge's midpoint as a third vertex on the edge
 line; a missing one is engine error 1131 (measured), although the manual calls
@@ -344,7 +345,7 @@ text, with the edge's `fixed` flag and level-set constraints, as
 midpoint in a non-quadratic model, a midpoint that is an edge endpoint or is
 shared, a quadratic boundary edge without an explicit midpoint, quadratic in
 R^N>3 (1807), `lagrange_order` without `lagrange`, Lagrange order outside 1..20
-(1799/3505), a Lagrange document with edges (card V08-02a) and a nonpositive or
+(1799/3505), a Lagrange film facet with other than three edges and a nonpositive or
 non-integer integration order (the engine ignores those with warnings
 1093-1098).
 
@@ -359,8 +360,12 @@ document, and a generated midpoint's coordinates are `midpoint_coordinate:i`
 spans owned by its edge. The importer reads `string`, `soapfilm`, `linear`,
 `quadratic`, `lagrange`, `lagrange_order N` and the integration orders with the
 same roles, an edge's third label in a quadratic model as its `midpoint`, and
-keeps a Lagrange file's edge, facet and body lines as exact source owned by
-`data.model_order` (card V08-02a).
+imports a Lagrange edge's interior point labels in tail-to-head order and
+a film facet's complete `vertices` lattice list as author-vertex references.
+When the widgets leave these lists empty, emission generates chord points,
+shared facet-edge points and strict facet-interior points in the engine's
+triangular lattice order. A kept linear file changing order gains the
+generated vertex lines while retaining its read section.
 
 ### V08-03 periodic and symmetry models
 
@@ -395,6 +400,24 @@ the nearest copy of its head (|c_i + w_i| > 1/2 in period coordinates, plain
 numbers only) is a warning. In a quotient model a body may list a facet twice
 with opposite signs, and closure is checked as forward/backward edge-use
 balance (decision D-070).
+
+21t1: `ModelSettings::torusDisplay` is empty (the engine default), `raw_cells`,
+`clipped` or `connected`. The engine has these only as commands
+(`src/evalmore.c`), so emission writes the mode as the first line after `read`
+(`startup_display` span, `torus_display` field). The importer takes a first
+read-section line that holds only one of these words (`clipped_cells` and
+`connected_cells` are read as `clipped` and `connected`). A later mode command
+stays in the program. In kept text, the patch adds, rewrites or removes only
+that line. `connected` with no body is refused (engine warning 1234). `clipped`
+without a torus or display periods warns (1254).
+
+21t2: in kept text, a view matrix's color value is a field, and its
+`swap_colors`/`color c` (link `view_transform_mode:k`) is added, changed or
+dropped in front of the matrix. A change of kind or count replaces the
+declaration's lines with the generated ones. `color` 0/black and 1/blue warn:
+the engine stores them in its `SAME_COLOR`/`SWAP_COLORS` slots. A vertex
+`double_axial_point` (named in doc/model.htm, not an engine keyword; warning
+2105) is kept as exact text with guidance to use `axial_point`.
 
 ### V08-04 higher-dimensional coordinates and simplex incidence
 

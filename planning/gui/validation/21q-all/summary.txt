@@ -1,0 +1,30 @@
+Phase 21, cards 21q1-21q4 (2026-09-27), D-097 to D-100.
+
+Native GUI: build-21-gui, MinGW 13.1 / Qt 6.8.3; engine: bin/evolver-engine.exe;
+CLI: bin/evolver.exe -p1. No src/ changes.
+
+PASS --verify-legacy-energies 55/55 (checks.txt). fe/crystal.fe imports
+Wulff as a typed quoted file path; canonical and original CLI load at
+4.8280000000000021. A preserving filename patch and a handwritten variant
+also load at that energy. Squared curvature aliases retain their spelling.
+Approximate, squared mean, squared Gaussian, integral mean and Gaussian
+curvature generated/handwritten cube energies agree within 1e-10:
+6, 12, 25.739208802178695, 9.4641016151377535, 6.
+Conducting and insulating knot header modulus patches of fe/knotty.fe
+agree with handwritten files at 647.02484548047198 and
+573.4254043566167. The widget applies curvature fields, JSON keeps them,
+and local manual links resolve. The widget's edited cube reloads as typed
+and has the same native energy as the handwritten gravity/curvature cube.
+
+The engine rejects surface_energy with DATAFILE ERROR 1702. Bare knot_energy
+is a named method, not a header keyword; bare gravity is a runtime command.
+These are diagnosed by the importer with guided alternatives.
+
+PASS --verify-acceptance 44/44 (../21q-acceptance/checks.txt).
+data.legacy_energies has zero entries in its source-only tally.
+PASS regressions.ps1: 45 routes, 0 unexpected FAIL, roundtrip KNOWN.
+PASS V01-check-contracts.py 1281/1281.
+PASS V14-coverage.py --tally ../21q-acceptance/source-only-tally.csv:
+  57/80 visual authoring rows, 15 partial, 140/196 operational.
+PASS cmake -P scripts/smoke.cmake (native CLI).
+PASS git diff --check.

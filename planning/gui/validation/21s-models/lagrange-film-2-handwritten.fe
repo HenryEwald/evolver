@@ -1,0 +1,20 @@
+soapfilm
+lagrange_order 2
+
+vertices
+1 0 0 0
+2 1 0 0
+3 0 1 0
+4 0.5 0 0
+5 0.5 0.5 0
+6 0 0.5 0
+
+edges
+1 1 4 2
+2 2 5 3
+3 3 6 1
+
+faces
+1 1 2 3 vertices 1 4 2 6 5 3
+
+read

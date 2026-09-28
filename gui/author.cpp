@@ -251,13 +251,14 @@ void Shell::buildAuthorPanel()
         {"no_refine","edges, facets: refine does not subdivide it","no_refine"},
         {"bare","vertices, edges: no adjacent facet or edge expected (no warning)","bare vertex"},
         {"hit_partner","vertices: marked as hitting a partner_hitting boundary","vertices"},
+        {"axial_point","vertices: fixed on a symmetry axis","axial_point"},
         {"noncontent","edges, facets: left out of body volume and content","noncontent"},
         {"no_display","facets: not drawn (a file's nodisplay spelling is kept)","nodisplay"}};
     for(const auto &info: flagInfo) {
         flagKeyword->addItem(info.flag,QString(info.anchor));
         flagKeyword->setItemData(flagKeyword->count()-1,QString(info.meaning),Qt::ToolTipRole);
     }
-    flagKeyword->setToolTip("Vertices: fixed, bare, hit_partner. Edges: fixed (or efixed), no_refine, bare, "
+    flagKeyword->setToolTip("Vertices: fixed, bare, hit_partner, axial_point. Edges: fixed (or efixed), no_refine, bare, "
                             "noncontent. Facets: fixed, no_refine, noncontent, no_display (also spelled nodisplay). "
                             "Bodies take no flag.");
     auto flagMeaning=new QLabel; flagMeaning->setObjectName("authorFlagMeaning");

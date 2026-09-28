@@ -643,6 +643,10 @@ int verifyElementFlags(Shell &,Engine &,const QString &,const QString &);    // 
 int verifyAttributes(Shell &,Engine &,const QString &,const QString &);      // 21m
 int verifyTolerances(Shell &,Engine &,const QString &,const QString &);      // 21n
 int verifyEvolutionSettings(Shell &,Engine &,const QString &,const QString &);   // 21o
+int verifyLegacyEnergies(Shell &,Engine &,const QString &,const QString &);   // 21q
+int verifyPhysicalSettings(Shell &,Engine &,const QString &,const QString &);   // 21r
+int verifyTorusDisplay(Shell &,Engine &,const QString &,const QString &);   // 21t1
+int verifyViewTransforms(Shell &,Engine &,const QString &,const QString &);   // 21t2
 int verifyQuantityMethods(Shell &,Engine &,const QString &,const QString &);     // 21p
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);

@@ -115,6 +115,7 @@ QJsonObject propertiesJson(const ElementProperties &properties)
     auto flag=[&](const char *key,bool on) { if(on) result.insert(key,true); };
     flag("efixed",properties.efixed); flag("bare",properties.bare); flag("hit_partner",properties.hitPartner);
     flag("noncontent",properties.noncontent); flag("no_display",properties.noDisplay);
+    flag("axial_point",properties.axialPoint);
     // 21m, additive: extra attribute values, written only when present.
     if(!properties.extras.isEmpty()) result.insert("extras",extrasJson(properties.extras));
     return result;
@@ -182,6 +183,7 @@ QString propertyText(const ElementProperties &properties,
     if(properties.noRefine) values << "no_refine";
     if(properties.bare) values << "bare";
     if(properties.hitPartner) values << "hit_partner";
+    if(properties.axialPoint) values << "axial_point";
     if(properties.noncontent) values << "noncontent";
     if(properties.noDisplay) values << "no_display";
     for(const auto &id: properties.constraints)
@@ -344,6 +346,7 @@ ElementProperties readProperties(const QJsonValue &value)
     result.hitPartner=object.value("hit_partner").toBool();
     result.noncontent=object.value("noncontent").toBool();
     result.noDisplay=object.value("no_display").toBool();
+    result.axialPoint=object.value("axial_point").toBool();
     result.extras=readExtras(object.value("extras"));
     return result;
 }
@@ -519,10 +522,6 @@ QList<Diagnostic> ModelDocument::validate() const
         if(settings.lagrangeOrder<1 || settings.lagrangeOrder>20)
             issue(result,"lagrange_order","Lagrange order "+QString::number(settings.lagrangeOrder)+
                   " must be 1 to 20 (engine errors 1799/3505; MAXLAGRANGE is 20)",authorId,"lagrange_order");
-        if(!edges.isEmpty())
-            issue(result,"lagrange_points","A Lagrange datafile lists every edge and facet interpolation "
-                  "point, and generated Lagrange point lists are card V08-02a; author the model linear or "
-                  "quadratic (the lagrange command converts it at run time)",authorId,"order");
     } else if(settings.lagrangeOrder!=0)
         issue(result,"lagrange_order_without_lagrange","lagrange_order "+QString::number(settings.lagrangeOrder)+
               " is set, but the element order is "+settings.order+"; lagrange_order belongs to the "
@@ -645,6 +644,46 @@ QList<Diagnostic> ModelDocument::validate() const
         Ex::Context setting=value; setting.parameters=parameterNames;
         checkExpression(settings.constraintTolerance,setting,authorId,"constraint_tolerance","constraint_tolerance");
         checkExpression(settings.scaleLimit,setting,authorId,"scale_limit","scale_limit");
+        checkExpression(settings.gravityConstant,setting,authorId,"gravity_constant","gravity constant");
+        for(auto it=settings.legacyEnergies.cbegin();it!=settings.legacyEnergies.cend();++it) {
+            if(it.key()=="wulff" || it.key()=="approximate_curvature") continue;
+            if(!it.value().isEmpty()) checkExpression(it.value(),setting,authorId,it.key(),it.key());
+        }
+        for(auto it=settings.physicalSettings.cbegin();it!=settings.physicalSettings.cend();++it) {
+            if(it.key()=="normal_curvature" || it.key()=="boundary_curvature") continue;
+            if(it.key()=="mobility") {
+                Ex::Context formula=value; formula.where=Ex::Context::MethodIntegrand;
+                formula.integrandCoordinates=settings.spaceDimension;
+                checkExpression(it.value(),formula,authorId,it.key(),it.key());
+            } else if(!it.value().isEmpty()) checkExpression(it.value(),setting,authorId,it.key(),it.key());
+        }
+        if(!settings.mobilityTensor.isEmpty()) {
+            const int n=settings.spaceDimension;
+            if(settings.mobilityTensor.size()!=n) issue(result,"mobility_tensor_arity",
+                "mobility_tensor needs "+QString::number(n)+" rows",authorId,"mobility_tensor");
+            Ex::Context formula=value; formula.where=Ex::Context::MethodIntegrand;
+            formula.integrandCoordinates=n;
+            for(int row=0;row<settings.mobilityTensor.size();++row) {
+                if(settings.mobilityTensor[row].size()!=n) issue(result,"mobility_tensor_arity",
+                    "mobility_tensor row "+QString::number(row+1)+" needs "+QString::number(n)+" values",
+                    authorId,"mobility_tensor");
+                for(int column=0;column<settings.mobilityTensor[row].size();++column)
+                    checkExpression(settings.mobilityTensor[row][column],formula,authorId,
+                        "mobility_tensor:"+QString::number(row)+":"+QString::number(column),"mobility tensor entry");
+            }
+        }
+        if(settings.physicalSettings.contains("mobility") && !settings.mobilityTensor.isEmpty())
+            issue(result,"mobility_conflict","Choose either mobility or mobility_tensor",authorId,"mobility");
+        if(settings.legacyEnergies.contains("wulff")) {
+            const auto file=settings.legacyEnergies.value("wulff");
+            if(file.isEmpty() || file.contains('"') || file.contains('\n') || file.contains('\r'))
+                issue(result,"wulff_file","Wulff needs one quoted file name without a quote or newline",
+                      authorId,"wulff");
+        }
+        for(const auto &keyword:{"square_gaussian_curvature","mean_curvature_integral","gauss_curvature"})
+            if(settings.legacyEnergies.contains(keyword) && settings.representation!="soapfilm")
+                issue(result,"legacy_energy_domain",QString(keyword)+" requires the soapfilm representation",
+                      authorId,keyword);
         if(!settings.constraintTolerance.trimmed().isEmpty()) {
             const auto tolerance=advisoryValue(settings.constraintTolerance);
             if(tolerance && *tolerance<=0) issue(result,"invalid_constraint_tolerance","constraint_tolerance "+
@@ -1201,6 +1240,26 @@ QList<Diagnostic> ModelDocument::validate() const
             "symmetry_group \""+settings.symmetryGroup+"\" would replace the "+settings.periodic+" wrap; use "
             "symmetry_group \"torus\" or clear one of them",authorId,"symmetry_group");
     }
+    // 21t1: the startup display mode (src/evalmore.c RAW_CELLS_,
+    // CLIPPED_CELLS_, CONNECTED_CELLS_).  `connected` with no body leaves the
+    // mode unchanged (warning 1234), so it is refused; the no-effect cases
+    // the engine accepts are warnings.
+    if(!settings.torusDisplay.isEmpty()) {
+        const auto &mode=settings.torusDisplay;
+        const bool cell=torusModel || !settings.displayPeriods.isEmpty();
+        if(mode!="raw_cells" && mode!="clipped" && mode!="connected")
+            issue(result,"torus_display","Torus display mode '"+mode+"' is not raw_cells, clipped or connected",
+                  authorId,"torus_display");
+        else if(mode=="connected" && bodies.isEmpty())
+            issue(result,"torus_display","connected display needs a body: with none the engine keeps its "
+                  "current mode (engine warning 1234)",authorId,"torus_display");
+        else if(mode=="clipped" && !cell)
+            result.append({Diagnostic::Warning,"torus_display","clipped display has no effect without a torus "
+                  "or display_periods (engine warning 1254)",authorId,"torus_display"});
+        else if(mode=="connected" && !torusModel && settings.symmetryGroup.isEmpty())
+            result.append({Diagnostic::Warning,"torus_display","connected display has no effect without a "
+                  "torus or symmetry group (src/graphgen.c draws raw cells)",authorId,"torus_display"});
+    }
     auto periodMatrix=[&](const QVector<QVector<QString>> &rows,const QString &keyword,const QString &field) {
         if(rows.isEmpty()) return;
         bool shaped=rows.size()==n;
@@ -1223,6 +1282,52 @@ QList<Diagnostic> ModelDocument::validate() const
     };
     periodMatrix(settings.periods,"periods","period");
     periodMatrix(settings.displayPeriods,"display_periods","display_period");
+    if(!settings.viewTransforms.isEmpty()) {
+        if(settings.viewTransformKind!="view_transforms" &&
+           settings.viewTransformKind!="view_transform_generators")
+            issue(result,"view_transform_kind","Choose view_transforms or view_transform_generators",
+                  authorId,"view_transform_kind");
+        if(settings.viewTransforms.size()!=settings.viewSwapColors.size() ||
+           settings.viewTransforms.size()!=settings.viewTransformColors.size())
+            issue(result,"view_transform_count","Each view matrix needs its own color choice",
+                  authorId,"view_transform_kind");
+        for(int k=0;k<settings.viewTransforms.size();++k) {
+            const auto &matrix=settings.viewTransforms[k];
+            if(matrix.size()!=n+1) issue(result,"view_transform_shape","View matrix "+
+                QString::number(k+1)+" needs "+QString::number(n+1)+" rows",authorId,"view_transform_kind");
+            if(settings.viewSwapColors.value(k) && !settings.viewTransformColors.value(k).isEmpty())
+                issue(result,"view_transform_color","A view matrix cannot have COLOR and SWAP_COLORS together",
+                      authorId,"view_transform_kind");
+            if(settings.viewTransformKind=="view_transform_generators" &&
+               !settings.viewTransformColors.value(k).isEmpty())
+                issue(result,"view_transform_color","View transform generators only accept SWAP_COLORS",
+                      authorId,"view_transform_kind");
+            if(!settings.viewTransformColors.value(k).isEmpty() &&
+               settings.viewTransformColors.value(k).trimmed().isEmpty())
+                issue(result,"view_transform_color","Choose a color for view matrix "+
+                      QString::number(k+1),authorId,"view_transform_color:"+QString::number(k));
+            // 21t2: src/lexinit2.c stores the color in the same slot as its
+            // markers (src/extern.h SAME_COLOR 0, SWAP_COLORS 1), so color
+            // black is no color and color blue is swap_colors (measured).
+            const auto color=settings.viewTransformColors.value(k).trimmed().toLower();
+            if(color=="black" || color=="0")
+                result.append({Diagnostic::Warning,"view_transform_color","View matrix "+QString::number(k+1)+
+                    ": color "+color+" is 0, which the engine reads as no color (SAME_COLOR, src/extern.h); "
+                    "choose Keep front/back",authorId,"view_transform_color:"+QString::number(k)});
+            if(color=="blue" || color=="1")
+                result.append({Diagnostic::Warning,"view_transform_color","View matrix "+QString::number(k+1)+
+                    ": color "+color+" is 1, which the engine reads as swap_colors (SWAP_COLORS, src/extern.h); "
+                    "choose Swap front/back, or another color",authorId,"view_transform_color:"+QString::number(k)});
+            for(int i=0;i<matrix.size();++i) {
+                if(matrix[i].size()!=n+1) issue(result,"view_transform_shape","View matrix "+
+                    QString::number(k+1)+" row "+QString::number(i+1)+" needs "+QString::number(n+1)+
+                    " values",authorId,"view_transform_kind");
+                for(int j=0;j<matrix[i].size();++j)
+                    checkExpression(matrix[i][j],value,authorId,"view_transform:"+QString::number(k)+":"+
+                        QString::number(i)+":"+QString::number(j),"View matrix entry");
+            }
+        }
+    }
     // A torus or a declared group: the model is a quotient space.
     const bool quotient=torusModel || !settings.symmetryGroup.isEmpty();
     const bool periodsRead=torusModel || (group && group->usesPeriods);
@@ -1354,6 +1459,14 @@ QList<Diagnostic> ModelDocument::validate() const
             "Edge "+edge.sourceLabel+" must have two distinct endpoints",
             edge.authorId,"endpoints");
         properties(edge.properties,edge.authorId,"Edge "+edge.sourceLabel);
+        if(!edge.lagrangePoints.isEmpty()) {
+            if(settings.order!="lagrange" || edge.lagrangePoints.size()!=settings.lagrangeOrder-1)
+                issue(result,"lagrange_edge_count","Edge "+edge.sourceLabel+" needs "+
+                      QString::number(settings.lagrangeOrder-1)+" interior Lagrange points",edge.authorId,"lagrange_points");
+            for(const auto &point:edge.lagrangePoints)
+                if(!vertexById.contains(point)) issue(result,"missing_reference","Edge "+edge.sourceLabel+
+                    " references a missing Lagrange point",edge.authorId,"lagrange_points");
+        }
         // V08-02: a quadratic edge lists its midpoint as a third vertex
         // (src/lexinit.c read_edges, error 1131 when it is missing).
         if(!edge.midpoint.isEmpty() && !quadratic)
@@ -1470,6 +1583,23 @@ QList<Diagnostic> ModelDocument::validate() const
     for(const auto &facet: facets) {
         facetById.insert(facet.authorId,&facet);
         properties(facet.properties,facet.authorId,"Facet "+facet.sourceLabel);
+        if(settings.order!="lagrange" && !facet.lagrangePoints.isEmpty())
+            issue(result,"lagrange_facet_order","Facet "+facet.sourceLabel+
+                  " has Lagrange points in a non-Lagrange model",facet.authorId,"lagrange_points");
+        if(settings.order=="lagrange" && !stringModel && !simplexModel) {
+            if(facet.boundary.size()!=3)
+                issue(result,"lagrange_triangle","A Lagrange film facet needs exactly three edges",
+                      facet.authorId,"boundary");
+            if(!facet.lagrangePoints.isEmpty()) {
+                const int wanted=(settings.lagrangeOrder+1)*(settings.lagrangeOrder+2)/2;
+                if(facet.lagrangePoints.size()!=wanted)
+                    issue(result,"lagrange_facet_count","Facet "+facet.sourceLabel+" needs "+
+                          QString::number(wanted)+" lattice points",facet.authorId,"lagrange_points");
+                for(const auto &point:facet.lagrangePoints)
+                    if(!vertexById.contains(point)) issue(result,"missing_reference","Facet "+facet.sourceLabel+
+                        " references a missing Lagrange point",facet.authorId,"lagrange_points");
+            }
+        }
         // V08-04: a simplex facet is an ordered list of surface_dimension + 1
         // distinct vertices.  The engine reads too few without an error and
         // accepts a repeated vertex (measured), so both are refused here.
@@ -1865,6 +1995,7 @@ QList<Diagnostic> ModelDocument::validate() const
         refuseFlag("hit_partner",p.hitPartner && !vertex);
         refuseFlag("noncontent",p.noncontent && vertex);
         refuseFlag("no_display",p.noDisplay && !facet);
+        refuseFlag("axial_point",p.axialPoint && !vertex);
         if(edge && p.efixed && !p.fixed) issue(result,"flag_spelling",what+" is spelled efixed but is not fixed",
                                                owner,"efixed");
     };
@@ -1946,6 +2077,25 @@ Emission ModelDocument::emitCanonical() const
     };
     matrix("periods","period",settings.periods);
     matrix("display_periods","display_period",settings.displayPeriods);
+    if(!settings.viewTransforms.isEmpty()) {
+        appendParts(result,authorId,"setting",{{settings.viewTransformKind,"view_transform_kind"},
+            {" "+QString::number(settings.viewTransforms.size()),"view_transform_count"}});
+        for(int k=0;k<settings.viewTransforms.size();++k) {
+            if(settings.viewSwapColors.value(k)) appendLine(result,authorId,"view_transform_color","swap_colors");
+            else if(!settings.viewTransformColors.value(k).isEmpty())
+                appendParts(result,authorId,"view_transform_color",{{"color ",{}},
+                    {settings.viewTransformColors[k],"view_transform_color:"+QString::number(k)}});
+            for(int i=0;i<settings.viewTransforms[k].size();++i) {
+                QVector<Part> parts;
+                for(int j=0;j<settings.viewTransforms[k][i].size();++j) {
+                    if(j) parts.append(Part{"  ",{}});
+                    parts.append(Part{listValue(settings.viewTransforms[k][i][j]),"view_transform:"+
+                        QString::number(k)+":"+QString::number(i)+":"+QString::number(j)});
+                }
+                appendParts(result,authorId,"view_transform_row",parts);
+            }
+        }
+    }
     // 21e: the two load switches, each its own header line.
     if(settings.keepMacros) appendLine(result,authorId,"setting","keep_macros");
     if(settings.keepOriginals) appendLine(result,authorId,"setting","keep_originals");
@@ -2011,6 +2161,27 @@ Emission ModelDocument::emitCanonical() const
             {settings.constraintTolerance,"constraint_tolerance"}});
     if(!settings.scaleLimit.isEmpty())
         appendParts(result,authorId,"setting",{{"scale_limit ",{}},{settings.scaleLimit,"scale_limit"}});
+    if(!settings.gravityConstant.isEmpty())
+        appendParts(result,authorId,"setting",{{"gravity_constant ",{}},
+            {settings.gravityConstant,"gravity_constant"}});
+    for(auto it=settings.legacyEnergies.cbegin();it!=settings.legacyEnergies.cend();++it) {
+        const auto value=it.key()=="wulff"?"\""+it.value()+"\"":it.value();
+        appendParts(result,authorId,"setting",{{it.key()+(value.isEmpty()?QString():" "),{}},
+            {value,it.key()}});
+    }
+    for(auto it=settings.physicalSettings.cbegin();it!=settings.physicalSettings.cend();++it)
+        appendParts(result,authorId,"setting",{{it.key()+(it.value().isEmpty()?QString():" "),{}},
+            {it.value(),it.key()}});
+    if(!settings.mobilityTensor.isEmpty()) {
+        appendLine(result,authorId,"setting","mobility_tensor");
+        for(const auto &row:settings.mobilityTensor) {
+            QStringList cells;
+            for(const auto &cell:row) cells.append(cell);
+            appendLine(result,authorId,"setting",cells.join(" "));
+        }
+    }
+    for(auto it=settings.identityMetadata.cbegin();it!=settings.identityMetadata.cend();++it)
+        appendParts(result,authorId,"setting",{{it.key()+" ",{}},{it.value(),it.key()}});
     if(!settings.constraintTolerance.isEmpty() || !settings.scaleLimit.isEmpty()) result.source.append('\n');
     // 21o: the evolution settings, each its own header line after the
     // parameters their constant expressions may read; scale last, so it
@@ -2225,6 +2396,81 @@ Emission ModelDocument::emitCanonical() const
         parts.append(Part{"  // midpoint of edge "+(edge?edge->sourceLabel:QString("?"))+" @author "+midpoint.edge,{}});
         appendParts(result,midpoint.edge,"midpoint",parts);
     }
+    // 21s: one shared list per edge. The engine's Lagrange order is tail,
+    // interior chord points, head; facet edge points refer to these labels.
+    QHash<AuthorId,QVector<QString>> lagrangeEdges;
+    QHash<AuthorId,const Edge *> lagrangeEdgeById;
+    QHash<AuthorId,QVector<QString>> lagrangeInteriors;
+    if(settings.order=="lagrange" && settings.lagrangeOrder>0) {
+        int next=0;
+        for(const auto &vertex:vertices) next=qMax(next,vertex.sourceLabel.toInt());
+        QHash<AuthorId,const Vertex *> vertexById;
+        for(const auto &vertex:vertices) vertexById.insert(vertex.authorId,&vertex);
+        const int k=settings.lagrangeOrder;
+        auto weighted=[&](const QVector<AuthorId> &corners,const QVector<int> &weights,int axis,bool parameter) {
+            QStringList terms;
+            for(int c=0;c<corners.size();++c) {
+                if(!weights[c]) continue;
+                const auto *v=vertexById.value(corners[c],nullptr);
+                const auto coordinates=v?(parameter?v->coordinates:vertexPosition(*v)):QVector<QString>();
+                const QString value=coordinates.value(axis,"0");
+                terms << QString::number(weights[c])+"*("+value+")";
+            }
+            return "("+terms.join(" + ")+")/"+QString::number(k);
+        };
+        auto generated=[&](const AuthorId &owner,const QString &kind,const QVector<AuthorId> &corners,
+                           const QVector<int> &weights,const ElementProperties &properties) {
+            const QString label=QString::number(++next);
+            QVector<Part> parts{{label,{}}};
+            const bool parameter=!properties.boundary.isEmpty();
+            const auto *onBoundary=parameter?this->boundary(properties.boundary):nullptr;
+            const int count=onBoundary?onBoundary->parameterCount:settings.spaceDimension;
+            for(int axis=0;axis<count;++axis)
+                parts<<Part{"  ",{}}<<Part{weighted(corners,weights,axis,parameter),
+                    kind+"_coordinate:"+QString::number(axis)};
+            parts<<Part{propertyText(properties,constraintLabels,boundaryLabels),{}};
+            parts<<Part{"  // "+kind+" @author "+owner,{}};
+            appendParts(result,owner,kind,parts);
+            return label;
+        };
+        for(const auto &edge:edges) {
+            lagrangeEdgeById.insert(edge.authorId,&edge);
+            QVector<QString> labels{vertexLabels.value(edge.tail,"<missing>")};
+            ElementProperties inherited;
+            inherited.fixed=edge.properties.fixed; inherited.constraints=edge.properties.constraints;
+            inherited.boundary=edge.properties.boundary;
+            for(int i=1;i<k;++i) {
+                if(edge.lagrangePoints.size()==k-1)
+                    labels.append(vertexLabels.value(edge.lagrangePoints[i-1],"<missing>"));
+                else labels.append(generated(edge.authorId,"lagrange_edge_point",{edge.tail,edge.head},
+                                             {k-i,i},inherited));
+            }
+            labels.append(vertexLabels.value(edge.head,"<missing>"));
+            lagrangeEdges.insert(edge.authorId,labels);
+        }
+        if(settings.representation=="soapfilm") for(const auto &facet:facets) {
+            if(!facet.lagrangePoints.isEmpty()) continue;
+            if(facet.boundary.size()!=3) continue;
+            QVector<AuthorId> corners;
+            for(const auto &ref:facet.boundary) {
+                const auto *edge=lagrangeEdgeById.value(ref.target,nullptr);
+                if(!edge) { corners.clear(); break; }
+                corners.append(ref.reversed?edge->head:edge->tail);
+            }
+            if(corners.size()!=3) continue;
+            // Generate only strictly interior points; boundary lattice
+            // points reuse the edge vertices emitted above.
+            ElementProperties inherited;
+            inherited.fixed=facet.properties.fixed; inherited.constraints=facet.properties.constraints;
+            inherited.boundary=facet.properties.boundary;
+            for(int i2=1;i2<k;++i2)
+                for(int i1=1;i1<k-i2;++i1)
+                    lagrangeInteriors[facet.authorId].append(generated(facet.authorId,
+                        "lagrange_facet_point",corners,{k-i1-i2,i1,i2},inherited));
+        }
+        // The facet list below needs the labels of interior points in the
+        // same lattice walk. They are the last generated labels, per facet.
+    }
     result.source.append('\n');
     // V08-04: a simplex model has no edges section; the engine derives them.
     if(!simplex() || !edges.isEmpty()) appendLine(result,authorId,"section","edges");
@@ -2232,9 +2478,14 @@ Emission ModelDocument::emitCanonical() const
     // one per axis (`*` for no crossing), and each is a mapped field; a wrap
     // code is `wrap VALUE` in the same place.
     for(const auto &edge: edges) {
-        QVector<Part> parts{{edge.sourceLabel+"  "+vertexLabels.value(edge.tail,"<missing>")+"  "+
+        QStringList edgePoints;
+        if(settings.order=="lagrange")
+            for(const auto &label:lagrangeEdges.value(edge.authorId)) edgePoints<<label;
+        const QString head=settings.order=="lagrange"?edge.sourceLabel+"  "+edgePoints.join("  "):
+            edge.sourceLabel+"  "+vertexLabels.value(edge.tail,"<missing>")+"  "+
             vertexLabels.value(edge.head,"<missing>")+
-            (midpointLabels.contains(edge.authorId)?"  "+midpointLabels.value(edge.authorId):QString()),{}}};
+            (midpointLabels.contains(edge.authorId)?"  "+midpointLabels.value(edge.authorId):QString());
+        QVector<Part> parts{{head,{}}};
         if(!edge.wrapCode.isEmpty()) {
             parts.append(Part{"  wrap ",{}});
             parts.append(Part{listValue(edge.wrapCode),"wrap_code"});
@@ -2272,8 +2523,42 @@ Emission ModelDocument::emitCanonical() const
             for(const auto &reference: facet.boundary)
                 references << (reference.reversed?"-":"")+
                     edgeLabels.value(reference.target,"<missing>");
-            appendLine(result,facet.authorId,"geometry",facet.sourceLabel+"  "+
-                references.join("  ")+propertyText(facet.properties,constraintLabels,boundaryLabels,quantityWords,attributeNames)+
+            QString line=facet.sourceLabel+"  "+references.join("  ");
+            if(settings.order=="lagrange" && settings.representation=="soapfilm") {
+                QStringList points;
+                if(!facet.lagrangePoints.isEmpty()) {
+                    for(const auto &id:facet.lagrangePoints) points<<vertexLabels.value(id,"<missing>");
+                } else if(facet.boundary.size()==3) {
+                    QVector<AuthorId> corners;
+                    for(const auto &ref:facet.boundary) {
+                        const auto *edge=lagrangeEdgeById.value(ref.target,nullptr);
+                        if(edge) corners.append(ref.reversed?edge->head:edge->tail);
+                    }
+                    const int k=settings.lagrangeOrder;
+                    int interior=0;
+                    auto side=[&](const AuthorId &from,const AuthorId &to,int step) {
+                        for(const auto &ref:facet.boundary) {
+                            const auto *edge=lagrangeEdgeById.value(ref.target,nullptr);
+                            if(!edge) continue;
+                            if(edge->tail==from && edge->head==to)
+                                return lagrangeEdges.value(edge->authorId).value(step,"<missing>");
+                            if(edge->tail==to && edge->head==from)
+                                return lagrangeEdges.value(edge->authorId).value(k-step,"<missing>");
+                        }
+                        return QString("<missing>");
+                    };
+                    if(corners.size()==3) for(int i2=0;i2<=k;++i2) for(int i1=0;i1<=k-i2;++i1) {
+                        const int i0=k-i1-i2;
+                        if(i2==0) points<<side(corners[0],corners[1],i1);
+                        else if(i0==0) points<<side(corners[1],corners[2],i2);
+                        else if(i1==0) points<<side(corners[2],corners[0],i0);
+                        else points<<lagrangeInteriors.value(facet.authorId).value(interior++,"<missing>");
+                    }
+                }
+                line+="  vertices  "+points.join("  ");
+            }
+            appendLine(result,facet.authorId,"geometry",line+
+                propertyText(facet.properties,constraintLabels,boundaryLabels,quantityWords,attributeNames)+
                 "  // @author "+facet.authorId);
         }
         result.source.append('\n');
@@ -2298,6 +2583,10 @@ Emission ModelDocument::emitCanonical() const
         }
     }
     result.source.append("\nread\n");
+    // 21t1: the startup display mode is a command, so it opens the read
+    // section; a program the Program dock appends runs after it.
+    if(!settings.torusDisplay.isEmpty())
+        appendParts(result,authorId,"startup_display",{{settings.torusDisplay,"torus_display"}});
     return result;
 }
 
@@ -2388,6 +2677,7 @@ QJsonObject ModelDocument::toJson() const
             {"source_label",item.sourceLabel},{"tail",item.tail},{"head",item.head},
             {"properties",propertiesJson(item.properties)}};
         if(!item.midpoint.isEmpty()) object.insert("midpoint",item.midpoint);   // V08-02, additive
+        if(!item.lagrangePoints.isEmpty()) object.insert("lagrange_points",stringsJson(item.lagrangePoints));
         if(!item.wrap.isEmpty()) {                                               // V08-03, additive
             QJsonArray wrap;
             for(const int entry: item.wrap) wrap.append(entry);
@@ -2401,6 +2691,7 @@ QJsonObject ModelDocument::toJson() const
             {"source_label",item.sourceLabel},{"boundary",refsJson(item.boundary)},
             {"properties",propertiesJson(item.properties)}};
         if(!item.vertices.isEmpty()) object.insert("vertices",stringsJson(item.vertices));   // V08-04, additive
+        if(!item.lagrangePoints.isEmpty()) object.insert("lagrange_points",stringsJson(item.lagrangePoints));
         facetArray.append(object);
     }
     for(const auto &item: bodies) {
@@ -2428,6 +2719,17 @@ QJsonObject ModelDocument::toJson() const
     if(!settings.periods.isEmpty()) settingsObject.insert("periods",matrixJson(settings.periods));
     if(!settings.displayPeriods.isEmpty()) settingsObject.insert("display_periods",matrixJson(settings.displayPeriods));
     if(!settings.symmetryGroup.isEmpty()) settingsObject.insert("symmetry_group",settings.symmetryGroup);
+    if(!settings.torusDisplay.isEmpty()) settingsObject.insert("torus_display",settings.torusDisplay);   // 21t1
+    if(!settings.viewTransforms.isEmpty()) {
+        settingsObject.insert("view_transform_kind",settings.viewTransformKind);
+        QJsonArray transforms,swaps,colors;
+        for(const auto &matrix:settings.viewTransforms) transforms.append(matrixJson(matrix));
+        for(bool swap:settings.viewSwapColors) swaps.append(swap);
+        for(const auto &color:settings.viewTransformColors) colors.append(color);
+        settingsObject.insert("view_transforms",transforms);
+        settingsObject.insert("view_swap_colors",swaps);
+        settingsObject.insert("view_transform_colors",colors);
+    }
     // V08-04, additive: optional field; format_version stays 1.
     if(settings.surfaceDimension!=2) settingsObject.insert("surface_dimension",settings.surfaceDimension);
     // 21e, additive: optional fields; format_version stays 1.
@@ -2437,6 +2739,33 @@ QJsonObject ModelDocument::toJson() const
     // 21n, additive: optional fields; format_version stays 1.
     if(!settings.constraintTolerance.isEmpty()) settingsObject.insert("constraint_tolerance",settings.constraintTolerance);
     if(!settings.scaleLimit.isEmpty()) settingsObject.insert("scale_limit",settings.scaleLimit);
+    if(!settings.gravityConstant.isEmpty()) settingsObject.insert("gravity_constant",settings.gravityConstant);
+    if(!settings.legacyEnergies.isEmpty()) {
+        QJsonObject energies;
+        for(auto it=settings.legacyEnergies.cbegin();it!=settings.legacyEnergies.cend();++it)
+            energies.insert(it.key(),it.value());
+        settingsObject.insert("legacy_energies",energies);
+    }
+    if(!settings.physicalSettings.isEmpty()) {
+        QJsonObject physical;
+        for(auto it=settings.physicalSettings.cbegin();it!=settings.physicalSettings.cend();++it)
+            physical.insert(it.key(),it.value());
+        settingsObject.insert("physical_settings",physical);
+    }
+    if(!settings.mobilityTensor.isEmpty()) {
+        QJsonArray rows;
+        for(const auto &row:settings.mobilityTensor) {
+            QJsonArray cells; for(const auto &cell:row) cells.append(cell);
+            rows.append(cells);
+        }
+        settingsObject.insert("mobility_tensor",rows);
+    }
+    if(!settings.identityMetadata.isEmpty()) {
+        QJsonObject metadata;
+        for(auto it=settings.identityMetadata.cbegin();it!=settings.identityMetadata.cend();++it)
+            metadata.insert(it.key(),it.value());
+        settingsObject.insert("identity_metadata",metadata);
+    }
     // 21o, additive: an `evolution` object with the settings that are set.
     {
         const auto &e=settings.evolution;
@@ -2503,12 +2832,35 @@ std::optional<ModelDocument> ModelDocument::deserialize(const QByteArray &bytes,
     document.settings.periods=readMatrix(settings.value("periods"));
     document.settings.displayPeriods=readMatrix(settings.value("display_periods"));
     document.settings.symmetryGroup=settings.value("symmetry_group").toString();
+    document.settings.torusDisplay=settings.value("torus_display").toString();
+    document.settings.viewTransformKind=settings.value("view_transform_kind").toString();
+    for(const auto &matrix:settings.value("view_transforms").toArray())
+        document.settings.viewTransforms.append(readMatrix(matrix));
+    for(const auto &swap:settings.value("view_swap_colors").toArray())
+        document.settings.viewSwapColors.append(swap.toBool());
+    for(const auto &color:settings.value("view_transform_colors").toArray())
+        document.settings.viewTransformColors.append(color.toString());
     document.settings.surfaceDimension=settings.value("surface_dimension").toInt(2);
     document.settings.keepMacros=settings.value("keep_macros").toBool();
     document.settings.keepOriginals=settings.value("keep_originals").toBool();
     document.settings.symmetricContent=settings.value("symmetric_content").toBool();
     document.settings.constraintTolerance=settings.value("constraint_tolerance").toString();
     document.settings.scaleLimit=settings.value("scale_limit").toString();
+    document.settings.gravityConstant=settings.value("gravity_constant").toString();
+    const auto energies=settings.value("legacy_energies").toObject();
+    for(auto it=energies.begin();it!=energies.end();++it)
+        document.settings.legacyEnergies.insert(it.key(),it.value().toString());
+    const auto physical=settings.value("physical_settings").toObject();
+    for(auto it=physical.begin();it!=physical.end();++it)
+        document.settings.physicalSettings.insert(it.key(),it.value().toString());
+    for(const auto &row:settings.value("mobility_tensor").toArray()) {
+        QVector<QString> cells;
+        for(const auto &cell:row.toArray()) cells.append(cell.toString());
+        document.settings.mobilityTensor.append(cells);
+    }
+    const auto metadata=settings.value("identity_metadata").toObject();
+    for(auto it=metadata.begin();it!=metadata.end();++it)
+        document.settings.identityMetadata.insert(it.key(),it.value().toString());
     {
         const auto evolution=settings.value("evolution").toObject();
         auto &e=document.settings.evolution;
@@ -2611,6 +2963,8 @@ std::optional<ModelDocument> ModelDocument::deserialize(const QByteArray &bytes,
             item.value("source_label").toString(),item.value("tail").toString(),
             item.value("head").toString(),readProperties(item.value("properties")),
             item.value("midpoint").toString(),wrap,item.value("wrap_code").toString()});
+        for(const auto &point:item.value("lagrange_points").toArray())
+            document.edges.last().lagrangePoints.append(point.toString());
     }
     for(const auto &entry: geometry.value("facets").toArray()) {
         const auto item=entry.toObject();
@@ -2619,6 +2973,8 @@ std::optional<ModelDocument> ModelDocument::deserialize(const QByteArray &bytes,
         document.facets.append({item.value("author_id").toString(),
             item.value("source_label").toString(),readRefs(item.value("boundary")),
             readProperties(item.value("properties")),facetVertices});
+        for(const auto &point:item.value("lagrange_points").toArray())
+            document.facets.last().lagrangePoints.append(point.toString());
     }
     for(const auto &entry: geometry.value("bodies").toArray()) {
         const auto item=entry.toObject(); Body body;
@@ -3054,6 +3410,8 @@ QString ModelDocument::periodicDomain() const
         parts<<text;
     }
     if(!settings.displayPeriods.isEmpty()) parts<<"display_periods set";
+    parts<<(settings.torusDisplay.isEmpty()?QString("display starts in the engine default mode"):
+            "display starts in "+settings.torusDisplay+" mode (first read-section command)");
     return parts.join("; ");
 }
 
@@ -3270,6 +3628,7 @@ QString ModelDocument::propertySummary(const ElementProperties &properties) cons
     if(properties.noRefine) parts<<"no_refine";
     if(properties.bare) parts<<"bare";
     if(properties.hitPartner) parts<<"hit_partner";
+    if(properties.axialPoint) parts<<"axial_point";
     if(properties.noncontent) parts<<"noncontent";
     if(properties.noDisplay) parts<<"no_display";
     for(const auto &id: properties.constraints)

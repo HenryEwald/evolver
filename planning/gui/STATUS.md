@@ -1,16 +1,89 @@
 # Integrated GUI implementation status
 
-Updated: 2026-09-27
+Updated: 2026-09-28
 
 ## Current state
 
 Phase **21 - Coverage closure batches** is **in progress** (2026-09-26).
-The exact next task is card **[21q](sessions/21q.md)** (Legacy energy
-declarations); its copy/paste prompt is in
-[session 21](sessions/21.md). **Full release remains incomplete.** Phase 22
+The exact next task is card **[21u](sessions/21u.md)** (metric, view and
+display defaults).
+**Full release remains incomplete.** Phase 22
 is blocked on phase 21: five phase-22 requests found the prerequisite
 unmet, took no phase-22 measurement, and ran cards 21b, 21c, 21d, 21e and
 21j instead ([session 22](sessions/22.md)).
+
+Cards [21t1](sessions/21t1.md) and [21t2](sessions/21t2.md) close
+`data.torus` (`implemented_21t1`) and `data.symmetry` (`implemented_21t2`).
+The Model settings dock chooses the startup torus display (raw cells,
+clipped, connected). The engine has these only as commands, so the mode is
+written as the first read-section line, and a kept read program stays
+byte-identical. The [21t1 gate](validation/21t1-display/checks.txt) passes
+52/52. For each mode, the dock-generated `fe/twointor.fe` and a handwritten
+copy publish the same display mode, facet counts (72/136/144), toggles and
+`%.17g` energies in real engines. Imported direct `view_transforms` and
+generators can now be edited in kept text: color, swap, values and count. The
+[21t2 gate](validation/21t2-transforms/checks.txt) passes 27/27: the
+dock-edited text equals a hand-edited copy byte for byte, and the CLI dumps,
+`transform_count` and energies match.
+Measured: `color black`/`color blue` share the engine's `SAME_COLOR`/
+`SWAP_COLORS` slots and now warn. `double_axial_point` is not an engine
+keyword (warning 2105, no flag); it stays exact text with guidance to use
+`axial_point`. [Acceptance](validation/21t2-acceptance/checks.txt) passes
+44/44 with neither row in the source-only tally; V01 contracts pass
+1288/1288. The [47-route regression](validation/21t2-regressions.txt) has zero
+unexpected failures (roundtrip KNOWN). The native smoke check passes. Visual
+authoring is **62 of 80**.
+
+Card [21t](sessions/21t.md) closes the V14 corpus gap for periodic and
+symmetry models. A typed homogeneous matrix editor imports and emits all six
+generators in `fe/phelanc.fe`; a vertex `axial_point` and numeric torus wraps
+are editable. The [real-engine gate](validation/21t-periodic/checks.txt)
+passes 79/79: `phelanc.fe` and `fe/twointor.fe` match generated source on
+counts, periods and all 22 printed values through evolution, with phelanc's
+original read program kept for its body-target setting. The
+[acceptance corpus](validation/21t-acceptance/checks.txt) passes 44/44 and
+has no `data.torus` or `data.symmetry` source-only tally row. Both coverage
+rows remain `partial_21t`: the display modes and direct-transform/
+double-axial cases have smaller [21t1](sessions/21t1.md) and
+[21t2](sessions/21t2.md) cards. The [45-route regression](validation/21t-regressions.txt)
+has zero unexpected failures (roundtrip KNOWN), and V01 contracts pass
+1282/1282. The native engine smoke check passes. Visual authoring stays
+**60 of 80**.
+
+Card [21s](sessions/21s.md) closes `data.model_order` for Lagrange
+edge and triangular facet point lists. Widget-built order-2 and order-3
+films and an order-3 string match handwritten real-engine counts and
+load/`g 5` energies within 1e-9. An engine dump after `lagrange 2`
+imports 36 edges and 24 facets with no model-order source region.
+Kept linear text inserts its generated interpolation vertices when the
+order changes. The [real-engine gate](validation/21s-models/checks.txt)
+passes 86/86, and [acceptance](validation/21s-acceptance/checks.txt)
+passes 44/44 with no `data.model_order` tally entry. The full regression
+run has 45 routes, zero unexpected failures (roundtrip has 11 known checks);
+V01 contracts pass 1282/1282 and the native smoke check passes.
+Visual authoring is **60 of 80**.
+
+Cards [21q](sessions/21q.md) through [21q4](sessions/21q4.md) close
+`data.legacy_energies` (**D-096 to D-100**). Gravity, Wulff, curvature and
+conducting/insulating knot declarations have typed Model settings controls;
+generated and handwritten sources match in the native engine. Obsolete
+`surface_energy` is refused by the engine (1702), and bare `knot_energy`
+belongs to the Quantities method editor; both receive explicit diagnostics
+and guidance. The complete gate passes 55/55, acceptance 44/44, and this
+row has zero source-only corpus regions. Regressions: 45 routes, 0 unexpected
+FAIL (roundtrip KNOWN); V01 contracts 1281/1281; native smoke passes.
+Visual authoring is **59 of 80**. See the [21r gate](validation/21r-physical/checks.txt).
+
+Card [21r](sessions/21r.md) closes `data.physical_settings` and
+`data.identity_metadata` (**D-101**). The Model settings dock now edits
+physical scalars and switches and an N×N mobility tensor; it displays
+imported header identity values and contextual metadata as read-only labels.
+`SPRING_CONSTANT` in tankex imports as the canonical gap constant, and a
+preserving edit keeps its original spelling. The native gate passes 30/30;
+the patched and handwritten tankex both read back 0.75 and load at energy
+2.1215339059327389. Acceptance passes 44/44, with zero corpus source-only
+regions for either row. The full regression result is in
+[21r-native/regressions.txt](validation/21r-native/regressions.txt).
 
 Card [21p](sessions/21p.md) is closed (**D-095**). A compound quantity
 (`function`, from the Expression builder under a new Quantity function
@@ -55,6 +128,11 @@ summary](validation/21p-native/summary.txt).
 | [21n](sessions/21n.md) | Parameters, tolerances and warning controls | D-093 | `--verify-tolerances` 17/17 | 52 of 80 |
 | [21o](sessions/21o.md) | Evolution settings in datafiles | D-094 | `--verify-evolution-settings` 16/16 | 53 of 80 |
 | [21p](sessions/21p.md) | Named quantity and method closure | D-095 | `--verify-quantity-methods` 20/20 | 56 of 80 |
+| [21q](sessions/21q.md) | Gravity declaration | D-096 | `--verify-legacy-energies` 25/25 | 56 of 80 |
+| [21q1](sessions/21q1.md) to [21q4](sessions/21q4.md) | Wulff, curvature and knot energies; obsolete declaration diagnosis | D-097 to D-100 | `--verify-legacy-energies` 55/55 | 57 of 80 |
+| [21r](sessions/21r.md) | Physical settings and identity metadata | D-101 | `--verify-physical-settings` 30/30 | 59 of 80 |
+| [21t1](sessions/21t1.md) | Torus startup display modes | - | `--verify-torus-display` 52/52 | 61 of 80 |
+| [21t2](sessions/21t2.md) | View transform edits, color slots, double_axial_point | - | `--verify-view-transforms` 27/27 | 62 of 80 |
 
 Operational coverage has stayed at **140 of 196** through these cards. The
 full closing paragraph of each card, the coordinator session and every
@@ -73,6 +151,6 @@ card's own gate directory. See the procedure in [session 21](sessions/21.md).
 
 ## Exact next task
 
-Card **[21q](sessions/21q.md)** - Legacy energy declarations.
+Card **[21u](sessions/21u.md)** - metric, view and display defaults.
 
-Copy/paste prompt: `Implement continuation 21q (Legacy energy declarations) from planning/gui/sessions/21q.md. Read the V14 evidence and the background card first; run its real-engine gate, update coverage/status, and stop.`
+Copy/paste prompt: `Implement continuation 21u (Metric, view and display defaults) from planning/gui/sessions/21u.md. Read the V14 evidence and the background card first; run its real-engine gate, update coverage/status, and stop.`

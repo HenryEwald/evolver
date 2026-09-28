@@ -8,6 +8,9 @@
 
 #include <QCheckBox>
 #include <QDesktopServices>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QUrl>
 #include <QComboBox>
 #include <QDockWidget>
@@ -55,6 +58,17 @@ ModelSettingsPanel::ModelSettingsPanel(Shell *owner,QWidget *parent):QWidget(par
     fields->addRow("surface_dimension:",surfaceDimension);
     fields->addRow("Element order:",order);
     fields->addRow("Lagrange order:",lagrangeOrder);
+    ActionSpec lagrangeSpec;
+    lagrangeSpec.manualFile="model.htm"; lagrangeSpec.manualAnchor="Lagrange model";
+    const auto lagrangeUrl=Actions::manualUrl(lagrangeSpec,Actions::documentationRoot());
+    auto *lagrangeManual=new QPushButton("Lagrange model manual");
+    lagrangeManual->setObjectName("settingsLagrangeManual");
+    lagrangeManual->setProperty("manualUrl",lagrangeUrl);
+    lagrangeManual->setEnabled(!lagrangeUrl.isEmpty());
+    connect(lagrangeManual,&QPushButton::clicked,this,[lagrangeUrl] {
+        if(!lagrangeUrl.isEmpty()) QDesktopServices::openUrl(QUrl(lagrangeUrl));
+    });
+    fields->addRow(lagrangeManual);
     fields->addRow("integral_order:",integralOrder);
     fields->addRow("integral_order_1d:",integralOrder1D);
     fields->addRow("integral_order_2d:",integralOrder2D);
@@ -138,6 +152,15 @@ ModelSettingsPanel::ModelSettingsPanel(Shell *owner,QWidget *parent):QWidget(par
     quotientFields->addRow("Torus:",periodic);
     quotientFields->addRow("symmetry_group (src/registry.c):",symmetryGroup);
     quotientLayout->addLayout(quotientFields);
+    ActionSpec torusSpec; torusSpec.manualFile="datafile.htm"; torusSpec.manualAnchor="torus declaration";
+    const auto torusUrl=Actions::manualUrl(torusSpec,Actions::documentationRoot());
+    auto *torusManual=new QPushButton("Torus and wraps manual");
+    torusManual->setObjectName("settingsTorusManual");
+    torusManual->setProperty("manualUrl",torusUrl); torusManual->setEnabled(!torusUrl.isEmpty());
+    connect(torusManual,&QPushButton::clicked,this,[torusUrl] {
+        if(!torusUrl.isEmpty()) QDesktopServices::openUrl(QUrl(torusUrl));
+    });
+    quotientLayout->addWidget(torusManual);
     quotientLayout->addWidget(new QLabel("periods - row i is period vector a_i; each cell is exact expression text"));
     periodTable=new QTableWidget; periodTable->setObjectName("settingsPeriodTable");
     periodTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
@@ -150,6 +173,25 @@ ModelSettingsPanel::ModelSettingsPanel(Shell *owner,QWidget *parent):QWidget(par
     displayPeriodTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     displayPeriodTable->setMinimumHeight(90);
     quotientLayout->addWidget(displayPeriodTable);
+    // 21t1: raw_cells / clipped / connected are commands (src/evalmore.c),
+    // so the chosen mode is the first line of the generated read section.
+    auto *displayRow=new QHBoxLayout;
+    torusDisplay=new QComboBox; torusDisplay->setObjectName("settingsTorusDisplay");
+    torusDisplay->addItem("Engine default display","");
+    torusDisplay->addItem("Raw cells - each facet where its vertices lie","raw_cells");
+    torusDisplay->addItem("Clipped - the surface cut to the unit cell","clipped");
+    torusDisplay->addItem("Connected - each body drawn whole","connected");
+    ActionSpec displaySpec; displaySpec.manualFile="toggle.htm"; displaySpec.manualAnchor="clipped";
+    const auto displayUrl=Actions::manualUrl(displaySpec,Actions::documentationRoot());
+    auto *displayManual=new QPushButton("Display mode manual");
+    displayManual->setObjectName("settingsTorusDisplayManual");
+    displayManual->setProperty("manualUrl",displayUrl); displayManual->setEnabled(!displayUrl.isEmpty());
+    connect(displayManual,&QPushButton::clicked,this,[displayUrl] {
+        if(!displayUrl.isEmpty()) QDesktopServices::openUrl(QUrl(displayUrl));
+    });
+    displayRow->addWidget(new QLabel("Startup display:"));
+    displayRow->addWidget(torusDisplay,1); displayRow->addWidget(displayManual);
+    quotientLayout->addLayout(displayRow);
     applyPeriodic=new QPushButton("Apply periodic settings"); applyPeriodic->setObjectName("settingsApplyPeriodic");
     quotientLayout->addWidget(applyPeriodic);
     quotientLayout->addWidget(new QLabel("Group parameters - ordinary parameters the group's wrap reads"));
@@ -180,6 +222,34 @@ ModelSettingsPanel::ModelSettingsPanel(Shell *owner,QWidget *parent):QWidget(par
     wrapTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     wrapTable->setMinimumHeight(120);
     quotientLayout->addWidget(wrapTable);
+    auto *viewGroup=new QGroupBox("View transforms");
+    auto *viewLayout=new QVBoxLayout(viewGroup);
+    auto *viewFields=new QFormLayout;
+    viewTransformKind=new QComboBox; viewTransformKind->setObjectName("settingsViewTransformKind");
+    viewTransformKind->addItem("No view transforms","");
+    viewTransformKind->addItem("View transforms","view_transforms");
+    viewTransformKind->addItem("View transform generators","view_transform_generators");
+    viewTransformCount=new QSpinBox; viewTransformCount->setObjectName("settingsViewTransformCount");
+    viewTransformCount->setRange(0,100);
+    viewFields->addRow("Declaration:",viewTransformKind);
+    viewFields->addRow("Matrices:",viewTransformCount);
+    viewLayout->addLayout(viewFields);
+    viewTransformTable=new QTableWidget; viewTransformTable->setObjectName("settingsViewTransformTable");
+    viewTransformTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    viewTransformTable->setMinimumHeight(160);
+    viewLayout->addWidget(viewTransformTable);
+    ActionSpec transformSpec; transformSpec.manualFile="datafile.htm";
+    transformSpec.manualAnchor="view_transform_generators";
+    const auto transformUrl=Actions::manualUrl(transformSpec,Actions::documentationRoot());
+    auto *transformManual=new QPushButton("View transform manual");
+    transformManual->setObjectName("settingsViewTransformManual");
+    transformManual->setProperty("manualUrl",transformUrl);
+    transformManual->setEnabled(!transformUrl.isEmpty());
+    connect(transformManual,&QPushButton::clicked,this,[transformUrl] {
+        if(!transformUrl.isEmpty()) QDesktopServices::openUrl(QUrl(transformUrl));
+    });
+    viewLayout->addWidget(transformManual);
+    quotientLayout->addWidget(viewGroup);
     layout->addWidget(quotient);
 
     // ---- V08-04 higher-dimensional coordinates and simplex incidence ------
@@ -393,6 +463,151 @@ ModelSettingsPanel::ModelSettingsPanel(Shell *owner,QWidget *parent):QWidget(par
         report(ok,"Evolution settings applied as one Author entry",why);
     });
 
+    // 21q: the gravity constant is a header declaration, with an explicit
+    // zero distinct from the omitted line's default value of 1.
+    auto gravityGroup=new QGroupBox("Gravitational energy (datafile header)");
+    auto gravityLayout=new QVBoxLayout(gravityGroup);
+    auto gravityFields=new QFormLayout;
+    gravityConstant=new QLineEdit; gravityConstant->setObjectName("settingsGravityConstant");
+    gravityConstant->setAccessibleName("Gravity constant");
+    gravityConstant->setPlaceholderText("engine default 1; enter 0 to turn gravity off");
+    gravityManual=manualButton("settingsGravityManual","Manual","datafile.htm","gravity_constant decl");
+    auto gravityRow=new QHBoxLayout;
+    gravityRow->addWidget(gravityConstant,1); gravityRow->addWidget(gravityManual);
+    gravityFields->addRow("gravity_constant:",gravityRow);
+    gravityLayout->addLayout(gravityFields);
+    gravityLayout->addWidget(new QLabel("The body density and height determine the gravitational energy. "
+                                        "This value is a constant expression; 0 disables gravity at load."));
+    applyGravity=new QPushButton("Apply gravity constant"); applyGravity->setObjectName("settingsApplyGravity");
+    gravityLayout->addWidget(applyGravity);
+    layout->insertWidget(layout->indexOf(evolutionGroup)+1,gravityGroup);
+    connect(applyGravity,&QPushButton::clicked,this,[this] {
+        QString why;
+        const bool ok=shell->authorDocument->setModelSettings(editorSettings(),&why);
+        report(ok,"Gravity constant applied as one Author entry",why);
+    });
+
+    // 21q1-4: each accepted header energy has a typed field. Empty removes
+    // its declaration; optional moduli use 1 if the field says 1 explicitly.
+    auto legacyGroup=new QGroupBox("Legacy energy declarations");
+    auto legacyLayout=new QVBoxLayout(legacyGroup);
+    auto legacyForm=new QFormLayout;
+    const struct { const char *key,*label,*page,*anchor,*hint; } energies[]={
+        {"wulff","Wulff file","datafile.htm","wulff decl","Wulff vector file; relative names use EVOLVERPATH, while Choose file stores an absolute path"},
+        {"square_curvature","Squared mean curvature","datafile.htm","square_curvature","Soapfilm or string; modulus"},
+        {"square_gaussian_curvature","Squared Gaussian curvature","datafile.htm","square_gaussian_curvature","Soapfilm only; modulus"},
+        {"mean_curvature_integral","Mean curvature integral","quants.htm","mean_curvature_integral","Soapfilm only; modulus"},
+        {"gauss_curvature","Gaussian curvature","misc.htm","gauss_curvature","Soapfilm only; modulus"},
+        {"conducting_knot_energy","Conducting knot energy","misc.htm","conducting_knot_energy","String model; modulus"},
+        {"insulating_knot_energy","Insulating knot energy","misc.htm","insulating_knot_energy","String model; modulus"}};
+    for(const auto &entry:energies) {
+        auto edit=new QLineEdit; edit->setObjectName(QString("settingsEnergy_")+entry.key);
+        edit->setAccessibleName(entry.label); edit->setToolTip(entry.hint);
+        legacyEnergyFields.insert(entry.key,edit);
+        auto row=new QHBoxLayout; row->addWidget(edit,1);
+        if(QString(entry.key)=="wulff") {
+            chooseWulff=new QPushButton("Choose file");
+            connect(chooseWulff,&QPushButton::clicked,this,[this] {
+                const auto path=QFileDialog::getOpenFileName(this,"Choose Wulff vectors");
+                if(path.isEmpty()) return;
+                legacyEnergyFields["wulff"]->setText(path);
+            });
+            row->addWidget(chooseWulff);
+        }
+        row->addWidget(manualButton(QString("settingsEnergyManual_")+entry.key,"Manual",entry.page,entry.anchor));
+        legacyForm->addRow(QString(entry.label)+":",row);
+    }
+    approximateCurvature=new QCheckBox("approximate_curvature (legacy curvature approximation)");
+    approximateCurvature->setObjectName("settingsApproximateCurvature");
+    auto approxRow=new QHBoxLayout; approxRow->addWidget(approximateCurvature,1);
+    approxRow->addWidget(manualButton("settingsApproximateCurvatureManual","Manual","toggle.htm","approximate_curvature"));
+    legacyForm->addRow(approxRow);
+    legacyLayout->addLayout(legacyForm);
+    auto obsoleteRow=new QHBoxLayout;
+    obsoleteRow->addWidget(new QLabel("surface_energy is rejected by this engine (error 1702); use a named "
+                                     "quantity with facet_vector_integral. knot_energy is a named method; "
+                                     "use the Quantities editor for it."),1);
+    obsoleteRow->addWidget(manualButton("settingsSurfaceEnergyManual","Manual","misc.htm","surface_energy"));
+    legacyLayout->addLayout(obsoleteRow);
+    applyLegacyEnergies=new QPushButton("Apply legacy energies");
+    legacyLayout->addWidget(applyLegacyEnergies);
+    layout->insertWidget(layout->indexOf(gravityGroup)+1,legacyGroup);
+    connect(applyLegacyEnergies,&QPushButton::clicked,this,[this] {
+        QString why;
+        const bool ok=shell->authorDocument->setModelSettings(editorSettings(),&why);
+        report(ok,"Legacy energies applied as one Author entry",why);
+    });
+
+    // 21r: physical header settings. Each scalar has a labelled form cell;
+    // the tensor is an editable matrix, with one formula per coordinate pair.
+    auto physicalGroup=new QGroupBox("Physical settings (datafile header)");
+    auto physicalLayout=new QVBoxLayout(physicalGroup);
+    auto physicalForm=new QFormLayout;
+    const struct { const char *key,*hint,*page,*anchor; } physical[]={
+        {"temperature","Temperature used by thermal fluctuation commands","datafile.htm","temperature"},
+        {"merit_factor","Merit factor for the area/volume efficiency report","datafile.htm","merit_factor"},
+        {"gap_constant","Gap energy constant; spring_constant is the same engine value","datafile.htm","gap_constant"},
+        {"homothety","Target factor for volume-preserving homothety; requires bodies","datafile.htm","homothety"},
+        {"mobility","Scalar mobility formula, evaluated at every vertex","datafile.htm","mobility decl"}};
+    for(const auto &entry:physical) {
+        auto *edit=new QLineEdit; edit->setObjectName(QString("settingsPhysical_")+entry.key);
+        edit->setAccessibleName(entry.key); edit->setToolTip(entry.hint);
+        physicalFields.insert(entry.key,edit);
+        auto *row=new QHBoxLayout; row->addWidget(edit,1);
+        row->addWidget(manualButton(QString("settingsPhysicalManual_")+entry.key,"Manual",entry.page,entry.anchor));
+        physicalForm->addRow(QString(entry.key)=="gap_constant"?
+            QString("gap_constant / spring_constant:"):QString(entry.key)+":",row);
+    }
+    normalCurvature=new QCheckBox("normal_curvature");
+    normalCurvature->setObjectName("settingsNormalCurvature");
+    boundaryCurvature=new QCheckBox("boundary_curvature");
+    boundaryCurvature->setObjectName("settingsBoundaryCurvature");
+    for(const auto &entry:std::initializer_list<std::pair<QCheckBox *,const char *>>{
+            {normalCurvature,"normal_curvature"},{boundaryCurvature,"boundary_curvature"}}) {
+        auto *row=new QHBoxLayout; row->addWidget(entry.first,1);
+        row->addWidget(manualButton(QString("settingsPhysicalManual_")+entry.second,"Manual",
+                                    "datafile.htm",entry.second));
+        physicalForm->addRow(row);
+    }
+    physicalLayout->addLayout(physicalForm);
+    physicalLayout->addWidget(new QLabel("mobility_tensor: one formula per cell; leave all cells blank to omit it. "
+                                        "Use either mobility or mobility_tensor."));
+    mobilityTensor=new QTableWidget; mobilityTensor->setObjectName("settingsMobilityTensor");
+    mobilityTensor->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    physicalLayout->addWidget(mobilityTensor);
+    physicalLayout->addWidget(manualButton("settingsMobilityTensorManual","Mobility manual",
+                                         "datafile.htm","mobility_tensor"));
+    applyPhysical=new QPushButton("Apply physical settings"); applyPhysical->setObjectName("settingsApplyPhysical");
+    physicalLayout->addWidget(applyPhysical);
+    layout->insertWidget(layout->indexOf(legacyGroup)+1,physicalGroup);
+    connect(applyPhysical,&QPushButton::clicked,this,[this] {
+        QString why;
+        const bool ok=shell->authorDocument->setModelSettings(editorSettings(),&why);
+        report(ok,"Physical settings applied as one Author entry",why);
+    });
+
+    auto identityGroup=new QGroupBox("Identity and runtime metadata (read only)");
+    auto identityForm=new QFormLayout(identityGroup);
+    const struct { const char *key,*context,*page,*anchor; } identity[]={
+        {"evolver_version","minimum engine version declared by source","datafile.htm","evolver_version"},
+        {"phasefile","external phase tension file declared by source","datafile.htm","phasefile"},
+        {"total_time","elapsed model time in source","datafile.htm","total_time"},
+        {"phase","facet or body phase label","datafile.htm","phase"},
+        {"parameter_1","quantity or method parameter","datafile.htm","parameter_1"},
+        {"actual_volume","body's measured volume declaration","datafile.htm","actual_volume"},
+        {"lagrange_multiplier","body or quantity multiplier","datafile.htm","lagrange_multiplier"},
+        {"content_rank","constraint or boundary content order","datafile.htm","content_rank"}};
+    for(const auto &entry:identity) {
+        auto *value=new QLabel; value->setObjectName(QString("settingsIdentity_")+entry.key);
+        value->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        value->setToolTip(entry.context);
+        identityValues.insert(entry.key,value);
+        auto *row=new QHBoxLayout; row->addWidget(value,1);
+        row->addWidget(manualButton(QString("settingsIdentityManual_")+entry.key,"Manual",entry.page,entry.anchor));
+        identityForm->addRow(QString(entry.key)+":",row);
+    }
+    layout->insertWidget(layout->indexOf(physicalGroup)+1,identityGroup);
+
     // 21p: the default method names and the special normal vector.
     auto methodsGroup=new QGroupBox("Default methods and special normal (datafile header)");
     methodsGroup->setObjectName("settingsMethodDefaultsGroup");
@@ -578,6 +793,9 @@ ModelSettingsPanel::ModelSettingsPanel(Shell *owner,QWidget *parent):QWidget(par
         if(!refreshing) loadGroupParameters(symmetryGroup->currentData().toString());
     });
     connect(displayPeriods,&QCheckBox::toggled,this,[this](bool on) { displayPeriodTable->setEnabled(on); });
+    connect(viewTransformCount,qOverload<int>(&QSpinBox::valueChanged),this,[this](int count) {
+        if(!refreshing) shapeViewTransforms(count,shell->authorDocument->model().settings.spaceDimension);
+    });
     connect(setGroupParameters,&QPushButton::clicked,this,[this] {
         int changed=0; QString failed;
         for(int row=0;row<groupParameters->rowCount();++row) {
@@ -624,6 +842,50 @@ void ModelSettingsPanel::shapeTables(int n)
         choice->addItem("- "+columns[axis]+": head - a"+QString::number(axis+1),-1);
         wrapAxisRow->layout()->addWidget(choice);
         wrapAxes<<choice;
+    }
+}
+
+void ModelSettingsPanel::shapeViewTransforms(int count,int dimension)
+{
+    const int side=dimension+1;
+    const int oldRows=viewTransformTable->rowCount();
+    const int oldColumns=viewTransformTable->columnCount();
+    QVector<QStringList> prior;
+    for(int row=0;row<oldRows;++row) {
+        QStringList cells;
+        for(int col=0;col<oldColumns;++col) {
+            if(col==0 && row%side==0) {
+                auto *mode=qobject_cast<QComboBox *>(viewTransformTable->cellWidget(row,col));
+                cells<< (mode?mode->currentData().toString():QString());
+            } else cells<< (viewTransformTable->item(row,col)?viewTransformTable->item(row,col)->text():QString());
+        }
+        prior<<cells;
+    }
+    viewTransformTable->setColumnCount(side+2);
+    viewTransformTable->setRowCount(count*side);
+    QStringList headers{"Facet colors","Color"};
+    for(int col=0;col<side;++col) headers<<"c"+QString::number(col+1);
+    viewTransformTable->setHorizontalHeaderLabels(headers);
+    for(int row=0;row<count*side;++row) {
+        const int matrix=row/side,axis=row%side;
+        viewTransformTable->setVerticalHeaderItem(row,new QTableWidgetItem(
+            "M"+QString::number(matrix+1)+" r"+QString::number(axis+1)));
+        for(int col=0;col<side+2;++col) {
+            QString value=row<prior.size() && col<prior[row].size()?prior[row][col]:QString();
+            if(col==0 && axis==0) {
+                auto *mode=new QComboBox;
+                mode->addItem("Keep front/back","");
+                mode->addItem("Swap front/back","swap");
+                mode->addItem("Use color","color");
+                mode->setCurrentIndex(qMax(0,mode->findData(value)));
+                viewTransformTable->setCellWidget(row,col,mode);
+                continue;
+            }
+            if(col>1 && value.isEmpty()) value=axis==col-2?"1":"0";
+            auto *item=new QTableWidgetItem(value);
+            if(axis!=0 && col<2) item->setFlags(item->flags() & ~Qt::ItemIsEditable);
+            viewTransformTable->setItem(row,col,item);
+        }
     }
 }
 
@@ -734,6 +996,29 @@ ModelSettings ModelSettingsPanel::editorSettings() const
     result.symmetricContent=symmetricContent->isChecked();
     result.constraintTolerance=constraintTolerance->text().trimmed();   // 21n
     result.scaleLimit=scaleLimit->text().trimmed();
+    result.gravityConstant=gravityConstant->text().trimmed();
+    result.legacyEnergies.clear();
+    for(auto it=legacyEnergyFields.cbegin();it!=legacyEnergyFields.cend();++it)
+        if(!it.value()->text().trimmed().isEmpty()) result.legacyEnergies.insert(it.key(),it.value()->text().trimmed());
+    if(approximateCurvature->isChecked()) result.legacyEnergies.insert("approximate_curvature",{});
+    result.physicalSettings.clear();
+    for(auto it=physicalFields.cbegin();it!=physicalFields.cend();++it)
+        if(!it.value()->text().trimmed().isEmpty())
+            result.physicalSettings.insert(it.key(),it.value()->text().trimmed());
+    if(normalCurvature->isChecked()) result.physicalSettings.insert("normal_curvature",{});
+    if(boundaryCurvature->isChecked()) result.physicalSettings.insert("boundary_curvature",{});
+    result.mobilityTensor.clear();
+    bool tensorValue=false;
+    for(int row=0;row<mobilityTensor->rowCount();++row) {
+        QVector<QString> cells;
+        for(int column=0;column<mobilityTensor->columnCount();++column) {
+            const auto *item=mobilityTensor->item(row,column);
+            const auto value=item?item->text().trimmed():QString();
+            tensorValue|=!value.isEmpty(); cells.append(value);
+        }
+        result.mobilityTensor.append(cells);
+    }
+    if(!tensorValue) result.mobilityTensor.clear();
     // 21o: a length or coefficient counts only while its toggle is ticked.
     auto &e=result.evolution;
     e.autopop=evolutionAutopop->isChecked();
@@ -772,6 +1057,29 @@ ModelSettings ModelSettingsPanel::editorSettings() const
     result.periods=!result.periodic.isEmpty() || (group && group->usesPeriods)?matrix(periodTable)
                                                                                :QVector<QVector<QString>>();
     result.displayPeriods=displayPeriods->isChecked()?matrix(displayPeriodTable):QVector<QVector<QString>>();
+    result.torusDisplay=torusDisplay->currentData().toString();
+    result.viewTransformKind=viewTransformKind->currentData().toString();
+    result.viewTransforms.clear(); result.viewSwapColors.clear(); result.viewTransformColors.clear();
+    if(!result.viewTransformKind.isEmpty()) {
+        const int side=result.spaceDimension+1;
+        for(int k=0;k<viewTransformCount->value();++k) {
+            QVector<QVector<QString>> values;
+            for(int i=0;i<side;++i) {
+                QVector<QString> row;
+                for(int j=0;j<side;++j)
+                    row<< (viewTransformTable->item(k*side+i,j+2)?
+                        viewTransformTable->item(k*side+i,j+2)->text().trimmed():QString());
+                values<<row;
+            }
+            result.viewTransforms<<values;
+            auto *mode=qobject_cast<QComboBox *>(viewTransformTable->cellWidget(k*side,0));
+            const QString choice=mode?mode->currentData().toString():QString();
+            result.viewSwapColors<< (choice=="swap");
+            const QString color=viewTransformTable->item(k*side,1)?
+                viewTransformTable->item(k*side,1)->text().trimmed():QString();
+            result.viewTransformColors<< (choice=="color"?(color.isEmpty()?QString(" "):color):QString());
+        }
+    }
     return result;
 }
 
@@ -789,6 +1097,29 @@ void ModelSettingsPanel::loadSettings(const ModelSettings &settings)
     symmetricContent->setChecked(settings.symmetricContent);
     constraintTolerance->setText(settings.constraintTolerance);   // 21n
     scaleLimit->setText(settings.scaleLimit);
+    gravityConstant->setText(settings.gravityConstant);
+    for(auto it=legacyEnergyFields.cbegin();it!=legacyEnergyFields.cend();++it)
+        it.value()->setText(settings.legacyEnergies.value(it.key()));
+    approximateCurvature->setChecked(settings.legacyEnergies.contains("approximate_curvature"));
+    for(auto it=physicalFields.cbegin();it!=physicalFields.cend();++it)
+        it.value()->setText(settings.physicalSettings.value(it.key()));
+    normalCurvature->setChecked(settings.physicalSettings.contains("normal_curvature"));
+    boundaryCurvature->setChecked(settings.physicalSettings.contains("boundary_curvature"));
+    const int tensorSize=settings.spaceDimension;
+    mobilityTensor->setRowCount(tensorSize); mobilityTensor->setColumnCount(tensorSize);
+    QStringList tensorHeaders;
+    for(int axis=0;axis<tensorSize;++axis) tensorHeaders<<"x"+QString::number(axis+1);
+    mobilityTensor->setHorizontalHeaderLabels(tensorHeaders);
+    mobilityTensor->setVerticalHeaderLabels(tensorHeaders);
+    for(int row=0;row<tensorSize;++row)
+        for(int column=0;column<tensorSize;++column)
+            mobilityTensor->setItem(row,column,new QTableWidgetItem(
+                row<settings.mobilityTensor.size() && column<settings.mobilityTensor[row].size()?
+                    settings.mobilityTensor[row][column]:QString()));
+    for(auto it=identityValues.cbegin();it!=identityValues.cend();++it)
+        it.value()->setText(settings.identityMetadata.contains(it.key())?
+            settings.identityMetadata.value(it.key()):
+            settings.identityObservations.value(it.key(),"—"));
     {   // 21o
         const auto &e=settings.evolution;
         evolutionAutopop->setChecked(e.autopop);
@@ -849,7 +1180,21 @@ void ModelSettingsPanel::loadSettings(const ModelSettings &settings)
     fill(displayPeriodTable,settings.displayPeriods.isEmpty()?settings.periods:settings.displayPeriods);
     displayPeriods->setChecked(!settings.displayPeriods.isEmpty());
     displayPeriodTable->setEnabled(!settings.displayPeriods.isEmpty());
+    torusDisplay->setCurrentIndex(qMax(0,torusDisplay->findData(settings.torusDisplay)));
     loadGroupParameters(settings.symmetryGroup);
+    viewTransformKind->setCurrentIndex(qMax(0,viewTransformKind->findData(settings.viewTransformKind)));
+    viewTransformCount->setValue(settings.viewTransforms.size());
+    shapeViewTransforms(settings.viewTransforms.size(),n);
+    for(int k=0;k<settings.viewTransforms.size();++k) {
+        const int side=n+1;
+        auto *mode=qobject_cast<QComboBox *>(viewTransformTable->cellWidget(k*side,0));
+        if(mode) mode->setCurrentIndex(settings.viewSwapColors.value(k)?1:
+            settings.viewTransformColors.value(k).isEmpty()?0:2);
+        viewTransformTable->item(k*side,1)->setText(settings.viewTransformColors.value(k));
+        for(int i=0;i<side && i<settings.viewTransforms[k].size();++i)
+            for(int j=0;j<side && j<settings.viewTransforms[k][i].size();++j)
+                viewTransformTable->item(k*side+i,j+2)->setText(settings.viewTransforms[k][i][j]);
+    }
 }
 
 QString ModelSettingsPanel::selectedWarningId() const

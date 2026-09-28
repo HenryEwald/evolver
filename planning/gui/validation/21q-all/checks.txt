@@ -1,0 +1,57 @@
+PASS 21p prerequisite gate recorded PASS
+PASS mound imports a typed gravity value
+PASS mound gravity value patches in kept source: 
+PASS mound patched source imports typed
+PASS mound handwritten gravity variant prepared
+PASS mound preserving patch changes only the gravity value bytes
+PASS mound patched and handwritten load energy agree within 1e-10
+PASS column imports a typed gravity value
+PASS column gravity value patches in kept source: 
+PASS column patched source imports typed
+PASS column handwritten gravity variant prepared
+PASS column preserving patch changes only the gravity value bytes
+PASS column patched and handwritten load energy agree within 1e-10
+PASS addload_example imports a typed gravity value
+PASS addload_example gravity value patches in kept source: 
+PASS addload_example patched source imports typed
+PASS addload_example handwritten gravity variant prepared
+PASS addload_example preserving patch changes only the gravity value bytes
+PASS addload_example patched and handwritten load energy agree within 1e-10
+PASS crystal imports Wulff as a typed file declaration
+PASS Wulff patch keeps the crystal file and spelling around the path: 
+PASS patched and handwritten crystal have equal native load energy
+PASS canonical and original crystal have equal native load energy
+PASS squared_curvature alias imports through canonicalKeyword
+PASS editing an aliased modulus keeps its source spelling: 
+PASS surface_energy is an engine-refused obsolete declaration (1702), diagnosed by import
+PASS bare knot_energy is a named method, diagnosed as an invalid header declaration
+PASS approximate_curvature imports as a typed declaration
+PASS approximate_curvature canonical and handwritten load energies agree within 1e-10
+PASS square_curvature imports as a typed declaration
+PASS square_curvature canonical and handwritten load energies agree within 1e-10
+PASS square_gaussian_curvature imports as a typed declaration
+PASS square_gaussian_curvature canonical and handwritten load energies agree within 1e-10
+PASS mean_curvature_integral imports as a typed declaration
+PASS mean_curvature_integral canonical and handwritten load energies agree within 1e-10
+PASS gauss_curvature imports as a typed declaration
+PASS gauss_curvature canonical and handwritten load energies agree within 1e-10
+PASS conducting_knot_energy imports as a typed declaration
+PASS conducting_knot_energy preserves the knot fixture while patching its modulus: 
+PASS conducting_knot_energy canonical and handwritten load energies agree within 1e-10
+PASS insulating_knot_energy imports as a typed declaration
+PASS insulating_knot_energy preserves the knot fixture while patching its modulus: 
+PASS insulating_knot_energy canonical and handwritten load energies agree within 1e-10
+PASS cube source opens in the Author document
+PASS Model settings panel exists
+PASS gravity field applies as an Author entry
+PASS gravity value survives author JSON
+PASS gravity Manual link reaches datafile.htm
+PASS widget-generated cube and handwritten gravity declaration have equal load energy
+PASS curvature fields apply as an Author entry
+PASS legacy energies survive author JSON
+PASS curvature widget source reloads with typed declarations
+PASS curvature widget and handwritten cube energies agree within 1e-10
+PASS Wulff manual link reaches datafile.htm
+PASS every legacy energy capability and field has a reachable local manual page
+checks 55
+RESULT PASS

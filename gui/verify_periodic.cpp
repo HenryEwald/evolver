@@ -527,7 +527,7 @@ int verifyPeriodic(Shell &shell,Engine &active,const QString &engineExecutable,c
     // Two engines, one script: `first` is the active simulation (driven
     // through the shell) or a probe; the second is always a probe.
     auto compare=[&](const QString &name,Engine &first,bool firstViaShell,const QString &secondPath,
-                     const QString &extra,int expectedValues) {
+                     const QString &extra,int expectedValues,const QString &setup=QString()) {
         Engine probe(nullptr);
         probe.options={"-p1"};
         probe.launch(engineExecutable,secondPath,root.absolutePath());
@@ -538,6 +538,10 @@ int verifyPeriodic(Shell &shell,Engine &active,const QString &engineExecutable,c
         check(a==b && a.value("torus").toBool() && a.value("symmetry_group").toBool(),
               name+": both engines publish the torus and symmetry capabilities, representation, model type, "
               "dimension and identical counts");
+        if(!setup.isEmpty()) {
+            check(run(first,firstViaShell,{setup})==1 && run(probe,false,{setup})==1,
+                  name+": both engines apply the same initial target setting");
+        }
         const auto lines=commands+QStringList{extra};
         const auto firstStart=first.stdoutBytes.size(),probeStart=probe.stdoutBytes.size();
         const int firstSent=run(first,firstViaShell,lines),probeSent=run(probe,false,lines);
@@ -621,6 +625,86 @@ int verifyPeriodic(Shell &shell,Engine &active,const QString &engineExecutable,c
           std::fabs(twoValues.value("r1g10 volume2").toDouble()-0.5)<1e-8,
           "twointor loads as 26 vertices and 72 triangles (each polygon gets a centre) and keeps both bodies at "
           "volume 0.5 within 1e-8");
+
+    // The numeric torus wrap is the same packed group element as * * +
+    // (POSWRAP << (2*TWRAPBITS), with TWRAPBITS=6 in src/extern.h).
+    QByteArray numericTwo=readFile("fe/twointor.fe");
+    check(numericTwo.replace("7     1  8 * * +","7     1  8 wrap 4096")!=readFile("fe/twointor.fe") &&
+          save("twointor-numeric-wrap.fe",numericTwo),"edge 7's z wrap has a numeric form");
+    const auto numericImport=SourceDocument::importRoot(numericTwo,"twointor-numeric-wrap.fe");
+    check(numericImport.currentTextValid() && numericImport.opaqueRegions().isEmpty() &&
+          numericImport.document().edges.value(6).wrapCode=="4096",
+          "the numeric torus wrap imports as an editable edge wrap code");
+    Engine numericEngine(nullptr);
+    numericEngine.options={"-p1"};
+    numericEngine.launch(engineExecutable,QDir(directory).absoluteFilePath("twointor-numeric-wrap.fe"),
+                         root.absolutePath());
+    wait([&] { return (numericEngine.ready && numericEngine.haveState) ||
+                  numericEngine.failed || numericEngine.finished; });
+    log<<"numeric_published "<<QJsonDocument(published(numericEngine)).toJson(QJsonDocument::Compact)<<'\n';
+    check(wait([&] { return (numericEngine.ready && numericEngine.haveState) ||
+                       numericEngine.failed || numericEngine.finished; }) &&
+          numericEngine.ready && !numericEngine.failed &&
+          numericEngine.stateValues.value("counts").toObject().value("edges").toString()=="96" &&
+          numericEngine.stateValues.value("counts").toObject().value("facets").toString()=="72",
+          "numeric and symbol wraps load with identical real-engine counts");
+    const auto numericStart=numericEngine.stdoutBytes.size();
+    check(numericEngine.submit("printf \"V21T energy %.17g\\n\", total_energy") &&
+          wait([&] { return numericEngine.stdoutBytes.mid(numericStart).contains("V21T energy "); }) &&
+          QString::fromUtf8(numericEngine.stdoutBytes.mid(numericStart)).contains(
+              "V21T energy "+twoValues.value("load energy")),
+          "numeric and symbol wraps have identical real-engine load energy");
+    numericEngine.stop(); wait([&] { return numericEngine.finished; },10000);
+    QByteArray axialTwo=readFile("fe/twointor.fe");
+    axialTwo.replace("1  0.50 0.00 0.75","1  0.50 0.00 0.75 axial_point");
+    const auto axialImport=SourceDocument::importRoot(axialTwo,"twointor-axial.fe");
+    check(axialImport.currentTextValid() && axialImport.opaqueRegions().isEmpty() &&
+          axialImport.document().vertices.value(0).properties.axialPoint &&
+          save("twointor-axial.fe",axialTwo),
+          "axial_point is an editable vertex property with no source-only region");
+    Engine axialEngine(nullptr);
+    axialEngine.options={"-p1"};
+    axialEngine.launch(engineExecutable,QDir(directory).absoluteFilePath("twointor-axial.fe"),
+                       root.absolutePath());
+    check(wait([&] { return (axialEngine.ready && axialEngine.haveState) ||
+                       axialEngine.failed || axialEngine.finished; }) &&
+          axialEngine.ready && !axialEngine.failed,
+          "a vertex axial_point loads in the real engine");
+    axialEngine.stop(); wait([&] { return axialEngine.finished; },10000);
+
+    // 21t: the six homogeneous generator matrices in the Weaire-Phelan
+    // sample were V14's remaining symmetry source-only region.
+    const QString phelancPath=root.filePath("fe/phelanc.fe");
+    const auto phelanc=SourceDocument::importRoot(readFile("fe/phelanc.fe"),phelancPath);
+    const auto &pd=phelanc.document();
+    check(phelanc.currentTextValid() && phelanc.opaqueRegions().isEmpty() &&
+          pd.settings.viewTransformKind=="view_transform_generators" &&
+          pd.settings.viewTransforms.size()==6 && pd.settings.viewTransforms[0].size()==4 &&
+          pd.settings.viewTransforms[0][0][3]=="2",
+          "phelanc imports all six generator matrices as typed values without source-only regions");
+    QByteArray phelancText=pd.emitCanonical().source;
+    // The read program is a separate coverage row. Keep its exact bytes here:
+    // it sets all body targets to 1 before evolution.
+    const auto originalPhelanc=readFile("fe/phelanc.fe");
+    if(phelanc.readSection())
+        phelancText+=originalPhelanc.mid(phelanc.readSection()->source.byteBegin+4);
+    const auto phelancAgain=SourceDocument::importRoot(phelancText,"phelanc-reemitted.fe");
+    check(phelancAgain.currentTextValid() &&
+          phelancAgain.document().settings.viewTransforms==pd.settings.viewTransforms &&
+          phelancAgain.document().settings.viewTransformKind==pd.settings.viewTransformKind,
+          "the emitted generators re-import with the same kind and 96 values");
+    check(save("phelanc-reemitted.fe",phelancText),"re-emitted phelanc saved as evidence");
+    Engine phelancOriginal(nullptr);
+    phelancOriginal.options={"-p1"};
+    phelancOriginal.launch(engineExecutable,phelancPath,root.absolutePath());
+    check(wait([&] { return (phelancOriginal.ready && phelancOriginal.haveState) ||
+                       phelancOriginal.failed || phelancOriginal.finished; }) &&
+          phelancOriginal.ready && !phelancOriginal.failed,
+          "phelanc original loads in a real engine");
+    compare("phelanc",phelancOriginal,false,QDir(directory).absoluteFilePath("phelanc-reemitted.fe"),
+            "printf \"V08P r1g10 volume2 %.17g\\n\", body[2].volume",22);
+    phelancOriginal.stop();
+    wait([&] { return phelancOriginal.finished; },10000);
 
     // ---- 7. symmetry groups ------------------------------------------------------------
     const int beforeGroup=document.historyCursor();
