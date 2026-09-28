@@ -1,0 +1,140 @@
+fe/cube.fe: list facetedge where id == 1 => ok
+fe/cube.fe: refine facetedge where id == 1 => ERROR 1241: Can refine only edges or facets.
+fe/cube.fe: delete facetedge where id == 1 => ERROR 1392: Can delete only edges or facets.
+fe/cube.fe: fix facetedge where id == 1 => ok
+fe/cube.fe: unfix facetedge where id == 1 => ok
+fe/cube.fe: dissolve facetedge where id == 1 => ok
+fe/cube.fe: vertex_average facetedge where id == 1 => ERROR 1238: Can vertex_average only vertices.
+fe/cube.fe: equiangulate facetedge where id == 1 => ERROR 2501: Can edgeswap only edges.
+fe/cube.fe: edgeswap facetedge where id == 1 => ERROR 1394: Can edgeswap only edges.
+fe/cube.fe: pop facetedge where id == 1 => ERROR 2433: Can pop only edges or vertices.
+fe/cube.fe: reverse_orientation facetedge where id == 1 => ERROR 4392: Can reverse_orientation only edges or facets.
+fe/cube.fe: set facetedge color red where id == 1 => ERROR 1487: Color only for edges or facets.
+fe/cube.fe: set facetedge fixed where id == 1 => ok
+fe/cube.fe: set facetedge no_refine where id == 1 => ERROR 1395: No_refine only applies to edges or facets.
+fe/cube.fe: set facetedge density 2 where id == 1 => ok
+fe/cube.fe: set facetedge tag 3 where id == 1 => ERROR 1484: Tag only for facets now.
+fe/cube.fe: print count(facetedge,1) => ok
+fe/cube.fe: print sum(facetedge,id) => ok
+fe/cube.fe: foreach facetedge fe where id < 3 do print fe.id => ok
+fe/cube.fe: foreach facetedge fe where id == 1 do print fe.edge[1].id => ok
+fe/cube.fe: foreach facetedge fe where id == 1 do print fe.facet[1].id => ok
+fe/cube.fe: foreach vertex pp where id == 1 do foreach pp.vertex cc do print cc.id => ERROR 1403: Cannot do vertices of vertex.
+fe/cube.fe: foreach vertex pp where id == 1 do foreach pp.edge cc do print cc.id => ok
+fe/cube.fe: foreach vertex pp where id == 1 do foreach pp.facet cc do print cc.id => ok
+fe/cube.fe: foreach vertex pp where id == 1 do foreach pp.body cc do print cc.id => ERROR 1216: Can't do vertex bodies yet.
+fe/cube.fe: foreach vertex pp where id == 1 do foreach pp.facetedge cc do print cc.id => ERROR 1403: Cannot do vertices of vertex.
+fe/cube.fe: foreach edge pp where id == 1 do foreach pp.vertex cc do print cc.id => ok
+fe/cube.fe: foreach edge pp where id == 1 do foreach pp.edge cc do print cc.id => ERROR 1406: Cannot do edges of edge.
+fe/cube.fe: foreach edge pp where id == 1 do foreach pp.facet cc do print cc.id => ok
+fe/cube.fe: foreach edge pp where id == 1 do foreach pp.body cc do print cc.id => ERROR 1217: Can't do edge bodies yet.
+fe/cube.fe: foreach edge pp where id == 1 do foreach pp.facetedge cc do print cc.id => ok
+fe/cube.fe: foreach facet pp where id == 1 do foreach pp.vertex cc do print cc.id => ok
+fe/cube.fe: foreach facet pp where id == 1 do foreach pp.edge cc do print cc.id => ok
+fe/cube.fe: foreach facet pp where id == 1 do foreach pp.facet cc do print cc.id => ERROR 1409: Cannot do facets of facet.
+fe/cube.fe: foreach facet pp where id == 1 do foreach pp.body cc do print cc.id => ok
+fe/cube.fe: foreach facet pp where id == 1 do foreach pp.facetedge cc do print cc.id => ERROR 3755: Cannot do facetedges of facet.
+fe/cube.fe: foreach body pp where id == 1 do foreach pp.vertex cc do print cc.id => ERROR 1214: Can't do body vertices yet.
+fe/cube.fe: foreach body pp where id == 1 do foreach pp.edge cc do print cc.id => ERROR 1215: Can't do body edges yet.
+fe/cube.fe: foreach body pp where id == 1 do foreach pp.facet cc do print cc.id => ok
+fe/cube.fe: foreach body pp where id == 1 do foreach pp.body cc do print cc.id => ERROR 1410: Internal error: Bad INIT_ELEMENT_ type.
+fe/cube.fe: foreach body pp where id == 1 do foreach pp.facetedge cc do print cc.id => ERROR 1410: Internal error: Bad INIT_ELEMENT_ type.
+fe/cube.fe: foreach facetedge pp where id == 1 do foreach pp.vertex cc do print cc.id => ERROR 3914: Facetedge can only have edge or facet subelement.
+fe/cube.fe: foreach facetedge pp where id == 1 do foreach pp.edge cc do print cc.id => ok
+fe/cube.fe: foreach facetedge pp where id == 1 do foreach pp.facet cc do print cc.id => ok
+fe/cube.fe: foreach facetedge pp where id == 1 do foreach pp.body cc do print cc.id => ERROR 3914: Facetedge can only have edge or facet subelement.
+fe/cube.fe: foreach facetedge pp where id == 1 do foreach pp.facetedge cc do print cc.id => ERROR 3914: Facetedge can only have edge or facet subelement.
+fe/cube.fe: foreach vertex[1].vertex cc do print cc.id => ERROR 1403: Cannot do vertices of vertex.
+fe/cube.fe: foreach vertex[1].edge cc do print cc.id => ok
+fe/cube.fe: foreach vertex[1].facet cc do print cc.id => ok
+fe/cube.fe: foreach vertex[1].body cc do print cc.id => ERROR 1216: Can't do vertex bodies yet.
+fe/cube.fe: foreach vertex[1].facetedge cc do print cc.id => ERROR 1403: Cannot do vertices of vertex.
+fe/cube.fe: foreach edge[1].vertex cc do print cc.id => ok
+fe/cube.fe: foreach edge[1].edge cc do print cc.id => ERROR 1406: Cannot do edges of edge.
+fe/cube.fe: foreach edge[1].facet cc do print cc.id => ok
+fe/cube.fe: foreach edge[1].body cc do print cc.id => ERROR 1217: Can't do edge bodies yet.
+fe/cube.fe: foreach edge[1].facetedge cc do print cc.id => ok
+fe/cube.fe: foreach facet[1].vertex cc do print cc.id => ok
+fe/cube.fe: foreach facet[1].edge cc do print cc.id => ok
+fe/cube.fe: foreach facet[1].facet cc do print cc.id => ERROR 1409: Cannot do facets of facet.
+fe/cube.fe: foreach facet[1].body cc do print cc.id => ok
+fe/cube.fe: foreach facet[1].facetedge cc do print cc.id => ERROR 3755: Cannot do facetedges of facet.
+fe/cube.fe: foreach body[1].vertex cc do print cc.id => ERROR 1214: Can't do body vertices yet.
+fe/cube.fe: foreach body[1].edge cc do print cc.id => ERROR 1215: Can't do body edges yet.
+fe/cube.fe: foreach body[1].facet cc do print cc.id => ok
+fe/cube.fe: foreach body[1].body cc do print cc.id => ERROR 1410: Internal error: Bad INIT_ELEMENT_ type.
+fe/cube.fe: foreach body[1].facetedge cc do print cc.id => ERROR 1410: Internal error: Bad INIT_ELEMENT_ type.
+fe/cube.fe: foreach facetedge[1].vertex cc do print cc.id => ERROR 3914: Facetedge can only have edge or facet subelement.
+fe/cube.fe: foreach facetedge[1].edge cc do print cc.id => ok
+fe/cube.fe: foreach facetedge[1].facet cc do print cc.id => ok
+fe/cube.fe: foreach facetedge[1].body cc do print cc.id => ERROR 3914: Facetedge can only have edge or facet subelement.
+fe/cube.fe: foreach facetedge[1].facetedge cc do print cc.id => ERROR 3914: Facetedge can only have edge or facet subelement.
+fe/cube.fe: foreach edge[1].vertex[2].edge ee do print ee.id => ok
+fe/cube.fe: foreach edge[1].vertex[2] vv do print vv.id => ok
+fe/cube.fe: foreach edge[1].vertex do print id => ok
+fe/cube.fe: foreach edge[1] ee do print ee.id => ok
+fe/cube.fe: foreach edge[1] do print id => ok
+fe/cube.fe: foreach edge[1].vertex[3] vv do print vv.id => ERROR 1280: Index, 3, exceeds the number of vertices on an edge, 2.
+fe/cube.fe: foreach edge[1].vertex vertex do print id => ERROR 3988: Illegal command syntax.
+fe/cube.fe: foreach edge.vertex vv do print vv.id => ERROR 3988: Illegal command syntax.
+fe/cube.fe: foreach edge[1].vertex[2].edge[1].facet ff do print ff.id => ok
+fe/cube.fe: foreach facet ff where id == 1 do foreach ff.vertex[1].edge ee do print ee.id => ok
+fe/cube.fe: list edge[1].vertex => ok
+fe/cube.fe: refine facet[1].edge => ok
+fe/cube.fe: set edge[1].vertex color red => ERROR 1487: Color only for edges or facets.
+fe/cube.fe: set edge[1].vertex[1] x 0.5 => ok
+fe/cube.fe: edge[1].vertex[1].x := 0.5 => ok
+fe/cube.fe: print sum(edge[1].vertex, x) => ok
+fe/cube.fe: print sum(vertex[1].edge ee where ee.id > 1, length) => ok
+fe/cube.fe: print max(edge[1].vertex[2].facet, area) => ok
+fe/cube.fe: foreach facet ff where id == 1 do print sum(ff.edge, length) => ok
+fe/cube.fe: foreach facet ff where id == 1 do print sum(ff.vertex[1].edge, length) => ok
+fe/cube.fe: histogram(edge, length) => ok
+fe/cube.fe: loghistogram(facet where area > 0, area) => ok
+fe/cube.fe: histogram(vertex[1].edge, length) => ok
+fe/cube.fe: foreach facet ff where id == 1 do histogram(ff.edge, length) => ok
+fe/cube.fe: foreach vertex[3] vv do print x => ok
+fe/cube.fe: foreach vertex[3] vv do print vv.x => ok
+fe/cube.fe: foreach vertex[3] vv where x > 100 do print vv.x => ok
+fe/cube.fe: list vertex[3] vv => ok
+fe/cube.fe: list vertex[3] vv where vv.id == 3 => ok
+fe/simplex3.fe: foreach vertex pp where id == 1 do foreach pp.vertex cc do print cc.id => ERROR 1403: Cannot do vertices of vertex.
+fe/simplex3.fe: foreach vertex pp where id == 1 do foreach pp.edge cc do print cc.id => ERROR 1402: Vertex edge iterator not valid in simplex model.
+fe/simplex3.fe: foreach vertex pp where id == 1 do foreach pp.facet cc do print cc.id => ok
+fe/simplex3.fe: foreach vertex pp where id == 1 do foreach pp.body cc do print cc.id => ERROR 1216: Can't do vertex bodies yet.
+fe/simplex3.fe: foreach edge pp where id == 1 do foreach pp.vertex cc do print cc.id => ok
+fe/simplex3.fe: foreach edge pp where id == 1 do foreach pp.edge cc do print cc.id => ERROR 1406: Cannot do edges of edge.
+fe/simplex3.fe: foreach edge pp where id == 1 do foreach pp.facet cc do print cc.id => ERROR 1404: Edge facet iterator not valid in simplex model.
+fe/simplex3.fe: foreach edge pp where id == 1 do foreach pp.body cc do print cc.id => ERROR 1405: Edge body iterator not valid in simplex model.
+fe/simplex3.fe: foreach facet pp where id == 1 do foreach pp.vertex cc do print cc.id => ok
+fe/simplex3.fe: foreach facet pp where id == 1 do foreach pp.edge cc do print cc.id => ERROR 1407: Facet edge iterator not valid in simplex model.
+fe/simplex3.fe: foreach facet pp where id == 1 do foreach pp.facet cc do print cc.id => ERROR 1409: Cannot do facets of facet.
+fe/simplex3.fe: foreach facet pp where id == 1 do foreach pp.body cc do print cc.id => ERROR 1408: Facet body iterator not valid in simplex model.
+fe/simplex3.fe: foreach body pp where id == 1 do foreach pp.vertex cc do print cc.id => ERROR 1214: Can't do body vertices yet.
+fe/simplex3.fe: foreach body pp where id == 1 do foreach pp.edge cc do print cc.id => ERROR 1215: Can't do body edges yet.
+fe/simplex3.fe: foreach body pp where id == 1 do foreach pp.facet cc do print cc.id => ok
+fe/simplex3.fe: foreach body pp where id == 1 do foreach pp.body cc do print cc.id => ERROR 1410: Internal error: Bad INIT_ELEMENT_ type.
+fe/mound.fe: print count(vertex where on_constraint 1, 1) => ok
+fe/mound.fe: print count(vertex where hit_constraint 1, 1) => ok
+fe/mound.fe: print count(vertex where on_boundary 1, 1) => ok
+fe/qmound.fe: print count(vertex where on_quantity vol, 1) => ok
+fe/mound.fe: print count(edge where on_constraint 1, 1) => ok
+fe/mound.fe: print count(edge where hit_constraint 1, 1) => ERROR 1273: Can do hit_constraints only on vertices (in command).
+fe/mound.fe: print count(edge where on_boundary 1, 1) => ok
+fe/qmound.fe: print count(edge where on_quantity vol, 1) => ok
+fe/mound.fe: print count(facet where on_constraint 1, 1) => ok
+fe/mound.fe: print count(facet where hit_constraint 1, 1) => ERROR 1273: Can do hit_constraints only on vertices (in command).
+fe/mound.fe: print count(facet where on_boundary 1, 1) => ok
+fe/qmound.fe: print count(facet where on_quantity vol, 1) => ok
+fe/mound.fe: print count(body where on_constraint 1, 1) => ERROR 1272: Can't do constraints on this type element (in command).
+fe/mound.fe: print count(body where hit_constraint 1, 1) => ERROR 1273: Can do hit_constraints only on vertices (in command).
+fe/mound.fe: print count(body where on_boundary 1, 1) => ERROR 1274: Can't do boundary on a body (in command).
+fe/qmound.fe: print count(body where on_quantity vol, 1) => ok
+fe/mound.fe: print count(facetedge where on_constraint 1, 1) => ERROR 1272: Can't do constraints on this type element (in command).
+fe/mound.fe: print count(facetedge where hit_constraint 1, 1) => ERROR 1273: Can do hit_constraints only on vertices (in command).
+fe/mound.fe: print count(facetedge where on_boundary 1, 1) => ERROR 1274: Can't do boundary on a facetedge (in command).
+fe/qmound.fe: print count(facetedge where on_quantity vol, 1) => ?
+fe/mound.fe: print count(vertex where on_quantity qq, 1) => ERROR 4004: Need constraint name or number after ON_QUANTITY
+fe/mound.fe: print count(vertex where on_method_instance qq, 1) => ERROR 3813: Need constraint name or number after ON_METHOD_INSTANCE_
+fe/mound.fe: foreach edge ee where ee.on_constraint 1 do print ee.id => ok
+fe/mound.fe: print count(edge where on_constraint 0+1, 1) - count(edge where on_constraint 1, 1) => ok

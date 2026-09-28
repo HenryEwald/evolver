@@ -703,6 +703,13 @@ int verifyAcceptance(Shell &shell,Engine &active,const QString &engineExecutable
         csv.open(QIODevice::WriteOnly|QIODevice::Text);
         QTextStream out(&csv);
         out<<"source,bytes,import_ms,valid,blocks,opaque_blocks,opaque_expression_nodes,opaque_rows,lossless,first_diagnostic\n";
+        // 21w: one line per source-only block or expression node, for the
+        // cards that close each row.
+        QFile regionsFile(evidence("corpus-program-regions.csv"));
+        regionsFile.open(QIODevice::WriteOnly|QIODevice::Text);
+        QTextStream regionsOut(&regionsFile);
+        regionsOut<<"source,coverage_row,kind,first_line\n";
+        auto regionText=[](QString text) { return text.section('\n',0,0).trimmed().left(110).replace('"',"'"); };
         QStringList sources;
         for(const auto &name: QDir(root.filePath("fe")).entryList({"*.cmd"},QDir::Files,QDir::Name)) sources<<"fe/"+name;
         for(const auto &name: QDir(root.filePath("fe")).entryList({"*.fe"},QDir::Files,QDir::Name)) sources<<"fe/"+name+"#read";
@@ -731,7 +738,10 @@ int verifyAcceptance(Shell &shell,Engine &active,const QString &engineExecutable
             int opaque=0,opaqueNodes=0;
             QMap<QString,int> rows;
             for(const auto *s: all)
-                if(s->kind==Statement::Kind::Opaque) { ++opaque; rows[s->coverage]+=1; noteOpaque(s->coverage,sourceName); }
+                if(s->kind==Statement::Kind::Opaque) {
+                    ++opaque; rows[s->coverage]+=1; noteOpaque(s->coverage,sourceName);
+                    regionsOut<<sourceName<<','<<s->coverage<<",block,\""<<regionText(s->text)<<"\"\n";
+                }
             // 21i: every expression field parsed as the program validator
             // parses it, in its element scopes and with the program's string
             // variables (before 21i, name.attr of an enclosing foreach was
@@ -745,6 +755,7 @@ int verifyAcceptance(Shell &shell,Engine &active,const QString &engineExecutable
                 if(!parsed.expr) continue;
                 for(const auto &row: Expressions::opaqueCoverage(*parsed.expr)) {
                     ++opaqueNodes; rows[row]+=1; noteOpaque(row,sourceName);
+                    regionsOut<<sourceName<<','<<row<<",node,\""<<regionText(field.text)<<"\"\n";
                 }
             }
             QStringList rowText; for(auto it=rows.begin();it!=rows.end();++it) rowText<<it.key()+":"+QString::number(it.value());
@@ -764,16 +775,14 @@ int verifyAcceptance(Shell &shell,Engine &active,const QString &engineExecutable
         }
         for(const auto &r: refused) log<<"  refused: "<<r<<'\n';
         int silent=0; for(const auto &r: refused) silent+=r.endsWith("(no error diagnostic)");
-        // Measured in V14 (refused-programs-cli.txt): the engine reads the ones
-        // refused for a foreach header without error - each uses an indexed
-        // subelement generator the importer does not model - and gives 2624
-        // for the two refused with 2624.
-        int subelement=0; for(const auto &r: refused) subelement+=r.contains("foreach loop needs 'do'");
-        check(silent==0 && (refused.isEmpty() || QFileInfo::exists(root.filePath("planning/gui/sessions/21v.md"))),
-              QString("measured gap: %1 sample programs do not import as blocks, each with a reason (%2 without one); "
-                      "%3 of them are valid engine syntax refused at an indexed subelement generator "
-                      "(foreach edge[e_id].vertex ...) with a misleading 'needs do' message - card 21v; the rest the "
-                      "engine refuses too (2624)").arg(refused.size()).arg(silent).arg(subelement));
+        // Measured in V14 (refused-programs-cli.txt): ten programs the engine
+        // reads were refused at an indexed subelement generator; 21v imports
+        // them.  The engine gives 2624 for the two still refused with 2624.
+        int engineRefused=0; for(const auto &r: refused) engineRefused+=r.contains("2624");
+        check(silent==0 && engineRefused==refused.size(),
+              QString("%1 sample programs do not import as blocks, each with a reason (%2 without one); each is "
+                      "refused with the engine's own error 2624 (21v imports the ten V14 found refused at an "
+                      "indexed subelement generator)").arg(refused.size()).arg(silent));
         log<<"program corpus: "<<total<<" sources, "<<valid<<" valid, "<<clean<<" with no source-only block or node, "
            <<lossless<<"/"<<validCount<<" valid imports keep their exact bytes\n";
         check(total>=60 && lossless==validCount,

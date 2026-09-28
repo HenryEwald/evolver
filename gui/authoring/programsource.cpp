@@ -28,7 +28,8 @@ bool isKeyword(const QString &word)
     return words.contains(word.toLower());
 }
 
-const QStringList elementWords={"vertex","vertices","edge","edges","facet","facets","body","bodies"};
+const QStringList elementWords={"vertex","vertices","edge","edges","facet","facets","body","bodies","facetedge",
+                                 "facetedges"};
 
 QString singularElement(const QString &word)
 {
@@ -37,6 +38,7 @@ QString singularElement(const QString &word)
     if(w=="edges") return "edge";
     if(w=="facets") return "facet";
     if(w=="bodies") return "body";
+    if(w=="facetedges") return "facetedge";
     return w;
 }
 
@@ -378,11 +380,16 @@ struct Parser {
     // boundary rules: to a ';' or a closing brace at depth 0, or (top level)
     // to a newline that ends the command.
     int skip(int from,bool top) const {
-        int depth=0,i=from;
+        int depth=0,i=from,ifs=0;
         bool header=is(from,"procedure") || is(from,"function");
         while(!end(i)) {
+            if(depth==0 && ident(i) && word(i)=="if") ++ifs;
             if(depth==0 && i>from) {
                 if(is(i,";") || is(i,"}") || is(i,")") || is(i,"]")) break;
+                // 21v: an `else` the kept text did not open belongs to the
+                // enclosing if (`if a then kept(1) else b`).
+                if(ident(i) && word(i)=="else" && ifs==0) break;
+                if(ident(i) && word(i)=="else") --ifs;
                 if(!header && boundary(i,top)) break;
             }
             if(is(i,"(") || is(i,"[") || is(i,"{")) ++depth;
@@ -658,22 +665,149 @@ struct Parser {
             s.verb=w;
             field("verb",p);
             ++p;
-            if(!selectorStart(p)) throw Unsupported{"program.element_ops","set of something other than elements"};
-            selector(s,syn,top,false);
-            // An element name, then the attribute.
-            if(ident(p) && !findElementAttribute(word(p)) && ident(p+1) && findElementAttribute(word(p+1))) {
-                s.selector.binding=tok(p).text; field("binding",p); ++p;
+            // 21w: the generator, or the enclosing element itself by name
+            // (`set ff color red` inside `foreach facet ff`).
+            if(selectorStart(p)) selector(s,syn,top,false);
+            else if(!bound(s,syn)) throw Unsupported{"program.element_ops","set of something other than elements"};
+            const bool isBound=s.selector.source==ElementSelector::Source::Bound;
+            // `set ff.attr value` (setattribb: an optional dot before the
+            // attribute).
+            bool dotted=false;
+            if(is(p,".") && ident(p+1)) { dotted=true; ++p; }
+            auto known=[&](int i) {
+                return findElementAttribute(word(i)) || word(i)=="quantity" || word(i)=="method_instance";
+            };
+            // An element name, then the attribute (`set edge ee attr value`).
+            if(!isBound && !dotted && ident(p) && !known(p) && ident(p+1) && !boundary(p+1,top) &&
+               !is(p+1,"where")) {
+                // A valued keyword with nothing after it is the value
+                // (`set body old_volume volume`), not the attribute.
+                auto ends=[&](int i) { return end(i) || boundary(i,top) || is(i,"where") || is(i,";") || is(i,"}"); };
+                const auto *second=findElementAttribute(word(p+1));
+                bool name=known(p+1) && !(second && second->takesValue && ends(p+2));
+
+                if(!name && extraAttributeName(tok(p+1).text)) {
+                    // Both are names: the first is the attribute when the rest
+                    // reads as its value, else it names the element.
+                    const int to=scan(p+1,top);
+                    auto scope=elements;
+                    scope.append({QString(),s.selector.element,s.authorId});
+                    name=!parseExpression(text(p+1,to),scope);
+                }
+                if(name) { s.selector.binding=tok(p).text; field("binding",p); ++p; }
             }
-            const auto *info=findElementAttribute(word(p));
-            if(!info) throw Unsupported{"program.element_ops","an attribute without a V10 visual editor"};
-            s.attribute=info->name;
-            field("attribute",p);
-            ++p;
-            if(info->takesValue && w=="set") {
-                elements.append({s.selector.binding,s.selector.element,s.authorId});
-                s.expression=expr(p,top,s,syn,"expression");
+            if(!ident(p) || boundary(p,top)) throw Unsupported{"program.element_ops","a set without an attribute"};
+            ElementName scopeName{s.selector.binding,s.selector.element,s.authorId};
+            if(word(p)=="quantity" || word(p)=="method_instance") {
+                // set/unset element_gen QUANTITY_ name | METHOD_INSTANCE_ name
+                s.attribute=word(p);
+                field("attribute",p);
+                ++p;
+                if(!ident(p) || boundary(p,top) || is(p,"where"))
+                    throw Unsupported{"program.element_ops","a quantity or method instance without a name"};
+                s.callee=tok(p).text;
+                field("name",p);
+                ++p;
+            } else {
+                const auto *info=findElementAttribute(word(p));
+                if(!info && !extraAttributeName(tok(p).text))
+                    throw Unsupported{"program.element_ops","an attribute the set grammar does not take"};
+                // `set facet q` / `unset edge m`: a quantity or method
+                // instance by its bare name (QUANTITY_NAME_, METHOD_NAME_);
+                // an extra attribute always has a value.
+                if(!info && (end(p+1) || boundary(p+1,top) || is(p+1,"where") || is(p+1,";") || is(p+1,"}") ||
+                             is(p+1,"else"))) {
+                    s.attribute="quantity";
+                    s.spelling="bare";
+                    s.callee=tok(p).text;
+                    field("name",p);
+                    ++p;
+                    if(is(p,"where")) {
+                        ++p;
+                        elements.append(scopeName);
+                        s.selector.where=expr(p,top,s,syn,"where");
+                        elements.removeLast();
+                    }
+                    return finish();
+                }
+                s.attribute=info?info->name:tok(p).text;
+                field("attribute",p);
+                ++p;
+                int n=0;
+                while(is(p,"[")) {
+                    ++p;
+                    const int to=scan(p,false);
+                    s.attributeIndices.append(expression(p,to,s,syn,"attribute_index:"+QString::number(n++),elements));
+                    p=to;
+                    if(!is(p,"]")) invalid(p,"An attribute index needs ']'");
+                    ++p;
+                }
+                const bool value=info?(w=="unset"?info->unsetValue:info->takesValue):w=="set";
+                if(!info && w=="unset") throw Unsupported{"program.element_ops","unset of an extra attribute"};
+                if(value) {
+                    if(end(p) || boundary(p,top) || is(p,"where") || is(p,";") || is(p,"}"))
+                        throw Unsupported{"program.element_ops","a set without its value"};
+                    elements.append(scopeName);
+                    s.expression=expr(p,top,s,syn,"expression");
+                    elements.removeLast();
+                }
+            }
+            if(is(p,"where")) {
+                ++p;
+                elements.append(scopeName);
+                s.selector.where=expr(p,top,s,syn,"where");
                 elements.removeLast();
             }
+            return finish();
+        }
+        // 21v: histogram(generator, value) and loghistogram(...), an element
+        // operation whose value is read with the generated element in scope.
+        if((w=="histogram" || w=="loghistogram") && is(p+1,"(") && selectorStart(p+2)) {
+            // A histogram the analysis.histogram registry form reads stays
+            // that operation block (V13a); the element operation takes the
+            // rest (element names, subelement paths, facetedges).
+            {
+                const auto saved=save();
+                try {
+                    Statement registry;
+                    registry.authorId=s.authorId;
+                    ProgramStatementSyntax registrySyntax;
+                    registrySyntax.begin=B(p);
+                    auto made=action(registry,registrySyntax,top);
+                    if(made.kind==Statement::Kind::Action && made.actionId=="analysis.histogram") {
+                        syn=registrySyntax;
+                        return made;
+                    }
+                } catch(const Unsupported &) {}
+                restore(saved);
+            }
+            s.kind=Statement::Kind::ElementVerb;
+            s.verb=w;
+            field("verb",p);
+            p+=2;
+            selector(s,syn,top,true);
+            elements.append({s.selector.binding,s.selector.element,s.authorId});
+            if(is(p,"where")) { ++p; s.selector.where=expr(p,false,s,syn,"where",{","}); }
+            if(!is(p,",")) { elements.removeLast(); invalid(p,"Syntax: "+w+"(element_gen, expression) (engine error "+
+                                                                   QString(w=="histogram"?"2402":"2403")+")",
+                                                              w=="histogram"?"2402":"2403"); }
+            ++p;
+            s.expression=expr(p,false,s,syn,"expression",{")"});
+            elements.removeLast();
+            if(!is(p,")")) invalid(p,"The "+w+" needs ')' after its value");
+            ++p;
+            return finish();
+        }
+        // 21w: an element operation also takes the enclosing element itself
+        // by name (`fix ff`, `refine ee`, measured).
+        if(findElementVerb(w) && w!="histogram" && w!="loghistogram" && !end(p+1) &&
+           (selectorStart(p+1) || (ident(p+1) && element(tok(p+1).text))) && !boundary(p+1,top)) {
+            s.kind=Statement::Kind::ElementVerb;
+            s.verb=findElementVerb(w)->verb;
+            field("verb",p);
+            ++p;
+            if(selectorStart(p)) selector(s,syn,top,true);
+            else bound(s,syn);
             if(is(p,"where")) {
                 ++p;
                 elements.append({s.selector.binding,s.selector.element,s.authorId});
@@ -682,18 +816,17 @@ struct Parser {
             }
             return finish();
         }
-        if(findElementVerb(w) && !end(p+1) && selectorStart(p+1) && !boundary(p+1,top)) {
-            s.kind=Statement::Kind::ElementVerb;
-            s.verb=findElementVerb(w)->verb;
+        // 21w: fix/unfix a named quantity or optimizing parameter
+        // (FIX_ QUANTITY_NAME_, FIX_ IDENT_).
+        if((w=="fix" || w=="unfix") && ident(p+1) && !boundary(p+1,top) && !elementWords.contains(word(p+1)) &&
+           !element(tok(p+1).text) && !is(p+2,".") && !is(p+2,"[")) {
+            s.kind=Statement::Kind::FixNamed;
+            s.verb=w;
             field("verb",p);
             ++p;
-            selector(s,syn,top,true);
-            if(is(p,"where")) {
-                ++p;
-                elements.append({s.selector.binding,s.selector.element,s.authorId});
-                s.selector.where=expr(p,top,s,syn,"where");
-                elements.removeLast();
-            }
+            s.callee=tok(p).text;
+            field("name",p);
+            ++p;
             return finish();
         }
         if(w=="break" || w=="continue") {
@@ -850,16 +983,55 @@ struct Parser {
         return action(s,syn,top);
     }
 
+    // 21w: the enclosing element itself, by its name (a Bound selector).
+    bool bound(Statement &s,ProgramStatementSyntax &syn) {
+        if(!ident(p)) return false;
+        const auto *parent=element(tok(p).text);
+        if(!parent) return false;
+        s.selector.source=ElementSelector::Source::Bound;
+        s.selector.parent=parent->owner;
+        s.selector.element=parent->element;
+        syn.fields.insert("parent",{B(p),E(p)});
+        syn.fields.insert("selector",{B(p),E(p)});
+        ++p;
+        return true;
+    }
+
     bool selectorStart(int i) const {
         if(elementWords.contains(word(i))) return true;
         return ident(i) && is(i+1,".") && element(tok(i).text) && elementWords.contains(word(i+2));
     }
 
-    // An element generator (V10): type, type[index] or name.type, then an
-    // optional element name.
+    // An element generator: type, type[index], name.type (V10), or a 21v
+    // subelement path, then an optional element name.
     void selector(Statement &s,ProgramStatementSyntax &syn,bool top,bool allowBinding) {
         auto &sel=s.selector;
         const int start=p;
+        // One `.type[index]` or `.type` step after the element so far
+        // (singlep eltype; the dot is required here, measured spelling).
+        auto step=[&](int at) { return is(at,".") && elementWords.contains(word(at+1)); };
+        auto readSteps=[&] {
+            while(step(p)) {
+                if(!sel.steps.isEmpty() && sel.steps.last().index.isEmpty())
+                    invalid(p,"'"+sel.steps.last().element+"' lists elements, so nothing can follow it; give it an "
+                              "index to go on through one of them (engine error 3988, illegal command syntax)","3988");
+                ++p;
+                SelectorStep next;
+                next.element=singularElement(word(p));
+                const int n=sel.steps.size();
+                syn.fields.insert("step:"+QString::number(n),{B(p),E(p)});
+                ++p;
+                if(is(p,"[")) {
+                    ++p;
+                    const int to=scan(p,false);
+                    next.index=expression(p,to,s,syn,"step_index:"+QString::number(n),elements);
+                    p=to;
+                    if(!is(p,"]")) invalid(p,"An element index needs ']'");
+                    ++p;
+                }
+                sel.steps.append(next);
+            }
+        };
         if(elementWords.contains(word(p))) {
             sel.element=singularElement(word(p));
             syn.fields.insert("element",{B(p),E(p)});
@@ -872,18 +1044,38 @@ struct Parser {
                 if(!is(p,"]")) invalid(p,"An element index needs ']'");
                 ++p;
                 sel.source=ElementSelector::Source::Index;
+                if(step(p)) {
+                    // 21v: edge[i].vertex..., a path from one element by number.
+                    sel.steps.append({sel.element,sel.index});
+                    syn.fields.insert("step:0",syn.fields.value("element"));
+                    syn.fields.insert("step_index:0",syn.fields.value("index"));
+                    syn.fields.remove("element"); syn.fields.remove("index");
+                    sel.index.clear();
+                    sel.source=ElementSelector::Source::Path;
+                    readSteps();
+                    sel.element=sel.steps.last().element;
+                }
+            } else if(step(p)) {
+                invalid(p,"A path starts at an enclosing element or at one element by number, such as "+
+                          sel.element+"[1] (engine error 3988, illegal command syntax)","3988");
             }
         } else if(ident(p) && is(p+1,".") && element(tok(p).text)) {
             const auto *parent=element(tok(p).text);
             if(!elementWords.contains(word(p+2))) throw Unsupported{"program.selectors","a subelement generator"};
-            sel.source=ElementSelector::Source::Relative;
             sel.parent=parent->owner;
             syn.fields.insert("parent",{B(p),E(p)});
-            sel.element=singularElement(word(p+2));
-            syn.fields.insert("element",{B(p+2),E(p+2)});
-            p+=3;
-        } else throw Unsupported{"program.selectors","a generator the V10 selectors do not model"};
-        if(sel.element=="facetedge") throw Unsupported{"program.selectors","facetedge generators"};
+            ++p;
+            readSteps();
+            const auto plain=sel.steps.size()==1 && sel.steps.first().index.isEmpty();
+            sel.element=sel.steps.last().element;
+            if(plain) {
+                // V10 name.type: keep its field names.
+                sel.source=ElementSelector::Source::Relative;
+                syn.fields.insert("element",syn.fields.value("step:0"));
+                syn.fields.remove("step:0");
+                sel.steps.clear();
+            } else sel.source=ElementSelector::Source::Path;
+        } else throw Unsupported{"program.selectors","a generator the selectors do not model"};
         syn.fields.insert("selector",{B(start),E(p-1)});
         if(allowBinding && ident(p) && !boundary(p,top) && !is(p,"where") && !is(p,"do") &&
            !isKeyword(word(p))) {
@@ -896,32 +1088,76 @@ struct Parser {
     Statement elementAssign(Statement &s,ProgramStatementSyntax &syn,bool top) {
         s.kind=Statement::Kind::ElementAssign;
         const int start=p;
+        auto &sel=s.selector;
         if(elementWords.contains(word(p))) {
-            s.selector.element=singularElement(word(p));
+            sel.element=singularElement(word(p));
             syn.fields.insert("element",{B(p),E(p)});
             ++p; ++p;   // '['
             const int to=scan(p,false);
-            s.selector.index=expression(p,to,s,syn,"index",elements);
+            sel.index=expression(p,to,s,syn,"index",elements);
             p=to;
             if(!is(p,"]")) invalid(p,"An element index needs ']'");
             ++p;
-            s.selector.source=ElementSelector::Source::Index;
+            sel.source=ElementSelector::Source::Index;
         } else {
             const auto *parent=element(tok(p).text);
-            s.selector.source=ElementSelector::Source::Bound;
-            s.selector.parent=parent->owner;
-            s.selector.element=parent->element;
+            sel.source=ElementSelector::Source::Bound;
+            sel.parent=parent->owner;
+            sel.element=parent->element;
             syn.fields.insert("parent",{B(p),E(p)});
             ++p;
+        }
+        // 21v: indexed subelements before the attribute, as in
+        // edge[e].vertex[1].x or ee.vertex[2].x (INDEXED_SUBTYPE_).
+        while(is(p,".") && elementWords.contains(word(p+1)) && is(p+2,"[")) {
+            if(sel.source!=ElementSelector::Source::Path) {
+                if(sel.source==ElementSelector::Source::Index) {
+                    sel.steps.append({sel.element,sel.index});
+                    syn.fields.insert("step:0",syn.fields.value("element"));
+                    syn.fields.insert("step_index:0",syn.fields.value("index"));
+                    syn.fields.remove("element"); syn.fields.remove("index");
+                    sel.index.clear();
+                }
+                sel.source=ElementSelector::Source::Path;
+            }
+            ++p;
+            const int n=sel.steps.size();
+            SelectorStep next;
+            next.element=singularElement(word(p));
+            syn.fields.insert("step:"+QString::number(n),{B(p),E(p)});
+            p+=2;
+            const int to=scan(p,false);
+            next.index=expression(p,to,s,syn,"step_index:"+QString::number(n),elements);
+            p=to;
+            if(!is(p,"]")) invalid(p,"An element index needs ']'");
+            ++p;
+            sel.steps.append(next);
+            sel.element=next.element;
         }
         syn.fields.insert("selector",{B(start),E(p-1)});
         if(!is(p,".")) throw Unsupported{"program.element_ops","an element reference that is not an attribute"};
         ++p;
+        // 21w: any settable attribute or a user extra attribute, with its
+        // indexes (vv.newx[2], ff.split_bonnet[1][k][2], x[3]).
         const auto *info=findElementAttribute(word(p));
-        if(!info || !info->takesValue) throw Unsupported{"program.element_ops","an attribute without a V10 editor"};
-        s.attribute=info->name;
+        if(!ident(p)) throw Unsupported{"program.element_ops","an element reference that is not an attribute"};
+        // A read-only built-in (id, length, ...) is a block too: the
+        // validator explains the engine's ERROR 3574.
+        if(!info && !extraAttributeName(tok(p).text) && !Expressions::findAttribute(tok(p).text))
+            throw Unsupported{"program.element_ops","an attribute the engine does not assign (ERROR 3574)"};
+
+        s.attribute=info?info->name:tok(p).text;
         syn.fields.insert("attribute",{B(p),E(p)});
         ++p;
+        int n=0;
+        while(is(p,"[")) {
+            ++p;
+            const int to=scan(p,false);
+            s.attributeIndices.append(expression(p,to,s,syn,"attribute_index:"+QString::number(n++),elements));
+            p=to;
+            if(!is(p,"]")) invalid(p,"An attribute index needs ']'");
+            ++p;
+        }
         static const QStringList operators={":=","+=","-=","*=","/="};
         if(end(p) || !operators.contains(tok(p).text)) throw Unsupported{"program.element_ops","an attribute read"};
         s.assignOperator=tok(p).text;
@@ -1244,13 +1480,16 @@ QStringList signature(const ProgramDocument &doc,const Statement &s)
     case Statement::Kind::ElementAssign: case Statement::Kind::ElementVerb: {
         parts<<s.selector.element<<QString::number(int(s.selector.source))<<s.selector.binding.toLower();
         E(s.selector.index); E(s.selector.where);
+        for(const auto &step: s.selector.steps) { parts<<step.element; E(step.index); }
         const auto *parent=doc.find(s.selector.parent);
         parts<<(parent?parent->selector.binding.toLower():QString());
-        parts<<s.verb<<s.attribute<<s.assignOperator;
+        parts<<s.verb<<s.attribute.toLower()<<s.assignOperator<<s.callee.toLower()<<s.spelling;
+        for(const auto &i: s.attributeIndices) E(i);   // 21w
         E(s.expression);
         break;
     }
     case Statement::Kind::Break: case Statement::Kind::Continue: parts<<QString::number(s.levels); break;
+    case Statement::Kind::FixNamed: parts<<s.verb<<s.callee.toLower(); break;   // 21w
     case Statement::Kind::Procedure: case Statement::Kind::Function:
         parts<<s.dataType;
         for(const auto &id: s.parameters)
@@ -1749,9 +1988,16 @@ QString shapeKey(const ProgramDocument &doc,const Statement &s)
     case Statement::Kind::ElementAssign: case Statement::Kind::ElementVerb:
         k<<QString::number(int(s.selector.source))<<(s.selector.binding.isEmpty()?"":"named")
          <<(s.selector.where.trimmed().isEmpty()?"":"where")<<(s.expression.trimmed().isEmpty()?"":"value");
+        // 21v: a path's shape is its steps and which of them are indexed.
+        for(const auto &step: s.selector.steps) k<<(step.index.trimmed().isEmpty()?"step":"indexed step");
+        if(s.kind==Statement::Kind::ElementVerb) k<<(s.verb.endsWith("histogram")?"histogram":"");
         if(s.kind==Statement::Kind::SetAttribute) k<<s.verb;
+        // 21w: the attribute's index count and a quantity/method name.
+        k<<QString::number(s.attributeIndices.size())<<(s.callee.isEmpty()?"":"name")<<s.spelling;
+
         break;
     case Statement::Kind::Break: case Statement::Kind::Continue: k<<(s.levels==1?"":"levels"); break;
+    case Statement::Kind::FixNamed: k<<s.verb; break;
     case Statement::Kind::Procedure: case Statement::Kind::Function: k<<QString::number(s.parameters.size()); break;
     case Statement::Kind::DefineArray: k<<QString::number(s.values.size()); break;
     case Statement::Kind::Return: k<<(s.expression.trimmed().isEmpty()?"":"value"); break;
@@ -1784,11 +2030,17 @@ QMap<QString,QString> fieldValues(const ProgramDocument &doc,const Statement &s)
     case Statement::Kind::ElementAssign: case Statement::Kind::ElementVerb: {
         f["element"]=s.selector.element;
         if(!s.selector.index.isEmpty()) f["index"]=s.selector.index;
+        for(int i=0;i<s.selector.steps.size();++i) {
+            f["step:"+QString::number(i)]=s.selector.steps[i].element;
+            if(!s.selector.steps[i].index.isEmpty()) f["step_index:"+QString::number(i)]=s.selector.steps[i].index;
+        }
         if(!s.selector.binding.isEmpty()) f["binding"]=s.selector.binding;
         if(!s.selector.where.trimmed().isEmpty()) f["where"]=s.selector.where;
         if(const auto *parent=doc.find(s.selector.parent)) f["parent"]=parent->selector.binding;
         if(s.kind==Statement::Kind::ElementVerb || s.kind==Statement::Kind::SetAttribute) f["verb"]=s.verb;
         if(!s.attribute.isEmpty()) f["attribute"]=s.attribute;
+        for(int i=0;i<s.attributeIndices.size();++i) f["attribute_index:"+QString::number(i)]=s.attributeIndices[i];
+        if(!s.callee.isEmpty()) f["name"]=s.callee;   // 21w: set ... quantity <name>
         if(s.kind==Statement::Kind::ElementAssign) f["operator"]=s.assignOperator;
         if(!s.expression.trimmed().isEmpty()) f["expression"]=s.expression;
         break;
@@ -1817,6 +2069,8 @@ QMap<QString,QString> fieldValues(const ProgramDocument &doc,const Statement &s)
         if(!s.condition.trimmed().isEmpty()) f["condition"]=s.condition;
         break;
     case Statement::Kind::Command: f["name"]=name(s.variable); break;
+    case Statement::Kind::FixNamed: f["verb"]=s.verb; f["name"]=s.callee; break;
+
     case Statement::Kind::Action: {
         QString error;
         f["action"]=doc.statementSource(s,&error);
@@ -2039,11 +2293,26 @@ QString opaqueCoverage(const QString &text)
         {"abort","program.flow"},{"quit","program.flow"},{"exit","program.flow"},{"bye","program.flow"},
         {"local","program.variables"},{"define","program.variables"},
         {"procedure","program.procedures"},{"function","program.functions"},
-        {"histogram","program.element_ops"},{"loghistogram","program.element_ops"},{"show","program.element_ops"},
+        // 21w: `show element_gen` opens the graphics command prompt (a
+        // prompting graphics menu, card 21aa), so it is not an element block.
+        {"histogram","program.element_ops"},{"loghistogram","program.element_ops"},{"show","program.action_blocks"},
+
         {"show_expr","program.element_ops"},{"set","program.element_ops"},{"unset","program.element_ops"},
         {"fix","program.element_ops"},{"unfix","program.element_ops"},{"list","program.element_ops"},
         {"foreach","program.selectors"}};
     if(word.startsWith("mpi_")) return "program.parallel";
+    // 21w: `list topinfo`, `list procedures`, `list quantity q`, ... are
+    // whole-model reports of the action registry (analysis.element_lists and
+    // analysis.info_queries, cards 21ap and 21aq), not element operations; as
+    // program blocks they are registry operation blocks (card 21aa).
+    if(word=="list") {
+        static const QRegularExpression second("^\\s*list\\s+([A-Za-z_][A-Za-z0-9_]*)",
+                                               QRegularExpression::CaseInsensitiveOption);
+        static const QStringList reports={"topinfo","bottominfo","attributes","procedures","constraint",
+                                          "boundary","quantity","method_instance"};
+        if(reports.contains(second.match(text).captured(1).toLower())) return "program.action_blocks";
+    }
+
     if(text.contains("::=") && !text.contains(":::=")) return "program.variables";
     if(text.contains(">>") || QRegularExpression("\\|\\s*\"").match(text).hasMatch()) return "program.files";
     return table.value(word,"roundtrip.opaque");

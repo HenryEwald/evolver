@@ -215,6 +215,21 @@ public:
               *elementVerb=nullptr,*elementAttribute=nullptr,*setMode=nullptr;
     QSpinBox *levels=nullptr;
     ActionForm *actionForm=nullptr;
+    // 21v: the steps of a path selector (element combo, index text).
+    QTableWidget *selectorSteps=nullptr;
+    QPushButton *addStep=nullptr,*removeStep=nullptr,*selectorManual=nullptr;
+    QString selectorManualUrl() const;   // commands.htm#generators or #histogram
+    void addPathStep(const QString &element={},const QString &index={});
+    QVector<Authoring::SelectorStep> pathSteps() const;
+    // 21w: an extra attribute's name, an attribute's indexes (one expression
+    // per line), the quantity, method instance or parameter a block names,
+    // fix/unfix of a named quantity, and the attribute's manual section.
+    QComboBox *extraAttribute=nullptr,*memberName=nullptr,*fixMode=nullptr;
+    QPlainTextEdit *attributeIndexes=nullptr;
+    QPushButton *attributeManual=nullptr;
+    QString attributeManualUrl() const;   // commands.htm#set/#unset/#fix, elements.htm#extra attributes
+    QString chosenAttribute() const;      // the attribute the form names (an extra attribute's name)
+
     QMap<QString,QString> actionArguments;   // the operation block being edited
 
     // V13 widgets.

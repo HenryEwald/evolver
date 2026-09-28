@@ -5,12 +5,87 @@ Updated: 2026-09-28
 ## Current state
 
 Phase **21 - Coverage closure batches** is **in progress** (2026-09-26).
-The exact next task is card **[21u](sessions/21u.md)** (metric, view and
-display defaults).
+The exact next task is card **[21x](sessions/21x.md)** (variables and
+arrays).
 **Full release remains incomplete.** Phase 22
 is blocked on phase 21: five phase-22 requests found the prerequisite
 unmet, took no phase-22 measurement, and ran cards 21b, 21c, 21d, 21e and
 21j instead ([session 22](sessions/22.md)).
+
+Card [21w](sessions/21w.md) closes `program.element_ops` (`implemented_21w`).
+Every `set_attrib`, `setattrib` and `unsetattrib` keyword of
+`src/command.yac` is a block choice, with measured element rules for set,
+unset and `name.attr := value`. User extra attributes are set and assigned
+by name with their indexes (`set vertex newx[2] 0`, `vv.newx[1] := x`).
+A set, unset or element operation can act on the enclosing element itself
+(`set ff color red`, `fix ff`). Valued unset (`unset vv constraint 1`),
+quantity and method instance membership, and fix/unfix of a named quantity
+or parameter are typed. So are the pops, raw averages, t1_edgeswap and
+show_expr operations. `new_vertex`, `new_edge`, `new_facet` and `new_body`
+are typed Expression nodes. Measured: set of axial_point/tetra_point/
+triple_point is ERROR 1235 on every element type, set of an indexed extra
+attribute with a where clause ends the CLI, and `show element_gen` enters
+the graphics prompt. The author refuses all three with the reason. The
+[real-engine gate](validation/21w-elementops/checks.txt)
+(`--verify-element-ops`) passes 28/28. The author accepts exactly what the
+CLI accepts on all 550 measured lines. 19 sample programs keep their bytes
+and read in the CLI like the handwritten files. A program built with dock
+widgets prints the same lines as a handwritten file in real engines and
+the CLI. [Acceptance](validation/21w-acceptance/checks.txt) passes 44/44
+with no `program.element_ops` tally row (242 before). The whole-model
+`list topinfo`-style reports are labelled `program.action_blocks` (cards
+21ap, 21aq, 21aa). V01 contracts pass 1295/1295, `git diff --check` is
+clean and the native smoke check passes. The
+[50-route regression](validation/21w-regressions.txt) has zero unexpected
+failures (roundtrip KNOWN). Visual authoring is **68 of 80**.
+
+Card [21v](sessions/21v.md) closes `program.selectors` and `expr.aggregate`
+
+(`implemented_21v`). The Program dock enters facetedge generators and
+subelement paths such as `edge[e].vertex[2].edge` and `ff.vertex[k].facet`
+in a steps table, for foreach, set, element operations and attribute
+assignment, plus `histogram`/`loghistogram` element operations. The
+Expression dock builds aggregates over one element's subelements
+(`sum(ff.edges, ...)`, `max(edge[1].vertex[2].facet, ...)`). Both docks
+link to the local manual. The where-predicate membership tests
+(`on_constraint`, `hit_constraint`, `on_boundary`, `on_quantity`,
+`on_method_instance`) are typed too. They were the last corpus region under
+this row. The ten sample programs V14 found refused now import, keep their
+bytes and read back. In the CLI they define the same commands, which the
+engine reprints identically (up to canonical braces). A program built with
+dock widgets prints the same 66 result lines as a handwritten file in real
+engines and the CLI. Measured: the subelement pairs 1214-1217 (allowed by
+V10) are refused, the simplex limits 1402-1408 apply with a simplex target,
+and a facetedge `on_quantity` crashes the CLI (refused). The
+[real-engine gate](validation/21v-selectors/checks.txt)
+(`--verify-selectors`) passes 31/31, and
+[acceptance](validation/21v-acceptance/checks.txt) passes 44/44 with no
+tally row for either row. V01 contracts pass 1295/1295, `git diff --check`
+is clean and the native smoke check passes. The
+[49-route regression](validation/21v-regressions.txt) has zero unexpected
+failures (roundtrip KNOWN). Visual authoring is **67 of 80**.
+
+Card [21u](sessions/21u.md) closes `data.metric`, `data.view` and
+`data.display_defaults` (`implemented_21u`). A new Model settings group
+enters a metric grid of formula cells or a conformal factor, `klein_metric`,
+the view matrix, display origin, clip and slice planes in cells, and
+`interp_bdry_param` and the zoom vertex and radius, each with a local manual
+link. The [real-engine gate](validation/21u-metricview/checks.txt)
+(`--verify-metric-view`) passes 39/39. `fe/metric.fe` and `fe/quadm.fe`
+import as typed grids with no source-only region, and generated text
+prints the same `%.17g` energies and METRIC dump as the handwritten files.
+Dock edits of kept text (one cell, a new grid, a switch to
+`conformal_metric`) equal hand-edited copies byte for byte. The entered
+view values read back unchanged from the CLI and from a real engine's
+state and geometry snapshots. Measured: `klein_metric` overrides a metric
+(refused together), a Klein vertex outside the unit ball is error 2087,
+and `high_boundary`/`high_constraint` are SYNTAX ERROR 1106 (refused with
+guidance: they are derived read-only numbers).
+[Acceptance](validation/21u-acceptance/checks.txt) passes 44/44; the tally
+loses `data.metric` (5) and two `roundtrip.opaque` lines. V01 contracts
+pass 1295/1295, `git diff --check` is clean and the native smoke check
+passes. The [48-route regression](validation/21u-regressions.txt) has zero
+unexpected failures (roundtrip KNOWN). Visual authoring is **65 of 80**.
 
 Cards [21t1](sessions/21t1.md) and [21t2](sessions/21t2.md) close
 `data.torus` (`implemented_21t1`) and `data.symmetry` (`implemented_21t2`).
@@ -133,6 +208,9 @@ summary](validation/21p-native/summary.txt).
 | [21r](sessions/21r.md) | Physical settings and identity metadata | D-101 | `--verify-physical-settings` 30/30 | 59 of 80 |
 | [21t1](sessions/21t1.md) | Torus startup display modes | - | `--verify-torus-display` 52/52 | 61 of 80 |
 | [21t2](sessions/21t2.md) | View transform edits, color slots, double_axial_point | - | `--verify-view-transforms` 27/27 | 62 of 80 |
+| [21u](sessions/21u.md) | Metric, view and display defaults | - | `--verify-metric-view` 39/39 | 65 of 80 |
+| [21v](sessions/21v.md) | Selectors and aggregates | - | `--verify-selectors` 31/31 | 67 of 80 |
+| [21w](sessions/21w.md) | Element mutations | - | `--verify-element-ops` 28/28 | 68 of 80 |
 
 Operational coverage has stayed at **140 of 196** through these cards. The
 full closing paragraph of each card, the coordinator session and every
@@ -151,6 +229,6 @@ card's own gate directory. See the procedure in [session 21](sessions/21.md).
 
 ## Exact next task
 
-Card **[21u](sessions/21u.md)** - metric, view and display defaults.
+Card **[21x](sessions/21x.md)** - variables and arrays.
 
-Copy/paste prompt: `Implement continuation 21u (Metric, view and display defaults) from planning/gui/sessions/21u.md. Read the V14 evidence and the background card first; run its real-engine gate, update coverage/status, and stop.`
+Copy/paste prompt: `Implement continuation 21x (Variables and arrays) from planning/gui/sessions/21x.md. Read the V14 evidence and the background card first; run its real-engine gate, update coverage/status, and stop.`

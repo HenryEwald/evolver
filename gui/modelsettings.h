@@ -86,6 +86,18 @@ public:
     QPushButton *hessianFromBuilder=nullptr,*applyMethodDefaults=nullptr;
     QList<QPushButton *> methodDefaultManuals;
     QLabel *methodDefaultsNote=nullptr;
+    // 21u: the metric, view and display defaults (Apply metric and view):
+    // a metric grid or conformal factor of formula cells, klein_metric, the
+    // homogeneous view matrix, display origin, clip and slice planes as
+    // constant cells, interp_bdry_param and the zoom vertex and radius.
+    QComboBox *metricKind=nullptr,*zoomVertex=nullptr;
+    QCheckBox *kleinMetric=nullptr,*interpBdryParam=nullptr;
+    QTableWidget *metricTable=nullptr,*viewMatrixTable=nullptr,*displayOriginTable=nullptr,
+                 *clipTable=nullptr,*sliceTable=nullptr;
+    QLineEdit *conformalMetric=nullptr,*zoomRadius=nullptr;
+    QSpinBox *clipCount=nullptr;
+    QPushButton *applyMetricView=nullptr;
+    QList<QPushButton *> metricViewManuals;
     QString selectedWarningId() const;
     QLabel *loadLibraryState=nullptr;
     QPushButton *applySettings=nullptr,*useVertexAsMidpoint=nullptr,*generatedMidpoint=nullptr;

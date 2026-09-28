@@ -1,0 +1,141 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: // some initialization commands 
+Enter command: r 2  // @author 4908571f-fc0d-4493-9593-c276bbd52c84
+Vertices: 20  Edges: 20  Facets: 0  Bodies: 0  Facetedges: 20
+Element memory: 7360
+Total data memory: 336517 bytes.
+Vertices: 40  Edges: 40  Facets: 0  Bodies: 0  Facetedges: 40
+Element memory: 14720
+Total data memory: 337437 bytes.
+Enter command: 
+Enter command: unset vertex boundary 1  // @author 796478e6-6cec-4822-bcbd-119fa581abd3
+Enter command: 
+Enter command: unset edge boundary 1  // @author 1bfcfeba-95ca-4415-9247-0a8b49f7e10f
+Enter command: 
+Enter command: set edge tension 0  // @author fb17437d-0d51-4e42-9b2a-d865d557ab51
+Enter command: 
+Enter command: set edge color white where id <= edge_count/2  // @author f2965aa3-215c-42a0-aafc-06cc7332304f
+Enter command: 
+Enter command: zero_moduli := {  // @author 193e4f8c-acd3-43cc-832d-7b9c65cbd81b
+more>   bending_energy.modulus := 0;  // @author e389d925-d7c8-4989-955e-7a51ce09680a
+more>   conduct_energy.modulus := 0;  // @author 4e0da2c6-5fbc-4f85-8b4f-ffbb337cbf97
+more>   insul_energy.modulus := 0;  // @author 027b6dd0-77de-4ffd-97ea-f40397ee758e
+more>   buck_energy.modulus := 0;  // @author ad1baf16-9de4-4a15-a52a-44dbfa72448a
+more>   proj_energy.modulus := 0;  // @author d8027834-f0ab-4778-a43c-e4d40122ea95
+more>   circle_energy.modulus := 0;  // @author 9c65efdd-8b10-4869-91b9-f811943d6afa
+more> }  // @author 193e4f8c-acd3-43cc-832d-7b9c65cbd81b
+Enter command: 
+Enter command: set_bending := {  // @author b5cd6124-f92c-43c0-9331-43bfc898863a
+more>   zero_moduli;  // @author 57178e60-796a-47b8-b114-2f0fdeedc5ff
+more>   bending_energy.modulus := 1;  // @author be4a4710-f515-43fa-9167-4aaf6ea482bc
+more> }  // @author b5cd6124-f92c-43c0-9331-43bfc898863a
+Enter command: 
+Enter command: set_conduct := {  // @author ecede5ca-ccef-4deb-b313-1cf9b21d054f
+more>   zero_moduli;  // @author d843d181-7a77-442c-b853-d5351f827f7d
+more>   conduct_energy.modulus := 1;  // @author 74f60f2d-ead7-4ee0-aeda-2ac3844b0b57
+more> }  // @author ecede5ca-ccef-4deb-b313-1cf9b21d054f
+Enter command: 
+Enter command: set_insul := {  // @author b2faf958-0423-4438-ac9c-4b56b3b47d40
+more>   zero_moduli;  // @author 9d1b083f-fd87-4c31-a2fe-e369c896e445
+more>   insul_energy.modulus := 1;  // @author c9c8c76a-6a09-4f67-836e-0a40a2f6a835
+more> }  // @author b2faf958-0423-4438-ac9c-4b56b3b47d40
+Enter command: 
+Enter command: set_buck := {  // @author 95f984b4-d394-48ef-9469-e7772bc41d4b
+more>   zero_moduli;  // @author 6a613f20-82c2-4ae8-9a77-0a0d09b54833
+more>   buck_energy.modulus := 1;  // @author ce01e5fd-2993-49e1-a289-867bc60fc1e9
+more> }  // @author 95f984b4-d394-48ef-9469-e7772bc41d4b
+Enter command: 
+Enter command: set_proj := {  // @author b2ed42ec-0d43-4e56-b806-c43523f71edd
+more>   zero_moduli;  // @author 99053796-7ee8-4347-806b-6fc7cc882285
+more>   proj_energy.modulus := 1;  // @author 3d63ce9c-bb5a-424a-99c4-1192659e6320
+more> }  // @author b2ed42ec-0d43-4e56-b806-c43523f71edd
+Enter command: 
+Enter command: set_circle := {  // @author b0cd690d-b7e3-4da5-a12a-74c9a6c90c2b
+more>   zero_moduli;  // @author 6b7d3a28-0701-43b5-9aae-9111fcd913c4
+more>   circle_energy.modulus := 1;  // @author fe65b611-c0c7-4793-917a-ef7a57ad73eb
+more> }  // @author b0cd690d-b7e3-4da5-a12a-74c9a6c90c2b
+Enter command: 
+Enter command: hooke_length := total_length/edge_count  // @author f257824c-85d0-4d0f-8696-845943e33c5d
+Enter command: 
+Enter command: set edge hooke_size total_length/edge_count  // @author 858aacf7-27b8-435c-b4d0-d1963cbb639c
+Enter command: 
+Enter command: set_length := {  // @author 5e6798d1-aeaa-4af5-a1b9-72c10abe0cbb
+more>   fix knot_length;  // @author 96a215f2-f0b4-4024-8113-a551a22ec031
+more>   hooke.modulus := 0;  // @author 3fa579a5-f668-44ca-a772-f75533f8435d
+more>   hooke2.modulus := 0;  // @author 29be6ed2-7f39-4ee9-8c6e-b653c1dbf584
+more> }  // @author 5e6798d1-aeaa-4af5-a1b9-72c10abe0cbb
+Enter command: 
+Enter command: set_hooke := {  // @author 9bcd1a3e-28c3-4cf3-9393-3fa2474278db
+more>   unfix knot_length;  // @author 15dbe5b6-89af-4a94-b0aa-85b6bc4c97c6
+more>   hooke.modulus := 1000;  // @author e7feffd9-42f8-4a93-bcc3-7a48f76e3a7b
+more>   hooke2.modulus := 0;  // @author d48863c8-1cbf-4eaa-83c6-f8aedc4b7e40
+more> }  // @author 9bcd1a3e-28c3-4cf3-9393-3fa2474278db
+Enter command: 
+Enter command: set_hooke2 := {  // @author 7c2a754f-19a2-4552-92d8-deda96a8e3c2
+more>   unfix knot_length;  // @author eb82127f-a051-4ad9-80c1-7c0bd8caa86d
+more>   hooke.modulus := 0;  // @author 64c9fae4-93d1-4796-beae-f19104b64341
+more>   hooke2.modulus := 1000;  // @author 57cc9146-d394-437c-920d-960900c6e0fc
+more> }  // @author 7c2a754f-19a2-4552-92d8-deda96a8e3c2
+Enter command: 
+Enter command: gogo := {  // @author 5aa39b36-e438-4cbf-b4ea-6695d257a2e0
+more>   g 50;  // @author d655549a-22df-4fea-852f-b3a7ff2e907c
+more>   U;  // @author 50a6b32f-602c-4a5b-ab48-636f8acbeb4b
+more>   g 50;  // @author c4fac4d4-85e5-4e77-b96c-a583d797326a
+more> }  // @author 5aa39b36-e438-4cbf-b4ea-6695d257a2e0
+Enter command: 
+Enter command: 21w-listing
+Enter command: { bending_energy.modulus := 0; 
+  conduct_energy.modulus := 0; 
+  insul_energy.modulus := 0; 
+  buck_energy.modulus := 0; 
+  proj_energy.modulus := 0; 
+  circle_energy.modulus := 0
+}
+
+Enter command: { zero_moduli ; 
+  bending_energy.modulus := 1
+}
+
+Enter command: { zero_moduli ; 
+  conduct_energy.modulus := 1
+}
+
+Enter command: { zero_moduli ; 
+  insul_energy.modulus := 1
+}
+
+Enter command: { zero_moduli ; 
+  buck_energy.modulus := 1
+}
+
+Enter command: { zero_moduli ; 
+  proj_energy.modulus := 1
+}
+
+Enter command: { zero_moduli ; 
+  circle_energy.modulus := 1
+}
+
+Enter command: { fix knot_length; 
+  hooke.modulus := 0; 
+  hooke2.modulus := 0
+}
+
+Enter command: { unfix knot_length; 
+  hooke.modulus := 1000; 
+  hooke2.modulus := 0
+}
+
+Enter command: { unfix knot_length; 
+  hooke.modulus := 0; 
+  hooke2.modulus := 1000
+}
+
+Enter command: { g 50; 
+  U ; 
+  g 50
+}
+
+Enter command: Enter new datafile name (none to continue, q to quit): 

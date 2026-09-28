@@ -474,8 +474,9 @@ int verifyExpressions(Shell &shell,Engine &active,const QString &engineExecutabl
     // 21i: expr.quantity_values and expr.attributes are typed too (checked
     // below): q1.value is a QuantityValue node and vertex[1].edges, a
     // generator, is refused like the engine (3574).
+    // 21v: an aggregate over an indexed element's subelements is typed
+    // (checked below), so it left this list.
     const QList<Deferred> deferred={
-        {"sum(edge[1].vertices, x)","expr.aggregate"},
         {"`print 1`","program.exec"}};
     bool opaqueOk=true; QStringList opaqueLog;
     for(const auto &item: deferred) {
@@ -487,6 +488,14 @@ int verifyExpressions(Shell &shell,Engine &active,const QString &engineExecutabl
         if(parsed.expr) opaqueOk&=emitSource(*parsed.expr).contains(item.text.section(' ',0,0));
     }
     check(opaqueOk,"deferred grammar families import as labelled opaque nodes with coverage owners");
+    {
+        // 21v: the aggregate runs through edge 1's vertices.
+        const auto aggregate=parse("sum(edge[1].vertices, x)",commandContext);
+        check(aggregate.expr && aggregate.expr->kind==Kind::Aggregate && aggregate.expr->hasOrigin &&
+              opaqueCoverage(*aggregate.expr).isEmpty() && !hasErrors(validate(*aggregate.expr,commandContext)) &&
+              emitSource(*aggregate.expr)=="sum(edge[1].vertices, x)",
+              "sum(edge[1].vertices, x) is a typed aggregate over the subelements of edge 1 (21v), no opaque node");
+    }
     {
         const auto value=parse("q1.value * 2",commandContext);
         const auto generator=parse("vertex[1].edges",commandContext);

@@ -1,0 +1,177 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Enter command: // gaussmap.cmd
+Enter command: // Converts each vertex coordinate to unit normal.
+Enter command: // No vertices should be on constraints or fixed.
+Enter command: // Saves original coordinates so "revert" restores original surface.
+Enter command: // Before running "gaussmap", vertices should be freed from all
+Enter command: // constraints and boundaries.
+Enter command: 
+Enter command: // Programmer: Ken Brakke, brakke@susqu.edu, http://www.susqu.edu/brakke
+Enter command: 
+Enter command: // Usage: gaussmap
+Enter command: 
+Enter command: define vertex attribute gaussx real[3]
+Enter command: define vertex attribute oldx real[3]
+Enter command: gaussmap := { 
+more>    foreach vertex vv do  
+more>    { local connum;
+more>      connum := 1;
+more>      do { unset vv constraint connum; connum += 1; }
+more>      while ( connum < 30 );
+more>      vv.oldx[1] := vv.x[1];
+more>      vv.oldx[2] := vv.x[2];
+more>      vv.oldx[3] := vv.x[3];
+more>      vv.gaussx[1] := vv.vertexnormal[1];
+more>      vv.gaussx[2] := vv.vertexnormal[2];
+more>      vv.gaussx[3] := vv.vertexnormal[3];
+more>    };
+more>    set vertex x gaussx[1];
+more>    set vertex y gaussx[2];
+more>    set vertex z gaussx[3];
+more> }
+Enter command: 
+Enter command: revert := {
+more>    set vertex x oldx[1];
+more>    set vertex y oldx[2];
+more>    set vertex z oldx[3];
+more> }
+Enter command: 
+Enter command: // Command to find spherical area of gauss map, Lagrange model
+Enter command: calc_gaussarea := {
+more>    local jnx, jnxx;
+more>    if quadratic then lagrange 2; 
+more>    gaussarea := 0;
+more>    jnx := 2;
+more>    jnxx := 3;
+more>    foreach facet ff do
+more>    { local angle_a, angle_b, angle_c;
+more>      angle_a := asin(sqrt(
+more>         (ff.vertex[1].vertexnormal[1]-ff.vertex[jnx].vertexnormal[1])^2
+more>        +(ff.vertex[1].vertexnormal[2]-ff.vertex[jnx].vertexnormal[2])^2
+more>        +(ff.vertex[1].vertexnormal[3]-ff.vertex[jnx].vertexnormal[3])^2)/2);
+more>      angle_b := asin(sqrt(
+more>         (ff.vertex[jnxx].vertexnormal[1]-ff.vertex[jnx].vertexnormal[1])^2
+more>        +(ff.vertex[jnxx].vertexnormal[2]-ff.vertex[jnx].vertexnormal[2])^2
+more>        +(ff.vertex[jnxx].vertexnormal[3]-ff.vertex[jnx].vertexnormal[3])^2)/2);
+more>      angle_c := asin(sqrt(
+more>         (ff.vertex[jnxx].vertexnormal[1]-ff.vertex[1].vertexnormal[1])^2
+more>        +(ff.vertex[jnxx].vertexnormal[2]-ff.vertex[1].vertexnormal[2])^2
+more>        +(ff.vertex[jnxx].vertexnormal[3]-ff.vertex[1].vertexnormal[3])^2)/2);
+more>      gaussarea += 4*atan(sqrt(tan((angle_a+angle_b+angle_c)/2)
+more>                          *tan((angle_a+angle_b-angle_c)/2)
+more>                          *tan((angle_a-angle_b+angle_c)/2)
+more>                          *tan((-angle_a+angle_b+angle_c)/2)));
+more>    };
+more>    printf "Gauss map area: %18.15f or %18.15f*pi\n",gaussarea,gaussarea/pi;
+more> }
+Enter command:      
+Enter command: 21w-listing
+Enter command: { g 5; 
+  r ; 
+  g 5; 
+  hessian ; 
+  r ; 
+  g 5; 
+  hessian 
+}
+
+Enter command: { g 5; 
+  r ; 
+  g 5; 
+  hessian ; 
+  r ; 
+  g 5; 
+  hessian ; 
+  lagrange 2; 
+  g 5; 
+  hessian ; 
+  lagrange 4; 
+  g 5; 
+  hessian ; 
+  lagrange 6; 
+  g 5; 
+  hessian ; 
+  ideal_rad := (3*body[1].volume/4/pi)**0.333333333333333; 
+  printf "Area error: %g\n",total_area - 12.5663706143592*(ideal_rad)^2; 
+  printf "Vertex radius spread: %g\n" 
+  ,max(vertices ,sqrt((x - 0.5)^2 + (y - 0.5)^2 + (z - 0.5)^2)) -  
+    min(vertices ,sqrt((x - 0.5)^2 + (y - 0.5)^2 + (z - 0.5)^2))
+}
+
+Enter command: { foreach vertices vv  do 
+    { local connum; 
+      connum := 1; 
+      do 
+        { unset vv constraint connum; 
+          connum += 1
+        }
+       while (connum < 30) ; 
+      vv.oldx[1]  := vv.x[1]; 
+      vv.oldx[2]  := vv.x[2]; 
+      vv.oldx[3]  := vv.x[3]; 
+      vv.gaussx[1]  := vv.__vertex_normal[1]; 
+      vv.gaussx[2]  := vv.__vertex_normal[2]; 
+      vv.gaussx[3]  := vv.__vertex_normal[3]
+    }; 
+   set vertices  X1 ( gaussx[1]); 
+   set vertices  X2 ( gaussx[2]); 
+   set vertices  X3 ( gaussx[3])
+}
+
+Enter command: {  set vertices  X1 ( oldx[1]); 
+   set vertices  X2 ( oldx[2]); 
+   set vertices  X3 ( oldx[3])
+}
+
+Enter command: { local jnx,jnxx; 
+  if ( (quadratic)  ) then 
+    lagrange 2; 
+  gaussarea := 0; 
+  jnx := 2; 
+  jnxx := 3; 
+  foreach facets ff  do 
+    { local angle_a,angle_b,angle_c; 
+      angle_a := asin(sqrt((ff.vertex[1].__vertex_normal[1] -  
+        ff.vertex[jnx].__vertex_normal[1])^2 +  
+        (ff.vertex[1].__vertex_normal[2] -  
+        ff.vertex[jnx].__vertex_normal[2])^2 +  
+        (ff.vertex[1].__vertex_normal[3] -  
+        ff.vertex[jnx].__vertex_normal[3])^2)/2); 
+      angle_b := asin(sqrt((ff.vertex[jnxx].__vertex_normal[1] -  
+        ff.vertex[jnx].__vertex_normal[1])^2 +  
+        (ff.vertex[jnxx].__vertex_normal[2] -  
+        ff.vertex[jnx].__vertex_normal[2])^2 +  
+        (ff.vertex[jnxx].__vertex_normal[3] -  
+        ff.vertex[jnx].__vertex_normal[3])^2)/2); 
+      angle_c := asin(sqrt((ff.vertex[jnxx].__vertex_normal[1] -  
+        ff.vertex[1].__vertex_normal[1])^2 +  
+        (ff.vertex[jnxx].__vertex_normal[2] -  
+        ff.vertex[1].__vertex_normal[2])^2 +  
+        (ff.vertex[jnxx].__vertex_normal[3] -  
+        ff.vertex[1].__vertex_normal[3])^2)/2); 
+      gaussarea += 4*atan(sqrt(tan((angle_a + angle_b + angle_c)/2)*tan((angle_a  
+        + angle_b - angle_c)/2)*tan((angle_a - angle_b +  
+        angle_c)/2)*tan((-angle_a + angle_b + angle_c)/2)))
+    }; 
+  printf "Gauss map area: %18.15f or %18.15f*pi\n",gaussarea, gaussarea/pi
+}
+
+Enter command: Enter new datafile name (none to continue, q to quit): 

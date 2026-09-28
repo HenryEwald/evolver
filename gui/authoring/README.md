@@ -419,6 +419,29 @@ the engine stores them in its `SAME_COLOR`/`SWAP_COLORS` slots. A vertex
 `double_axial_point` (named in doc/model.htm, not an engine keyword; warning
 2105) is kept as exact text with guidance to use `axial_point`.
 
+21u: `ModelSettings::metricView` (`MetricViewSettings`) holds the background
+metric and the header's view and display defaults as exact text: `metricKind`
+empty, `metric` (an N x N formula grid, `metric:i:j` fields) or
+`conformal_metric` (one formula), `kleinMetric`, the (N+1) x (N+1)
+`viewMatrix`, the N-value `displayOrigin`, up to 10 `clipCoeff` planes and one
+`sliceCoeff` plane of at most N+1 values, `interpBdryParam`, `zoomVertex` (a
+vertex label) and `zoomRadius`. JSON adds an optional `metric_view` object;
+`format_version` stays 1. Emission writes them after the special normal
+block, each value a field span (`view_matrix:i:j`, `display_origin:k`,
+`clip_coeff:i:j`, `slice_coeff:k`, `zoom_vertex`, `zoom_radius`). The importer
+reads `metric`/`view_matrix`/`display_origin` values over any number of lines
+(a comment between rows is kept), `conformal_metric` with its formula on the
+same or the next line, and `clip_coeff = {{..}}`/`slice_coeff = {..}` on one
+line (a brace list over several lines stays source text). In kept text a
+value is a field; a metric or view matrix that is added, removed or changes
+kind replaces its keyword line through its last value line. Validation
+refuses a mis-shaped grid (1072, 1861, 3861), more than 10 clip planes (2539),
+metric with conformal_metric, klein_metric with either (the engine's Klein
+branch ignores them) and a plain Klein vertex outside the unit ball (2087). A
+`zoom_vertex` that names no vertex warns (warning 1640 at the zoom command).
+`high_boundary`/`high_constraint` are refused (SYNTAX ERROR 1106): they are
+read-only numbers the engine derives.
+
 ### V08-04 higher-dimensional coordinates and simplex incidence
 
 `ModelSettings::representation` may be `simplex`, with
@@ -554,6 +577,86 @@ import of programs and read sections (V12).
   `datafile()` feed Run, Check and export with the kept text.
 
 Remaining datafile grammar is card V12b; unconverted program syntax is V12a.
+
+### 21v selectors and aggregates
+
+`ElementSelector` gains facetedge generators and `Source::Path`: a chain of
+`SelectorStep`s (element, optional index) that starts at an enclosing
+foreach's element (`parent`, bound by AuthorId) or at `steps[0]`, which is
+then indexed (`edge[e].vertex[2].edge`, `ff.vertex[k].facet`,
+`edge[e].vertex[1]`).  Every step but the last is indexed; a last index
+makes the generator one element (`single()`), which an element attribute
+assignment needs.  `normalized()` turns a path the V10 forms express into
+`Index` or `Relative`, so text and dock agree on one form.  JSON adds
+`"source":"path"` and a `steps` array; field spans are `step:i` and
+`step_index:i`, so a step index edit of kept text rewrites only its bytes.
+`histogram`/`loghistogram` are `ElementVerb`s written
+`histogram(<generator>, <value>)` with the value in `expression`; text the
+`analysis.histogram` registry form reads stays that block (V13a), and the
+dock stores such a histogram as that block.  `subelementProblem()` holds the
+measured pair table (1214-1217, 1403-1410, 3755, 3914, and with a simplex
+target 1402/1404/1405/1407/1408; `validate()` takes the model
+representation).  The importer's kept-text scan stops at an `else` it did
+not open, so `if a then kept(...) else b` keeps its else branch.
+
+In expressions an `Aggregate` with `hasOrigin` runs through the subelements
+of its last child, an `ElementRef` read outside the aggregate's scope
+(`sum(ff.edges, length)`, `max(edge[1].vertex[2].facets, area)`), or over
+that one element when `generator` is empty.  The Expression dock's Of named
+element, Of element[index] and Through subelement act on a selected
+aggregate.  The where-predicate membership tests `on_constraint`,
+`hit_constraint`, `on_boundary`, `on_quantity` and `on_method_instance` are
+`Special` nodes (argument, then with `hasOrigin` the element tested),
+binding between the comparisons and `+` as the engine's precedence table
+does; element types follow the measured 1272-1274 and a facetedge
+`on_quantity` (which ends the CLI) is refused.  Measurements:
+`planning/gui/validation/21v-selectors/engine-rules.txt`.
+
+### 21w element mutations
+
+`ElementAttributeInfo` now covers every `set_attrib`, `setattrib` and
+`unsetattrib` keyword of `src/command.yac`, with the measured element types
+for `set` (`elements`, `code`), `unset` (`unsetElements`, `unsetCode`,
+`unsetValue` for constraint N and boundary N) and the assignment
+`name.attr := value` (`assignElements`, `assignCode`), the number of indexes
+(`x[2]`) and `setRefused` for a measured engine failure (set of axial_point,
+tetra_point and triple_point is ERROR 1235 on every type).  Any other name
+that `extraAttributeName()` accepts is a user extra attribute.
+
+- `Statement::attributeIndices` holds an array attribute's indexes, one
+  exact expression each (`set vertex newx[2] 0`, `vv.newx[1] := x`,
+  `ff.split_bonnet[1][k][2] := ...`); JSON `attribute_indices`, field spans
+  `attribute_index:i`.
+- A set, unset or element operation may act on the enclosing element itself
+  (`Source::Bound`: `set ff color red`, `fix ff`); a named element may come
+  before an extra attribute (`set edge ee key min(ee.vertex, key)`: the first
+  name is the attribute when the rest reads as its value); the dotted form
+  `set ff.attr value` reads as the plain form.
+- `set/unset ... quantity q` and `... method_instance m` keep the name in
+  `callee`; the bare form `set facet q` is `spelling` "bare" (the engine's
+  token decides which kind; a bare extra attribute name is 3988/2532).
+- `Kind::FixNamed` is fix/unfix of a named quantity or optimizing parameter
+  (`verb`, name in `callee`); a method instance is ERROR 2398.
+- New element operations: show_expr, pop_edge_to_tri, pop_tri_to_edge,
+  pop_quad_to_quad, t1_edgeswap (string model only: `ElementVerbInfo::model`,
+  3910), raw_vertex_average and rawest_vertex_average.  `show element_gen`
+  is refused (`refusedElementVerb()`): it enters the graphics prompt, which
+  reads the program's next line; kept text of it is `program.action_blocks`.
+- The validator reads a program's own `define <type> attribute` lines and,
+  when the engine publishes them, the model's extra attributes for the
+  measured 1479/3678 element errors; set of an indexed extra attribute with
+  a where clause is refused (the CLI exits, measured).
+- `new_vertex(...)`, `new_edge(t, h)`, `new_facet(...)` and `new_body` are
+  `Special` nodes (`creationFunctions()`), commands only, with the measured
+  2217/2387-2390/2333 forms; the Expression dock's `create` entries build
+  them with the selection as the first operand.
+- `list topinfo`, `list procedures` and the other whole-model reports are
+  registry reports (analysis.element_lists, analysis.info_queries); their
+  kept text is labelled `program.action_blocks`.
+
+Measurements: `planning/gui/validation/21w-elementops/engine-rules.txt` on
+`probe.fe` (fe/cube.fe with a constraint, a boundary, extra attributes, a
+quantity, a method instance and an optimizing parameter).
 
 ### 21a model text, files and synchronization
 

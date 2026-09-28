@@ -1,0 +1,54 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { g 5; r; g 5; r; g 5; r; g 5; }
+Enter command: 21u load 15.572485339649759
+Enter command:   5. length:  14.2812271550127 energy:  14.2812271550127  scale: 0.327699
+  4. length:  13.8698435930498 energy:  13.8698435930498  scale: 0.531068
+  3. length:  13.8565434391662 energy:  13.8565434391662  scale: 0.455597
+  2. length:  13.8564387323415 energy:  13.8564387323415  scale: 0.588144
+  1. length:  13.8564162883328 energy:  13.8564162883328  scale: 0.259687
+Vertices: 8  Edges: 8  Facets: 0  Bodies: 0  Facetedges: 8
+Element memory: 2368
+Total data memory: 204051 bytes.
+  5. length:  12.8993003494161 energy:  12.8993003494161  scale: 0.105066
+  4. length:  12.8947794389308 energy:  12.8947794389308  scale: 0.122672
+  3. length:  12.8927724442241 energy:  12.8927724442241  scale: 0.354426
+  2. length:  12.8919385095924 energy:  12.8919385095924  scale: 0.117841
+  1. length:  12.8915791841581 energy:  12.8915791841581  scale: 0.352391
+Vertices: 16  Edges: 16  Facets: 0  Bodies: 0  Facetedges: 16
+Element memory: 4736
+Total data memory: 205827 bytes.
+  5. length:  12.6475293458089 energy:  12.6475293458089  scale: 0.0509884
+  4. length:  12.6474643587308 energy:  12.6474643587308  scale: 0.0878399
+  3. length:  12.6474359377037 energy:  12.6474359377037  scale: 0.0979546
+  2. length:  12.6474117332119 energy:  12.6474117332119  scale: 0.0943279
+  1. length:  12.6473909448423 energy:  12.6473909448423  scale: 0.0977948
+Enter command: 21u evolved 12.647390944842279
+Enter command: // datafilename: C:/Users/Henry/Documents/evolver/planning/gui/validation/21u-metricview/metric-handwritten.fe
+// Total energy: 12.6473909448423
+SPACE_DIMENSION 2
+STRING
+
+LINEAR
+
+SCALE: 0.0977947964456778
+
+
+TOTAL_TIME 3.6435
+
+METRIC
+ (1 + 1/((x)^2 + (y)^2))^2 0
+ 0 (1 + 1/((x)^2 + (y)^2))^2
+
+VIEW_MATRIX 
+ 0.666666666666667   0.000000000000000   0.333333333333333  
+ 0.000000000000000   0.666666666666667  -0.333333333333333  
+ 0.000000000000000   0.000000000000000   1.000000000000000  
+clip_coeff = {{ 1.00000, 0.00000, 0.00000}}
+
+slice_coeff = { 1.00000, 0.00000, 0.00000}
+
+Enter command: Enter new datafile name (none to continue, q to quit): 

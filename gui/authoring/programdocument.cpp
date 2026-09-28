@@ -60,8 +60,13 @@ void renameSymbols(Expressions::Expr &expr,const QString &from,const QString &to
 // aggregate inside that binds the same name again shadows it.
 void renameQualifier(Expressions::Expr &expr,const QString &from,const QString &to)
 {
-    if(expr.kind==Expressions::Kind::Aggregate && expr.binding==from) return;
+    if(expr.kind==Expressions::Kind::Aggregate && expr.binding==from) {
+        // 21v: the element an aggregate runs through is outside its scope.
+        if(expr.hasOrigin && !expr.children.isEmpty()) renameQualifier(expr.children.last(),from,to);
+        return;
+    }
     if(expr.kind==Expressions::Kind::Attribute && expr.qualifier==from) expr.qualifier=to;
+    if(expr.kind==Expressions::Kind::ElementRef && expr.text=="name" && expr.qualifier==from) expr.qualifier=to;
     for(auto &child: expr.children) renameQualifier(child,from,to);
 }
 
@@ -99,7 +104,8 @@ const QList<QPair<Statement::Kind,QString>> &kindNames()
         {Statement::Kind::Procedure,"procedure"},{Statement::Kind::Function,"function"},
         {Statement::Kind::Local,"local"},{Statement::Kind::DefineArray,"define_array"},
         {Statement::Kind::Return,"return"},{Statement::Kind::Call,"call"},
-        {Statement::Kind::Command,"command"},{Statement::Kind::Opaque,"opaque"}};
+        {Statement::Kind::Command,"command"},{Statement::Kind::Opaque,"opaque"},
+        {Statement::Kind::FixNamed,"fix_named"}};
     return list;
 }
 
@@ -122,6 +128,7 @@ QString sourceName(ElementSelector::Source source)
     case ElementSelector::Source::Index: return "index";
     case ElementSelector::Source::Relative: return "relative";
     case ElementSelector::Source::Bound: return "bound";
+    case ElementSelector::Source::Path: return "path";
     }
     return "all";
 }
@@ -132,11 +139,12 @@ std::optional<ElementSelector::Source> sourceFromName(const QString &name)
     if(name=="index") return ElementSelector::Source::Index;
     if(name=="relative") return ElementSelector::Source::Relative;
     if(name=="bound") return ElementSelector::Source::Bound;
+    if(name=="path") return ElementSelector::Source::Path;
     return std::nullopt;
 }
 
 const QStringList assignOperators={":=","+=","-=","*=","/="};
-const QStringList elementTypes={"vertex","edge","facet","body"};
+const QStringList elementTypes={"vertex","edge","facet","body","facetedge"};
 
 // Kinds a for loop's initializer or increment may be.
 bool simpleKind(Statement::Kind kind)
@@ -248,8 +256,12 @@ QVector<QPair<QString,QString>> fieldsOf(const Statement &s)
     if(!s.expression.isEmpty()) fields.append({"expression",s.expression});
     for(int i=0;i<s.values.size();++i) fields.append({"value:"+QString::number(i),s.values[i]});
     for(int i=0;i<s.indices.size();++i) fields.append({"index:"+QString::number(i),s.indices[i]});
+    for(int i=0;i<s.attributeIndices.size();++i)
+        fields.append({"attribute_index:"+QString::number(i),s.attributeIndices[i]});
     if(!s.condition.isEmpty()) fields.append({"condition",s.condition});
     if(!s.selector.index.isEmpty()) fields.append({"index",s.selector.index});
+    for(int i=0;i<s.selector.steps.size();++i)
+        if(!s.selector.steps[i].index.isEmpty()) fields.append({"step_index:"+QString::number(i),s.selector.steps[i].index});
     if(!s.selector.where.isEmpty()) fields.append({"where",s.selector.where});
     return fields;
 }
@@ -287,41 +299,124 @@ bool constantExpression(const Expressions::Expr &expr)
 const QList<ElementVerbInfo> &elementVerbs()
 {
     // Measured on fe/cube.fe with `verb type where id == 1` for every type
-    // (planning/gui/validation/V10-native/engine-rules.txt).
+    // (planning/gui/validation/V10-native/engine-rules.txt; facetedge and
+    // histogram in 21v, planning/gui/validation/21v-selectors/engine-rules.txt;
+    // the pops, averages, t1_edgeswap and show_expr in 21w,
+    // planning/gui/validation/21w-elementops/engine-rules.txt).
+    static const QStringList all={"vertex","edge","facet","body","facetedge"};
     static const QList<ElementVerbInfo> list={
-        {"list",{"vertex","edge","facet","body"},"","print each element"},
+        {"list",all,"","print each element"},
         {"refine",{"edge","facet"},"1241","Can refine only edges or facets"},
         {"delete",{"edge","facet"},"1392","Can delete only edges or facets"},
-        {"fix",{"vertex","edge","facet"},"2230","Cannot FIX bodies; set the body's target instead"},
-        {"unfix",{"vertex","edge","facet"},"2881","Cannot UNFIX bodies; unset the body's target instead"},
-        {"dissolve",{"vertex","edge","facet","body"},"","remove elements that bound nothing"},
+        {"fix",{"vertex","edge","facet","facetedge"},"2230","Cannot FIX bodies; set the body's target instead"},
+        {"unfix",{"vertex","edge","facet","facetedge"},"2881","Cannot UNFIX bodies; unset the body's target instead"},
+        {"dissolve",all,"","remove elements that bound nothing"},
         {"vertex_average",{"vertex"},"1238","Can vertex_average only vertices"},
+        {"raw_vertex_average",{"vertex"},"1238","Can vertex_average only vertices"},
+        {"rawest_vertex_average",{"vertex"},"1238","Can vertex_average only vertices"},
         {"equiangulate",{"edge"},"2501","Can edgeswap only edges"},
         {"edgeswap",{"edge"},"1394","Can edgeswap only edges"},
+        {"t1_edgeswap",{"edge"},"3657","Can t1_edgeswap only edges","string","3910"},
         {"pop",{"vertex","edge"},"2433","Can pop only edges or vertices"},
-        {"reverse_orientation",{"edge","facet"},"4392","Can reverse_orientation only edges or facets"}};
+        {"pop_edge_to_tri",{"edge"},"2807","Can pop_edge_to_tri only edges"},
+        {"pop_tri_to_edge",{"facet"},"2804","Can pop_tri_to_edge only facets"},
+        {"pop_quad_to_quad",{"facet"},"2809","Can pop_quad_to_quad only facets"},
+        {"reverse_orientation",{"edge","facet"},"4392","Can reverse_orientation only edges or facets"},
+        {"show_expr",all,"","show only these elements in the display (the predicate stays until the next "
+         "show_expr)"},
+        {"histogram",all,"","print a 20-bin histogram of a value"},
+        {"loghistogram",all,"","print a histogram of a value in logarithmic bins"}};
     return list;
+}
+
+QString refusedElementVerb(const QString &verb)
+{
+    // Measured: `show edges` sets the display predicate and then enters the
+    // graphics command prompt, which reads the program's next line as a
+    // graphics command (WARNING 1044) and ends a command file there.
+    if(verb.compare("show",Qt::CaseInsensitive)==0)
+        return "'show element_gen' enters the graphics command prompt, which reads the next line of the program "
+               "as a graphics command (measured: WARNING 1044, and the rest of the program is lost); use show_expr, "
+               "which sets the same display predicate";
+    return QString();
 }
 
 const QList<ElementAttributeInfo> &elementAttributes()
 {
-    // Measured with `set type attribute value where id == 1`.
+    // src/command.yac set_attrib, setattrib and unsetattrib, measured with
+    // `set type attribute value where id == 1`, `unset type attribute where
+    // id == 1` and `type[1].attribute := 1` for every element type (V10;
+    // planning/gui/validation/21w-elementops/engine-rules.txt).
+    static const QStringList all={"vertex","edge","facet","body","facetedge"};
+    auto a=[](const char *name,QStringList set,bool value,const char *code,const char *summary,QStringList unset,
+              const char *unsetCode,QStringList assign,const char *assignCode,int indexes=0,const char *refused="",
+              bool unsetValue=false) {
+        ElementAttributeInfo info;
+        info.name=QLatin1String(name); info.elements=set; info.takesValue=value; info.code=QLatin1String(code);
+        info.summary=QLatin1String(summary); info.unsetElements=unset; info.unsetCode=QLatin1String(unsetCode);
+        info.assignElements=assign; info.assignCode=QLatin1String(assignCode); info.indexes=indexes;
+        info.setRefused=QLatin1String(refused); info.unsetValue=unsetValue;
+        return info;
+    };
+    // unset of a valued attribute is ERROR 3988 (illegal command syntax);
+    // name.attr := of a flag or a read-only attribute is ERROR 3574.
+    static const char *noUnset="3988";
+    static const char *noAssign="3574";
+    static const char *pointBug="set is refused: the engine fails with ERROR 1235 (bad expression eval node type) "
+                                "for every element type (measured); the datafile qualifier sets it";
     static const QList<ElementAttributeInfo> list={
-        {"x",{"vertex"},true,"1482","Coordinates only for vertices"},
-        {"y",{"vertex"},true,"1482","Coordinates only for vertices"},
-        {"z",{"vertex"},true,"1482","Coordinates only for vertices"},
-        {"color",{"edge","facet"},true,"1487","Color only for edges or facets"},
-        {"frontcolor",{"facet"},true,"1304","Front or back color only for facets"},
-        {"backcolor",{"facet"},true,"1304","Front or back color only for facets"},
-        {"density",{"edge","facet","body"},true,"1493","No density for vertices"},
-        {"opacity",{"facet"},true,"1485","Opacity only for facets"},
-        {"tag",{"facet"},true,"1484","Tag only for facets"},
-        {"target",{"body"},true,"1489","Target volume only for bodies"},
-        {"pressure",{"body"},true,"1492","Pressure only for bodies"},
-        {"volconst",{"body"},true,"1488","Volconst only for bodies"},
-        {"fixed",{"vertex","edge","facet","body"},false,"",""},
-        {"no_refine",{"edge","facet"},false,"1395","No_refine only applies to edges or facets"}};
+        a("x",{"vertex"},true,"1482","Coordinates only for vertices",{},noUnset,{"vertex"},"1482",1),
+        a("y",{"vertex"},true,"1482","Coordinates only for vertices",{},noUnset,{"vertex"},"1482"),
+        a("z",{"vertex"},true,"1482","Coordinates only for vertices",{},noUnset,{"vertex"},"1482"),
+        a("w",{"vertex"},true,"1482","Coordinates only for vertices (w needs space dimension 4: ERROR 2543)",{},
+          noUnset,{"vertex"},"1482"),
+        a("p1",{"vertex"},true,"1483","Boundary parameters only for vertices",{},noUnset,{"vertex"},"1483"),
+        a("p2",{"vertex"},true,"1483","Boundary parameters only for vertices",{},noUnset,{"vertex"},"1483"),
+        a("color",{"edge","facet"},true,"1487","Color only for edges or facets",{},noUnset,{"edge","facet"},"1487"),
+        a("frontcolor",{"facet"},true,"1304","Front or back color only for facets",{},noUnset,{"facet"},"1304"),
+        a("backcolor",{"facet"},true,"1304","Front or back color only for facets",{},noUnset,{"facet"},"1304"),
+        a("density",{"edge","facet","body","facetedge"},true,"1493","No density for vertices",all,"",
+          {"edge","facet","body","facetedge"},"1493"),
+        a("tension",{"edge","facet","body","facetedge"},true,"1493","No density for vertices (tension is density)",
+          all,"",{"edge","facet","body","facetedge"},"1493"),
+        a("opacity",{"facet"},true,"1485","Opacity only for facets",{},noUnset,{"facet"},"1485"),
+        a("tag",{"facet"},true,"1484","Tag only for facets",{},noUnset,{"facet"},"1484"),
+        a("target",{"body"},true,"1489","Target volume only for bodies",all,"",{"body"},"1489"),
+        a("volume",{"body"},true,"1490","Target volume only for bodies (set volume sets the target)",all,"",
+          {"body"},"1490"),
+        a("pressure",{"body"},true,"1492","Pressure only for bodies",all,"",{"body"},"1492"),
+        a("volconst",{"body"},true,"1488","Volconst only for bodies",{},noUnset,{"body"},"1488"),
+        a("frontbody",{"facet"},true,"1308","Frontbody or backbody only for facets",{"facet"},"2056",{"facet"},"1308"),
+        a("backbody",{"facet"},true,"1308","Frontbody or backbody only for facets",{"facet"},"2056",{"facet"},"1308"),
+        a("original",all,true,"","",{},noUnset,all,""),
+        a("phase",all,true,"","",{},noUnset,all,""),
+        a("orientation",all,true,"","",{},noUnset,all,""),
+        a("wrap",{"edge"},true,"2239","Wrap only for edges",{},noUnset,{"edge"},"2239"),
+        a("constraint",all,true,"","",{"vertex","edge","facet"},"1292",all,"",0,"",true),
+        a("boundary",{"vertex","edge","facet"},true,"3376","Bad element type for boundary",all,"",{},"2033",0,"",true),
+        a("fixed",all,false,"","",all,"",{},noAssign),
+        a("no_refine",{"edge","facet"},false,"1395","No_refine only applies to edges or facets",all,"",{},noAssign),
+        a("bare",all,false,"","",all,"",{},noAssign),
+        a("noncontent",{"edge","facet"},false,"2902","Noncontent only applies to edges or facets (and not in "
+          "everything_quantities mode: ERROR 2484)",all,"",{},noAssign),
+        a("nodisplay",{"facet"},false,"1265","No_display only applies to facets",all,"",{},noAssign),
+        a("hit_partner",{"vertex"},false,"3001","Hit_partner only applies to vertices",all,"",{},noAssign),
+        a("axial_point",{},false,"1235","",all,"",{},noAssign,0,pointBug),
+        a("tetra_point",{},false,"1235","",all,"",{},noAssign,0,pointBug),
+        a("triple_point",{},false,"1235","",all,"",{},noAssign,0,pointBug),
+        a("bodies",{},false,"","",{"facet"},"1294",{},noAssign,0,
+          "only unset takes 'bodies' (it removes a facet from both of its bodies)")};
     return list;
+}
+
+bool extraAttributeName(const QString &name)
+{
+    static const QRegularExpression identifier("^[A-Za-z_][A-Za-z0-9_]*$");
+    if(!identifier.match(name).hasMatch() || findElementAttribute(name)) return false;
+    if(Expressions::coordinateIndex(name)>0 || Expressions::boundaryParameterIndex(name)>0) return false;
+    const auto lower=name.toLower();
+    for(const auto &row: keywordRows) if(lower==QLatin1String(row.name)) return false;
+    return true;
 }
 
 const ElementVerbInfo *findElementVerb(const QString &verb)
@@ -336,19 +431,78 @@ const ElementAttributeInfo *findElementAttribute(const QString &name)
     return nullptr;
 }
 
-QString subelementProblem(const QString &parent,const QString &child)
+QString subelementProblem(const QString &parent,const QString &child,bool simplex)
 {
-    // src/yexparse.c INIT_SUBELEMENT_ (soap film and string models; the
-    // simplex restrictions 1402/1404/1405/1407/1408 are card V10a).
-    static const QHash<QString,QPair<QStringList,QString>> table={
-        {"vertex",{{"edge","facet","body"},"1403: Cannot do vertices of vertex"}},
-        {"edge",{{"vertex","facet","body"},"1406: Cannot do edges of edge"}},
-        {"facet",{{"vertex","edge","body"},"1409: Cannot do facets of facet"}},
-        {"body",{{"vertex","edge","facet"},"1410: a body has no body subelements"}}};
-    if(!table.contains(parent)) return "'"+parent+"' is not an element type";
-    const auto &row=table.value(parent);
-    if(row.first.contains(child)) return QString();
-    return "a "+parent+" generates only its "+row.first.join(", ")+" (engine error "+row.second+")";
+    // src/yexparse.c INIT_SUBELEMENT_ and the evaluator's "not yet" errors,
+    // measured for every pair on fe/cube.fe and fe/simplex3.fe
+    // (planning/gui/validation/21v-selectors/engine-rules.txt).
+    struct Refusal { QString parent,child,code,message; bool simplexOnly; };
+    static const QList<Refusal> refusals={
+        {"vertex","vertex","1403","Cannot do vertices of vertex",false},
+        {"vertex","facetedge","1403","Cannot do vertices of vertex",false},
+        {"vertex","body","1216","Can't do vertex bodies yet",false},
+        {"vertex","edge","1402","Vertex edge iterator not valid in simplex model",true},
+        {"edge","edge","1406","Cannot do edges of edge",false},
+        {"edge","body","1405","Edge body iterator not valid in simplex model",true},
+        {"edge","body","1217","Can't do edge bodies yet",false},
+        {"edge","facet","1404","Edge facet iterator not valid in simplex model",true},
+        {"facet","facet","1409","Cannot do facets of facet",false},
+        {"facet","facetedge","3755","Cannot do facetedges of facet",false},
+        {"facet","edge","1407","Facet edge iterator not valid in simplex model",true},
+        {"facet","body","1408","Facet body iterator not valid in simplex model",true},
+        {"body","vertex","1214","Can't do body vertices yet",false},
+        {"body","edge","1215","Can't do body edges yet",false},
+        {"body","body","1410","Internal error: Bad INIT_ELEMENT_ type",false},
+        {"body","facetedge","1410","Internal error: Bad INIT_ELEMENT_ type",false},
+        {"facetedge","vertex","3914","Facetedge can only have edge or facet subelement",false},
+        {"facetedge","body","3914","Facetedge can only have edge or facet subelement",false},
+        {"facetedge","facetedge","3914","Facetedge can only have edge or facet subelement",false}};
+    static const QStringList types={"vertex","edge","facet","body","facetedge"};
+    if(!types.contains(parent)) return "'"+parent+"' is not an element type";
+    if(!types.contains(child)) return "'"+child+"' is not an element type";
+    for(const auto &r: refusals)
+        if(r.parent==parent && r.child==child && (!r.simplexOnly || simplex)) {
+            QStringList allowed;
+            for(const auto &c: types) {
+                bool refused=false;
+                for(const auto &o: refusals)
+                    refused|=o.parent==parent && o.child==c && (!o.simplexOnly || simplex);
+                if(!refused) allowed<<c;
+            }
+            return "a "+parent+" generates only its "+(allowed.isEmpty()?QString("nothing"):allowed.join(", "))+
+                   (simplex && r.simplexOnly?" in the simplex model":QString())+" (engine error "+r.code+": "+
+                   r.message+")";
+        }
+    return QString();
+}
+
+// ---- 21v selectors ------------------------------------------------------------
+
+ElementSelector ElementSelector::normalized() const
+{
+    ElementSelector out=*this;
+    if(source!=Source::Path) { out.steps.clear(); return out; }
+    if(steps.isEmpty()) return out;
+    out.element=steps.last().element;
+    out.index.clear();
+    if(parent.isEmpty() && steps.size()==1) {
+        out.source=Source::Index;
+        out.index=steps.first().index;
+        out.steps.clear();
+    } else if(!parent.isEmpty() && steps.size()==1 && steps.first().index.trimmed().isEmpty()) {
+        out.source=Source::Relative;
+        out.steps.clear();
+    }
+    return out;
+}
+
+bool ElementSelector::single() const
+{
+    switch(source) {
+    case Source::Index: case Source::Bound: return true;
+    case Source::Path: return !steps.isEmpty() && !steps.last().index.trimmed().isEmpty();
+    default: return false;
+    }
 }
 
 // ---- document ----------------------------------------------------------------
@@ -484,10 +638,13 @@ QVector<ProgramDocument::ExpressionField> ProgramDocument::expressionFields() co
             const bool opens=s.kind==Statement::Kind::Foreach || s.kind==Statement::Kind::SetAttribute ||
                              s.kind==Statement::Kind::ElementVerb;
             if(opens) inner.append({s.selector.binding,s.selector.element});
-            add(s,"expression",s.expression,s.kind==Statement::Kind::SetAttribute?inner:elements);
+            add(s,"expression",s.expression,
+                s.kind==Statement::Kind::SetAttribute || s.kind==Statement::Kind::ElementVerb?inner:elements);
             for(const auto &value: s.values) add(s,"value",value,elements);
             for(const auto &index: s.indices) add(s,"index",index,elements);
+            for(const auto &index: s.attributeIndices) add(s,"attribute index",index,elements);   // 21w
             add(s,"selector index",s.selector.index,elements);
+            for(const auto &step: s.selector.steps) add(s,"selector index",step.index,elements);
             add(s,"where",s.selector.where,opens?inner:elements);
             add(s,"condition",s.condition,elements);
             visit(s.init,elements); visit(s.step,elements);
@@ -743,6 +900,17 @@ QString ProgramDocument::selectorSource(const ElementSelector &sel,bool withWher
         text=sel.source==ElementSelector::Source::Bound?name:name+"."+sel.element;
         break;
     }
+    case ElementSelector::Source::Path: {
+        QStringList parts;
+        if(!sel.parent.isEmpty()) {
+            const auto *parent=find(sel.parent);
+            parts<<(parent?parent->selector.binding:QString());
+        }
+        for(const auto &step: sel.steps)
+            parts<<(step.index.trimmed().isEmpty()?step.element:step.element+"["+step.index.trimmed()+"]");
+        text=parts.join('.');
+        break;
+    }
     }
     if(!sel.binding.isEmpty() && sel.source!=ElementSelector::Source::Bound) text+=" "+sel.binding;
     if(withWhere && !sel.where.trimmed().isEmpty()) text+=" where "+sel.where.trimmed();
@@ -755,10 +923,21 @@ QString ProgramDocument::statementSource(const Statement &s,QString *error) cons
     auto selectorProblem=[&](const ElementSelector &sel)->QString {
         if(sel.source==ElementSelector::Source::Index && sel.index.trimmed().isEmpty())
             return "The element index is empty";
-        if(sel.source==ElementSelector::Source::Relative || sel.source==ElementSelector::Source::Bound) {
+        if(sel.source==ElementSelector::Source::Relative || sel.source==ElementSelector::Source::Bound ||
+           (sel.source==ElementSelector::Source::Path && !sel.parent.isEmpty())) {
             const auto *parent=find(sel.parent);
             if(!parent || parent->kind!=Statement::Kind::Foreach || parent->selector.binding.isEmpty())
                 return "The selector names no enclosing named element";
+        }
+        if(sel.source==ElementSelector::Source::Path) {
+            if(sel.steps.isEmpty()) return "The subelement path has no steps";
+            for(int i=0;i<sel.steps.size();++i) {
+                if(sel.steps[i].element.isEmpty()) return "A step of the subelement path has no element type";
+                if(i+1<sel.steps.size() && sel.steps[i].index.trimmed().isEmpty())
+                    return "Every step of a subelement path but the last needs an index";
+            }
+            if(sel.parent.isEmpty() && sel.steps.first().index.trimmed().isEmpty())
+                return "A subelement path starts at an enclosing element or at one element by number";
         }
         return QString();
     };
@@ -874,11 +1053,25 @@ QString ProgramDocument::statementSource(const Statement &s,QString *error) cons
         const auto problem=selectorProblem(s.selector);
         if(!problem.isEmpty()) return fail(problem);
         if(s.attribute.isEmpty()) return fail("Choose the attribute");
-        const auto *info=findElementAttribute(s.attribute);
         QString text=(s.verb=="unset"?"unset ":"set ")+selectorSource(s.selector,false)+" "+s.attribute;
-        if(info && info->takesValue && s.verb!="unset") {
-            if(s.expression.trimmed().isEmpty()) return fail("The set block has no value");
-            text+=" "+s.expression.trimmed();
+        // 21w: quantity/method_instance membership takes a name, an extra
+        // attribute always takes a value, unset constraint/boundary a number.
+        if(s.attribute=="quantity" || s.attribute=="method_instance") {
+            if(s.callee.trimmed().isEmpty()) return fail("Choose the quantity or method instance");
+            // A bare name (`set facet q`) leaves out the keyword.
+            if(s.spelling=="bare") text.chop(s.attribute.size()+1);
+            text+=" "+s.callee.trimmed();
+        } else {
+            for(const auto &index: s.attributeIndices) {
+                if(index.trimmed().isEmpty()) return fail("An attribute index is empty");
+                text+="["+index.trimmed()+"]";
+            }
+            const auto *info=findElementAttribute(s.attribute);
+            const bool value=info?(s.verb=="unset"?info->unsetValue:info->takesValue):s.verb!="unset";
+            if(value) {
+                if(s.expression.trimmed().isEmpty()) return fail("The set block has no value");
+                text+=" "+s.expression.trimmed();
+            }
         }
         if(!s.selector.where.trimmed().isEmpty()) text+=" where "+s.selector.where.trimmed();
         return text;
@@ -889,12 +1082,21 @@ QString ProgramDocument::statementSource(const Statement &s,QString *error) cons
         if(s.attribute.isEmpty()) return fail("Choose the attribute");
         if(s.expression.trimmed().isEmpty()) return fail("The assignment has no value");
         ElementSelector target=s.selector; target.binding.clear(); target.where.clear();
-        return selectorSource(target,false)+"."+s.attribute+" "+s.assignOperator+" "+s.expression.trimmed();
+        QString attribute=s.attribute;
+        for(const auto &index: s.attributeIndices) {
+            if(index.trimmed().isEmpty()) return fail("An attribute index is empty");
+            attribute+="["+index.trimmed()+"]";
+        }
+        return selectorSource(target,false)+"."+attribute+" "+s.assignOperator+" "+s.expression.trimmed();
     }
     case Statement::Kind::ElementVerb: {
         const auto problem=selectorProblem(s.selector);
         if(!problem.isEmpty()) return fail(problem);
         if(s.verb.isEmpty()) return fail("Choose the operation");
+        if(s.verb=="histogram" || s.verb=="loghistogram") {
+            if(s.expression.trimmed().isEmpty()) return fail("The histogram has no value");
+            return s.verb+"("+selectorSource(s.selector)+", "+s.expression.trimmed()+")";
+        }
         return s.verb+" "+selectorSource(s.selector);
     }
     case Statement::Kind::Break:
@@ -910,6 +1112,10 @@ QString ProgramDocument::statementSource(const Statement &s,QString *error) cons
     case Statement::Kind::Opaque:
         if(s.text.trimmed().isEmpty()) return fail("The kept text is empty");
         return s.text;
+    case Statement::Kind::FixNamed:
+        if(s.verb!="fix" && s.verb!="unfix") return fail("Choose fix or unfix");
+        if(s.callee.trimmed().isEmpty()) return fail("Choose the quantity or parameter");
+        return s.verb+" "+s.callee.trimmed();
     }
     return fail("Unknown block kind");
 }
@@ -956,6 +1162,8 @@ QString ProgramDocument::describe(const Statement &s) const
         const auto *v=variable(s.variable);
         return (v && v->name.size()==1?"Redefine single letter: ":"Define command: ")+shown+" ... }";
     }
+    case Statement::Kind::FixNamed:
+        return (s.verb=="unfix"?"Unfix quantity or parameter: ":"Fix quantity or parameter: ")+shown;
     case Statement::Kind::Opaque:
         return "Kept as written, not visually editable ("+s.coverage+"): "+
                s.text.simplified().left(90)+(s.text.simplified().size()>90?" ...":"");
@@ -994,6 +1202,11 @@ struct Checker {
     // string makes a new global a string variable and `:=` of a number
     // makes it numeric again (measured on the CLI).
     QSet<QString> strings;
+    bool simplex=false;            // 21v: the target model is a simplex model
+    QString representation;        // 21w: string, soapfilm or simplex (empty: unknown)
+    QVector<Expressions::ExtraAttributeInfo> declared;   // 21w: extra attributes the program defines
+    bool declaredRead=false;
+
 
     QVector<QPair<QString,QString>> elementContext() const {
         QVector<QPair<QString,QString>> list;
@@ -1252,15 +1465,85 @@ struct Checker {
         } else if(guarded==0) onlyConditional.remove(v.name.toLower());
     }
 
+    // 21w: the element type a set or element operation acts on (the
+    // enclosing element's for a Bound selector).
+    QString elementOf(const ElementSelector &sel,const std::optional<ElementScope> &opened) const {
+        if(sel.source==ElementSelector::Source::Bound) return opened?opened->element:QString();
+        return sel.element;
+    }
+    // The where predicate of a Bound selector, which selector() does not read.
+    void boundWhere(const Statement &s) {
+        if(s.selector.source==ElementSelector::Source::Bound && !s.selector.where.trimmed().isEmpty())
+            expression(s,s.selector.where,"where",false);
+    }
+    // 21w: a user extra attribute set or assigned on `element`: when the
+    // engine knows the model's extra attributes, the measured errors for
+    // another element type (1479 scalar, 3678 array) and an undeclared name.
+    void extraAttribute(const Statement &s,const QString &name,const QString &element,int indexes,
+                        const QString &how) {
+        // An attribute the program itself declares (`define vertex attribute
+        // newx real[3]`, kept text), else one the engine publishes.
+        if(!declaredRead) {
+            walk(doc.statements,[&](const Statement &x) {
+                if(x.kind==Statement::Kind::Opaque) declared+=Expressions::extraAttributesIn(x.text);
+            });
+            declaredRead=true;
+        }
+        QString owner; int dims=-1;
+        for(const auto &d: declared)
+            if(d.name.compare(name,Qt::CaseInsensitive)==0) { owner=d.element; dims=d.dimensions; }
+        if(dims<0) {
+            bool any=false;
+            for(const auto &symbol: engine) any|=symbol.kind=="extra_attribute";
+            if(!any) return;
+            const auto *symbol=engineSymbol(name);
+            if(!symbol || symbol->kind!="extra_attribute") {
+                issue(out,"extra_attribute","'"+name+"' is not an extra attribute of the model ("+
+                      (how=="set"?QString("engine error 2532"):QString("the engine refuses the assignment"))+
+                      "); declare it with define "+(element.isEmpty()?QString("vertex"):element)+" attribute "+name+
+                      " real",s.authorId,"attribute",Diagnostic::Warning);
+                return;
+            }
+            owner=symbol->argumentTypes.value(0);
+            dims=qMax(0,symbol->argumentCount);
+        }
+        if(!element.isEmpty() && !owner.isEmpty() && owner!=element)
+            issue(out,"attribute_element",dims>0?"'"+name+"' is a "+owner+" attribute, not "+element+
+                  " (engine error 3678)":"Invalid extra attribute name '"+name+"' for a "+element+": it is a "+
+                  owner+" attribute (engine error 1479)",s.authorId,"attribute");
+        if(indexes>dims)
+            issue(out,"attribute_index",QString("'%1' has %2 index%3; the block gives %4").arg(name).arg(dims)
+                  .arg(dims==1?"":"es").arg(indexes),s.authorId,"attribute");
+    }
+
     // `allowBound`: the selector may name the enclosing element itself.
     // Returns the element scope the selector opens (its element and name).
     std::optional<ElementScope> selector(const Statement &s,const ElementSelector &sel,bool allowBound,
                                          bool opensScope) {
         if(!elementTypes.contains(sel.element)) {
-            issue(out,"selector_element","'"+sel.element+"' is not a V10 element type (vertex, edge, facet, body); "
-                  "facetedge generators are card 21v",s.authorId,"selector");
+            issue(out,"selector_element","'"+sel.element+"' is not an element type (vertex, edge, facet, body, "
+                  "facetedge)",s.authorId,"selector");
             return std::nullopt;
         }
+        // The enclosing named element a relative selector starts at.
+        auto enclosing=[&]() -> const ElementScope * {
+            const ElementScope *parent=nullptr;
+            for(const auto &scope: scopes) if(scope.owner==sel.parent) parent=&scope;
+            if(!parent) {
+                const auto *owner=doc.find(sel.parent);
+                issue(out,"selector_scope",owner?"The selector names the element of "+where(sel.parent)+
+                          ", which does not enclose this block; the engine rejects the unbound name (error 2404 "
+                          "in a foreach, 2381 elsewhere)":
+                          "The selector names an element block that no longer exists",s.authorId,"selector");
+                return nullptr;
+            }
+            if(parent->binding.isEmpty()) {
+                issue(out,"selector_unnamed",where(sel.parent)+" does not name its element; give it a name so "
+                      "an inner block can refer to it",s.authorId,"selector");
+                return nullptr;
+            }
+            return parent;
+        };
         switch(sel.source) {
         case ElementSelector::Source::All: break;
         case ElementSelector::Source::Index:
@@ -1274,31 +1557,70 @@ struct Checker {
             }
             [[fallthrough]];
         case ElementSelector::Source::Relative: {
-            const ElementScope *parent=nullptr;
-            for(const auto &scope: scopes) if(scope.owner==sel.parent) parent=&scope;
-            if(!parent) {
-                const auto *owner=doc.find(sel.parent);
-                issue(out,"selector_scope",owner?"The selector names the element of "+where(sel.parent)+
-                          ", which does not enclose this block; the engine rejects the unbound name (error 2404 "
-                          "in a foreach, 2381 elsewhere)":
-                          "The selector names an element block that no longer exists",s.authorId,"selector");
-                return std::nullopt;
-            }
-            if(parent->binding.isEmpty()) {
-                issue(out,"selector_unnamed",where(sel.parent)+" does not name its element; give it a name so "
-                      "an inner block can refer to it",s.authorId,"selector");
-                return std::nullopt;
-            }
+            const auto *parent=enclosing();
+            if(!parent) return std::nullopt;
             if(sel.source==ElementSelector::Source::Bound) {
                 if(sel.element!=parent->element)
                     issue(out,"selector_element","'"+parent->binding+"' is a "+parent->element+", not a "+
                           sel.element,s.authorId,"selector");
                 return ElementScope{s.authorId,QString(),parent->element};
             }
-            const auto problem=subelementProblem(parent->element,sel.element);
+            const auto problem=subelementProblem(parent->element,sel.element,simplex);
             if(!problem.isEmpty())
                 issue(out,"selector_subelement","'"+parent->binding+"."+sel.element+"': "+problem,
                       s.authorId,"selector");
+            break;
+        }
+        case ElementSelector::Source::Path: {
+            // 21v: parent.type[i]...type or type[i].type[j]...type; each index
+            // is read in the enclosing scopes, before the generated element.
+            QString previous,text;
+            if(!sel.parent.isEmpty()) {
+                const auto *parent=enclosing();
+                if(!parent) return std::nullopt;
+                previous=parent->element;
+                text=parent->binding;
+            }
+            if(sel.steps.isEmpty()) {
+                issue(out,"selector_path","The subelement path has no steps",s.authorId,"selector");
+                return std::nullopt;
+            }
+            for(int i=0;i<sel.steps.size();++i) {
+                const auto &step=sel.steps[i];
+                const bool indexed=!step.index.trimmed().isEmpty();
+                if(!elementTypes.contains(step.element)) {
+                    issue(out,"selector_element","'"+step.element+"' is not an element type",s.authorId,"selector");
+                    return std::nullopt;
+                }
+                if(i+1<sel.steps.size() && !indexed)
+                    issue(out,"selector_path","'"+step.element+"' lists elements, so nothing can follow it; give "
+                          "it an index to go on through one of them (engine error 3988, illegal command syntax)",
+                          s.authorId,"step_index:"+QString::number(i));
+                if(i==0 && previous.isEmpty() && !indexed)
+                    issue(out,"selector_path","A path starts at an enclosing element or at one element by number, "
+                          "such as "+step.element+"[1] (engine error 3988, illegal command syntax)",
+                          s.authorId,"step_index:0");
+                if(indexed) expression(s,step.index,"step_index:"+QString::number(i),false);
+                if(!previous.isEmpty()) {
+                    const auto problem=subelementProblem(previous,step.element,simplex);
+                    if(!problem.isEmpty())
+                        issue(out,"selector_subelement","'"+(text.isEmpty()?previous:text)+"."+step.element+"': "+
+                              problem,s.authorId,"selector");
+                    // A literal index past an edge's two vertices (measured:
+                    // ERROR 1280, index exceeds the number of vertices).
+                    bool ok=false;
+                    const int n=step.index.trimmed().toInt(&ok);
+                    if(ok && previous=="edge" && step.element=="vertex" && n>2)
+                        issue(out,"selector_index","An edge has 2 vertices; index "+QString::number(n)+
+                              " is past them (engine error 1280)",s.authorId,"step_index:"+QString::number(i),
+                              Diagnostic::Warning);
+                }
+                text=(text.isEmpty()?QString():text+".")+step.element+(indexed?"["+step.index.trimmed()+"]":"");
+                previous=step.element;
+            }
+            if(sel.steps.last().element!=sel.element)
+                issue(out,"selector_element","The path generates "+sel.steps.last().element+" elements, not "+
+                      sel.element,s.authorId,"selector");
             break;
         }
         }
@@ -1627,43 +1949,140 @@ struct Checker {
             break;
         }
         case Statement::Kind::SetAttribute: {
-            const auto *info=findElementAttribute(s.attribute);
-            if(s.verb!="set" && s.verb!="unset")
+            // 21w: every set_attrib/setattrib/unsetattrib keyword, extra
+            // attributes, quantity and method instance membership, and the
+            // enclosing element itself as the target (measured rules in
+            // elementAttributes()).
+            const bool unset=s.verb=="unset";
+            if(s.verb!="set" && !unset)
                 issue(out,"set_mode","A set block is 'set' or 'unset'",s.authorId,"verb");
-            if(!info) {
-                issue(out,"set_attribute","'"+s.attribute+"' is not a V10 settable attribute; the other "
-                      "attributes and extra attributes are card 21w",s.authorId,"attribute");
-                break;
-            }
-            if(s.verb=="unset" && info->takesValue)
-                issue(out,"unset_attribute","Only a flag (fixed, no_refine) can be unset in V10; unset of '"+
-                      s.attribute+"' is card 21w (engine error 3988 for unset color)",s.authorId,"attribute");
-            if(s.selector.source==ElementSelector::Source::Bound) {
-                issue(out,"selector_source","Use an element attribute assignment for the enclosing element itself",
-                      s.authorId,"selector");
-                break;
-            }
-            if(!info->elements.contains(s.selector.element))
-                issue(out,"attribute_element","'"+s.attribute+"' cannot be set on a "+s.selector.element+
-                      ": "+info->summary+" (engine error "+info->code+")",s.authorId,"attribute");
-            const auto opened=selector(s,s.selector,false,true);
-            if(info->takesValue && s.verb=="set") {
+            const auto opened=selector(s,s.selector,true,true);
+            const QString element=elementOf(s.selector,opened);
+            auto withScope=[&](const std::function<void()> &f) {
                 if(opened) scopes.append(*opened);
-                expression(s,s.expression,"expression",false);
+                f();
                 if(opened) scopes.removeLast();
-            } else if(!s.expression.trimmed().isEmpty())
-                issue(out,"set_value","'"+s.attribute+"' takes no value",s.authorId,"expression");
+            };
+            if(s.attribute=="quantity" || s.attribute=="method_instance") {
+                const bool quantity=s.attribute=="quantity";
+                if(s.callee.trimmed().isEmpty()) {
+                    issue(out,"set_name","Choose the "+QString(quantity?"quantity":"method instance")+" to "+
+                          s.verb,s.authorId,"name");
+                    break;
+                }
+                if(!QRegularExpression("^[A-Za-z_][A-Za-z0-9_]*$").match(s.callee.trimmed()).hasMatch()) {
+                    issue(out,"set_name","'"+s.callee+"' is not a name",s.authorId,"name");
+                    break;
+                }
+                // A bare name the model declares as an extra attribute: the
+                // engine reads `unset vertex vx` as an extra attribute without
+                // unset (3988) and `set vertex vx` as one without a value (2532).
+                if(s.spelling=="bare")
+                    if(const auto *symbol=engineSymbol(s.callee.trimmed()); symbol && symbol->kind=="extra_attribute") {
+                        issue(out,unset?"unset_attribute":"set_value",unset?
+                              "'"+s.callee+"' is an extra attribute, which cannot be unset (engine error 3988, "
+                              "illegal command syntax)":
+                              "'"+s.callee+"' is an extra attribute; set it with a value (engine error 2532)",
+                              s.authorId,"name");
+                        break;
+                    }
+
+                // Measured: a name the model does not declare is ERROR 2532.
+                // A bare name may be either (the lexer's token decides).
+                // Only when the engine publishes names of that kind.
+                bool published=false;
+                for(const auto &e: engine)
+                    published|=e.kind=="quantity" || e.kind=="method_instance";
+                if(published) {
+                    const auto *symbol=engineSymbol(s.callee.trimmed());
+                    const bool bare=s.spelling=="bare" && symbol &&
+
+                                    (symbol->kind=="quantity" || symbol->kind=="method_instance");
+                    if(!bare && (!symbol || symbol->kind!=(quantity?QString("quantity"):QString("method_instance"))))
+                        issue(out,"set_name","'"+s.callee+"' is not a "+(quantity?QString("named quantity"):
+                              QString("method instance"))+" of the model (engine error 2532)",s.authorId,"name",
+                              Diagnostic::Warning);
+                }
+                if(!s.expression.trimmed().isEmpty())
+                    issue(out,"set_value","Adding an element to a "+QString(quantity?"quantity":"method instance")+
+                          " takes no value",s.authorId,"expression");
+                if(!s.attributeIndices.isEmpty())
+                    issue(out,"attribute_index","'"+s.attribute+"' takes no index",s.authorId,"attribute");
+                withScope([&] { boundWhere(s); });
+                break;
+            }
+            if(s.attribute.trimmed().isEmpty()) { issue(out,"set_attribute","Choose the attribute",s.authorId,"attribute"); break; }
+            const auto *info=findElementAttribute(s.attribute);
+            bool needsValue=false;
+            if(info) {
+                if(unset) {
+                    if(info->unsetElements.isEmpty()) {
+                        issue(out,"unset_attribute","'"+s.attribute+"' cannot be unset; set it to another value "
+                              "instead (engine error "+info->unsetCode+", illegal command syntax)",s.authorId,
+                              "attribute");
+                        break;
+                    }
+                    if(!element.isEmpty() && !info->unsetElements.contains(element))
+                        issue(out,"attribute_element","'"+s.attribute+"' cannot be unset on a "+element+
+                              " (engine error "+info->unsetCode+")",s.authorId,"attribute");
+                    needsValue=info->unsetValue;
+                } else {
+                    if(!info->setRefused.isEmpty()) {
+                        issue(out,"set_attribute","'"+s.attribute+"': "+info->setRefused,s.authorId,"attribute");
+                        break;
+                    }
+                    if(!element.isEmpty() && !info->elements.contains(element))
+                        issue(out,"attribute_element","'"+s.attribute+"' cannot be set on a "+element+": "+
+                              info->summary+" (engine error "+info->code+")",s.authorId,"attribute");
+                    needsValue=info->takesValue;
+                }
+                if(s.attributeIndices.size()>info->indexes)
+                    issue(out,"attribute_index",info->indexes==0?"'"+s.attribute+"' takes no index":
+                          QString("'%1' takes one index, the coordinate number").arg(s.attribute),s.authorId,
+                          "attribute");
+            } else {
+                // A user extra attribute: set only, always with a value.
+                if(!extraAttributeName(s.attribute)) {
+                    issue(out,"set_attribute","'"+s.attribute+"' is not an attribute the engine can set: neither a "
+                          "set keyword nor a user extra attribute name",s.authorId,"attribute");
+                    break;
+                }
+                if(unset) {
+                    issue(out,"unset_attribute","An extra attribute cannot be unset; set it to a value instead "
+                          "(engine error 3988, illegal command syntax)",s.authorId,"attribute");
+                    break;
+                }
+                extraAttribute(s,s.attribute,element,s.attributeIndices.size(),"set");
+                // Measured: set of an indexed extra attribute with a where
+                // clause ends the CLI (no error, the process exits).
+                if(!s.attributeIndices.isEmpty() && !s.selector.where.trimmed().isEmpty())
+                    issue(out,"set_index_where","The engine ends (the CLI exits, measured) on set of an indexed "
+                          "extra attribute with a where clause; loop over the elements with a foreach and set the "
+                          "named element without where",s.authorId,"where");
+                needsValue=true;
+            }
+            for(int i=0;i<s.attributeIndices.size();++i) {
+                if(s.attributeIndices[i].trimmed().isEmpty())
+                    issue(out,"attribute_index","An attribute index is empty",s.authorId,"attribute_index:"+QString::number(i));
+                else expression(s,s.attributeIndices[i],"attribute_index:"+QString::number(i),false);
+            }
+            withScope([&] {
+                if(needsValue) {
+                    if(s.expression.trimmed().isEmpty())
+                        issue(out,"set_value","The "+s.verb+" block has no value for '"+s.attribute+"'",s.authorId,
+                              "expression");
+                    else expression(s,s.expression,"expression",false);
+                } else if(!s.expression.trimmed().isEmpty())
+                    issue(out,"set_value","'"+s.attribute+"' takes no value here",s.authorId,"expression");
+                boundWhere(s);
+            });
             break;
         }
         case Statement::Kind::ElementAssign: {
-            const auto *info=findElementAttribute(s.attribute);
-            if(!info || !info->takesValue) {
-                issue(out,"set_attribute","'"+s.attribute+"' is not an assignable V10 attribute",s.authorId,"attribute");
-                break;
-            }
-            if(s.selector.source!=ElementSelector::Source::Bound && s.selector.source!=ElementSelector::Source::Index) {
+            if(!s.selector.single()) {
                 issue(out,"selector_source","An element attribute assignment names one element: an enclosing "
-                      "foreach's element or element[index]",s.authorId,"selector");
+                      "foreach's element, element[index] or a path ending in an index such as "
+                      "edge[1].vertex[2]",s.authorId,"selector");
                 break;
             }
             if(!assignOperators.contains(s.assignOperator))
@@ -1672,28 +2091,76 @@ struct Checker {
             QString element=s.selector.element;
             if(s.selector.source==ElementSelector::Source::Bound)
                 for(const auto &scope: scopes) if(scope.owner==s.selector.parent) element=scope.element;
-            if(!info->elements.contains(element))
-                issue(out,"attribute_element","'"+s.attribute+"' cannot be set on a "+element+": "+info->summary+
-                      " (engine error "+info->code+")",s.authorId,"attribute");
+            const auto *info=findElementAttribute(s.attribute);
+            if(info) {
+                if(info->assignElements.isEmpty()) {
+                    issue(out,"set_attribute","'"+s.attribute+"' cannot be assigned"+
+                          (info->takesValue?QString():QString(": it is a flag; use a set or unset block"))+
+                          " (engine error "+info->assignCode+")",s.authorId,"attribute");
+                    break;
+                }
+                if(!info->assignElements.contains(element))
+                    issue(out,"attribute_element","'"+s.attribute+"' cannot be set on a "+element+": "+info->summary+
+                          " (engine error "+info->assignCode+")",s.authorId,"attribute");
+                if(s.attributeIndices.size()>info->indexes)
+                    issue(out,"attribute_index",info->indexes==0?"'"+s.attribute+"' takes no index":
+                          QString("'%1' takes one index, the coordinate number").arg(s.attribute),s.authorId,
+                          "attribute");
+            } else if(Expressions::findAttribute(s.attribute)) {
+                // Read-only attributes (id, length, area, valence, ...).
+                issue(out,"set_attribute","'"+s.attribute+"' is read only (engine error 3574, missing attribute)",
+                      s.authorId,"attribute");
+                break;
+            } else if(!extraAttributeName(s.attribute)) {
+                issue(out,"set_attribute","'"+s.attribute+"' is not an assignable attribute",s.authorId,"attribute");
+                break;
+            } else extraAttribute(s,s.attribute,element,s.attributeIndices.size(),"assign");
             selector(s,s.selector,true,false);
+            for(int i=0;i<s.attributeIndices.size();++i) {
+                if(s.attributeIndices[i].trimmed().isEmpty())
+                    issue(out,"attribute_index","An attribute index is empty",s.authorId,"attribute_index:"+QString::number(i));
+                else expression(s,s.attributeIndices[i],"attribute_index:"+QString::number(i),false);
+            }
             expression(s,s.expression,"expression",false);
             break;
         }
         case Statement::Kind::ElementVerb: {
+            if(const auto refused=refusedElementVerb(s.verb); !refused.isEmpty()) {
+                issue(out,"element_verb",refused,s.authorId,"verb");
+                break;
+            }
             const auto *info=findElementVerb(s.verb);
             if(!info) {
-                issue(out,"element_verb","'"+s.verb+"' is not a V10 element operation; the other element "
-                      "operations are card 21w",s.authorId,"verb");
+                issue(out,"element_verb","'"+s.verb+"' is not an element operation",s.authorId,"verb");
                 break;
             }
-            if(s.selector.source==ElementSelector::Source::Bound) {
-                issue(out,"selector_source","An element operation takes a generator",s.authorId,"selector");
+            if(s.selector.source==ElementSelector::Source::Bound &&
+               (s.verb=="histogram" || s.verb=="loghistogram")) {
+                issue(out,"selector_source","A histogram takes a generator",s.authorId,"selector");
                 break;
             }
-            if(!info->elements.contains(s.selector.element))
-                issue(out,"verb_element","'"+s.verb+"' cannot act on a "+s.selector.element+": "+info->summary+
+            const auto opened=selector(s,s.selector,true,true);
+            const QString element=elementOf(s.selector,opened);
+            if(opened) { scopes.append(*opened); boundWhere(s); scopes.removeLast(); }
+            if(!element.isEmpty() && !info->elements.contains(element))
+                issue(out,"verb_element","'"+s.verb+"' cannot act on a "+element+": "+info->summary+
                       " (engine error "+info->code+")",s.authorId,"verb");
-            selector(s,s.selector,false,true);
+            if(!info->model.isEmpty() && !representation.isEmpty() && representation!=info->model)
+                issue(out,"verb_model","'"+s.verb+"' works only in the "+info->model+" model; the target model is "+
+                      representation+" (engine error "+info->modelCode+")",s.authorId,"verb");
+            // 21v: a histogram's value is read with the generated element in
+            // scope, as an aggregate's.
+            if(s.verb=="histogram" || s.verb=="loghistogram") {
+                if(s.expression.trimmed().isEmpty())
+                    issue(out,"histogram_value","The histogram has no value (engine error 2402)",s.authorId,
+                          "expression");
+                else {
+                    if(opened) scopes.append(*opened);
+                    expression(s,s.expression,"expression",false);
+                    if(opened) scopes.removeLast();
+                }
+            } else if(!s.expression.trimmed().isEmpty())
+                issue(out,"verb_value","'"+s.verb+"' takes no value",s.authorId,"expression");
             break;
         }
         case Statement::Kind::Break:
@@ -1900,8 +2367,38 @@ struct Checker {
             loops=savedLoops; repeats=savedRepeats;
             break;
         }
+        case Statement::Kind::FixNamed: {
+            // 21w: FIX_ QUANTITY_NAME_ / FIX_ IDENT_ (an optimizing
+            // parameter).  Measured: a method instance or an unknown name is
+            // ERROR 2398.
+            if(s.verb!="fix" && s.verb!="unfix")
+                issue(out,"fix_mode","The block is 'fix' or 'unfix'",s.authorId,"verb");
+            const auto name=s.callee.trimmed();
+            static const QRegularExpression identifier("^[A-Za-z_][A-Za-z0-9_]*$");
+            if(name.isEmpty()) { issue(out,"fix_name","Choose the quantity or parameter",s.authorId,"name"); break; }
+            if(!identifier.match(name).hasMatch()) {
+                issue(out,"fix_name","'"+name+"' is not a name",s.authorId,"name");
+                break;
+            }
+            static const QStringList words={"vertex","vertices","edge","edges","facet","facets","body","bodies",
+                                            "facetedge","facetedges"};
+            if(words.contains(name.toLower())) {
+                issue(out,"fix_name","'"+name+"' is an element type; use an element operation block to fix "
+                      "elements",s.authorId,"name");
+                break;
+            }
+            const auto *symbol=engineSymbol(name);
+            if(symbol && symbol->kind=="method_instance")
+                issue(out,"fix_name","'"+name+"' is a method instance; only a named quantity or an optimizing "
+                      "parameter can be fixed (engine error 2398)",s.authorId,"name");
+            else if(!engine.isEmpty() && !symbol && !parameters.contains(name,Qt::CaseInsensitive))
+                issue(out,"fix_name","'"+name+"' is not a named quantity or parameter the engine knows (engine "
+                      "error 2398)",s.authorId,"name",Diagnostic::Warning);
+            break;
+        }
         case Statement::Kind::Opaque:
             issue(out,"opaque_block","Kept exactly as written: this built-in syntax has no visual editor yet "
+
                   "(coverage "+(s.coverage.isEmpty()?QString("roundtrip.opaque"):s.coverage)+"); the engine judges "
                   "it when the program is checked or run",s.authorId,"statement",Diagnostic::Warning);
             for(const auto &name: opaqueNames(s.text))
@@ -1915,7 +2412,8 @@ struct Checker {
 }
 
 QList<Diagnostic> ProgramDocument::validate(const QStringList &modelParameters,
-                                            const QVector<EngineSymbol> &engineSymbols) const
+                                            const QVector<EngineSymbol> &engineSymbols,
+                                            const QString &representation) const
 {
     QList<Diagnostic> result;
     if(!isAuthorId(authorId)) issue(result,"invalid_id","The program has no valid AuthorId");
@@ -1944,6 +2442,8 @@ QList<Diagnostic> ProgramDocument::validate(const QStringList &modelParameters,
     }
 
     Checker checker(*this,modelParameters,engineSymbols,result);
+    checker.simplex=representation.compare("simplex",Qt::CaseInsensitive)==0;
+    checker.representation=representation.toLower();
     QSet<QString> statementIds;
     walk(statements,[&](const Statement &s) {
         if(!isAuthorId(s.authorId) || statementIds.contains(s.authorId))
@@ -1999,6 +2499,22 @@ struct Emitter {
         return at+int(valueText.size());
     }
 
+    // 21v: the index of each step of a Path selector ("step_index:i").
+    int stepFields(const Statement &s,const QString &text,qsizetype lineBegin,int prefix,int from) {
+        const auto &sel=s.selector;
+        if(sel.source!=ElementSelector::Source::Path) return from;
+        int next=from;
+        for(int i=0;i<sel.steps.size();++i) {
+            const auto &step=sel.steps[i];
+            if(step.index.trimmed().isEmpty()) continue;
+            const int open=text.indexOf(step.element+"[",next);
+            if(open<0) break;
+            next=field(s.authorId,"step_index:"+QString::number(i),text,lineBegin,prefix,step.index.trimmed(),
+                       open+int(step.element.size())+1);
+        }
+        return next;
+    }
+
     void selectorFields(const Statement &s,const QString &text,qsizetype lineBegin,int prefix,int from) {
         const auto &sel=s.selector;
         const auto generator=doc.selectorSource(sel,false);
@@ -2009,6 +2525,7 @@ struct Emitter {
         }
         int next=at>=0?at:from;
         if(sel.source==ElementSelector::Source::Index) next=field(s.authorId,"index",text,lineBegin,prefix,sel.index,next);
+        next=stepFields(s,text,lineBegin,prefix,next);
         if(!sel.binding.isEmpty() && sel.source!=ElementSelector::Source::Bound && at>=0) {
             // The generator text ends with " <binding>".
             const int b=at+int(generator.size()-sel.binding.size());
@@ -2083,6 +2600,10 @@ struct Emitter {
             const auto generator=doc.selectorSource(s.selector,false);
             int at=field(s.authorId,"attribute",text,lineBegin,prefix," "+s.attribute,
                          text.indexOf(generator)+int(generator.size()));
+            for(int i=0;i<s.attributeIndices.size();++i)
+                at=field(s.authorId,"attribute_index:"+QString::number(i),text,lineBegin,prefix,
+                         s.attributeIndices[i].trimmed(),at);
+            if(!s.callee.trimmed().isEmpty()) at=field(s.authorId,"name",text,lineBegin,prefix,s.callee.trimmed(),at);
             field(s.authorId,"expression",text,lineBegin,prefix,s.expression,at);
             break;
         }
@@ -2093,7 +2614,11 @@ struct Emitter {
                              lineBegin+prefix+generator.toUtf8().size(),line});
             if(s.selector.source==ElementSelector::Source::Index)
                 field(s.authorId,"index",text,lineBegin,prefix,s.selector.index,0);
+            stepFields(s,text,lineBegin,prefix,0);
             int at=field(s.authorId,"attribute",text,lineBegin,prefix,"."+s.attribute,int(generator.size()));
+            for(int i=0;i<s.attributeIndices.size();++i)
+                at=field(s.authorId,"attribute_index:"+QString::number(i),text,lineBegin,prefix,
+                         s.attributeIndices[i].trimmed(),at);
             at=field(s.authorId,"operator",text,lineBegin,prefix,s.assignOperator,at);
             field(s.authorId,"expression",text,lineBegin,prefix,s.expression,at);
             break;
@@ -2101,11 +2626,20 @@ struct Emitter {
         case Statement::Kind::ElementVerb:
             field(s.authorId,"verb",text,lineBegin,prefix,s.verb,0);
             selectorFields(s,text,lineBegin,prefix,s.verb.size());
+            if(s.verb=="histogram" || s.verb=="loghistogram")
+                field(s.authorId,"expression",text,lineBegin,prefix,s.expression.trimmed(),
+                      text.lastIndexOf(", "+s.expression.trimmed()+")")+2);
             break;
         case Statement::Kind::Break:
         case Statement::Kind::Continue:
             if(s.levels!=1) field(s.authorId,"levels",text,lineBegin,prefix,QString::number(s.levels),0);
             break;
+        case Statement::Kind::FixNamed: {
+            const int at=field(s.authorId,"verb",text,lineBegin,prefix,s.verb,0);
+            field(s.authorId,"name",text,lineBegin,prefix,s.callee.trimmed(),at);
+            break;
+        }
+
         default: break;
         }
     }
@@ -2404,6 +2938,16 @@ QJsonObject statementToJson(const Statement &s)
         if(!s.selector.parent.isEmpty()) sel.insert("parent",s.selector.parent);
         if(!s.selector.binding.isEmpty()) sel.insert("binding",s.selector.binding);
         if(!s.selector.where.isEmpty()) sel.insert("where",s.selector.where);
+        // 21v: a path's steps, each an element and an optional index.
+        if(!s.selector.steps.isEmpty()) {
+            QJsonArray steps;
+            for(const auto &step: s.selector.steps) {
+                QJsonObject o{{"element",step.element}};
+                if(!step.index.isEmpty()) o.insert("index",step.index);
+                steps.append(o);
+            }
+            sel.insert("steps",steps);
+        }
         o.insert("selector",sel);
     };
     switch(s.kind) {
@@ -2500,17 +3044,32 @@ QJsonObject statementToJson(const Statement &s)
     case Statement::Kind::SetAttribute:
         o.insert("verb",s.verb); selector(); o.insert("attribute",s.attribute);
         if(!s.expression.isEmpty()) o.insert("expression",s.expression);
+        if(!s.attributeIndices.isEmpty()) {                                       // 21w
+            QJsonArray a; for(const auto &i: s.attributeIndices) a.append(i);
+            o.insert("attribute_indices",a);
+        }
+        if(!s.callee.isEmpty()) o.insert("callee",s.callee);                     // 21w: quantity, method
+        if(!s.spelling.isEmpty()) o.insert("spelling",s.spelling);               // 21w: a bare name
+
         break;
     case Statement::Kind::ElementAssign:
         selector(); o.insert("attribute",s.attribute); o.insert("operator",s.assignOperator);
         o.insert("expression",s.expression);
+        if(!s.attributeIndices.isEmpty()) {                                       // 21w
+            QJsonArray a; for(const auto &i: s.attributeIndices) a.append(i);
+            o.insert("attribute_indices",a);
+        }
         break;
     case Statement::Kind::ElementVerb:
         o.insert("verb",s.verb); selector();
+        if(!s.expression.isEmpty()) o.insert("expression",s.expression);   // 21v: histogram value
         break;
     case Statement::Kind::Break:
     case Statement::Kind::Continue:
         o.insert("levels",s.levels);
+        break;
+    case Statement::Kind::FixNamed:
+        o.insert("verb",s.verb); o.insert("callee",s.callee);
         break;
     }
     return o;
@@ -2544,6 +3103,7 @@ bool statementsFromJson(const QJsonArray &array,QVector<Statement> &list,QString
         s.condition=o.contains("repeat")?o.value("repeat").toString():o.value("condition").toString();
         s.verb=o.value("verb").toString();
         s.attribute=o.value("attribute").toString();
+        for(const auto &i: o.value("attribute_indices").toArray()) s.attributeIndices.append(i.toString());
         s.levels=o.value("levels").toInt(1);
         for(const auto &p: o.value("parameters").toArray()) s.parameters.append(p.toString());
         s.dataType=o.value("data_type").toString();
@@ -2562,6 +3122,10 @@ bool statementsFromJson(const QJsonArray &array,QVector<Statement> &list,QString
             s.selector.parent=sel.value("parent").toString();
             s.selector.binding=sel.value("binding").toString();
             s.selector.where=sel.value("where").toString();
+            for(const auto &v: sel.value("steps").toArray()) {
+                const auto step=v.toObject();
+                s.selector.steps.append({step.value("element").toString(),step.value("index").toString()});
+            }
         }
         s.hasElse=o.contains("else");
         if(!statementsFromJson(o.value("body").toArray(),s.body,problem) ||
@@ -2791,7 +3355,7 @@ bool ProgramEditor::commit(ProgramDocument draft,const QString &action,QString *
     // problems such as an unfinished expression, and nesting problems such as
     // a break outside a loop, are allowed into the document and shown, as a
     // half-typed field would be; they block Check, Run and export.
-    for(const auto &d: draft.validate(modelParameters,engineSymbols))
+    for(const auto &d: draft.validate(modelParameters,engineSymbols,modelRepresentation))
         if(d.severity==Diagnostic::Error &&
                 (d.code=="invalid_id" || d.code=="variable_name" || d.code=="duplicate_variable" ||
                  d.code=="unknown_action" || d.code=="action_not_in_programs" || d.code=="unknown_variable" ||
@@ -3199,10 +3763,12 @@ bool ProgramEditor::renameEntity(ProgramDocument &draft,const AuthorId &id,const
             const bool opens=s.kind==Statement::Kind::Foreach || s.kind==Statement::Kind::SetAttribute ||
                              s.kind==Statement::Kind::ElementVerb;
             if(opens) inner.append({s.selector.binding,s.selector.element});
-            rewrite(s.expression,s.kind==Statement::Kind::SetAttribute?inner:elements);
+            rewrite(s.expression,s.kind==Statement::Kind::SetAttribute || s.kind==Statement::Kind::ElementVerb?inner:elements);
             for(auto &value: s.values) rewrite(value,elements);
             for(auto &index: s.indices) rewrite(index,elements);
+            for(auto &index: s.attributeIndices) rewrite(index,elements);
             rewrite(s.selector.index,elements);
+            for(auto &step: s.selector.steps) rewrite(step.index,elements);
             rewrite(s.selector.where,opens?inner:elements);
             if(s.kind==Statement::Kind::DoWhile) {
                 frames.stack.append(QVector<const ProgramVariable *>()); visit(s.body,elements); frames.stack.removeLast();
@@ -3286,10 +3852,12 @@ bool ProgramEditor::renameBinding(const AuthorId &foreach,const QString &name,QS
             const bool opens=s.kind==Statement::Kind::Foreach || s.kind==Statement::Kind::SetAttribute ||
                              s.kind==Statement::Kind::ElementVerb;
             if(opens) inner.append({s.selector.binding,s.selector.element});
-            rewrite(s.expression,s.kind==Statement::Kind::SetAttribute?inner:elements);
+            rewrite(s.expression,s.kind==Statement::Kind::SetAttribute || s.kind==Statement::Kind::ElementVerb?inner:elements);
             for(auto &value: s.values) rewrite(value,elements);
+            for(auto &index: s.attributeIndices) rewrite(index,elements);
             rewrite(s.condition,elements);
             rewrite(s.selector.index,elements);
+            for(auto &step: s.selector.steps) rewrite(step.index,elements);
             rewrite(s.selector.where,opens?inner:elements);
             visit(s.init,elements); visit(s.step,elements);
             visit(s.body,s.kind==Statement::Kind::Foreach?inner:elements);

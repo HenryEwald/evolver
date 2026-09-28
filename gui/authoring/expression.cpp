@@ -6,6 +6,8 @@
 #include <functional>
 
 namespace Authoring {
+// 21v: the measured subelement generator rules (programdocument.cpp).
+QString subelementProblem(const QString &parent,const QString &child,bool simplex);
 namespace Expressions {
 
 namespace {
@@ -472,11 +474,41 @@ const AttributeInfo *findAttribute(const QString &name)
 
 QString deferredFamily(const QString &keyword)
 {
-    // 21g: the matrix and special functions are typed Special nodes now.
-    static const QHash<QString,QString> families={
-        {"new_vertex","program.element_ops"},{"new_edge","program.element_ops"},
-        {"new_facet","program.element_ops"},{"new_body","program.element_ops"}};
-    return families.value(lower(keyword));
+    // 21g: the matrix and special functions are typed Special nodes now;
+    // 21w: so are the element creation functions (creationFunctions()).
+    Q_UNUSED(keyword);
+    return QString();
+}
+
+const QList<SpecialInfo> &creationFunctions()
+{
+    // src/command.yac rexpr NEWVERTEX_ '(' exprlist ')', NEWEDGE_ '(' rexpr ','
+    // rexpr ')', NEWFACET_ '(' exprlist ')' and NEWBODY_; each returns the new
+    // element's id.  Errors measured on the CLI
+    // (planning/gui/validation/21w-elementops/engine-rules.txt).  `operands`
+    // holds the default operand count the Expression dock offers ("list": one
+    // or more numbers).
+    static const QList<SpecialInfo> list={
+        {"new_vertex","NEWVERTEX_",{"list"},false,false,ValueType::Numeric,
+         "creates a vertex at the given coordinates and returns its id; exactly one coordinate per space dimension "
+         "(2217), at least one (2387)","2217, 2387","commands.htm","new_vertex"},
+        {"new_edge","NEWEDGE_",{"numeric","numeric"},false,false,ValueType::Numeric,
+         "creates an edge from the tail vertex id to the head vertex id and returns its id (2388 for another "
+         "form)","2388","commands.htm","new_edge"},
+        {"new_facet","NEWFACET_",{"list"},false,false,ValueType::Numeric,
+         "creates a facet from its oriented edge ids (a negative id reverses an edge) and returns its id (2389 "
+         "without edges)","2389","commands.htm","new_facet"},
+        {"new_body","NEWBODY_",{},false,false,ValueType::Numeric,
+         "creates an empty body and returns its id; it takes no argument list (new_body() is ERROR 2333)","2333",
+         "commands.htm","new_body"}};
+    return list;
+}
+
+const SpecialInfo *findCreation(const QString &name)
+{
+    const auto key=lower(name);
+    for(const auto &item: creationFunctions()) if(item.name==key) return &item;
+    return nullptr;
 }
 
 
@@ -915,6 +947,44 @@ Expr aggregate(const QString &function,const QString &generator,Expr body,
     return result;
 }
 
+Expr aggregateOf(const QString &function,Expr origin,const QString &generator,Expr body,
+                 std::optional<Expr> predicate,const QString &binding)
+{
+    auto result=aggregate(function,generator,std::move(body),std::move(predicate),binding);
+    result.hasOrigin=true;
+    result.children.append(std::move(origin));
+    return result;
+}
+
+const Expr *aggregateOrigin(const Expr &aggregate)
+{
+    if(aggregate.kind!=Kind::Aggregate || !aggregate.hasOrigin || aggregate.children.isEmpty()) return nullptr;
+    return &aggregate.children.last();
+}
+
+bool membershipTest(const QString &name)
+{
+    static const QStringList words={"on_constraint","hit_constraint","on_boundary","on_quantity",
+                                    "on_method_instance"};
+    return words.contains(lower(name));
+}
+
+Expr membershipOf(const QString &keyword,Expr argument,std::optional<Expr> element)
+{
+    Expr result; result.kind=Kind::Special; result.text=lower(keyword);
+    if(result.text!=keyword) result.spelling=keyword;
+    result.children={std::move(argument)};
+    if(element) { result.hasOrigin=true; result.children.append(std::move(*element)); }
+    return result;
+}
+
+QString aggregateElement(const Expr &aggregate)
+{
+    if(!aggregate.generator.isEmpty()) return elementOfGenerator(aggregate.generator);
+    const auto *origin=aggregateOrigin(aggregate);
+    return origin?origin->element:QString();
+}
+
 Expr functionCall(const QString &name,QVector<Expr> arguments)
 {
     auto result=node(Kind::FunctionCall,name);
@@ -932,6 +1002,7 @@ Expr arrayElement(const QString &name,QVector<Expr> indices)
 Expr special(const QString &name,QVector<Expr> operands,const QString &element)
 {
     const auto *info=findSpecial(name);
+    if(!info) info=findCreation(name);   // 21w
     auto result=node(Kind::Special,info?info->name:lower(name));
     if(result.text!=name) result.spelling=name;
     if(!element.isEmpty()) {
@@ -1049,6 +1120,9 @@ private:
     std::optional<Expr> arrayOperand();                       // 21g
     std::optional<Expr> specialNode(const Token &function,const SpecialInfo &info);   // 21g
     std::optional<Expr> sprintfNode(const Token &keyword);   // 21h
+    // 21v: a membership test (src/command.yac fullattrib ON_CONSTRAINT_ ...),
+    // of the element in scope or of `element`.
+    std::optional<Expr> membership(const Token &keyword,std::optional<Expr> element);
     // 21i: the rest of an element path after its first element: indexed
     // subelements, then an attribute and its indexes.
     std::optional<Expr> elementPath(Expr base,const Token &first);
@@ -1261,17 +1335,61 @@ std::optional<Expr> Parser::aggregateNode(const Token &function)
 {
     const int start=position-1;
     take(); // (
-    if(peek().type!=Token::Identifier || elementOfGenerator(peek().text).isEmpty()) {
+    Q_UNUSED(start);
+    if(peek().type!=Token::Identifier) {
         fail("An aggregate needs an element generator such as facets",peek().begin);
         return std::nullopt;
     }
-    const auto generator=take();
-    // Indexed or relative generators (edge[1].vertices ...) are selector syntax
-    // owned by V10a; keep the whole aggregate as a labelled opaque node.
-    if(isOp("[") || isOp(".")) return opaqueFrom(start,"expr.aggregate");
+    // 21v: the generator is a type, or the subelements of one element
+    // (src/command.yac multiple: singlep eltype), or one element itself
+    // (element_gen: singlep): type[i], a name in scope, then .type[i] steps.
+    std::optional<Expr> origin;
+    Token generator;
+    const bool plain=!elementOfGenerator(peek().text).isEmpty() && !isOp("[",1) && !isOp(".",1);
+    if(plain) generator=take();
+    else {
+        const auto first=take();
+        if(!elementOfGenerator(first.text).isEmpty() && isOp("[")) {
+            take();
+            auto index=expression(EQUATION);
+            if(!index) return std::nullopt;
+            if(!isOp("]")) { fail("Missing ']' after element index",peek().begin); return std::nullopt; }
+            take();
+            origin=indexedElement(first.text,*index);
+        } else if(isOp(".") && peek(1).type==Token::Identifier && !elementOfGenerator(peek(1).text).isEmpty()) {
+            QString element;
+            for(int i=bindings.size()-1;i>=0;--i)
+                if(!bindings[i].first.isEmpty() && bindings[i].first==first.text) { element=bindings[i].second; break; }
+            origin=elementName(first.text,element);
+        } else {
+            fail("An aggregate needs an element generator such as facets, ff.edges or edge[1].vertices",first.begin);
+            return std::nullopt;
+        }
+        origin->begin=first.begin; origin->end=tokens[position-1].end;
+        while(isOp(".") && peek(1).type==Token::Identifier && !elementOfGenerator(peek(1).text).isEmpty()) {
+            take();
+            const auto word=take();
+            if(!isOp("[")) { generator=word; break; }
+            take();
+            auto index=expression(EQUATION);
+            if(!index) return std::nullopt;
+            if(!isOp("]")) { fail("Missing ']' after the subelement index",peek().begin); return std::nullopt; }
+            take();
+            const int begin=origin->begin;
+            origin=subelement(*origin,word.text,*index);
+            origin->begin=begin; origin->end=tokens[position-1].end;
+        }
+        if(!generator.text.isEmpty() && isOp(".") && peek(1).type==Token::Identifier &&
+           !elementOfGenerator(peek(1).text).isEmpty()) {
+            fail("'"+generator.text+"' lists elements, so nothing can follow it; give it an index to go on through "
+                 "one of them (engine error 3988)",peek().begin);
+            return std::nullopt;
+        }
+    }
+    const auto generatedElement=!generator.text.isEmpty()?elementOfGenerator(generator.text):origin->element;
     QString binding;
     if(peek().type==Token::Identifier && !isWord("where")) binding=take().text;
-    bindings.append({binding,elementOfGenerator(generator.text)});
+    bindings.append({binding,generatedElement});
     std::optional<Expr> predicate;
     if(isWord("where")) {
         take();
@@ -1290,8 +1408,29 @@ std::optional<Expr> Parser::aggregateNode(const Token &function)
     if(!body) return std::nullopt;
     if(!isOp(")")) { fail("Missing ')' after aggregate expression",peek().begin); return std::nullopt; }
     const auto close=take();
-    auto result=aggregate(function.text,generator.text,*body,predicate,binding);
+    auto result=origin?aggregateOf(function.text,*origin,generator.text,*body,predicate,binding):
+                      aggregate(function.text,generator.text,*body,predicate,binding);
     result.begin=function.begin; result.end=close.end;
+    return result;
+}
+
+std::optional<Expr> Parser::membership(const Token &keyword,std::optional<Expr> element)
+{
+    // fullattrib: ON_CONSTRAINT_ rexpr (or a name).  The rule has the
+    // keyword's precedence, above the comparisons and below '+', so the
+    // argument takes sums and products (measured precedence table).
+    const int begin=element?element->begin:keyword.begin;
+    if(peek().type==Token::End || isOp(")") || isOp(",")) {
+        fail("'"+keyword.text+"' needs a constraint, boundary, quantity or method name or number (engine error "+
+             QString(lower(keyword.text)=="on_boundary"?"3897":lower(keyword.text)=="hit_constraint"?"3898":
+                     lower(keyword.text)=="on_quantity"?"4004":lower(keyword.text)=="on_method_instance"?"3813":
+                     "3807")+")",peek().begin);
+        return std::nullopt;
+    }
+    auto argument=expression(ADD);
+    if(!argument) return std::nullopt;
+    auto result=membershipOf(keyword.text,*argument,element);
+    result.begin=begin; result.end=tokens[position-1].end;
     return result;
 }
 
@@ -1317,6 +1456,7 @@ std::optional<Expr> Parser::identifier()
         return result;
     }
     if(const auto *info=findSpecial(key)) return specialNode(token,*info);
+    if(membershipTest(key)) return membership(token,std::nullopt);   // 21v
     // 21h: sprintf and the string keywords (src/command.yac stringexpr).
     if(key=="sprintf") return sprintfNode(token);
     if(key!="concat" && findStringForm(key)) return located(stringKeyword(token.text));
@@ -1329,6 +1469,26 @@ std::optional<Expr> Parser::identifier()
     }
     const auto deferred=deferredFamily(key);
     if(!deferred.isEmpty()) return opaqueFrom(start,deferred);
+    // 21w: new_vertex(x, y, z), new_edge(t, h), new_facet(e1, ...), new_body.
+    if(const auto *info=findCreation(key)) {
+        if(info->name=="new_body") {
+            if(isOp("(")) { fail("new_body takes no argument list (engine error 2333)",peek().begin); return std::nullopt; }
+            return located(special(token.text,{}));
+        }
+        if(!isOp("(")) { fail(info->name+" needs a parenthesized argument list ("+info->errors+")",peek().begin); return std::nullopt; }
+        take();
+        QVector<Expr> arguments;
+        if(!isOp(")")) for(;;) {
+            auto argument=expression(EQUATION);
+            if(!argument) return std::nullopt;
+            arguments.append(*argument);
+            if(isOp(",")) { take(); continue; }
+            break;
+        }
+        if(!isOp(")")) { fail("Missing ')' after the "+info->name+" arguments",peek().begin); return std::nullopt; }
+        take();
+        return located(special(token.text,arguments));
+    }
 
     if(const auto *info=findFunction(key)) {
         if(!isOp("(")) { fail(info->name+" needs a parenthesized argument list",peek().begin); return std::nullopt; }
@@ -1451,6 +1611,12 @@ std::optional<Expr> Parser::elementPath(Expr base,const Token &first)
             return std::nullopt;
         }
         const auto word=peek(ahead);
+        // 21v: singlep fullattrib with a membership test (ee.on_constraint 1).
+        if(membershipTest(word.text)) {
+            if(dot) take();
+            take();
+            return membership(word,base);
+        }
         if(!elementOfGenerator(word.text).isEmpty() && isOp("[",ahead+1)) {
             if(dot) take();
             take(); take();
@@ -1727,7 +1893,8 @@ int levelOf(const Expr &e)
     case Kind::Conditional: return CONDITIONAL;
     // 21g: written with the precedence of '*' (DOT_ in src/command.yac), so
     // it is parenthesized under '^', a unary sign or as a right operand.
-    case Kind::Special: return e.text=="dot_product"?MULTIPLY:PRIMARY;
+    // 21v: a membership test binds between a comparison and '+'.
+    case Kind::Special: return e.text=="dot_product"?MULTIPLY:membershipTest(e.text)?COMPARE:PRIMARY;
     default: return PRIMARY;
     }
 }
@@ -1862,12 +2029,21 @@ struct Printer {
             }
             if(e.text=="valid_element")
                 return name+"("+(e.generator.isEmpty()?e.element:e.generator)+"["+print(e.children.value(0))+"])";
+            if(e.text=="new_body") return name;   // 21w: no argument list
+            if(membershipTest(e.text)) {
+                // 21v: `on_constraint 1`, `ee.on_constraint 1`.
+                const auto &argument=e.children.value(0);
+                return (e.hasOrigin?print(e.children.last())+".":QString())+name+" "+
+                       wrap(argument,levelOf(argument)<ADD);
+            }
             QStringList arguments;
             for(const auto &child: e.children) arguments<<print(child);
             return name+"("+arguments.join(", ")+")";
         }
         case Kind::Aggregate: {
             QString generator=e.generator;
+            if(const auto *origin=aggregateOrigin(e))
+                generator=print(*origin)+(e.generator.isEmpty()?QString():"."+e.generator);
             if(!e.binding.isEmpty()) generator+=" "+e.binding;
             if(e.hasPredicate) generator+=(pretty?" | ":" where ")+print(e.children.value(1));
             const auto name=e.spelling.isEmpty()?e.text:e.spelling;
@@ -1910,7 +2086,7 @@ void describeInto(const Expr &e,int depth,QStringList &lines)
                                                                   QString::number(userFunctionNumber(e.text))+"]";
     if(e.kind==Kind::QuantityValue && !e.generator.isEmpty()) line+=" [total]";
     if(e.kind==Kind::Aggregate) line+=" over "+e.generator+(e.binding.isEmpty()?"":" "+e.binding)+
-                                       (e.hasPredicate?" where":"");
+                                       (e.hasPredicate?" where":"")+(e.hasOrigin?" [of an element]":"");
     if(!e.coverageId.isEmpty()) line+=" ("+e.coverageId+")";
     if(!e.spelling.isEmpty()) line+=" spelled '"+e.spelling+"'";
     lines<<line;
@@ -1949,7 +2125,7 @@ bool structurallyEqual(const Expr &a,const Expr &b)
 {
     if(a.kind!=b.kind || a.text!=b.text || a.element!=b.element || a.qualifier!=b.qualifier ||
        lower(a.generator)!=lower(b.generator) || a.binding!=b.binding ||
-       a.hasPredicate!=b.hasPredicate || a.children.size()!=b.children.size()) return false;
+       a.hasPredicate!=b.hasPredicate || a.hasOrigin!=b.hasOrigin || a.children.size()!=b.children.size()) return false;
     for(int i=0;i<a.children.size();++i)
         if(!structurallyEqual(a.children[i],b.children[i])) return false;
     return true;
@@ -1964,7 +2140,7 @@ ValueType typeOf(const Expr &e)
     case Kind::String: case Kind::StringExpr: case Kind::StringVariable: return ValueType::String;
     case Kind::Special: {
         const auto *info=findSpecial(e.text);
-        return info?info->result:ValueType::Numeric;
+        return info?info->result:membershipTest(e.text)?ValueType::Boolean:ValueType::Numeric;
     }
     case Kind::Unary: return e.text=="!"?ValueType::Boolean:ValueType::Numeric;
     case Kind::Binary:
@@ -2387,6 +2563,64 @@ struct Validator {
                       QString::number(context.spaceDimension)+" coordinates");
             return;
         }
+        if(membershipTest(e.text)) {
+            // 21v: a test of the element in scope, or of the element named.
+            if(datafile()) {
+                error(e,"attribute_context","'"+e.text+"' tests an element; elements do not exist while the "
+                      "datafile is read");
+                return;
+            }
+            QString element;
+            if(e.hasOrigin) element=elementOf(e.children.last());
+            else if(!scope.isEmpty()) element=scope.last().second;
+            else error(e,"attribute_scope","'"+e.text+"' tests the element of an enclosing foreach, aggregate or "
+                       "where; there is none here (engine error 2381)");
+            const auto &argument=e.children.value(0);
+            const bool quantity=e.text=="on_quantity";
+            if(quantity || e.text=="on_method_instance") {
+                // Measured: an undeclared name is 4004 / 3813 ("need ... name").
+                const auto &names=quantity?context.quantities:context.methodInstances;
+                const bool name=argument.kind==Kind::Symbol || argument.kind==Kind::Attribute;
+                if(!name || (!names.contains(argument.text,Qt::CaseInsensitive) && !context.allowUnknownSymbols))
+                    error(argument,"membership_name","'"+e.text+"' takes the name of a "+
+                          (quantity?QString("quantity"):QString("method instance"))+" the model declares (engine "
+                          "error "+(quantity?QString("4004"):QString("3813"))+")");
+            } else visit(argument);
+            // Measured on fe/mound.fe for every element type (21v engine-rules.txt).
+            // on_quantity of a facetedge ends the CLI (a segmentation fault).
+            static const QHash<QString,QPair<QStringList,QString>> applies={
+                {"on_constraint",{{"vertex","edge","facet"},"1272"}},{"hit_constraint",{{"vertex"},"1273"}},
+                {"on_boundary",{{"vertex","edge","facet"},"1274"}},
+                {"on_quantity",{{"vertex","edge","facet","body"},"none: the CLI crashes, measured"}}};
+            if(!element.isEmpty() && applies.contains(e.text) && !applies.value(e.text).first.contains(element))
+                error(e,"membership_element","'"+e.text+"' tests "+applies.value(e.text).first.join(", ")+
+                      " elements, not a "+element+" (engine error "+applies.value(e.text).second+")");
+            return;
+        }
+        if(const auto *creation=findCreation(e.text)) {
+            // 21w: element creation, measured on the CLI.
+            if(datafile())
+                error(e,"creation_context","'"+e.text+"' creates an element; only a command can (elements do not "
+                      "exist while the datafile is read)");
+            const int n=e.children.size();
+            if(creation->name=="new_body" && n>0)
+                error(e,"arity","new_body takes no argument list (engine error 2333)");
+            else if(creation->name=="new_edge" && n!=2)
+                error(e,"arity",QString("new_edge takes the tail and head vertex ids, not %1 value%2 (engine error "
+                      "2388)").arg(n).arg(n==1?"":"s"));
+            else if((creation->name=="new_vertex" || creation->name=="new_facet") && n<1)
+                error(e,"arity",creation->name+" needs at least one value (engine error "+
+                      (creation->name=="new_vertex"?QString("2387"):QString("2389"))+")");
+            else if(creation->name=="new_vertex" && context.spaceDimension>0 && n!=context.spaceDimension)
+                error(e,"arity",QString("new_vertex needs exactly %1 coordinates here, one per space dimension, not "
+                      "%2 (engine error 2217)").arg(context.spaceDimension).arg(n));
+            for(const auto &child: e.children) {
+                visit(child);
+                if(typeOf(child)==ValueType::String)
+                    error(child,"type_mismatch",creation->name+" takes numbers, not a string");
+            }
+            return;
+        }
         const auto *info=findSpecial(e.text);
         if(!info) { error(e,"unknown_function","'"+e.text+"' is not a built-in special function"); return; }
         if(info->statement) {
@@ -2544,13 +2778,36 @@ struct Validator {
         case Kind::Aggregate: {
             if(!aggregateFunctions().contains(e.text))
                 error(e,"unknown_aggregate","'"+e.text+"' is not an aggregate function");
-            const auto element=elementOfGenerator(e.generator);
-            if(element.isEmpty()) {
-                error(e,"generator","'"+e.generator+"' is not an element generator"); return;
+            const auto *origin=aggregateOrigin(e);
+            QString element;
+            if(origin) {
+                // 21v: the origin is read in the enclosing scope, before the
+                // aggregate names its generated element.
+                if(origin->kind!=Kind::ElementRef) {
+                    error(e,"generator","The element an aggregate runs through is not an element"); return;
+                }
+                const auto parent=elementOf(*origin);
+                if(!e.generator.isEmpty()) {
+                    element=elementOfGenerator(e.generator);
+                    if(element.isEmpty()) {
+                        error(e,"generator","'"+e.generator+"' is not an element generator"); return;
+                    }
+                    if(!parent.isEmpty()) {
+                        const auto problem=subelementProblem(parent,element,false);
+                        if(!problem.isEmpty()) error(e,"subelement",problem.left(1).toUpper()+problem.mid(1));
+                    }
+                } else element=parent;
+            } else {
+                element=elementOfGenerator(e.generator);
+                if(element.isEmpty()) {
+                    error(e,"generator","'"+e.generator+"' is not an element generator"); return;
+                }
             }
             if(datafile())
                 error(e,"aggregate_context","Aggregates over elements are commands, not datafile values");
-            if(e.children.isEmpty()) { error(e,"arity","An aggregate needs an expression"); return; }
+            if(e.children.size()<1+(e.hasPredicate?1:0)+(origin?1:0)) {
+                error(e,"arity","An aggregate needs an expression"); return;
+            }
             scope.append({e.binding,element});
             if(e.hasPredicate) { visit(e.children.value(1)); numeric(e,e.children.value(1),"where condition"); }
             visit(e.children[0]); numeric(e,e.children[0],"expression");
@@ -2771,10 +3028,27 @@ bool Builder::wrapArrayElement(const QString &name,int dimensions)
     return true;
 }
 
+bool Builder::wrapCreation(const QString &name,int operands)
+{
+    // 21w: the selection is the first operand, the rest are holes;
+    // new_body replaces the selection.
+    const auto *info=findCreation(name);
+    if(!info || !selected()) return false;
+    if(info->name=="new_body") return replaceSelected(special(info->name,{}),"Insert new_body");
+    const int count=info->name=="new_edge"?2:qMax(1,operands);
+    QVector<Expr> list={*selected()};
+    while(list.size()<count) list.append(hole());
+    if(!replaceSelected(special(info->name,list),"Apply "+info->name)) return false;
+    for(int i=0;i<list.size();++i)
+        if(list[i].kind==Kind::Hole) { auto path=selection(); path.append(i); states[cursor].selection=path; break; }
+    return true;
+}
+
 bool Builder::wrapSpecial(const QString &name,const QString &element)
 {
     if(!selected()) return false;
     if(userFunctionNumber(name)>0) return replaceSelected(userFunction(name),"Insert "+name);
+
     const auto *info=findSpecial(name);
     if(!info || info->statement) return false;
     // The selection is the first operand; a name becomes a whole array where
@@ -2859,7 +3133,19 @@ bool Builder::ofElement(Expr ref)
     auto path=selection();
     const auto *e=selected();
     if(e && e->kind==Kind::IndexedAttribute) { path.append(0); e=at(root(),path); }
-    if(!e || e->kind!=Kind::Attribute || ref.kind!=Kind::ElementRef) return false;
+    if(!e || ref.kind!=Kind::ElementRef) return false;
+    // 21v: a selected aggregate runs through the subelements of `ref`
+    // (ff.edges, edge[1].vertices), keeping its function, generator word,
+    // name, predicate and value.
+    if(e->kind==Kind::Aggregate) {
+        auto next=root();
+        auto *target=at(next,path);
+        if(target->hasOrigin) target->children.last()=ref;
+        else { target->hasOrigin=true; target->children.append(ref); }
+        push(next,path,"Aggregate through "+emitSource(ref));
+        return true;
+    }
+    if(e->kind!=Kind::Attribute) return false;
     auto next=root();
     *at(next,path)=attributeOf(ref,e->text);
     push(next,path,"Attribute of "+emitSource(ref));
@@ -2871,6 +3157,16 @@ bool Builder::throughSubelement(const QString &element)
     auto path=selection();
     const auto *e=selected();
     if(e && e->kind==Kind::IndexedAttribute) { path.append(0); e=at(root(),path); }
+    // 21v: one more indexed step on the element a selected aggregate runs
+    // through (ff.vertex[<index>].edges); the index is a hole.
+    if(e && e->kind==Kind::Aggregate && e->hasOrigin && !elementOfGenerator(element).isEmpty()) {
+        auto next=root();
+        auto *target=at(next,path);
+        target->children.last()=subelement(target->children.last(),element,hole());
+        auto selected=path; selected<<(target->children.size()-1)<<1;
+        push(next,selected,"Aggregate through "+element+" subelement");
+        return true;
+    }
     if(!e || e->kind!=Kind::Attribute || elementOfGenerator(element).isEmpty()) return false;
     const auto base=elementOfAttribute(*e);
     if(!base) return false;

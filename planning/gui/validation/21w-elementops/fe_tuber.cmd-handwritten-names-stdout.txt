@@ -1,0 +1,202 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Enter command: // tuber.cmd
+Enter command: 
+Enter command: // Surface Evolver command to put tubes around certain edges, for more
+Enter command: // reliable display of chosen edges.  Note that this procedure does
+Enter command: // modify the current surface, rather than write a datafile.
+Enter command: 
+Enter command: // Usage:  Define the "intube" edge attribute to be 1 for the edges
+Enter command: //         you want tubed, and call "tuber" with appropriate parameters, i.e.
+Enter command: //         Enter command:  set edge intube 0
+Enter command: //         Enter command:  set edge intube 1 where on_constraint 1
+Enter command: //         Enter command:  tuber(0.01,4,1)
+Enter command: 
+Enter command: // Programmer: Ken Brakke, brakke@susqu.edu, http://www.susqu.edu/brakke
+Enter command: 
+Enter command: define edge attribute intube integer  // set positive if want tube
+Enter command: 
+Enter command: procedure tuber (real tube_radius,   // radius of tube
+more>                  integer tube_sides, // how many sides on each tube, >= 3
+more>                  integer tube_caps   // 0 for no caps, 1 for cone caps
+more>                 )
+more> {
+more>   local ax,ay,az,bx,by,bz,mag,elength,tailcapv,headcapv,t_angle,vv1,ww1;
+more>   local ee1,start_tailcape,start_headcape,prev_tailcape,prev_headcape;
+more>   local vstart,wstart,starte,inx,vv2,ww2,ee2,vend,wend,diag,newf;
+more>   local tailcape,headcape;
+more> 
+more>   // Some parameter checking
+more>   if tube_sides < 3 then tube_sides := 3;
+more>   if tube_radius <= 0 then
+more>   { errprintf "tuber: tube_radius is %f; must be positive.\n",tube_radius;
+more>     return;
+more>   };
+more> 
+more>   // Now the tubes.
+more>   foreach edge ee where intube > 0 do
+more>   { 
+more>     // find two orthogonal directions to edge; if possible,
+more>     // one along adjacent facet
+more>     if ee.valence > 0 then
+more>     { ax := ee.facet[1].x;
+more>       ay := ee.facet[1].y;
+more>       az := ee.facet[1].z;
+more>     }
+more>     else
+more>     { if abs(ee.x) < abs(ee.y) and abs(ee.x) < abs(ee.z) then
+more>       { ax := 1; ay := 0; az := 0;}
+more>       else if abs(ee.y) < abs(ee.z) then
+more>       { ax := 0; ay := 1; az := 0; }
+more>       else
+more>       { ax := 0; ay := 0; az := 1; };
+more>     };
+more>     bx := ay*ee.z - az*ee.y;
+more>     by := az*ee.x - ax*ee.z;
+more>     bz := ax*ee.y - ay*ee.x;
+more>     ax := by*ee.z - bz*ee.y;
+more>     ay := bz*ee.x - bx*ee.z;
+more>     az := bx*ee.y - by*ee.x;
+more>     // normalize to radius
+more>     mag := sqrt(ax^2+ay^2+az^2);
+more>     if mag <= 0 then continue;
+more>     ax *= tube_radius/mag;
+more>     ay *= tube_radius/mag;
+more>     az *= tube_radius/mag;
+more>     mag := sqrt(bx^2+by^2+bz^2);
+more>     if mag <= 0 then continue;
+more>     bx *= tube_radius/mag;
+more>     by *= tube_radius/mag;
+more>     bz *= tube_radius/mag;
+more> 
+more>     // Tube cap tips, if wanted
+more>     if tube_caps then
+more>     { elength := ee.length;
+more>       tailcapv := new_vertex(ee.vertex[1].x - ee.x/elength*tube_radius,
+more>                              ee.vertex[1].y - ee.y/elength*tube_radius,
+more>                              ee.vertex[1].z - ee.z/elength*tube_radius);
+more>       headcapv := new_vertex(ee.vertex[1].x + ee.x + ee.x/elength*tube_radius,
+more>                              ee.vertex[1].y + ee.y + ee.y/elength*tube_radius,
+more>                              ee.vertex[1].z + ee.z + ee.z/elength*tube_radius);
+more>       fix vertex[tailcapv];
+more>       fix vertex[headcapv];
+more>     };
+more> 
+more>     // Construct tubes
+more>     t_angle := 2*pi/tube_sides;
+more>     vv1 := new_vertex(ee.vertex[1].x+ax*cos(0*t_angle)+bx*sin(0*t_angle),
+more>                      ee.vertex[1].y+ay*cos(0*t_angle)+by*sin(0*t_angle),
+more>                      ee.vertex[1].z+az*cos(0*t_angle)+bz*sin(0*t_angle));
+more>     ww1 := new_vertex(ee.vertex[1].x+ee.x+ax*cos(0*t_angle)+bx*sin(0*t_angle),
+more>                      ee.vertex[1].y+ee.y+ay*cos(0*t_angle)+by*sin(0*t_angle),
+more>                      ee.vertex[1].z+ee.z+az*cos(0*t_angle)+bz*sin(0*t_angle));
+more>     fix vertex[vv1];
+more>     fix vertex[ww1];
+more>     ee1 := new_edge(vv1,ww1);
+more>     edge[ee1].color := ee.color;
+more>     if tube_caps then
+more>     { start_tailcape := new_edge(tailcapv,vv1);
+more>       start_headcape := new_edge(ww1,headcapv);
+more>       edge[start_tailcape].color := ee.color;
+more>       edge[start_headcape].color := ee.color;
+more>       prev_tailcape := start_tailcape;
+more>       prev_headcape := start_headcape;
+more>     };
+more>     vstart := vv1; wstart := ww1; starte := ee1;
+more>     for ( inx := 1 ; inx <= tube_sides ; inx += 1 )
+more>     {
+more>       if inx == tube_sides then
+more>       { vv2 := vstart; ww2 := wstart; ee2 := starte; }
+more>       else
+more>       { vv2 := new_vertex(ee.vertex[1].x+ax*cos(inx*t_angle)+bx*sin(inx*t_angle),
+more>                      ee.vertex[1].y+ay*cos(inx*t_angle)+by*sin(inx*t_angle),
+more>                      ee.vertex[1].z+az*cos(inx*t_angle)+bz*sin(inx*t_angle));
+more>         ww2 := new_vertex(ee.vertex[1].x+ee.x+ax*cos(inx*t_angle)+bx*sin(inx*t_angle),
+more>                      ee.vertex[1].y+ee.y+ay*cos(inx*t_angle)+by*sin(inx*t_angle),
+more>                      ee.vertex[1].z+ee.z+az*cos(inx*t_angle)+bz*sin(inx*t_angle));
+more>         ee2 := new_edge(vv2,ww2);
+more>         edge[ee2].color := ee.color;
+more>       };
+more>       vend := new_edge(vv1,vv2);
+more>       wend := new_edge(ww1,ww2);
+more>       diag := new_edge(vv2,ww1);
+more>       edge[vend].color := ee.color;
+more>       edge[wend].color := ee.color;
+more>       edge[diag].color := ee.color;
+more> 
+more>       set edge[vend] no_refine;
+more>       set edge[wend] no_refine;
+more>       set edge[diag] no_refine;
+more>       fix edge[vend];
+more>       fix edge[wend];
+more>       fix edge[diag];
+more> 
+more>       newf := new_facet(vend,diag,-ee1);
+more>       set facet[newf] color ee.color;
+more>       fix facet[newf];
+more>       set facet[newf] no_refine;
+more>       set facet[newf] tension 0;
+more> 
+more>       newf := new_facet(ee2,-wend,-diag);
+more>       set facet[newf] color ee.color;
+more>       fix facet[newf];
+more>       set facet[newf] no_refine;
+more>       set facet[newf] tension 0;
+more> 
+more>       if tube_caps then
+more>       { if inx == tube_sides then
+more>         { tailcape := start_tailcape;
+more>           headcape := start_headcape;
+more>         }
+more>         else
+more>         { tailcape := new_edge(tailcapv,vv2);
+more>           headcape := new_edge(ww2,headcapv);
+more>           edge[tailcape].color := ee.color;
+more>           edge[headcape].color := ee.color;
+more>         };
+more>         fix edge[tailcape];
+more>         fix edge[headcape];
+more>         newf := new_facet(tailcape,-vend,-prev_tailcape);
+more>         set facet[newf] color ee.color;
+more>         fix facet[newf];
+more>         set facet[newf] no_refine;
+more>         set facet[newf] tension 0;
+more>         newf := new_facet(headcape,-prev_headcape,wend);
+more>         set facet[newf] color ee.color;
+more>         fix facet[newf];
+more>         set facet[newf] no_refine;
+more>         set facet[newf] tension 0;
+more> 
+more>         prev_tailcape := tailcape;
+more>         prev_headcape := headcape;
+more>       };
+more> 
+more>       vv1 := vv2; ww1 := ww2; ee1 := ee2;
+more>     }
+more>   }
+more> } // end tuber()
+Enter command:     
+Enter command: 21w-listing
+Enter command: // Procedures without arguments:
+procedure gogo
+procedure gogo2
+// Procedures and functions with argument lists:
+procedure tuber(real tube_radius,integer tube_sides,integer tube_caps);
+Enter command: Enter new datafile name (none to continue, q to quit): 

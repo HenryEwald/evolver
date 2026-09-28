@@ -46,5 +46,8 @@ evolution-settings
 quantity-methods
 torus-display
 view-transforms
+metric-view
+selectors
+element-ops
 workflow
 shell

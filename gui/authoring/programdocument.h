@@ -82,20 +82,50 @@ struct EngineSymbol {
 //   Relative  <parent>.vertex          the vertices of an enclosing foreach's
 //                                      element, named by that foreach's binding
 //   Bound     <parent>                 the enclosing foreach's element itself
-//                                      (only as the target of an element
-//                                      attribute assignment)
+//                                      (the target of an element attribute
+//                                      assignment; 21w: also of set/unset and
+//                                      of an element operation, `set ff color
+//                                      red`, `fix ff`)
+
 // `parent` is the AuthorId of the enclosing foreach block, so renaming its
 // binding renames every use.  `binding` names the generated element inside the
 // block that owns the selector; `where` is the predicate, evaluated with the
 // generated element in scope.
+//
+// 21v adds facetedge generators and
+//   Path      edge[<i>].vertex[<j>].edge   a chain of subelements (the
+//             ff.vertex[<j>].facet         grammar's singlep eltype and
+//             edge[<i>].vertex[<j>]        INDEXED_SUBTYPE_): it starts at
+//                                          the enclosing foreach `parent`, or
+//                                          without one at steps[0], which is
+//                                          then indexed; every later step is a
+//                                          subelement of the one before and
+//                                          every step but the last is indexed.
+// A Path whose last step is indexed generates one element.  `element` is the
+// last step's element and `index` is unused.  A chain the older sources
+// express (`vertex[3]`, `ff.vertex`) is never a Path (normalized()).
+struct SelectorStep {
+    QString element;                   // vertex, edge, facet, body or facetedge
+    QString index;                     // empty: every such subelement
+    bool operator==(const SelectorStep &o) const { return element==o.element && index==o.index; }
+};
+
 struct ElementSelector {
-    enum class Source { All, Index, Relative, Bound };
-    QString element="vertex";          // vertex, edge, facet or body
+    enum class Source { All, Index, Relative, Bound, Path };
+    QString element="vertex";          // vertex, edge, facet, body or facetedge (21v)
     Source source=Source::All;
     QString index;
     AuthorId parent;
     QString binding;
     QString where;
+    QVector<SelectorStep> steps;       // Path only
+    // A Path that is plain `type[index]` or `name.type` becomes Index or
+    // Relative, so text and dock agree on one form; `element` follows the
+    // last step.
+    ElementSelector normalized() const;
+    // Whether the generator names one element (type[index], a Path ending in
+    // an index, the enclosing element itself).
+    bool single() const;
 };
 
 struct Statement {
@@ -107,7 +137,12 @@ struct Statement {
                       // V11 definitions, declarations, calls and return
                       Procedure, Function, Local, DefineArray, Return, Call,
                       // V12 command definitions and imported text kept as written
-                      Command, Opaque };
+                      Command, Opaque,
+                      // 21w: fix or unfix a named quantity or optimizing
+                      // parameter (src/command.yac FIX_ QUANTITY_NAME_, FIX_
+                      // IDENT_): `verb` fix or unfix, the name in `callee`
+                      FixNamed };
+
     AuthorId authorId;
     Kind kind=Kind::Action;
     // Action: a foreign key into the accepted action registry
@@ -142,11 +177,22 @@ struct Statement {
     // Foreach, SetAttribute, ElementVerb: the generator.  ElementAssign: the
     // target element (Index or Bound).
     ElementSelector selector;
-    // ElementVerb: list, refine, delete, ... (see elementVerbs()).
+    // ElementVerb: list, refine, delete, ... (see elementVerbs()).  21v:
+    // histogram and loghistogram are ElementVerbs written
+    // `histogram(<generator>, <expression>)`, the value in `expression`
+    // with the generated element in scope.
     // SetAttribute: "set" or "unset".
     QString verb;
     // SetAttribute / ElementAssign: the attribute keyword (x, color, fixed...).
+    // 21w: any other name is a user extra attribute (`define vertex attribute
+    // newx real[3]`), which the engine resolves when it reads the block.
+    // SetAttribute also takes "quantity" and "method_instance", with the
+    // name in `callee` (`set facet quantity q`, `unset edge method_instance
+    // m`), and unset "constraint"/"boundary" with the number in `expression`.
     QString attribute;
+    // 21w: the indexes of an array attribute (`newx[1]`, `x[2]`,
+    // `fbox[2*i-1]`), one exact expression each.
+    QVector<QString> attributeIndices;
     // Break / Continue: how many enclosing loops.
     int levels=1;
 
@@ -208,18 +254,47 @@ struct StatementPath {
 };
 
 // Measured engine rules for V10 element blocks (see D-073).
-struct ElementVerbInfo { QString verb; QStringList elements; QString code; QString summary; };
+// 21w: `model` names the only model representation a verb works in
+// (t1_edgeswap: string, engine error 3910 otherwise).
+struct ElementVerbInfo {
+    QString verb; QStringList elements; QString code; QString summary; QString model={}; QString modelCode={};
+};
+// 21w: every src/command.yac set_attrib, setattrib and unsetattrib keyword,
+// with the element types the engine accepts for `set`, `unset` and the
+// element attribute assignment `name.attr := value`, measured per element
+// type (planning/gui/validation/21w-elementops/engine-rules.txt).
+//   elements        set accepts these (error `code` otherwise); empty with
+//                   `setRefused`: set is refused on every type
+//   takesValue      set takes a value
+//   unsetElements   unset accepts these (error `unsetCode`); empty: unset is
+//                   not in the grammar (ERROR 3988)
+//   unsetValue      unset takes a value (constraint N, boundary N)
+//   assignElements  name.attr := value accepts these (`assignCode`); empty:
+//                   not assignable (ERROR 3574, missing attribute)
+//   indexes         the attribute takes up to this many indexes (x[2])
 struct ElementAttributeInfo {
     QString name; QStringList elements; bool takesValue=true; QString code; QString summary;
+    QStringList unsetElements; QString unsetCode; bool unsetValue=false;
+    QStringList assignElements; QString assignCode;
+    int indexes=0;
+    QString setRefused;   // why set is refused (a measured engine failure)
+    QString help;         // doc/<file>#<anchor>
 };
 const QList<ElementVerbInfo> &elementVerbs();
 const QList<ElementAttributeInfo> &elementAttributes();
 const ElementVerbInfo *findElementVerb(const QString &verb);
 const ElementAttributeInfo *findElementAttribute(const QString &name);
+// 21w: element operations the grammar has but the author refuses, with the
+// measured reason (show enters the graphics prompt).
+QString refusedElementVerb(const QString &verb);
+// 21w: whether `name` can be a user extra attribute name in a set or an
+// element attribute assignment (an identifier that is not an engine keyword).
+bool extraAttributeName(const QString &name);
 // Which element types an element of `parent` type generates as `p.<child>`
-// (src/yexparse.c INIT_SUBELEMENT_); empty when allowed, else the engine's
-// reason with its error number.
-QString subelementProblem(const QString &parent,const QString &child);
+// (src/yexparse.c INIT_SUBELEMENT_ and the evaluator, measured in 21v); empty
+// when allowed, else the engine's reason with its error number.  `simplex`
+// adds the simplex model's iterator limits (1402/1404/1405/1407/1408).
+QString subelementProblem(const QString &parent,const QString &child,bool simplex=false);
 
 // The emitted source of a program.  Every simple statement owns its
 // statement line (role `statement`); a compound block also owns its header
@@ -326,8 +401,11 @@ public:
     // Guidance and refusals before any engine.  Errors block Check, Run and
     // export; warnings are left to the engine.  `modelParameters` are the
     // parameter names the target model declares.
+    // 21v: `representation` is the target model's (string, soapfilm or
+    // simplex); simplex adds the iterator limits of subelementProblem().
     QList<Diagnostic> validate(const QStringList &modelParameters={},
-                               const QVector<EngineSymbol> &engineSymbols={}) const;
+                               const QVector<EngineSymbol> &engineSymbols={},
+                               const QString &representation={}) const;
     static bool hasErrors(const QList<Diagnostic> &diagnostics);
     // Why `name` cannot be a program variable, or empty when it can.
     static QString variableNameProblem(const QString &name);
@@ -467,6 +545,7 @@ public:
 
     QStringList modelParameters;
     QVector<EngineSymbol> engineSymbols;
+    QString modelRepresentation;   // 21v: the target model's, for validate()
 
     bool canUndo() const { return cursor>0; }
     bool canRedo() const { return cursor+1<states.size(); }

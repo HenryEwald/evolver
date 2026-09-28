@@ -134,7 +134,11 @@ void addItem(QTreeWidgetItem *parent,QTreeWidget *tree,const Expr &e,const Path 
     if(path==selected) *selectedItem=item;
     QStringList roles;
     if(e.kind==Kind::Conditional) roles={"test","then","else"};
-    if(e.kind==Kind::Aggregate) roles={"expression","where"};
+    if(e.kind==Kind::Aggregate) {
+        roles={"expression"};
+        if(e.hasPredicate) roles<<"where";
+        if(e.hasOrigin) roles<<"of";   // 21v: the element it runs through
+    }
     if(e.kind==Kind::Attribute && !e.children.isEmpty() && e.children[0].kind==Kind::ElementRef) roles={"of"};
     else if(e.kind==Kind::Attribute && !e.element.isEmpty()) roles={"index"};
     if(e.kind==Kind::ElementRef) roles=e.text=="sub"?QStringList{"of","index"}:QStringList{"index"};
@@ -219,13 +223,16 @@ ExpressionPanel::ExpressionPanel(Shell *owner,QWidget *parent):QWidget(parent),s
     elementName=new QComboBox; elementName->setObjectName("expressionElementName");
     elementName->setToolTip("Element names in scope here (foreach and aggregate names)");
     ofNamed=new QPushButton("Of named element"); ofNamed->setObjectName("expressionOfNamed");
-    ofNamed->setToolTip("Make the selected attribute an attribute of the chosen element name, as in ff.area");
+    ofNamed->setToolTip("Make the selected attribute an attribute of the chosen element name, as in ff.area, or "
+                        "run the selected aggregate through that element's subelements, as in sum(ff.edges, length)");
     ofIndexed=new QPushButton("Of element[index]"); ofIndexed->setObjectName("expressionOfIndexed");
     ofIndexed->setToolTip("Make the selected attribute an attribute of the element type and index chosen above, "
-                          "as in vertex[1].x");
+                          "as in vertex[1].x, or run the selected aggregate through that element's "
+                          "subelements, as in sum(edge[1].vertices, x)");
     throughSubelement=new QPushButton("Through subelement"); throughSubelement->setObjectName("expressionSubelement");
     throughSubelement->setToolTip("Insert a step through an indexed subelement of the chosen type before the "
-                                  "selected attribute, as in ff.vertex[1].x; the index is left empty");
+                                  "selected attribute, as in ff.vertex[1].x; the index is left empty (on an "
+                                  "aggregate: a step before its generator, as in sum(ff.vertex[1].edges, length))");
     attributeIndex=new QPushButton("Add attribute index"); attributeIndex->setObjectName("expressionAttributeIndex");
     attributeIndex->setToolTip("Index the selected array attribute (or add one more index), as in vv.newx[2]");
     pathRow->addWidget(new QLabel("Element path:")); pathRow->addWidget(elementName); pathRow->addWidget(ofNamed);
@@ -260,6 +267,14 @@ ExpressionPanel::ExpressionPanel(Shell *owner,QWidget *parent):QWidget(parent),s
     binding->setPlaceholderText("name (optional)"); binding->setMaximumWidth(110);
     withPredicate=new QCheckBox("where"); withPredicate->setObjectName("expressionWithPredicate");
     aggregate=new QPushButton("Aggregate selection"); aggregate->setObjectName("expressionWrapAggregate");
+    // 21v: the manual's aggregate section.
+    aggregateManual=new QPushButton("Manual"); aggregateManual->setObjectName("expressionAggregateManual");
+    aggregateManual->setToolTip("Open the local manual section on aggregate functions (sum, avg, max, min, count "
+                                "over an element generator)");
+    {
+        ActionSpec spec; spec.manualFile="syntax.htm"; spec.manualAnchor="aggregate functions";
+        aggregateManual->setProperty("manualUrl",Actions::manualUrl(spec,Actions::documentationRoot()));
+    }
     clear=new QPushButton("Clear node"); clear->setObjectName("expressionClear");
     nextHole=new QPushButton("Next empty"); nextHole->setObjectName("expressionNextHole");
     undo=new QPushButton("Expression Undo"); undo->setObjectName("expressionUndo");
@@ -273,6 +288,7 @@ ExpressionPanel::ExpressionPanel(Shell *owner,QWidget *parent):QWidget(parent),s
     auto aggregateRow=new QHBoxLayout;
     aggregateRow->addWidget(aggregateChoice); aggregateRow->addWidget(generatorChoice);
     aggregateRow->addWidget(binding); aggregateRow->addWidget(withPredicate);
+    aggregateRow->addWidget(aggregateManual);
     gestures->addWidget(new QLabel("Aggregate:"),2,0); gestures->addLayout(aggregateRow,2,1);
     gestures->addWidget(aggregate,2,2);
     auto editRow=new QHBoxLayout;
@@ -341,18 +357,18 @@ ExpressionPanel::ExpressionPanel(Shell *owner,QWidget *parent):QWidget(parent),s
     connect(ofNamed,&QPushButton::clicked,this,[this] {
         const auto name=elementName->currentData().toString();
         if(name.isEmpty() || !builder.ofElement(Authoring::Expressions::elementName(name,elementName->currentData(Qt::UserRole+1).toString())))
-            status->setText("Select an attribute in the tree and an element name in scope.");
+            status->setText("Select an attribute or aggregate in the tree and an element name in scope.");
         refresh();
     });
     connect(ofIndexed,&QPushButton::clicked,this,[this] {
         auto index=parse(elementIndex->text(),context());
         if(!index.expr || !builder.ofElement(indexedElement(elementChoice->currentText(),*index.expr)))
-            status->setText("Select an attribute in the tree and enter an index expression.");
+            status->setText("Select an attribute or aggregate in the tree and enter an index expression.");
         refresh();
     });
     connect(throughSubelement,&QPushButton::clicked,this,[this] {
         if(!builder.throughSubelement(elementChoice->currentText()))
-            status->setText("Select an attribute of a named or indexed element first.");
+            status->setText("Select an attribute of a named or indexed element, or an aggregate that runs through one, first.");
         refresh();
     });
     connect(attributeIndex,&QPushButton::clicked,this,[this] {
@@ -382,6 +398,10 @@ ExpressionPanel::ExpressionPanel(Shell *owner,QWidget *parent):QWidget(parent),s
         builder.wrapBinary(operatorChoice->currentData().toString()); refresh();
     });
     connect(conditional,&QPushButton::clicked,this,[this] { builder.wrapConditional(); refresh(); });
+    connect(aggregateManual,&QPushButton::clicked,this,[this] {
+        const auto url=aggregateManual->property("manualUrl").toString();
+        if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url));
+    });
     connect(aggregate,&QPushButton::clicked,this,[this] {
         builder.wrapAggregate(aggregateChoice->currentText(),generatorChoice->currentText(),
                               binding->text().trimmed(),withPredicate->isChecked());
@@ -564,6 +584,18 @@ void ExpressionPanel::populatePicker()
         const auto label=f.infix?"special  array "+f.name+" array":"special  "+f.name+"("+shape.join(", ")+")";
         add("special:"+f.name,label,f.summary+"; engine errors "+f.errors,f.helpFile,f.helpAnchor);
     }
+    // 21w: element creation (commands only); the count is the number of
+    // operands the gesture makes.
+    for(const auto &f: creationFunctions()) {
+        const QString shape=f.name=="new_vertex"?"x, y, z":f.name=="new_edge"?"tail, head":
+                            f.name=="new_facet"?"edge1, edge2, edge3":QString();
+        const int count=f.name=="new_vertex" || f.name=="new_facet"?3:f.name=="new_edge"?2:0;
+        add(QString("create:%1:%2").arg(f.name).arg(count),
+            f.name=="new_body"?"create  new_body":"create  "+f.name+"("+shape+")",
+            f.summary+"; engine errors "+f.errors,f.helpFile,f.helpAnchor);
+        if(f.name=="new_facet")
+            add("create:new_facet:4","create  new_facet(edge1, edge2, edge3, edge4)",f.summary,f.helpFile,f.helpAnchor);
+    }
     for(const auto &u: userFunctions())
         add("usr:"+u.name,"user function  "+u.name+" = "+u.formula,
             u.summary+"; built into this engine (src/userfunc.c); a function of x, y, z usable only in constraint "
@@ -603,6 +635,8 @@ bool ExpressionPanel::pick(const QString &key)
     else if(kind=="array") ok=builder.wrapArrayElement(name.section(':',0,0),qMax(1,name.section(':',1,1).toInt()));
     else if(kind=="special") ok=builder.wrapSpecial(name,elementChoice->currentText());
     else if(kind=="usr") ok=builder.wrapSpecial(name);
+    else if(kind=="create") ok=builder.wrapCreation(name.section(':',0,0),name.section(':',1,1).toInt());   // 21w
+
     else if(kind=="arrayname") ok=builder.replaceSelected(arrayName(name),"Insert array "+name);
     else if(kind=="string") ok=builder.wrapString(name);
     else if(kind=="stringvar") ok=builder.replaceSelected(stringVariable(name),"Insert "+name);

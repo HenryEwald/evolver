@@ -347,6 +347,38 @@ struct EvolutionSettings {
     bool empty() const { return *this==EvolutionSettings{}; }
 };
 
+// 21u: the background metric and the header's view and display defaults
+// (src/lexinit.c METRIC_, CONFORMAL_, KLEIN_METRIC_, VIEW_MATRIX_,
+// DISPLAY_ORIGIN_, CLIP_COEFF, SLICE_COEFF, INTERP_BDRY_PARAM_,
+// ZOOM_VERTEX_, ZOOM_RADIUS_).  Every value is exact text, empty for none.
+struct MetricViewSettings {
+    // `metric` (an N x N grid of coordinate formulas) or `conformal_metric`
+    // (one scalar formula); empty for the Euclidean metric.  The reader keeps
+    // one metric, so the two are one choice.
+    QString metricKind;
+    QVector<QVector<QString>> metric;
+    QString conformalMetric;
+    bool kleinMetric=false;            // klein_metric: the Klein hyperbolic metric
+    // view_matrix: the (N+1) x (N+1) homogeneous view as constant expressions.
+    QVector<QVector<QString>> viewMatrix;
+    QVector<QString> displayOrigin;    // N constants
+    // clip_coeff = {{...},...}: up to MAXCLIPS (10) planes of N+1 values;
+    // slice_coeff = {...}: one plane of N+1 values.
+    QVector<QVector<QString>> clipCoeff;
+    QVector<QString> sliceCoeff;
+    bool interpBdryParam=false;        // interp_bdry_param
+    QString zoomVertex;                // a vertex label
+    QString zoomRadius;                // a constant expression
+    bool operator==(const MetricViewSettings &o) const {
+        return metricKind==o.metricKind && metric==o.metric && conformalMetric==o.conformalMetric &&
+               kleinMetric==o.kleinMetric && viewMatrix==o.viewMatrix && displayOrigin==o.displayOrigin &&
+               clipCoeff==o.clipCoeff && sliceCoeff==o.sliceCoeff && interpBdryParam==o.interpBdryParam &&
+               zoomVertex==o.zoomVertex && zoomRadius==o.zoomRadius;
+    }
+    bool operator!=(const MetricViewSettings &o) const { return !(*this==o); }
+    bool empty() const { return *this==MetricViewSettings{}; }
+};
+
 struct ModelSettings {
     int spaceDimension=3;
     QString representation="soapfilm";   // string, soapfilm or simplex (V08-04)
@@ -434,6 +466,7 @@ struct ModelSettings {
     // 21p: hessian_special_normal_vector c1..cN: N expressions of the
     // coordinates, empty for none (doc/datafile.htm).
     QVector<QString> hessianNormal;
+    MetricViewSettings metricView;       // 21u
 };
 
 // 21n: one `suppress_warning N` or `unsuppress_warning N` header line.  The

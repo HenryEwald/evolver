@@ -1,0 +1,38 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: gogo := {  // @author e5338a75-e39f-4156-a434-8791713dab1a
+more>   g 5;  // @author 40d0704c-2acc-4775-891e-6d27fb44a31a
+more>   r;  // @author 78979928-d98f-4b42-83f2-b05ba51ad441
+more>   g 5;  // @author 2b16f4df-db40-4acc-abe6-b6c2b2f08909
+more>   r;  // @author 004fabe1-6ec5-4b79-a8af-cc309cb0bed2
+more>   g 5;  // @author de1f6759-459b-4a86-a49e-829e0943fd60
+more>   r;  // @author bf222afd-5fe7-4701-8e48-e1d75ec6aca3
+more>   g 10;  // @author 0c12e621-f66e-41e7-a531-66b6e36e8a5e
+more>   conj_grad;  // @author b87b1ecd-3147-45b3-8e68-896e7e424580
+more>   g 20;  // @author 6919d4d9-6673-42bb-9e10-0d7db50fe157
+more> }  // @author e5338a75-e39f-4156-a434-8791713dab1a
+Enter command: 
+Enter command: section := {  // @author e75f70f6-8dee-4cde-bb04-45e41c02f10f
+more>   thisv := 3;  // @author 15f98a49-797a-44b9-b8d3-c94afbdf2dd1
+more>   nextv := thisv;  // @author a9d2b88f-a102-4d9a-8cc8-952f83295937
+more>   do {  // @author b1bc7ead-7a3b-404a-94bb-98259c2ded30
+more>     printf "%9.6f %9.6f %9.6f\n", vertex[thisv].x, vertex[thisv].y, vertex[thisv].z;  // @author 60a4032a-da99-4033-9484-c3a504872151
+more>     foreach vertex[thisv].edge ee do {  // @author 3012c140-9061-4ebb-8f0b-2c23747cb7c2
+more>       if ee.x > 10*abs(ee.y) then {  // @author 6bf8caa0-238d-42fc-a731-8eb3f307e0f5
+more>         nextv := ee.vertex[2].id;  // @author 9d3f9d63-e920-4cd8-a62b-a7e516d5ad90
+more>         break;  // @author 397262ba-969e-4e5f-927e-60f79a69af6a
+more>       };  // @author 6bf8caa0-238d-42fc-a731-8eb3f307e0f5
+more>     };  // @author 3012c140-9061-4ebb-8f0b-2c23747cb7c2
+more>     if nextv == thisv then {  // @author 2e94ea34-8769-4fdb-84a2-70a203ca1bde
+more>       break;  // @author 50c8c204-b10e-44f8-8be7-572368b3e17e
+more>     };  // @author 2e94ea34-8769-4fdb-84a2-70a203ca1bde
+more>     thisv := nextv;  // @author 4e69523f-0dae-4701-961f-bacddeb81ef0
+more>   } while 1;  // @author b1bc7ead-7a3b-404a-94bb-98259c2ded30
+more> }  // @author e75f70f6-8dee-4cde-bb04-45e41c02f10f
+Enter command: 
+Enter command: 21v-listing
+Enter command: // Procedures without arguments:
+procedure gogo
+procedure section
+Enter command: Enter new datafile name (none to continue, q to quit): 

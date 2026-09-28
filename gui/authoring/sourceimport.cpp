@@ -604,7 +604,9 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     // V08-03 adds Periods: the N x N values of `periods` / `display_periods`,
     // which may span any number of lines.
     // 21p adds Hessian: the cK lines of hessian_special_normal_vector.
-    enum class Pending { None, Constraint, Boundary, Quantity, Instance, Opaque, Periods, Hessian, ViewTransforms } pending=Pending::None;
+    enum class Pending { None, Constraint, Boundary, Quantity, Instance, Opaque, Periods, Hessian, ViewTransforms,
+                         Conformal } pending=Pending::None;
+    QVector<QVector<QString>> originRows;   // 21u: display_origin while it is read
     int pendingIndex=-1;
     bool pendingFormula=false;
     qsizetype pendingOffset=0;
@@ -644,6 +646,10 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         declarationBlock.clear();
     };
     auto periodMatrix=[&]() -> QVector<QVector<QString>> & {
+        auto &mv=result.document.settings.metricView;
+        if(periodField=="metric") return mv.metric;
+        if(periodField=="view_matrix") return mv.viewMatrix;
+        if(periodField=="display_origin") return originRows;
         return periodField=="mobility_tensor"?result.document.settings.mobilityTensor:
             periodField=="display_period"?result.document.settings.displayPeriods:result.document.settings.periods;
     };
@@ -651,6 +657,14 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         int total=0;
         for(const auto &row: periodMatrix()) total+=row.size();
         return total;
+    };
+    // 21u: a view matrix is (N+1) x (N+1) and display_origin one row of N.
+    auto periodWidth=[&]() {
+        const int n=result.document.settings.spaceDimension;
+        return periodField=="view_matrix"?n+1:n;
+    };
+    auto periodTotal=[&]() {
+        return periodField=="display_origin"?periodWidth():periodWidth()*periodWidth();
     };
     auto closePending=[&]() {
         if(pending==Pending::ViewTransforms &&
@@ -661,13 +675,25 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                   QString::number(viewExpected)+" complete matrices",pendingOffset,result.document.authorId);
         if(pending==Pending::Periods) {
             const int n=result.document.settings.spaceDimension;
-            if(periodValues()!=n*n)
-                issue(result,file,"period_count",QString(periodField=="period"?"periods":"display_periods")+
+            // 21u: the metric (1072), view matrix (1861) and display origin
+            // (3861) name their own engine errors.
+            static const QHash<QString,QPair<QString,QString>> named={
+                {"period",{"periods","3903"}},{"display_period",{"display_periods","1670"}},
+                {"mobility_tensor",{"mobility_tensor","1088"}},{"metric",{"metric","1072"}},
+                {"view_matrix",{"view_matrix","1861"}},{"display_origin",{"display_origin","3861"}}};
+            const auto name=named.value(periodField,{periodField,"1670"});
+            if(periodValues()!=periodTotal())
+                issue(result,file,"period_count",name.first+
                       " lists "+QString::number(periodValues())+" value(s); a "+QString::number(n)+
-                      "-dimensional model reads "+QString::number(n*n)+" (engine error "+
-                      (periodField=="period"?"3903":periodField=="mobility_tensor"?"1088":"1670")+")",
-                      pendingOffset,result.document.authorId);
+                      "-dimensional model reads "+QString::number(periodTotal())+" (engine error "+
+                      name.second+")",pendingOffset,result.document.authorId);
+            if(periodField=="display_origin") {
+                result.document.settings.metricView.displayOrigin=originRows.value(0);
+                originRows.clear();
+            }
         }
+        if(pending==Pending::Conformal) issue(result,file,"missing_expression",
+            "conformal_metric needs a formula (engine error 1071)",pendingOffset,result.document.authorId);
         if(pending==Pending::Constraint || pending==Pending::Boundary) endBlock();
         // 21p: measured, a block with fewer than N components loads, and each
         // use of the missing component is engine warning 1253.
@@ -1029,10 +1055,10 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     // period:i:j (or display_period:i:j).  A parenthesized value may contain
     // spaces.  Returns the index of the first word not consumed.
     auto readPeriodWords=[&](const Line &line,const Words &w,int from) {
-        const int n=result.document.settings.spaceDimension;
+        const int n=periodWidth();
         auto &target=periodMatrix();
         int k=from;
-        while(k<w.size() && periodValues()<n*n) {
+        while(k<w.size() && periodValues()<periodTotal()) {
             int depth=0;
             auto count=[&](const QByteArray &text) {
                 for(const char ch: text) { if(ch=='(') ++depth; else if(ch==')') --depth; }
@@ -1043,7 +1069,8 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             if(target.isEmpty() || target.last().size()==n) target.append(QVector<QString>());
             const int row=target.size()-1,column=target.last().size();
             target.last().append(codeText(line,begin,end));
-            addLink(result,file,result.document.authorId,begin,end,
+            addLink(result,file,result.document.authorId,begin,end,periodField=="display_origin"?
+                    "display_origin:"+QString::number(column):
                     periodField+":"+QString::number(row)+":"+QString::number(column));
         }
         return k;
@@ -1273,12 +1300,21 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 if(!sectionKeyword(first) && first!="read") {
                     const int next=readPeriodWords(line,fields,0);
                     addLink(result,file,result.document.authorId,line.begin,line.contentEnd,"continuation");
-                    const int n=result.document.settings.spaceDimension;
-                    if(periodValues()==n*n) {
+                    if(periodValues()==periodTotal()) {
                         if(next<fields.size()) issue(result,file,"period_count","Text follows the "+
-                            QString::number(n*n)+" period values",fields[next].second.first,result.document.authorId);
+                            QString::number(periodTotal())+" values",fields[next].second.first,result.document.authorId);
                         closePending();
                     }
+                    continue;
+                }
+            }
+            // 21u: a conformal_metric whose formula is on the next line (the
+            // reader's exparse takes the next tokens, measured).
+            if(pending==Pending::Conformal) {
+                if(!sectionKeyword(first) && first!="read") {
+                    result.document.settings.metricView.conformalMetric=codeText(line,fields[0].second.first,codeEnd(line));
+                    addLink(result,file,result.document.authorId,fields[0].second.first,codeEnd(line),"conformal_metric");
+                    pending=Pending::None;
                     continue;
                 }
             }
@@ -1564,6 +1600,114 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                             "Text follows the tensor values",fields[next].second.first);
                         closePending();
                     }
+                    continue;
+                }
+                // 21u: the metric, view and display defaults.
+                auto &mv=settings.metricView;
+                if(key=="metric" || key=="view_matrix" || key=="display_origin") {
+                    if(key=="metric") {
+                        if(mv.metricKind=="conformal_metric") issue(result,file,"metric_conflict","Declare one of "
+                            "metric and conformal_metric; the engine keeps a conformal flag with the metric grid",
+                            fields[0].second.first);
+                        mv.metricKind="metric"; mv.metric.clear();
+                    }
+                    if(key=="view_matrix") mv.viewMatrix.clear();
+                    originRows.clear();
+                    periodField=key; pending=Pending::Periods; pendingOffset=line.begin;
+                    settingLink(0,key=="metric"?QString("metric_kind"):key);
+                    const int next=readPeriodWords(line,fields,1);
+                    if(periodValues()==periodTotal()) {
+                        if(next<fields.size()) issue(result,file,"period_count","Text follows the "+key+" values",
+                                                     fields[next].second.first);
+                        closePending();
+                    }
+                    continue;
+                }
+                if(key=="conformal_metric") {
+                    if(mv.metricKind=="metric") issue(result,file,"metric_conflict","Declare one of metric and "
+                        "conformal_metric; the engine keeps a conformal flag with the metric grid",fields[0].second.first);
+                    mv.metricKind="conformal_metric"; mv.conformalMetric.clear();
+                    settingLink(0,"metric_kind");
+                    if(fields.size()>1) {
+                        mv.conformalMetric=codeText(line,fields[1].second.first,codeEnd(line));
+                        addLink(result,file,result.document.authorId,fields[1].second.first,codeEnd(line),
+                                "conformal_metric");
+                    } else { pending=Pending::Conformal; pendingOffset=line.begin; }
+                    continue;
+                }
+                if((key=="klein_metric" || key=="interp_bdry_param") && fields.size()==1) {
+                    (key=="klein_metric"?mv.kleinMetric:mv.interpBdryParam)=true;
+                    settingLink(0,key);
+                    continue;
+                }
+                if(key=="zoom_vertex" || key=="zoom_radius") {
+                    if(fields.size()<2) issue(result,file,"missing_value",key+" needs a value (engine warning "+
+                        (key=="zoom_vertex"?"1092":"1091")+")",fields[0].second.first);
+                    else {
+                        (key=="zoom_vertex"?mv.zoomVertex:mv.zoomRadius)=
+                            codeText(line,fields[1].second.first,codeEnd(line));
+                        addLink(result,file,result.document.authorId,fields[1].second.first,codeEnd(line),key);
+                    }
+                    continue;
+                }
+                // `clip_coeff = {{a,b,..},..}` and `slice_coeff = {a,b,..}`
+                // on one line (src/lexinit.c read_array_initializer).  A
+                // brace list over several lines stays source text.
+                if(key=="clip_coeff" || key=="slice_coeff") {
+                    const auto text=file.bytes.mid(fields[0].second.second,codeEnd(line)-fields[0].second.second);
+                    const qsizetype base=fields[0].second.second;
+                    qsizetype at=0;
+                    while(at<text.size() && (text[at]==' ' || text[at]=='\t')) ++at;
+                    if(text.mid(at,2)==":=") at+=2; else if(at<text.size() && text[at]=='=') ++at;
+                    else { issue(result,file,"array_initializer",key+" needs '=' (engine error 3441)",
+                                 fields[0].second.first); continue; }
+                    QVector<QVector<QString>> rows; QVector<QString> flat;
+                    QVector<QVector<QPair<qsizetype,qsizetype>>> spans; QVector<QPair<qsizetype,qsizetype>> flatSpans;
+                    int depth=0,paren=0; qsizetype cell=-1; bool ok=true,done=false;
+                    const int inner=key=="clip_coeff"?2:1;
+                    auto finish=[&](qsizetype end) {
+                        if(cell<0) return;
+                        qsizetype b=cell,e=end;
+                        while(b<e && QChar(text[b]).isSpace()) ++b;
+                        while(e>b && QChar(text[e-1]).isSpace()) --e;
+                        if(e>b) { flat.append(QString::fromUtf8(text.mid(b,e-b))); flatSpans.append({base+b,base+e}); }
+                        else ok=false;
+                        cell=-1;
+                    };
+                    for(qsizetype i=at;i<text.size() && ok && !done;++i) {
+                        const char ch=text[i];
+                        if(paren>0) { if(ch=='(') ++paren; else if(ch==')') --paren; continue; }
+                        if(ch=='(') { if(cell<0) cell=i; ++paren; }
+                        else if(ch=='{') { if(++depth>inner || cell>=0) ok=false; }
+                        else if(ch=='}') {
+                            if(depth==inner) { finish(i); rows.append(flat); spans.append(flatSpans);
+                                               flat.clear(); flatSpans.clear(); }
+                            if(--depth==0) done=true;
+                        } else if(ch==',') {
+                            if(depth==inner) { finish(i); cell=-1; }
+                            else if(depth!=inner-1) ok=false;
+                        } else if(!QChar(ch).isSpace()) { if(depth!=inner) ok=false; else if(cell<0) cell=i; }
+                    }
+                    if(!ok || !done) {
+                        opaque(result,file,line.begin,line.end,"Brace list kept as source text",
+                               "data.view");
+                        continue;
+                    }
+                    settingLink(0,key);
+                    if(key=="clip_coeff") mv.clipCoeff=rows; else mv.sliceCoeff=rows.value(0);
+                    for(int i=0;i<spans.size();++i) for(int j=0;j<spans[i].size();++j)
+                        addLink(result,file,result.document.authorId,spans[i][j].first,spans[i][j].second,
+                                key=="clip_coeff"?"clip_coeff:"+QString::number(i)+":"+QString::number(j):
+                                                  "slice_coeff:"+QString::number(j));
+                    continue;
+                }
+                // high_boundary and high_constraint are keyword-table words
+                // with no datafile reader: measured SYNTAX ERROR 1106.
+                if(key=="high_boundary" || key=="high_constraint") {
+                    issue(result,file,"unsupported_display_default",key+" is the highest "+
+                          (key=="high_boundary"?"boundary":"constraint")+" number the engine derives from the "
+                          "declarations; it cannot be set, and the engine refuses it in a datafile (error 1106)",
+                          fields[0].second.first);
                     continue;
                 }
                 if(key=="evolver_version" || key=="phasefile" || key=="total_time") {
@@ -3145,6 +3289,34 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
             field(from.authorId,"mobility_tensor:"+QString::number(row)+":"+QString::number(column),
                   from.settings.mobilityTensor[row][column],now);
         }
+    // 21u: metric, view and display values of a setting that stays present.
+    {
+        const auto &was=from.settings.metricView;
+        auto &now=mid.settings.metricView;
+        auto grid=[&](const QString &role,const QVector<QVector<QString>> &a,QVector<QVector<QString>> &b) {
+            if(a.size()!=b.size()) return;
+            for(int i=0;i<a.size();++i) if(a[i].size()==b[i].size())
+                for(int j=0;j<a[i].size();++j)
+                    field(from.authorId,role+":"+QString::number(i)+":"+QString::number(j),a[i][j],b[i][j]);
+        };
+        auto list=[&](const QString &role,const QVector<QString> &a,QVector<QString> &b) {
+            if(a.size()==b.size()) for(int k=0;k<a.size();++k)
+                field(from.authorId,role+":"+QString::number(k),a[k],b[k]);
+        };
+        if(was.metricKind==now.metricKind) {
+            grid("metric",was.metric,now.metric);
+            if(!was.conformalMetric.isEmpty() && !now.conformalMetric.isEmpty())
+                field(from.authorId,"conformal_metric",was.conformalMetric,now.conformalMetric);
+        }
+        grid("view_matrix",was.viewMatrix,now.viewMatrix);
+        grid("clip_coeff",was.clipCoeff,now.clipCoeff);
+        list("display_origin",was.displayOrigin,now.displayOrigin);
+        list("slice_coeff",was.sliceCoeff,now.sliceCoeff);
+        if(!was.zoomVertex.isEmpty() && !now.zoomVertex.isEmpty())
+            field(from.authorId,"zoom_vertex",was.zoomVertex,now.zoomVertex);
+        if(!was.zoomRadius.isEmpty() && !now.zoomRadius.isEmpty())
+            field(from.authorId,"zoom_radius",was.zoomRadius,now.zoomRadius);
+    }
     // 21o: an autochop length, diffusion coefficient or scale that stays present.
     {
         const auto &was=from.settings.evolution;
@@ -3574,7 +3746,13 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
             {"runge_kutta",{"runge_kutta","runge_kutta:"}},{"diffusion",{"diffusion","diffusion:"}},
             {"scale",{"scale","scale:"}},
             // 21p: the special normal block, after the evolution settings.
-            {"hessian_special_normal_vector",{"hessian_special_normal_vector"}}};
+            {"hessian_special_normal_vector",{"hessian_special_normal_vector"}},
+            // 21u: the metric, view and display defaults, after the special normal.
+            {"klein_metric",{"klein_metric"}},{"metric",{"metric","conformal_metric"}},
+            {"view_matrix",{"view_matrix"}},{"display_origin",{"display_origin"}},
+            {"clip_coeff",{"clip_coeff"}},{"slice_coeff",{"slice_coeff"}},
+            {"interp_bdry_param",{"interp_bdry_param"}},{"zoom_vertex",{"zoom_vertex"}},
+            {"zoom_radius",{"zoom_radius"}}};
         // 21n/21o: the settings written after the parameters.
         auto afterParameters=[&](int g) {
             static const QStringList names={"constraint_tolerance","scale_limit","autopop","autopop_quartic",
@@ -3584,7 +3762,8 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
                 "gap_constant","homothety","mobility","mobility_tensor","normal_curvature",
                 "boundary_curvature","evolver_version","phasefile","total_time","autochop","area_normalization",
                 "effective_area","jiggle","runge_kutta","diffusion","scale",
-                "hessian_special_normal_vector"};
+                "hessian_special_normal_vector","klein_metric","metric","view_matrix","display_origin",
+                "clip_coeff","slice_coeff","interp_bdry_param","zoom_vertex","zoom_radius"};
             return names.contains(groups[g].first);
         };
         auto groupOf=[&](const QByteArray &word) {
@@ -3626,9 +3805,29 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
             // 21p: the special normal block is added or removed whole; its
             // components are fields above.
             const bool block=groups[g].first=="hessian_special_normal_vector" && (before.isEmpty() || after.isEmpty());
-            if(groups[g].first.endsWith("periods") || ((before.size()>1 || after.size()>1) && !block))
-                return refuse(name+" changes shape; a period matrix is patched value by value only");
+            // 21u: a metric or view matrix is replaced, added or removed as a
+            // whole: its keyword line through the last line holding one of
+            // its values (a comment between its rows goes with it).
+            const bool matrixBlock=groups[g].first=="metric" || groups[g].first=="view_matrix";
             const auto lines=spelled.value(g);
+            if(matrixBlock && !lines.isEmpty() && !before.isEmpty()) {
+                if(lines.size()>1) return refuse(name+" is spelled on more than one line of the text");
+                int last=lines[0];
+                for(const auto &link:base.links(from.authorId)) {
+                    const auto role=link.role.section(':',0,0);
+                    if(role!=groups[g].first && role!="metric_kind" && role!="conformal_metric") continue;
+                    for(int i=lines[0];i<fileLines.size();++i)
+                        if(link.byteBegin>=fileLines[i].begin && link.byteBegin<fileLines[i].end) {
+                            last=qMax(last,i); break;
+                        }
+                }
+                QByteArray inserted;
+                for(const auto &line:after) inserted+=line.code+newline;
+                edits.append({fileLines[lines[0]].begin,fileLines[last].end,inserted,order++});
+                continue;
+            }
+            if(groups[g].first.endsWith("periods") || ((before.size()>1 || after.size()>1) && !block && !matrixBlock))
+                return refuse(name+" changes shape; a period matrix is patched value by value only");
             if(lines.size()>1) return refuse(name+" is spelled on more than one line of the text");
             if(!lines.isEmpty()) {
                 if(after.isEmpty()) {

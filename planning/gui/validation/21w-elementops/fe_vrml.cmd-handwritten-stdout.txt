@@ -1,0 +1,159 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Enter command: // vrml.cmd
+Enter command: // Makes VRML file for surface.
+Enter command: 
+Enter command: // Usage: Set edge_flag to 1 if you want do see all edges.
+Enter command: //        Run "vrml" and re-direct output to file, e.g.
+Enter command: //        Enter command: vrml >>> "myfile.wrl";
+Enter command:  
+Enter command: // Programmer: Ken Brakke, brakke@susqu.edu, http://www.susqu.edu/brakke
+Enter command: 
+Enter command: define vertex attribute order_num integer
+Enter command: edge_flag := 0 // 1 for all edges, 0 for special edges only
+Enter command: vrml := {
+more>    local counter;
+more>    counter := 0;
+more>    printf "#VRML V1.0 ascii\n\n";
+more>    printf "Separator {\n";
+more>    printf "  DEF Title Info { string \"%s\" }\n",datafilename;
+more>    printf "  DEF SceneInfo Info { string \"Created by Surface Evolver\" }\n";
+more>    printf "  DEF BackgroundColor Info { string \".5 .6 1\" } \n";
+more>    printf "  DirectionalLight { intensity .5 direction 0 0 -1 } \n";
+more>    printf "  MaterialBinding { value PER_FACE_INDEXED }\n";
+more>    printf "  Material { \n";
+more>    printf "   diffuseColor [ 0.0 0.0 0.0    , 0.0 0.0 0.5 ,\n";
+more>    printf "   0.0 0.5 0.0 , 0.0 0.5 0.5  ,  0.5 0.0 0.0    , 0.5 0.0 0.5    ,\n";
+more>    printf "   0.5 0.25 0.  , .3 .3 .3 , .15 .15 .15  , .25 .25 .5 , .25 .5 .25 ,\n";
+more>    printf "   .25 .5 .5 , .5 .25 .25 , .5 .25 .5 , .5 .5 .0 , .5 .5 .5   ] \n";
+more>    printf "   emissiveColor [ 0.0 0.0 0.0    , 0.0 0.0 0.5 ,\n";
+more>    printf "   0.0 0.5 0.0 , 0.0 0.5 0.5  ,  0.5 0.0 0.0    , 0.5 0.0 0.5    ,\n";
+more>    printf "   0.5 0.25 0.  , .3 .3 .3 , .15 .15 .15  , .25 .25 .5 , .25 .5 .25 ,\n";
+more>    printf "   .25 .5 .5 , .5 .25 .25 , .5 .25 .5 , .5 .5 .0 , .5 .5 .5   ] \n";
+more>    printf "  }\n";
+more>    printf "  Separator {\n";
+more>    printf "    Coordinate3 { point [\n";
+more>    foreach vertex jvv do { printf "        %f %f %f,\n",jvv.x,jvv.y,jvv.z;
+more>             set jvv order_num counter; counter := counter + 1; };
+more>    printf "        ]\n         }\n";
+more>    printf "    IndexedFaceSet { coordIndex [\n";
+more>    foreach facet jff do printf "        %g,%g,%g,-1,\n",
+more>       jff.vertex[1].order_num,jff.vertex[2].order_num,jff.vertex[3].order_num;
+more>    printf "           ] \n";
+more>    printf "    materialIndex [\n";
+more>    foreach facet jff do printf "   %g,\n",jff.color;
+more>    printf "    ]\n";
+more>    printf "     }\n";
+more>    printf "  Material { ambientColor 0 0 0 diffuseColor 0 0 0 }\n";
+more>    printf "    IndexedLineSet { coordIndex [\n";
+more>    if edge_flag then
+more>      foreach edge jee do printf "       %g,%g,-1,\n",
+more>       jee.vertex[1].order_num,jee.vertex[2].order_num
+more>    else  foreach edge jee where valence != 2 do printf "       %g,%g,-1,\n",
+more>       jee.vertex[1].order_num,jee.vertex[2].order_num;
+more>    printf "          ] } \n";
+more>    printf "   }\n";
+more>    printf "}\n";
+more> 
+more> } // end vrml
+Enter command: 
+Enter command: 21w-listing
+Enter command: { g 5; 
+  r ; 
+  g 5; 
+  hessian ; 
+  r ; 
+  g 5; 
+  hessian 
+}
+
+Enter command: { g 5; 
+  r ; 
+  g 5; 
+  hessian ; 
+  r ; 
+  g 5; 
+  hessian ; 
+  lagrange 2; 
+  g 5; 
+  hessian ; 
+  lagrange 4; 
+  g 5; 
+  hessian ; 
+  lagrange 6; 
+  g 5; 
+  hessian ; 
+  ideal_rad := (3*body[1].volume/4/pi)**0.333333333333333; 
+  printf "Area error: %g\n",total_area - 12.5663706143592*(ideal_rad)^2; 
+  printf "Vertex radius spread: %g\n" 
+  ,max(vertices ,sqrt((x - 0.5)^2 + (y - 0.5)^2 + (z - 0.5)^2)) -  
+    min(vertices ,sqrt((x - 0.5)^2 + (y - 0.5)^2 + (z - 0.5)^2))
+}
+
+Enter command: { local counter; 
+  counter := 0; 
+  printf "#VRML V1.0 ascii\n\n"; 
+  printf "Separator {\n"; 
+  printf "  DEF Title Info { string \q%s\q }\n",datafilename ; 
+  printf "  DEF SceneInfo Info { string \qCreated by Surface Evolver\q }\n"; 
+  printf "  DEF BackgroundColor Info { string \q.5 .6 1\q } \n"; 
+  printf "  DirectionalLight { intensity .5 direction 0 0 -1 } \n"; 
+  printf "  MaterialBinding { value PER_FACE_INDEXED }\n"; 
+  printf "  Material { \n"; 
+  printf "   diffuseColor [ 0.0 0.0 0.0    , 0.0 0.0 0.5 ,\n"; 
+  printf "   0.0 0.5 0.0 , 0.0 0.5 0.5  ,  0.5 0.0 0.0    , 0.5 0.0 0.5    ,\n"; 
+  printf "   0.5 0.25 0.  , .3 .3 .3 , .15 .15 .15  , .25 .25 .5 , .25 .5 .25 ,\n"; 
+  printf "   .25 .5 .5 , .5 .25 .25 , .5 .25 .5 , .5 .5 .0 , .5 .5 .5   ] \n"; 
+  printf "   emissiveColor [ 0.0 0.0 0.0    , 0.0 0.0 0.5 ,\n"; 
+  printf "   0.0 0.5 0.0 , 0.0 0.5 0.5  ,  0.5 0.0 0.0    , 0.5 0.0 0.5    ,\n"; 
+  printf "   0.5 0.25 0.  , .3 .3 .3 , .15 .15 .15  , .25 .25 .5 , .25 .5 .25 ,\n"; 
+  printf "   .25 .5 .5 , .5 .25 .25 , .5 .25 .5 , .5 .5 .0 , .5 .5 .5   ] \n"; 
+  printf "  }\n"; 
+  printf "  Separator {\n"; 
+  printf "    Coordinate3 { point [\n"; 
+  foreach vertices jvv  do 
+    { printf "        %f %f %f,\n",jvv.x, jvv.y, jvv.z; 
+       set jvv order_num (counter); 
+      counter := counter + 1
+    }; 
+  printf "        ]\n         }\n"; 
+  printf "    IndexedFaceSet { coordIndex [\n"; 
+  foreach facets jff  do 
+    printf "        %g,%g,%g,-1,\n" 
+    ,jff.vertex[1].order_num, jff.vertex[2].order_num, jff.vertex[3].order_num; 
+  printf "           ] \n"; 
+  printf "    materialIndex [\n"; 
+  foreach facets jff  do 
+    printf "   %g,\n",jff.color; 
+  printf "    ]\n"; 
+  printf "     }\n"; 
+  printf "  Material { ambientColor 0 0 0 diffuseColor 0 0 0 }\n"; 
+  printf "    IndexedLineSet { coordIndex [\n"; 
+  if ( edge_flag ) then 
+    foreach edges jee  do 
+      printf "       %g,%g,-1,\n",jee.vertex[1].order_num, jee.vertex[2].order_num else 
+    foreach edges jee  where valence != 2 do 
+      printf "       %g,%g,-1,\n",jee.vertex[1].order_num, jee.vertex[2].order_num; 
+  printf "          ] } \n"; 
+  printf "   }\n"; 
+  printf "}\n"
+}
+
+Enter command: Enter new datafile name (none to continue, q to quit): 

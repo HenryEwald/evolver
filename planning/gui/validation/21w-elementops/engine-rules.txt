@@ -1,0 +1,573 @@
+# set, attributes without a value
+probe.fe: set vertex fixed where id == 1 => ok
+probe.fe: set edge fixed where id == 1 => ok
+probe.fe: set facet fixed where id == 1 => ok
+probe.fe: set body fixed where id == 1 => ok
+probe.fe: set facetedge fixed where id == 1 => ok
+probe.fe: set vertex no_refine where id == 1 => ERROR 1395: No_refine only applies to edges or facets.
+probe.fe: set edge no_refine where id == 1 => ok
+probe.fe: set facet no_refine where id == 1 => ok
+probe.fe: set body no_refine where id == 1 => ERROR 1395: No_refine only applies to edges or facets.
+probe.fe: set facetedge no_refine where id == 1 => ERROR 1395: No_refine only applies to edges or facets.
+probe.fe: set vertex bare where id == 1 => ok
+probe.fe: set edge bare where id == 1 => ok
+probe.fe: set facet bare where id == 1 => ok
+probe.fe: set body bare where id == 1 => ok
+probe.fe: set facetedge bare where id == 1 => ok
+probe.fe: set vertex noncontent where id == 1 => ERROR 2902: Noncontent only applies to edges or facets.
+probe.fe: set edge noncontent where id == 1 => ERROR 2484: Changing NONCONTENT not implemented for everything_quantities mode yet.
+probe.fe: set facet noncontent where id == 1 => ERROR 2484: Changing NONCONTENT not implemented for everything_quantities mode yet.
+probe.fe: set body noncontent where id == 1 => ERROR 2902: Noncontent only applies to edges or facets.
+probe.fe: set facetedge noncontent where id == 1 => ERROR 2902: Noncontent only applies to edges or facets.
+probe.fe: set vertex nodisplay where id == 1 => ERROR 1265: No_display only applies to facets.
+probe.fe: set edge nodisplay where id == 1 => ERROR 1265: No_display only applies to facets.
+probe.fe: set facet nodisplay where id == 1 => ok
+probe.fe: set body nodisplay where id == 1 => ERROR 1265: No_display only applies to facets.
+probe.fe: set facetedge nodisplay where id == 1 => ERROR 1265: No_display only applies to facets.
+probe.fe: set vertex axial_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
+probe.fe: set edge axial_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
+probe.fe: set facet axial_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
+probe.fe: set body axial_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
+probe.fe: set facetedge axial_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
+probe.fe: set vertex tetra_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
+probe.fe: set edge tetra_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
+probe.fe: set facet tetra_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
+probe.fe: set body tetra_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
+probe.fe: set facetedge tetra_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
+probe.fe: set vertex triple_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
+probe.fe: set edge triple_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
+probe.fe: set facet triple_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
+probe.fe: set body triple_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
+probe.fe: set facetedge triple_point where id == 1 => ERROR 1235: Bad expression eval node type: $undefined.(source file stdin, line 2)
+probe.fe: set vertex hit_partner where id == 1 => ok
+probe.fe: set edge hit_partner where id == 1 => ERROR 3001: Hit_partner only applies to vertices.
+probe.fe: set facet hit_partner where id == 1 => ERROR 3001: Hit_partner only applies to vertices.
+probe.fe: set body hit_partner where id == 1 => ERROR 3001: Hit_partner only applies to vertices.
+probe.fe: set facetedge hit_partner where id == 1 => ERROR 3001: Hit_partner only applies to vertices.
+# set, attributes with a value
+probe.fe: set vertex frontbody 1 where id == 1 => ERROR 1308: Frontbody or backbody only for facets.
+probe.fe: set edge frontbody 1 where id == 1 => ERROR 1308: Frontbody or backbody only for facets.
+probe.fe: set facet frontbody 1 where id == 1 => ok
+probe.fe: set body frontbody 1 where id == 1 => ERROR 1308: Frontbody or backbody only for facets.
+probe.fe: set facetedge frontbody 1 where id == 1 => ERROR 1308: Frontbody or backbody only for facets.
+probe.fe: set vertex backbody 1 where id == 1 => ERROR 1308: Frontbody or backbody only for facets.
+probe.fe: set edge backbody 1 where id == 1 => ERROR 1308: Frontbody or backbody only for facets.
+probe.fe: set facet backbody 1 where id == 1 => ok
+probe.fe: set body backbody 1 where id == 1 => ERROR 1308: Frontbody or backbody only for facets.
+probe.fe: set facetedge backbody 1 where id == 1 => ERROR 1308: Frontbody or backbody only for facets.
+probe.fe: set vertex color red where id == 1 => ERROR 1487: Color only for edges or facets.
+probe.fe: set edge color red where id == 1 => ok
+probe.fe: set facet color red where id == 1 => ok
+probe.fe: set body color red where id == 1 => ERROR 1487: Color only for edges or facets.
+probe.fe: set facetedge color red where id == 1 => ERROR 1487: Color only for edges or facets.
+probe.fe: set vertex frontcolor red where id == 1 => ERROR 1304: Front or back color only for facets.
+probe.fe: set edge frontcolor red where id == 1 => ERROR 1304: Front or back color only for facets.
+probe.fe: set facet frontcolor red where id == 1 => ok
+probe.fe: set body frontcolor red where id == 1 => ERROR 1304: Front or back color only for facets.
+probe.fe: set facetedge frontcolor red where id == 1 => ERROR 1304: Front or back color only for facets.
+probe.fe: set vertex backcolor red where id == 1 => ERROR 1304: Front or back color only for facets.
+probe.fe: set edge backcolor red where id == 1 => ERROR 1304: Front or back color only for facets.
+probe.fe: set facet backcolor red where id == 1 => ok
+probe.fe: set body backcolor red where id == 1 => ERROR 1304: Front or back color only for facets.
+probe.fe: set facetedge backcolor red where id == 1 => ERROR 1304: Front or back color only for facets.
+probe.fe: set vertex density 2 where id == 1 => ERROR 1493: No density for vertices.
+probe.fe: set edge density 2 where id == 1 => ok
+probe.fe: set facet density 2 where id == 1 => ok
+probe.fe: set body density 2 where id == 1 => ok
+probe.fe: set facetedge density 2 where id == 1 => ok
+probe.fe: set vertex tension 2 where id == 1 => ERROR 1493: No density for vertices.
+probe.fe: set edge tension 2 where id == 1 => ok
+probe.fe: set facet tension 2 where id == 1 => ok
+probe.fe: set body tension 2 where id == 1 => ok
+probe.fe: set facetedge tension 2 where id == 1 => ok
+probe.fe: set vertex original 1 where id == 1 => ok
+probe.fe: set edge original 1 where id == 1 => ok
+probe.fe: set facet original 1 where id == 1 => ok
+probe.fe: set body original 1 where id == 1 => ok
+probe.fe: set facetedge original 1 where id == 1 => ok
+probe.fe: set vertex volconst 0.1 where id == 1 => ERROR 1488: Volconst only for bodies.
+probe.fe: set edge volconst 0.1 where id == 1 => ERROR 1488: Volconst only for bodies.
+probe.fe: set facet volconst 0.1 where id == 1 => ERROR 1488: Volconst only for bodies.
+probe.fe: set body volconst 0.1 where id == 1 => ok
+probe.fe: set facetedge volconst 0.1 where id == 1 => ERROR 1488: Volconst only for bodies.
+probe.fe: set vertex volume 2 where id == 1 => ERROR 1490: Target volume only for bodies.
+probe.fe: set edge volume 2 where id == 1 => ERROR 1490: Target volume only for bodies.
+probe.fe: set facet volume 2 where id == 1 => ERROR 1490: Target volume only for bodies.
+probe.fe: set body volume 2 where id == 1 => ok
+probe.fe: set facetedge volume 2 where id == 1 => ERROR 1490: Target volume only for bodies.
+probe.fe: set vertex target 2 where id == 1 => ERROR 1489: Target volume only for bodies.
+probe.fe: set edge target 2 where id == 1 => ERROR 1489: Target volume only for bodies.
+probe.fe: set facet target 2 where id == 1 => ERROR 1489: Target volume only for bodies.
+probe.fe: set body target 2 where id == 1 => ok
+probe.fe: set facetedge target 2 where id == 1 => ERROR 1489: Target volume only for bodies.
+probe.fe: set vertex pressure 1 where id == 1 => ERROR 1492: Pressure only for bodies.
+probe.fe: set edge pressure 1 where id == 1 => ERROR 1492: Pressure only for bodies.
+probe.fe: set facet pressure 1 where id == 1 => ERROR 1492: Pressure only for bodies.
+probe.fe: set body pressure 1 where id == 1 => ok
+probe.fe: set facetedge pressure 1 where id == 1 => ERROR 1492: Pressure only for bodies.
+probe.fe: set vertex opacity 0.5 where id == 1 => ERROR 1485: Opacity only for facets.
+probe.fe: set edge opacity 0.5 where id == 1 => ERROR 1485: Opacity only for facets.
+probe.fe: set facet opacity 0.5 where id == 1 => ok
+probe.fe: set body opacity 0.5 where id == 1 => ERROR 1485: Opacity only for facets.
+probe.fe: set facetedge opacity 0.5 where id == 1 => ERROR 1485: Opacity only for facets.
+probe.fe: set vertex constraint 1 where id == 1 => ok
+probe.fe: set edge constraint 1 where id == 1 => ok
+probe.fe: set facet constraint 1 where id == 1 => ok
+probe.fe: set body constraint 1 where id == 1 => ok
+probe.fe: set facetedge constraint 1 where id == 1 => ok
+probe.fe: set vertex boundary 1 where id == 1 => ok
+probe.fe: set edge boundary 1 where id == 1 => ok
+probe.fe: set facet boundary 1 where id == 1 => ok
+probe.fe: set body boundary 1 where id == 1 => ERROR 3376: Bad element type for boundary.
+probe.fe: set facetedge boundary 1 where id == 1 => ERROR 3376: Bad element type for boundary.
+probe.fe: set vertex tag 3 where id == 1 => ERROR 1484: Tag only for facets now.
+probe.fe: set edge tag 3 where id == 1 => ERROR 1484: Tag only for facets now.
+probe.fe: set facet tag 3 where id == 1 => ok
+probe.fe: set body tag 3 where id == 1 => ERROR 1484: Tag only for facets now.
+probe.fe: set facetedge tag 3 where id == 1 => ERROR 1484: Tag only for facets now.
+probe.fe: set vertex x 0.1 where id == 1 => ok
+probe.fe: set edge x 0.1 where id == 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: set facet x 0.1 where id == 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: set body x 0.1 where id == 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: set facetedge x 0.1 where id == 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: set vertex y 0.1 where id == 1 => ok
+probe.fe: set edge y 0.1 where id == 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: set facet y 0.1 where id == 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: set body y 0.1 where id == 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: set facetedge y 0.1 where id == 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: set vertex z 0.1 where id == 1 => ok
+probe.fe: set edge z 0.1 where id == 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: set facet z 0.1 where id == 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: set body z 0.1 where id == 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: set facetedge z 0.1 where id == 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: set vertex x[2] 0.1 where id == 1 => ok
+probe.fe: set edge x[2] 0.1 where id == 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: set facet x[2] 0.1 where id == 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: set body x[2] 0.1 where id == 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: set facetedge x[2] 0.1 where id == 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: set vertex phase 1 where id == 1 => ok
+probe.fe: set edge phase 1 where id == 1 => ok
+probe.fe: set facet phase 1 where id == 1 => ok
+probe.fe: set body phase 1 where id == 1 => ok
+probe.fe: set facetedge phase 1 where id == 1 => ok
+probe.fe: set vertex wrap 0 where id == 1 => ERROR 2239: Wrap only for edges.
+probe.fe: set edge wrap 0 where id == 1 => ok
+probe.fe: set facet wrap 0 where id == 1 => ERROR 2239: Wrap only for edges.
+probe.fe: set body wrap 0 where id == 1 => ERROR 2239: Wrap only for edges.
+probe.fe: set facetedge wrap 0 where id == 1 => ERROR 2239: Wrap only for edges.
+probe.fe: set vertex orientation 1 where id == 1 => ok
+probe.fe: set edge orientation 1 where id == 1 => ok
+probe.fe: set facet orientation 1 where id == 1 => ok
+probe.fe: set body orientation 1 where id == 1 => ok
+probe.fe: set facetedge orientation 1 where id == 1 => ok
+probe.fe: set vertex p1 0.5 where id == 1 => ok
+probe.fe: set edge p1 0.5 where id == 1 => ERROR 1483: Boundary parameters only for vertices.
+probe.fe: set facet p1 0.5 where id == 1 => ERROR 1483: Boundary parameters only for vertices.
+probe.fe: set body p1 0.5 where id == 1 => ERROR 1483: Boundary parameters only for vertices.
+probe.fe: set facetedge p1 0.5 where id == 1 => ERROR 1483: Boundary parameters only for vertices.
+# unset
+probe.fe: unset vertex fixed where id == 1 => ok
+probe.fe: unset edge fixed where id == 1 => ok
+probe.fe: unset facet fixed where id == 1 => ok
+probe.fe: unset body fixed where id == 1 => ok
+probe.fe: unset facetedge fixed where id == 1 => ok
+probe.fe: unset vertex hit_partner where id == 1 => ok
+probe.fe: unset edge hit_partner where id == 1 => ok
+probe.fe: unset facet hit_partner where id == 1 => ok
+probe.fe: unset body hit_partner where id == 1 => ok
+probe.fe: unset facetedge hit_partner where id == 1 => ok
+probe.fe: unset vertex bare where id == 1 => ok
+probe.fe: unset edge bare where id == 1 => ok
+probe.fe: unset facet bare where id == 1 => ok
+probe.fe: unset body bare where id == 1 => ok
+probe.fe: unset facetedge bare where id == 1 => ok
+probe.fe: unset vertex no_refine where id == 1 => ok
+probe.fe: unset edge no_refine where id == 1 => ok
+probe.fe: unset facet no_refine where id == 1 => ok
+probe.fe: unset body no_refine where id == 1 => ok
+probe.fe: unset facetedge no_refine where id == 1 => ok
+probe.fe: unset vertex noncontent where id == 1 => ERROR 2595: Changing NONCONTENT not implemented for everything_quantities mode yet.
+probe.fe: unset edge noncontent where id == 1 => ERROR 2595: Changing NONCONTENT not implemented for everything_quantities mode yet.
+probe.fe: unset facet noncontent where id == 1 => ERROR 2595: Changing NONCONTENT not implemented for everything_quantities mode yet.
+probe.fe: unset body noncontent where id == 1 => ERROR 2595: Changing NONCONTENT not implemented for everything_quantities mode yet.
+probe.fe: unset facetedge noncontent where id == 1 => ERROR 2595: Changing NONCONTENT not implemented for everything_quantities mode yet.
+probe.fe: unset vertex nodisplay where id == 1 => ok
+probe.fe: unset edge nodisplay where id == 1 => ok
+probe.fe: unset facet nodisplay where id == 1 => ok
+probe.fe: unset body nodisplay where id == 1 => ok
+probe.fe: unset facetedge nodisplay where id == 1 => ok
+probe.fe: unset vertex density where id == 1 => ok
+probe.fe: unset edge density where id == 1 => ok
+probe.fe: unset facet density where id == 1 => ok
+probe.fe: unset body density where id == 1 => ok
+probe.fe: unset facetedge density where id == 1 => ok
+probe.fe: unset vertex volume where id == 1 => ok
+probe.fe: unset edge volume where id == 1 => ok
+probe.fe: unset facet volume where id == 1 => ok
+probe.fe: unset body volume where id == 1 => ok
+probe.fe: unset facetedge volume where id == 1 => ok
+probe.fe: unset vertex target where id == 1 => ok
+probe.fe: unset edge target where id == 1 => ok
+probe.fe: unset facet target where id == 1 => ok
+probe.fe: unset body target where id == 1 => ok
+probe.fe: unset facetedge target where id == 1 => ok
+probe.fe: unset vertex pressure where id == 1 => ok
+probe.fe: unset edge pressure where id == 1 => ok
+probe.fe: unset facet pressure where id == 1 => ok
+probe.fe: unset body pressure where id == 1 => ok
+probe.fe: unset facetedge pressure where id == 1 => ok
+probe.fe: unset vertex triple_point where id == 1 => ok
+probe.fe: unset edge triple_point where id == 1 => ok
+probe.fe: unset facet triple_point where id == 1 => ok
+probe.fe: unset body triple_point where id == 1 => ok
+probe.fe: unset facetedge triple_point where id == 1 => ok
+probe.fe: unset vertex tetra_point where id == 1 => ok
+probe.fe: unset edge tetra_point where id == 1 => ok
+probe.fe: unset facet tetra_point where id == 1 => ok
+probe.fe: unset body tetra_point where id == 1 => ok
+probe.fe: unset facetedge tetra_point where id == 1 => ok
+probe.fe: unset vertex axial_point where id == 1 => ok
+probe.fe: unset edge axial_point where id == 1 => ok
+probe.fe: unset facet axial_point where id == 1 => ok
+probe.fe: unset body axial_point where id == 1 => ok
+probe.fe: unset facetedge axial_point where id == 1 => ok
+probe.fe: unset vertex frontbody where id == 1 => ERROR 2056: Trying to set body of wrong type element.
+probe.fe: unset edge frontbody where id == 1 => ERROR 2056: Trying to set body of wrong type element.
+probe.fe: unset facet frontbody where id == 1 => ok
+probe.fe: unset body frontbody where id == 1 => ERROR 2056: Trying to set body of wrong type element.
+probe.fe: unset facetedge frontbody where id == 1 => ERROR 2056: Trying to set body of wrong type element.
+probe.fe: unset vertex backbody where id == 1 => ERROR 2056: Trying to set body of wrong type element.
+probe.fe: unset edge backbody where id == 1 => ERROR 2056: Trying to set body of wrong type element.
+probe.fe: unset facet backbody where id == 1 => ok
+probe.fe: unset body backbody where id == 1 => ERROR 2056: Trying to set body of wrong type element.
+probe.fe: unset facetedge backbody where id == 1 => ERROR 2056: Trying to set body of wrong type element.
+probe.fe: unset vertex bodies where id == 1 => ERROR 1294: Trying to unset body of non-facet.
+probe.fe: unset edge bodies where id == 1 => ERROR 1294: Trying to unset body of non-facet.
+probe.fe: unset facet bodies where id == 1 => ok
+probe.fe: unset body bodies where id == 1 => ERROR 1294: Trying to unset body of non-facet.
+probe.fe: unset facetedge bodies where id == 1 => ERROR 1294: Trying to unset body of non-facet.
+probe.fe: unset vertex constraint 1 where id == 1 => ok
+probe.fe: unset edge constraint 1 where id == 1 => ok
+probe.fe: unset facet constraint 1 where id == 1 => ok
+probe.fe: unset body constraint 1 where id == 1 => ERROR 1292: Bad element type for constraint.
+probe.fe: unset facetedge constraint 1 where id == 1 => ERROR 1292: Bad element type for constraint.
+probe.fe: unset vertex boundary 1 where id == 1 => ok
+probe.fe: unset edge boundary 1 where id == 1 => ok
+probe.fe: unset facet boundary 1 where id == 1 => ok
+probe.fe: unset body boundary 1 where id == 1 => ok
+probe.fe: unset facetedge boundary 1 where id == 1 => ok
+# extra attributes
+probe.fe: set vertex vx 2 where id == 1 => ok
+probe.fe: set vertex vn[2] 2 where id == 1 => ? (no prompt: the CLI ended)
+probe.fe: set vertex vn 2 where id == 1 => ok
+probe.fe: set vertex.vx 2 where id == 1 => ok
+probe.fe: set vertex vv vx vv.id where id == 1 => ok
+probe.fe: set edge ex 3 => ok
+probe.fe: set facet fx[1][2] 3 => ok
+probe.fe: set body bx volume => ok
+probe.fe: set edge vx 2 => ERROR 1479: Invalid extra attribute name 'vx'.
+probe.fe: set vertex nosuch 2 => ERROR 2532: Syntax: SET element_gen [ name ] attribute rexpr [ WHERE rexpr ]
+probe.fe: unset vertex vx => ERROR 3988: Illegal command syntax.
+probe.fe: foreach vertex vv where id == 1 do set vv vx 3 => ok
+probe.fe: foreach vertex vv where id == 1 do set vv.vn[1] 3 => ok
+probe.fe: foreach vertex vv where id == 1 do { set vv color red } => ERROR 1487: Color only for edges or facets.
+probe.fe: foreach facet ff where id == 1 do set ff color red => ok
+probe.fe: foreach facet ff where id == 1 do fix ff => ok
+probe.fe: foreach edge ee where id == 1 do refine ee => ok
+probe.fe: foreach facet ff where id == 1 do list ff => ok
+# element attribute assignment
+probe.fe: vertex[1].x := 1 => ok
+probe.fe: edge[1].x := 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: facet[1].x := 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: body[1].x := 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: vertex[1].y := 1 => ok
+probe.fe: edge[1].y := 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: facet[1].y := 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: body[1].y := 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: vertex[1].z := 1 => ok
+probe.fe: edge[1].z := 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: facet[1].z := 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: body[1].z := 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: vertex[1].x[2] := 1 => ok
+probe.fe: edge[1].x[2] := 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: facet[1].x[2] := 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: body[1].x[2] := 1 => ERROR 1482: Coordinates only for vertices.
+probe.fe: vertex[1].w := 1 => ERROR 2543: Coordinate dimension exceeds space dimension.
+probe.fe: edge[1].w := 1 => ERROR 2543: Coordinate dimension exceeds space dimension.
+probe.fe: facet[1].w := 1 => ERROR 2543: Coordinate dimension exceeds space dimension.
+probe.fe: body[1].w := 1 => ERROR 2543: Coordinate dimension exceeds space dimension.
+probe.fe: vertex[1].vx := 1 => ok
+probe.fe: edge[1].vx := 1 => ERROR 1479: Invalid extra attribute name 'vx'.
+probe.fe: facet[1].vx := 1 => ERROR 1479: Invalid extra attribute name 'vx'.
+probe.fe: body[1].vx := 1 => ERROR 1479: Invalid extra attribute name 'vx'.
+probe.fe: vertex[1].vn[2] := 1 => ok
+probe.fe: edge[1].vn[2] := 1 => ERROR 3678: "vn" is a vertex attribute, not edge.
+probe.fe: facet[1].vn[2] := 1 => ERROR 3678: "vn" is a vertex attribute, not facet.
+probe.fe: body[1].vn[2] := 1 => ERROR 3678: "vn" is a vertex attribute, not body.
+probe.fe: vertex[1].color := 1 => ERROR 1487: Color only for edges or facets.
+probe.fe: edge[1].color := 1 => ok
+probe.fe: facet[1].color := 1 => ok
+probe.fe: body[1].color := 1 => ERROR 1487: Color only for edges or facets.
+probe.fe: vertex[1].frontcolor := 1 => ERROR 1304: Front or back color only for facets.
+probe.fe: edge[1].frontcolor := 1 => ERROR 1304: Front or back color only for facets.
+probe.fe: facet[1].frontcolor := 1 => ok
+probe.fe: body[1].frontcolor := 1 => ERROR 1304: Front or back color only for facets.
+probe.fe: vertex[1].backcolor := 1 => ERROR 1304: Front or back color only for facets.
+probe.fe: edge[1].backcolor := 1 => ERROR 1304: Front or back color only for facets.
+probe.fe: facet[1].backcolor := 1 => ok
+probe.fe: body[1].backcolor := 1 => ERROR 1304: Front or back color only for facets.
+probe.fe: vertex[1].density := 1 => ERROR 1493: No density for vertices.
+probe.fe: edge[1].density := 1 => ok
+probe.fe: facet[1].density := 1 => ok
+probe.fe: body[1].density := 1 => ok
+probe.fe: vertex[1].tension := 1 => ERROR 1493: No density for vertices.
+probe.fe: edge[1].tension := 1 => ok
+probe.fe: facet[1].tension := 1 => ok
+probe.fe: body[1].tension := 1 => ok
+probe.fe: vertex[1].opacity := 1 => ERROR 1485: Opacity only for facets.
+probe.fe: edge[1].opacity := 1 => ERROR 1485: Opacity only for facets.
+probe.fe: facet[1].opacity := 1 => ok
+probe.fe: body[1].opacity := 1 => ERROR 1485: Opacity only for facets.
+probe.fe: vertex[1].tag := 1 => ERROR 1484: Tag only for facets now.
+probe.fe: edge[1].tag := 1 => ERROR 1484: Tag only for facets now.
+probe.fe: facet[1].tag := 1 => ok
+probe.fe: body[1].tag := 1 => ERROR 1484: Tag only for facets now.
+probe.fe: vertex[1].target := 1 => ERROR 1489: Target volume only for bodies.
+probe.fe: edge[1].target := 1 => ERROR 1489: Target volume only for bodies.
+probe.fe: facet[1].target := 1 => ERROR 1489: Target volume only for bodies.
+probe.fe: body[1].target := 1 => ok
+probe.fe: vertex[1].pressure := 1 => ERROR 1492: Pressure only for bodies.
+probe.fe: edge[1].pressure := 1 => ERROR 1492: Pressure only for bodies.
+probe.fe: facet[1].pressure := 1 => ERROR 1492: Pressure only for bodies.
+probe.fe: body[1].pressure := 1 => ERROR 2030: Must unset body target before fixing pressure.
+probe.fe: vertex[1].volconst := 1 => ERROR 1488: Volconst only for bodies.
+probe.fe: edge[1].volconst := 1 => ERROR 1488: Volconst only for bodies.
+probe.fe: facet[1].volconst := 1 => ERROR 1488: Volconst only for bodies.
+probe.fe: body[1].volconst := 1 => ok
+probe.fe: vertex[1].volume := 1 => ERROR 1490: Target volume only for bodies.
+probe.fe: edge[1].volume := 1 => ERROR 1490: Target volume only for bodies.
+probe.fe: facet[1].volume := 1 => ERROR 1490: Target volume only for bodies.
+probe.fe: body[1].volume := 1 => ok
+probe.fe: vertex[1].id := 1 => ERROR 3574: Missing attribute.
+probe.fe: edge[1].id := 1 => ERROR 3574: Missing attribute.
+probe.fe: facet[1].id := 1 => ERROR 3574: Missing attribute.
+probe.fe: body[1].id := 1 => ERROR 3574: Missing attribute.
+probe.fe: vertex[1].oid := 1 => ERROR 3574: Missing attribute.
+probe.fe: edge[1].oid := 1 => ERROR 3574: Missing attribute.
+probe.fe: facet[1].oid := 1 => ERROR 3574: Missing attribute.
+probe.fe: body[1].oid := 1 => ERROR 3574: Missing attribute.
+probe.fe: vertex[1].length := 1 => ERROR 3574: Missing attribute.
+probe.fe: edge[1].length := 1 => ERROR 3574: Missing attribute.
+probe.fe: facet[1].length := 1 => ERROR 3574: Missing attribute.
+probe.fe: body[1].length := 1 => ERROR 3574: Missing attribute.
+probe.fe: vertex[1].area := 1 => ERROR 3574: Missing attribute.
+probe.fe: edge[1].area := 1 => ERROR 3574: Missing attribute.
+probe.fe: facet[1].area := 1 => ERROR 3574: Missing attribute.
+probe.fe: body[1].area := 1 => ERROR 3574: Missing attribute.
+probe.fe: vertex[1].valence := 1 => ERROR 3574: Missing attribute.
+probe.fe: edge[1].valence := 1 => ERROR 3574: Missing attribute.
+probe.fe: facet[1].valence := 1 => ERROR 3574: Missing attribute.
+probe.fe: body[1].valence := 1 => ERROR 3574: Missing attribute.
+probe.fe: vertex[1].fixed := 1 => ERROR 3574: Missing attribute.
+probe.fe: edge[1].fixed := 1 => ERROR 3574: Missing attribute.
+probe.fe: facet[1].fixed := 1 => ERROR 3574: Missing attribute.
+probe.fe: body[1].fixed := 1 => ERROR 3574: Missing attribute.
+probe.fe: vertex[1].no_refine := 1 => ERROR 3574: Missing attribute.
+probe.fe: edge[1].no_refine := 1 => ERROR 3574: Missing attribute.
+probe.fe: facet[1].no_refine := 1 => ERROR 3574: Missing attribute.
+probe.fe: body[1].no_refine := 1 => ERROR 3574: Missing attribute.
+probe.fe: vertex[1].wrap := 1 => ERROR 2239: Wrap only for edges.
+probe.fe: edge[1].wrap := 1 => ok
+probe.fe: facet[1].wrap := 1 => ERROR 2239: Wrap only for edges.
+probe.fe: body[1].wrap := 1 => ERROR 2239: Wrap only for edges.
+probe.fe: vertex[1].original := 1 => ok
+probe.fe: edge[1].original := 1 => ok
+probe.fe: facet[1].original := 1 => ok
+probe.fe: body[1].original := 1 => ok
+probe.fe: vertex[1].frontbody := 1 => ERROR 1308: Frontbody or backbody only for facets.
+probe.fe: edge[1].frontbody := 1 => ERROR 1308: Frontbody or backbody only for facets.
+probe.fe: facet[1].frontbody := 1 => ok
+probe.fe: body[1].frontbody := 1 => ERROR 1308: Frontbody or backbody only for facets.
+probe.fe: vertex[1].backbody := 1 => ERROR 1308: Frontbody or backbody only for facets.
+probe.fe: edge[1].backbody := 1 => ERROR 1308: Frontbody or backbody only for facets.
+probe.fe: facet[1].backbody := 1 => ok
+probe.fe: body[1].backbody := 1 => ERROR 1308: Frontbody or backbody only for facets.
+probe.fe: vertex[1].phase := 1 => ok
+probe.fe: edge[1].phase := 1 => ok
+probe.fe: facet[1].phase := 1 => ok
+probe.fe: body[1].phase := 1 => ok
+probe.fe: vertex[1].orientation := 1 => ok
+probe.fe: edge[1].orientation := 1 => ok
+probe.fe: facet[1].orientation := 1 => ok
+probe.fe: body[1].orientation := 1 => ok
+probe.fe: vertex[1].constraint := 1 => ok
+probe.fe: edge[1].constraint := 1 => ok
+probe.fe: facet[1].constraint := 1 => ok
+probe.fe: body[1].constraint := 1 => ok
+probe.fe: vertex[1].p1 := 1 => ok
+probe.fe: edge[1].p1 := 1 => ERROR 1483: Boundary parameters only for vertices.
+probe.fe: facet[1].p1 := 1 => ERROR 1483: Boundary parameters only for vertices.
+probe.fe: body[1].p1 := 1 => ERROR 1483: Boundary parameters only for vertices.
+probe.fe: vertex[1].ex := 1 => ERROR 1479: Invalid extra attribute name 'ex'.
+probe.fe: edge[1].ex := 1 => ok
+probe.fe: facet[1].ex := 1 => ERROR 1479: Invalid extra attribute name 'ex'.
+probe.fe: body[1].ex := 1 => ERROR 1479: Invalid extra attribute name 'ex'.
+probe.fe: vertex[1].fx[1][2] := 1 => ERROR 3678: "fx" is a facet attribute, not vertex.
+probe.fe: edge[1].fx[1][2] := 1 => ERROR 3678: "fx" is a facet attribute, not edge.
+probe.fe: facet[1].fx[1][2] := 1 => ok
+probe.fe: body[1].fx[1][2] := 1 => ERROR 3678: "fx" is a facet attribute, not body.
+probe.fe: vertex[1].bx := 1 => ERROR 1479: Invalid extra attribute name 'bx'.
+probe.fe: edge[1].bx := 1 => ERROR 1479: Invalid extra attribute name 'bx'.
+probe.fe: facet[1].bx := 1 => ERROR 1479: Invalid extra attribute name 'bx'.
+probe.fe: body[1].bx := 1 => ok
+probe.fe: foreach vertex vv where id == 1 do vv.vn[3] += 2 => ok
+probe.fe: foreach facet ff where id == 1 do ff.vertex[1].vx := 2 => ok
+probe.fe: foreach facet ff where id == 1 do ff.edge[2].ex := 2 => ok
+# quantity and method instance
+probe.fe: set vertex quantity qq where id == 1 => ok
+probe.fe: unset vertex quantity qq where id == 1 => ok
+probe.fe: set vertex method_instance mm where id == 1 => ok
+probe.fe: unset vertex method_instance mm where id == 1 => ok
+probe.fe: set edge quantity qq where id == 1 => ok
+probe.fe: unset edge quantity qq where id == 1 => ok
+probe.fe: set edge method_instance mm where id == 1 => ok
+probe.fe: unset edge method_instance mm where id == 1 => ok
+probe.fe: set facet quantity qq where id == 1 => ok
+probe.fe: unset facet quantity qq where id == 1 => ok
+probe.fe: set facet method_instance mm where id == 1 => ok
+probe.fe: unset facet method_instance mm where id == 1 => ok
+probe.fe: set body quantity qq where id == 1 => ok
+probe.fe: unset body quantity qq where id == 1 => ok
+probe.fe: set body method_instance mm where id == 1 => ok
+probe.fe: unset body method_instance mm where id == 1 => ok
+probe.fe: set facetedge quantity qq where id == 1 => ok
+probe.fe: unset facetedge quantity qq where id == 1 => ok
+probe.fe: set facetedge method_instance mm where id == 1 => ok
+probe.fe: unset facetedge method_instance mm where id == 1 => ok
+probe.fe: set edge qq where id == 1 => ok
+probe.fe: set facet mm where id == 1 => ok
+probe.fe: set edge quantity nosuch => ERROR 2532: Syntax: SET element_gen [ name ] attribute rexpr [ WHERE rexpr ]
+probe.fe: set facet method_instance nosuch => ERROR 2532: Syntax: SET element_gen [ name ] attribute rexpr [ WHERE rexpr ]
+# element operations
+probe.fe: show vertex where id == 1 => ? (no prompt: the CLI ended)
+probe.fe: show edge where id == 1 => ? (no prompt: the CLI ended)
+probe.fe: show facet where id == 1 => ? (no prompt: the CLI ended)
+probe.fe: show body where id == 1 => ? (no prompt: the CLI ended)
+probe.fe: show facetedge where id == 1 => ? (no prompt: the CLI ended)
+probe.fe: show_expr vertex where id == 1 => ok
+probe.fe: show_expr edge where id == 1 => ok
+probe.fe: show_expr facet where id == 1 => ok
+probe.fe: show_expr body where id == 1 => ok
+probe.fe: show_expr facetedge where id == 1 => ok
+probe.fe: t1_edgeswap vertex where id == 1 => ERROR 3910: Can t1_edgeswap only in the STRING model.
+probe.fe: t1_edgeswap edge where id == 1 => ERROR 3910: Can t1_edgeswap only in the STRING model.
+probe.fe: t1_edgeswap facet where id == 1 => ERROR 3910: Can t1_edgeswap only in the STRING model.
+probe.fe: t1_edgeswap body where id == 1 => ERROR 3910: Can t1_edgeswap only in the STRING model.
+probe.fe: t1_edgeswap facetedge where id == 1 => ERROR 3910: Can t1_edgeswap only in the STRING model.
+probe.fe: pop_tri_to_edge vertex where id == 1 => ERROR 2804: Can pop_tri_to_edge only facets.
+probe.fe: pop_tri_to_edge edge where id == 1 => ERROR 2804: Can pop_tri_to_edge only facets.
+probe.fe: pop_tri_to_edge facet where id == 1 => ok
+probe.fe: pop_tri_to_edge body where id == 1 => ERROR 2804: Can pop_tri_to_edge only facets.
+probe.fe: pop_tri_to_edge facetedge where id == 1 => ERROR 2804: Can pop_tri_to_edge only facets.
+probe.fe: pop_edge_to_tri vertex where id == 1 => ERROR 2807: Can pop_edge_to_tri only edges.
+probe.fe: pop_edge_to_tri edge where id == 1 => ok
+probe.fe: pop_edge_to_tri facet where id == 1 => ERROR 2807: Can pop_edge_to_tri only edges.
+probe.fe: pop_edge_to_tri body where id == 1 => ERROR 2807: Can pop_edge_to_tri only edges.
+probe.fe: pop_edge_to_tri facetedge where id == 1 => ERROR 2807: Can pop_edge_to_tri only edges.
+probe.fe: pop_quad_to_quad vertex where id == 1 => ERROR 2809: Can pop_quad_to_quad only facets.
+probe.fe: pop_quad_to_quad edge where id == 1 => ERROR 2809: Can pop_quad_to_quad only facets.
+probe.fe: pop_quad_to_quad facet where id == 1 => ok
+probe.fe: pop_quad_to_quad body where id == 1 => ERROR 2809: Can pop_quad_to_quad only facets.
+probe.fe: pop_quad_to_quad facetedge where id == 1 => ERROR 2809: Can pop_quad_to_quad only facets.
+probe.fe: raw_vertex_average vertex where id == 1 => ok
+probe.fe: raw_vertex_average edge where id == 1 => ERROR 1238: Can vertex_average only vertices.
+probe.fe: raw_vertex_average facet where id == 1 => ERROR 1238: Can vertex_average only vertices.
+probe.fe: raw_vertex_average body where id == 1 => ERROR 1238: Can vertex_average only vertices.
+probe.fe: raw_vertex_average facetedge where id == 1 => ERROR 1238: Can vertex_average only vertices.
+probe.fe: rawest_vertex_average vertex where id == 1 => ok
+probe.fe: rawest_vertex_average edge where id == 1 => ERROR 1238: Can vertex_average only vertices.
+probe.fe: rawest_vertex_average facet where id == 1 => ERROR 1238: Can vertex_average only vertices.
+probe.fe: rawest_vertex_average body where id == 1 => ERROR 1238: Can vertex_average only vertices.
+probe.fe: rawest_vertex_average facetedge where id == 1 => ERROR 1238: Can vertex_average only vertices.
+cube.fe: show_expr edges where 1 => ok
+cube.fe: show facets where id < 3 => ? (no prompt: the CLI ended)
+cube.fe: show edge => ? (no prompt: the CLI ended)
+popstr.fe: t1_edgeswap vertex where id == 1 => ERROR 3657: Can t1_edgeswap only edges.
+popstr.fe: t1_edgeswap edge where id == 1 => ok
+popstr.fe: t1_edgeswap facet where id == 1 => ERROR 3657: Can t1_edgeswap only edges.
+popstr.fe: t1_edgeswap body where id == 1 => ERROR 3657: Can t1_edgeswap only edges.
+popstr.fe: t1_edgeswap facetedge where id == 1 => ERROR 3657: Can t1_edgeswap only edges.
+# fix and unfix by name, list forms
+probe.fe: fix qq => ok
+probe.fe: unfix qq => ok
+probe.fe: fix pp => ok
+probe.fe: unfix pp => ok
+probe.fe: fix mm => ERROR 2398: Syntax: FIX element_gen [ name ] [ WHERE rexpr ] or FIX quantity_name
+probe.fe: fix nosuch => ERROR 2398: Syntax: FIX element_gen [ name ] [ WHERE rexpr ] or FIX quantity_name
+probe.fe: list topinfo => ok
+probe.fe: list bottominfo => ok
+probe.fe: list attributes => ok
+probe.fe: list procedures => ok
+probe.fe: list qq => ok
+probe.fe: list quantity qq => ok
+probe.fe: list mm => ok
+probe.fe: list method_instance mm => ok
+probe.fe: list constraint 1 => ok
+probe.fe: list boundary 1 => ok
+# creation functions
+probe.fe: nv := new_vertex(0.5,0.5,2); print vertex[nv].z => ok
+probe.fe: e1 := new_edge(1,3); print edge[e1].length => ok
+probe.fe: e1 := new_edge(1,3); f1 := new_facet(1,2,-e1); print facet[f1].area => ok
+probe.fe: b1 := new_body; print b1 => ok
+probe.fe: print new_vertex(1) => ERROR 2217: Need exactly 3 coordinates in NEW_VERTEX (...).
+probe.fe: print new_vertex() => ERROR 2387: Syntax: NEW_VERTEX(x,y,...) 
+probe.fe: print new_edge(1) => ERROR 2388: Syntax: NEW_EDGE(tail_id,head_id) 
+probe.fe: print new_facet() => ERROR 2389: Syntax: NEW_FACET(edge1,edge2,...) 
+probe.fe: print new_body() => ERROR 2333: Missing semicolon?
+# without everything_quantities (fe/cube.fe): noncontent
+cube.fe: set vertex noncontent where id == 1 => ERROR 2902: Noncontent only applies to edges or facets.
+cube.fe: unset vertex noncontent where id == 1 => ok
+cube.fe: set edge noncontent where id == 1 => ok
+cube.fe: unset edge noncontent where id == 1 => ok
+cube.fe: set facet noncontent where id == 1 => ok
+cube.fe: unset facet noncontent where id == 1 => ok
+cube.fe: set body noncontent where id == 1 => ERROR 2902: Noncontent only applies to edges or facets.
+cube.fe: unset body noncontent where id == 1 => ok
+cube.fe: set facetedge noncontent where id == 1 => ERROR 2902: Noncontent only applies to edges or facets.
+cube.fe: unset facetedge noncontent where id == 1 => ok
+# an indexed extra attribute over a generator, with and without where
+probe.fe: set vertex vn[2] 2 => ok
+probe.fe: set vertex vn[2] 2 where id == 1 => ? (no prompt: the CLI ended)
+probe.fe: set vertex vv vn[2] 2 where vv.id == 1 => ? (no prompt: the CLI ended)
+probe.fe: foreach vertex vv where id == 1 do set vv vn[2] 2 => ok
+probe.fe: set vertex vn 2 where id == 1 => ok
+probe.fe: set facet fx[1][2] 3 where id == 1 => ? (no prompt: the CLI ended)
+# show enters the graphics prompt: the next line is read as a graphics command
+cube.fe: show edges => ? (no prompt: the CLI ended)
+# facetedge assignment and the remaining assignment and unset cases
+probe.fe: facetedge[1].density := 1 => ok
+probe.fe: facetedge[1].tension := 1 => ok
+probe.fe: facetedge[1].original := 1 => ok
+probe.fe: facetedge[1].phase := 1 => ok
+probe.fe: facetedge[1].orientation := 1 => ok
+probe.fe: facetedge[1].constraint := 1 => ok
+probe.fe: facetedge[1].color := 1 => ERROR 1487: Color only for edges or facets.
+probe.fe: facetedge[1].vx := 1 => ERROR 1479: Invalid extra attribute name 'vx'.
+probe.fe: vertex[1].boundary := 1 => ERROR 2033: Unhandled SET attribute 2078
+cube.fe: vertex[1].noncontent := 1 => ERROR 3574: Missing attribute.
+probe.fe: edge[1].boundary := 1 => ERROR 2033: Unhandled SET attribute 2078
+cube.fe: edge[1].noncontent := 1 => ERROR 3574: Missing attribute.
+probe.fe: facet[1].boundary := 1 => ERROR 2033: Unhandled SET attribute 2078
+cube.fe: facet[1].noncontent := 1 => ERROR 3574: Missing attribute.
+probe.fe: unset facet color => ERROR 3988: Illegal command syntax.
+probe.fe: unset facet frontcolor => ERROR 3988: Illegal command syntax.
+probe.fe: unset facet opacity => ERROR 3988: Illegal command syntax.
+probe.fe: unset facet tag => ERROR 3988: Illegal command syntax.
+probe.fe: unset facet x => ERROR 3988: Illegal command syntax.
+probe.fe: unset facet wrap => ERROR 3988: Illegal command syntax.
+probe.fe: unset facet phase => ERROR 3988: Illegal command syntax.
+probe.fe: unset facet orientation => ERROR 3988: Illegal command syntax.
+probe.fe: unset facet original => ERROR 3988: Illegal command syntax.
+probe.fe: unset facet volconst => ERROR 3988: Illegal command syntax.
+probe.fe: unset facet p1 => ERROR 3988: Illegal command syntax.
+probe.fe: set vertex vv vx where vv.id == 1 => ERROR 2532: Syntax: SET element_gen [ name ] attribute rexpr [ WHERE rexpr ]

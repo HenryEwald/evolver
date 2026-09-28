@@ -94,11 +94,16 @@ struct Expr {
                           // 21g valid_element: the element word as written
     QString binding;      // Aggregate: optional element name
     bool hasPredicate=false;
+    // 21v: Aggregate over the subelements of one element (vv.edges,
+    // edge[i].vertex, ff.vertex[1].edges): its last child is that element, an
+    // ElementRef read outside the aggregate's scope.  With an empty
+    // `generator` the aggregate runs over that one element itself.
+    bool hasOrigin=false;
     QString coverageId;   // Opaque: the authoring coverage row that owns it
     int begin=-1,end=-1;  // character span in the imported text, when imported
     // Unary [operand]; Binary [left,right]; Conditional [test,then,else];
     // Call and FunctionCall [arguments]; Attribute [index] when indexed;
-    // Aggregate [body] or [body,predicate]; ArrayElement [indices].
+    // Aggregate [body] or [body,predicate], then 21v [origin]; ArrayElement [indices].
     // Special: its operands in source order (valid_element [index], with
     // `element` the canonical element type; usrN none, `text` the lexeme).
     QVector<Expr> children;
@@ -196,6 +201,10 @@ const ColorInfo *findColor(const QString &name);
 Expr color(const QString &name);                // a color name as a Constant node
 const QList<SpecialInfo> &specialFunctions();   // 21g: the nine keywords of expr.matrix and expr.misc
 const SpecialInfo *findSpecial(const QString &name);   // any case
+// 21w: the element creation functions new_vertex, new_edge, new_facet and
+// new_body (Special nodes; each returns the new element's id).
+const QList<SpecialInfo> &creationFunctions();
+const SpecialInfo *findCreation(const QString &name);   // any case
 // 21g: the user functions this build's src/userfunc.c provides (usr1, usr2).
 const QList<UserFunctionInfo> &userFunctions();
 // The number a `usrN` lexeme reads as (src/datafile.lex: case-sensitive
@@ -328,6 +337,19 @@ Expr conditional(Expr test,Expr then,Expr otherwise);
 Expr call(const QString &function,QVector<Expr> arguments);
 Expr aggregate(const QString &function,const QString &generator,Expr body,
                std::optional<Expr> predicate={},const QString &binding={});
+// 21v: an aggregate over the subelements of `origin` (an ElementRef), or over
+// `origin` itself when `generator` is empty.  aggregateElement() is the
+// element type an aggregate generates (empty when unknown).
+Expr aggregateOf(const QString &function,Expr origin,const QString &generator,Expr body,
+                 std::optional<Expr> predicate={},const QString &binding={});
+const Expr *aggregateOrigin(const Expr &aggregate);
+QString aggregateElement(const Expr &aggregate);
+// 21v: on_constraint, hit_constraint, on_boundary, on_quantity and
+// on_method_instance: a Special node whose children are [argument] and, with
+// `hasOrigin`, the ElementRef it tests (ee.on_constraint 1).  The argument is
+// a number or a name (a constraint, boundary, quantity or method instance).
+bool membershipTest(const QString &name);
+Expr membershipOf(const QString &keyword,Expr argument,std::optional<Expr> element={});
 Expr functionCall(const QString &name,QVector<Expr> arguments);   // V11
 Expr arrayElement(const QString &name,QVector<Expr> indices);     // V11
 void assignIds(Expr &expr);   // fills every missing AuthorId
@@ -406,6 +428,10 @@ public:
     // (the index for valid_element, whose element type is `element`); the
     // other operands are holes.  usrN replaces the selection.
     bool wrapSpecial(const QString &name,const QString &element={});
+    // 21w: new_vertex/new_edge/new_facet with the selection as the first
+    // operand and `operands` in all; new_body replaces the selection.
+    bool wrapCreation(const QString &name,int operands=0);
+
     // 21h: a string form at the selection.  sprintf takes the selection as
     // its format and adds one empty value per conversion of a fixed format;
     // concat takes the selection as its first literal and adds an empty

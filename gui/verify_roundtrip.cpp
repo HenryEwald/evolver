@@ -731,13 +731,22 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
             histogramBlock|=st.kind==Statement::Kind::Action && st.actionId=="analysis.histogram";
         log<<"histogram imports as an action block: "<<(histogramBlock?"yes":"no")<<'\n';
         check(histogramBlock,"a histogram over edges of length imports as the registry's histogram block (V13a)");
+        // 21v: the facetedge generator is a foreach block; 21w: so is `list
+        // fe` of the bare element name inside it, and show (the graphics
+        // prompt) is kept on program.action_blocks.
+        bool facetedgeBlock=false;
+        for(const auto &st: staticImport.program.statements)
+            facetedgeBlock|=st.kind==Statement::Kind::Foreach && st.selector.element=="facetedge" &&
+                            st.body.size()==1 && st.body.first().kind==Statement::Kind::ElementVerb;
         check(staticImport.valid && staticKept==QStringList({"program.parallel","program.files","program.files",
-              "program.flow","program.element_ops","program.selectors"}) && staticOutstanding &&
+              "program.flow","program.action_blocks"}) && staticOutstanding && facetedgeBlock &&
               staticImport.program.statements.size()==8 && v01Import.valid && opaqueCount(v01Import.program)==1 &&
               v01Import.program.statements.value(0).coverage=="program.parallel",
               "static forms are kept too: parallel_exec (also the V01 opaque.cmd fixture), dump, a redirection, "
-              "abort, show and a facetedge generator, each on an outstanding row with a continuation "
-              "card; a letter redefinition beside them is a command block");
+              "abort and show (the graphics prompt), each on an outstanding row with a continuation card; a letter "
+              "redefinition, the facetedge foreach (21v) and the list of its bare element name (21w) beside them are "
+              "blocks");
+
         // Blocks around kept text: an edit keeps the kept bytes.
         const Statement *report=&doc().statements.last();
         select(report->authorId);

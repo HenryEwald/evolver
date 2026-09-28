@@ -1,0 +1,7 @@
+coverage_row,occurrences,coverage_status,examples
+program.action_blocks,10,partial_v09,"fe/compdump.cmd;fe/gzipdump.cmd;fe/multiplicate.cmd;fe/orderdmp.cmd;fe/strdup.cmd;fe/wetfoam2.cmd"
+program.arrays,79,partial_v11,"fe/ansurf.cmd;fe/band.cmd;fe/bonnet_movie.cmd;fe/cmccousin.cmd;fe/dirichlet_to_disk.cmd;fe/gaussmap.cmd;fe/iges.cmd;fe/iges128.cmd;fe/iges136.cmd;fe/jvx.cmd;fe/multiplicate.cmd;fe/order.cmd"
+program.files,3,planned,"fe/bonnet_movie.cmd;fe/addload_example.fe#read"
+program.io,19,partial_v12,"fe/cmccousin.cmd;fe/dirichlet_to_disk.cmd;fe/iges.cmd;fe/iges128.cmd;fe/iges136.cmd;fe/rewrap.cmd;fe/rewrap2.cmd;fe/slicer.cmd;fe/tuber.cmd;fe/unshear.cmd;fe/wetfoam2.cmd"
+program.variables,66,partial_v11,"fe/band.cmd;fe/bonnet_movie.cmd;fe/equi.cmd;fe/equi2.cmd;fe/fourier.cmd;fe/gaussequi.cmd;fe/gaussmap.cmd;fe/gaussref.cmd;fe/iges.cmd;fe/intersec.cmd;fe/multiplicate.cmd;fe/order.cmd"
+roundtrip.opaque,88,partial_v12,"fe/bonnet_movie.cmd;fe/cmccousin.cmd;fe/compdump.cmd;fe/gzipdump.cmd;fe/multiplicate.cmd;fe/reorder.cmd;fe/rewrap.cmd;fe/rewrap2.cmd;fe/slicer.cmd;fe/unshear.cmd;fe/100grain.fe#read;fe/cat.fe#read"

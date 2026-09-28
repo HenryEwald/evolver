@@ -608,6 +608,93 @@ ModelSettingsPanel::ModelSettingsPanel(Shell *owner,QWidget *parent):QWidget(par
     }
     layout->insertWidget(layout->indexOf(physicalGroup)+1,identityGroup);
 
+    // 21u: the background metric and the view and display defaults. Every
+    // value is a cell or field; the emitter writes the header syntax.
+    auto metricGroup=new QGroupBox("Metric, view and display defaults (datafile header)");
+    metricGroup->setObjectName("settingsMetricViewGroup");
+    auto metricLayout=new QVBoxLayout(metricGroup);
+    auto manualRow=[&](QWidget *widget,const QString &name,const QString &file,const QString &anchor) {
+        auto *row=new QHBoxLayout; row->addWidget(widget,1);
+        auto *button=manualButton(name,"Manual",file,anchor);
+        metricViewManuals.append(button); row->addWidget(button);
+        return row;
+    };
+    auto table=[](const QString &name) {
+        auto *t=new QTableWidget; t->setObjectName(name);
+        t->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+        t->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
+        return t;
+    };
+    metricKind=new QComboBox; metricKind->setObjectName("settingsMetricKind");
+    metricKind->addItem("Euclidean (no metric)",QString());
+    metricKind->addItem("Riemannian metric: a formula per coordinate pair","metric");
+    metricKind->addItem("Conformal metric: one scalar factor","conformal_metric");
+    metricLayout->addLayout(manualRow(metricKind,"settingsMetricManual","model.htm","metric"));
+    metricTable=table("settingsMetricTable");
+    metricTable->setToolTip("metric g_ij: one formula of the coordinates x1..xN per cell");
+    metricLayout->addLayout(manualRow(metricTable,"settingsMetricGridManual","datafile.htm","metric decl"));
+    conformalMetric=new QLineEdit; conformalMetric->setObjectName("settingsConformalMetric");
+    conformalMetric->setAccessibleName("Conformal metric factor");
+    conformalMetric->setPlaceholderText("scalar factor of the coordinates, for example 16/(4+x^2+y^2+z^2)^2");
+    metricLayout->addLayout(manualRow(conformalMetric,"settingsConformalMetricManual","datafile.htm",
+                                      "conformal_metric"));
+    kleinMetric=new QCheckBox("klein_metric: the Klein model of hyperbolic space (vertices inside the unit ball)");
+    kleinMetric->setObjectName("settingsKleinMetric");
+    metricLayout->addLayout(manualRow(kleinMetric,"settingsKleinMetricManual","model.htm","Klein hyperbolic metric"));
+    metricLayout->addWidget(new QLabel("view_matrix: the homogeneous view the model opens with; leave all cells "
+                                       "blank to keep the engine's default view."));
+    viewMatrixTable=table("settingsViewMatrix");
+    metricLayout->addLayout(manualRow(viewMatrixTable,"settingsViewMatrixManual","datafile.htm","view_matrix"));
+    metricLayout->addWidget(new QLabel("display_origin: the point a torus display is centered on; blank to omit."));
+    displayOriginTable=table("settingsDisplayOrigin");
+    metricLayout->addLayout(manualRow(displayOriginTable,"settingsDisplayOriginManual","model.htm","display_origin"));
+    auto *clipRow=new QHBoxLayout;
+    clipRow->addWidget(new QLabel("clip_coeff planes (a1..aN, c: a.x <= c is kept):"));
+    clipCount=new QSpinBox; clipCount->setObjectName("settingsClipCount"); clipCount->setRange(0,10);
+    clipCount->setAccessibleName("Clip plane count");
+    clipRow->addWidget(clipCount); clipRow->addStretch(1);
+    metricLayout->addLayout(clipRow);
+    clipTable=table("settingsClipCoeff");
+    metricLayout->addLayout(manualRow(clipTable,"settingsClipCoeffManual","graphics.htm","clip_coeff"));
+    metricLayout->addWidget(new QLabel("slice_coeff plane (a1..aN, c); blank to omit:"));
+    sliceTable=table("settingsSliceCoeff");
+    metricLayout->addLayout(manualRow(sliceTable,"settingsSliceCoeffManual","graphics.htm","slice_coeff"));
+    interpBdryParam=new QCheckBox("interp_bdry_param: new boundary vertices interpolate their parameters");
+    interpBdryParam->setObjectName("settingsInterpBdryParam");
+    metricLayout->addLayout(manualRow(interpBdryParam,"settingsInterpBdryParamManual","datafile.htm",
+                                      "interp_bdry decl"));
+    auto *zoomForm=new QFormLayout;
+    zoomVertex=new QComboBox; zoomVertex->setObjectName("settingsZoomVertex");
+    zoomVertex->setAccessibleName("Zoom vertex");
+    zoomForm->addRow("zoom_vertex:",manualRow(zoomVertex,"settingsZoomVertexManual","datafile.htm","zoom_vertex"));
+    zoomRadius=new QLineEdit; zoomRadius->setObjectName("settingsZoomRadius");
+    zoomRadius->setAccessibleName("Zoom radius"); zoomRadius->setPlaceholderText("blank to omit");
+    zoomForm->addRow("zoom_radius:",manualRow(zoomRadius,"settingsZoomRadiusManual","datafile.htm","zoom_radius"));
+    metricLayout->addLayout(zoomForm);
+    auto *highNote=new QLabel("high_boundary and high_constraint are read-only numbers the engine derives from the "
+                              "declarations; they are not settings.");
+    highNote->setWordWrap(true);
+    metricLayout->addLayout(manualRow(highNote,"settingsHighConstraintManual","syntax.htm","high_constraint"));
+    applyMetricView=new QPushButton("Apply metric and view"); applyMetricView->setObjectName("settingsApplyMetricView");
+    metricLayout->addWidget(applyMetricView);
+    layout->insertWidget(layout->indexOf(identityGroup)+1,metricGroup);
+    connect(metricKind,&QComboBox::currentIndexChanged,this,[this](int) {
+        const auto kind=metricKind->currentData().toString();
+        metricTable->setEnabled(kind=="metric"); conformalMetric->setEnabled(kind=="conformal_metric");
+    });
+    connect(clipCount,&QSpinBox::valueChanged,this,[this](int count) {
+        const int columns=clipTable->columnCount();
+        const int old=clipTable->rowCount();
+        clipTable->setRowCount(count);
+        for(int row=old;row<count;++row)
+            for(int column=0;column<columns;++column) clipTable->setItem(row,column,new QTableWidgetItem);
+    });
+    connect(applyMetricView,&QPushButton::clicked,this,[this] {
+        QString why;
+        const bool ok=shell->authorDocument->setModelSettings(editorSettings(),&why);
+        report(ok,"Metric and view settings applied as one Author entry",why);
+    });
+
     // 21p: the default method names and the special normal vector.
     auto methodsGroup=new QGroupBox("Default methods and special normal (datafile header)");
     methodsGroup->setObjectName("settingsMethodDefaultsGroup");
@@ -1019,6 +1106,37 @@ ModelSettings ModelSettingsPanel::editorSettings() const
         result.mobilityTensor.append(cells);
     }
     if(!tensorValue) result.mobilityTensor.clear();
+    {   // 21u: a blank table omits its setting; a row drops trailing blanks.
+        auto &mv=result.metricView;
+        auto cells=[](const QTableWidget *t,bool trimRows,bool &any) {
+            QVector<QVector<QString>> rows;
+            for(int row=0;row<t->rowCount();++row) {
+                QVector<QString> values;
+                for(int column=0;column<t->columnCount();++column) {
+                    const auto *item=t->item(row,column);
+                    values.append(item?item->text().trimmed():QString());
+                    any|=!values.last().isEmpty();
+                }
+                if(trimRows) while(!values.isEmpty() && values.last().isEmpty()) values.removeLast();
+                rows.append(values);
+            }
+            return rows;
+        };
+        mv.metricKind=metricKind->currentData().toString();
+        bool any=false;
+        mv.metric=mv.metricKind=="metric"?cells(metricTable,false,any):QVector<QVector<QString>>();
+        mv.conformalMetric=mv.metricKind=="conformal_metric"?conformalMetric->text().trimmed():QString();
+        mv.kleinMetric=kleinMetric->isChecked();
+        any=false; mv.viewMatrix=cells(viewMatrixTable,false,any); if(!any) mv.viewMatrix.clear();
+        any=false; const auto origin=cells(displayOriginTable,false,any);
+        mv.displayOrigin=any?origin.value(0):QVector<QString>();
+        any=false; mv.clipCoeff=cells(clipTable,true,any);
+        any=false; const auto slice=cells(sliceTable,true,any);
+        mv.sliceCoeff=any?slice.value(0):QVector<QString>();
+        mv.interpBdryParam=interpBdryParam->isChecked();
+        mv.zoomVertex=zoomVertex->currentData().toString();
+        mv.zoomRadius=zoomRadius->text().trimmed();
+    }
     // 21o: a length or coefficient counts only while its toggle is ticked.
     auto &e=result.evolution;
     e.autopop=evolutionAutopop->isChecked();
@@ -1116,6 +1234,43 @@ void ModelSettingsPanel::loadSettings(const ModelSettings &settings)
             mobilityTensor->setItem(row,column,new QTableWidgetItem(
                 row<settings.mobilityTensor.size() && column<settings.mobilityTensor[row].size()?
                     settings.mobilityTensor[row][column]:QString()));
+    {   // 21u
+        const auto &mv=settings.metricView;
+        const int n=settings.spaceDimension;
+        QStringList axes,homogeneous;
+        for(int axis=0;axis<n;++axis) axes<<"x"+QString::number(axis+1);
+        homogeneous=axes; homogeneous<<"w";
+        auto fill=[](QTableWidget *t,int rows,int columns,const QStringList &headers,
+                     const QVector<QVector<QString>> &values) {
+            t->setRowCount(rows); t->setColumnCount(columns);
+            t->setHorizontalHeaderLabels(headers);
+            for(int row=0;row<rows;++row)
+                for(int column=0;column<columns;++column)
+                    t->setItem(row,column,new QTableWidgetItem(
+                        row<values.size() && column<values[row].size()?values[row][column]:QString()));
+        };
+        metricKind->setCurrentIndex(qMax(0,metricKind->findData(mv.metricKind)));
+        fill(metricTable,n,n,axes,mv.metric); metricTable->setVerticalHeaderLabels(axes);
+        conformalMetric->setText(mv.conformalMetric);
+        metricTable->setEnabled(mv.metricKind=="metric"); conformalMetric->setEnabled(mv.metricKind=="conformal_metric");
+        kleinMetric->setChecked(mv.kleinMetric);
+        fill(viewMatrixTable,n+1,n+1,homogeneous,mv.viewMatrix);
+        fill(displayOriginTable,1,n,axes,{mv.displayOrigin});
+        QStringList plane; for(int axis=0;axis<n;++axis) plane<<"a"+QString::number(axis+1); plane<<"c";
+        clipCount->blockSignals(true); clipCount->setValue(qMin(10,int(mv.clipCoeff.size()))); clipCount->blockSignals(false);
+        fill(clipTable,clipCount->value(),n+1,plane,mv.clipCoeff);
+        fill(sliceTable,1,n+1,plane,{mv.sliceCoeff});
+        interpBdryParam->setChecked(mv.interpBdryParam);
+        zoomVertex->clear(); zoomVertex->addItem("(none)",QString());
+        bool listed=mv.zoomVertex.isEmpty();
+        for(const auto &vertex:shell->authorDocument->model().vertices) {
+            zoomVertex->addItem("vertex "+vertex.sourceLabel,vertex.sourceLabel);
+            listed|=vertex.sourceLabel==mv.zoomVertex;
+        }
+        if(!listed) zoomVertex->addItem("vertex "+mv.zoomVertex+" (not in the model)",mv.zoomVertex);
+        zoomVertex->setCurrentIndex(qMax(0,zoomVertex->findData(mv.zoomVertex)));
+        zoomRadius->setText(mv.zoomRadius);
+    }
     for(auto it=identityValues.cbegin();it!=identityValues.cend();++it)
         it.value()->setText(settings.identityMetadata.contains(it.key())?
             settings.identityMetadata.value(it.key()):

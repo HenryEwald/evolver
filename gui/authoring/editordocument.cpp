@@ -1332,6 +1332,13 @@ bool EditorDocument::setModelSettings(const ModelSettings &settings,QString *why
     for(auto *name:{&value.lengthMethodName,&value.areaMethodName,&value.volumeMethodName})   // 21p
         *name=name->trimmed();
     for(auto &component:value.hessianNormal) component=component.trimmed();
+    {   // 21u
+        auto &mv=value.metricView;
+        for(auto *matrix:{&mv.metric,&mv.viewMatrix,&mv.clipCoeff})
+            for(auto &row:*matrix) for(auto &entry:row) entry=entry.trimmed();
+        for(auto *list:{&mv.displayOrigin,&mv.sliceCoeff}) for(auto &entry:*list) entry=entry.trimmed();
+        for(auto *text:{&mv.metricKind,&mv.conformalMetric,&mv.zoomVertex,&mv.zoomRadius}) *text=text->trimmed();
+    }
     const auto &old=document.settings;
     if(value.representation==old.representation && value.order==old.order &&
             value.lagrangeOrder==old.lagrangeOrder && value.integralOrder==old.integralOrder &&
@@ -1349,7 +1356,7 @@ bool EditorDocument::setModelSettings(const ModelSettings &settings,QString *why
             value.physicalSettings==old.physicalSettings && value.mobilityTensor==old.mobilityTensor &&
             value.evolution==old.evolution && value.lengthMethodName==old.lengthMethodName &&
             value.areaMethodName==old.areaMethodName && value.volumeMethodName==old.volumeMethodName &&
-            value.hessianNormal==old.hessianNormal) {
+            value.hessianNormal==old.hessianNormal && value.metricView==old.metricView) {
         if(why) *why="The model settings are unchanged";
         return false;
     }

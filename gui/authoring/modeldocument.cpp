@@ -674,6 +674,97 @@ QList<Diagnostic> ModelDocument::validate() const
         }
         if(settings.physicalSettings.contains("mobility") && !settings.mobilityTensor.isEmpty())
             issue(result,"mobility_conflict","Choose either mobility or mobility_tensor",authorId,"mobility");
+        // 21u: the metric is a grid of coordinate formulas (src/lexinit.c
+        // METRIC_ reads N x N with exparse); conformal_metric is one.  The
+        // view values are constants (read_const, read_array_initializer).
+        const auto &mv=settings.metricView;
+        {
+            const int n=settings.spaceDimension;
+            Ex::Context formula=value; formula.where=Ex::Context::MethodIntegrand;
+            formula.integrandCoordinates=n;
+            if(!mv.metricKind.isEmpty() && mv.metricKind!="metric" && mv.metricKind!="conformal_metric")
+                issue(result,"metric_kind","The metric is metric or conformal_metric",authorId,"metric_kind");
+            if(mv.metricKind=="metric") {
+                bool shaped=mv.metric.size()==n;
+                for(const auto &row:mv.metric) shaped&=row.size()==n;
+                if(!shaped) issue(result,"metric_arity","metric needs "+QString::number(n)+" rows of "+
+                    QString::number(n)+" formulas (engine error 1072)",authorId,"metric");
+                for(int row=0;row<mv.metric.size();++row)
+                    for(int column=0;column<mv.metric[row].size();++column) {
+                        const auto role="metric:"+QString::number(row)+":"+QString::number(column);
+                        if(mv.metric[row][column].trimmed().isEmpty())
+                            issue(result,"missing_expression","metric entry "+QString::number(row+1)+","+
+                                  QString::number(column+1)+" is empty (engine error 1072)",authorId,role);
+                        else checkExpression(mv.metric[row][column],formula,authorId,role,"metric entry");
+                    }
+            } else if(!mv.metric.isEmpty()) issue(result,"metric_kind","A metric grid needs the metric kind",
+                                                  authorId,"metric");
+            if(mv.metricKind=="conformal_metric") {
+                if(mv.conformalMetric.trimmed().isEmpty()) issue(result,"missing_expression",
+                    "conformal_metric needs a formula (engine error 1071)",authorId,"conformal_metric");
+                else checkExpression(mv.conformalMetric,formula,authorId,"conformal_metric","conformal metric");
+            } else if(!mv.conformalMetric.isEmpty()) issue(result,"metric_kind",
+                "A conformal factor needs the conformal_metric kind",authorId,"conformal_metric");
+            // src/filml.c, stringl.c, metric.c test klein_metric_flag first,
+            // so a Klein model ignores a metric grid or conformal factor.
+            if(mv.kleinMetric && !mv.metricKind.isEmpty()) issue(result,"metric_conflict","klein_metric replaces "
+                "the "+mv.metricKind+"; the engine would ignore it. Choose one metric",authorId,"klein_metric");
+            if(mv.kleinMetric) for(const auto &vertex:vertices) {
+                double r2=0; bool plain=vertex.coordinates.size()==n;
+                for(const auto &c:vertex.coordinates) {
+                    bool ok=false; const double x=c.trimmed().toDouble(&ok);
+                    plain&=ok; r2+=x*x;
+                }
+                if(plain && r2>=1) issue(result,"klein_disk","Vertex "+vertex.sourceLabel+" is outside the unit "
+                    "ball of the Klein model (engine error 2087)",vertex.authorId,"coordinates");
+            }
+            Ex::Context constant=value; constant.parameters=parameterNames;
+            auto constants=[&](const QVector<QString> &cells,const QString &role,const QString &what) {
+                for(int k=0;k<cells.size();++k) {
+                    if(cells[k].trimmed().isEmpty()) issue(result,"missing_expression",what+" value "+
+                        QString::number(k+1)+" is empty",authorId,role+QString::number(k));
+                    else checkExpression(cells[k],constant,authorId,role+QString::number(k),what+" value");
+                }
+            };
+            if(!mv.viewMatrix.isEmpty()) {
+                bool shaped=mv.viewMatrix.size()==n+1;
+                for(const auto &row:mv.viewMatrix) shaped&=row.size()==n+1;
+                if(!shaped) issue(result,"view_matrix_arity","view_matrix needs "+QString::number(n+1)+" rows of "+
+                    QString::number(n+1)+" values (engine error 1861)",authorId,"view_matrix");
+                for(int row=0;row<mv.viewMatrix.size();++row)
+                    constants(mv.viewMatrix[row],"view_matrix:"+QString::number(row)+":","view_matrix");
+            }
+            if(!mv.displayOrigin.isEmpty()) {
+                if(mv.displayOrigin.size()!=n) issue(result,"display_origin_arity","display_origin needs "+
+                    QString::number(n)+" values (engine error 3861)",authorId,"display_origin");
+                constants(mv.displayOrigin,"display_origin:","display_origin");
+            }
+            // measured: clip_coeff holds MAXCLIPS = 10 planes of MAXCOORD+2
+            // = 6 values (errors 2539 and 2132); the engine uses N+1 of them.
+            if(mv.clipCoeff.size()>10) issue(result,"clip_coeff_arity","clip_coeff holds at most 10 planes "
+                "(engine error 2539)",authorId,"clip_coeff");
+            for(int row=0;row<mv.clipCoeff.size();++row) {
+                if(mv.clipCoeff[row].isEmpty() || mv.clipCoeff[row].size()>n+1)
+                    issue(result,"clip_coeff_arity","clip plane "+QString::number(row+1)+" needs 1 to "+
+                          QString::number(n+1)+" values",authorId,"clip_coeff");
+                constants(mv.clipCoeff[row],"clip_coeff:"+QString::number(row)+":","clip_coeff");
+            }
+            if(!mv.sliceCoeff.isEmpty() && mv.sliceCoeff.size()>n+1)
+                issue(result,"slice_coeff_arity","slice_coeff needs 1 to "+QString::number(n+1)+" values",
+                      authorId,"slice_coeff");
+            constants(mv.sliceCoeff,"slice_coeff:","slice_coeff");
+            if(!mv.zoomRadius.isEmpty()) checkExpression(mv.zoomRadius,constant,authorId,"zoom_radius","zoom_radius");
+            if(!mv.zoomVertex.isEmpty()) {
+                bool number=false; mv.zoomVertex.toInt(&number);
+                bool found=false;
+                for(const auto &vertex:vertices) found|=vertex.sourceLabel==mv.zoomVertex;
+                if(!number) issue(result,"zoom_vertex","zoom_vertex needs a vertex number (engine warning 1092)",
+                                  authorId,"zoom_vertex");
+                else if(!found) result.append({Diagnostic::Warning,"zoom_vertex","zoom_vertex "+mv.zoomVertex+
+                    " names no vertex: the engine loads it and its zoom command then reports warning 1640",
+                    authorId,"zoom_vertex"});
+            }
+        }
         if(settings.legacyEnergies.contains("wulff")) {
             const auto file=settings.legacyEnergies.value("wulff");
             if(file.isEmpty() || file.contains('"') || file.contains('\n') || file.contains('\r'))
@@ -2217,6 +2308,52 @@ Emission ModelDocument::emitCanonical() const
                 {{"c"+QString::number(k+1)+": ",{}},{settings.hessianNormal[k],"hessian_normal_formula:"+QString::number(k)}});
         result.source.append('\n');
     }
+    // 21u: the metric, view and display defaults, each its own header
+    // line (a matrix one row per line), after the parameters their
+    // expressions may read.  Each value is a field span.
+    {
+        const auto &mv=settings.metricView;
+        const auto before=result.source.size();
+        if(mv.kleinMetric) appendParts(result,authorId,"setting",{{"klein_metric","klein_metric"}});
+        if(mv.metricKind=="conformal_metric")
+            appendParts(result,authorId,"setting",{{"conformal_metric ",{}},{mv.conformalMetric,"conformal_metric"}});
+        else if(mv.metricKind=="metric") matrix("metric","metric",mv.metric);
+        matrix("view_matrix","view_matrix",mv.viewMatrix);
+        auto row=[&](QVector<Part> &parts,const QVector<QString> &values,const QString &field,
+                     const QString &separator) {
+            for(int k=0;k<values.size();++k) {
+                if(k) parts.append(Part{separator,{}});
+                parts.append(Part{separator==" "?listValue(values[k]):values[k].trimmed(),field+QString::number(k)});
+            }
+        };
+        if(!mv.displayOrigin.isEmpty()) {
+            QVector<Part> parts{{"display_origin ",{}}};
+            row(parts,mv.displayOrigin,"display_origin:"," ");
+            appendParts(result,authorId,"setting",parts);
+        }
+        if(!mv.clipCoeff.isEmpty()) {
+            QVector<Part> parts{{"clip_coeff = {",{}}};
+            for(int i=0;i<mv.clipCoeff.size();++i) {
+                parts.append(Part{i?",{":"{",{}});
+                row(parts,mv.clipCoeff[i],"clip_coeff:"+QString::number(i)+":",",");
+                parts.append(Part{"}",{}});
+            }
+            parts.append(Part{"}",{}});
+            appendParts(result,authorId,"setting",parts);
+        }
+        if(!mv.sliceCoeff.isEmpty()) {
+            QVector<Part> parts{{"slice_coeff = {",{}}};
+            row(parts,mv.sliceCoeff,"slice_coeff:",",");
+            parts.append(Part{"}",{}});
+            appendParts(result,authorId,"setting",parts);
+        }
+        if(mv.interpBdryParam) appendParts(result,authorId,"setting",{{"interp_bdry_param","interp_bdry_param"}});
+        if(!mv.zoomVertex.isEmpty())
+            appendParts(result,authorId,"setting",{{"zoom_vertex ",{}},{mv.zoomVertex,"zoom_vertex"}});
+        if(!mv.zoomRadius.isEmpty())
+            appendParts(result,authorId,"setting",{{"zoom_radius ",{}},{mv.zoomRadius,"zoom_radius"}});
+        if(result.source.size()!=before) result.source.append('\n');
+    }
 
     QHash<AuthorId,QString> constraintLabels;
     for(const auto &constraint: constraints) {
@@ -2788,6 +2925,23 @@ QJsonObject ModelDocument::toJson() const
         settingsObject.insert("hessian_special_normal_vector",QJsonArray::fromStringList(settings.hessianNormal));
     if(!settings.loadLibraries.isEmpty())
         settingsObject.insert("load_libraries",QJsonArray::fromStringList(settings.loadLibraries));
+    // 21u, additive: a `metric_view` object with the values that are set.
+    {
+        const auto &mv=settings.metricView;
+        QJsonObject object;
+        if(!mv.metricKind.isEmpty()) object.insert("metric_kind",mv.metricKind);
+        if(!mv.metric.isEmpty()) object.insert("metric",matrixJson(mv.metric));
+        if(!mv.conformalMetric.isEmpty()) object.insert("conformal_metric",mv.conformalMetric);
+        if(mv.kleinMetric) object.insert("klein_metric",true);
+        if(!mv.viewMatrix.isEmpty()) object.insert("view_matrix",matrixJson(mv.viewMatrix));
+        if(!mv.displayOrigin.isEmpty()) object.insert("display_origin",QJsonArray::fromStringList(mv.displayOrigin));
+        if(!mv.clipCoeff.isEmpty()) object.insert("clip_coeff",matrixJson(mv.clipCoeff));
+        if(!mv.sliceCoeff.isEmpty()) object.insert("slice_coeff",QJsonArray::fromStringList(mv.sliceCoeff));
+        if(mv.interpBdryParam) object.insert("interp_bdry_param",true);
+        if(!mv.zoomVertex.isEmpty()) object.insert("zoom_vertex",mv.zoomVertex);
+        if(!mv.zoomRadius.isEmpty()) object.insert("zoom_radius",mv.zoomRadius);
+        if(!object.isEmpty()) settingsObject.insert("metric_view",object);
+    }
     return {{"format_version",FormatVersion},{"author_id",authorId},
         {"settings",settingsObject},
         {"declarations",declarationObject},
@@ -2878,6 +3032,24 @@ std::optional<ModelDocument> ModelDocument::deserialize(const QByteArray &bytes,
     document.settings.lengthMethodName=settings.value("length_method_name").toString();
     document.settings.areaMethodName=settings.value("area_method_name").toString();
     document.settings.volumeMethodName=settings.value("volume_method_name").toString();
+    {   // 21u
+        const auto object=settings.value("metric_view").toObject();
+        auto &mv=document.settings.metricView;
+        auto strings=[](const QJsonValue &v) {
+            QVector<QString> out; for(const auto &item:v.toArray()) out.append(item.toString()); return out;
+        };
+        mv.metricKind=object.value("metric_kind").toString();
+        mv.metric=readMatrix(object.value("metric"));
+        mv.conformalMetric=object.value("conformal_metric").toString();
+        mv.kleinMetric=object.value("klein_metric").toBool();
+        mv.viewMatrix=readMatrix(object.value("view_matrix"));
+        mv.displayOrigin=strings(object.value("display_origin"));
+        mv.clipCoeff=readMatrix(object.value("clip_coeff"));
+        mv.sliceCoeff=strings(object.value("slice_coeff"));
+        mv.interpBdryParam=object.value("interp_bdry_param").toBool();
+        mv.zoomVertex=object.value("zoom_vertex").toString();
+        mv.zoomRadius=object.value("zoom_radius").toString();
+    }
     for(const auto &entry: settings.value("hessian_special_normal_vector").toArray())
         document.settings.hessianNormal.append(entry.toString());
     for(const auto &entry: settings.value("load_libraries").toArray())

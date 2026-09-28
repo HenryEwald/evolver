@@ -1,0 +1,703 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Enter command: // wetfoam2.cmd
+Enter command: // Evolver command to convert dry foam to wet foam.
+Enter command: // Dry foam assumptions:
+Enter command: //    In torus domain  (so no awkward boundary conditions)
+Enter command: //    Only one high valence edge per facet (will refine if finds more )
+Enter command: //    Facet tension assumed to be uniformly 1.
+Enter command: 
+Enter command: // Usage: Set "spread" to relative size of border (default 0.2), then
+Enter command: //        run wetfoam with output redirected to desired file, e.g.
+Enter command: //        Enter command: wetfoam >>> "wetfile.fe"
+Enter command: 
+Enter command: // The resulting file has Plateau border body, whose number is recorded
+Enter command: // in the variable border_body.
+Enter command: 
+Enter command: // This file replaces wetfoam.cmd, which is now obsolete.
+Enter command: 
+Enter command: // Programmer: Ken Brakke, brakke@susqu.edu, http://www.susqu.edu/brakke
+Enter command: 
+Enter command: /* Parameter for initial size of Plateau borders */
+Enter command: /* Note this is relative to the size of facets, not absolute. */
+Enter command: spread := .2
+Enter command: 
+Enter command: // Other global variables used internally here
+Enter command: ccount := 0
+Enter command: voffset := 0
+Enter command: wrapnum := 0; 
+Enter command: border_body := 0;
+Enter command: 
+Enter command: init_attributes := {
+more>  // some useful attributes, all as dimensioned so can be shrunk to zero size
+more>  // when done with them.
+more>  define vertex attribute hivalence integer[1]; // number of high-valence edges
+more>  define facet attribute corners integer[3];  // which "corner" each vertex
+more>                                            //  belongs to
+more>  define facet attribute newedge integer[1];   // pulled-out edge
+more>  define facet attribute corneredge1 integer[3];// new edge forward from corner
+more>  define facet attribute corneredge2 integer[3];// new edge backward from corner
+more>  define facet attribute didflag1 integer[3];// whether put vertex face here
+more>  define facet attribute didflag2 integer[3];// whether put vertex face here
+more>  define facet attribute diagedge integer[1];   // diagonal across rectangle
+more> }
+Enter command: 
+Enter command: shrink_attributes := {
+more>   // make storage small so to not pollute memory of original or new file.
+more>   define vertex attribute hivalence integer[0];
+more>   define facet attribute corners integer[0];  
+more>   define facet attribute newedge integer[0]; 
+more>   define facet attribute corneredge1 integer[0];
+more>   define facet attribute corneredge2 integer[0];
+more>   define facet attribute didflag1 integer[0];
+more>   define facet attribute didflag2 integer[0];
+more>   define facet attribute diagedge integer[0];
+more> 
+more>   // and a few arrays while we are at it
+more>   define cornerx real[0];
+more>   define cornery real[0];
+more>   define cornerz real[0];
+more>   define cornern integer[0]; 
+more>   define borderbody integer[0];
+more> }
+Enter command: 
+Enter command: /* tests and preliminaries */
+Enter command: vertest := { foreach vertex vv do 
+more>                  vv.hivalence[1] := sum(vv.edge where valence >= 3,1);
+more>            }
+Enter command: 
+Enter command: facettest := { local triple;
+more>                foreach facet ff do
+more>                { triple := sum(ff.edge where valence >= 3, 1);
+more>                  if ( triple >= 2 ) then
+more>                  {  refine ff;  
+more>                  }
+more>                }
+more>              }
+Enter command: 
+Enter command: wettests := {  vertest; facettest; }
+Enter command: 
+Enter command: /* enumerate and consolidate facet corners */
+Enter command: /* corner number of 0 means not adjacent to hi-valence vertex */
+Enter command: do_corners := {
+more>     local inx;
+more> 
+more>     /* enumerate */
+more>     ccount := 1;
+more>     foreach facet ff do
+more>     { 
+more>       inx := 1;
+more>       foreach ff.vertex vv do
+more>       { if vv.hivalence[1] > 0 then
+more>         { ff.corners[inx] := ccount;
+more>           ccount += 1;
+more>         };
+more>         inx += 1;
+more>       };
+more>     };
+more> 
+more>     /* consolidate */
+more>     local changes;
+more>     do
+more>     { changes := 0;
+more>       foreach edge ee do
+more>       { if ee.valence != 2 then continue;
+more>         local ffid; local fffid; local knx;
+more>         ffid := ee.facet[1].id;
+more>         fffid := ee.facet[2].id;
+more>         inx := 1;
+more>         foreach facet[ffid].vertex vv do
+more>         { if vv.id != ee.vertex[1].id && vv.id != ee.vertex[2].id then 
+more>           { inx += 1; continue; };
+more>           knx := 1;
+more>           foreach facet[fffid].vertex vvv do
+more>           { if vv.id == vvv.id then
+more>             { if facet[ffid].corners[inx] == facet[fffid].corners[knx]  then
+more>                  break;
+more>               if facet[ffid].corners[inx] < facet[fffid].corners[knx]  then
+more>                  facet[fffid].corners[knx] := facet[ffid].corners[inx]
+more>               else facet[ffid].corners[inx] := facet[fffid].corners[knx];
+more>               changes += 1;
+more>               break;
+more>             };
+more>             knx += 1;
+more>           };
+more>           inx += 1;
+more>         }
+more>       }
+more>     } while changes;
+more> 
+more>     /* array to hold info on corner vertices */
+more>     define cornerx real[ccount];
+more>     define cornery real[ccount];
+more>     define cornerz real[ccount];
+more>     define cornern integer[ccount];  // number of facets in corner
+more>     inx := 1; while inx <= ccount do 
+more>     { cornern[inx] := 0; cornerx[inx] := 0; cornery[inx] := 0;
+more>       cornerz[inx] := 0; inx += 1; 
+more>     };
+more>     foreach facet ff do
+more>     { inx := 1;
+more>       local ffid;
+more>       ffid := ff.id;  /* want positive orientation */
+more>       while inx <= 3 do
+more>       { if ff.corners[inx] != 0 then
+more>         { cornern[ff.corners[inx]] += 1;
+more>           cornerx[ff.corners[inx]] += 
+more>                spread*facet[ffid].edge[inx].x + 2*facet[ffid].vertex[inx].x
+more>                - spread*facet[ffid].edge[inx==1 ? 3 : inx-1].x; 
+more>           cornery[ff.corners[inx]] += 
+more>                spread*facet[ffid].edge[inx].y + 2*facet[ffid].vertex[inx].y
+more>                - spread*facet[ffid].edge[inx==1 ? 3 : inx-1].y; 
+more>           cornerz[ff.corners[inx]] +=  
+more>                spread*facet[ffid].edge[inx].z + 2*facet[ffid].vertex[inx].z
+more>                - spread*facet[ffid].edge[inx==1 ? 3 : inx-1].z; 
+more>         };
+more>         inx += 1;
+more>       };
+more>     };
+more>     local kk;
+more>     kk := 1;
+more>     while kk <= ccount do
+more>     { if cornern[kk] > 0 then
+more>       { cornerx[kk] /= 2*cornern[kk];
+more>         cornery[kk] /= 2*cornern[kk];
+more>         cornerz[kk] /= 2*cornern[kk];
+more>       };
+more>       kk += 1;
+more>     };
+more> } /* end do_corners */
+Enter command: 
+Enter command: /* print vertex list */
+Enter command: wetverts := { 
+more>               voffset := max(vertex,id)+1; /* start of new vertices */
+more>               printf "\nvertices\n";
+more>               foreach vertex vv do
+more>                 if ( vv.hivalence[1] < 1 ) then 
+more>                      printf "%d  %g %g %g\n",vv.id, vv.x,vv.y,vv.z;
+more>               local kk;
+more>               kk := 1;
+more>               while kk <= ccount do
+more>               { if cornern[kk] > 0 then
+more>                 { printf "%d   %g %g %g\n",kk+voffset,
+more>                     cornerx[kk],cornery[kk],cornerz[kk];
+more>                 };
+more>                 kk += 1;
+more>               }
+more>             }  /* end wetverts */
+Enter command: 
+Enter command: /* convert numerical torus wrap to string and print; called by wetedges */
+Enter command: /* incoming argument: wrapnum */
+Enter command: wrapconvert := { local ww;
+more>                  ww := floor(1e-6 + (wrapnum % 64)); 
+more>                  if ( ww == 0 ) then printf " *"
+more>                  else if ( ww == 1 ) then printf " +"
+more>                  else printf " -";
+more>                  ww := floor(1e-6 + (floor(1e-6+wrapnum/64) % 64) );
+more>                  if ( ww == 0 ) then printf " *"
+more>                  else if ( ww == 1 ) then printf " +"
+more>                  else printf " -";
+more>                  ww := floor(1e-6 + (floor(1e-6+wrapnum/4096) % 64) );
+more>                  if ( ww == 0 ) then printf " *"
+more>                  else if ( ww == 1 ) then printf " +"
+more>                  else printf " -";
+more>                }
+Enter command: 
+Enter command: /* print edge list */
+Enter command: wetedges := { local ecounter;
+more>               local eeid; local first_corner; local corner;
+more>               local prevff; local previnx; local firstff;
+more>               local firstinx; local prevcorner; 
+more>               local ffid; local inx;
+more>               local ffid2; local eeid2;
+more> 
+more>               ecounter := max(edge,id)+1; /* start of new edges */
+more>               printf "\nedges\n";
+more>               /* first, old edges that we keep */
+more>               foreach edge ee where valence == 2 do
+more>               { printf "%d  ", ee.id;
+more>                 wrapnum := ee.wrap;
+more>                 foreach ee.vertex vv do
+more>                 { if ( vv.hivalence[1] > 0 ) then 
+more>                   { /* find proper pull-out vertex */
+more>                     local ffid;
+more>                     ffid := ee.facet[1].id;
+more>                     inx := 1;
+more>                     while inx <= 3 do
+more>                     { if facet[ffid].vertex[inx].id == vv.id then
+more>                       { printf "%d ",facet[ffid].corners[inx]+voffset;
+more>                         break;
+more>                       };
+more>                       inx += 1;
+more>                     }
+more>                   }
+more>                   else printf "%d ",vv.id;
+more>                 }; 
+more>                 if ( torus ) then wrapconvert;
+more>                 printf "\n";
+more>               };
+more>               foreach edge ee where valence >= 3 do
+more>               { local tail1; local tail2; local tail3;
+more>                 local head1; local head2; local head3;
+more>                 local vv1; local inx;
+more>                 local headv; local tailv; local ffid;
+more>                 local vv2;
+more> 
+more>                 tail1 := 0; tail2 := 0; tail3 := 0;
+more>                 head1 := 0; head2 := 0; head3 := 0;
+more>                 wrapnum := ee.wrap;
+more>                 /* assemble data about new vertices */
+more>                 vv1 := ee.vertex[1].id; vv2 := ee.vertex[2].id;
+more>                 foreach ee.facet ff do
+more>                 { /* new edge between facet corners */
+more>                   ffid := ff.id;  /* want positive orientation of facet */
+more>                   inx := 1;
+more>                   foreach facet[ffid].vertex vv do
+more>                   { if vv.id == vv1 then tailv := ff.corners[inx]+voffset;
+more>                     if vv.id == vv2 then headv := ff.corners[inx]+voffset;
+more>                     inx += 1;
+more>                   };
+more>                   ff.newedge[1] := ecounter;
+more>                   ff.diagedge[1] := ecounter+3;
+more>                   printf "%d  %d %d ",ecounter,tailv,headv; 
+more>                   if torus then wrapconvert;
+more>                   printf "/* from edge %d */ ",ee.id;
+more>                   printf "\n";
+more>                   tail1 := tail2; tail2 := tail3; tail3 := tailv;
+more>                   head1 := head2; head2 := head3; head3 := headv;
+more>                   ecounter += 1;
+more>                 };
+more>                 printf "%d  %d %d ",ecounter,tail1,head2; 
+more>                 if torus then wrapconvert;
+more>                 printf "\n";
+more>                 ecounter += 1;
+more>                 printf "%d  %d %d ",ecounter,tail2,head3; 
+more>                 if torus then wrapconvert;
+more>                 printf "\n";
+more>                 ecounter += 1;
+more>                 printf "%d  %d %d ",ecounter,tail3,head1; 
+more>                 if torus then wrapconvert;
+more>                 printf "\n";
+more>                 ecounter += 1;
+more>               };
+more>  
+more>               /* interior points of hi-valence edges */
+more>               foreach vertex vv where vv.hivalence[1] == 2 do
+more>               { /* find the high-valence edges first */
+more>                 local ffid;
+more> 
+more>                 eeid := 0;
+more>                 foreach vv.edge ee do
+more>                 { if ee.valence > 2 then 
+more>                   { eeid2 := eeid; eeid := ee.id; }
+more>                 };
+more>                 first_corner := 0; corner := 0; prevff:=0; previnx:=0;
+more>                 firstff := 0; firstinx := 0;
+more>                 foreach edge[eeid].facet ff do
+more>                 { /* find proper corner */
+more>                   prevcorner := corner; 
+more>                   ffid := ff.id;
+more>                   inx := 1; 
+more>                   while inx <= 3 do
+more>                   { if facet[ffid].vertex[inx].id == vv.id then
+more>                     { corner := facet[ffid].corners[inx];
+more>                       break;
+more>                     };
+more>                     inx += 1;
+more>                   };
+more>                   if ( first_corner == 0 ) then
+more>                   { first_corner := corner; prevff := ffid;
+more>                     firstff := ffid; firstinx := inx; 
+more>                     previnx := inx;
+more>                     continue; 
+more>                   };
+more>                   /* edge from previous corner */
+more>                   if torus then
+more>                     printf "%d  %d %d * * *\n",ecounter,prevcorner+voffset,
+more>                                           corner+voffset
+more>                   else
+more>                     printf "%d  %d %d\n",ecounter,prevcorner+voffset,
+more>                                           corner+voffset;
+more>                   facet[prevff].corneredge1[previnx] := ecounter;
+more>                   facet[ffid].corneredge2[inx] := ecounter;
+more>                   ecounter += 1;
+more>                   prevff := ffid; previnx := inx;
+more>                 };
+more>                 if torus then
+more>                   printf "%d  %d %d * * *\n",ecounter,corner+voffset,
+more>                                           first_corner+voffset
+more>                 else
+more>                   printf "%d  %d %d \n",ecounter,corner+voffset,
+more>                                           first_corner+voffset;
+more>                 facet[prevff].corneredge1[previnx] := ecounter;
+more>                 facet[firstff].corneredge2[firstinx] := ecounter;
+more>                 ecounter += 1;
+more>    
+more>                 /* set corneredges on facets around the other edge */
+more>                 local signum; local finx; local finx2; local inx2;
+more>                 if  (edge[eeid].vertex[1].id == edge[eeid2].vertex[2].id) or
+more>                     (edge[eeid].vertex[2].id == edge[eeid2].vertex[1].id) then
+more>                   signum := 1  // both in same direction
+more>                 else signum := -1; 
+more>                 finx2 := 1;
+more>                 foreach edge[eeid2].facet fff do
+more>                 { ffid2 := fff.id;
+more>                   inx2 := 1;
+more>                   while inx2 <= 3 do
+more>                   { if facet[ffid2].vertex[inx2].id == vv.id then
+more>                     { finx := 1;
+more>                       foreach edge[eeid].facet ff do
+more>                       { ffid := ff.id;
+more>                         inx := 1;
+more>                         while inx <= 3 do
+more>                         { if facet[ffid].corners[inx] != 
+more>                                     facet[ffid2].corners[inx2] then 
+more>                            { inx += 1; continue; };
+more>                            if signum == 1 then 
+more>                            { facet[ffid2].corneredge1[inx2] :=
+more>                                facet[ffid].corneredge1[inx];
+more>                              facet[ffid2].corneredge2[inx2] :=
+more>                                facet[ffid].corneredge2[inx];
+more>                            }
+more>                            else // opposite directions
+more>                            { facet[ffid2].corneredge1[inx2] :=
+more>                                -facet[ffid].corneredge2[inx];
+more>                              facet[ffid2].corneredge2[inx2] :=
+more>                                -facet[ffid].corneredge1[inx];
+more>                            };
+more>                            break 3;
+more>                         };
+more>                         inx += 1;
+more>                       };
+more>                       finx += 1;
+more>                     };
+more>                     inx2 += 1;
+more>                   };
+more>                   finx2 += 1;
+more>                          
+more>                 }; 
+more>               };  /* end hivalence edge interior vertices */
+more> 
+more>               /* ends of hi-valence edges */
+more>               foreach edge ee where valence >= 3 do
+more>               { foreach ee.vertex vv where vv.hivalence[1] >= 3 do
+more>                 {
+more>                   first_corner := 0; corner := 0; prevff:=0; previnx:=0;
+more>                   firstff := 0; firstinx := 0;
+more>                   foreach ee.facet ff do
+more>                   { /* find proper corner */
+more>                     prevcorner := corner;
+more>                     ffid := ff.id;
+more>                     inx := 1; 
+more>                     while inx <= 3 do
+more>                     { if facet[ffid].vertex[inx].id == vv.id then
+more>                       { corner := facet[ffid].corners[inx];
+more>                         break;
+more>                       };
+more>                       inx += 1;
+more>                     };
+more>                     if ( first_corner == 0 ) then
+more>                     { first_corner := corner; prevff := ffid;
+more>                       firstff := ffid; firstinx := inx; 
+more>                       previnx := inx;
+more>                       continue;
+more>                     };
+more>                     /* edge from previous corner */
+more>                     if torus then
+more>                       printf "%d  %d %d * * * oldedge %d\n",ecounter,
+more>                          prevcorner+voffset, corner+voffset, ee.id
+more>                     else
+more>                       printf "%d  %d %d oldedge %d\n",ecounter,
+more>                          prevcorner+voffset, corner+voffset, ee.id;
+more>                     facet[prevff].corneredge1[previnx] := ecounter;
+more>                     facet[ffid].corneredge2[inx] := ecounter;
+more>                     ecounter += 1;
+more>                     prevff := ffid; previnx := inx;
+more>                   };
+more>                   if torus then
+more>                     printf "%d  %d %d * * * oldedge %d\n",ecounter,
+more>                       corner+voffset, first_corner+voffset, ee.id
+more>                   else
+more>                     printf "%d  %d %d oldedge %d\n",ecounter,
+more>                       corner+voffset, first_corner+voffset, ee.id;
+more>                   facet[prevff].corneredge1[previnx] := ecounter;
+more>                   facet[firstff].corneredge2[firstinx] := ecounter;
+more>                   ecounter += 1;
+more>                 }
+more>               };
+more> 
+more>           } /* end wetedges */
+Enter command: 
+Enter command: /* auxiliary routine to do one pulled-out face around a hi-valence vertex.
+more>    Input is ffid, signed id of starting facet,
+more>             vvid, id of vertex in question.
+more> */
+Enter command: ffid := 0; // just to declare
+Enter command: vvid := 0; // just to declare
+Enter command: fcounter := 0; // just to declare
+Enter command: define borderbody integer[1] // just to declare
+Enter command: 
+Enter command: do_one_vertex_face :=
+more>            {  local startffid; local did_fnum; local inx;
+more>               local eeid; local cinx; local cedge; local finx;
+more>               local evalence;
+more> 
+more>                   startffid := ffid;
+more>                   did_fnum := 0;
+more>                   do
+more>                   {
+more>                     /* find edge with head at vertex */
+more>                     inx := 1;
+more>                     foreach facet[ffid].edge ee do
+more>                     { if ee.vertex[2].id == vvid then
+more>                       { eeid := ee.oid; break; };
+more>                       inx += 1;
+more>                     };
+more>                     if edge[eeid].valence >= 3 then
+more>                     {
+more>                       /* calculate proper corneredge */
+more>                       if ffid > 0 then
+more>                          cinx := inx == 3 ? 1 : inx+1
+more>                       else if inx == 1 then cinx := 1
+more>                       else cinx := 5-inx;
+more>                       if eeid > 0 then
+more>                       { if facet[ffid].didflag1[cinx] then return ;
+more>                         cedge := facet[ffid].corneredge1[cinx];
+more>                         facet[ffid].didflag1[cinx] := 1;
+more>                       }
+more>                       else 
+more>                       { if facet[ffid].didflag2[cinx] then return;
+more>                         cedge := -facet[ffid].corneredge2[cinx];
+more>                         facet[ffid].didflag2[cinx] := 1;
+more>                       };
+more>                       if did_fnum ==  0 then
+more>                       {  printf "%d   ",fcounter;
+more>                          borderbody[fcounter] := facet[ffid].backbody;
+more>                          fcounter += 1; 
+more>                       };
+more>                       did_fnum := 1;
+more>                       printf "%d ",cedge;
+more>                     };
+more> 
+more>                     /* find next facet around edge */
+more>                      finx := 1; evalence := edge[eeid].valence;
+more>                      foreach edge[eeid].facet fff do
+more>                      { if fff.oid == ffid then break;
+more>                        finx += 1;
+more>                      };
+more>                      ffid := -edge[eeid].facet[finx==evalence ? 1 : finx+1].oid;
+more> 
+more>                      /* add edge between corners, if necessary */
+more> 
+more>                    } while ffid != startffid;
+more>                    printf " tension 0.5 ftype vertexfacet // by old vertex %d\n",vvid;
+more> 
+more>              }  /* end do_one_vertex_face */
+Enter command: 
+Enter command: /* print face list, less triangles at nodes */
+Enter command: wetfaces := { 
+more> 
+more>               fstart := max(facet,id)+1;
+more>               fcounter := fstart;
+more>               define borderbody integer[fcounter + 40*sum(vertex,hivalence[1]>2)
+more>                  + 2*sum(edge where valence >= 3, valence)];
+more>               printf "\nfaces\n";
+more>               /* old facets, replacing triple edges with new */
+more>               foreach facet ff do
+more>               { printf "%d   ",ff.id;
+more>                 foreach ff.edge ee do
+more>                 { if ( ee.valence == 2 ) then printf "%d ",ee.oid
+more>                   else 
+more>                     printf "%d ",(ee.oid<0?-(ff.newedge[1]):ff.newedge[1])
+more>                 };
+more>                 printf " oldbodies %d %d ",ff.frontbody,ff.backbody;
+more>                 printf " ftype oldfacet\n";
+more>               };
+more> 
+more>               /* tube faces around triple lines */
+more>               foreach edge ee where valence >= 3 do
+more>               { local evalence; local finx;
+more>                 evalence := ee.valence; 
+more>                 finx := 1;
+more>                 while  finx <= evalence do
+more>                 { local ea; local diag; local inx; local eb; local ed;
+more>                   local ec;
+more>                   ea := ee.facet[finx].newedge[1];
+more>                   ec := ee.facet[finx==evalence?1:finx+1].newedge[1];
+more>                   diag := ee.facet[finx].diagedge[1];
+more>                   inx := 1;
+more>                   ffid := ee.facet[finx].id;
+more>                   while inx <= 3 do
+more>                   { if facet[ffid].vertex[inx].id == ee.vertex[1].id then
+more>                       eb := facet[ffid].corneredge1[inx];
+more>                     if facet[ffid].vertex[inx].id == ee.vertex[2].id then
+more>                       ed := facet[ffid].corneredge1[inx];
+more>                     inx += 1;
+more>                   };
+more>                   printf "%d   %d %d %d tension 0.5 ftype tubefacet\n",
+more>                                              fcounter,-ea,diag,-ed;
+more>                   borderbody[fcounter] := ee.facet[finx].backbody;
+more>                   fcounter += 1;
+more>                   printf "%d   %d %d %d tension 0.5 ftype tubefacet\n",
+more>                                              fcounter,eb,ec,-diag;
+more>                   borderbody[fcounter] := ee.facet[finx].backbody;
+more>                   fcounter += 1;
+more>                   finx += 1;
+more>                 }
+more>               };
+more>     
+more>               /* vertex faces */
+more>               printf "//vertex faces:\n";
+more> 
+more>               foreach facet ff do
+more>               { ff.didflag1[1] := 0;
+more>                 ff.didflag1[2] := 0;
+more>                 ff.didflag1[3] := 0;
+more>                 ff.didflag2[1] := 0;
+more>                 ff.didflag2[2] := 0;
+more>                 ff.didflag2[3] := 0;
+more>               };
+more>               foreach vertex vv where hivalence[1] >= 3 do
+more>               { /* try starting at each facet */
+more>                 vvid := vv.id; // for parameter passing
+more>                 foreach vv.facet ff do
+more>                 { 
+more>                   ffid := ff.oid;
+more>                   do_one_vertex_face;
+more>                   ffid := -ff.oid;
+more>                   do_one_vertex_face;
+more>                  }  /* end foreach facet facet */
+more>               } /* end foreach vertex */
+more> 
+more>             } /* end wetfaces */
+Enter command: 
+Enter command: 
+Enter command: /* print body list */
+Enter command: /* new facets will be added to bodies at load time */
+Enter command: wetbodies := { printf "\nbodies \n";
+more>                local ss,nn,mm,border_volume;
+more>                ss := spread*avg(edge where valence==2,length);
+more>                border_volume := sum(edge where valence==3,length)*
+more>                   ss*ss*0.8;
+more>                foreach body bod do 
+more>                { printf "%d  ",bod.id,bod.target;
+more>                  nn := 0;
+more>                  foreach bod.facet ff do
+more>                  { printf "%d ",ff.oid;
+more>                    nn += 1;
+more>                    if ( nn == 10 ) then 
+more>                    { printf "\\\n    "; nn := 0;}
+more>                  };
+more>                  for ( mm := 1 ; mm < fcounter ; mm += 1 )
+more>                  { if borderbody[mm] == bod.id then
+more>                    { printf "%d ",-mm;
+more>                      nn += 1;
+more>                      if ( nn == 10 ) then 
+more>                      { printf "\\\n    "; nn := 0;}
+more>                    };
+more>                  };
+more>                  printf "  volume %g \n",bod.target;
+more>                }; 
+more>                 
+more>                /* border body can be given its facets */ 
+more>                border_body := max(body,id)+1;
+more>                printf "%d   ",border_body;
+more>                local fnum;
+more>                for ( fnum := fstart ; fnum < fcounter ; fnum := fnum )
+more>                { for ( nn := 1 ; (nn <= 10) and (fnum < fcounter) ; nn += 1 )
+more>                  { printf "%d ",fnum; fnum += 1; };
+more>                  printf "\\\n";
+more>                };
+more>                printf " volume %g",border_volume;
+more>                printf "\n";
+more>      } /* end wetbodies */
+Enter command: 
+Enter command: /* commands to finish creating facets and bodies at load time */
+Enter command: read_section := {
+more>   printf "\nread\n\n";
+more> 
+more>   printf "recalc\n";
+more>   printf "set body target volume // so volumes don't exceed torus volume\n";  
+more>   printf "border_body := %d\n",border_body;
+more> }
+Enter command: 
+Enter command: wetfoam := { 
+more>              // applicability tests
+more>              if  space_dimension != 3  then
+more>              { errprintf "wetfoam only works in space dimension 3.\n"; return; };
+more>              if  surface_dimension != 2  then
+more>              { errprintf "wetfoam only works for surface dimension 2.\n"; 
+more>                return; 
+more>              };
+more> //             if  !torus  then
+more> //             { errprintf "wetfoam only works for torus domain.\n"; return; };
+more>              if lagrange_order != 1  then
+more>              { errprintf "wetfoam only works for linear model.\n"; return; };
+more> 
+more> 
+more>              // minimize arrays to avoid datafile pollution
+more>              define cornerx real[1];
+more>              define cornery real[1];
+more>              define cornerz real[1];
+more>              define cornern integer[1];  // number of facets in corner
+more> 
+more>              shrink_attributes;
+more>              list topinfo;
+more>              init_attributes; 
+more>              wettests; 
+more>              printf "\ndefine edge attribute oldedge integer\n\n";
+more>              printf "\ndefine facet attribute oldbodies integer[2]\n\n";
+more>              printf "\ndefine facet attribute ftype integer\n";
+more>              printf "parameter oldfacet = 1 // original facet\n";
+more>              printf "parameter tubefacet = 2 // new facet along tube\n";
+more>              printf "parameter vertexfacet = 3 // new facet around vertex\n\n";
+more>              do_corners; 
+more>              wetverts; 
+more>              wetedges; 
+more>              wetfaces; 
+more>              wetbodies; 
+more>              read_section;
+more>              shrink_attributes;
+more>            }
+Enter command: 
+Enter command: // To user: run wetfoam with output redirected to desired file, i.e.
+Enter command: // Enter command: wetfoam >>> "wetfile.fe"
+Enter command: 
+Enter command: 
+Enter command: 
+Enter command: 21v-listing
+Enter command: // Procedures without arguments:
+procedure gogo
+procedure gogo2
+procedure init_attributes
+procedure shrink_attributes
+procedure vertest
+procedure facettest
+procedure wettests
+procedure do_corners
+procedure wetverts
+procedure wrapconvert
+procedure wetedges
+procedure do_one_vertex_face
+procedure wetfaces
+procedure wetbodies
+procedure read_section
+procedure wetfoam
+Enter command: Enter new datafile name (none to continue, q to quit): 

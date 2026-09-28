@@ -1,0 +1,128 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: refine edge where id >= 1 and id <=12  // @author f6654d4b-1802-437e-b3ac-20ec5a6e63d3
+Edges refined: 12
+Enter command: 
+Enter command: set facet poisson_ratio 0.80  // @author 14136318-ff50-4266-b1d1-d11c2047b202
+Enter command: 
+Enter command: set vertex ref_coord[1] x  // @author 742f94e8-3f40-4064-ba4b-405dd4417e2a
+Enter command: 
+Enter command: set vertex ref_coord[2] y  // @author 486c1ab6-2719-4ae7-9734-d4fede7e4cf2
+Enter command: 
+Enter command: set vertex ref_coord[3] z  // @author 8ca7e445-db24-4835-8cf6-1981b9487771
+Enter command: 
+Enter command: set_form_factors := {  // @author 7e084e84-2a31-4299-9719-4ed784e9dc45
+more>   foreach facet ff do {  // @author 19ad3e9b-d3dc-4187-a340-5556932c3eef
+more>     set ff form_factors[1] (ff.vertex[2].ref_coord[1] - ff.vertex[1].ref_coord[1])^2
+more>         + (ff.vertex[2].ref_coord[2] - ff.vertex[1].ref_coord[2])^2
+more>         + (ff.vertex[2].ref_coord[3] - ff.vertex[1].ref_coord[3])^2;  // @author bf60c7ee-c768-4f31-a826-081c16b08fc7
+more>     set ff form_factors[2] (ff.vertex[2].ref_coord[1] - ff.vertex[1].ref_coord[1])
+more>          *(ff.vertex[3].ref_coord[1] - ff.vertex[1].ref_coord[1])
+more>         + (ff.vertex[2].ref_coord[2] - ff.vertex[1].ref_coord[2])
+more>          *(ff.vertex[3].ref_coord[2] - ff.vertex[1].ref_coord[2])
+more>         + (ff.vertex[2].ref_coord[3] - ff.vertex[1].ref_coord[3])
+more>          *(ff.vertex[3].ref_coord[3] - ff.vertex[1].ref_coord[3]);  // @author 78764dca-a0e2-43ea-976b-503818dae88c
+more>     set ff form_factors[3] (ff.vertex[3].ref_coord[1] - ff.vertex[1].ref_coord[1])^2
+more>         + (ff.vertex[3].ref_coord[2] - ff.vertex[1].ref_coord[2])^2
+more>         + (ff.vertex[3].ref_coord[3] - ff.vertex[1].ref_coord[3])^2;  // @author df9ae4f6-07f2-4fcc-a1a9-9aa45a1aa0de
+more>   };  // @author 19ad3e9b-d3dc-4187-a340-5556932c3eef
+more> }  // @author 7e084e84-2a31-4299-9719-4ed784e9dc45
+Enter command: 
+Enter command: set_form_factors  // @author 41702ac3-f0cd-4c92-ae45-1cbcb186ea0e
+Enter command: 
+Enter command: r :::= {  // @author d2003dce-06ab-4d91-9f81-34cba004d584
+more>   set vertex old_vid id;  // @author 14c08948-8fc8-4ea1-8f08-e411b02840f6
+more>   set edge old_eid id;  // @author 40deb652-2875-4909-8def-2a5311776d88
+more>   'r';  // @author b5a92c84-8581-4f7f-8ae0-e9df1d3334b1
+more>   foreach vertex vv where old_vid == 0 do {  // @author c6d753b1-980f-4eca-9a0f-82d85349aa08
+more>     vv.ref_coord[1] := avg(vv.edge ee where old_eid != 0,sum(ee.vertex where old_vid != 0,
+more>                     ref_coord[1]));  // @author 7b78486c-177e-4087-be7c-d4fac3a29eb6
+more>     vv.ref_coord[2] := avg(vv.edge ee where old_eid != 0,sum(ee.vertex where old_vid != 0,
+more>                     ref_coord[2]));  // @author 447a9bcd-9432-4669-8bf1-aa3e0d12a336
+more>     vv.ref_coord[3] := avg(vv.edge ee where old_eid != 0,sum(ee.vertex where old_vid != 0,
+more>                     ref_coord[3]));  // @author 2ef042e7-5aa7-4a42-bce8-ac206b343f73
+more>   };  // @author c6d753b1-980f-4eca-9a0f-82d85349aa08
+more>   set_form_factors;  // @author 700acd8f-8fd4-4c7c-9336-a338c1042513
+more>   recalc;  // @author 331f5bda-1b69-419b-b6c8-c90090eb3b7f
+more> }  // @author d2003dce-06ab-4d91-9f81-34cba004d584
+Enter command: 
+Enter command: echeck := {  // @author 8814722f-b674-4e3d-b64a-9800802c108d
+more>   histogram(edge ee, ee.length/sqrt(
+more>     (ee.vertex[2].ref_coord[1] - ee.vertex[1].ref_coord[1])^2
+more>   + (ee.vertex[2].ref_coord[2] - ee.vertex[1].ref_coord[2])^2
+more>   + (ee.vertex[2].ref_coord[3] - ee.vertex[1].ref_coord[3])^2));  // @author d9894058-f978-4216-ac4f-9a2b4df399ed
+more> }  // @author 8814722f-b674-4e3d-b64a-9800802c108d
+Enter command: 
+Enter command: gogo := {  // @author 00a0b390-98e4-4458-b9fe-0d3968a8d6f7
+more>   g 10;  // @author e19094c0-899c-461a-ace7-67d4cfdfdbd7
+more>   r;  // @author 96e16463-aa8e-442d-8480-745127fe49ae
+more>   g 10;  // @author 6b06b812-4b33-4e9c-9285-61531690b479
+more>   stretch.modulus := 100;  // @author b54a1acf-ad0f-4f89-bd55-705420dee9cd
+more>   g 10;  // @author d007295b-ce13-4353-95aa-d0bb021a98a9
+more>   r;  // @author 7316694a-f4ba-441e-91e3-88ca66addc84
+more>   g 10;  // @author c0be8105-9422-427c-90f8-6da018026adf
+more>   conj_grad;  // @author f09528f9-9648-40a7-8bac-850697e8d2dd
+more>   g 20;  // @author fbfe8878-cd97-4e7b-a1f7-71fdf31d2ed2
+more>   r;  // @author e6b84c1e-b086-4110-a643-81f011176a9f
+more>   g 50;  // @author adb868ba-aaa4-41ac-944b-a27cdc56f3b4
+more>   stretch.modulus := 1000;  // @author cd550403-2fe5-4c45-bcda-6c97364f4a2b
+more>   g 50;  // @author 913077b4-ff41-4da0-aae4-80cc88075faf
+more>   stretch.modulus := 10000;  // @author faceaef7-51e7-48b7-bf79-7c4af0dabe9d
+more>   g 150;  // @author 1a029dd4-b017-4058-b32c-c12fa6545f06
+more>   g 200;  // @author 6e4274e8-61ca-4305-883d-5df4defd33fa
+more>   hessian_seek;  // @author 17f65c6d-bc97-4aa4-b122-3bcbe99ef2fc
+more>   hessian_seek;  // @author 097e2edd-2888-4791-9a4c-d32c7aa317eb
+more>   hessian_seek;  // @author 45903bb1-ea87-4abc-ad76-506c6cda3819
+more>   hessian_seek;  // @author 8a11ac59-7236-43f6-9b22-7cdd0e14ad87
+more> }  // @author 00a0b390-98e4-4458-b9fe-0d3968a8d6f7
+Enter command: 
+Enter command: 21w-listing
+Enter command: { foreach facets ff  do 
+    {  set ff form_factors[1] ((ff.vertex[2].ref_coord[1] -  
+        ff.vertex[1].ref_coord[1])^2 + (ff.vertex[2].ref_coord[2] -  
+        ff.vertex[1].ref_coord[2])^2 + (ff.vertex[2].ref_coord[3] -  
+        ff.vertex[1].ref_coord[3])^2); 
+       set ff form_factors[2] ((ff.vertex[2].ref_coord[1] -  
+        ff.vertex[1].ref_coord[1])*(ff.vertex[3].ref_coord[1] -  
+        ff.vertex[1].ref_coord[1]) + (ff.vertex[2].ref_coord[2] -  
+        ff.vertex[1].ref_coord[2])*(ff.vertex[3].ref_coord[2] -  
+        ff.vertex[1].ref_coord[2]) + (ff.vertex[2].ref_coord[3] -  
+        ff.vertex[1].ref_coord[3])*(ff.vertex[3].ref_coord[3] -  
+        ff.vertex[1].ref_coord[3])); 
+       set ff form_factors[3] ((ff.vertex[3].ref_coord[1] -  
+        ff.vertex[1].ref_coord[1])^2 + (ff.vertex[3].ref_coord[2] -  
+        ff.vertex[1].ref_coord[2])^2 + (ff.vertex[3].ref_coord[3] -  
+        ff.vertex[1].ref_coord[3])^2)
+    }
+}
+
+Enter command: { histogram(edges ee ,ee.length/sqrt((ee.vertex[2].ref_coord[1] -  
+    ee.vertex[1].ref_coord[1])^2 + (ee.vertex[2].ref_coord[2] -  
+    ee.vertex[1].ref_coord[2])^2 + (ee.vertex[2].ref_coord[3] -  
+    ee.vertex[1].ref_coord[3])^2))
+}
+
+Enter command: { g 10; 
+  r ; 
+  g 10; 
+  stretch.modulus := 100; 
+  g 10; 
+  r ; 
+  g 10; 
+  conj_grad ON ; 
+  g 20; 
+  r ; 
+  g 50; 
+  stretch.modulus := 1000; 
+  g 50; 
+  stretch.modulus := 10000; 
+  g 150; 
+  g 200; 
+  hessian_seek ; 
+  hessian_seek ; 
+  hessian_seek ; 
+  hessian_seek 
+}
+
+Enter command: Enter new datafile name (none to continue, q to quit): 

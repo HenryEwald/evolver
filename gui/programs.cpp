@@ -10,6 +10,7 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDesktopServices>
 #include <QDir>
 #include <QDockWidget>
 #include <QFile>
@@ -41,6 +42,7 @@
 #include <algorithm>
 #include <QTimer>
 #include <QTreeWidget>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <tuple>
 
@@ -153,6 +155,8 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     blockKind->addItem("Set / unset element attribute","set_attribute");
     blockKind->addItem("Assign one element's attribute","element_assign");
     blockKind->addItem("Element operation (refine, fix, ...)","element_verb");
+    // 21w: fix/unfix a named quantity or optimizing parameter.
+    blockKind->addItem("Fix or unfix a named quantity or parameter","fix_named");
     blockKind->addItem("Break out of loops","break");
     blockKind->addItem("Continue with next iteration","continue");
     // V11 definitions, declarations, calls and return (src/command.yac).
@@ -226,15 +230,24 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
 
     // Element generator (element_gen).
     selectorElement=new QComboBox; selectorElement->setObjectName("programSelectorElement");
-    for(const auto &e: {"vertex","edge","facet","body"}) selectorElement->addItem(e,e);
+    for(const auto &e: {"vertex","edge","facet","body","facetedge"}) selectorElement->addItem(e,e);
     selectorSource=new QComboBox; selectorSource->setObjectName("programSelectorSource");
     selectorSource->addItem("every element of the type","all");
     selectorSource->addItem("one element by number: type[index]","index");
     selectorSource->addItem("of an enclosing element: name.type","relative");
     selectorSource->addItem("the enclosing element itself: name","bound");
+    // 21v: a chain of subelements, each step an element type and an index
+    // (the last index optional), from an enclosing element or from the
+    // first step's element by number.
+    selectorSource->addItem("through subelements: edge[1].vertex[2].facet","path");
     auto selectorRow=new QWidget; auto selectorLayout=new QHBoxLayout(selectorRow);
     selectorLayout->setContentsMargins(0,0,0,0);
     selectorLayout->addWidget(selectorElement); selectorLayout->addWidget(selectorSource,1);
+    // 21v: the manual's element generator section (a histogram block: its own).
+    selectorManual=new QPushButton("Manual"); selectorManual->setObjectName("programSelectorManual");
+    selectorManual->setToolTip("Open the local manual section on element generators (for a histogram block, on "
+                               "HISTOGRAM and LOGHISTOGRAM)");
+    selectorLayout->addWidget(selectorManual);
     form->addRow("Elements:",selectorRow);
     selectorIndex=new QLineEdit; selectorIndex->setObjectName("programSelectorIndex");
     selectorIndex->setPlaceholderText("element number expression");
@@ -242,6 +255,22 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     selectorParent=new QComboBox; selectorParent->setObjectName("programSelectorParent");
     selectorParent->setToolTip("A foreach block that names its element; bound by the block's AuthorId");
     form->addRow("Enclosing element:",selectorParent);
+    selectorSteps=new QTableWidget(0,2); selectorSteps->setObjectName("programSelectorSteps");
+    selectorSteps->setHorizontalHeaderLabels({"Element","Index (empty on the last step: every one)"});
+    selectorSteps->horizontalHeader()->setStretchLastSection(true);
+    selectorSteps->verticalHeader()->setVisible(false);
+    selectorSteps->setMaximumHeight(110);
+    selectorSteps->setToolTip("Each step goes to the subelements of the element before it; every step but the "
+                              "last names one of them by its index. Without an enclosing element the path starts "
+                              "at the first step's element by number");
+    addStep=new QPushButton("Add step"); addStep->setObjectName("programAddStep");
+    removeStep=new QPushButton("Remove step"); removeStep->setObjectName("programRemoveStep");
+    auto stepsRow=new QWidget; auto stepsLayout=new QHBoxLayout(stepsRow);
+    stepsLayout->setContentsMargins(0,0,0,0);
+    auto stepButtons=new QVBoxLayout; stepButtons->addWidget(addStep); stepButtons->addWidget(removeStep);
+    stepButtons->addStretch();
+    stepsLayout->addWidget(selectorSteps,1); stepsLayout->addLayout(stepButtons);
+    form->addRow("Path:",stepsRow);
     selectorBinding=new QLineEdit; selectorBinding->setObjectName("programSelectorBinding");
     selectorBinding->setPlaceholderText("optional name for the element inside the block");
     form->addRow("Name:",selectorBinding);
@@ -257,14 +286,42 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
         elementVerb->addItem(v.verb+" ("+v.elements.join(", ")+")",v.verb);
     form->addRow("Operation:",elementVerb);
     setMode=new QComboBox; setMode->setObjectName("programSetMode");
-    setMode->addItem("set","set"); setMode->addItem("unset (flags only)","unset");
+    setMode->addItem("set","set"); setMode->addItem("unset","unset");
+    // 21w: every set/unset keyword with the element types set accepts, the
+    // named quantity and method instance membership, and a user extra
+    // attribute by name.
     elementAttribute=new QComboBox; elementAttribute->setObjectName("programElementAttribute");
     for(const auto &a: elementAttributes())
-        elementAttribute->addItem(a.name+" ("+a.elements.join(", ")+")",a.name);
+        elementAttribute->addItem(a.name+" ("+(a.elements.isEmpty()?QString("unset only"):a.elements.join(", "))+")",
+                                  a.name);
+    elementAttribute->addItem("quantity: add to a named quantity (unset: remove)","quantity");
+    elementAttribute->addItem("method_instance: add to a method instance (unset: remove)","method_instance");
+    elementAttribute->addItem("extra attribute (define ... attribute) by name","@extra");
+    extraAttribute=new QComboBox; extraAttribute->setObjectName("programExtraAttribute");
+    extraAttribute->setEditable(true);
+    extraAttribute->setToolTip("A user extra attribute of the model (define vertex attribute newx real[3]); the "
+                               "engine publishes the model's extra attributes");
+    attributeManual=new QPushButton("Manual"); attributeManual->setObjectName("programAttributeManual");
+    attributeManual->setToolTip("Open the local manual section on SET, UNSET, FIX or extra attributes");
     auto attributeRow=new QWidget; auto attributeLayout=new QHBoxLayout(attributeRow);
     attributeLayout->setContentsMargins(0,0,0,0);
     attributeLayout->addWidget(setMode); attributeLayout->addWidget(elementAttribute,1);
+    attributeLayout->addWidget(extraAttribute,1); attributeLayout->addWidget(attributeManual);
     form->addRow("Attribute:",attributeRow);
+    attributeIndexes=new QPlainTextEdit; attributeIndexes->setObjectName("programAttributeIndexes");
+    attributeIndexes->setPlaceholderText("Array attribute: one index expression per line (x[2], newx[k]); empty: "
+                                         "no index");
+    attributeIndexes->setMaximumHeight(46);
+    form->addRow("Attribute indexes:",attributeIndexes);
+    fixMode=new QComboBox; fixMode->setObjectName("programFixMode");
+    fixMode->addItem("fix","fix"); fixMode->addItem("unfix","unfix");
+    memberName=new QComboBox; memberName->setObjectName("programMemberName");
+    memberName->setEditable(true);
+    memberName->setToolTip("A named quantity, method instance or optimizing parameter the engine publishes");
+    auto memberRow=new QWidget; auto memberLayout=new QHBoxLayout(memberRow);
+    memberLayout->setContentsMargins(0,0,0,0);
+    memberLayout->addWidget(fixMode); memberLayout->addWidget(memberName,1);
+    form->addRow("Named:",memberRow);
 
     actionChoice=new QComboBox; actionChoice->setObjectName("programAction");
     for(const auto &a: Actions::all()) {
@@ -490,7 +547,22 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
         selectorWhere->setText(text);
     });
     connect(selectorSource,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
+    connect(addStep,&QPushButton::clicked,this,[this] { addPathStep(); });
+    connect(selectorManual,&QPushButton::clicked,this,[this] {
+        const auto url=selectorManualUrl();
+        if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url));
+    });
+    connect(elementVerb,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
+    connect(removeStep,&QPushButton::clicked,this,[this] {
+        const int row=selectorSteps->currentRow()>=0?selectorSteps->currentRow():selectorSteps->rowCount()-1;
+        if(row>=0) selectorSteps->removeRow(row);
+    });
     connect(setMode,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
+    connect(elementAttribute,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
+    connect(attributeManual,&QPushButton::clicked,this,[this] {
+        const auto url=attributeManualUrl();
+        if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url));
+    });
     connect(elementAttribute,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
     connect(updateBlock,&QPushButton::clicked,this,[this] {
         const auto id=selectedBlock();
@@ -937,6 +1009,57 @@ QString ProgramPanel::builderSource(QString *why) const
     return builder.source();
 }
 
+void ProgramPanel::addPathStep(const QString &element,const QString &index)
+{
+    const int row=selectorSteps->rowCount();
+    selectorSteps->insertRow(row);
+    auto *type=new QComboBox;
+    type->setObjectName(QString("programStepElement%1").arg(row));
+    for(const auto &e: {"vertex","edge","facet","body","facetedge"}) type->addItem(e,e);
+    if(!element.isEmpty()) type->setCurrentIndex(qMax(0,type->findData(element)));
+    selectorSteps->setCellWidget(row,0,type);
+    selectorSteps->setItem(row,1,new QTableWidgetItem(index));
+}
+
+QString ProgramPanel::selectorManualUrl() const
+{
+    ActionSpec spec;
+    spec.manualFile="commands.htm";
+    spec.manualAnchor=blockKind->currentData().toString()=="element_verb" &&
+                      elementVerb->currentData().toString().endsWith("histogram")?"histogram":"generators";
+    return Actions::manualUrl(spec,Actions::documentationRoot());
+}
+
+QString ProgramPanel::attributeManualUrl() const
+{
+    ActionSpec spec;
+    spec.manualFile="commands.htm";
+    const auto kind=blockKind->currentData().toString();
+    if(kind=="fix_named") spec.manualAnchor=fixMode->currentData().toString();
+    else if(elementAttribute->currentData().toString()=="@extra") {
+        spec.manualFile="elements.htm"; spec.manualAnchor="extra attributes";
+    } else if(kind=="element_assign") { spec.manualFile="elements.htm"; spec.manualAnchor="element attributes"; }
+    else spec.manualAnchor=setMode->currentData().toString()=="unset"?"unset":"set";
+    return Actions::manualUrl(spec,Actions::documentationRoot());
+}
+
+QString ProgramPanel::chosenAttribute() const
+{
+    const auto data=elementAttribute->currentData().toString();
+    return data=="@extra"?extraAttribute->currentText().trimmed():data;
+}
+
+QVector<SelectorStep> ProgramPanel::pathSteps() const
+{
+    QVector<SelectorStep> steps;
+    for(int row=0;row<selectorSteps->rowCount();++row) {
+        const auto *type=qobject_cast<QComboBox *>(selectorSteps->cellWidget(row,0));
+        const auto *index=selectorSteps->item(row,1);
+        steps.append({type?type->currentData().toString():QString(),index?index->text().trimmed():QString()});
+    }
+    return steps;
+}
+
 void ProgramPanel::updateFormVisibility()
 {
     const auto kind=blockKind->currentData().toString();
@@ -951,11 +1074,18 @@ void ProgramPanel::updateFormVisibility()
         while(row->parentWidget() && !qobject_cast<QGroupBox *>(row->parentWidget())) row=row->parentWidget();
         show(row,on);
     };
-    const auto attribute=findElementAttribute(elementAttribute->currentData().toString());
+    const auto attributeData=elementAttribute->currentData().toString();
+    const auto attribute=findElementAttribute(attributeData);
     const bool selectorKind=kind=="foreach" || kind=="set_attribute" || kind=="element_assign" || kind=="element_verb";
     const auto source=selectorSource->currentData().toString();
-    const bool valued=(kind=="set_attribute" && setMode->currentData().toString()=="set" && attribute &&
-                       attribute->takesValue) || kind=="element_assign";
+    const bool unsetting=setMode->currentData().toString()=="unset";
+    const bool member=kind=="set_attribute" && (attributeData=="quantity" || attributeData=="method_instance");
+    // 21w: set takes a value for a valued keyword or an extra attribute,
+    // unset for constraint N and boundary N.
+    const bool valued=(kind=="set_attribute" && !member &&
+                       (attribute?(unsetting?attribute->unsetValue:attribute->takesValue):!unsetting)) ||
+                      kind=="element_assign" ||
+                      (kind=="element_verb" && elementVerb->currentData().toString().endsWith("histogram"));
     show(actionChoice,kind=="action");
     editAction->setVisible(kind=="action"); actionPreview->setVisible(kind=="action");
     variableName->setVisible(kind=="assignment"); assignOperator->setVisible(kind=="assignment" || kind=="element_assign");
@@ -987,13 +1117,26 @@ void ProgramPanel::updateFormVisibility()
     show(forInit,kind=="for"); show(forStep,kind=="for");
     show(levels,kind=="break" || kind=="continue");
     showRow(selectorElement,selectorKind);
+    // 21v: a path's steps give its element types.
+    selectorElement->setVisible(selectorKind && source!="path");
+    showRow(selectorSteps,selectorKind && source=="path");
     show(selectorIndex,selectorKind && source=="index");
-    show(selectorParent,selectorKind && (source=="relative" || source=="bound"));
+    show(selectorParent,selectorKind && (source=="relative" || source=="bound" || source=="path"));
     show(selectorBinding,selectorKind && kind!="element_assign" && source!="bound");
     showRow(selectorWhere,selectorKind && kind!="element_assign");
     show(elementVerb,kind=="element_verb");
     showRow(elementAttribute,kind=="set_attribute" || kind=="element_assign");
     setMode->setVisible(kind=="set_attribute");
+    extraAttribute->setVisible((kind=="set_attribute" || kind=="element_assign") && attributeData=="@extra");
+    show(attributeIndexes,(kind=="set_attribute" || kind=="element_assign") && !member &&
+                          (attributeData=="@extra" || (attribute && attribute->indexes>0)));
+    showRow(memberName,member || kind=="fix_named");
+    fixMode->setVisible(kind=="fix_named");
+    if(kind=="fix_named") {
+        // Only the Manual button of the attribute row.
+        showRow(attributeManual,true);
+        elementAttribute->setVisible(false); setMode->setVisible(false); extraAttribute->setVisible(false);
+    } else attributeManual->setVisible(kind=="set_attribute" || kind=="element_assign");
     updateActionPreview();
 }
 
@@ -1167,6 +1310,11 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
     } else if(kind=="break" || kind=="continue") {
         s.kind=kind=="break"?Statement::Kind::Break:Statement::Kind::Continue;
         s.levels=levels->value();
+    } else if(kind=="fix_named") {
+        s.kind=Statement::Kind::FixNamed;
+        s.verb=fixMode->currentData().toString();
+        s.callee=memberName->currentText().trimmed();
+        if(s.callee.isEmpty()) { if(why) *why="choose the quantity or parameter"; return std::nullopt; }
     } else {
         s.kind=kind=="foreach"?Statement::Kind::Foreach:kind=="set_attribute"?Statement::Kind::SetAttribute:
                kind=="element_assign"?Statement::Kind::ElementAssign:Statement::Kind::ElementVerb;
@@ -1174,14 +1322,35 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
         sel.element=selectorElement->currentData().toString();
         const auto source=selectorSource->currentData().toString();
         sel.source=source=="index"?ElementSelector::Source::Index:source=="relative"?ElementSelector::Source::Relative:
-                   source=="bound"?ElementSelector::Source::Bound:ElementSelector::Source::All;
+                   source=="bound"?ElementSelector::Source::Bound:source=="path"?ElementSelector::Source::Path:
+                   ElementSelector::Source::All;
+        if(sel.source==ElementSelector::Source::Path) {
+            // 21v: the steps table; the parent is optional.  A path the
+            // older forms express becomes that form (normalized()).
+            sel.parent=selectorParent->currentData().toString();
+            if(sel.parent=="-") sel.parent.clear();
+            sel.steps=pathSteps();
+            if(sel.steps.isEmpty()) { if(why) *why="add the path's steps"; return std::nullopt; }
+            for(int i=0;i+1<sel.steps.size();++i)
+                if(sel.steps[i].index.isEmpty()) {
+                    if(why) *why="every step but the last needs an index"; return std::nullopt;
+                }
+            if(sel.parent.isEmpty() && sel.steps.first().index.isEmpty()) {
+                if(why) *why="choose the enclosing element, or give the first step an index"; return std::nullopt;
+            }
+            sel=sel.normalized();
+        }
         if(sel.source==ElementSelector::Source::Index) {
             sel.index=selectorIndex->text().trimmed();
             if(sel.index.isEmpty()) { if(why) *why="enter the element number"; return std::nullopt; }
         }
         if(sel.source==ElementSelector::Source::Relative || sel.source==ElementSelector::Source::Bound) {
             sel.parent=selectorParent->currentData().toString();
+            if(sel.parent=="-") sel.parent.clear();
             if(sel.parent.isEmpty()) { if(why) *why="choose the enclosing named element"; return std::nullopt; }
+            // 21w: the enclosing element itself has that block's element type.
+            if(sel.source==ElementSelector::Source::Bound)
+                if(const auto *parent=editor.program().find(sel.parent)) sel.element=parent->selector.element;
         }
         if(s.kind!=Statement::Kind::ElementAssign) {
             if(sel.source!=ElementSelector::Source::Bound) sel.binding=selectorBinding->text().trimmed();
@@ -1191,13 +1360,49 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
             const auto problem=ProgramDocument::bindingNameProblem(sel.binding);
             if(!problem.isEmpty()) { if(why) *why=problem; return std::nullopt; }
         }
-        if(s.kind==Statement::Kind::ElementVerb) s.verb=elementVerb->currentData().toString();
+        if(s.kind==Statement::Kind::ElementVerb) {
+            s.verb=elementVerb->currentData().toString();
+            // 21v: a histogram's value.
+            if(s.verb.endsWith("histogram")) {
+                s.expression=expression->text().trimmed();
+                if(s.expression.isEmpty()) { if(why) *why="enter the value to histogram"; return std::nullopt; }
+                // Text the analysis.histogram registry form reads imports as
+                // that operation block (V13a), so the block is that form:
+                // one form per text.
+                QString error;
+                const auto text=editor.program().statementSource(s,&error);
+                if(!text.isEmpty() && s.selector.source==ElementSelector::Source::All) {
+                    const auto imported=importProgramText(text.toUtf8(),{});
+                    if(imported.valid && imported.program.statements.size()==1 &&
+                       imported.program.statements.first().kind==Statement::Kind::Action) {
+                        auto action=imported.program.statements.first();
+                        action.authorId=s.authorId;
+                        return action;
+                    }
+                }
+            }
+        }
         if(s.kind==Statement::Kind::SetAttribute || s.kind==Statement::Kind::ElementAssign) {
-            s.attribute=elementAttribute->currentData().toString();
+            s.attribute=chosenAttribute();
+            if(s.attribute.isEmpty()) { if(why) *why="enter the extra attribute's name"; return std::nullopt; }
             const auto *info=findElementAttribute(s.attribute);
             if(s.kind==Statement::Kind::SetAttribute) s.verb=setMode->currentData().toString();
             if(s.kind==Statement::Kind::ElementAssign) s.assignOperator=assignOperator->currentText();
-            const bool valued=s.kind==Statement::Kind::ElementAssign || (s.verb=="set" && info && info->takesValue);
+            const bool member=s.kind==Statement::Kind::SetAttribute &&
+                              (s.attribute=="quantity" || s.attribute=="method_instance");
+            if(member) {
+                s.callee=memberName->currentText().trimmed();
+                if(s.callee.isEmpty()) { if(why) *why="choose the "+s.attribute; return std::nullopt; }
+            } else {
+                // 21w: one index expression per line.
+                for(const auto &line: attributeIndexes->toPlainText().split('\n'))
+                    if(!line.trimmed().isEmpty()) s.attributeIndices.append(line.trimmed());
+                if(!s.attributeIndices.isEmpty() && info && info->indexes==0) {
+                    if(why) *why="'"+s.attribute+"' takes no index"; return std::nullopt;
+                }
+            }
+            const bool valued=s.kind==Statement::Kind::ElementAssign ||
+                              (!member && (info?(s.verb=="unset"?info->unsetValue:info->takesValue):s.verb=="set"));
             if(valued) {
                 s.expression=expression->text().trimmed();
                 if(s.expression.isEmpty()) { if(why) *why="enter the value"; return std::nullopt; }
@@ -1334,6 +1539,12 @@ void ProgramPanel::loadForm(const Statement &s)
         blockKind->setCurrentIndex(blockKind->findData(s.kind==Statement::Kind::Break?"break":"continue"));
         levels->setValue(s.levels);
         break;
+    case Statement::Kind::FixNamed:
+        blockKind->setCurrentIndex(blockKind->findData("fix_named"));
+        fixMode->setCurrentIndex(qMax(0,fixMode->findData(s.verb)));
+        memberName->setCurrentText(s.callee);
+        break;
+
     case Statement::Kind::Foreach:
     case Statement::Kind::SetAttribute:
     case Statement::Kind::ElementAssign:
@@ -1345,17 +1556,31 @@ void ProgramPanel::loadForm(const Statement &s)
         selectorElement->setCurrentIndex(selectorElement->findData(sel.element));
         selectorSource->setCurrentIndex(selectorSource->findData(
             sel.source==ElementSelector::Source::Index?"index":sel.source==ElementSelector::Source::Relative?"relative":
-            sel.source==ElementSelector::Source::Bound?"bound":"all"));
+            sel.source==ElementSelector::Source::Bound?"bound":sel.source==ElementSelector::Source::Path?"path":"all"));
+        selectorSteps->setRowCount(0);
+        for(const auto &step: sel.steps) addPathStep(step.element,step.index);
         selectorIndex->setText(sel.index);
-        selectorParent->setCurrentIndex(selectorParent->findData(sel.parent));
+        selectorParent->setCurrentIndex(selectorParent->findData(sel.parent.isEmpty() && sel.source==ElementSelector::Source::Path?QString("-"):sel.parent));
         selectorBinding->setText(sel.binding);
         selectorWhere->setText(sel.where);
-        if(s.kind==Statement::Kind::ElementVerb) elementVerb->setCurrentIndex(elementVerb->findData(s.verb));
+        if(s.kind==Statement::Kind::ElementVerb) {
+            elementVerb->setCurrentIndex(elementVerb->findData(s.verb));
+            if(s.verb.endsWith("histogram")) expression->setText(s.expression);
+        }
         if(s.kind==Statement::Kind::SetAttribute) setMode->setCurrentIndex(setMode->findData(s.verb));
         if(s.kind==Statement::Kind::SetAttribute || s.kind==Statement::Kind::ElementAssign) {
-            elementAttribute->setCurrentIndex(elementAttribute->findData(s.attribute));
+            // 21w: a keyword, quantity/method_instance or an extra attribute.
+            const int at=elementAttribute->findData(s.attribute);
+            if(at>=0) elementAttribute->setCurrentIndex(at);
+            else {
+                elementAttribute->setCurrentIndex(elementAttribute->findData("@extra"));
+                extraAttribute->setCurrentText(s.attribute);
+            }
+            attributeIndexes->setPlainText(s.attributeIndices.join('\n'));
+            memberName->setCurrentText(s.callee);
             expression->setText(s.expression);
         }
+
         if(s.kind==Statement::Kind::ElementAssign) assignOperator->setCurrentText(s.assignOperator);
         break;
     }
@@ -1385,7 +1610,9 @@ QVector<QPair<QString,QString>> ProgramPanel::builderScopes() const
     // and a set block's value (the engine's element_gen scope).
     const auto kind=blockKind->currentData().toString();
     if(kind=="foreach" || kind=="set_attribute" || kind=="element_verb") {
-        const auto element=Expressions::elementOfGenerator(selectorElement->currentText());
+        auto element=Expressions::elementOfGenerator(selectorElement->currentText());
+        if(selectorSource->currentData().toString()=="path" && !pathSteps().isEmpty())
+            element=pathSteps().last().element;
         if(!element.isEmpty()) scopes.append({selectorBinding->text().trimmed(),element});
     }
     return scopes;
@@ -1409,8 +1636,25 @@ void ProgramPanel::refresh()
     }():QStringList();
     editor.modelParameters=parameters;
     editor.engineSymbols=engineSymbols();
-    const auto diagnostics=program.validate(parameters,editor.engineSymbols);
+    editor.modelRepresentation=shell && shell->authorDocument?
+        shell->authorDocument->model().settings.representation:QString();
+    const auto diagnostics=program.validate(parameters,editor.engineSymbols,editor.modelRepresentation);
+    // 21w: the names the engine publishes for the quantity, method
+    // instance, parameter and extra attribute choices (the text is kept).
+    {
+        const auto keepMember=memberName->currentText(),keepExtra=extraAttribute->currentText();
+        memberName->clear(); extraAttribute->clear();
+        for(const auto &symbol: editor.engineSymbols) {
+            if(symbol.kind=="quantity" || symbol.kind=="method_instance")
+                memberName->addItem(symbol.name+"  ("+symbol.kind+")",symbol.name);
+            else if(symbol.kind=="extra_attribute")
+                extraAttribute->addItem(symbol.name,symbol.name);
+        }
+        for(const auto &name: parameters) memberName->addItem(name+"  (parameter)",name);
+        memberName->setCurrentText(keepMember); extraAttribute->setCurrentText(keepExtra);
+    }
     QHash<AuthorId,QString> worst;
+
     for(const auto &d: diagnostics)
         if(!d.authorId.isEmpty() && (d.severity==Diagnostic::Error || !worst.contains(d.authorId)))
             worst.insert(d.authorId,severityWord(d.severity));
@@ -1438,6 +1682,8 @@ void ProgramPanel::refresh()
             selectorParent->addItem(row.statement->selector.binding+" ("+row.statement->selector.element+
                                     " of block "+program.label(row.statement->authorId)+")",
                                     row.statement->authorId);
+    // 21v: a path may start at its first step's element by number instead.
+    selectorParent->addItem("(none: a path starts at its first step's element[index])",QString("-"));
     selectorParent->setCurrentIndex(qMax(0,selectorParent->findData(parentChoice)));
 
     const auto currentName=variableName->currentText();
@@ -1554,7 +1800,7 @@ void ProgramPanel::updateButtons()
     applyTextButton->setEnabled(pending);
     discardTextButton->setEnabled(pending);
     formatButton->setEnabled(!pending && !editor.canonical());
-    const auto diagnostics=program.validate(editor.modelParameters,editor.engineSymbols);
+    const auto diagnostics=program.validate(editor.modelParameters,editor.engineSymbols,editor.modelRepresentation);
     const bool blocked=ProgramDocument::hasErrors(diagnostics);
     const bool haveBlocks=!program.statements.isEmpty();
     check->setEnabled(haveBlocks && !blocked && !validation && !pending);
@@ -1626,7 +1872,8 @@ bool ProgramPanel::exportCommandFile(const QString &path,QString *why)
                                 "still show the last valid program."));
         return true;
     }
-    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters,editor.engineSymbols))) {
+    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters,editor.engineSymbols,
+                                                          editor.modelRepresentation))) {
         if(why) *why="the program has errors";
         return false;
     }
@@ -1655,7 +1902,8 @@ QByteArray ProgramPanel::checkModelSource(QString *why) const
 
 bool ProgramPanel::exportDatafile(const QString &path,QString *why)
 {
-    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters,editor.engineSymbols))) {
+    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters,editor.engineSymbols,
+                                                          editor.modelRepresentation))) {
         if(why) *why="the program has errors";
         return false;
     }
@@ -1671,7 +1919,8 @@ void ProgramPanel::checkProgram()
 {
     if(validation) return;
     QString why;
-    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters,editor.engineSymbols))) {
+    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters,editor.engineSymbols,
+                                                          editor.modelRepresentation))) {
         runStatus->setText("Not checked: the program has errors"); return;
     }
     const auto model=checkModelSource(&why);
@@ -1741,7 +1990,8 @@ void ProgramPanel::checkFinishedWith(const ValidationResult &result)
 bool ProgramPanel::runProgram(QString *why)
 {
     if(!shell || !shell->engine) { if(why) *why="there is no simulation"; return false; }
-    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters,editor.engineSymbols))) {
+    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters,editor.engineSymbols,
+                                                          editor.modelRepresentation))) {
         if(why) *why="the program has errors";
         return false;
     }
@@ -2062,7 +2312,8 @@ bool ProgramPanel::saveForCli(const QString &directory,const QString &base,bool 
         return false;
     }
     if(shell->modelLoadBytes.isEmpty()) { if(why) *why="no model has been loaded"; return false; }
-    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters,editor.engineSymbols))) {
+    if(ProgramDocument::hasErrors(editor.program().validate(editor.modelParameters,editor.engineSymbols,
+                                                          editor.modelRepresentation))) {
         if(why) *why="the program has errors";
         return false;
     }

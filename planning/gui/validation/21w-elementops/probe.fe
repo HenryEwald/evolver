@@ -1,0 +1,54 @@
+// 21w probe: fe/cube.fe with a constraint, a boundary, a named info_only
+// quantity, a named method instance, extra attributes and an optimizing
+// parameter, so every set/unset/assignment form has something to name.
+// (`modulus 0` on the method instance ends the CLI while it reads the
+// datafile, measured, so the instance has the default modulus.)
+optimizing_parameter pp = 0.5
+constraint 1
+formula: z = 0
+boundary 1 parameters 1
+x1: p1
+x2: 0
+x3: 0
+define vertex attribute vx real
+define vertex attribute vn real[3]
+define edge attribute ex integer
+define facet attribute fx real[2][2]
+define body attribute bx real
+method_instance mm method facet_area
+quantity qq info_only method edge_length
+
+vertices
+1  0.0 0.0 0.0
+2  1.0 0.0 0.0
+3  1.0 1.0 0.0
+4  0.0 1.0 0.0
+5  0.0 0.0 1.0
+6  1.0 0.0 1.0
+7  1.0 1.0 1.0
+8  0.0 1.0 1.0
+
+edges
+1   1 2
+2   2 3
+3   3 4
+4   4 1
+5   5 6
+6   6 7
+7   7 8
+8   8 5
+9   1 5
+10  2 6
+11  3 7
+12  4 8
+
+faces
+1   1 10 -5  -9
+2   2 11 -6 -10
+3   3 12 -7 -11
+4   4  9 -8 -12
+5   5  6  7   8
+6  -4 -3 -2  -1
+
+bodies
+1   1 2 3 4 5 6  volume 1
