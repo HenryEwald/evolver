@@ -103,6 +103,8 @@ const QList<QPair<Statement::Kind,QString>> &kindNames()
         {Statement::Kind::Continue,"continue"},
         {Statement::Kind::Procedure,"procedure"},{Statement::Kind::Function,"function"},
         {Statement::Kind::Local,"local"},{Statement::Kind::DefineArray,"define_array"},
+        {Statement::Kind::DefineAttribute,"define_attribute"},
+        {Statement::Kind::DefineConstraint,"define_constraint"},
         {Statement::Kind::Return,"return"},{Statement::Kind::Call,"call"},
         {Statement::Kind::Command,"command"},{Statement::Kind::Opaque,"opaque"},
         {Statement::Kind::FixNamed,"fix_named"}};
@@ -143,7 +145,8 @@ std::optional<ElementSelector::Source> sourceFromName(const QString &name)
     return std::nullopt;
 }
 
-const QStringList assignOperators={":=","+=","-=","*=","/="};
+const QStringList assignOperators={":=","::=","+=","-=","*=","/="};
+const QStringList ordinaryAssignOperators={":=","+=","-=","*=","/="};
 const QStringList elementTypes={"vertex","edge","facet","body","facetedge"};
 
 // Kinds a for loop's initializer or increment may be.
@@ -187,6 +190,7 @@ void freshIds(QVector<Statement> &list,QSet<QString> &used)
 }
 
 const QStringList dataTypes={"real","integer"};
+const QStringList variableTypes={"real","integer","string"};
 
 // The roles of program-wide names (one entity per name, V11/V12).
 bool globalRole(const QString &role)
@@ -558,8 +562,11 @@ bool frameAt(const ProgramDocument &doc,const QVector<Statement> &list,const Aut
             }
             if(s.isDefinition()) frames.stack.removeLast();
         }
-        if(s.kind==Statement::Kind::Local && !frames.stack.isEmpty())
+        if(s.kind==Statement::Kind::Local && !frames.stack.isEmpty()) {
             if(const auto *v=doc.variable(s.variable)) frames.stack.last().append(v);
+            for(const auto &id: s.parameters)
+                if(const auto *v=doc.variable(id)) frames.stack.last().append(v);
+        }
     }
     return false;
 }
@@ -838,6 +845,9 @@ QString ProgramDocument::variableNameProblem(const QString &name)
     if(name.size()==1)
         return "'"+name+"' is a single letter, which Evolver reads as a single-letter command, not a variable "
                "(engine error 3672)";
+    static const QRegularExpression goCount("^g[0-9]+$");
+    if(goCount.match(name).hasMatch())
+        return "'"+name+"' is read as the g command with a count, not a variable (engine error 2333)";
     if(Expressions::coordinateIndex(name)>0 || Expressions::boundaryParameterIndex(name)>0)
         return "'"+name+"' is a coordinate or parameter name";
     const auto lower=name.toLower();
@@ -866,6 +876,51 @@ QString ProgramDocument::bindingNameProblem(const QString &name)
     if(problem.isEmpty()) return QString();
     return problem.replace("never as a program variable","never as an element name")+
            " (as an element name: engine error 3988)";
+}
+
+QStringList ProgramDocument::attributeTargets(const QString &ownerKind)
+{
+    if(ownerKind=="quantity") return {"target","modulus","tolerance","volconst"};
+    if(ownerKind=="method_instance") return {"modulus"};
+    if(ownerKind=="variable") return {"pdelta","pscale"};
+    return {};
+}
+
+QString ProgramDocument::attributeTargetProblem(const QString &owner,const QString &ownerKind,
+                                                const QString &attribute,const QString &op)
+{
+    // Measured on the Windows CLI (21x-targets): a wrong attribute or ::= is
+    // the grammar's error rule for the owner; `scale` spells pscale.
+    const auto a=attribute.toLower();
+    const bool ordinary=QStringList{":=","+=","-=","*=","/="}.contains(op);
+    if(ownerKind=="quantity") {
+        if(!attributeTargets(ownerKind).contains(a))
+            return "'"+owner+"' is a quantity; an assignment sets its target, modulus, tolerance or volconst, not "+
+                   attribute+" (engine error 3372)";
+        if(!ordinary) return "'"+op+"' cannot assign a quantity attribute; use := += -= *= /= (engine error 3372)";
+    } else if(ownerKind=="method_instance") {
+        if(a!="modulus")
+            return "'"+owner+"' is a method instance; an assignment sets only its modulus, not "+attribute+
+                   " (engine error 3379)";
+        if(!ordinary) return "'"+op+"' cannot assign a method instance modulus; use := += -= *= /= (engine error 3379)";
+    } else if(ownerKind=="variable") {
+        if(a!="pdelta" && a!="pscale" && a!="scale")
+            return "'"+owner+"' is a variable; an assignment sets only its pdelta or pscale, not "+attribute+
+                   " (engine error 3380)";
+        if(!ordinary) return "'"+op+"' cannot assign a variable's "+a+"; use := += -= *= /= (engine error 3988)";
+    } else {
+        return "'"+owner+"' is not a quantity, method instance or variable (engine error 2380)";
+    }
+    return QString();
+}
+
+QString ProgramDocument::attributeTargetManual(const QString &ownerKind,const QString &attribute)
+{
+    const auto a=attribute.toLower();
+    if(ownerKind=="method_instance") return "quants.htm#instance modulus";
+    if(ownerKind=="variable") return a=="pdelta"?"datafile.htm#pdelta":"datafile.htm#pscale";
+    if(QStringList{"target","modulus","tolerance","volconst"}.contains(a)) return "quants.htm#quantity "+a;
+    return "commands.htm#assignment";
 }
 
 QString ProgramDocument::declarationNameProblem(const QString &name,const QString &role)
@@ -951,6 +1006,11 @@ QString ProgramDocument::statementSource(const Statement &s,QString *error) cons
         return text;
     }
     case Statement::Kind::Assignment: {
+        if(s.attributeTarget()) {
+            if(s.callee.trimmed().isEmpty()) return fail("The assignment names no quantity, method instance or variable");
+            if(s.expression.trimmed().isEmpty()) return fail("The assignment has no value");
+            return s.callee+"."+s.attribute+" "+s.assignOperator+" "+s.expression.trimmed();
+        }
         if(!s.internal.isEmpty()) {
             if(s.expression.trimmed().isEmpty()) return fail("The assignment has no value");
             return s.internal+" "+s.assignOperator+" "+s.expression.trimmed();
@@ -983,13 +1043,18 @@ QString ProgramDocument::statementSource(const Statement &s,QString *error) cons
     case Statement::Kind::Local: {
         const auto *v=variable(s.variable);
         if(!v) return fail("The local block names no variable");
-        return "local "+v->name;
+        QStringList names{v->name};
+        for(const auto &id: s.parameters) {
+            const auto *next=variable(id);
+            if(!next) return fail("A local name no longer exists");
+            names<<next->name;
+        }
+        return "local "+names.join(", ");
     }
     case Statement::Kind::DefineArray: {
         const auto *v=variable(s.variable);
         if(!v) return fail("The define block names no array");
         if(s.dataType.isEmpty()) return fail("Choose the element type");
-        if(s.values.isEmpty()) return fail("Give at least one dimension");
         QString text="define "+v->name+" "+s.dataType;
         for(const auto &size: s.values) {
             if(size.trimmed().isEmpty()) return fail("A dimension is empty");
@@ -997,6 +1062,20 @@ QString ProgramDocument::statementSource(const Statement &s,QString *error) cons
         }
         return text;
     }
+    case Statement::Kind::DefineAttribute: {
+        if(!elementTypes.contains(s.verb) || s.attribute.trimmed().isEmpty() || s.dataType.isEmpty())
+            return fail("Choose an element, attribute name and datatype");
+        QString text="define "+s.verb+" attribute "+s.attribute+" "+s.dataType;
+        for(const auto &size: s.values) {
+            if(size.trimmed().isEmpty()) return fail("An attribute dimension is empty");
+            text+="["+size.trimmed()+"]";
+        }
+        return text;
+    }
+    case Statement::Kind::DefineConstraint:
+        if(s.attribute.trimmed().isEmpty() || s.expression.trimmed().isEmpty())
+            return fail("Enter a constraint name and formula");
+        return "define constraint "+s.attribute+" formula: "+s.expression.trimmed();
     case Statement::Kind::Return:
         return s.expression.trimmed().isEmpty()?QString("return"):"return "+s.expression.trimmed();
     case Statement::Kind::Call: {
@@ -1149,7 +1228,9 @@ QString ProgramDocument::describe(const Statement &s) const
     case Statement::Kind::Procedure: return "Define procedure: "+shown;
     case Statement::Kind::Function: return "Define function: "+shown;
     case Statement::Kind::Local: return "Local variable: "+shown;
-    case Statement::Kind::DefineArray: return "Define array: "+shown;
+    case Statement::Kind::DefineArray: return "Define variable or array: "+shown;
+    case Statement::Kind::DefineAttribute: return "Define element attribute: "+shown;
+    case Statement::Kind::DefineConstraint: return "Define constraint: "+shown;
     case Statement::Kind::Return: return "Return: "+shown;
     case Statement::Kind::Call: {
         const auto *v=variable(s.variable);
@@ -1197,11 +1278,14 @@ struct Checker {
     // replaces the body and signature from where it is read, measured).
     QHash<AuthorId,const Statement *> current;
     QHash<AuthorId,int> arrays;                // arrays defined so far -> dimensions
+    QSet<AuthorId> stringArrays;
     QStringList opaque;                        // names an opaque block may create (V12)
     // 21h: globals that hold a string at this point (lower case).  `:=` of a
     // string makes a new global a string variable and `:=` of a number
     // makes it numeric again (measured on the CLI).
     QSet<QString> strings;
+    QSet<AuthorId> numericLocals;
+    QSet<AuthorId> permanentGlobals;
     bool simplex=false;            // 21v: the target model is a simplex model
     QString representation;        // 21w: string, soapfilm or simplex (empty: unknown)
     QVector<Expressions::ExtraAttributeInfo> declared;   // 21w: extra attributes the program defines
@@ -1269,6 +1353,22 @@ struct Checker {
                       "1, 2, 1 or 2, 1, 1 (vector and matrix); these arrays have %1, %2, %3 (engine error 3869)")
                       .arg(dims[0]).arg(dims[1]).arg(dims[2]),s.authorId,"callee");
         }
+    }
+    // 21x-targets: "quantity", "method_instance", "variable" or empty
+    // (unknown), in the engine lexer's order.
+    QString targetOwnerKind(const QString &name) const {
+        for(const auto &symbol: engine)
+            if(symbol.kind=="quantity" && symbol.name.compare(name,Qt::CaseInsensitive)==0) return "quantity";
+        for(const auto &symbol: engine)
+            if(symbol.kind=="method_instance" && symbol.name.compare(name,Qt::CaseInsensitive)==0)
+                return "method_instance";
+        for(const auto &symbol: engine)
+            if((symbol.kind=="variable" || symbol.kind=="string") && symbol.name.compare(name,Qt::CaseInsensitive)==0)
+                return "variable";
+        if(parameters.contains(name,Qt::CaseInsensitive) || assigned.contains(name,Qt::CaseInsensitive))
+            return "variable";
+        if(const auto *v=lookup(name); v && !callableRole(v->role)) return "variable";
+        return QString();
     }
     const ProgramVariable *lookup(const QString &name) const {
         if(const auto *local=frames.find(name)) return local;
@@ -1439,8 +1539,8 @@ struct Checker {
     // ends the engine with an access violation (exit code 139 under Git
     // Bash), so that is refused; a string variable may take a number.
     void stringAssignment(const Statement &s,const ProgramVariable &v) {
-        if(s.assignOperator!=":=") {
-            issue(out,"string_assign_operator","Only := assigns a text; '"+s.assignOperator+"' with a text is engine "
+        if(s.assignOperator!=":=" && s.assignOperator!="::=") {
+            issue(out,"string_assign_operator","Only := or ::= assigns a text; '"+s.assignOperator+"' with a text is engine "
                   "ERROR 3988 (illegal command syntax)",s.authorId,"operator");
             return;
         }
@@ -1763,6 +1863,29 @@ struct Checker {
             break;
         }
         case Statement::Kind::Assignment: {
+            if(s.attributeTarget()) {
+                // 21x-targets: the owner's kind decides the attributes, as
+                // the engine's lexer (QUANTITY_NAME_, METHOD_NAME_, IDENT_)
+                // and grammar do; each refusal cites the measured error.
+                const auto kind=targetOwnerKind(s.callee);
+                if(kind.isEmpty()) {
+                    issue(out,"unknown_target_owner","'"+s.callee+"' is not a quantity, method instance or variable "
+                          "known here; the engine checks the name (an unknown one is engine error 2380)",
+                          s.authorId,"variable",Diagnostic::Warning);
+                    if(!ordinaryAssignOperators.contains(s.assignOperator))
+                        issue(out,"assign_operator","'"+s.assignOperator+"' is not an assignment operator here ("+
+                              ordinaryAssignOperators.join(" ")+")",s.authorId,"operator");
+                } else {
+                    const auto problem=ProgramDocument::attributeTargetProblem(s.callee,kind,s.attribute,
+                                                                              s.assignOperator);
+                    if(!problem.isEmpty()) issue(out,"target_attribute",problem,s.authorId,"attribute");
+                }
+                if(!s.indices.isEmpty())
+                    issue(out,"target_indexed","A quantity, method instance or variable attribute takes no index",
+                          s.authorId,"variable");
+                expression(s,s.expression,"expression",false);
+                break;
+            }
             if(!s.internal.isEmpty()) {
                 // 21f: an internal variable, checked as the engine does
                 // (measured on the CLI: read-only is SYNTAX ERROR 1414).
@@ -1771,9 +1894,9 @@ struct Checker {
                     issue(out,"unknown_internal","'"+s.internal+"' is not an internal variable",s.authorId,"variable");
                     break;
                 }
-                if(!assignOperators.contains(s.assignOperator))
+                if(!ordinaryAssignOperators.contains(s.assignOperator))
                     issue(out,"assign_operator","'"+s.assignOperator+"' is not an assignment operator ("+
-                          assignOperators.join(" ")+")",s.authorId,"operator");
+                          ordinaryAssignOperators.join(" ")+")",s.authorId,"operator");
                 if(!s.indices.isEmpty())
                     issue(out,"internal_indexed","An internal variable is not an array",s.authorId,"variable");
                 QString warning;
@@ -1790,6 +1913,17 @@ struct Checker {
             if(!assignOperators.contains(s.assignOperator))
                 issue(out,"assign_operator","'"+s.assignOperator+"' is not an assignment operator ("+
                       assignOperators.join(" ")+")",s.authorId,"operator");
+            if(s.assignOperator=="::=") {
+                if(v->role!="global")
+                    issue(out,"permanent_local","Only a global can use ::=; a local or parameter is not "
+                          "permanent (engine syntax error)",s.authorId,"operator");
+                else if(assigned.contains(v->name,Qt::CaseInsensitive) && !permanentGlobals.contains(v->authorId))
+                    issue(out,"permanent_after_transient","'"+v->name+"' is already transient; the engine "
+                          "refuses a later ::= (syntax error)",s.authorId,"operator");
+                else permanentGlobals.insert(v->authorId);
+            } else if(permanentGlobals.contains(v->authorId))
+                issue(out,"transient_after_permanent","'"+v->name+"' is permanent; the engine refuses a "
+                      "later nonpermanent assignment (syntax error)",s.authorId,"operator");
             if(callableRole(v->role)) {
                 issue(out,"assign_callable","'"+v->name+"' is a "+v->role+"; it cannot be assigned (engine error "+
                       QString(v->role=="command"?"2383":"2871")+")",s.authorId,"variable");
@@ -1828,7 +1962,7 @@ struct Checker {
                 issue(out,"array_before_define","Array '"+v->name+"' is assigned before its define block",
                       s.authorId,"variable");
             }
-            if(s.assignOperator!=":=" && v->role=="global" && !array && !assigned.contains(v->name,Qt::CaseInsensitive))
+            if(s.assignOperator!=":=" && s.assignOperator!="::=" && v->role=="global" && !array && !assigned.contains(v->name,Qt::CaseInsensitive))
                 issue(out,"used_before_assignment",s.assignOperator+" reads '"+v->name+"' before any earlier "
                       "block assigns it",s.authorId,"operator");
             // 21h: a plain global may take a string expression.
@@ -1836,21 +1970,39 @@ struct Checker {
                                     doc.arrayDimensions(v->authorId)==0;
             const bool text=stringValued(s.expression);
             if(text && scalarGlobal) stringAssignment(s,*v);
-            else if(text && (v->role=="local" || v->role=="parameter"))
-                issue(out,"string_into_number","'"+v->name+"' is "+describeEntity(*v)+", which holds a number; "
-                      "assigning a text to a numeric variable ends the engine (measured on the CLI: an access "
-                      "violation). Assign the text to a new global",s.authorId,"expression");
+            else if(text && (v->role=="parameter" || numericLocals.contains(v->authorId)))
+                issue(out,"string_into_number","'"+v->name+"' already holds a number; assigning a text to it "
+                      "ends the engine (measured on the CLI: an access violation)",s.authorId,"expression");
             // A whole array takes a scalar or another whole array (measured).
-            expression(s,s.expression,"expression",text && scalarGlobal,{},true,array && s.indices.isEmpty());
+            if(array && s.indices.isEmpty()) {
+                static const QRegularExpression product(
+                    "^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\*\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*$");
+                const auto match=product.match(s.expression);
+                if(match.hasMatch()) {
+                    const auto *left=lookup(match.captured(1)),*right=lookup(match.captured(2));
+                    if(left && right && arrays.contains(left->authorId) && arrays.contains(right->authorId))
+                        issue(out,"array_product","The engine refuses array * array here with a syntax error; "
+                              "use matrix_multiply(first, second, result)",s.authorId,"expression");
+                }
+            }
+            expression(s,s.expression,"expression",text && (scalarGlobal || v->role=="local"),{},true,
+                       array && s.indices.isEmpty());
             if(scalarGlobal) {
-                if(text && s.assignOperator==":=") strings.insert(v->name.toLower());
-                else if(s.assignOperator==":=") strings.remove(v->name.toLower());
+                if(text && (s.assignOperator==":=" || s.assignOperator=="::=")) strings.insert(v->name.toLower());
+                else if(s.assignOperator==":=" || s.assignOperator=="::=") strings.remove(v->name.toLower());
+            }
+            if(v->role=="local" && s.indices.isEmpty()) {
+                if(text) strings.insert(v->name.toLower());
+                else { numericLocals.insert(v->authorId); strings.remove(v->name.toLower()); }
             }
             if(v->role=="global" && !array && doc.arrayDimensions(v->authorId)==0) assign(s,*v);
             break;
         }
         case Statement::Kind::Print: {
             // print arr prints a whole array (measured).
+            if(const auto *v=lookup(s.expression.trimmed()); v && stringArrays.contains(v->authorId))
+                issue(out,"string_array_print","The engine cannot print a string array (ERROR 3667)",
+                      s.authorId,"expression");
             expression(s,s.expression,"expression",true,{},true,true);
             break;
         }
@@ -2085,9 +2237,9 @@ struct Checker {
                       "edge[1].vertex[2]",s.authorId,"selector");
                 break;
             }
-            if(!assignOperators.contains(s.assignOperator))
+            if(!ordinaryAssignOperators.contains(s.assignOperator))
                 issue(out,"assign_operator","'"+s.assignOperator+"' is not an assignment operator ("+
-                      assignOperators.join(" ")+")",s.authorId,"operator");
+                      ordinaryAssignOperators.join(" ")+")",s.authorId,"operator");
             QString element=s.selector.element;
             if(s.selector.source==ElementSelector::Source::Bound)
                 for(const auto &scope: scopes) if(scope.owner==s.selector.parent) element=scope.element;
@@ -2184,37 +2336,45 @@ struct Checker {
             definition(s);
             break;
         case Statement::Kind::Local: {
-            const auto *v=doc.variable(s.variable);
-            if(!v || v->role!="local" || v->owner!=s.authorId) {
+            const auto *first=doc.variable(s.variable);
+            if(!first || first->role!="local" || first->owner!=s.authorId) {
                 issue(out,"unknown_variable","The local block names no local variable",s.authorId,"variable");
                 break;
             }
             if(frames.stack.isEmpty()) {
                 issue(out,"local_top_level","A local declaration at the top level covers only its own line; the "
-                      "next block would read or create a global '"+v->name+"' (measured). Put it inside a block, "
+                      "next block would read or create a global '"+first->name+"' (measured). Put it inside a block, "
                       "procedure or function",s.authorId,"variable");
                 break;
             }
-            const auto problem=ProgramDocument::declarationNameProblem(v->name,"local");
-            if(!problem.isEmpty()) issue(out,"local_name",problem,s.authorId,"variable");
-            for(const auto *other: frames.stack.last())
-                if(other->name.compare(v->name,Qt::CaseInsensitive)==0)
-                    issue(out,"local_duplicate","'"+v->name+"' is already declared in this block by "+
-                          (other->role=="parameter"?"its parameter list":where(other->owner))+
-                          " (engine error 2613)",s.authorId,"variable");
-            if(const auto *outer=lookup(v->name); outer && (outer->role=="local" || outer->role=="parameter"))
-                issue(out,"local_shadows","From here to the end of the block '"+v->name+"' means this local, not "+
-                      describeEntity(*outer),s.authorId,"variable",Diagnostic::Warning);
-            frames.stack.last().append(v);
+            QVector<AuthorId> names{s.variable}; names+=s.parameters;
+            for(int i=0;i<names.size();++i) {
+                const auto *v=doc.variable(names[i]);
+                const QString field=i?"local:"+QString::number(i-1):"variable";
+                if(!v || v->role!="local" || v->owner!=s.authorId) {
+                    issue(out,"unknown_variable","A local name has no local variable",s.authorId,field);
+                    continue;
+                }
+                const auto problem=ProgramDocument::declarationNameProblem(v->name,"local");
+                if(!problem.isEmpty()) issue(out,"local_name",problem,s.authorId,field);
+                for(const auto *other: frames.stack.last())
+                    if(other->name.compare(v->name,Qt::CaseInsensitive)==0)
+                        issue(out,"local_duplicate","'"+v->name+"' is already declared in this block by "+
+                              (other->role=="parameter"?"its parameter list":where(other->owner))+
+                              " (engine error 2613)",s.authorId,field);
+                if(const auto *outer=lookup(v->name); outer && (outer->role=="local" || outer->role=="parameter"))
+                    issue(out,"local_shadows","From here to the end of the block '"+v->name+"' means this local, not "+
+                          describeEntity(*outer),s.authorId,field,Diagnostic::Warning);
+                frames.stack.last().append(v);
+            }
             break;
         }
         case Statement::Kind::DefineArray: {
             const auto *v=doc.variable(s.variable);
             if(!v) { issue(out,"unknown_variable","The define block names no array",s.authorId,"variable"); break; }
-            if(!dataTypes.contains(s.dataType))
-                issue(out,"array_type","An array holds real or integer values",s.authorId,"type");
-            if(s.values.isEmpty())
-                issue(out,"array_dimensions","An array needs at least one dimension",s.authorId,"type");
+            if(!variableTypes.contains(s.dataType))
+                issue(out,"array_type","A variable or array holds real, integer or string values",s.authorId,"type");
+            const bool scalar=s.values.isEmpty();
             if(v->role=="procedure" || v->role=="function") {
                 issue(out,"array_name","'"+v->name+"' is a "+v->role+"; an array needs another name (engine error "
                       "2379)",s.authorId,"variable");
@@ -2243,16 +2403,41 @@ struct Checker {
                               "the earlier size). Use a constant size or a global array",s.authorId,field);
                 }
             }
-            if(v->role=="global" && assigned.contains(v->name,Qt::CaseInsensitive) && !arrays.contains(v->authorId))
+            if(!scalar && v->role=="global" && assigned.contains(v->name,Qt::CaseInsensitive) && !arrays.contains(v->authorId))
                 issue(out,"array_from_variable","'"+v->name+"' is already an ordinary variable; the engine refuses "
                       "to make it an array (engine error 3289)",s.authorId,"variable");
-            if(arrays.contains(v->authorId) && arrays.value(v->authorId)!=s.values.size())
+            if(!scalar && arrays.contains(v->authorId) && arrays.value(v->authorId)!=s.values.size())
                 issue(out,"array_redimension","Array '"+v->name+"' was defined with "+
                       QString::number(arrays.value(v->authorId))+" dimension(s); do not resize with a different "
                       "number of dimensions (manual)",s.authorId,"type");
-            else arrays.insert(v->authorId,int(s.values.size()));
+            else if(!scalar) {
+                arrays.insert(v->authorId,int(s.values.size()));
+                if(s.dataType=="string") stringArrays.insert(v->authorId);
+                else stringArrays.remove(v->authorId);
+            }
+            if(scalar && v->role=="global") {
+                assign(s,*v);
+                if(s.dataType=="string") strings.insert(v->name.toLower());
+                else strings.remove(v->name.toLower());
+            }
             break;
         }
+        case Statement::Kind::DefineAttribute: {
+            if(!elementTypes.contains(s.verb))
+                issue(out,"attribute_element","Choose an element type",s.authorId,"element");
+            if(s.attribute.trimmed().isEmpty())
+                issue(out,"attribute_name","Enter an attribute name",s.authorId,"attribute");
+            if(!QStringList{"real","integer","string"}.contains(s.dataType))
+                issue(out,"attribute_type","Choose a supported attribute datatype",s.authorId,"type");
+            for(int i=0;i<s.values.size();++i)
+                expression(s,s.values[i],"value:"+QString::number(i),false);
+            declared.append({s.attribute,s.verb,int(s.values.size()),s.dataType});
+            break;
+        }
+        case Statement::Kind::DefineConstraint:
+            if(s.attribute.trimmed().isEmpty() || s.expression.trimmed().isEmpty())
+                issue(out,"constraint_formula","Enter a constraint name and formula",s.authorId,"expression");
+            break;
         case Statement::Kind::Return:
             if(callables.isEmpty())
                 issue(out,"return_top_level","Outside a procedure or function, return only ends the current "
@@ -2554,7 +2739,8 @@ struct Emitter {
         case Statement::Kind::Assignment: {
             const auto *v=doc.variable(s.variable);
             int at=field(s.authorId,"variable",text,lineBegin,prefix,
-                         !s.internal.isEmpty()?s.internal:v?v->name:QString(),0);
+                         s.attributeTarget()?s.callee:!s.internal.isEmpty()?s.internal:v?v->name:QString(),0);
+            if(s.attributeTarget()) at=field(s.authorId,"attribute",text,lineBegin,prefix,s.attribute,at);
             for(int i=0;i<s.indices.size();++i)
                 at=field(s.authorId,"index:"+QString::number(i),text,lineBegin,prefix,s.indices[i],at);
             at=field(s.authorId,"operator",text,lineBegin,prefix,s.assignOperator,at);
@@ -2563,7 +2749,12 @@ struct Emitter {
         }
         case Statement::Kind::Local: {
             const auto *v=doc.variable(s.variable);
-            field(s.authorId,"variable",text,lineBegin,prefix,v?v->name:QString(),6);
+            int at=field(s.authorId,"variable",text,lineBegin,prefix,v?v->name:QString(),6);
+            for(int i=0;i<s.parameters.size();++i) {
+                const auto *next=doc.variable(s.parameters[i]);
+                at=field(s.authorId,"local:"+QString::number(i),text,lineBegin,prefix,
+                         next?next->name:QString(),at);
+            }
             break;
         }
         case Statement::Kind::DefineArray: {
@@ -2574,6 +2765,18 @@ struct Emitter {
                 at=field(s.authorId,"value:"+QString::number(i),text,lineBegin,prefix,s.values[i],at);
             break;
         }
+        case Statement::Kind::DefineAttribute: {
+            int at=field(s.authorId,"element",text,lineBegin,prefix,s.verb,7);
+            at=field(s.authorId,"attribute",text,lineBegin,prefix,s.attribute,at);
+            at=field(s.authorId,"type",text,lineBegin,prefix,s.dataType,at);
+            for(int i=0;i<s.values.size();++i)
+                at=field(s.authorId,"value:"+QString::number(i),text,lineBegin,prefix,s.values[i],at);
+            break;
+        }
+        case Statement::Kind::DefineConstraint:
+            field(s.authorId,"attribute",text,lineBegin,prefix,s.attribute,18);
+            field(s.authorId,"expression",text,lineBegin,prefix,s.expression,text.indexOf("formula:")+8);
+            break;
         case Statement::Kind::Return:
             field(s.authorId,"expression",text,lineBegin,prefix,s.expression,6);
             break;
@@ -2960,7 +3163,8 @@ QJsonObject statementToJson(const Statement &s)
         break;
     }
     case Statement::Kind::Assignment: {
-        if(s.internal.isEmpty()) o.insert("variable",s.variable);
+        if(s.attributeTarget()) { o.insert("callee",s.callee); o.insert("attribute",s.attribute); }
+        else if(s.internal.isEmpty()) o.insert("variable",s.variable);
         else o.insert("internal",s.internal);
         o.insert("operator",s.assignOperator);
         o.insert("expression",s.expression);
@@ -2979,15 +3183,26 @@ QJsonObject statementToJson(const Statement &s)
         o.insert("body",statementsToJson(s.body));
         break;
     }
-    case Statement::Kind::Local:
+    case Statement::Kind::Local: {
         o.insert("variable",s.variable);
+        QJsonArray locals; for(const auto &id: s.parameters) locals.append(id);
+        if(!locals.isEmpty()) o.insert("parameters",locals);
         break;
+    }
     case Statement::Kind::DefineArray: {
         o.insert("variable",s.variable); o.insert("data_type",s.dataType);
         QJsonArray values; for(const auto &v: s.values) values.append(v);
         o.insert("values",values);
         break;
     }
+    case Statement::Kind::DefineAttribute: {
+        o.insert("element",s.verb); o.insert("attribute",s.attribute); o.insert("data_type",s.dataType);
+        QJsonArray values; for(const auto &v: s.values) values.append(v);
+        o.insert("values",values);
+        break;
+    }
+    case Statement::Kind::DefineConstraint:
+        o.insert("attribute",s.attribute); o.insert("expression",s.expression); break;
     case Statement::Kind::Return:
         if(!s.expression.isEmpty()) o.insert("expression",s.expression);
         break;
@@ -3203,7 +3418,7 @@ std::optional<ProgramDocument> ProgramDocument::deserialize(const QByteArray &by
         if(!ok) return;
         if(!isAuthorId(s.authorId) || ids.contains(s.authorId)) { ok=false; why="invalid_id"; return; }
         ids.insert(s.authorId);
-        const bool binds=(s.kind==Statement::Kind::Assignment && s.internal.isEmpty()) || s.kind==Statement::Kind::Local ||
+        const bool binds=(s.kind==Statement::Kind::Assignment && s.internal.isEmpty() && !s.attributeTarget()) || s.kind==Statement::Kind::Local ||
                          s.kind==Statement::Kind::DefineArray || definesCallable(s) ||
                          (s.kind==Statement::Kind::Call && s.callee.isEmpty());
         if(binds && !program.variable(s.variable)) { ok=false; why="unknown_variable"; }
@@ -3408,8 +3623,9 @@ void ProgramEditor::pruneVariables(ProgramDocument &draft) const
             // a block is still bound to it; the validator explains that the
             // name is out of scope there.
             else if(v.role=="local")
-                used|=(s.kind==Statement::Kind::Local || s.kind==Statement::Kind::Assignment ||
-                       s.kind==Statement::Kind::DefineArray) && s.variable==v.authorId;
+                used|=((s.kind==Statement::Kind::Local && s.parameters.contains(v.authorId)) ||
+                       ((s.kind==Statement::Kind::Local || s.kind==Statement::Kind::Assignment ||
+                         s.kind==Statement::Kind::DefineArray) && s.variable==v.authorId));
             else if(v.role=="parameter")
                 used|=(s.isDefinition() && s.authorId==v.owner && s.parameters.contains(v.authorId)) ||
                       ((s.kind==Statement::Kind::Assignment || s.kind==Statement::Kind::DefineArray) &&
@@ -3444,7 +3660,7 @@ bool ProgramEditor::bindVariables(ProgramDocument &draft,Statement &statement,co
         switch(statement.kind) {
         case Statement::Kind::Assignment:
         case Statement::Kind::DefineArray:
-            if(!statement.internal.isEmpty()) break;
+            if(!statement.internal.isEmpty() || statement.attributeTarget()) break;
             if(!bindExisting(variableName,&statement.variable)) return false;
             break;
         case Statement::Kind::Local: {
@@ -3454,6 +3670,15 @@ bool ProgramEditor::bindVariables(ProgramDocument &draft,Statement &statement,co
             v.owner=statement.authorId;
             draft.variables.append(v);
             statement.variable=v.authorId;
+            for(const auto &extra: statement.values) {
+                const auto problem=ProgramDocument::declarationNameProblem(extra,"local");
+                if(!problem.isEmpty()) return refuse(problem);
+                ProgramVariable next; next.authorId=newAuthorId(); next.name=extra; next.role="local";
+                next.owner=statement.authorId;
+                draft.variables.append(next);
+                statement.parameters.append(next.authorId);
+            }
+            statement.values.clear();
             break;
         }
         case Statement::Kind::Procedure:
@@ -3490,7 +3715,7 @@ bool ProgramEditor::bindVariables(ProgramDocument &draft,Statement &statement,co
     bool ok=true;
     QVector<Statement> one{statement};
     walkMutable(one,[&](Statement &s) {
-        if(!ok || s.kind!=Statement::Kind::Assignment || !s.internal.isEmpty() || draft.variable(s.variable)) return;
+        if(!ok || s.kind!=Statement::Kind::Assignment || !s.internal.isEmpty() || s.attributeTarget() || draft.variable(s.variable)) return;
         ok=bindExisting(s.variable,&s.variable);
     });
     statement=one.first();
@@ -3599,6 +3824,25 @@ bool ProgramEditor::replaceStatement(const AuthorId &id,Statement statement,cons
         if(statement.kind==Statement::Kind::Function)
             for(auto &v: draft.variables) if(v.authorId==statement.variable) v.type=statement.dataType;
         name.clear();
+    }
+    if(keepsEntity && statement.kind==Statement::Kind::Local) {
+        QVector<AuthorId> locals;
+        for(int i=0;i<statement.values.size();++i) {
+            const auto next=statement.values[i];
+            const auto problem=ProgramDocument::declarationNameProblem(next,"local");
+            if(!problem.isEmpty()) { if(why) *why=problem; return false; }
+            if(i<statement.parameters.size()) {
+                const auto oldId=statement.parameters[i];
+                if(const auto *v=draft.variable(oldId); v && v->name!=next)
+                    if(!renameEntity(draft,oldId,next,why)) return false;
+                locals.append(oldId);
+            } else {
+                ProgramVariable v; v.authorId=newAuthorId(); v.name=next; v.role="local"; v.owner=id;
+                draft.variables.append(v); locals.append(v.authorId);
+            }
+        }
+        statement.parameters=locals;
+        statement.values.clear();
     }
     const auto *old=draft.find(id);
     // A compound block keeps its inner blocks; a block that holds inner
@@ -3791,8 +4035,11 @@ bool ProgramEditor::renameEntity(ProgramDocument &draft,const AuthorId &id,const
                     if(s.isDefinition()) frames.stack.removeLast();
                 }
             }
-            if(s.kind==Statement::Kind::Local && !frames.stack.isEmpty())
+            if(s.kind==Statement::Kind::Local && !frames.stack.isEmpty()) {
                 if(const auto *v=draft.variable(s.variable)) frames.stack.last().append(v);
+                for(const auto &id: s.parameters)
+                    if(const auto *v=draft.variable(id)) frames.stack.last().append(v);
+            }
         }
     };
     visit(draft.statements,{});

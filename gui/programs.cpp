@@ -163,7 +163,9 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     blockKind->addItem("Define procedure (name, parameters, body)","procedure");
     blockKind->addItem("Define function (name, parameters, return type, body)","function");
     blockKind->addItem("Local variable","local");
-    blockKind->addItem("Define array","define_array");
+    blockKind->addItem("Define variable or array","define_array");
+    blockKind->addItem("Define element extra attribute","define_attribute");
+    blockKind->addItem("Define constraint in read program","define_constraint");
     blockKind->addItem("Return","return");
     blockKind->addItem("Call procedure or run command","call");
     // V12 command definitions (src/command.yac `name := { }`, `x :::= { }`).
@@ -176,7 +178,12 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     form->addRow("Name:",callableName);
     dataType=new QComboBox; dataType->setObjectName("programDataType");
     dataType->addItem("real","real"); dataType->addItem("integer","integer");
+    dataType->addItem("string","string");
     form->addRow("Type:",dataType);
+    declarationElement=new QComboBox; declarationElement->setObjectName("programDeclarationElement");
+    for(const auto &element: {"vertex","edge","facet","body","facetedge"})
+        declarationElement->addItem(element,element);
+    form->addRow("Element:",declarationElement);
     auto parametersRow=new QWidget; auto parametersLayout=new QVBoxLayout(parametersRow);
     parametersLayout->setContentsMargins(0,0,0,0);
     parameterList=new QListWidget; parameterList->setObjectName("programParameters");
@@ -197,6 +204,10 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     dimensions->setPlaceholderText("One size expression per line, one line per dimension");
     dimensions->setMaximumHeight(50);
     form->addRow("Dimensions:",dimensions);
+    localNames=new QPlainTextEdit; localNames->setObjectName("programLocalNames");
+    localNames->setPlaceholderText("Additional local names, one per line");
+    localNames->setMaximumHeight(60);
+    form->addRow("More locals:",localNames);
     callTarget=new QComboBox; callTarget->setObjectName("programCallTarget");
     callTarget->setToolTip("A procedure of this program (bound by AuthorId) or one the engine publishes");
     form->addRow("Procedure:",callTarget);
@@ -334,12 +345,26 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     auto actionRow=new QHBoxLayout; actionRow->addWidget(editAction); actionRow->addWidget(actionPreview,1);
     form->addRow(QString(),actionRow);
 
+    // 21x-targets: what an assignment sets, and for a named attribute the
+    // owner and attribute from pickers.
+    assignTarget=new QComboBox; assignTarget->setObjectName("programAssignTarget");
+    assignTarget->addItem("Program variable","variable");
+    assignTarget->addItem("Quantity, method instance or variable attribute","attribute");
+    targetOwner=new QComboBox; targetOwner->setObjectName("programTargetOwner");
+    targetOwner->setToolTip("A named quantity, method instance or variable the model or engine declares");
+    targetAttribute=new QComboBox; targetAttribute->setObjectName("programTargetAttribute");
+    auto targetRow=new QWidget; auto targetLayout=new QHBoxLayout(targetRow);
+    targetLayout->setContentsMargins(0,0,0,0);
+    targetLayout->addWidget(assignTarget); targetLayout->addWidget(targetOwner,1); targetLayout->addWidget(targetAttribute);
+    form->addRow("Target:",targetRow);
     variableName=new QComboBox; variableName->setObjectName("programVariable");
     variableName->setEditable(true);
     variableName->setToolTip("An existing program variable, or a new name");
     assignOperator=new QComboBox; assignOperator->setObjectName("programOperator");
-    assignOperator->addItems({":=","+=","-=","*=","/="});
+    assignOperator->addItems({":=","::=","+=","-=","*=","/="});
     auto assignRow=new QHBoxLayout; assignRow->addWidget(variableName,1); assignRow->addWidget(assignOperator);
+    variableManual=new QPushButton("Manual"); variableManual->setObjectName("programVariableManual");
+    assignRow->addWidget(variableManual);
     form->addRow("Variable:",assignRow);
     indices=new QPlainTextEdit; indices->setObjectName("programIndices");
     indices->setPlaceholderText("Array element: one index expression per line (empty: the whole variable)");
@@ -559,8 +584,14 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     });
     connect(setMode,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
     connect(elementAttribute,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
+    connect(assignTarget,&QComboBox::currentIndexChanged,this,[this] { refreshTargetOwners(); updateFormVisibility(); });
+    connect(targetOwner,&QComboBox::currentIndexChanged,this,[this] { refreshTargetAttributes(); });
     connect(attributeManual,&QPushButton::clicked,this,[this] {
         const auto url=attributeManualUrl();
+        if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url));
+    });
+    connect(variableManual,&QPushButton::clicked,this,[this] {
+        const auto url=variableManualUrl();
         if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url));
     });
     connect(elementAttribute,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
@@ -803,8 +834,50 @@ QString ProgramPanel::formName() const
 {
     const auto kind=blockKind->currentData().toString();
     if(kind=="procedure" || kind=="function" || kind=="command") return callableName->text().trimmed();
-    if(kind=="assignment" || kind=="local" || kind=="define_array") return variableName->currentText().trimmed();
+    if(kind=="assignment" && assignTarget->currentData().toString()=="attribute") return QString();
+    if(kind=="assignment" || kind=="local" || kind=="define_array" || kind=="define_attribute" || kind=="define_constraint") return variableName->currentText().trimmed();
     return QString();
+}
+
+QString ProgramPanel::targetOwnerKind() const
+{
+    return targetOwner->currentData().toString();
+}
+
+void ProgramPanel::refreshTargetOwners()
+{
+    // The owners the engine publishes and the Author model declares, then
+    // this program's globals; each item carries its kind.
+    const auto current=targetOwner->currentText();
+    const QSignalBlocker block(targetOwner);
+    targetOwner->clear();
+    auto add=[&](const QString &name,const QString &kind,const QString &what) {
+        if(name.isEmpty() || targetOwner->findData(name,Qt::UserRole+1,Qt::MatchFixedString)>=0) return;
+        targetOwner->addItem(name+"  ("+what+")",kind);
+        targetOwner->setItemData(targetOwner->count()-1,name,Qt::UserRole+1);
+    };
+    const auto symbols=engineSymbols();
+    for(const auto &s: symbols) if(s.kind=="quantity") add(s.name,"quantity","quantity");
+    for(const auto &s: symbols) if(s.kind=="method_instance") add(s.name,"method_instance","method instance");
+    for(const auto &s: symbols) if(s.kind=="variable") add(s.name,"variable","variable");
+    if(shell && shell->authorDocument)
+        for(const auto &p: shell->authorDocument->model().parameters) add(p.name,"variable","parameter");
+    for(const auto &v: editor.program().variables) if(v.role=="global") add(v.name,"variable","program variable");
+    for(int i=0;i<targetOwner->count();++i)
+        if(targetOwner->itemData(i,Qt::UserRole+1).toString()==current || targetOwner->itemText(i)==current) {
+            targetOwner->setCurrentIndex(i); break;
+        }
+    refreshTargetAttributes();
+}
+
+void ProgramPanel::refreshTargetAttributes()
+{
+    const auto current=targetAttribute->currentText();
+    const QSignalBlocker block(targetAttribute);
+    targetAttribute->clear();
+    targetAttribute->addItems(ProgramDocument::attributeTargets(targetOwnerKind()));
+    const int at=targetAttribute->findText(current,Qt::MatchFixedString);
+    if(at>=0) targetAttribute->setCurrentIndex(at);
 }
 
 void ProgramPanel::showParameters()
@@ -1030,6 +1103,24 @@ QString ProgramPanel::selectorManualUrl() const
     return Actions::manualUrl(spec,Actions::documentationRoot());
 }
 
+QString ProgramPanel::variableManualUrl() const
+{
+    ActionSpec spec;
+    const auto kind=blockKind->currentData().toString();
+    if(kind=="define_constraint") { spec.manualFile="datafile.htm"; spec.manualAnchor="constraint decl"; }
+    else if(kind=="define_attribute") { spec.manualFile="datafile.htm"; spec.manualAnchor="extra decl"; }
+    else if(kind=="define_array") { spec.manualFile="syntax.htm";
+        spec.manualAnchor=dimensions->toPlainText().trimmed().isEmpty()?"variables":"arrays"; }
+    else if(kind=="local") { spec.manualFile="commands.htm"; spec.manualAnchor="local"; }
+    else if(kind=="assignment" && assignTarget->currentData().toString()=="attribute") {
+        const auto page=ProgramDocument::attributeTargetManual(targetOwnerKind(),targetAttribute->currentText());
+        spec.manualFile=page.section('#',0,0); spec.manualAnchor=page.section('#',1);
+    } else if(kind=="assignment" && assignOperator->currentText()=="::=") {
+        spec.manualFile="commands.htm"; spec.manualAnchor="permanent assignment";
+    } else { spec.manualFile="syntax.htm"; spec.manualAnchor="variables"; }
+    return Actions::manualUrl(spec,Actions::documentationRoot());
+}
+
 QString ProgramPanel::attributeManualUrl() const
 {
     ActionSpec spec;
@@ -1088,20 +1179,26 @@ void ProgramPanel::updateFormVisibility()
                       (kind=="element_verb" && elementVerb->currentData().toString().endsWith("histogram"));
     show(actionChoice,kind=="action");
     editAction->setVisible(kind=="action"); actionPreview->setVisible(kind=="action");
-    variableName->setVisible(kind=="assignment"); assignOperator->setVisible(kind=="assignment" || kind=="element_assign");
-    expression->setVisible(kind=="assignment" || kind=="print" || valued);
-    expressionFromBuilder->setVisible(kind=="assignment" || kind=="print" || valued);
+    const bool attributeAssign=kind=="assignment" && assignTarget->currentData().toString()=="attribute";
+    showRow(assignTarget,kind=="assignment");
+    targetOwner->setVisible(attributeAssign); targetAttribute->setVisible(attributeAssign);
+    variableName->setVisible(kind=="assignment" && !attributeAssign); assignOperator->setVisible(kind=="assignment" || kind=="element_assign");
+    variableManual->setVisible(kind=="assignment" || kind=="local" || kind=="define_array" || kind=="define_attribute" || kind=="define_constraint");
+    expression->setVisible(kind=="assignment" || kind=="print" || valued || kind=="define_constraint");
+    expressionFromBuilder->setVisible(kind=="assignment" || kind=="print" || valued || kind=="define_constraint");
     show(format,kind=="printf");
     // V11 fields.
     const bool definition=kind=="procedure" || kind=="function";
     show(callableName,definition || kind=="command");
-    show(dataType,kind=="function" || kind=="define_array");
+    show(dataType,kind=="function" || kind=="define_array" || kind=="define_attribute");
+    show(declarationElement,kind=="define_attribute");
     showRow(parameterList,definition);
-    show(dimensions,kind=="define_array");
+    show(dimensions,kind=="define_array" || kind=="define_attribute");
+    show(localNames,kind=="local");
     show(callTarget,kind=="call");
     showRow(callArguments,kind=="call");
-    show(indices,kind=="assignment");
-    if(kind=="local" || kind=="define_array") { variableName->setVisible(true); assignOperator->setVisible(false); }
+    show(indices,kind=="assignment" && !attributeAssign);
+    if(kind=="local" || kind=="define_array" || kind=="define_attribute" || kind=="define_constraint") { variableName->setVisible(true); assignOperator->setVisible(false); }
     if(kind=="return") { expression->setVisible(true); expressionFromBuilder->setVisible(true); }
     values->setVisible(kind=="printf"); valueFromBuilder->setVisible(kind=="printf");
     // V10 fields.
@@ -1180,6 +1277,22 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
             if(why) *why=spec->title+": "+problem;
             return std::nullopt;
         }
+    } else if(kind=="assignment" && assignTarget->currentData().toString()=="attribute") {
+        // 21x-targets: owner and attribute from the pickers; refused here
+        // with the engine's measured error.
+        s.kind=Statement::Kind::Assignment;
+        s.callee=targetOwner->currentData(Qt::UserRole+1).toString();
+        s.attribute=targetAttribute->currentText();
+        s.assignOperator=assignOperator->currentText();
+        s.expression=expression->text().trimmed();
+        if(s.callee.isEmpty() || s.attribute.isEmpty()) {
+            if(why) *why="choose a quantity, method instance or variable and its attribute"; return std::nullopt;
+        }
+        const auto problem=ProgramDocument::attributeTargetProblem(s.callee,targetOwnerKind(),s.attribute,
+                                                                   s.assignOperator);
+        if(!problem.isEmpty()) { if(why) *why=problem; return std::nullopt; }
+        if(s.expression.isEmpty()) { if(why) *why="enter the value"; return std::nullopt; }
+        return s;
     } else if(kind=="assignment") {
         s.kind=Statement::Kind::Assignment;
         const auto name=variableName->currentText().trimmed();
@@ -1220,13 +1333,30 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
         s.kind=Statement::Kind::Local;
         const auto problem=ProgramDocument::declarationNameProblem(variableName->currentText().trimmed(),"local");
         if(!problem.isEmpty()) { if(why) *why=problem; return std::nullopt; }
+        for(const auto &line: localNames->toPlainText().split('\n'))
+            if(!line.trimmed().isEmpty()) s.values.append(line.trimmed());
     } else if(kind=="define_array") {
         s.kind=Statement::Kind::DefineArray;
-        if(variableName->currentText().trimmed().isEmpty()) { if(why) *why="enter the array name"; return std::nullopt; }
+        if(variableName->currentText().trimmed().isEmpty()) { if(why) *why="enter the variable or array name"; return std::nullopt; }
         s.dataType=dataType->currentData().toString();
         for(const auto &line: dimensions->toPlainText().split('\n'))
             if(!line.trimmed().isEmpty()) s.values.append(line.trimmed());
-        if(s.values.isEmpty()) { if(why) *why="give at least one dimension"; return std::nullopt; }
+    } else if(kind=="define_attribute") {
+        s.kind=Statement::Kind::DefineAttribute;
+        s.verb=declarationElement->currentData().toString();
+        s.attribute=variableName->currentText().trimmed();
+        s.dataType=dataType->currentData().toString();
+        if(s.attribute.isEmpty()) { if(why) *why="enter the attribute name"; return std::nullopt; }
+        for(const auto &line: dimensions->toPlainText().split('\n'))
+            if(!line.trimmed().isEmpty()) s.values.append(line.trimmed());
+    } else if(kind=="define_constraint") {
+        s.kind=Statement::Kind::DefineConstraint;
+        s.attribute=variableName->currentText().trimmed();
+        s.expression=expression->text().trimmed();
+        if(s.attribute.isEmpty() || s.expression.isEmpty()) {
+            if(why) *why="enter the constraint name and formula";
+            return std::nullopt;
+        }
     } else if(kind=="return") {
         s.kind=Statement::Kind::Return;
         s.expression=expression->text().trimmed();
@@ -1387,7 +1517,13 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
             if(s.attribute.isEmpty()) { if(why) *why="enter the extra attribute's name"; return std::nullopt; }
             const auto *info=findElementAttribute(s.attribute);
             if(s.kind==Statement::Kind::SetAttribute) s.verb=setMode->currentData().toString();
-            if(s.kind==Statement::Kind::ElementAssign) s.assignOperator=assignOperator->currentText();
+            if(s.kind==Statement::Kind::ElementAssign) {
+                s.assignOperator=assignOperator->currentText();
+                if(s.assignOperator=="::=") {
+                    if(why) *why="Permanent assignment applies to a global variable, not an element attribute";
+                    return std::nullopt;
+                }
+            }
             const bool member=s.kind==Statement::Kind::SetAttribute &&
                               (s.attribute=="quantity" || s.attribute=="method_instance");
             if(member) {
@@ -1461,7 +1597,25 @@ void ProgramPanel::loadForm(const Statement &s)
         break;
     case Statement::Kind::Assignment:
         blockKind->setCurrentIndex(1);
-        if(!s.internal.isEmpty()) variableName->setCurrentText(s.internal);
+        assignTarget->setCurrentIndex(assignTarget->findData(s.attributeTarget()?"attribute":"variable"));
+        if(s.attributeTarget()) {
+            refreshTargetOwners();
+            int at=-1;
+            for(int i=0;i<targetOwner->count() && at<0;++i)
+                if(targetOwner->itemData(i,Qt::UserRole+1).toString().compare(s.callee,Qt::CaseInsensitive)==0) at=i;
+            if(at<0) {
+                // An owner no symbol source declares: the validator explains.
+                targetOwner->addItem(s.callee+"  (not declared here)",QString());
+                targetOwner->setItemData(targetOwner->count()-1,s.callee,Qt::UserRole+1);
+                at=targetOwner->count()-1;
+            }
+            targetOwner->setCurrentIndex(at);
+            refreshTargetAttributes();
+            // The spelling as written stays (`scale` for pscale, `Target`).
+            int a=targetAttribute->findText(s.attribute,Qt::MatchCaseSensitive);
+            if(a<0) { targetAttribute->addItem(s.attribute); a=targetAttribute->count()-1; }
+            targetAttribute->setCurrentIndex(a);
+        } else if(!s.internal.isEmpty()) variableName->setCurrentText(s.internal);
         else if(const auto *v=editor.program().variable(s.variable)) variableName->setCurrentText(v->name);
         assignOperator->setCurrentText(s.assignOperator);
         expression->setText(s.expression);
@@ -1482,12 +1636,30 @@ void ProgramPanel::loadForm(const Statement &s)
     case Statement::Kind::Local:
         blockKind->setCurrentIndex(blockKind->findData("local"));
         if(const auto *v=editor.program().variable(s.variable)) variableName->setCurrentText(v->name);
+        {
+            QStringList names;
+            for(const auto &id: s.parameters)
+                if(const auto *v=editor.program().variable(id)) names<<v->name;
+            localNames->setPlainText(names.join('\n'));
+        }
         break;
     case Statement::Kind::DefineArray:
         blockKind->setCurrentIndex(blockKind->findData("define_array"));
         if(const auto *v=editor.program().variable(s.variable)) variableName->setCurrentText(v->name);
         dataType->setCurrentIndex(dataType->findData(s.dataType));
         dimensions->setPlainText(QStringList(s.values.begin(),s.values.end()).join('\n'));
+        break;
+    case Statement::Kind::DefineAttribute:
+        blockKind->setCurrentIndex(blockKind->findData("define_attribute"));
+        variableName->setCurrentText(s.attribute);
+        declarationElement->setCurrentIndex(declarationElement->findData(s.verb));
+        dataType->setCurrentIndex(dataType->findData(s.dataType));
+        dimensions->setPlainText(QStringList(s.values.begin(),s.values.end()).join('\n'));
+        break;
+    case Statement::Kind::DefineConstraint:
+        blockKind->setCurrentIndex(blockKind->findData("define_constraint"));
+        variableName->setCurrentText(s.attribute);
+        expression->setText(s.expression);
         break;
     case Statement::Kind::Return:
         blockKind->setCurrentIndex(blockKind->findData("return"));
@@ -1701,6 +1873,7 @@ void ProgramPanel::refresh()
             (iv.canonical.isEmpty()?QString():"; same as "+iv.canonical),Qt::ToolTipRole);
     }
     variableName->setCurrentText(currentName);
+    refreshTargetOwners();
     variables->setRowCount(program.variables.size());
     for(int r=0;r<program.variables.size();++r) {
         const auto &v=program.variables[r];

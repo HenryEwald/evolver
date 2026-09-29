@@ -193,6 +193,14 @@ public:
     QTableWidget *variables=nullptr;
     QComboBox *blockKind=nullptr,*actionChoice=nullptr,*variableName=nullptr,*assignOperator=nullptr,
               *checkModel=nullptr;
+    QPushButton *variableManual=nullptr;
+    QString variableManualUrl() const;
+    // 21x-targets: an assignment's target is a program variable or a named
+    // attribute (a quantity's target/modulus/tolerance/volconst, a method
+    // instance's modulus, a variable's pdelta/pscale), picked from the
+    // owners the engine and model declare.
+    QComboBox *assignTarget=nullptr,*targetOwner=nullptr,*targetAttribute=nullptr;
+    QString targetOwnerKind() const;
     QLineEdit *expression=nullptr,*format=nullptr,*renameTo=nullptr;
     QPlainTextEdit *values=nullptr,*sourceView=nullptr;
     QLabel *status=nullptr,*actionPreview=nullptr,*runStatus=nullptr,*history=nullptr,*textState=nullptr;
@@ -240,11 +248,11 @@ public:
 
     // V11 widgets.
     QLineEdit *callableName=nullptr,*parameterName=nullptr;
-    QComboBox *dataType=nullptr,*parameterType=nullptr,*callTarget=nullptr;
+    QComboBox *dataType=nullptr,*parameterType=nullptr,*callTarget=nullptr,*declarationElement=nullptr;
     QListWidget *parameterList=nullptr;
     QPushButton *addParameter=nullptr,*removeParameter=nullptr,*argumentFromBuilder=nullptr,
                 *callSelected=nullptr,*useInBuilder=nullptr,*goToDefinition=nullptr;
-    QPlainTextEdit *dimensions=nullptr,*indices=nullptr,*callArguments=nullptr;
+    QPlainTextEdit *dimensions=nullptr,*indices=nullptr,*callArguments=nullptr,*localNames=nullptr;
     QTreeWidget *callables=nullptr;
     // The parameters the form describes, as (name, type).
     QVector<QPair<QString,QString>> formParameters;
@@ -268,6 +276,8 @@ private:
     std::unique_ptr<QTemporaryDir> runDirectory;
     void updateFormVisibility();
     void showParameters();
+    void refreshTargetOwners();
+    void refreshTargetAttributes();
     QVector<Authoring::EngineSymbol> engineSymbols() const;
     void updateActionPreview();
     void updateButtons();

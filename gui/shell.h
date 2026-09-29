@@ -650,6 +650,9 @@ int verifyViewTransforms(Shell &,Engine &,const QString &,const QString &);   //
 int verifyMetricView(Shell &,Engine &,const QString &,const QString &);       // 21u
 int verifySelectors(Shell &,Engine &,const QString &,const QString &);        // 21v
 int verifyElementOps(Shell &,Engine &,const QString &,const QString &);       // 21w
+int verifyVariables(Shell &,Engine &,const QString &,const QString &);        // 21x
+int verifyArrays(Shell &,Engine &,const QString &,const QString &);           // 21x-arrays
+int verifyTargets(Shell &,Engine &,const QString &,const QString &);          // 21x-targets
 int verifyQuantityMethods(Shell &,Engine &,const QString &,const QString &);     // 21p
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);

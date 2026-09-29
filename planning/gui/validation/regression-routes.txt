@@ -49,5 +49,8 @@ view-transforms
 metric-view
 selectors
 element-ops
+variables
+arrays
+targets
 workflow
 shell

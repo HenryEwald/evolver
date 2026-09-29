@@ -5,12 +5,68 @@ Updated: 2026-09-28
 ## Current state
 
 Phase **21 - Coverage closure batches** is **in progress** (2026-09-26).
-The exact next task is card **[21x](sessions/21x.md)** (variables and
-arrays).
+The exact next task is card **[21x-array-headers](sessions/21x-array-headers.md)**
+(header initializer closure), split from 21x-arrays.
 **Full release remains incomplete.** Phase 22
 is blocked on phase 21: five phase-22 requests found the prerequisite
 unmet, took no phase-22 measurement, and ran cards 21b, 21c, 21d, 21e and
 21j instead ([session 22](sessions/22.md)).
+
+Card [21x-targets](sessions/21x-targets.md) types the named attribute
+assignments: a quantity's target, modulus, tolerance or volconst, a method
+instance's modulus and a variable's pdelta/pscale (`hooke.modulus := 0`).
+They import as Assignment blocks with owner and attribute spelling kept.
+The Program dock builds them with a Target picker whose attribute list
+follows the owner's kind, and each choice has a working Manual link. The
+author refuses wrong pairs and operators with the measured engine errors
+3372, 3379, 3380, 3988 and 2380. The [real-engine gate](validation/21x-targets/checks.txt)
+passes 21/21. Dock-built and handwritten programs print identical values in
+the active engine and the CLI, and the published quantity state agrees. The
+canonical knotty.fe read section sets the same moduli as the original.
+knotty.fe and mylarcube.fe have 21 typed forms and no source-only one;
+`roundtrip.opaque` fell from 88 to 67 in the
+[acceptance tally](validation/21x-targets-acceptance/source-only-tally.csv)
+(44/44). No row changes status (visual stays **69 of 80**). V01 contracts
+pass 1295/1295 and the native smoke passes. The
+[53-route regression](validation/21x-targets-regressions.txt) has zero
+unexpected failures (roundtrip KNOWN).
+
+Card [21x-arrays](sessions/21x-arrays.md) closes the read-section array
+corpus gap: all 79 `program.arrays` source-only blocks are typed element
+extra-attribute declarations; the four read-section constraint declarations
+are typed too. The [real-engine gate](validation/21x-arrays/checks.txt) passes
+18/18: handwritten and generated array programs both print `array 4 6`
+and `array sum 6 9`,
+Undo keeps the declaration AuthorId, and engine refusals for a partial
+2-D print index, string-array assignment and element-typed arrays are
+recorded. [Acceptance](validation/21x-arrays-acceptance/checks.txt) passes
+44/44 with neither `program.arrays` nor `data.constraints` source-only.
+The engine accepts a header array initializer, but there is no typed header
+authoring form; [21x-array-headers](sessions/21x-array-headers.md) owns that
+remainder. The row stays `partial_21x_arrays` and visual authoring stays
+**69 of 80**. V01 contracts pass 1295/1295 and the native smoke passes.
+The [52-route regression](validation/21x-arrays-regressions.txt) has zero
+unexpected failures (roundtrip KNOWN); the
+[affected routes rerun](validation/21x-arrays-targeted-rerun.txt) passes on
+the final build.
+
+Card [21x](sessions/21x.md) closes `program.variables` (`implemented_21x`).
+The Program dock and importer type permanent `::=`, scalar real/integer/string
+`define`, and comma-separated local declarations with individually bound
+names; a local may hold text before it holds a number. The variable Manual
+links reach the local HTML manual. The [real-engine gate](validation/21x-variables/checks.txt)
+passes 15/15: generated and handwritten programs print identical values and
+the permanent value survives `load`. [Acceptance](validation/21x-acceptance/checks.txt)
+passes 44/44 and has no `program.variables` source-only row (66 before).
+At that checkpoint arrays still had 79 source-only blocks and were
+`partial_21x`; the 21x-arrays result above supersedes that count. V01
+contracts pass 1295/1295. The
+[full regression run](validation/21x-regressions.txt) passed 50 of 51 routes;
+its only unexpected failure was a V12 assertion expecting the new typed
+variable forms to remain opaque. That assertion was updated and the
+[targeted rerun](validation/21x-roundtrip-rerun.txt) is KNOWN with zero
+unexpected failures. Visual authoring is **69 of 80**; operational coverage
+is **140 of 196**.
 
 Card [21w](sessions/21w.md) closes `program.element_ops` (`implemented_21w`).
 Every `set_attrib`, `setattrib` and `unsetattrib` keyword of
@@ -211,6 +267,8 @@ summary](validation/21p-native/summary.txt).
 | [21u](sessions/21u.md) | Metric, view and display defaults | - | `--verify-metric-view` 39/39 | 65 of 80 |
 | [21v](sessions/21v.md) | Selectors and aggregates | - | `--verify-selectors` 31/31 | 67 of 80 |
 | [21w](sessions/21w.md) | Element mutations | - | `--verify-element-ops` 28/28 | 68 of 80 |
+| [21x](sessions/21x.md) | Variables; arrays split to 21x-arrays | - | `--verify-variables` 15/15 | 69 of 80 |
+| [21x-arrays](sessions/21x-arrays.md) | Read-section arrays; header initializer split | - | `--verify-arrays` 18/18 | 69 of 80 |
 
 Operational coverage has stayed at **140 of 196** through these cards. The
 full closing paragraph of each card, the coordinator session and every
@@ -229,6 +287,6 @@ card's own gate directory. See the procedure in [session 21](sessions/21.md).
 
 ## Exact next task
 
-Card **[21x](sessions/21x.md)** - variables and arrays.
+Card **[21x-array-headers](sessions/21x-array-headers.md)** - header initializer closure.
 
-Copy/paste prompt: `Implement continuation 21x (Variables and arrays) from planning/gui/sessions/21x.md. Read the V14 evidence and the background card first; run its real-engine gate, update coverage/status, and stop.`
+Copy/paste prompt: `Implement continuation 21x-array-headers from planning/gui/sessions/21x-array-headers.md. Run a real-engine header initializer gate, update coverage/status, and stop.`

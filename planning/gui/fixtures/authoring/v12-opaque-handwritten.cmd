@@ -1,7 +1,6 @@
-// V12 opaque fixture for fe/cube.fe: valid built-in syntax the blocks do not
-// model yet.  Each such command must import as a block kept exactly as
-// written, labelled with the coverage row and continuation card that own
-// it, and run unchanged.  Nothing here writes files or starts processes.
+// V12 fixture for fe/cube.fe: exec, a prototype and errprintf remain kept
+// text. 21x types the permanent assignment, scalar define and local list.
+// Nothing here writes files or starts processes.
 keep_me ::= 7
 define scalar_v real
 scalar_v := 4

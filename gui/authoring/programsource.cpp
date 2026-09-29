@@ -411,7 +411,16 @@ struct Parser {
                                         "local","define","return","break","continue","set","unset"};
         if(!ident(i)) return false;
         if(words.contains(word(i))) return true;
-        return is(i+1,":=") || is(i+1,"+=") || is(i+1,"-=") || is(i+1,"*=") || is(i+1,"/=");
+        if(attributeTargetAt(i)) return true;
+        return is(i+1,":=") || is(i+1,"::=") || is(i+1,"+=") || is(i+1,"-=") || is(i+1,"*=") || is(i+1,"/=");
+    }
+
+    // 21x-targets: `name.attribute op` for a quantity, method instance or
+    // variable attribute (an element name is read as an element before).
+    bool attributeTargetAt(int i) const {
+        if(!ident(i) || tok(i).text.size()<2 || !is(i+1,".") || !ident(i+2)) return false;
+        static const QStringList operators={":=","::=","+=","-=","*=","/="};
+        return !end(i+3) && operators.contains(tok(i+3).text);
     }
 
     Statement opaque(int from,int to,const QString &coverage,const QString &reason,ProgramStatementSyntax &syn) {
@@ -846,27 +855,67 @@ struct Parser {
             s.kind=Statement::Kind::Local;
             ++p;
             if(!ident(p) || boundary(p,top)) throw Unsupported{"program.variables","a local declaration form"};
-            if(is(p+1,",")) throw Unsupported{"program.variables","several locals in one declaration"};
             const auto name=tok(p).text;
             field("variable",p);
             ++p;
             s.variable=newEntity(name,"local",QString(),s.authorId);
             if(!frames.isEmpty()) frames.last().append(s.variable);
+            while(is(p,",")) {
+                ++p;
+                if(!ident(p) || boundary(p,top)) throw Unsupported{"program.variables","a local name after comma"};
+                const auto id=newEntity(tok(p).text,"local",QString(),s.authorId);
+                field("local:"+QString::number(s.parameters.size()),p);
+                s.parameters.append(id);
+                if(!frames.isEmpty()) frames.last().append(id);
+                ++p;
+            }
             return finish();
         }
         if(w=="define") {
-            s.kind=Statement::Kind::DefineArray;
             ++p;
+            if(word(p)=="constraint") {
+                s.kind=Statement::Kind::DefineConstraint;
+                field("element",p); ++p;
+                if(!ident(p) || boundary(p,top)) throw Unsupported{"data.constraints","a constraint name"};
+                s.attribute=tok(p).text; field("attribute",p); ++p;
+                if(word(p)!="formula" || !is(p+1,":"))
+                    throw Unsupported{"data.constraints","a constraint formula"};
+                p+=2;
+                const int to=scan(p,top);
+                if(to<=p) throw Unsupported{"data.constraints","an empty constraint formula"};
+                s.expression=text(p,to); syn.fields.insert("expression",{B(p),E(to-1)});
+                p=to;
+                return finish();
+            }
+            if(QStringList{"vertex","edge","facet","body","facetedge"}.contains(word(p)) && word(p+1)=="attribute") {
+                s.kind=Statement::Kind::DefineAttribute;
+                s.verb=word(p); field("element",p); p+=2;
+                if(!ident(p) || boundary(p,top)) throw Unsupported{"program.arrays","an attribute name"};
+                s.attribute=tok(p).text; field("attribute",p); ++p;
+                s.dataType=word(p); field("type",p); ++p;
+                if(!QStringList{"real","integer","string"}.contains(s.dataType))
+                    throw Unsupported{"program.arrays","an element attribute datatype"};
+                int index=0;
+                while(is(p,"[")) {
+                    ++p;
+                    const int to=scan(p,false);
+                    s.values.append(expression(p,to,s,syn,"value:"+QString::number(index++),elements));
+                    p=to;
+                    if(!is(p,"]")) invalid(p,"An attribute dimension needs ']'");
+                    ++p;
+                }
+                return finish();
+            }
+            s.kind=Statement::Kind::DefineArray;
             if(!ident(p) || boundary(p,top)) throw Unsupported{"program.variables","a define form"};
             const auto name=tok(p).text;
             const int nameAt=p;
             ++p;
             const auto type=word(p);
-            if(type!="real" && type!="integer") throw Unsupported{"program.arrays","a define of another data type"};
+            if(type!="real" && type!="integer" && type!="string") throw Unsupported{"program.arrays","a define of another data type"};
             s.dataType=type;
             field("type",p);
             ++p;
-            if(!is(p,"[")) throw Unsupported{"program.variables","a scalar define"};
             int index=0;
             while(is(p,"[")) {
                 ++p;
@@ -927,12 +976,12 @@ struct Parser {
         }
         if(elementWords.contains(w) && is(p+1,"[")) return elementAssign(s,syn,top);
         if(ident(p) && element(tok(p).text) && is(p+1,".")) return elementAssign(s,syn,top);
+        if(!elementWords.contains(w) && !isKeyword(w) && attributeTargetAt(p)) return attributeAssign(s,syn,top);
         if(ident(p) && !isKeyword(w) && tok(p).text.size()>1) {
             const auto name=tok(p).text;
             if(is(p+1,":=") && is(p+2,"{")) return command(s,syn,top);
-            if(is(p+1,":=") || is(p+1,"+=") || is(p+1,"-=") || is(p+1,"*=") || is(p+1,"/=") || is(p+1,"["))
+            if(is(p+1,":=") || is(p+1,"::=") || is(p+1,"+=") || is(p+1,"-=") || is(p+1,"*=") || is(p+1,"/=") || is(p+1,"["))
                 return assignment(s,syn,top);
-            if(is(p+1,"::=")) throw Unsupported{"program.variables","a permanent assignment"};
             if(is(p+1,"(")) return call(s,syn,top);
             // A command: this program's, or the engine's (a datafile's read
             // section defines commands such as fe/cube.fe's gogo).
@@ -1182,7 +1231,7 @@ struct Parser {
             if(!is(p,"]")) invalid(p,"An array index needs ']'");
             ++p;
         }
-        static const QStringList operators={":=","+=","-=","*=","/="};
+        static const QStringList operators={":=","::=","+=","-=","*=","/="};
         if(end(p) || !operators.contains(tok(p).text)) throw Unsupported{"roundtrip.opaque","an indexed expression"};
         s.assignOperator=tok(p).text;
         syn.fields.insert("operator",{B(p),E(p)});
@@ -1190,6 +1239,26 @@ struct Parser {
         if(is(p,"{")) throw Unsupported{"program.macros","a command definition of an indexed name"};
         s.expression=expr(p,top,s,syn,"expression");
         s.variable=target(name);
+        syn.end=E(p-1);
+        return s;
+    }
+
+    // 21x-targets: `owner.attribute op value`.  The owner and attribute are
+    // kept as written; the validator refuses a wrong pair with the engine's
+    // error (3372, 3379, 3380).
+    Statement attributeAssign(Statement &s,ProgramStatementSyntax &syn,bool top) {
+        s.kind=Statement::Kind::Assignment;
+        s.callee=tok(p).text;
+        syn.fields.insert("variable",{B(p),E(p)});
+        p+=2;
+        s.attribute=tok(p).text;
+        syn.fields.insert("attribute",{B(p),E(p)});
+        ++p;
+        s.assignOperator=tok(p).text;
+        syn.fields.insert("operator",{B(p),E(p)});
+        ++p;
+        if(is(p,"{")) throw Unsupported{"program.macros","a command definition of an attribute"};
+        s.expression=expr(p,top,s,syn,"expression");
         syn.end=E(p-1);
         return s;
     }
@@ -1470,7 +1539,7 @@ QStringList signature(const ProgramDocument &doc,const Statement &s)
         break;
     }
     case Statement::Kind::Assignment:
-        parts<<s.internal.toLower()<<s.assignOperator; for(const auto &i: s.indices) E(i); E(s.expression); break;
+        parts<<s.internal.toLower()<<s.callee.toLower()<<s.attribute.toLower()<<s.assignOperator; for(const auto &i: s.indices) E(i); E(s.expression); break;
     case Statement::Kind::Print: E(s.expression); break;
     case Statement::Kind::Printf: parts<<s.format; for(const auto &v: s.values) E(v); break;
     case Statement::Kind::Block: case Statement::Kind::If: case Statement::Kind::While:
@@ -1495,8 +1564,13 @@ QStringList signature(const ProgramDocument &doc,const Statement &s)
         for(const auto &id: s.parameters)
             if(const auto *v=doc.variable(id)) parts<<v->type+" "+v->name.toLower();
         break;
-    case Statement::Kind::Local: break;
+    case Statement::Kind::Local:
+        for(const auto &id: s.parameters) if(const auto *v=doc.variable(id)) parts<<v->name.toLower();
+        break;
     case Statement::Kind::DefineArray: parts<<s.dataType; for(const auto &v: s.values) E(v); break;
+    case Statement::Kind::DefineAttribute:
+        parts<<s.verb<<s.attribute.toLower()<<s.dataType; for(const auto &v: s.values) E(v); break;
+    case Statement::Kind::DefineConstraint: parts<<s.attribute.toLower()<<s.expression.simplified(); break;
     case Statement::Kind::Return: E(s.expression); break;
     case Statement::Kind::Call:
         parts<<s.callee.toLower()<<s.verb; for(const auto &v: s.values) E(v); E(s.condition); break;
@@ -1972,7 +2046,7 @@ QString shapeKey(const ProgramDocument &doc,const Statement &s)
     k<<QString::number(int(s.kind));
     switch(s.kind) {
     case Statement::Kind::Action: k<<s.actionId<<s.spelling; break;
-    case Statement::Kind::Assignment: k<<QString::number(s.indices.size())<<(s.internal.isEmpty()?"":"internal"); break;
+    case Statement::Kind::Assignment: k<<QString::number(s.indices.size())<<(s.internal.isEmpty()?"":"internal")<<(s.attributeTarget()?"target":""); break;
     case Statement::Kind::Printf: k<<QString::number(s.values.size()); break;
     case Statement::Kind::Call:
         k<<QString::number(s.values.size())<<(s.callee.isEmpty()?"bound":"engine")<<s.verb
@@ -2000,6 +2074,8 @@ QString shapeKey(const ProgramDocument &doc,const Statement &s)
     case Statement::Kind::FixNamed: k<<s.verb; break;
     case Statement::Kind::Procedure: case Statement::Kind::Function: k<<QString::number(s.parameters.size()); break;
     case Statement::Kind::DefineArray: k<<QString::number(s.values.size()); break;
+    case Statement::Kind::DefineAttribute: k<<QString::number(s.values.size()); break;
+    case Statement::Kind::DefineConstraint: break;
     case Statement::Kind::Return: k<<(s.expression.trimmed().isEmpty()?"":"value"); break;
     case Statement::Kind::Opaque: k<<s.text; break;
     default: break;
@@ -2014,7 +2090,9 @@ QMap<QString,QString> fieldValues(const ProgramDocument &doc,const Statement &s)
     auto name=[&](const AuthorId &id) { const auto *v=doc.variable(id); return v?v->name:QString(); };
     switch(s.kind) {
     case Statement::Kind::Assignment:
-        f["variable"]=s.internal.isEmpty()?name(s.variable):s.internal; f["operator"]=s.assignOperator; f["expression"]=s.expression;
+        f["variable"]=s.attributeTarget()?s.callee:s.internal.isEmpty()?name(s.variable):s.internal;
+        if(s.attributeTarget()) f["attribute"]=s.attribute;
+        f["operator"]=s.assignOperator; f["expression"]=s.expression;
         for(int i=0;i<s.indices.size();++i) f["index:"+QString::number(i)]=s.indices[i];
         break;
     case Statement::Kind::Print: f["expression"]=s.expression; break;
@@ -2057,11 +2135,20 @@ QMap<QString,QString> fieldValues(const ProgramDocument &doc,const Statement &s)
             f["ptype:"+QString::number(i)]=p?p->type:QString();
         }
         break;
-    case Statement::Kind::Local: f["variable"]=name(s.variable); break;
+    case Statement::Kind::Local:
+        f["variable"]=name(s.variable);
+        for(int i=0;i<s.parameters.size();++i) f["local:"+QString::number(i)]=name(s.parameters[i]);
+        break;
     case Statement::Kind::DefineArray:
         f["variable"]=name(s.variable); f["type"]=s.dataType;
         for(int i=0;i<s.values.size();++i) f["value:"+QString::number(i)]=s.values[i];
         break;
+    case Statement::Kind::DefineAttribute:
+        f["element"]=s.verb; f["attribute"]=s.attribute; f["type"]=s.dataType;
+        for(int i=0;i<s.values.size();++i) f["value:"+QString::number(i)]=s.values[i];
+        break;
+    case Statement::Kind::DefineConstraint:
+        f["attribute"]=s.attribute; f["expression"]=s.expression; break;
     case Statement::Kind::Return: if(!s.expression.trimmed().isEmpty()) f["expression"]=s.expression; break;
     case Statement::Kind::Call:
         f["callee"]=s.callee.isEmpty()?name(s.variable):s.callee;
@@ -2324,7 +2411,7 @@ QString continuationCard(const QString &coverage)
     // continuation_card of gui/authoring/coverage.csv holds the same mapping.
     static const QHash<QString,QString> cards={
         {"program.selectors","21v"},{"expr.aggregate","21v"},{"program.element_ops","21w"},
-        {"program.variables","21x"},{"program.arrays","21x"},{"program.procedures","21y"},
+        {"program.variables","21x"},{"program.arrays","21x-arrays"},{"program.procedures","21y"},
         {"program.functions","21y"},{"program.macros","21y"},{"program.io","21z"},{"program.flow","21z"},
         {"program.files","21aa"},{"program.exec","21aa"},{"program.action_blocks","21aa"},
         {"program.parallel","21ac"},{"roundtrip.opaque","21ac"},{"expr.matrix","21g"},{"expr.misc","21g"},

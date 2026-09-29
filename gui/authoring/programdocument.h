@@ -141,7 +141,7 @@ struct Statement {
                       // 21w: fix or unfix a named quantity or optimizing
                       // parameter (src/command.yac FIX_ QUANTITY_NAME_, FIX_
                       // IDENT_): `verb` fix or unfix, the name in `callee`
-                      FixNamed };
+                      FixNamed, DefineAttribute, DefineConstraint };
 
     AuthorId authorId;
     Kind kind=Kind::Action;
@@ -210,6 +210,8 @@ struct Statement {
     QString dataType;
     QVector<QString> indices;
     QString callee;
+    // DefineAttribute: element type in `verb`, attribute name in `attribute`,
+    // element datatype in `dataType`, and dimensions in `values`.
 
     // ---- V12 ----------------------------------------------------------------
     // Command: `variable` is the command entity, `body` its command block.
@@ -237,6 +239,12 @@ struct Statement {
                kind==Kind::Command;
     }
     bool isDefinition() const { return kind==Kind::Procedure || kind==Kind::Function; }
+    // 21x-targets: an Assignment to a named quantity's target, modulus,
+    // tolerance or volconst, a method instance's modulus or a variable's
+    // pdelta/pscale (src/command.yac QUANTITY_NAME_ '.' TARGET_ ..., lvalue
+    // IDENT_ '.' DELTA_).  The owner's name is in `callee`, the attribute as
+    // written in `attribute`; `variable` and `internal` stay empty.
+    bool attributeTarget() const { return kind==Kind::Assignment && !attribute.isEmpty(); }
     // A loop in the engine's sense: BREAK and CONTINUE count these
     // (src/yexparse.c loopbase).  A repeated block is not one (measured:
     // `{ ... break } 5` is engine error 1388).
@@ -414,6 +422,15 @@ public:
     // V11: why `name` cannot be a parameter, local, array or callable name.
     // V12: role "command" accepts a single letter (a letter redefinition).
     static QString declarationNameProblem(const QString &name,const QString &role);
+    // 21x-targets: the attributes an assignment may set on an owner of kind
+    // "quantity", "method_instance" or "variable" (canonical spellings), why
+    // `attribute` with operator `op` cannot be assigned on that owner with
+    // the engine's measured error (empty when it can), and the manual page
+    // and anchor ("quants.htm#quantity target") that documents it.
+    static QStringList attributeTargets(const QString &ownerKind);
+    static QString attributeTargetProblem(const QString &owner,const QString &ownerKind,const QString &attribute,
+                                          const QString &op);
+    static QString attributeTargetManual(const QString &ownerKind,const QString &attribute);
 
     // The one Evolver statement a simple block emits, without comment,
     // terminator or newline; empty with `error` set when the block is not

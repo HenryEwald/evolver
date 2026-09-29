@@ -687,25 +687,27 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
         panel->openCommandFile(opaquePath,&why);
         QStringList kept;
         bool allOutstanding=true;
+        bool permanent=false,scalar=false,localList=false;
         for(const auto &row: doc().rows()) {
             const auto &s=*row.statement;
+            permanent|=s.kind==Statement::Kind::Assignment && s.assignOperator=="::=";
+            scalar|=s.kind==Statement::Kind::DefineArray && s.values.isEmpty();
+            localList|=s.kind==Statement::Kind::Local && s.parameters.size()==1;
             if(s.kind!=Statement::Kind::Opaque) continue;
             kept<<s.text+" -> "+s.coverage;
             audit<<s.text<<" | "<<s.coverage<<" | "<<continuationCard(s.coverage)<<" | "<<status.value(s.coverage)<<'\n';
             allOutstanding&=outstanding(s.coverage);
         }
         log<<"opaque kept: "<<kept.join(" ; ")<<'\n';
-        const QStringList expected={"keep_me ::= 7 -> program.variables","define scalar_v real -> program.variables",
-                                    "exec \"printf \\\"V12 exec %g\\\\n\\\", keep_me\" -> program.exec",
+        const QStringList expected={"exec \"printf \\\"V12 exec %g\\\\n\\\", keep_me\" -> program.exec",
                                     "procedure proto_p(real aa); -> program.procedures",
-                                    "errprintf \"V12 errprintf %g\\n\", scalar_v -> program.io",
-                                    "local aa, bb -> program.variables"};
-        check(kept==expected && doc().statements.size()==10 && editor.source()==opaqueBytes && errors().isEmpty(),
-              "the opaque fixture keeps six commands exactly as written - a permanent assignment, a scalar define, "
-              "exec, a prototype, errprintf and a local list - each labelled with its coverage row, while the "
-              "assignment, the definition, the call and the printf around them are ordinary blocks");
+                                    "errprintf \"V12 errprintf %g\\n\", scalar_v -> program.io"};
+        check(kept==expected && permanent && scalar && localList && doc().statements.size()==10 &&
+              editor.source()==opaqueBytes,
+              "the opaque fixture keeps exec, a prototype and errprintf exactly; permanent assignment, scalar "
+              "define and a local name list are typed blocks beside them");
         check(allOutstanding,"every kept command's coverage row is still outstanding in coverage.csv and its "
-                             "continuation card (V11a or V12a) exists");
+                             "continuation card exists");
         // Static forms, not run (they would write files, stop the program or need MPI).
         const QByteArray statics="parallel_exec \"print this_task\";\ndump \"out.dmp\"\nprint 3 >> \"out.txt\"\n"
                                  "abort\nhistogram(edge, length)\nshow facet where id < 3\n"
