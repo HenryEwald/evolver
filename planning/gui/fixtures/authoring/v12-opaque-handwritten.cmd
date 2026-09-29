@@ -1,5 +1,5 @@
-// V12 fixture for fe/cube.fe: exec, a prototype and errprintf remain kept
-// text. 21x types the permanent assignment, scalar define and local list.
+// V12 fixture for fe/cube.fe: exec and errprintf remain kept text. 21y
+// types the prototype; 21x typed the permanent assignment, scalar define and local list.
 // Nothing here writes files or starts processes.
 keep_me ::= 7
 define scalar_v real

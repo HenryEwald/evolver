@@ -1,10 +1,28 @@
 # Integrated GUI implementation status
 
-Updated: 2026-09-28
+Updated: 2026-09-29
 
 ## Current state
 
 Phase **21 - Coverage closure batches** is **in progress** (2026-09-26).
+Card [21z](sessions/21z.md) closes `program.io` and `program.flow`:
+errprintf and binary_printf blocks, output redirection of print and printf
+(`>>`, `>>>`, `|`), a typed eprint operator, and abort and quit blocks whose
+measured effect the Program dock states. Its [real-engine gate](validation/21z-output/checks.txt)
+passes 35/35: generated and handwritten programs print the same standard
+output and standard error, kept apart, and write identical files in a
+temporary directory. [Acceptance](validation/21z-acceptance/checks.txt)
+passes 44/44 with no `program.io` or `program.flow` source-only row. Visual
+coverage is **74/80**. The [55-route regression](validation/21z-regressions.txt)
+has zero final failures; V01 contracts pass 1298/1298.
+Card [21y](sessions/21y.md) closes `program.procedures`, `program.functions`
+and `program.macros`: typed prototype blocks, permanent `::=` command blocks,
+the measured load lifetime rule and a visual choice for a published
+zero-argument command or procedure. Its [real-engine gate](validation/21y-definitions/checks.txt)
+passes 27/27; [acceptance](validation/21y-acceptance/checks.txt) passes 44/44
+with zero source-only occurrences on these rows. Visual coverage is **72/80**.
+The [53-route regression](validation/21y-regressions.txt) has zero final
+failures; V01 contracts pass 1295/1295.
 The exact next task is card **[21x-array-headers](sessions/21x-array-headers.md)**
 (header initializer closure), split from 21x-arrays.
 **Full release remains incomplete.** Phase 22
@@ -269,6 +287,8 @@ summary](validation/21p-native/summary.txt).
 | [21w](sessions/21w.md) | Element mutations | - | `--verify-element-ops` 28/28 | 68 of 80 |
 | [21x](sessions/21x.md) | Variables; arrays split to 21x-arrays | - | `--verify-variables` 15/15 | 69 of 80 |
 | [21x-arrays](sessions/21x-arrays.md) | Read-section arrays; header initializer split | - | `--verify-arrays` 18/18 | 69 of 80 |
+| [21y](sessions/21y.md) | Definitions and command macros | - | `--verify-definitions` 27/27 | 72 of 80 |
+| [21z](sessions/21z.md) | Output and flow control | - | `--verify-output` 35/35 | 74 of 80 |
 
 Operational coverage has stayed at **140 of 196** through these cards. The
 full closing paragraph of each card, the coordinator session and every

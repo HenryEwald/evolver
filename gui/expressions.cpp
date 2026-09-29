@@ -528,7 +528,8 @@ void ExpressionPanel::populatePicker()
     for(const auto &f: binaryFunctions())
         add("function:"+f.name,"function  "+f.name+"(a, b)",f.summary+"; arity 2; lexer "+f.token);
     for(const auto &op: operators()) if(!op.binary)
-        add("unary:"+op.op,"prefix  "+op.op+"  "+op.label,op.summary);
+        add("unary:"+op.op,"prefix  "+op.op+"  "+op.label,op.summary,
+            op.op=="eprint"?QString("misc.htm"):QString(),op.op=="eprint"?QString("eprint"):QString());   // 21z
     // 21i: each attribute with its measured element types, array shape and
     // manual section; then the extra attributes, quantities and method
     // instances known here and the quantity and parameter values.

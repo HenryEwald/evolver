@@ -145,6 +145,9 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     blockKind->addItem("Assign variable","assignment");
     blockKind->addItem("Print value","print");
     blockKind->addItem("Print formatted (printf)","printf");
+    // 21z: printf's variants (src/command.yac ERRPRINTF_, BINARY_PRINTF_).
+    blockKind->addItem("Print formatted to standard error (errprintf)","errprintf");
+    blockKind->addItem("Print binary bytes (binary_printf)","binary_printf");
     // V10 control flow and element blocks (src/command.yac).
     blockKind->addItem("Block { } / repeat N times","block");
     blockKind->addItem("If ... then ... else","if");
@@ -159,9 +162,14 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     blockKind->addItem("Fix or unfix a named quantity or parameter","fix_named");
     blockKind->addItem("Break out of loops","break");
     blockKind->addItem("Continue with next iteration","continue");
+    // 21z: abort and quit (src/command.yac ABORT_, QUIT_).
+    blockKind->addItem("Abort the program (abort)","abort");
+    blockKind->addItem("Quit: end the model (quit, exit or bye)","quit");
     // V11 definitions, declarations, calls and return (src/command.yac).
     blockKind->addItem("Define procedure (name, parameters, body)","procedure");
     blockKind->addItem("Define function (name, parameters, return type, body)","function");
+    blockKind->addItem("Declare procedure prototype (name, parameters)","procedure_prototype");
+    blockKind->addItem("Declare function prototype (name, parameters, return type)","function_prototype");
     blockKind->addItem("Local variable","local");
     blockKind->addItem("Define variable or array","define_array");
     blockKind->addItem("Define element extra attribute","define_attribute");
@@ -170,7 +178,13 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     blockKind->addItem("Call procedure or run command","call");
     // V12 command definitions (src/command.yac `name := { }`, `x :::= { }`).
     blockKind->addItem("Define command (name := { ... }) or redefine a single letter","command");
+    blockKind->addItem("Define permanent command (name ::= { ... })","permanent_command");
     form->addRow("Kind:",blockKind);
+    auto *definitionRule=new QLabel("Load clears ordinary commands and single-letter overrides. "
+                                    "A permanent command (::=) survives load; run the program again "
+                                    "to define ordinary commands for the new model.");
+    definitionRule->setWordWrap(true);
+    form->addRow(definitionRule);
 
     // V11 definition fields.
     callableName=new QLineEdit; callableName->setObjectName("programCallableName");
@@ -386,6 +400,35 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     valueFromBuilder=new QPushButton("Append builder value"); valueFromBuilder->setObjectName("programValueFromBuilder");
     auto valuesRow=new QHBoxLayout; valuesRow->addWidget(values,1); valuesRow->addWidget(valueFromBuilder);
     form->addRow("Values:",valuesRow);
+    // 21z: where the output goes, quit's spelling, and the block's manual.
+    outputTo=new QComboBox; outputTo->setObjectName("programOutputTo");
+    outputTo->addItem("the transcript (standard output)",QString());
+    outputTo->addItem("append to a file (>>)",">>");
+    outputTo->addItem("overwrite a file (>>>)",">>>");
+    outputTo->addItem("pipe to a shell command (|)","|");
+    outputTo->setToolTip("errprintf always writes to standard error; a redirection only creates the file");
+    outputTargetKind=new QComboBox; outputTargetKind->setObjectName("programOutputTargetKind");
+    outputTargetKind->addItem("named as text","text");
+    outputTargetKind->addItem("named by a string expression","expression");
+    outputTarget=new QLineEdit; outputTarget->setObjectName("programOutputTarget");
+    outputTarget->setPlaceholderText("file name, for example results.txt");
+    outputTargetFromBuilder=new QPushButton("From builder");
+    outputTargetFromBuilder->setObjectName("programOutputTargetFromBuilder");
+    auto outputRow=new QWidget; auto outputLayout=new QHBoxLayout(outputRow);
+    outputLayout->setContentsMargins(0,0,0,0);
+    outputLayout->addWidget(outputTo); outputLayout->addWidget(outputTargetKind);
+    outputLayout->addWidget(outputTarget,1); outputLayout->addWidget(outputTargetFromBuilder);
+    form->addRow("Output to:",outputRow);
+    quitSpelling=new QComboBox; quitSpelling->setObjectName("programQuitSpelling");
+    for(const auto &w: {"quit","exit","bye"}) quitSpelling->addItem(w,w);
+    form->addRow("Spelled:",quitSpelling);
+    flowRule=new QLabel; flowRule->setObjectName("programFlowRule"); flowRule->setWordWrap(true);
+    outputManual=new QPushButton("Manual"); outputManual->setObjectName("programOutputManual");
+    outputManual->setToolTip("Open the local manual section on this output or flow command");
+    auto ruleRow=new QWidget; auto ruleLayout=new QHBoxLayout(ruleRow);
+    ruleLayout->setContentsMargins(0,0,0,0);
+    ruleLayout->addWidget(flowRule,1); ruleLayout->addWidget(outputManual);
+    form->addRow("Effect:",ruleRow);
 
     auto blockButtons=new QHBoxLayout;
     insertWhere=new QComboBox; insertWhere->setObjectName("programInsertWhere");
@@ -593,6 +636,19 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     connect(variableManual,&QPushButton::clicked,this,[this] {
         const auto url=variableManualUrl();
         if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url));
+    });
+    connect(outputManual,&QPushButton::clicked,this,[this] {
+        const auto url=outputManualUrl();
+        if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url));
+    });
+    connect(outputTo,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
+    connect(outputTargetKind,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
+    connect(quitSpelling,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
+    connect(outputTargetFromBuilder,&QPushButton::clicked,this,[this] {
+        QString why; const auto text=builderSource(&why);
+        if(text.isEmpty()) { status->setText("Not taken: "+why); return; }
+        outputTargetKind->setCurrentIndex(outputTargetKind->findData("expression"));
+        outputTarget->setText(text);
     });
     connect(elementAttribute,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
     connect(updateBlock,&QPushButton::clicked,this,[this] {
@@ -833,7 +889,9 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
 QString ProgramPanel::formName() const
 {
     const auto kind=blockKind->currentData().toString();
-    if(kind=="procedure" || kind=="function" || kind=="command") return callableName->text().trimmed();
+    if(kind=="procedure" || kind=="function" || kind=="procedure_prototype" ||
+       kind=="function_prototype" || kind=="command" || kind=="permanent_command")
+        return callableName->text().trimmed();
     if(kind=="assignment" && assignTarget->currentData().toString()=="attribute") return QString();
     if(kind=="assignment" || kind=="local" || kind=="define_array" || kind=="define_attribute" || kind=="define_constraint") return variableName->currentText().trimmed();
     return QString();
@@ -975,7 +1033,11 @@ void ProgramPanel::refreshCallables()
                         symbol.kind+" "+symbol.name+" ( "+(arguments.isEmpty()?QString():arguments.join(", ")+" ")+")";
         auto *item=new QTreeWidgetItem(engine,{text,"engine"});
         item->setData(0,Qt::UserRole,QString("engine:%1:%2:%3").arg(symbol.kind,symbol.name).arg(symbol.argumentCount));
-        if(symbol.kind=="procedure") callTarget->addItem(symbol.name+" (engine)","engine:"+symbol.name);
+        if(symbol.kind=="procedure") {
+            callTarget->addItem(symbol.name+" (engine procedure: name())","engine:"+symbol.name);
+            if(symbol.argumentCount==0)
+                callTarget->addItem(symbol.name+" (engine command: name)","engine-command:"+symbol.name);
+        }
     }
     // 21g: matrix_multiply is a built-in command with three whole arrays.
     callTarget->addItem("matrix_multiply (built in: first x second stored in result)","builtin:matrix_multiply");
@@ -1107,7 +1169,14 @@ QString ProgramPanel::variableManualUrl() const
 {
     ActionSpec spec;
     const auto kind=blockKind->currentData().toString();
-    if(kind=="define_constraint") { spec.manualFile="datafile.htm"; spec.manualAnchor="constraint decl"; }
+    if(kind.startsWith("procedure")) { spec.manualFile="commands.htm"; spec.manualAnchor="procedure definition"; }
+    else if(kind.startsWith("function")) { spec.manualFile="commands.htm"; spec.manualAnchor="function definition"; }
+    else if(kind=="command" || kind=="permanent_command") {
+        spec.manualFile=callableName->text().trimmed().size()==1?"single.htm":"commands.htm";
+        spec.manualAnchor=spec.manualFile=="single.htm"?"redefinition":
+                          kind=="permanent_command"?"permload":"command definition";
+    }
+    else if(kind=="define_constraint") { spec.manualFile="datafile.htm"; spec.manualAnchor="constraint decl"; }
     else if(kind=="define_attribute") { spec.manualFile="datafile.htm"; spec.manualAnchor="extra decl"; }
     else if(kind=="define_array") { spec.manualFile="syntax.htm";
         spec.manualAnchor=dimensions->toPlainText().trimmed().isEmpty()?"variables":"arrays"; }
@@ -1118,6 +1187,26 @@ QString ProgramPanel::variableManualUrl() const
     } else if(kind=="assignment" && assignOperator->currentText()=="::=") {
         spec.manualFile="commands.htm"; spec.manualAnchor="permanent assignment";
     } else { spec.manualFile="syntax.htm"; spec.manualAnchor="variables"; }
+    return Actions::manualUrl(spec,Actions::documentationRoot());
+}
+
+QString ProgramPanel::outputManualUrl()
+{
+    // 21z: the form's block, or the kind chosen, names its manual section.
+    QString why;
+    auto statement=formStatement(&why);
+    Statement chosen;
+    if(statement) chosen=*statement;
+    else {
+        const auto kind=blockKind->currentData().toString();
+        chosen.kind=kind=="abort"?Statement::Kind::Abort:kind=="quit"?Statement::Kind::Quit:
+                    kind=="print"?Statement::Kind::Print:Statement::Kind::Printf;
+        if(kind=="errprintf" || kind=="binary_printf") chosen.verb=kind;
+        chosen.redirect=outputTo->currentData().toString();
+    }
+    const auto page=ProgramDocument::outputManual(chosen);
+    ActionSpec spec;
+    spec.manualFile=page.section('#',0,0); spec.manualAnchor=page.section('#',1);
     return Actions::manualUrl(spec,Actions::documentationRoot());
 }
 
@@ -1183,14 +1272,44 @@ void ProgramPanel::updateFormVisibility()
     showRow(assignTarget,kind=="assignment");
     targetOwner->setVisible(attributeAssign); targetAttribute->setVisible(attributeAssign);
     variableName->setVisible(kind=="assignment" && !attributeAssign); assignOperator->setVisible(kind=="assignment" || kind=="element_assign");
-    variableManual->setVisible(kind=="assignment" || kind=="local" || kind=="define_array" || kind=="define_attribute" || kind=="define_constraint");
+    variableManual->setVisible(kind=="assignment" || kind=="local" || kind=="define_array" ||
+                               kind=="define_attribute" || kind=="define_constraint" ||
+                               kind=="procedure" || kind=="function" || kind=="procedure_prototype" ||
+                               kind=="function_prototype" || kind=="command" || kind=="permanent_command");
     expression->setVisible(kind=="assignment" || kind=="print" || valued || kind=="define_constraint");
     expressionFromBuilder->setVisible(kind=="assignment" || kind=="print" || valued || kind=="define_constraint");
-    show(format,kind=="printf");
+    const bool formatted=kind=="printf" || kind=="errprintf" || kind=="binary_printf";   // 21z
+    show(format,formatted);
+    format->setPlaceholderText(kind=="binary_printf"?QString("binary format, for example %d%lf (bytes, not text)"):
+                               QString("%1 format, for example Energy %.17g\\n").arg(kind));
+    const bool output=kind=="print" || formatted;
+    const bool redirected=output && !outputTo->currentData().toString().isEmpty();
+    showRow(outputTo,output);
+    outputTargetKind->setVisible(redirected); outputTarget->setVisible(redirected);
+    outputTargetFromBuilder->setVisible(redirected);
+    outputTarget->setPlaceholderText(outputTo->currentData().toString()=="|"?
+                                     "shell command, for example sort > sorted.txt":"file name, for example results.txt");
+    show(quitSpelling,kind=="quit");
+    showRow(flowRule,output || kind=="abort" || kind=="quit");
+    {
+        Statement shown;
+        shown.kind=kind=="abort"?Statement::Kind::Abort:Statement::Kind::Quit;
+        shown.verb=quitSpelling->currentData().toString();
+        flowRule->setText(kind=="abort" || kind=="quit"?ProgramDocument::flowEffect(shown):
+                          kind=="errprintf"?QString("errprintf writes to standard error, which the transcript "
+                                                    "keeps apart from standard output; a redirection does not "
+                                                    "take it"):
+                          kind=="binary_printf"?QString("binary_printf writes bytes, not text: %c one byte, %d two "
+                                                        "(%ld four), %f four (%lf eight), %s a text; redirect it to "
+                                                        "a file"):
+                          redirected?QString(">> appends to the file, >>> replaces it, | pipes to the command"):
+                          QString("print and printf write to standard output, in order"));
+    }
     // V11 fields.
-    const bool definition=kind=="procedure" || kind=="function";
-    show(callableName,definition || kind=="command");
-    show(dataType,kind=="function" || kind=="define_array" || kind=="define_attribute");
+    const bool definition=kind=="procedure" || kind=="function" ||
+                          kind=="procedure_prototype" || kind=="function_prototype";
+    show(callableName,definition || kind=="command" || kind=="permanent_command");
+    show(dataType,kind=="function" || kind=="function_prototype" || kind=="define_array" || kind=="define_attribute");
     show(declarationElement,kind=="define_attribute");
     showRow(parameterList,definition);
     show(dimensions,kind=="define_array" || kind=="define_attribute");
@@ -1200,10 +1319,11 @@ void ProgramPanel::updateFormVisibility()
     show(indices,kind=="assignment" && !attributeAssign);
     if(kind=="local" || kind=="define_array" || kind=="define_attribute" || kind=="define_constraint") { variableName->setVisible(true); assignOperator->setVisible(false); }
     if(kind=="return") { expression->setVisible(true); expressionFromBuilder->setVisible(true); }
-    values->setVisible(kind=="printf"); valueFromBuilder->setVisible(kind=="printf");
+    values->setVisible(formatted); valueFromBuilder->setVisible(formatted);
     // V10 fields.
     const auto *called=kind=="call"?editor.program().variable(callTarget->currentData().toString()):nullptr;
-    const bool commandCall=called && called->role=="command";
+    const bool commandCall=(called && called->role=="command") ||
+                           callTarget->currentData().toString().startsWith("engine-command:");
     const bool tested=kind=="block" || kind=="if" || kind=="while" || kind=="do_while" || kind=="for" || commandCall;
     condition->setVisible(tested); conditionFromBuilder->setVisible(tested); conditionLabel->setVisible(tested);
     conditionLabel->setText(kind=="block" || commandCall?"Repeat count:":"Test:");
@@ -1319,14 +1439,20 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
         if(s.expression.isEmpty()) { if(why) *why="enter the value"; return std::nullopt; }
         for(const auto &line: indices->toPlainText().split('\n'))
             if(!line.trimmed().isEmpty()) s.indices.append(line.trimmed());
-    } else if(kind=="procedure" || kind=="function") {
-        s.kind=kind=="procedure"?Statement::Kind::Procedure:Statement::Kind::Function;
+    } else if(kind=="procedure" || kind=="function" || kind=="procedure_prototype" || kind=="function_prototype") {
+        s.kind=kind.startsWith("procedure")?Statement::Kind::Procedure:Statement::Kind::Function;
+        s.prototype=kind.endsWith("_prototype");
         const auto name=callableName->text().trimmed();
-        const auto problem=ProgramDocument::declarationNameProblem(name,kind);
+        const auto problem=ProgramDocument::declarationNameProblem(name,s.kind==Statement::Kind::Procedure?"procedure":"function");
         if(!problem.isEmpty()) { if(why) *why=problem; return std::nullopt; }
-        if(kind=="function") s.dataType=dataType->currentData().toString();
-    } else if(kind=="command") {
+        if(s.kind==Statement::Kind::Function) s.dataType=dataType->currentData().toString();
+    } else if(kind=="command" || kind=="permanent_command") {
         s.kind=Statement::Kind::Command;
+        if(kind=="permanent_command") s.spelling="permanent";
+        if(s.spelling=="permanent" && callableName->text().trimmed().size()==1) {
+            if(why) *why="a permanent command needs a multi-character name; single-letter :::= is cleared by load";
+            return std::nullopt;
+        }
         const auto problem=ProgramDocument::declarationNameProblem(callableName->text().trimmed(),"command");
         if(!problem.isEmpty()) { if(why) *why=problem; return std::nullopt; }
     } else if(kind=="local") {
@@ -1380,22 +1506,49 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
                 return std::nullopt;
             }
         }
+        else if(target.startsWith("engine-command:")) { s.callee=target.mid(15); s.verb="command"; }
         else if(target.startsWith("engine:")) s.callee=target.mid(7); else s.variable=target;
         for(const auto &line: callArguments->toPlainText().split('\n'))
             if(!line.trimmed().isEmpty()) s.values.append(line.trimmed());
-        if(const auto *v=editor.program().variable(s.variable); v && v->role=="command") {
+        if((editor.program().variable(s.variable) && editor.program().variable(s.variable)->role=="command") ||
+           s.verb=="command") {
             if(!s.values.isEmpty()) { if(why) *why="a command takes no arguments; give a repeat count"; return std::nullopt; }
             s.condition=condition->text().trimmed();
         }
-    } else if(kind=="print") {
-        s.kind=Statement::Kind::Print;
-        s.expression=expression->text().trimmed();
-        if(s.expression.isEmpty()) { if(why) *why="enter the value to print"; return std::nullopt; }
-    } else if(kind=="printf") {
-        s.kind=Statement::Kind::Printf;
-        s.format=format->text();
-        for(const auto &line: values->toPlainText().split('\n'))
-            if(!line.trimmed().isEmpty()) s.values.append(line.trimmed());
+    } else if(kind=="print" || kind=="printf" || kind=="errprintf" || kind=="binary_printf") {
+        if(kind=="print") {
+            s.kind=Statement::Kind::Print;
+            s.expression=expression->text().trimmed();
+            if(s.expression.isEmpty()) { if(why) *why="enter the value to print"; return std::nullopt; }
+        } else {
+            s.kind=Statement::Kind::Printf;
+            if(kind!="printf") s.verb=kind;
+            s.format=format->text();
+            for(const auto &line: values->toPlainText().split('\n'))
+                if(!line.trimmed().isEmpty()) s.values.append(line.trimmed());
+        }
+        // 21z: a file or command named as text is written as a quoted
+        // literal; a string expression is taken as written.
+        s.redirect=outputTo->currentData().toString();
+        if(!s.redirect.isEmpty()) {
+            const auto target=outputTarget->text();
+            if(target.trimmed().isEmpty()) {
+                if(why) *why=s.redirect=="|"?"enter the command to pipe to":"enter the file name";
+                return std::nullopt;
+            }
+            if(outputTargetKind->currentData().toString()=="text") {
+                if(target.endsWith('\\')) {
+                    if(why) *why="a name cannot end in a backslash (it would escape the closing quote)";
+                    return std::nullopt;
+                }
+                s.target=Expressions::quoteText(target);
+            } else s.target=target.trimmed();
+        }
+    } else if(kind=="abort") {
+        s.kind=Statement::Kind::Abort;
+    } else if(kind=="quit") {
+        s.kind=Statement::Kind::Quit;
+        s.verb=quitSpelling->currentData().toString();
     } else if(kind=="block" || kind=="if" || kind=="while" || kind=="do_while") {
         s.kind=kind=="block"?Statement::Kind::Block:kind=="if"?Statement::Kind::If:
                kind=="while"?Statement::Kind::While:Statement::Kind::DoWhile;
@@ -1623,7 +1776,9 @@ void ProgramPanel::loadForm(const Statement &s)
         break;
     case Statement::Kind::Procedure:
     case Statement::Kind::Function: {
-        blockKind->setCurrentIndex(blockKind->findData(s.kind==Statement::Kind::Procedure?"procedure":"function"));
+        blockKind->setCurrentIndex(blockKind->findData(s.kind==Statement::Kind::Procedure?
+                                (s.prototype?"procedure_prototype":"procedure"):
+                                (s.prototype?"function_prototype":"function")));
         const auto &program=editor.program();
         if(const auto *v=program.variable(s.variable)) callableName->setText(v->name);
         if(s.kind==Statement::Kind::Function) dataType->setCurrentIndex(dataType->findData(s.dataType));
@@ -1669,25 +1824,42 @@ void ProgramPanel::loadForm(const Statement &s)
         blockKind->setCurrentIndex(blockKind->findData("call"));
         callTarget->setCurrentIndex(callTarget->findData(s.callee.isEmpty()?s.variable:
                                                          (s.verb=="builtin"?"builtin:"+s.callee.toLower():
+                                                          s.verb=="command"?"engine-command:"+s.callee:
                                                           "engine:"+s.callee)));
         callArguments->setPlainText(QStringList(s.values.begin(),s.values.end()).join('\n'));
         condition->setText(s.condition);
         break;
     case Statement::Kind::Command:
-        blockKind->setCurrentIndex(blockKind->findData("command"));
+        blockKind->setCurrentIndex(blockKind->findData(s.spelling=="permanent"?"permanent_command":"command"));
         if(const auto *v=editor.program().variable(s.variable)) callableName->setText(v->name);
         break;
     case Statement::Kind::Opaque:
         // Kept as written: no form edits it; the text pane does.
         break;
     case Statement::Kind::Print:
-        blockKind->setCurrentIndex(2);
-        expression->setText(s.expression);
+    case Statement::Kind::Printf: {
+        if(s.kind==Statement::Kind::Print) {
+            blockKind->setCurrentIndex(blockKind->findData("print"));
+            expression->setText(s.expression);
+        } else {
+            blockKind->setCurrentIndex(blockKind->findData(s.verb.isEmpty()?QString("printf"):s.verb));
+            format->setText(s.format);
+            values->setPlainText(QStringList(s.values.begin(),s.values.end()).join('\n'));
+        }
+        // 21z: one quoted literal shows as its text.
+        outputTo->setCurrentIndex(qMax(0,outputTo->findData(s.redirect)));
+        const auto parsed=Expressions::parse(s.target);
+        const bool literal=parsed.expr && parsed.expr->kind==Expressions::Kind::String;
+        outputTargetKind->setCurrentIndex(outputTargetKind->findData(literal?"text":"expression"));
+        outputTarget->setText(literal?Expressions::decodeString(parsed.expr->text):s.target);
         break;
-    case Statement::Kind::Printf:
-        blockKind->setCurrentIndex(3);
-        format->setText(s.format);
-        values->setPlainText(QStringList(s.values.begin(),s.values.end()).join('\n'));
+    }
+    case Statement::Kind::Abort:
+        blockKind->setCurrentIndex(blockKind->findData("abort"));
+        break;
+    case Statement::Kind::Quit:
+        blockKind->setCurrentIndex(blockKind->findData("quit"));
+        quitSpelling->setCurrentIndex(qMax(0,quitSpelling->findData(s.verb)));
         break;
     case Statement::Kind::Block:
     case Statement::Kind::If:

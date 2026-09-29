@@ -128,7 +128,12 @@ const QList<OperatorInfo> &operators()
         {"=","equation",EQUATION,true,false,ValueType::Boolean,"datafile formula equation"},
         {"-","negate",NEGATE,false,true,ValueType::Numeric,"unary minus; binds looser than ^"},
         {"+","unary plus",NEGATE,false,true,ValueType::Numeric,"unary plus"},
-        {"!","not",NOT,false,true,ValueType::Boolean,"logical not; binds looser than comparisons"}};
+        {"!","not",NOT,false,true,ValueType::Boolean,"logical not; binds looser than comparisons"},
+        // 21z: src/command.yac rexpr EPRINT_ rexpr, the tightest binding
+        // (so eprint 2^3 is (eprint 2)^3).  It prints its operand on standard
+        // output and passes the value on, without a datatype (measured).
+        {"eprint","print value",PRIMARY,false,true,ValueType::Numeric,
+         "prints the value on standard output and passes it on; only as a whole value (misc.htm#eprint)"}};
     return list;
 }
 
@@ -1737,6 +1742,25 @@ std::optional<Expr> Parser::prefix()
             auto result=unary(token.text,*operand);
             result.begin=token.begin; result.end=operand->end; return result;
         }
+        // 21z: eprint binds tighter than every operator (%nonassoc EPRINT_
+        // last in src/command.yac), so its operand is one prefix operand.
+        if(isWord("eprint")) {
+            take();
+            if(peek().type==Token::String) {
+                fail("eprint prints a number, not a text (engine error 2886, Syntax: EPRINT expression)",
+                     peek().begin);
+                return std::nullopt;
+            }
+            auto operand=expression(PRIMARY);
+            if(!operand) return std::nullopt;
+            if(typeOf(*operand)==ValueType::String) {
+                fail("eprint prints a number, not a text (engine error 2886, Syntax: EPRINT expression)",token.begin);
+                return std::nullopt;
+            }
+            auto result=unary("eprint",*operand);
+            if(token.text!="eprint") result.spelling=token.text;
+            result.begin=token.begin; result.end=operand->end; return result;
+        }
         return identifier();
     case Token::Backquote: {
         int k=position+1;
@@ -1884,7 +1908,7 @@ namespace {
 int levelOf(const Expr &e)
 {
     switch(e.kind) {
-    case Kind::Unary: return e.text=="!"?NOT:NEGATE;
+    case Kind::Unary: return e.text=="!"?NOT:e.text=="eprint"?PRIMARY:NEGATE;
     case Kind::Binary: {
         if(e.text=="=") return EQUATION;
         if(const auto *info=findOperator(e.text,true)) return info->precedence;
@@ -1971,6 +1995,8 @@ struct Printer {
             const auto &operand=e.children.value(0);
             bool parens=levelOf(operand)<levelOf(e) ||
                 (operand.kind==Kind::Unary);
+            // 21z: eprint -3 and eprint eprint 3 read as written (measured).
+            if(e.text=="eprint") parens=operand.kind!=Kind::Unary && levelOf(operand)<PRIMARY;
             if(e.text=="!" && (operand.kind==Kind::Binary || operand.kind==Kind::Conditional)) parens=true;
             const auto symbol=op(e);
             return symbol+(symbol.size()>1 && symbol.at(0).isLetter()?" ":"")+wrap(operand,parens);
@@ -2870,6 +2896,37 @@ QList<Diagnostic> validate(const Expr &expr,const Context &context)
 {
     Validator validator{context,{},context.elements,&expr};
     validator.visit(expr);
+    // 21z: an eprint value has no datatype (src/yexparse.c EPRINT_), so the
+    // engine refuses it as an operand (ERROR 3711, measured for + * - ^ and
+    // sqrt()).  Measured where it is kept: the whole value of a command
+    // field, an aggregate's body, a user function or procedure argument, an
+    // element or array index, a conditional's test and another eprint.
+    std::function<void(const Expr &,const Expr *,int)> eprints=[&](const Expr &e,const Expr *parent,int index) {
+        if(e.kind==Kind::Unary && e.text=="eprint") {
+            if(context.where!=Context::Command)
+                validator.error(e,"eprint_context","eprint prints while a command runs; it belongs in commands, "
+                                "not in a datafile value");
+            else if(parent) {
+                const bool kept=(parent->kind==Kind::Unary && parent->text=="eprint") ||
+                                (parent->kind==Kind::Aggregate && index==0) ||
+                                parent->kind==Kind::FunctionCall || parent->kind==Kind::ArrayElement ||
+                                parent->kind==Kind::ElementRef ||
+                                (parent->kind==Kind::Attribute && !parent->element.isEmpty()) ||
+                                (parent->kind==Kind::Conditional && index==0);
+                static const QStringList comparisons={"==","!=","<",">","<=",">="};
+                if(!kept && parent->kind==Kind::Binary && comparisons.contains(parent->text))
+                    validator.error(e,"eprint_operand","An eprint value has no datatype, so a comparison of it is "
+                                    "unreliable (measured: where eprint id < 2 selected every vertex). Put eprint "
+                                    "around the whole test, for example eprint (id < 2)");
+                else if(!kept)
+                    validator.error(e,"eprint_operand","An eprint value has no datatype, so the engine refuses it as "
+                                    "an operand of '"+parent->text+"' (ERROR 3711, operand datatype is not numeric; "
+                                    "measured). Use eprint on the whole value, for example print eprint x");
+            }
+        }
+        for(int i=0;i<e.children.size();++i) eprints(e.children[i],&e,i);
+    };
+    eprints(expr,nullptr,-1);
     if(context.where!=Context::Command && typeOf(expr)==ValueType::String)
         validator.error(expr,"type_mismatch","A datafile value must be numeric");
     return validator.out;

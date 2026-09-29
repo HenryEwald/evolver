@@ -1,0 +1,20 @@
+PASS handwritten array fixture saved
+PASS element extra attributes and arithmetic import as typed blocks
+PASS array fixture validates
+PASS canonical array source generated
+PASS generated array source reads back with the same bound blocks and AuthorIds
+PASS Program dock offers an element declaration form
+PASS dock fields produce an indexed extra attribute and its Manual link works
+PASS Undo and Redo preserve the declaration AuthorId
+PASS real CLI runs generated and handwritten declarations, scaling and addition with identical contents
+PASS read-section constraint declaration has a typed constraint block
+PASS real CLI refuses a partial 2-D print index with ERROR 3268
+PASS real CLI refuses assignment to a string array
+PASS string array declaration is typed even though element assignment is refused
+PASS real CLI refuses an edge datatype array at declaration
+PASS author refuses array * array syntax and directs the user to matrix_multiply
+PASS real CLI refuses direct array * array syntax
+PASS header initializer fixture saved
+PASS real CLI reads and evaluates a datafile-header initializer
+checks 18
+RESULT PASS

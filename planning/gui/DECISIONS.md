@@ -1709,3 +1709,37 @@ a new user decision.
   `data.method_defaults` are `implemented_21p`. Measured and not in this
   card: `parameter pp=2` (no spaces) loads in the engine but the parameters
   importer does not read it. `src/` and protocol v1 are unchanged.
+- D-096 (card 21z: output and flow control): errprintf and binary_printf are
+  printf blocks with a verb, and a print or printf block carries an optional
+  output redirection (`>>` append, `>>>` overwrite, `|` pipe) with its target
+  kept as an exact string expression. The Program dock names the file or
+  command as plain text (written as a quoted literal) or takes a string
+  expression from the builder. eprint is a typed unary Expression node with
+  the tightest binding (src/command.yac `%nonassoc EPRINT_`). abort and quit
+  (spelled quit, exit or bye) are flow blocks. Semantics are measured on the
+  CLI (69 probes, `21z-output/engine-rules.txt`) and in the real engine, not
+  taken from the manual. eprint prints to standard output, not standard error.
+  Its value has no datatype: as an operand it is engine error 3711, a
+  comparison of it is unreliable (a where predicate stopped filtering), in a
+  while test it corrupts the evaluation stack (1298 or 5243), in a repeat count
+  it is 1387, and `print eprint x >> file` crashes the CLI. The author refuses
+  all of these and accepts eprint in the 15 positions where the CLI runs it.
+  errprintf writes to standard error and ignores a redirection, which only
+  creates or empties the file (warned). binary_printf writes little-endian
+  bytes with its own conversion loop (`%d` two bytes, `%ld` four, `%f` four,
+  `%lf` eight, `%s` a text; `%%` is read as a conversion; an unrecognized
+  letter takes no value; 3212, 4023); unredirected, its bytes enter the
+  transcript (warned). printf and errprintf conversions reuse the 21h sprintf
+  checks (one src/evalmore.c routine), so `%i`, `%c` and `%ld` are refused as
+  unrecognized; a printf whose sprintf value takes the rest of the list is now
+  one typed value, refused as 3111. A numeric redirection target is 2331,
+  2332 or 2330. A redirection of any other command, or a second redirection,
+  stays kept text on `program.files` (card 21aa). abort ends the whole run:
+  the procedure, loop or command it is in, the rest of the file and every file
+  that read it; ERROR 3234 names its line and the dock maps it to the abort
+  block; output already written stays, later definitions are not read, and the
+  model is kept. quit ends the model: the real engine drops the surface and
+  waits for a datafile at NO_MODEL, and the CLI exits with code 0; the check
+  warns. Rows `program.io` and `program.flow` are `implemented_21z` (visual 74
+  of 80). Author JSON adds optional fields; format_version stays 1. `src/`
+  and protocol v1 are unchanged.

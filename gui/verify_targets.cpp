@@ -124,6 +124,7 @@ int verifyTargets(Shell &shell,Engine &active,const QString &engineExecutable,co
     // The 21i measurement model with qvol a fixed quantity (it has a target)
     // and an optimizing parameter.
     auto modelText=readPath("planning/gui/validation/21i-references/q21i.fe");
+    modelText.replace("\r\n","\n"); // Checkout may convert the committed LF fixture to CRLF.
     modelText.replace("// 21i measurement model","// 21x-targets measurement model, from the 21i model");
     modelText.replace("quantity qvol info_only","quantity qvol fixed=0.5");
     modelText.replace("parameter side21 = 3\n","parameter side21 = 3\noptimizing_parameter opt21 = 2 pdelta = 0.01 pscale = 1\n");

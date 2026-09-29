@@ -52,5 +52,7 @@ element-ops
 variables
 arrays
 targets
+definitions
+output
 workflow
 shell

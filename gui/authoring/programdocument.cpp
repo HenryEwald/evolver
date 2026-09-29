@@ -70,27 +70,6 @@ void renameQualifier(Expressions::Expr &expr,const QString &from,const QString &
     for(auto &child: expr.children) renameQualifier(child,from,to);
 }
 
-// Conversions in a printf format, not counting %%.  Guidance only: the
-// engine's printf reads one value per conversion.
-int conversions(const QString &format,QString *problem)
-{
-    int count=0;
-    for(int i=0;i<format.size();++i) {
-        if(format.at(i)=='\\') { ++i; continue; }
-        if(format.at(i)!='%') continue;
-        if(i+1<format.size() && format.at(i+1)=='%') { ++i; continue; }
-        int j=i+1;
-        while(j<format.size() && QString("-+ #0123456789.lhL").contains(format.at(j))) ++j;
-        if(j>=format.size() || !QString("diouxXeEfgGcs").contains(format.at(j))) {
-            if(problem) *problem=QString("'%1' at position %2 is not a complete printf conversion")
-                                  .arg(format.mid(i,j-i+1)).arg(i+1);
-            return -1;
-        }
-        ++count; i=j;
-    }
-    return count;
-}
-
 const QList<QPair<Statement::Kind,QString>> &kindNames()
 {
     static const QList<QPair<Statement::Kind,QString>> list={
@@ -107,7 +86,8 @@ const QList<QPair<Statement::Kind,QString>> &kindNames()
         {Statement::Kind::DefineConstraint,"define_constraint"},
         {Statement::Kind::Return,"return"},{Statement::Kind::Call,"call"},
         {Statement::Kind::Command,"command"},{Statement::Kind::Opaque,"opaque"},
-        {Statement::Kind::FixNamed,"fix_named"}};
+        {Statement::Kind::FixNamed,"fix_named"},
+        {Statement::Kind::Abort,"abort"},{Statement::Kind::Quit,"quit"}};   // 21z
     return list;
 }
 
@@ -267,6 +247,7 @@ QVector<QPair<QString,QString>> fieldsOf(const Statement &s)
     for(int i=0;i<s.selector.steps.size();++i)
         if(!s.selector.steps[i].index.isEmpty()) fields.append({"step_index:"+QString::number(i),s.selector.steps[i].index});
     if(!s.selector.where.isEmpty()) fields.append({"where",s.selector.where});
+    if(!s.target.isEmpty()) fields.append({"target",s.target});   // 21z
     return fields;
 }
 
@@ -592,7 +573,9 @@ const ProgramVariable *ProgramDocument::resolveAt(const QString &name,const Auth
 const Statement *ProgramDocument::definitionOf(const AuthorId &callable) const
 {
     const Statement *found=nullptr;
-    walk(statements,[&](const Statement &s) { if(!found && definesCallable(s) && s.variable==callable) found=&s; });
+    walk(statements,[&](const Statement &s) {
+        if(definesCallable(s) && s.variable==callable && (!found || (found->prototype && !s.prototype))) found=&s;
+    });
     return found;
 }
 
@@ -654,6 +637,7 @@ QVector<ProgramDocument::ExpressionField> ProgramDocument::expressionFields() co
             for(const auto &step: s.selector.steps) add(s,"selector index",step.index,elements);
             add(s,"where",s.selector.where,opens?inner:elements);
             add(s,"condition",s.condition,elements);
+            add(s,"target",s.target,elements);   // 21z
             visit(s.init,elements); visit(s.step,elements);
             visit(s.body,s.kind==Statement::Kind::Foreach?inner:elements);
             visit(s.elseBody,elements);
@@ -923,6 +907,35 @@ QString ProgramDocument::attributeTargetManual(const QString &ownerKind,const QS
     return "commands.htm#assignment";
 }
 
+QString ProgramDocument::outputManual(const Statement &s)
+{
+    // 21z: doc/commands.htm and doc/misc.htm anchors.
+    if(s.kind==Statement::Kind::Abort) return "commands.htm#abort";
+    if(s.kind==Statement::Kind::Quit) return "commands.htm#quit";
+    if(!s.redirect.isEmpty()) return "commands.htm#redirection";
+    if(s.kind==Statement::Kind::Printf)
+        return s.verb=="errprintf"?"commands.htm#errprintf":
+               s.verb=="binary_printf"?"commands.htm#binary_printf":"commands.htm#printf";
+    if(s.kind==Statement::Kind::Print && s.expression.contains("eprint",Qt::CaseInsensitive)) return "misc.htm#eprint";
+    return "commands.htm#print";
+}
+
+QString ProgramDocument::flowEffect(const Statement &s)
+{
+    // 21z: measured on the CLI (planning/gui/validation/21z-output/engine-rules.txt)
+    // and in the real engine (--verify-output).
+    if(s.kind==Statement::Kind::Abort)
+        return "abort ends the whole program run at once: the rest of the program, the procedure, loop or "
+               "command it is in and any file that read this one are not run, and the engine reports ERROR 3234 "
+               "(command aborted) naming this line. Output already written stays; definitions after it are not "
+               "read. The model is kept and the engine is ready for the next command.";
+    if(s.kind==Statement::Kind::Quit)
+        return "'"+s.verb+"' ends the model: the engine drops the surface, stops reading the program and waits "
+               "for a new datafile, so no later block runs. The command-line Evolver exits at this point. Use "
+               "abort to stop only the program.";
+    return QString();
+}
+
 QString ProgramDocument::declarationNameProblem(const QString &name,const QString &role)
 {
     // A parameter or local is read by the argident/localid rules, a callable
@@ -1036,9 +1049,9 @@ QString ProgramDocument::statementSource(const Statement &s,QString *error) cons
             parameters<<p->type+" "+p->name;
         }
         const QString list="( "+(parameters.isEmpty()?QString():parameters.join(", ")+" ")+")";
-        if(s.kind==Statement::Kind::Procedure) return "procedure "+v->name+" "+list+" {";
+        if(s.kind==Statement::Kind::Procedure) return "procedure "+v->name+" "+list+(s.prototype?";":" {");
         if(s.dataType.isEmpty()) return fail("Choose the function's return type");
-        return "function "+s.dataType+" "+v->name+" "+list+" {";
+        return "function "+s.dataType+" "+v->name+" "+list+(s.prototype?";":" {");
     }
     case Statement::Kind::Local: {
         const auto *v=variable(s.variable);
@@ -1100,13 +1113,31 @@ QString ProgramDocument::statementSource(const Statement &s,QString *error) cons
         return name+"("+arguments.join(", ")+")";
     }
     case Statement::Kind::Print:
-        if(s.expression.trimmed().isEmpty()) return fail("The print block has no value");
-        return "print "+s.expression.trimmed();
     case Statement::Kind::Printf: {
-        QString text="printf \""+s.format+"\"";
-        for(const auto &value: s.values) text+=", "+value.trimmed();
+        QString text;
+        if(s.kind==Statement::Kind::Print) {
+            if(s.expression.trimmed().isEmpty()) return fail("The print block has no value");
+            text="print "+s.expression.trimmed();
+        } else {
+            if(!s.verb.isEmpty() && s.verb!="errprintf" && s.verb!="binary_printf")
+                return fail("Choose printf, errprintf or binary_printf");
+            text=(s.verb.isEmpty()?QString("printf"):s.verb)+" \""+s.format+"\"";
+            for(const auto &value: s.values) text+=", "+value.trimmed();
+        }
+        // 21z: output redirection (src/command.yac command REDIRECT_ ...).
+        if(!s.redirect.isEmpty()) {
+            if(s.redirect!=">>" && s.redirect!=">>>" && s.redirect!="|")
+                return fail("Choose append (>>), overwrite (>>>) or pipe (|)");
+            if(s.target.trimmed().isEmpty())
+                return fail(s.redirect=="|"?"The pipe names no command":"The redirection names no file");
+            text+=" "+s.redirect+" "+s.target.trimmed();
+        }
         return text;
     }
+    case Statement::Kind::Abort: return "abort";
+    case Statement::Kind::Quit:
+        if(s.verb!="quit" && s.verb!="exit" && s.verb!="bye") return fail("Choose quit, exit or bye");
+        return s.verb;
     case Statement::Kind::Block: return "{";
     case Statement::Kind::If:
         if(s.condition.trimmed().isEmpty()) return fail("The if block has no test");
@@ -1186,7 +1217,7 @@ QString ProgramDocument::statementSource(const Statement &s,QString *error) cons
     case Statement::Kind::Command: {
         const auto *v=variable(s.variable);
         if(!v) return fail("The command block names no command");
-        return v->name+(v->name.size()==1?" :::= {":" := {");
+        return v->name+(v->name.size()==1?" :::= {":s.spelling=="permanent"?" ::= {":" := {");
     }
     case Statement::Kind::Opaque:
         if(s.text.trimmed().isEmpty()) return fail("The kept text is empty");
@@ -1210,8 +1241,14 @@ QString ProgramDocument::describe(const Statement &s) const
         return (spec?spec->title:s.actionId)+": "+shown;
     }
     case Statement::Kind::Assignment: return "Assign: "+shown;
-    case Statement::Kind::Print: return "Print: "+shown;
-    case Statement::Kind::Printf: return "Print formatted: "+text;
+    case Statement::Kind::Print:
+        return (s.redirect.isEmpty()?"Print: ":s.redirect=="|"?"Print to a command: ":"Print to a file: ")+shown;
+    case Statement::Kind::Printf:
+        return (s.verb=="errprintf"?"Print formatted to standard error: ":
+                s.verb=="binary_printf"?"Print binary: ":"Print formatted: ")+
+               (s.redirect.isEmpty()?QString():s.redirect=="|"?"(to a command) ":"(to a file) ")+shown;
+    case Statement::Kind::Abort: return "Abort the program: "+shown;
+    case Statement::Kind::Quit: return "Quit (ends the model): "+shown;
     case Statement::Kind::Block:
         return s.condition.trimmed().isEmpty()?"Block: { ... }":"Repeat "+s.condition.trimmed()+" times: { ... } "+
                s.condition.trimmed();
@@ -1225,8 +1262,8 @@ QString ProgramDocument::describe(const Statement &s) const
     case Statement::Kind::ElementVerb: return "Element operation: "+shown;
     case Statement::Kind::Break: return "Break: "+shown;
     case Statement::Kind::Continue: return "Continue: "+shown;
-    case Statement::Kind::Procedure: return "Define procedure: "+shown;
-    case Statement::Kind::Function: return "Define function: "+shown;
+    case Statement::Kind::Procedure: return (s.prototype?"Procedure prototype: ":"Define procedure: ")+shown;
+    case Statement::Kind::Function: return (s.prototype?"Function prototype: ":"Define function: ")+shown;
     case Statement::Kind::Local: return "Local variable: "+shown;
     case Statement::Kind::DefineArray: return "Define variable or array: "+shown;
     case Statement::Kind::DefineAttribute: return "Define element attribute: "+shown;
@@ -1513,6 +1550,10 @@ struct Checker {
                 issue(out,"call_before_definition","Function '"+name+"' is called before its definition block "
                       "(block "+doc.label(v->owner)+"); the engine reads an unexpected new identifier (engine error "
                       "2381)",s.authorId,field);
+            else if(v->role=="function" && current.value(v->authorId) && current.value(v->authorId)->prototype &&
+                    guarded==0)
+                issue(out,"prototype_without_body","Function '"+name+"' has only a prototype here; execute its "
+                      "body before calling it (engine error 2622)",s.authorId,field);
             else if(v->role!="function")
                 issue(out,"not_a_function","'"+name+"' is a variable, not a function",s.authorId,field);
         }
@@ -1819,6 +1860,7 @@ struct Checker {
         // callable recursively (measured).
         defined.insert(v->authorId);
         current.insert(v->authorId,&s);
+        if(s.prototype) return;
         frames.stack.append(parameterFrame);
         callables.append(&s);
         const int savedLoops=loops,savedRepeats=repeats;
@@ -1841,7 +1883,136 @@ struct Checker {
         }
     }
 
+    // ---- 21z ------------------------------------------------------------------
+    // A value's type as the engine reads it (a text or a number).
+    Expressions::ValueType valueType(const QString &text) {
+        Expressions::Context context;
+        context.where=Expressions::Context::Command;
+        context.allowUnknownSymbols=true;
+        for(const auto &name: strings) context.strings<<name;
+        for(const auto &symbol: engine) if(symbol.kind=="string") context.strings<<symbol.name;
+        context.elements=elementContext();
+        const auto parsed=Expressions::parse(text,context);
+        return parsed.expr?Expressions::typeOf(*parsed.expr):Expressions::ValueType::Unknown;
+    }
+    // Whether an expression holds an eprint.
+    bool eprintIn(const QString &text) {
+        if(!text.contains("eprint",Qt::CaseInsensitive)) return false;
+        Expressions::Context context;
+        context.where=Expressions::Context::Command;
+        context.allowUnknownSymbols=true;
+        for(const auto &name: strings) context.strings<<name;
+        context.elements=elementContext();
+        const auto parsed=Expressions::parse(text,context);
+        if(!parsed.expr) return false;
+        std::function<bool(const Expressions::Expr &)> has=[&](const Expressions::Expr &e) {
+            if(e.kind==Expressions::Kind::Unary && e.text=="eprint") return true;
+            return std::any_of(e.children.begin(),e.children.end(),has);
+        };
+        return has(*parsed.expr);
+    }
+    // Measured: an eprint in a loop test or a repeat count corrupts the
+    // engine's evaluation stack (while: ERROR 5243 or 1298 after printing
+    // stale numbers; repeat count: ERROR 1387).  A where predicate that is
+    // one eprint works.
+    void eprintInTests(const Statement &s) {
+        const bool tested=s.kind==Statement::Kind::While || s.kind==Statement::Kind::DoWhile ||
+                          s.kind==Statement::Kind::For || s.kind==Statement::Kind::Block;
+        if(tested && eprintIn(s.condition))
+            issue(out,"eprint_test",QString("An eprint in a %1 corrupts the engine's evaluation stack (measured: "
+                  "ERROR 5243 or 1298 in a while test, ERROR 1387 in a repeat count); print the value in the body "
+                  "instead").arg(s.kind==Statement::Kind::Block?"repeat count":"loop test"),s.authorId,"condition");
+    }
+    // Output redirection and the output channel of a print or printf block.
+    void output(const Statement &s) {
+        const bool binary=s.kind==Statement::Kind::Printf && s.verb=="binary_printf";
+        if(s.redirect.isEmpty()) {
+            if(binary)
+                issue(out,"binary_transcript","binary_printf writes raw bytes to standard output, which the GUI "
+                      "shows as transcript text; redirect it to a file (>> or >>>) to keep the bytes",
+                      s.authorId,"verb",Diagnostic::Warning);
+            return;
+        }
+        if(s.redirect!=">>" && s.redirect!=">>>" && s.redirect!="|") {
+            issue(out,"redirect_kind","Choose append (>>), overwrite (>>>) or pipe (|)",s.authorId,"redirect");
+            return;
+        }
+        const QString code=s.redirect==">>"?"2331":s.redirect==">>>"?"2332":"2330";
+        if(s.target.trimmed().isEmpty()) {
+            issue(out,"redirect_target",QString(s.redirect=="|"?"The pipe names no command":
+                  "The redirection names no file")+" (engine error "+code+")",s.authorId,"target");
+            return;
+        }
+        expression(s,s.target,"target",true);
+        if(valueType(s.target)==Expressions::ValueType::Numeric)
+            issue(out,"redirect_target","A redirection names its "+QString(s.redirect=="|"?"command":"file")+
+                  " with a text: a quoted name, a string variable or sprintf (engine error "+code+", "
+                  "redirection must be to quoted string or string expression)",s.authorId,"target");
+        if(s.kind==Statement::Kind::Printf && s.verb=="errprintf")
+            issue(out,"redirect_stderr","errprintf writes to standard error, not to the redirection: the engine "
+                  "creates or empties the file and it stays empty (measured)",s.authorId,"redirect",
+                  Diagnostic::Warning);
+        if(s.kind==Statement::Kind::Print && eprintIn(s.expression))
+            issue(out,"redirect_eprint","print of an eprint value with a redirection ends the engine with an "
+                  "access violation (measured); use printf, or print the value without eprint",
+                  s.authorId,"expression");
+        if(s.redirect=="|")
+            issue(out,"redirect_pipe","A pipe runs the command in the system shell (cmd.exe on Windows) with the "
+                  "output as its input, with every side effect of that command",s.authorId,"target",
+                  Diagnostic::Warning);
+    }
+    // binary_printf conversions as src/evalmore.c reads them: %c one byte,
+    // %d %u %o %x %X %p two bytes (four with l), %f %g %e %E %G four bytes
+    // (eight with l), %s a text without its null.
+    void binaryFormat(const Statement &s) {
+        const auto format=Expressions::decodeString("\""+s.format+"\"");
+        int used=0;
+        for(int i=0;i<format.size();++i) {
+            if(format.at(i)!='%') continue;
+            int j=i+1;
+            while(j<format.size() && (!format.at(j).isLetter() || format.at(j)=='l')) ++j;
+            if(j>=format.size()) {
+                issue(out,"binary_conversion","The format ends in '"+format.mid(i)+"' without a conversion letter",
+                      s.authorId,"format");
+                break;
+            }
+            const auto text=format.mid(i,j-i+1);
+            const QChar letter=format.at(j);
+            if(text.startsWith("%%")) {
+                issue(out,"binary_conversion","binary_printf has no %% escape: the engine reads '"+text+"' as one "
+                      "conversion (src/evalmore.c)",s.authorId,"format");
+                i=j; continue;
+            }
+            const bool text_=letter=='s';
+            if(!text_ && !QString("cduoxXpfgeEG").contains(letter)) {
+                issue(out,"binary_conversion","binary_printf does not recognize '"+text+"': it takes no value and "
+                      "writes nothing (src/evalmore.c). Use %c, %d, %ld, %f, %lf or %s",s.authorId,"format");
+                i=j; continue;
+            }
+            ++used;
+            if(used<=s.values.size()) {
+                const auto type=valueType(s.values[used-1]);
+                if(text_ && type==Expressions::ValueType::Numeric)
+                    issue(out,"binary_argument",QString("Conversion %1 (%2) needs a text, but the value is a number "
+                          "(engine ERROR 3212, string format does not have string argument)").arg(used).arg(text),
+                          s.authorId,"value:"+QString::number(used-1));
+                else if(!text_ && type==Expressions::ValueType::String)
+                    issue(out,"binary_argument",QString("Conversion %1 (%2) writes a number, but the value is a "
+                          "text; use %s").arg(used).arg(text),s.authorId,"value:"+QString::number(used-1));
+            }
+            i=j;
+        }
+        if(used>s.values.size())
+            issue(out,"binary_arity",QString("The format has %1 conversion(s) but binary_printf gives %2 value(s) "
+                  "(engine ERROR 4023)").arg(used).arg(s.values.size()),s.authorId,"format");
+        else if(used<s.values.size())
+            issue(out,"binary_arity",QString("The format has %1 conversion(s) but binary_printf gives %2 value(s); "
+                  "the extra values are not written").arg(used).arg(s.values.size()),s.authorId,"format",
+                  Diagnostic::Warning);
+    }
+
     void statement(const Statement &s) {
+        eprintInTests(s);   // 21z
         switch(s.kind) {
         case Statement::Kind::Action: {
             const auto *spec=Actions::find(s.actionId);
@@ -2004,30 +2175,61 @@ struct Checker {
                 issue(out,"string_array_print","The engine cannot print a string array (ERROR 3667)",
                       s.authorId,"expression");
             expression(s,s.expression,"expression",true,{},true,true);
+            output(s);
             break;
         }
         case Statement::Kind::Printf: {
+            const QString verb=s.verb.isEmpty()?QString("printf"):s.verb;
+            if(verb!="printf" && verb!="errprintf" && verb!="binary_printf")
+                issue(out,"format_verb","Choose printf, errprintf or binary_printf",s.authorId,"verb");
             if(s.format.contains('\n') || s.format.contains('\r'))
-                issue(out,"format_newline","A printf format is one line; write a newline as \\n",s.authorId,"format");
+                issue(out,"format_newline","A "+verb+" format is one line; write a newline as \\n",s.authorId,"format");
+            bool quoted=false;
             for(int i=0;i<s.format.size();++i) {
                 if(s.format.at(i)=='\\') { ++i; continue; }
                 if(s.format.at(i)=='"') {
-                    issue(out,"format_quote","A quote inside the format must be written \\\"",s.authorId,"format");
+                    issue(out,"format_quote","A quote inside the format must be written \\q",s.authorId,"format");
+                    quoted=true;
                     break;
                 }
             }
-            if(s.format.endsWith('\\') && !s.format.endsWith("\\\\"))
-                issue(out,"format_escape","The format ends in an unfinished escape",s.authorId,"format");
-            QString problem;
-            const int wanted=conversions(s.format,&problem);
-            if(wanted<0) issue(out,"format_conversion",problem,s.authorId,"format");
-            else if(wanted!=s.values.size())
-                issue(out,"format_arity",QString("The format has %1 conversion(s) but the block gives %2 value(s)")
-                      .arg(wanted).arg(s.values.size()),s.authorId,"format");
+            const bool escape=s.format.endsWith('\\') && !s.format.endsWith("\\\\");
+            if(escape) issue(out,"format_escape","The format ends in an unfinished escape",s.authorId,"format");
             for(int i=0;i<s.values.size();++i)
                 expression(s,s.values[i],"value:"+QString::number(i),true);
+            if(quoted || escape) { output(s); break; }
+            if(verb=="binary_printf") binaryFormat(s);
+            else {
+                // 21z (D-086): printf and errprintf format as sprintf does
+                // (one src/evalmore.c routine), so their conversions and
+                // values get sprintf's measured checks.
+                QString combined="sprintf \""+s.format+"\"";
+                for(const auto &v: s.values) combined+=", "+v.trimmed();
+                QList<Diagnostic> found;
+                std::swap(found,out);
+                expression(s,combined,"format",false);
+                std::swap(found,out);
+                for(auto d: found) {
+                    // Only the format's own findings: each value was checked above.
+                    if(!d.code.startsWith("sprintf_")) continue;
+                    d.code.replace("sprintf_","format_");   // the block's own codes (format_arity, ...)
+                    d.message.replace("but sprintf gives",QString("but %1 gives").arg(verb));
+                    d.field="format"; d.authorId=s.authorId;
+                    out.append(d);
+                }
+            }
+            output(s);
             break;
         }
+        case Statement::Kind::Abort:
+            // 21z: valid anywhere; the Program dock states its measured
+            // effect (flowEffect()).
+            break;
+        case Statement::Kind::Quit:
+            if(s.verb!="quit" && s.verb!="exit" && s.verb!="bye")
+                issue(out,"quit_spelling","Choose quit, exit or bye",s.authorId,"verb");
+            issue(out,"quit_effect",ProgramDocument::flowEffect(s),s.authorId,"statement",Diagnostic::Warning);
+            break;
         case Statement::Kind::Block: {
             const bool repeated=!s.condition.trimmed().isEmpty();
             if(repeated) expression(s,s.condition,"condition",false);
@@ -2495,9 +2697,10 @@ struct Checker {
                     issue(out,"call_not_procedure","'"+s.callee+"' is a "+symbol->kind+", not a procedure",
                           s.authorId,"callee");
                 else if(symbol->argumentCount==0)
-                    issue(out,"call_ambiguous","The engine publishes '"+s.callee+"' as a procedure without "
-                          "arguments, which may be a command macro (called as '"+s.callee+"') or a procedure "
-                          "(called as '"+s.callee+"()'); calls of it are card 21y",s.authorId,"callee");
+                    issue(out,"call_ambiguous","The engine publishes '"+s.callee+"' without a distinction "
+                          "between a command macro and a zero-argument procedure. This block uses the "
+                          "procedure form; Check asks the engine whether name() is accepted",s.authorId,
+                          "callee",Diagnostic::Warning);
                 else if(symbol->argumentCount>0 && symbol->argumentCount!=s.values.size())
                     issue(out,"call_arity",QString("Procedure '%1' needs %2 argument(s); the call has %3 (engine "
                           "error 2623)").arg(s.callee).arg(symbol->argumentCount).arg(s.values.size()),
@@ -2517,6 +2720,9 @@ struct Checker {
                     issue(out,"call_before_definition","Procedure '"+v->name+"' is called before its definition "
                           "(block "+doc.label(first->authorId)+"); the engine does not know the name yet (engine "
                           "error 2380)",s.authorId,"callee");
+                else if(current.value(v->authorId) && current.value(v->authorId)->prototype && guarded==0)
+                    issue(out,"prototype_without_body","Procedure '"+v->name+"' has only a prototype here; "
+                          "execute its body before calling it (engine error 2622)",s.authorId,"callee");
                 else if(const auto *def=current.value(v->authorId); def && def->parameters.size()!=s.values.size())
                     issue(out,"call_arity",QString("Procedure '%1' needs %2 argument(s); the call has %3 (engine "
                           "error 2623)").arg(v->name).arg(def->parameters.size()).arg(s.values.size()),
@@ -2534,6 +2740,9 @@ struct Checker {
             }
             const auto problem=ProgramDocument::declarationNameProblem(v->name,"command");
             if(!problem.isEmpty()) issue(out,"callable_name",problem,s.authorId,"name");
+            if(s.spelling=="permanent" && v->name.size()==1)
+                issue(out,"permanent_letter","A permanent command needs a multi-character name; single-letter "
+                      ":::= redefinitions are cleared by load",s.authorId,"name");
             if(assigned.contains(v->name,Qt::CaseInsensitive) || arrays.contains(v->authorId))
                 issue(out,"callable_name","'"+v->name+"' is already a variable when this block is read; it cannot "
                       "become a command (engine error 3899)",s.authorId,"name");
@@ -2789,14 +2998,26 @@ struct Emitter {
             break;
         }
         case Statement::Kind::Print:
-            field(s.authorId,"expression",text,lineBegin,prefix,s.expression,5);
-            break;
         case Statement::Kind::Printf: {
-            int at=field(s.authorId,"format",text,lineBegin,prefix,s.format,7);
-            for(int i=0;i<s.values.size();++i)
-                at=field(s.authorId,"value:"+QString::number(i),text,lineBegin,prefix,s.values[i],at);
+            int at=0;
+            if(s.kind==Statement::Kind::Print) at=field(s.authorId,"expression",text,lineBegin,prefix,s.expression,5);
+            else {
+                const QString verb=s.verb.isEmpty()?QString("printf"):s.verb;
+                field(s.authorId,"verb",text,lineBegin,prefix,verb,0);
+                at=field(s.authorId,"format",text,lineBegin,prefix,s.format,int(verb.size())+2);
+                for(int i=0;i<s.values.size();++i)
+                    at=field(s.authorId,"value:"+QString::number(i),text,lineBegin,prefix,s.values[i],at);
+            }
+            // 21z: the redirection after the command.
+            if(!s.redirect.isEmpty()) {
+                at=field(s.authorId,"redirect",text,lineBegin,prefix,s.redirect,at);
+                field(s.authorId,"target",text,lineBegin,prefix,s.target,at);
+            }
             break;
         }
+        case Statement::Kind::Quit:
+            field(s.authorId,"verb",text,lineBegin,prefix,s.verb,0);
+            break;
         case Statement::Kind::SetAttribute: {
             field(s.authorId,"verb",text,lineBegin,prefix,s.verb,0);
             selectorFields(s,text,lineBegin,prefix,s.verb.size());
@@ -3153,6 +3374,8 @@ QJsonObject statementToJson(const Statement &s)
         }
         o.insert("selector",sel);
     };
+    // 21z: an output redirection (print and printf blocks).
+    if(!s.redirect.isEmpty()) { o.insert("redirect",s.redirect); o.insert("target",s.target); }
     switch(s.kind) {
     case Statement::Kind::Action: {
         o.insert("action_id",s.actionId);
@@ -3177,6 +3400,7 @@ QJsonObject statementToJson(const Statement &s)
     case Statement::Kind::Procedure:
     case Statement::Kind::Function: {
         o.insert("variable",s.variable);
+        if(s.prototype) o.insert("prototype",true);
         QJsonArray parameters; for(const auto &p: s.parameters) parameters.append(p);
         o.insert("parameters",parameters);
         if(s.kind==Statement::Kind::Function) o.insert("data_type",s.dataType);
@@ -3217,6 +3441,7 @@ QJsonObject statementToJson(const Statement &s)
     }
     case Statement::Kind::Command:
         o.insert("variable",s.variable);
+        if(!s.spelling.isEmpty()) o.insert("spelling",s.spelling);
         o.insert("body",statementsToJson(s.body));
         break;
     case Statement::Kind::Opaque:
@@ -3227,11 +3452,14 @@ QJsonObject statementToJson(const Statement &s)
         o.insert("expression",s.expression);
         break;
     case Statement::Kind::Printf: {
+        if(!s.verb.isEmpty()) o.insert("verb",s.verb);   // 21z
         o.insert("format",s.format);
         QJsonArray values; for(const auto &v: s.values) values.append(v);
         o.insert("values",values);
         break;
     }
+    case Statement::Kind::Abort: break;
+    case Statement::Kind::Quit: o.insert("verb",s.verb); break;
     case Statement::Kind::Block:
         if(!s.condition.isEmpty()) o.insert("repeat",s.condition);
         o.insert("body",statementsToJson(s.body));
@@ -3322,11 +3550,14 @@ bool statementsFromJson(const QJsonArray &array,QVector<Statement> &list,QString
         s.levels=o.value("levels").toInt(1);
         for(const auto &p: o.value("parameters").toArray()) s.parameters.append(p.toString());
         s.dataType=o.value("data_type").toString();
+        s.prototype=o.value("prototype").toBool();
         for(const auto &i: o.value("indices").toArray()) s.indices.append(i.toString());
         s.callee=o.value("callee").toString();
         s.spelling=o.value("spelling").toString();
         s.text=o.value("text").toString();
         s.coverage=o.value("coverage").toString();
+        s.redirect=o.value("redirect").toString();   // 21z
+        s.target=o.value("target").toString();
         if(o.contains("selector")) {
             const auto sel=o.value("selector").toObject();
             s.selector.element=sel.value("element").toString();

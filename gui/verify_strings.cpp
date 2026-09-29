@@ -514,13 +514,19 @@ int verifyStrings(Shell &shell,Engine &active,const QString &engineExecutable,co
               QString("program text with string expressions in other spellings imports with %1 opaque block, re-emits "
                       "its exact bytes, and runs in the CLI: %2%3").arg(opaque).arg(markedLines(run).join(" | "))
                   .arg(problems.isEmpty()?QString():" ("+problems.join("; ")+")"));
-        // An sprintf value before other printf values is not split wrongly.
+        // An sprintf value before other printf values is not split wrongly:
+        // 21z types it as one value, as the engine reads it, and the check
+        // reports the engine's ERROR 3111 for %s of an sprintf with values.
         const auto ambiguous=importProgramText("printf \"%s %d\\n\", sprintf \"%d\", 3, 4\n");
-        int ambiguousOpaque=0; QString row;
-        for(const auto &s: ambiguous.program.statements) if(s.kind==Statement::Kind::Opaque) { ++ambiguousOpaque; row=s.coverage; }
-        check(ambiguousOpaque==1 && row=="program.io",
-              "a printf whose sprintf value is followed by other values stays one labelled program.io block (the "
-              "engine's sprintf takes the rest of the list): "+row);
+        int ambiguousOpaque=0,values=-1; bool reported=false;
+        for(const auto &s: ambiguous.program.statements) {
+            if(s.kind==Statement::Kind::Opaque) ++ambiguousOpaque;
+            if(s.kind==Statement::Kind::Printf) values=s.values.size();
+        }
+        for(const auto &d: ambiguous.program.validate({},{})) reported|=d.code=="format_argument";
+        check(ambiguous.valid && ambiguousOpaque==0 && values==1 && reported,
+              "a printf whose sprintf value is followed by other values is one printf block with one sprintf value "
+              "(the engine's sprintf takes the rest of the list), refused as engine ERROR 3111 (21z)");
     }
 
     // ---- 6. help from the picker ------------------------------------------------------------------

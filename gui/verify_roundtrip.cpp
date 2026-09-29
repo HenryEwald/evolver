@@ -312,9 +312,14 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
         const auto json=doc().serialize();
         QList<SourceDiagnostic> diagnostics;
         const bool read=editor.importText(generated,"Read generated text",&why,&diagnostics);
-        check(loaded && read && editor.canonical() && doc().serialize()==json && editor.source()==generated,
-              "the V11 generated command file read over its own program document is the same document "
-              "(byte-identical JSON, every AuthorId kept) and its text is exactly the canonical emission");
+        // The archived V11 text predates 21b's init/step AuthorIds on for
+        // headers.  Apart from those metadata tokens it is still canonical.
+        auto current=QString::fromUtf8(doc().emitCommandFile().source);
+        current.replace(QRegularExpression(" init [0-9a-f-]{36} step [0-9a-f-]{36}"),QString());
+        check(loaded && read && doc().serialize()==json && editor.source()==generated &&
+              current.toUtf8()==generated,
+              "the archived V11 generated text reads as the same document (byte-identical JSON and source); "
+              "its only canonical change is 21b's init/step AuthorIds on for headers");
         const auto original=doc();
         const auto fresh=importProgramText(generated,{});
         int restored=0,lines=0;
@@ -687,25 +692,28 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
         panel->openCommandFile(opaquePath,&why);
         QStringList kept;
         bool allOutstanding=true;
-        bool permanent=false,scalar=false,localList=false;
+        bool permanent=false,scalar=false,localList=false,prototype=false;
         for(const auto &row: doc().rows()) {
             const auto &s=*row.statement;
             permanent|=s.kind==Statement::Kind::Assignment && s.assignOperator=="::=";
             scalar|=s.kind==Statement::Kind::DefineArray && s.values.isEmpty();
             localList|=s.kind==Statement::Kind::Local && s.parameters.size()==1;
+            prototype|=s.kind==Statement::Kind::Procedure && s.prototype;
             if(s.kind!=Statement::Kind::Opaque) continue;
             kept<<s.text+" -> "+s.coverage;
             audit<<s.text<<" | "<<s.coverage<<" | "<<continuationCard(s.coverage)<<" | "<<status.value(s.coverage)<<'\n';
             allOutstanding&=outstanding(s.coverage);
         }
         log<<"opaque kept: "<<kept.join(" ; ")<<'\n';
-        const QStringList expected={"exec \"printf \\\"V12 exec %g\\\\n\\\", keep_me\" -> program.exec",
-                                    "procedure proto_p(real aa); -> program.procedures",
-                                    "errprintf \"V12 errprintf %g\\n\", scalar_v -> program.io"};
-        check(kept==expected && permanent && scalar && localList && doc().statements.size()==10 &&
-              editor.source()==opaqueBytes,
-              "the opaque fixture keeps exec, a prototype and errprintf exactly; permanent assignment, scalar "
-              "define and a local name list are typed blocks beside them");
+        // 21z: errprintf is a typed printf variant.
+        bool errprintf=false;
+        for(const auto &row: doc().rows())
+            errprintf|=row.statement->kind==Statement::Kind::Printf && row.statement->verb=="errprintf";
+        const QStringList expected={"exec \"printf \\\"V12 exec %g\\\\n\\\", keep_me\" -> program.exec"};
+        check(kept==expected && permanent && scalar && localList && prototype && errprintf &&
+              doc().statements.size()==10 && editor.source()==opaqueBytes,
+              "the fixture keeps exec opaque; its prototype, permanent assignment, scalar define, local list and "
+              "errprintf (21z) are typed blocks beside it");
         check(allOutstanding,"every kept command's coverage row is still outstanding in coverage.csv and its "
                              "continuation card exists");
         // Static forms, not run (they would write files, stop the program or need MPI).
@@ -740,14 +748,20 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
         for(const auto &st: staticImport.program.statements)
             facetedgeBlock|=st.kind==Statement::Kind::Foreach && st.selector.element=="facetedge" &&
                             st.body.size()==1 && st.body.first().kind==Statement::Kind::ElementVerb;
-        check(staticImport.valid && staticKept==QStringList({"program.parallel","program.files","program.files",
-              "program.flow","program.action_blocks"}) && staticOutstanding && facetedgeBlock &&
+        // 21z: a redirected print and abort are typed blocks.
+        bool redirected=false,aborts=false;
+        for(const auto &st: staticImport.program.statements) {
+            redirected|=st.kind==Statement::Kind::Print && st.redirect==">>";
+            aborts|=st.kind==Statement::Kind::Abort;
+        }
+        check(staticImport.valid && staticKept==QStringList({"program.parallel","program.files",
+              "program.action_blocks"}) && staticOutstanding && facetedgeBlock && redirected && aborts &&
               staticImport.program.statements.size()==8 && v01Import.valid && opaqueCount(v01Import.program)==1 &&
               v01Import.program.statements.value(0).coverage=="program.parallel",
-              "static forms are kept too: parallel_exec (also the V01 opaque.cmd fixture), dump, a redirection, "
-              "abort and show (the graphics prompt), each on an outstanding row with a continuation card; a letter "
-              "redefinition, the facetedge foreach (21v) and the list of its bare element name (21w) beside them are "
-              "blocks");
+              "static forms are kept too: parallel_exec (also the V01 opaque.cmd fixture), dump and show (the "
+              "graphics prompt), each on an outstanding row with a continuation card; a letter redefinition, the "
+              "facetedge foreach (21v), the list of its bare element name (21w), the redirected print and abort "
+              "(21z) beside them are blocks");
 
         // Blocks around kept text: an edit keeps the kept bytes.
         const Statement *report=&doc().statements.last();

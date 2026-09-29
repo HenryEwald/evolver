@@ -653,6 +653,8 @@ int verifyElementOps(Shell &,Engine &,const QString &,const QString &);       //
 int verifyVariables(Shell &,Engine &,const QString &,const QString &);        // 21x
 int verifyArrays(Shell &,Engine &,const QString &,const QString &);           // 21x-arrays
 int verifyTargets(Shell &,Engine &,const QString &,const QString &);          // 21x-targets
+int verifyDefinitions(Shell &,Engine &,const QString &,const QString &);      // 21y
+int verifyOutput(Shell &,Engine &,const QString &,const QString &);           // 21z
 int verifyQuantityMethods(Shell &,Engine &,const QString &,const QString &);     // 21p
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);

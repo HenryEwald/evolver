@@ -408,7 +408,8 @@ struct Parser {
     // word, for the missing-';' diagnosis inside braces.
     bool statementStart(int i) const {
         static const QStringList words={"print","printf","if","while","for","foreach","do","procedure","function",
-                                        "local","define","return","break","continue","set","unset"};
+                                        "local","define","return","break","continue","set","unset",
+                                        "errprintf","binary_printf","abort","quit","exit","bye"};   // 21z
         if(!ident(i)) return false;
         if(words.contains(word(i))) return true;
         if(attributeTargetAt(i)) return true;
@@ -458,17 +459,6 @@ struct Parser {
             return s;
         } catch(const Unsupported &u) {
             restore(saved);
-            // A prototype's ';' is its body (src/command.yac protobody), so
-            // the kept text includes it.
-            if((is(start,"procedure") || is(start,"function")) && u.reason=="a prototype") {
-                int to=skip(start,top);
-                if(is(to,";")) ++to;
-                p=to;
-                ProgramStatementSyntax fresh;
-                auto s=opaque(start,to,u.coverage,u.reason,fresh);
-                syn=fresh;
-                return s;
-            }
             if(is(start,"else"))
                 invalid(start,"'else' begins a new command here: at the top level the else must follow its if "
                               "on the same line (engine error 2335, measured)","2335");
@@ -938,18 +928,34 @@ struct Parser {
                 s.expression=expr(p,top,s,syn,"expression");
             return finish();
         }
+        // 21z: an output redirection after a print or printf block
+        // (src/command.yac `command REDIRECT_ stringexpr`, REDIRECTOVER_,
+        // PIPE_).  Another redirection after it stays kept text.
+        auto redirection=[&] {
+            if(!is(p,">>") && !is(p,">>>") && !is(p,"|")) return;
+            s.redirect=tok(p).text;
+            field("redirect",p);
+            ++p;
+            if(end(p) || boundary(p,top)) throw Unsupported{"program.io","a redirection without a file or command"};
+            s.target=expr(p,top,s,syn,"target",{">>",">>>","|"});
+            if(is(p,">>") || is(p,">>>") || is(p,"|"))
+                throw Unsupported{"program.files","a second redirection of a redirected command"};
+        };
         if(w=="print") {
             s.kind=Statement::Kind::Print;
             ++p;
             if(end(p) || boundary(p,top)) throw Unsupported{"program.io","print without a value"};
             s.expression=expr(p,top,s,syn,"expression",{">>",">>>","|"});
+            redirection();
             return finish();
         }
-        if(w=="printf") {
+        if(w=="printf" || w=="errprintf" || w=="binary_printf") {
             s.kind=Statement::Kind::Printf;
+            if(w!="printf") s.verb=w;
+            field("verb",p);
             ++p;
             if(end(p) || tok(p).kind!=ProgramToken::String || boundary(p,top))
-                throw Unsupported{"program.io","printf with a format that is not a string literal"};
+                throw Unsupported{"program.io",w+" with a format that is not a string literal"};
             const auto &format=tok(p);
             s.format=QString::fromUtf8(src.mid(format.begin+1,format.end-format.begin-2));
             syn.fields.insert("format",{format.begin+1,format.end-1});
@@ -959,12 +965,26 @@ struct Parser {
                 ++p;
                 // 21h: an sprintf value takes every value after it (the
                 // grammar's exprlist is right-recursive), so the engine reads
-                // fewer printf values than the commas show.
-                if(word(p)=="sprintf" && is(scan(p,top,{",",">>",">>>","|"}),","))
-                    throw Unsupported{"program.io","an sprintf value before other printf values (the engine's sprintf "
-                                      "takes the rest of the list)"};
-                s.values.append(expr(p,top,s,syn,"value:"+QString::number(index++),{",",">>",">>>","|"}));
+                // fewer values than the commas show.  21z: it is one value
+                // here, as the engine reads it, and the check reports it.
+                const bool rest=word(p)=="sprintf";
+                s.values.append(expr(p,top,s,syn,"value:"+QString::number(index++),
+                                     rest?QStringList{">>",">>>","|"}:QStringList{",",">>",">>>","|"}));
             }
+            redirection();
+            return finish();
+        }
+        // 21z: abort, and quit with its spellings exit and bye (QUIT_).
+        if(w=="abort") {
+            s.kind=Statement::Kind::Abort;
+            ++p;
+            return finish();
+        }
+        if(w=="quit" || w=="exit" || w=="bye") {
+            s.kind=Statement::Kind::Quit;
+            s.verb=w;
+            field("verb",p);
+            ++p;
             return finish();
         }
         // 21g: matrix_multiply(A, B, C), a built-in command with three
@@ -979,7 +999,7 @@ struct Parser {
         if(!elementWords.contains(w) && !isKeyword(w) && attributeTargetAt(p)) return attributeAssign(s,syn,top);
         if(ident(p) && !isKeyword(w) && tok(p).text.size()>1) {
             const auto name=tok(p).text;
-            if(is(p+1,":=") && is(p+2,"{")) return command(s,syn,top);
+            if((is(p+1,":=") || is(p+1,"::=")) && is(p+2,"{")) return command(s,syn,top);
             if(is(p+1,":=") || is(p+1,"::=") || is(p+1,"+=") || is(p+1,"-=") || is(p+1,"*=") || is(p+1,"/=") || is(p+1,"["))
                 return assignment(s,syn,top);
             if(is(p+1,"(")) return call(s,syn,top);
@@ -1324,9 +1344,9 @@ struct Parser {
         }
         if(!is(p,")")) invalid(p,"The parameter list needs ')'");
         ++p;
-        if(is(p,";")) throw Unsupported{function?"program.functions":"program.procedures","a prototype"};
-        if(!is(p,"{")) invalid(p,"A definition's body is a brace block (engine error 2624)","2624");
-        syn.headerEnd=E(p-1);
+        s.prototype=is(p,";");
+        if(!s.prototype && !is(p,"{")) invalid(p,"A definition's body is a brace block or prototype ';' (engine error 2624)","2624");
+        syn.headerEnd=E(p);
         // The callable: a redefinition binds the same entity.
         const QString role=function?"function":"procedure";
         AuthorId id;
@@ -1345,18 +1365,22 @@ struct Parser {
             syn.fields.insert("ptype:"+QString::number(i),{B(parameterTokens[i].first),E(parameterTokens[i].first)});
             syn.fields.insert("parameter:"+QString::number(i),{B(parameterTokens[i].second),E(parameterTokens[i].second)});
         }
-        frames.append(frame);
-        frames.append(QVector<AuthorId>());
-        body(s.body,false,syn,"body","definition");
-        frames.removeLast();
-        frames.removeLast();
-        syn.end=E(p-1);
+        if(s.prototype) { syn.end=E(p); ++p; }
+        else {
+            frames.append(frame);
+            frames.append(QVector<AuthorId>());
+            body(s.body,false,syn,"body","definition");
+            frames.removeLast();
+            frames.removeLast();
+            syn.end=E(p-1);
+        }
         return s;
     }
 
     Statement command(Statement &s,ProgramStatementSyntax &syn,bool top) {
         Q_UNUSED(top);
         s.kind=Statement::Kind::Command;
+        if(is(p+1,"::=")) s.spelling="permanent";
         const auto name=tok(p).text;
         syn.fields.insert("name",{B(p),E(p)});
         p+=2;   // name := or x :::=
@@ -1473,7 +1497,7 @@ void prepass(Parser &parser)
             parser.definedLater.insert(parser.word(i+1),"procedure");
         else if(parser.is(i,"function") && parser.ident(i+2))
             parser.definedLater.insert(parser.word(i+2),"function");
-        else if(parser.ident(i) && (parser.is(i+1,":=") || parser.is(i+1,":::=")) && parser.is(i+2,"{"))
+        else if(parser.ident(i) && (parser.is(i+1,":=") || parser.is(i+1,"::=") || parser.is(i+1,":::=")) && parser.is(i+2,"{"))
             parser.definedLater.insert(parser.word(i),"command");
     }
 }
@@ -1540,8 +1564,11 @@ QStringList signature(const ProgramDocument &doc,const Statement &s)
     }
     case Statement::Kind::Assignment:
         parts<<s.internal.toLower()<<s.callee.toLower()<<s.attribute.toLower()<<s.assignOperator; for(const auto &i: s.indices) E(i); E(s.expression); break;
-    case Statement::Kind::Print: E(s.expression); break;
-    case Statement::Kind::Printf: parts<<s.format; for(const auto &v: s.values) E(v); break;
+    case Statement::Kind::Print: E(s.expression); parts<<s.redirect; E(s.target); break;
+    case Statement::Kind::Printf:
+        parts<<s.verb<<s.format; for(const auto &v: s.values) E(v); parts<<s.redirect; E(s.target); break;
+    case Statement::Kind::Abort: break;                           // 21z
+    case Statement::Kind::Quit: parts<<s.verb; break;
     case Statement::Kind::Block: case Statement::Kind::If: case Statement::Kind::While:
     case Statement::Kind::DoWhile: case Statement::Kind::For:
         E(s.condition); parts<<(s.hasElse?"else":""); break;
@@ -1574,7 +1601,7 @@ QStringList signature(const ProgramDocument &doc,const Statement &s)
     case Statement::Kind::Return: E(s.expression); break;
     case Statement::Kind::Call:
         parts<<s.callee.toLower()<<s.verb; for(const auto &v: s.values) E(v); E(s.condition); break;
-    case Statement::Kind::Command: break;
+    case Statement::Kind::Command: parts<<s.spelling; break;
     case Statement::Kind::Opaque: parts<<s.text; break;
     }
     if(const auto *v=doc.variable(s.variable)) parts<<v->role<<v->name.toLower()<<v->type;
@@ -2047,7 +2074,8 @@ QString shapeKey(const ProgramDocument &doc,const Statement &s)
     switch(s.kind) {
     case Statement::Kind::Action: k<<s.actionId<<s.spelling; break;
     case Statement::Kind::Assignment: k<<QString::number(s.indices.size())<<(s.internal.isEmpty()?"":"internal")<<(s.attributeTarget()?"target":""); break;
-    case Statement::Kind::Printf: k<<QString::number(s.values.size()); break;
+    case Statement::Kind::Print: k<<(s.redirect.isEmpty()?"":"redirect"); break;   // 21z
+    case Statement::Kind::Printf: k<<QString::number(s.values.size())<<(s.redirect.isEmpty()?"":"redirect"); break;
     case Statement::Kind::Call:
         k<<QString::number(s.values.size())<<(s.callee.isEmpty()?"bound":"engine")<<s.verb
          <<(s.condition.trimmed().isEmpty()?"":"repeat");
@@ -2072,7 +2100,8 @@ QString shapeKey(const ProgramDocument &doc,const Statement &s)
         break;
     case Statement::Kind::Break: case Statement::Kind::Continue: k<<(s.levels==1?"":"levels"); break;
     case Statement::Kind::FixNamed: k<<s.verb; break;
-    case Statement::Kind::Procedure: case Statement::Kind::Function: k<<QString::number(s.parameters.size()); break;
+    case Statement::Kind::Procedure: case Statement::Kind::Function:
+        k<<QString::number(s.parameters.size())<<QString::number(s.prototype); break;
     case Statement::Kind::DefineArray: k<<QString::number(s.values.size()); break;
     case Statement::Kind::DefineAttribute: k<<QString::number(s.values.size()); break;
     case Statement::Kind::DefineConstraint: break;
@@ -2097,9 +2126,12 @@ QMap<QString,QString> fieldValues(const ProgramDocument &doc,const Statement &s)
         break;
     case Statement::Kind::Print: f["expression"]=s.expression; break;
     case Statement::Kind::Printf:
+        f["verb"]=s.verb.isEmpty()?QString("printf"):s.verb;   // 21z
         f["format"]=s.format;
         for(int i=0;i<s.values.size();++i) f["value:"+QString::number(i)]=s.values[i];
         break;
+    case Statement::Kind::Abort: break;
+    case Statement::Kind::Quit: f["verb"]=s.verb; break;
     case Statement::Kind::Block: case Statement::Kind::If: case Statement::Kind::While:
     case Statement::Kind::DoWhile: case Statement::Kind::For:
         if(!s.condition.trimmed().isEmpty()) f["condition"]=s.condition;
@@ -2165,6 +2197,7 @@ QMap<QString,QString> fieldValues(const ProgramDocument &doc,const Statement &s)
     }
     case Statement::Kind::Opaque: break;
     }
+    if(!s.redirect.isEmpty()) { f["redirect"]=s.redirect; f["target"]=s.target; }   // 21z
     return f;
 }
 

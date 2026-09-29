@@ -1,0 +1,8 @@
+# text | coverage row | continuation card | coverage.csv implementation_status
+exec "printf \"V12 exec %g\\n\", keep_me" | program.exec | 21aa | planned
+errprintf "V12 errprintf %g\n", scalar_v | program.io | 21z | partial_v12
+parallel_exec "print this_task" | program.parallel | 21ac | inventory
+dump "out.dmp" | program.files | 21aa | planned
+print 3 >> "out.txt" | program.files | 21aa | planned
+abort | program.flow | 21z | partial_v12
+show facet where id < 3 | program.action_blocks | 21aa | partial_v09

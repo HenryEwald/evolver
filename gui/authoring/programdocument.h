@@ -37,8 +37,8 @@ namespace Authoring {
 // calls and array elements as expression nodes.  Every name a block declares
 // is an entity bound by AuthorId; the validator resolves every name through
 // the engine's scopes (measured, D-074).  The rest of the selector and
-// mutation grammar is card V10a; prototypes, permanent variables and
-// initializers are card V11a.
+// mutation grammar is card V10a; remaining V11a scope was split among
+// phase-21 cards. 21y types procedure and function prototypes.
 //
 // V12 (D-075) imports program text (programsource.h): a later procedure or
 // function definition of the same name is a redefinition bound to the same
@@ -48,6 +48,11 @@ namespace Authoring {
 // Opaque block that keeps its exact text and names the coverage row (and so
 // the continuation card) that owns it.  Opaque blocks never count as visual
 // coverage.
+// 21y adds permanent command blocks (`name ::= { ... }`) and a typed
+// prototype flag on procedure/function blocks.
+// 21z adds errprintf and binary_printf as printf variants, output
+// redirection of print and printf blocks, and abort and quit blocks
+// (`program.io`, `program.flow`).
 
 // A named entity of the program.
 //   global     a global variable or array; created by its first assignment or
@@ -141,7 +146,10 @@ struct Statement {
                       // 21w: fix or unfix a named quantity or optimizing
                       // parameter (src/command.yac FIX_ QUANTITY_NAME_, FIX_
                       // IDENT_): `verb` fix or unfix, the name in `callee`
-                      FixNamed, DefineAttribute, DefineConstraint };
+                      FixNamed, DefineAttribute, DefineConstraint,
+                      // 21z: abort (src/command.yac ABORT_) and quit, spelled
+                      // quit, exit or bye in `verb` (QUIT_, the q command)
+                      Abort, Quit };
 
     AuthorId authorId;
     Kind kind=Kind::Action;
@@ -208,6 +216,7 @@ struct Statement {
     // index expression per dimension when the target is an array element.
     QVector<AuthorId> parameters;
     QString dataType;
+    bool prototype=false; // Procedure/Function: declaration ending in ';', with no body.
     QVector<QString> indices;
     QString callee;
     // DefineAttribute: element type in `verb`, attribute name in `attribute`,
@@ -233,9 +242,20 @@ struct Statement {
     // refuses a read-only one (SYNTAX ERROR 1414).
     QString internal;
 
+    // ---- 21z ----------------------------------------------------------------
+    // Printf: `verb` names the command: empty for printf, "errprintf"
+    // (standard error) or "binary_printf" (binary bytes on standard output).
+    // Print and Printf: an output redirection (src/command.yac `command
+    // REDIRECT_ stringexpr`): `redirect` is ">>" (append to a file), ">>>"
+    // (overwrite it) or "|" (pipe to a shell command), empty for none, and
+    // `target` the exact string expression that names the file or command.
+    QString redirect;
+    QString target;
+
     bool isCompound() const {
         return kind==Kind::Block || kind==Kind::If || kind==Kind::While || kind==Kind::DoWhile ||
-               kind==Kind::For || kind==Kind::Foreach || kind==Kind::Procedure || kind==Kind::Function ||
+               kind==Kind::For || kind==Kind::Foreach ||
+               ((kind==Kind::Procedure || kind==Kind::Function) && !prototype) ||
                kind==Kind::Command;
     }
     bool isDefinition() const { return kind==Kind::Procedure || kind==Kind::Function; }
@@ -315,7 +335,8 @@ QString subelementProblem(const QString &parent,const QString &child,bool simple
 // sub-line roles: `action`, `argument:<id>`, `variable`, `operator`,
 // `expression`, `format`, `value:i`, `condition`, `selector`, `index`,
 // `binding`, `where`, `verb`, `attribute`; V11 adds `name`, `return_type`,
-// `parameter:i`, `type`, `callee` and `index:i`.
+// `parameter:i`, `type`, `callee` and `index:i`; 21z adds `redirect` and
+// `target`.
 struct ProgramEmission {
     QByteArray source;
     QVector<GeneratedSpan> spans;
@@ -431,6 +452,11 @@ public:
     static QString attributeTargetProblem(const QString &owner,const QString &ownerKind,const QString &attribute,
                                           const QString &op);
     static QString attributeTargetManual(const QString &ownerKind,const QString &attribute);
+    // 21z: the manual page and anchor of an output or flow block
+    // ("commands.htm#errprintf", "commands.htm#redirection", ...).
+    static QString outputManual(const Statement &statement);
+    // 21z: the measured effect of abort and quit on a running program.
+    static QString flowEffect(const Statement &statement);
 
     // The one Evolver statement a simple block emits, without comment,
     // terminator or newline; empty with `error` set when the block is not

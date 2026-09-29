@@ -36,6 +36,8 @@
 // as written, labelled with its coverage row.  Command definitions
 // (`name := { ... }`, `x :::= { ... }`) are blocks, and a procedure or
 // function defined twice is a redefinition of one entity.
+// 21y adds prototype choices and a permanent-command choice. The call
+// picker offers both spellings for an engine-published zero-argument symbol.
 #include "authoring/programdocument.h"
 #include "engine.h"
 
@@ -237,6 +239,15 @@ public:
     QPushButton *attributeManual=nullptr;
     QString attributeManualUrl() const;   // commands.htm#set/#unset/#fix, elements.htm#extra attributes
     QString chosenAttribute() const;      // the attribute the form names (an extra attribute's name)
+    // 21z: where a print or printf block's output goes (the transcript, a
+    // file appended >> or overwritten >>>, or a shell command |), the file
+    // or command as plain text or as a string expression, quit's spelling,
+    // the measured effect of abort and quit, and the block's manual section.
+    QComboBox *outputTo=nullptr,*outputTargetKind=nullptr,*quitSpelling=nullptr;
+    QLineEdit *outputTarget=nullptr;
+    QPushButton *outputTargetFromBuilder=nullptr,*outputManual=nullptr;
+    QLabel *flowRule=nullptr;
+    QString outputManualUrl();      // commands.htm#print/#printf/#errprintf/..., misc.htm#eprint
 
     QMap<QString,QString> actionArguments;   // the operation block being edited
 

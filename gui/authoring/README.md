@@ -1268,3 +1268,48 @@ the denominator separately from the operational inventory.  Every source-only
 region the importer keeps names a row of this file: an unconverted datafile
 header line is labelled by its first word (`headerCoverage` in
 `sourceimport.cpp`), falling back to `roundtrip.opaque`.
+
+### 21y definitions and command lifetime
+
+The Program dock has procedure and function prototype kinds. They use the same
+name, type and parameter fields as body definitions and emit a semicolon in
+place of the body. The importer keeps them as typed blocks with AuthorIds;
+the validator refuses a direct call after a prototype and before its body
+(engine error 2622). A later body shares the callable entity. The editor's
+Manual control opens the procedure or function section of `doc/commands.htm`.
+
+An ordinary command `name := { ... }` is cleared by `load`; a permanent command
+`name ::= { ... }` survives it. A single-letter `x :::= { ... }` override is
+also cleared. The dock offers a permanent command kind and shows this rule by
+the kind chooser. Its Manual control opens `doc/commands.htm#permload`; the
+single-letter form opens `doc/single.htm#redefinition`. Engine-published
+zero-argument procedures and macros have the same symbol shape, so the call
+picker offers both `name()` and bare `name` and Check lets the engine decide.
+
+### 21z output and flow control
+
+`errprintf` and `binary_printf` are printf blocks with a `verb`; the importer
+keeps the spelling and the Program dock offers both as kinds. printf and
+errprintf conversions get the sprintf checks of the 21h string expressions
+(one `src/evalmore.c` routine formats all three), reported as the block's
+`format_*` diagnostics; binary_printf conversions are checked as its own loop
+reads them (`%c`, `%d`/`%ld`, `%f`/`%lf`, `%s`; engine errors 3212 and 4023).
+A printf whose sprintf value takes the rest of the list is one typed value.
+
+A print or printf block may redirect its output: `redirect` is `>>`, `>>>`
+or `|` and `target` the exact string expression after it. The dock writes a
+file or command named as plain text as a quoted literal, or takes a string
+expression from the builder. errprintf is not redirected (the file stays
+empty) and a pipe runs a shell command; both are warnings. Redirection of any
+other command, or a second redirection, stays kept text on `program.files`.
+
+`eprint` is a unary Expression node that binds tighter than every operator.
+Its value has no datatype, so the checker refuses it as an operand (3711, or
+an unreliable comparison) and the program check refuses it in a loop test or
+repeat count (1298, 5243, 1387) and in a redirected print (the CLI crashes).
+
+`abort` and `quit` (spelled quit, exit or bye) are flow blocks. The dock states
+the measured effect: abort ends the whole run with ERROR 3234, mapped to the
+block, and keeps the model; quit drops the model (the engine waits at
+NO_MODEL, the CLI exits), and the check warns. The measurements are in
+`planning/gui/validation/21z-output/engine-rules.txt`.
