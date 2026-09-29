@@ -219,6 +219,8 @@ QString Shell::modelOriginText() const
         return "a snapshot of an evolved surface ("+name+"); it is not the generator that produced it";
     case ModelOrigin::Datafile:
         return "the datafile "+name;
+    case ModelOrigin::Program:
+        return "a model a program Run loaded ("+modelLoadDescription+"); its file could not be resolved";
     case ModelOrigin::None: break;
     }
     return loadedModelPath.isEmpty()?QString("no model"):"the datafile "+name;

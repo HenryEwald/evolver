@@ -132,7 +132,8 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     for(auto *b: {moveUp,moveDown,indentBlock,outdentBlock,deleteBlock}) order->addWidget(b);
     layout->addLayout(order);
     nestingHelp=new QLabel("Rows are in execution order. A label 3.2 is the second block inside block 3; "
-                           "3.else.1 is in its else branch; 4.init and 4.step are a for loop's own commands.");
+                           "3.else.1 is in its else branch; 4.init and 4.step are a for loop's own commands; "
+                           "5.init.1 runs before assignment 5's value (backquotes).");
     nestingHelp->setObjectName("programNestingHelp"); nestingHelp->setWordWrap(true);
     layout->addWidget(nestingHelp);
 
@@ -179,6 +180,14 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     // V12 command definitions (src/command.yac `name := { }`, `x :::= { }`).
     blockKind->addItem("Define command (name := { ... }) or redefine a single letter","command");
     blockKind->addItem("Define permanent command (name ::= { ... })","permanent_command");
+    // 21aa: file and system commands, exec, reports, the graphics menu and
+    // the subcommand prompt (src/command.yac READ_, LOAD_, ..., EXEC_,
+    // LIST_ TOPINFO_, 'P', SUBCOMMAND_).
+    blockKind->addItem("File or system command (read, load, dump, log, system, chdir, ...)","file");
+    blockKind->addItem("Run command text (exec)","exec");
+    blockKind->addItem("Whole-model report (list topinfo, bottominfo, ...)","report");
+    blockKind->addItem("Graphics output menu (P) with its answers","graphics_menu");
+    blockKind->addItem("Subcommand prompt (its commands, then q)","subcommand");
     form->addRow("Kind:",blockKind);
     auto *definitionRule=new QLabel("Load clears ordinary commands and single-letter overrides. "
                                     "A permanent command (::=) survives load; run the program again "
@@ -429,12 +438,73 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     ruleLayout->setContentsMargins(0,0,0,0);
     ruleLayout->addWidget(flowRule,1); ruleLayout->addWidget(outputManual);
     form->addRow("Effect:",ruleRow);
+    // 21aa: the file command, its file, directory or command text (plain
+    // text written as a quoted literal, or a string expression), the report,
+    // the graphics menu's choice and answers, and the block's measured effect
+    // and manual section.
+    fileVerb=new QComboBox; fileVerb->setObjectName("programFileVerb");
+    const QList<QPair<QString,QString>> verbs={
+        {"read: run a command file","read"},{"load: load a datafile, ending the program","load"},
+        {"permload: load and continue (refused, see Effect)","permload"},
+        {"addload: add a datafile's elements","addload"},{"dump: write the surface as a datafile","dump"},
+        {"logfile: start a transcript log","logfile"},{"logfile off: stop it","logfile|off"},
+        {"logfile on: resume it","logfile|on"},{"keylogfile: start a keystroke log","keylogfile"},
+        {"keylogfile off: stop it","keylogfile|off"},{"system: run a system command","system"},
+        {"chdir: change directory","chdir"},{"postscript: write PostScript","postscript"},
+        {"ooglfile: write OOGL","ooglfile"},{"binary_off_file: write binary OFF","binary_off_file"}};
+    for(const auto &v: verbs) fileVerb->addItem(v.first,v.second);
+    form->addRow("Command:",fileVerb);
+    fileArgumentKind=new QComboBox; fileArgumentKind->setObjectName("programFileArgumentKind");
+    fileArgumentKind->addItem("named as text","text");
+    fileArgumentKind->addItem("by a string expression","expression");
+    fileArgument=new QLineEdit; fileArgument->setObjectName("programFileArgument");
+    fileArgumentFromBuilder=new QPushButton("From builder");
+    fileArgumentFromBuilder->setObjectName("programFileArgumentFromBuilder");
+    auto argumentRow=new QWidget; auto argumentLayout=new QHBoxLayout(argumentRow);
+    argumentLayout->setContentsMargins(0,0,0,0);
+    argumentLayout->addWidget(fileArgumentKind); argumentLayout->addWidget(fileArgument,1);
+    argumentLayout->addWidget(fileArgumentFromBuilder);
+    form->addRow("File or text:",argumentRow);
+    reportVerb=new QComboBox; reportVerb->setObjectName("programReportVerb");
+    for(const auto &r: Authoring::ProgramDocument::reportVerbs()) reportVerb->addItem("list "+r,r);
+    reportArgument=new QLineEdit; reportArgument->setObjectName("programReportArgument");
+    auto reportRow=new QWidget; auto reportLayout=new QHBoxLayout(reportRow);
+    reportLayout->setContentsMargins(0,0,0,0);
+    reportLayout->addWidget(reportVerb); reportLayout->addWidget(reportArgument,1);
+    form->addRow("Report:",reportRow);
+    menuChoice=new QComboBox; menuChoice->setObjectName("programMenuChoice");
+    for(const auto &c: QList<QPair<QString,QString>>{{"6. OFF file","6"},{"4. Triangle file","4"},
+                                                     {"5. Softimage file","5"},{"3. PostScript file","3"},
+                                                     {"1. Pixar file","1"},{"2. OOGL file","2"},
+                                                     {"7. binary OFF file","7"},{"0. cancel","0"}})
+        menuChoice->addItem(c.first,c.second);
+    menuFile=new QLineEdit; menuFile->setObjectName("programMenuFile");
+    menuFile->setPlaceholderText("file name, for example picture.off (use / between folders)");
+    menuGrid=new QComboBox; menuGrid->setObjectName("programMenuGrid");
+    menuColors=new QComboBox; menuColors->setObjectName("programMenuColors");
+    for(auto *c: {menuGrid,menuColors}) { c->addItem("no","n"); c->addItem("yes","y"); }
+    menuLabels=new QComboBox; menuLabels->setObjectName("programMenuLabels");
+    menuLabels->addItem("no labels","n"); menuLabels->addItem("element ids","i"); menuLabels->addItem("original ids","o");
+    auto menuRow=new QWidget; auto menuLayout=new QHBoxLayout(menuRow);
+    menuLayout->setContentsMargins(0,0,0,0);
+    menuLayout->addWidget(menuChoice); menuLayout->addWidget(menuGrid); menuLayout->addWidget(menuColors);
+    menuLayout->addWidget(menuLabels); menuLayout->addWidget(menuFile,1);
+    form->addRow("Menu answers:",menuRow);
+    fileRule=new QLabel; fileRule->setObjectName("programFileRule"); fileRule->setWordWrap(true);
+    fileManual=new QPushButton("Manual"); fileManual->setObjectName("programFileManual");
+    fileManual->setToolTip("Open the local manual section on this command");
+    auto fileRuleRow=new QWidget; auto fileRuleLayout=new QHBoxLayout(fileRuleRow);
+    fileRuleLayout->setContentsMargins(0,0,0,0);
+    fileRuleLayout->addWidget(fileRule,1); fileRuleLayout->addWidget(fileManual);
+    form->addRow("Measured:",fileRuleRow);
 
     auto blockButtons=new QHBoxLayout;
     insertWhere=new QComboBox; insertWhere->setObjectName("programInsertWhere");
     insertWhere->addItem("after the selected block","after");
     insertWhere->addItem("inside the selected block (body / then)","body");
     insertWhere->addItem("inside the selected block's else branch","else");
+    // 21aa: commands run before an assignment's value (backquotes).
+    insertWhere->addItem("before the selected assignment's value (backquoted)","init");
     blockButtons->addWidget(insertWhere,1);
     addBlock=new QPushButton("Add block"); addBlock->setObjectName("programAdd");
     addBlock->setToolTip("Insert after the selected block (or at the end), or inside it");
@@ -649,6 +719,19 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
         if(text.isEmpty()) { status->setText("Not taken: "+why); return; }
         outputTargetKind->setCurrentIndex(outputTargetKind->findData("expression"));
         outputTarget->setText(text);
+    });
+    // 21aa
+    connect(fileManual,&QPushButton::clicked,this,[this] {
+        const auto url=fileManualUrl();
+        if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url));
+    });
+    for(auto *combo: {fileVerb,fileArgumentKind,reportVerb,menuChoice})
+        connect(combo,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
+    connect(fileArgumentFromBuilder,&QPushButton::clicked,this,[this] {
+        QString why; const auto text=builderSource(&why);
+        if(text.isEmpty()) { status->setText("Not taken: "+why); return; }
+        fileArgumentKind->setCurrentIndex(fileArgumentKind->findData("expression"));
+        fileArgument->setText(text);
     });
     connect(elementAttribute,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
     connect(updateBlock,&QPushButton::clicked,this,[this] {
@@ -1283,8 +1366,12 @@ void ProgramPanel::updateFormVisibility()
     format->setPlaceholderText(kind=="binary_printf"?QString("binary format, for example %d%lf (bytes, not text)"):
                                QString("%1 format, for example Energy %.17g\\n").arg(kind));
     const bool output=kind=="print" || formatted;
-    const bool redirected=output && !outputTo->currentData().toString().isEmpty();
-    showRow(outputTo,output);
+    // 21aa: any simple command and a braced block can be redirected.
+    const bool redirectable=output || kind=="call" || kind=="file" || kind=="exec" || kind=="report" ||
+                            kind=="graphics_menu" || kind=="subcommand" || kind=="block" || kind=="action" ||
+                            kind=="element_verb" || kind=="set_attribute" || kind=="assignment";
+    const bool redirected=redirectable && !outputTo->currentData().toString().isEmpty();
+    showRow(outputTo,redirectable);
     outputTargetKind->setVisible(redirected); outputTarget->setVisible(redirected);
     outputTargetFromBuilder->setVisible(redirected);
     outputTarget->setPlaceholderText(outputTo->currentData().toString()=="|"?
@@ -1354,7 +1441,71 @@ void ProgramPanel::updateFormVisibility()
         showRow(attributeManual,true);
         elementAttribute->setVisible(false); setMode->setVisible(false); extraAttribute->setVisible(false);
     } else attributeManual->setVisible(kind=="set_attribute" || kind=="element_assign");
+    // 21aa fields.
+    {
+        const auto verbData=fileVerb->currentData().toString();
+        const bool toggle=verbData.contains('|');
+        show(fileVerb,kind=="file");
+        showRow(fileArgument,(kind=="file" && !toggle) || kind=="exec");
+        fileArgumentFromBuilder->setVisible(fileArgumentKind->currentData().toString()=="expression");
+        fileArgument->setPlaceholderText(kind=="exec"?QString("command text, for example print 5"):
+                                         verbData=="system"?QString("shell command, for example echo done > done.txt"):
+                                         verbData=="chdir"?QString("directory, for example results (use /)"):
+                                         verbData=="dump"?QString("file name (empty: the datafile name + .dmp)"):
+                                         QString("file name, for example more.cmd (use / between folders)"));
+        showRow(reportVerb,kind=="report");
+        const auto report=reportVerb->currentData().toString();
+        const bool named=report=="constraint" || report=="boundary" || report=="quantity" || report=="method_instance";
+        reportArgument->setVisible(kind=="report" && named);
+        reportArgument->setPlaceholderText(report=="constraint" || report=="boundary"?
+                                           QString("number or name"):QString("name"));
+        showRow(menuChoice,kind=="graphics_menu");
+        const auto choice=menuChoice->currentData().toString();
+        for(auto *w: std::initializer_list<QWidget *>{menuGrid,menuColors,menuLabels})
+            w->setVisible(kind=="graphics_menu" && choice=="3");
+        menuFile->setVisible(kind=="graphics_menu" && choice!="0");
+        const bool measured=kind=="file" || kind=="exec" || kind=="report" || kind=="graphics_menu" ||
+                            kind=="subcommand";
+        // An assignment with backquoted commands, or the slot for them.
+        const auto *selected=editor.program().find(selectedBlock());
+        const bool backquote=(selected && selected->backquoted() && kind=="assignment") ||
+                             (insertWhere && insertWhere->currentData().toString()=="init");
+        showRow(fileRule,measured || backquote);
+        if(backquote && !measured) {
+            Statement shown; shown.kind=Statement::Kind::Assignment; shown.init.append(Statement());
+            fileRule->setText(ProgramDocument::fileEffect(shown));
+        }
+        if(measured) {
+            Statement shown;
+            shown.kind=kind=="file"?Statement::Kind::File:kind=="exec"?Statement::Kind::Exec:
+                       kind=="report"?Statement::Kind::Report:kind=="graphics_menu"?Statement::Kind::GraphicsMenu:
+                       Statement::Kind::Subcommand;
+            shown.verb=kind=="file"?verbData.section('|',0,0):kind=="report"?report:choice;
+            shown.spelling=verbData.section('|',1);
+            fileRule->setText(ProgramDocument::fileEffect(shown));
+        }
+    }
     updateActionPreview();
+}
+
+QString ProgramPanel::fileManualUrl()
+{
+    // 21aa: the form's block, or the kind chosen, names its manual section.
+    QString why;
+    auto statement=formStatement(&why);
+    Statement chosen;
+    if(statement) chosen=*statement;
+    else {
+        const auto kind=blockKind->currentData().toString();
+        chosen.kind=kind=="file"?Statement::Kind::File:kind=="exec"?Statement::Kind::Exec:
+                    kind=="report"?Statement::Kind::Report:kind=="graphics_menu"?Statement::Kind::GraphicsMenu:
+                    kind=="subcommand"?Statement::Kind::Subcommand:Statement::Kind::Assignment;        chosen.verb=kind=="file"?fileVerb->currentData().toString().section('|',0,0):
+                    kind=="report"?reportVerb->currentData().toString():menuChoice->currentData().toString();
+    }
+    const auto page=ProgramDocument::fileManual(chosen);
+    ActionSpec spec;
+    spec.manualFile=page.section('#',0,0); spec.manualAnchor=page.section('#',1);
+    return Actions::manualUrl(spec,Actions::documentationRoot());
 }
 
 void ProgramPanel::updateActionPreview()
@@ -1527,23 +1678,51 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
             for(const auto &line: values->toPlainText().split('\n'))
                 if(!line.trimmed().isEmpty()) s.values.append(line.trimmed());
         }
-        // 21z: a file or command named as text is written as a quoted
-        // literal; a string expression is taken as written.
-        s.redirect=outputTo->currentData().toString();
-        if(!s.redirect.isEmpty()) {
-            const auto target=outputTarget->text();
-            if(target.trimmed().isEmpty()) {
-                if(why) *why=s.redirect=="|"?"enter the command to pipe to":"enter the file name";
+    } else if(kind=="file" || kind=="exec") {
+        // 21aa: a file, directory or command text named as text is written
+        // as a quoted literal; a string expression is taken as written.
+        const auto verbData=fileVerb->currentData().toString();
+        s.kind=kind=="file"?Statement::Kind::File:Statement::Kind::Exec;
+        if(kind=="file") { s.verb=verbData.section('|',0,0); s.spelling=verbData.section('|',1); }
+        if(s.spelling.isEmpty()) {
+            const auto text=fileArgument->text();
+            if(!text.trimmed().isEmpty()) {
+                if(fileArgumentKind->currentData().toString()=="text") {
+                    if(text.endsWith('\\')) {
+                        if(why) *why="a name cannot end in a backslash (it would escape the closing quote); use /";
+                        return std::nullopt;
+                    }
+                    s.expression=Expressions::quoteText(text);
+                } else s.expression=text.trimmed();
+            } else if(kind=="exec" || (s.verb!="dump" && s.verb!="read" && s.verb!="logfile" &&
+                                       s.verb!="keylogfile")) {
+                if(why) *why=kind=="exec"?"enter the command text":s.verb=="system"?"enter the command":
+                             s.verb=="chdir"?"enter the directory":"enter the file name";
                 return std::nullopt;
             }
-            if(outputTargetKind->currentData().toString()=="text") {
-                if(target.endsWith('\\')) {
-                    if(why) *why="a name cannot end in a backslash (it would escape the closing quote)";
-                    return std::nullopt;
-                }
-                s.target=Expressions::quoteText(target);
-            } else s.target=target.trimmed();
         }
+    } else if(kind=="report") {
+        s.kind=Statement::Kind::Report;
+        s.verb=reportVerb->currentData().toString();
+        const auto argument=reportArgument->text().trimmed();
+        if(s.verb=="constraint" || s.verb=="boundary") s.expression=argument;
+        if(s.verb=="quantity" || s.verb=="method_instance") s.callee=argument;
+        if((s.verb=="constraint" || s.verb=="boundary" || s.verb=="quantity" || s.verb=="method_instance") &&
+           argument.isEmpty()) {
+            if(why) *why="name the "+s.verb; return std::nullopt;
+        }
+    } else if(kind=="graphics_menu") {
+        s.kind=Statement::Kind::GraphicsMenu;
+        s.verb=menuChoice->currentData().toString();
+        if(s.verb=="3") s.values<<menuGrid->currentData().toString()<<menuColors->currentData().toString()
+                                <<menuLabels->currentData().toString();
+        if(s.verb!="0") {
+            const auto file=menuFile->text().trimmed();
+            if(file.isEmpty()) { if(why) *why="enter the file name"; return std::nullopt; }
+            s.values<<file;
+        }
+    } else if(kind=="subcommand") {
+        s.kind=Statement::Kind::Subcommand;
     } else if(kind=="abort") {
         s.kind=Statement::Kind::Abort;
     } else if(kind=="quit") {
@@ -1698,6 +1877,25 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
             }
         }
     }
+    // 21z/21aa: where the output goes.  A file or command named as text is
+    // written as a quoted literal; a string expression is taken as written.
+    if(Statement::redirectable(s.kind)) {
+        s.redirect=outputTo->currentData().toString();
+        if(!s.redirect.isEmpty()) {
+            const auto target=outputTarget->text();
+            if(target.trimmed().isEmpty()) {
+                if(why) *why=s.redirect=="|"?"enter the command to pipe to":"enter the file name";
+                return std::nullopt;
+            }
+            if(outputTargetKind->currentData().toString()=="text") {
+                if(target.endsWith('\\')) {
+                    if(why) *why="a name cannot end in a backslash (it would escape the closing quote)";
+                    return std::nullopt;
+                }
+                s.target=Expressions::quoteText(target);
+            } else s.target=target.trimmed();
+        }
+    }
     return s;
 }
 
@@ -1714,12 +1912,22 @@ bool ProgramPanel::insertFromForm(const QString &action,QString *why,AuthorId *i
     if(selected.isEmpty()) ok=editor.insertStatement(*statement,-1,action,why,name,formParameters);
     else if(where=="after") {
         const auto path=editor.program().pathOf(selected);
-        if(path->slot=="init" || path->slot=="step") {
+        const auto *owner=editor.program().find(path->parent);
+        const bool backquoted=path->slot=="init" && owner && owner->kind==Statement::Kind::Assignment;
+        if((path->slot=="init" || path->slot=="step") && !backquoted) {
             if(why) *why="a for loop has one "+QString(path->slot=="init"?"initializer":"increment")+
                          "; select the loop to add after it";
             return false;
         }
         ok=editor.insertInto(path->parent,path->slot,*statement,path->index+1,action,why,name,formParameters);
+    } else if(where=="init") {
+        // 21aa: commands run before the selected assignment's value.
+        const auto *parent=editor.program().find(selected);
+        if(!parent || parent->kind!=Statement::Kind::Assignment) {
+            if(why) *why="select an assignment to run commands before its value";
+            return false;
+        }
+        ok=editor.insertInto(selected,"init",*statement,-1,action,why,name,formParameters);
     } else {
         const auto *parent=editor.program().find(selected);
         if(!parent || !parent->isCompound()) {
@@ -1928,6 +2136,45 @@ void ProgramPanel::loadForm(const Statement &s)
         if(s.kind==Statement::Kind::ElementAssign) assignOperator->setCurrentText(s.assignOperator);
         break;
     }
+    // 21aa: one quoted literal shows as its text.
+    case Statement::Kind::File:
+    case Statement::Kind::Exec: {
+        blockKind->setCurrentIndex(blockKind->findData(s.kind==Statement::Kind::File?"file":"exec"));
+        if(s.kind==Statement::Kind::File)
+            fileVerb->setCurrentIndex(qMax(0,fileVerb->findData(s.spelling.isEmpty()?s.verb:s.verb+"|"+s.spelling)));
+        const auto parsed=Expressions::parse(s.expression);
+        const bool literal=parsed.expr && parsed.expr->kind==Expressions::Kind::String;
+        fileArgumentKind->setCurrentIndex(fileArgumentKind->findData(literal || s.expression.isEmpty()?"text":
+                                                                     "expression"));
+        fileArgument->setText(literal?Expressions::decodeString(parsed.expr->text):s.expression);
+        break;
+    }
+    case Statement::Kind::Report:
+        blockKind->setCurrentIndex(blockKind->findData("report"));
+        reportVerb->setCurrentIndex(qMax(0,reportVerb->findData(s.verb)));
+        reportArgument->setText(s.callee.isEmpty()?s.expression:s.callee);
+        break;
+    case Statement::Kind::GraphicsMenu:
+        blockKind->setCurrentIndex(blockKind->findData("graphics_menu"));
+        menuChoice->setCurrentIndex(qMax(0,menuChoice->findData(s.verb)));
+        if(s.verb=="3" && s.values.size()>=3) {
+            menuGrid->setCurrentIndex(qMax(0,menuGrid->findData(s.values[0].trimmed().toLower())));
+            menuColors->setCurrentIndex(qMax(0,menuColors->findData(s.values[1].trimmed().toLower())));
+            menuLabels->setCurrentIndex(qMax(0,menuLabels->findData(s.values[2].trimmed().toLower())));
+        }
+        menuFile->setText(s.values.isEmpty() || s.verb=="0"?QString():s.values.last());
+        break;
+    case Statement::Kind::Subcommand:
+        blockKind->setCurrentIndex(blockKind->findData("subcommand"));
+        break;
+    }
+    // 21z/21aa: where the block's output goes.
+    if(s.kind!=Statement::Kind::Print && s.kind!=Statement::Kind::Printf) {
+        outputTo->setCurrentIndex(qMax(0,outputTo->findData(s.redirect)));
+        const auto parsed=Expressions::parse(s.target);
+        const bool literal=parsed.expr && parsed.expr->kind==Expressions::Kind::String;
+        outputTargetKind->setCurrentIndex(outputTargetKind->findData(literal || s.target.isEmpty()?"text":"expression"));
+        outputTarget->setText(literal?Expressions::decodeString(parsed.expr->text):s.target);
     }
     refreshing=false;
     updateFormVisibility();
@@ -2387,7 +2634,8 @@ bool ProgramPanel::dispatchRun(QString *why)
         if(why) *why="the simulation did not accept the read command (busy, or no model)";
         return false;
     }
-    runs.append({int(shell->historyRecords.size())-1,runEmission.source,QString(),pendingRunCheckpoint});
+    runs.append({int(shell->historyRecords.size())-1,runEmission.source,QString(),pendingRunCheckpoint,
+                 shell->engine->stateGeneration});
     pendingRunCheckpoint.clear();
     runStatus->setText("Running the whole program in the simulation: read \""+runPath+"\".");
     refresh();
@@ -2537,6 +2785,8 @@ void ProgramPanel::commandFinished(const QString &outcome,const QString &boundar
        shell->historyRecords[run.record].outcome=="sent") return;
     run.outcome=outcome;
     if(!run.checkpoint.isEmpty() && Shell::readCheckpoint(run.checkpoint).valid) lastRunCheckpoint=run.checkpoint;
+    // 21aa: a load block ran, so the simulation now holds another model.
+    if(shell->engine && shell->engine->stateGeneration!=run.generation) noteRunLoad(run);
     int errors=0;
     for(const auto &m: mapped) errors+=m.origin=="run";
     if(outcome=="ok" && !errors)
@@ -2545,6 +2795,71 @@ void ProgramPanel::commandFinished(const QString &outcome,const QString &boundar
         runStatus->setText("Run stopped at "+boundary+".");
     // An error or a mapped Stop already says where it happened.
     refresh();
+}
+
+void ProgramPanel::noteRunLoad(const ProgramRun &run)
+{
+    // 21aa: a Run's load block replaced the model, so the model origin
+    // follows as an Apply's does: the file, the History record of the Run
+    // that loaded it and its bytes.  The name is resolved as the engine's
+    // path_open() does (src/utility.c): as given from the engine's
+    // directory, then in each EVOLVERPATH directory, then the same with
+    // ".fe" appended.  `load datafilename` reloads the file already held.
+    // A name the shell cannot know (a string expression, a load inside an
+    // exec text, a relative name after the program changed directory) makes
+    // the origin a program load whose file is not resolved.
+    const auto imported=importProgramText(run.bytes);
+    QStringList described,resolved;
+    bool unknown=false,moved=false;
+    std::function<void(const QVector<Statement> &)> scan=[&](const QVector<Statement> &list) {
+        for(const auto &s: list) {
+            if(s.kind==Statement::Kind::File && s.verb=="chdir") moved=true;
+            if(s.kind==Statement::Kind::Exec || s.kind==Statement::Kind::Opaque) unknown|=
+                (s.expression+s.text).contains("load",Qt::CaseInsensitive);
+            scan(s.init); scan(s.body); scan(s.elseBody);
+        }
+    };
+    if(imported.valid) scan(imported.program.statements);
+    const auto directory=shell->engine && !shell->engine->workingDirectory().isEmpty()?
+                         shell->engine->workingDirectory():QDir::currentPath();
+    auto resolve=[&](const QString &name)->QString {
+        QStringList places{directory};
+        for(const auto &dir: qEnvironmentVariable("EVOLVERPATH").split(';',Qt::SkipEmptyParts)) places<<dir;
+        for(const auto &suffix: {QString(),QString(".fe")})
+            for(int i=0;i<places.size();++i) {
+                const QFileInfo info(QDir::isAbsolutePath(name)?name+suffix:QDir(places[i]).filePath(name+suffix));
+                if(info.isFile()) return info.absoluteFilePath();
+                if(QDir::isAbsolutePath(name)) break;
+            }
+        return QString();
+    };
+    if(imported.valid) for(const auto *s: imported.program.modelLoads()) {
+        if(s->verb!="load") continue;
+        described<<imported.program.statementSource(*s);
+        const auto text=s->expression.trimmed();
+        if(text.compare("datafilename",Qt::CaseInsensitive)==0 && !shell->loadedModelPath.isEmpty()) {
+            resolved<<shell->loadedModelPath; continue;
+        }
+        const auto parsed=Expressions::parse(text);
+        if(!parsed.expr || parsed.expr->kind!=Expressions::Kind::String) { unknown=true; continue; }
+        const auto name=Expressions::decodeString(parsed.expr->text);
+        const auto path=moved && !QDir::isAbsolutePath(name)?QString():resolve(name);
+        if(path.isEmpty()) unknown=true; else resolved<<QFileInfo(path).absoluteFilePath();
+    }
+    resolved.removeDuplicates();
+    if(!unknown && resolved.size()==1) {
+        shell->noteModelLoaded(resolved.first(),run.record);
+        runStatus->setText("The program loaded "+QDir::toNativeSeparators(resolved.first())+
+                           ": the simulation now holds "+shell->modelOriginText()+".");
+    } else {
+        shell->modelOrigin=Shell::ModelOrigin::Program;
+        shell->loadedModelPath.clear();
+        shell->modelLoadBytes.clear();
+        shell->modelLoadRecord=run.record;
+        shell->modelLoadDescription=described.isEmpty()?QString("a load in command text"):described.join("; ");
+        runStatus->setText("The program loaded another model: the simulation now holds "+shell->modelOriginText()+".");
+    }
+    shell->renderAuthorBinding();
 }
 
 void ProgramPanel::pump()
@@ -2651,7 +2966,7 @@ bool ProgramPanel::saveForCli(const QString &directory,const QString &base,bool 
     // Never reconstruct a generator from an evolved surface: a snapshot has
     // no source history, and the commands after it did not start from a
     // datafile the CLI could load.
-    if(shell->modelOrigin==Shell::ModelOrigin::Snapshot) {
+    if(shell->modelOrigin==Shell::ModelOrigin::Snapshot || shell->modelOrigin==Shell::ModelOrigin::Program) {
         if(why) *why="the simulation holds "+shell->modelOriginText()+". Its generator history is not reconstructed; "
                      "load or Apply a model, then run the program and save again";
         return false;

@@ -1,0 +1,60 @@
+print "21aa inner"
+21aa inner
+print "21aa inner"
+21aa inner
+print "21aa inner"
+21aa inner
+Dumping to fixture.dmp.
+Dumping to fixture2.dmp.
+Logfile ON.
+21aa logged
+Logfile OFF. (was on)
+2100
+2101
+21aa backquote
+14
+Choose output graphics format:
+1. Pixar file
+2. OOGL file
+3. PostScript file
+4. Triangle file
+5. Softimage file
+6. OFF file
+7. binary OFF file (for evmovie)
+A. Start OOGL pipe (you must start reader)
+B. End OOGL pipe
+0. cancel
+Choice: 6
+Enter file name: menu.off
+Choose output graphics format:
+1. Pixar file
+2. OOGL file
+3. PostScript file
+4. Triangle file
+5. Softimage file
+6. OFF file
+7. binary OFF file (for evmovie)
+A. Start OOGL pipe (you must start reader)
+B. End OOGL pipe
+0. cancel
+Choice: 4
+Enter file name: menu.tri
+Choose output graphics format:
+1. Pixar file
+2. OOGL file
+3. PostScript file
+4. Triangle file
+5. Softimage file
+6. OFF file
+7. binary OFF file (for evmovie)
+A. Start OOGL pipe (you must start reader)
+B. End OOGL pipe
+0. cancel
+Choice: 3
+Show grid lines? n
+Do colors? y
+Do labels? (i for ids, o for originals) i
+Enter file name (.ps will be added): menups
+21aa sub
+28
+21aa end

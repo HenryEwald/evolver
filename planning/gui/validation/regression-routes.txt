@@ -54,5 +54,6 @@ arrays
 targets
 definitions
 output
+file-commands
 workflow
 shell

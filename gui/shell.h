@@ -198,13 +198,16 @@ public:
     // Where the model the simulation holds came from, recorded when it was
     // loaded: a datafile, the Author document's Apply, or a snapshot (a
     // dump or a restored checkpoint: an evolved surface, not a generator).
-    enum class ModelOrigin { None, Datafile, Author, Snapshot };
+    // 21aa: Program is a model a program Run loaded (a load block) whose
+    // file the shell could not resolve; a resolved one is a Datafile.
+    enum class ModelOrigin { None, Datafile, Author, Snapshot, Program };
     ModelOrigin modelOrigin=ModelOrigin::None;
     // The historyRecords index of the command that loaded it (-1: loaded
     // at launch) and the exact bytes that were loaded.
     int modelLoadRecord=-1;
     QByteArray modelLoadBytes;
     QString modelOriginText() const;
+    QString modelLoadDescription;   // 21aa: the load block of a Program origin
     void noteModelLoaded(const QString &path,int record);
     // The toolbar's Stop, shared by the Program dock.
     void requestStop();
@@ -655,6 +658,7 @@ int verifyArrays(Shell &,Engine &,const QString &,const QString &);           //
 int verifyTargets(Shell &,Engine &,const QString &,const QString &);          // 21x-targets
 int verifyDefinitions(Shell &,Engine &,const QString &,const QString &);      // 21y
 int verifyOutput(Shell &,Engine &,const QString &,const QString &);           // 21z
+int verifyFileCommands(Shell &,Engine &,const QString &,const QString &);     // 21aa
 int verifyQuantityMethods(Shell &,Engine &,const QString &,const QString &);     // 21p
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);

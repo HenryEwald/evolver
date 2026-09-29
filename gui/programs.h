@@ -38,6 +38,10 @@
 // function defined twice is a redefinition of one entity.
 // 21y adds prototype choices and a permanent-command choice. The call
 // picker offers both spellings for an engine-published zero-argument symbol.
+// 21aa adds file, exec, report, graphics menu and subcommand kinds, a
+// redirection for every command kind that takes one, an insertion slot for
+// backquoted commands before an assignment's value, and the model origin
+// update after a Run whose load block ran.
 #include "authoring/programdocument.h"
 #include "engine.h"
 
@@ -132,7 +136,10 @@ public:
     // it never dispatches blocks one at a time.  Each Run is remembered with
     // the history record that sent it and the bytes it read, so a session
     // save can name the program file instead of a private temporary path.
-    struct ProgramRun { int record=-1; QByteArray bytes; QString outcome,checkpoint; };
+    // 21aa: `generation` is the model generation the Run started on; a load
+    // block that ran changes it, and the model origin follows (noteRunLoad).
+    struct ProgramRun { int record=-1; QByteArray bytes; QString outcome,checkpoint; quint64 generation=0; };
+    void noteRunLoad(const ProgramRun &run);
     QList<ProgramRun> runs;
     bool runPending() const { return !runs.isEmpty() && runs.last().outcome.isEmpty() && runs.last().record>=0; }
     // Stop the running program: the toolbar's cooperative Stop.  While a
@@ -248,6 +255,17 @@ public:
     QPushButton *outputTargetFromBuilder=nullptr,*outputManual=nullptr;
     QLabel *flowRule=nullptr;
     QString outputManualUrl();      // commands.htm#print/#printf/#errprintf/..., misc.htm#eprint
+    // 21aa: the file or system command and its file, directory or command
+    // text; the report and its constraint, boundary, quantity or method
+    // instance; the graphics menu's choice and answers; the block's measured
+    // effect and manual section (commands.htm#read, ..., single.htm#P,
+    // syntax.htm#backquote).
+    QComboBox *fileVerb=nullptr,*fileArgumentKind=nullptr,*reportVerb=nullptr,*menuChoice=nullptr,
+              *menuGrid=nullptr,*menuColors=nullptr,*menuLabels=nullptr;
+    QLineEdit *fileArgument=nullptr,*reportArgument=nullptr,*menuFile=nullptr;
+    QPushButton *fileArgumentFromBuilder=nullptr,*fileManual=nullptr;
+    QLabel *fileRule=nullptr;
+    QString fileManualUrl();
 
     QMap<QString,QString> actionArguments;   // the operation block being edited
 

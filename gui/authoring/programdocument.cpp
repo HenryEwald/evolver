@@ -21,16 +21,18 @@ const KeywordRow keywordRows[]={
 
 // Registry actions a program block may not hold.  `export.graphics_menu`
 // makes the engine ask questions on the prompt, which a program read from a
-// file would answer with its own following lines; `startup.load` replaces
-// the model the rest of the program was written against (file/model blocks
-// are V13, row program.files).
+// file answers with its own following lines; `startup.load` replaces the
+// model the rest of the program was written against.  21aa: both are
+// program blocks of their own (the graphics menu block with its answers, the
+// load file block), which keep those lines and that transition explicit.
 const QHash<QString,QString> &refusedActions()
 {
     static const QHash<QString,QString> list={
-        {"export.graphics_menu","it opens the engine's interactive graphics-file menu, which would read the "
-                                "program's following lines as its answers"},
-        {"startup.load","loading a datafile replaces the model the following blocks act on; file and model "
-                        "blocks are V13 (program.files)"}};
+        {"export.graphics_menu","it opens the engine's interactive graphics-file menu, which reads the program's "
+                                "following lines as its answers; use the graphics output menu block, which holds "
+                                "them"},
+        {"startup.load","loading a datafile ends the program and replaces its model; use the load file block, "
+                        "which states that effect and updates the model origin"}};
     return list;
 }
 
@@ -87,7 +89,9 @@ const QList<QPair<Statement::Kind,QString>> &kindNames()
         {Statement::Kind::Return,"return"},{Statement::Kind::Call,"call"},
         {Statement::Kind::Command,"command"},{Statement::Kind::Opaque,"opaque"},
         {Statement::Kind::FixNamed,"fix_named"},
-        {Statement::Kind::Abort,"abort"},{Statement::Kind::Quit,"quit"}};   // 21z
+        {Statement::Kind::Abort,"abort"},{Statement::Kind::Quit,"quit"},   // 21z
+        {Statement::Kind::File,"file"},{Statement::Kind::Exec,"exec"},{Statement::Kind::Report,"report"},
+        {Statement::Kind::GraphicsMenu,"graphics_menu"},{Statement::Kind::Subcommand,"subcommand"}};   // 21aa
     return list;
 }
 
@@ -238,7 +242,9 @@ QVector<QPair<QString,QString>> fieldsOf(const Statement &s)
 {
     QVector<QPair<QString,QString>> fields;
     if(!s.expression.isEmpty()) fields.append({"expression",s.expression});
-    for(int i=0;i<s.values.size();++i) fields.append({"value:"+QString::number(i),s.values[i]});
+    // 21aa: a graphics menu's answers are prompt lines, not expressions.
+    if(s.kind!=Statement::Kind::GraphicsMenu)
+        for(int i=0;i<s.values.size();++i) fields.append({"value:"+QString::number(i),s.values[i]});
     for(int i=0;i<s.indices.size();++i) fields.append({"index:"+QString::number(i),s.indices[i]});
     for(int i=0;i<s.attributeIndices.size();++i)
         fields.append({"attribute_index:"+QString::number(i),s.attributeIndices[i]});
@@ -527,6 +533,13 @@ bool frameAt(const ProgramDocument &doc,const QVector<Statement> &list,const Aut
             if(frameAt(doc,s.init,s.authorId,"init",targetParent,targetSlot,targetIndex,frames)) return true;
             if(frameAt(doc,s.step,s.authorId,"step",targetParent,targetSlot,targetIndex,frames)) return true;
         }
+        // 21aa: backquoted commands run in a local scope of their own
+        // (src/command.yac backquote: begin_local_scope).
+        if(s.backquoted()) {
+            frames.stack.append(QVector<const ProgramVariable *>());
+            if(frameAt(doc,s.init,s.authorId,"init",targetParent,targetSlot,targetIndex,frames)) return true;
+            frames.stack.removeLast();
+        }
         if(s.isCompound()) {
             if(s.isDefinition()) {
                 QVector<const ProgramVariable *> parameters;
@@ -630,7 +643,8 @@ QVector<ProgramDocument::ExpressionField> ProgramDocument::expressionFields() co
             if(opens) inner.append({s.selector.binding,s.selector.element});
             add(s,"expression",s.expression,
                 s.kind==Statement::Kind::SetAttribute || s.kind==Statement::Kind::ElementVerb?inner:elements);
-            for(const auto &value: s.values) add(s,"value",value,elements);
+            if(s.kind!=Statement::Kind::GraphicsMenu)   // 21aa: prompt answers, not expressions
+                for(const auto &value: s.values) add(s,"value",value,elements);
             for(const auto &index: s.indices) add(s,"index",index,elements);
             for(const auto &index: s.attributeIndices) add(s,"attribute index",index,elements);   // 21w
             add(s,"selector index",s.selector.index,elements);
@@ -753,6 +767,7 @@ const QVector<Statement> *ProgramDocument::container(const AuthorId &parent,cons
     if(slot=="body" && s->isCompound()) return &s->body;
     if(slot=="else" && s->kind==Statement::Kind::If) return &s->elseBody;
     if((slot=="init" || slot=="step") && s->kind==Statement::Kind::For) return slot=="init"?&s->init:&s->step;
+    if(slot=="init" && s->kind==Statement::Kind::Assignment) return &s->init;   // 21aa: backquoted commands
     return nullptr;
 }
 
@@ -764,6 +779,7 @@ QVector<Statement> *ProgramDocument::container(const AuthorId &parent,const QStr
     if(slot=="body" && s->isCompound()) return &s->body;
     if(slot=="else" && s->kind==Statement::Kind::If) return &s->elseBody;
     if((slot=="init" || slot=="step") && s->kind==Statement::Kind::For) return slot=="init"?&s->init:&s->step;
+    if(slot=="init" && s->kind==Statement::Kind::Assignment) return &s->init;   // 21aa: backquoted commands
     return nullptr;
 }
 
@@ -805,6 +821,9 @@ QString ProgramDocument::label(const AuthorId &id) const
     const auto parent=label(path->parent);
     if(path->slot=="body") return parent+"."+QString::number(path->index+1);
     if(path->slot=="else") return parent+".else."+QString::number(path->index+1);
+    // 21aa: an assignment's backquoted commands, "3.init.1".
+    if(path->slot=="init") if(const auto *owner=find(path->parent); owner && owner->kind==Statement::Kind::Assignment)
+        return parent+".init."+QString::number(path->index+1);
     return parent+"."+path->slot;
 }
 
@@ -1009,7 +1028,59 @@ QString ProgramDocument::statementSource(const Statement &s,QString *error) cons
         }
         return QString();
     };
+    // 21aa: a redirection after any simple command (src/command.yac `command
+    // REDIRECT_ stringexpr`); print and printf add their own below, and a
+    // braced block's goes on its closing line.
+    if(!s.redirect.isEmpty() && s.kind!=Statement::Kind::Print && s.kind!=Statement::Kind::Printf &&
+       s.kind!=Statement::Kind::Block) {
+        Statement plain=s;
+        plain.redirect.clear(); plain.target.clear();
+        const auto text=statementSource(plain,error);
+        if(text.isEmpty()) return text;
+        if(!Statement::redirectable(s.kind)) return fail("This block cannot be redirected");
+        if(s.redirect!=">>" && s.redirect!=">>>" && s.redirect!="|")
+            return fail("Choose append (>>), overwrite (>>>) or pipe (|)");
+        if(s.target.trimmed().isEmpty())
+            return fail(s.redirect=="|"?"The pipe names no command":"The redirection names no file");
+        return text+" "+s.redirect+" "+s.target.trimmed();
+    }
     switch(s.kind) {
+    case Statement::Kind::File: {
+        // 21aa: read, load, permload, addload, dump, logfile, keylogfile,
+        // system, chdir, postscript, ooglfile, binary_off_file, shell.
+        if(!fileVerbs().contains(s.verb)) return fail("Choose the file command");
+        if((s.verb=="logfile" || s.verb=="keylogfile") && (s.spelling=="off" || s.spelling=="on"))
+            return s.verb+" "+s.spelling;
+        if(s.expression.trimmed().isEmpty()) {
+            if(s.verb=="dump" || s.verb=="read" || s.verb=="shell") return s.verb;
+            return fail(s.verb=="system"?"The system block names no command":
+                        s.verb=="chdir"?"The chdir block names no directory":"The "+s.verb+" block names no file");
+        }
+        if(s.verb=="shell") return fail("shell takes no argument");
+        return s.verb+" "+s.expression.trimmed();
+    }
+    case Statement::Kind::Exec:
+        if(s.expression.trimmed().isEmpty()) return fail("The exec block has no command text");
+        return "exec "+s.expression.trimmed();
+    case Statement::Kind::Report: {
+        if(!reportVerbs().contains(s.verb)) return fail("Choose the report");
+        if(s.verb=="constraint" || s.verb=="boundary") {
+            if(s.expression.trimmed().isEmpty()) return fail("Name the "+s.verb+" by number or name");
+            return "list "+s.verb+" "+s.expression.trimmed();
+        }
+        if(s.verb=="quantity" || s.verb=="method_instance") {
+            if(s.callee.trimmed().isEmpty()) return fail("Name the "+QString(s.verb=="quantity"?"quantity":
+                                                                        "method instance"));
+            return "list "+s.verb+" "+s.callee.trimmed();
+        }
+        return "list "+(s.spelling=="attribute"?QString("attribute"):s.verb);
+    }
+    case Statement::Kind::GraphicsMenu:
+        // The menu choice and answers are the lines after this one.
+        if(menuPrompts(s.verb).isEmpty() && s.verb!="0") return fail("Choose a graphics format");
+        if(s.spelling=="numbered") return "P "+s.verb;
+        return s.spelling=="quoted"?QString("'P'"):QString("P");
+    case Statement::Kind::Subcommand: return "subcommand";
     case Statement::Kind::Action: {
         const auto spec=effectiveSpec(s);
         if(!spec) return fail("'"+s.actionId+"' is not an action in the registry");
@@ -1036,7 +1107,22 @@ QString ProgramDocument::statementSource(const Statement &s,QString *error) cons
             if(index.trimmed().isEmpty()) return fail("An array index is empty");
             target+="["+index.trimmed()+"]";
         }
-        return target+" "+s.assignOperator+" "+s.expression.trimmed();
+        // 21aa: backquoted commands before the value, on the same line
+        // (measured: a newline inside the backquotes is engine error 3805).
+        QString commands;
+        if(!s.init.isEmpty()) {
+            QStringList parts;
+            for(const auto &part: s.init) {
+                if(part.isCompound()) return fail("Backquoted commands are simple commands, one line each");
+                QString problem;
+                const auto text=statementSource(part,&problem);
+                if(text.isEmpty()) return fail(problem);
+                if(text.contains('\n')) return fail("Backquoted commands must fit on one line (engine error 3805)");
+                parts<<text;
+            }
+            commands="`"+parts.join("; ")+"`, ";
+        }
+        return target+" "+s.assignOperator+" "+commands+s.expression.trimmed();
     }
     case Statement::Kind::Procedure:
     case Statement::Kind::Function: {
@@ -1285,8 +1371,139 @@ QString ProgramDocument::describe(const Statement &s) const
     case Statement::Kind::Opaque:
         return "Kept as written, not visually editable ("+s.coverage+"): "+
                s.text.simplified().left(90)+(s.text.simplified().size()>90?" ...":"");
+    // 21aa
+    case Statement::Kind::File: {
+        static const QHash<QString,QString> titles={
+            {"read","Read a command file"},{"load","Load a datafile (ends the program)"},
+            {"permload","Load a datafile and continue"},{"addload","Add a datafile's elements"},
+            {"dump","Dump the surface"},{"logfile","Transcript log"},{"keylogfile","Keystroke log"},
+            {"system","Run a system command"},{"chdir","Change directory"},{"postscript","Write PostScript"},
+            {"ooglfile","Write OOGL"},{"binary_off_file","Write binary OFF"},{"shell","System shell"}};
+        return titles.value(s.verb,"File command")+": "+shown;
+    }
+    case Statement::Kind::Exec: return "Run command text: "+shown;
+    case Statement::Kind::Report: return "Report: "+shown;
+    case Statement::Kind::GraphicsMenu: {
+        QStringList answers;
+        if(s.spelling!="numbered") answers<<s.verb;
+        answers<<QStringList(s.values.begin(),s.values.end());
+        return "Graphics output menu: "+shown+" answering "+answers.join(" | ");
+    }
+    case Statement::Kind::Subcommand: return "Subcommand prompt: "+shown+" ... q";
     }
     return text;
+}
+
+// ---- 21aa file, exec, report and menu blocks ---------------------------------------
+
+const QStringList &ProgramDocument::fileVerbs()
+{
+    static const QStringList verbs={"read","load","permload","addload","dump","logfile","keylogfile","system",
+                                    "chdir","postscript","ooglfile","binary_off_file","shell"};
+    return verbs;
+}
+
+const QStringList &ProgramDocument::reportVerbs()
+{
+    // src/command.yac: LIST_ TOPINFO_, BOTTOMINFO_, ATTRIBUTE_, PROCEDURES_,
+    // CONSTRAINT_ rexpr, BOUNDARY_ rexpr, QUANTITY_ name, METHOD_INSTANCE_ name.
+    static const QStringList verbs={"topinfo","bottominfo","attributes","procedures","constraint","boundary",
+                                    "quantity","method_instance"};
+    return verbs;
+}
+
+QStringList ProgramDocument::menuPrompts(const QString &choice)
+{
+    // The prompts src/display.c do_gfile() asks after the choice, in order,
+    // measured on the CLI (21aa-files/engine-rules.txt).
+    if(choice=="1" || choice=="2") return {"picture file name (the engine adds .quad)"};
+    if(choice=="3") return {"show grid lines? (y/n)","do colors? (y/n)","do labels? (i ids, o originals, n none)",
+                            "file name (the engine adds .ps)"};
+    if(choice=="4") return {"triangle file name"};
+    if(choice=="5") return {"file name without a suffix (the engine writes .mdl and .def)"};
+    if(choice=="6") return {"OFF file name"};
+    if(choice=="7") return {"binary OFF file name (supply your own extension)"};
+    return {};
+}
+
+QString ProgramDocument::fileManual(const Statement &s)
+{
+    // doc/commands.htm, doc/single.htm and doc/graphics.htm anchors.
+    switch(s.kind) {
+    case Statement::Kind::File:
+        if(s.verb=="postscript") return "commands.htm#postscript command";
+        if(s.verb=="shell") return "commands.htm#shell";
+        return "commands.htm#"+s.verb;
+    case Statement::Kind::Exec: return "commands.htm#exec";
+    case Statement::Kind::Report:
+        return s.verb=="topinfo"?"commands.htm#list topinfo":s.verb=="bottominfo"?"commands.htm#list bottominfo":
+               s.verb=="attributes"?"commands.htm#list attributes":s.verb=="procedures"?"commands.htm#list procedures":
+               "commands.htm#list";
+    case Statement::Kind::GraphicsMenu: return "single.htm#P";
+    case Statement::Kind::Subcommand: return "commands.htm#subcommand";
+    case Statement::Kind::Assignment: return "syntax.htm#backquote";
+    default: break;
+    }
+    return "commands.htm#redirection";
+}
+
+QString ProgramDocument::fileEffect(const Statement &s)
+{
+    // Measured on the CLI (planning/gui/validation/21aa-files/engine-rules.txt)
+    // and in the real engine (--verify-file-commands).
+    if(s.kind==Statement::Kind::File) {
+        if(s.verb=="read") return "read runs the named command file at this point, then the program continues. A "
+                                  "missing file is ERROR 1355 and ends the program.";
+        if(s.verb=="load") return "load ends the program here: the engine drops the surface, loads the datafile and "
+                                  "runs its read section. Nothing after this block runs, variables the program "
+                                  "assigned with := are forgotten (::= ones stay), and a missing file leaves no model.";
+        if(s.verb=="permload") return "permload loads the datafile and continues only inside a permanent command run "
+                                      "from the prompt; from a program file every use is ERROR 3364 (measured), "
+                                      "after which the datafile is not loaded.";
+        if(s.verb=="addload") return "addload adds the datafile's elements to this surface, renumbered, and does "
+                                     "not run its read section; the program continues. A missing file is ERROR 5432.";
+        if(s.verb=="dump") return "dump writes the live surface as a datafile (with no name, to the datafile name "
+                                  "plus .dmp) and prints 'Dumping to ...'.";
+        if(s.verb=="logfile" || s.verb=="keylogfile")
+            return s.spelling=="off"?s.verb+" off stops the log.":
+                   s.spelling=="on"?s.verb+" on resumes the last named log; with none it is ERROR 2206.":
+                   s.verb=="logfile"?QString("logfile appends everything the engine reads and prints to the file "
+                                             "until logfile off."):
+                   QString("keylogfile records typed input only; commands read from a program are not recorded.");
+        if(s.verb=="system") return "system runs the text in the system shell (cmd.exe on Windows) and waits; the "
+                                    "shell's exit status is not reported.";
+        if(s.verb=="chdir") return "chdir changes the engine's directory: later relative file names, in this program "
+                                   "and after it, resolve there. A missing directory is ERROR 1116.";
+        if(s.verb=="shell") return "shell starts an interactive system shell that reads the engine's own input "
+                                   "(measured: the rest of the input went to the shell); it is refused in a program.";
+        return s.verb+" writes the current display to the named file.";
+    }
+    if(s.kind==Statement::Kind::Exec)
+        return "exec parses and runs the text as a command at this point. It sees global variables but not this "
+               "block's locals or parameters (ERROR 2381); an error or abort in it ends the whole program.";
+    if(s.kind==Statement::Kind::Report)
+        return "list "+s.verb+" prints the report to standard output.";
+    if(s.kind==Statement::Kind::GraphicsMenu)
+        return "P opens the graphics output menu, which reads its choice and answers from the program's next "
+               "lines. The block keeps them together; a torus model or a zoomed view asks one more question first, "
+               "which these answers do not give.";
+    if(s.kind==Statement::Kind::Subcommand)
+        return "subcommand runs its commands at a nested prompt until q. load there is only a warning (3634); an "
+               "error there leaves the engine at the Subcommand prompt waiting for typed input.";
+    if(s.backquoted())
+        return "The backquoted commands run before the value is computed. Measured engine limits: only a plain := of "
+               "a scalar variable, as the last command of its block; anything after it in the same command runs "
+               "twice, and the commands' locals end with them.";
+    return QString();
+}
+
+QVector<const Statement *> ProgramDocument::modelLoads() const
+{
+    QVector<const Statement *> loads;
+    walk(statements,[&](const Statement &s) {
+        if(s.kind==Statement::Kind::File && (s.verb=="load" || s.verb=="permload")) loads.append(&s);
+    });
+    return loads;
 }
 
 // ---- validation ------------------------------------------------------------------
@@ -1785,7 +2002,9 @@ struct Checker {
 
     void body(const QVector<Statement> &list) {
         ++depth;
-        for(const auto &s: list) statement(s);
+        const bool saved=lastInContainer;
+        for(int i=0;i<list.size();++i) { lastInContainer=i+1==list.size(); statement(list[i]); }
+        lastInContainer=saved;
         --depth;
     }
     // A command block with its own local scope.
@@ -2034,6 +2253,13 @@ struct Checker {
             break;
         }
         case Statement::Kind::Assignment: {
+            // 21aa: backquoted commands run before the value.
+            if(s.backquoted()) {
+                if(s.attributeTarget() || !s.internal.isEmpty())
+                    issue(out,"backquote_target","Backquoted commands can only give a program variable its value "
+                          "(an element or internal attribute: engine ERROR 1298, measured)",s.authorId,"variable");
+                backquote(s);
+            }
             if(s.attributeTarget()) {
                 // 21x-targets: the owner's kind decides the attributes, as
                 // the engine's lexer (QUANTITY_NAME_, METHOD_NAME_, IDENT_)
@@ -2799,7 +3025,243 @@ struct Checker {
                 if(ProgramDocument::variableNameProblem(name).isEmpty() && !opaque.contains(name,Qt::CaseInsensitive))
                     opaque<<name;
             break;
+        case Statement::Kind::File: fileCommand(s); break;
+        case Statement::Kind::Exec: execCommand(s); break;
+        case Statement::Kind::Report: report(s); break;
+        case Statement::Kind::GraphicsMenu: menu(s); break;
+        case Statement::Kind::Subcommand: subcommand(s); break;
         }
+        // 21aa: a redirection of any other command (print and printf check
+        // their own above).
+        if(!s.redirect.isEmpty() && s.kind!=Statement::Kind::Print && s.kind!=Statement::Kind::Printf) {
+            if(!Statement::redirectable(s.kind))
+                issue(out,"redirect_kind","This block cannot be redirected",s.authorId,"redirect");
+            else {
+                output(s);
+                if(s.kind==Statement::Kind::Assignment || s.kind==Statement::Kind::SetAttribute)
+                    issue(out,"redirect_empty","This command prints nothing: the redirection only creates or empties "
+                          "the file (measured)",s.authorId,"redirect",Diagnostic::Warning);
+                if(s.kind==Statement::Kind::GraphicsMenu)
+                    issue(out,"redirect_menu","The menu's own text goes to the file; its answers are still read from "
+                          "the program's next lines (measured)",s.authorId,"redirect",Diagnostic::Warning);
+            }
+        }
+    }
+
+    // ---- 21aa ---------------------------------------------------------------------
+    // Set by body() for the block being checked: whether it is the last one of
+    // its container (a backquoted assignment must be).
+    bool lastInContainer=true;
+    bool logfileNamed=false,keylogfileNamed=false;
+    bool inSubcommand=false;
+
+    // The engine error for a numeric argument, by command (src/command.yac).
+    static QString numericCode(const QString &verb) {
+        static const QHash<QString,QString> codes={
+            {"read","2346"},{"load","2373"},{"permload","2544"},{"addload","3544"},{"dump","2374"},
+            {"logfile","2338"},{"keylogfile","2419"},{"system","2350"},{"chdir","2352"},{"postscript","3361"},
+            {"ooglfile","2339"},{"binary_off_file","4339"},{"exec","2351"}};
+        return codes.value(verb);
+    }
+    // A string argument (a file, directory or command text).
+    void stringArgument(const Statement &s,const QString &verb,const QString &what) {
+        expression(s,s.expression,"expression",true);
+        if(valueType(s.expression)==Expressions::ValueType::Numeric)
+            issue(out,"file_target",verb+" names its "+what+" with a text: a quoted name, a string variable or "
+                  "sprintf (engine error "+numericCode(verb)+")",s.authorId,"expression");
+    }
+    // The decoded text of a quoted literal target, or nothing.
+    std::optional<QString> literal(const QString &text) const {
+        const auto parsed=Expressions::parse(text.trimmed());
+        if(!parsed.expr || parsed.expr->kind!=Expressions::Kind::String) return std::nullopt;
+        return Expressions::decodeString(parsed.expr->text);
+    }
+    void fileCommand(const Statement &s) {
+        if(!ProgramDocument::fileVerbs().contains(s.verb)) {
+            issue(out,"file_verb","Choose the file command",s.authorId,"verb");
+            return;
+        }
+        const bool toggle=(s.verb=="logfile" || s.verb=="keylogfile") && !s.spelling.isEmpty();
+        if(toggle && s.spelling!="off" && s.spelling!="on")
+            issue(out,"file_toggle",s.verb+" takes on or off",s.authorId,"verb");
+        if(s.verb=="shell") {
+            issue(out,"file_shell","shell starts an interactive system shell that reads the engine's own input "
+                  "(measured on the CLI: the rest of the input went to the shell and the program never resumed); "
+                  "use system with the command to run",s.authorId,"verb");
+            return;
+        }
+        if(s.expression.trimmed().isEmpty() && !toggle) {
+            if(s.verb=="read")
+                issue(out,"file_bare","read without a file name does nothing (measured)",s.authorId,"expression",
+                      Diagnostic::Warning);
+            else if(s.verb=="logfile" || s.verb=="keylogfile") {
+                if(!(s.verb=="logfile"?logfileNamed:keylogfileNamed))
+                    issue(out,"file_log_unnamed",s.verb+" without a file name resumes the last named log; with none "
+                          "it is engine ERROR 2206 (missing log file name)",s.authorId,"expression");
+            } else if(s.verb!="dump")
+                issue(out,"file_target",QString("The %1 block names no %2 (engine error %3)").arg(s.verb,
+                      s.verb=="system"?"command":s.verb=="chdir"?"directory":"file",numericCode(s.verb)),
+                      s.authorId,"expression");
+        } else if(!toggle) {
+            const QString what=s.verb=="system"?"command":s.verb=="chdir"?"directory":"file";
+            stringArgument(s,s.verb,what);
+            if(const auto text=literal(s.expression); text && s.verb=="chdir" && text->endsWith('\\'))
+                issue(out,"file_backslash","A directory name ending in a backslash escapes the closing quote; use "
+                      "'/' as the separator",s.authorId,"expression");
+        }
+        if(s.verb=="logfile" && !s.expression.trimmed().isEmpty()) logfileNamed=true;
+        if(s.verb=="keylogfile" && !s.expression.trimmed().isEmpty()) keylogfileNamed=true;
+        if(toggle && s.spelling=="on" && !(s.verb=="logfile"?logfileNamed:keylogfileNamed))
+            issue(out,"file_log_unnamed",s.verb+" on resumes the last named log; with none it is engine ERROR 2206 "
+                  "(missing log file name)",s.authorId,"verb");
+        if(s.verb=="permload")
+            issue(out,"file_permload","permload is refused whenever a program runs it: every use measured on this "
+                  "engine, from a program file, a permanent command or the prompt, is ERROR 3364 (calling permload "
+                  "in non-permanent command) and loads nothing. Use load as the program's last block",
+                  s.authorId,"verb");
+        if(s.verb=="load") {
+            if(inSubcommand)
+                issue(out,"file_load_subcommand","load inside a subcommand is only a warning (engine 3634, can't "
+                      "reload in a subcommand): no datafile is loaded",s.authorId,"verb");
+            else issue(out,"file_load",ProgramDocument::fileEffect(s),s.authorId,"verb",Diagnostic::Warning);
+        }
+        if(s.verb=="system")
+            issue(out,"file_system","system runs the command in the system shell (cmd.exe on Windows) with every "
+                  "side effect of that command",s.authorId,"expression",Diagnostic::Warning);
+        if(s.verb=="chdir")
+            issue(out,"file_chdir","chdir changes the engine's working directory for the rest of the session; "
+                  "later relative file names resolve there",s.authorId,"expression",Diagnostic::Warning);
+        if(s.verb=="keylogfile" && !toggle)
+            issue(out,"file_keylog","keylogfile records typed input only: the commands of this program are not "
+                  "recorded (measured: the file stays empty)",s.authorId,"verb",Diagnostic::Warning);
+    }
+    void execCommand(const Statement &s) {
+        if(s.expression.trimmed().isEmpty()) {
+            issue(out,"exec_target","The exec block has no command text (engine error 2351)",s.authorId,"expression");
+            return;
+        }
+        stringArgument(s,"exec","command");
+        // A literal text is read here as the engine will read it.
+        if(const auto text=literal(s.expression)) {
+            const auto inner=importProgramText(text->toUtf8());
+            if(!inner.valid) {
+                const auto message=inner.diagnostics.isEmpty()?QString("it is not a command"):
+                                   inner.diagnostics.first().message;
+                issue(out,"exec_text","The exec text is not a valid command: "+message+" (the engine reports a "
+                      "syntax error and ends the program, measured)",s.authorId,"expression");
+            }
+            if(text->contains('\n'))
+                issue(out,"exec_newline","The exec text is one command line; a newline inside it is engine error "
+                      "2333 (separate commands with ';')",s.authorId,"expression");
+            // The text runs outside this block's scope (measured 2381).
+            for(const auto &name: opaqueNames(*text))
+                if(const auto *v=lookup(name); v && (v->role=="local" || v->role=="parameter"))
+                    issue(out,"exec_scope","The exec text uses "+describeEntity(*v)+", which it cannot see: exec "
+                          "runs the text as a new command with only global names (engine error 2381, measured)",
+                          s.authorId,"expression");
+        }
+    }
+    void report(const Statement &s) {
+        if(!ProgramDocument::reportVerbs().contains(s.verb)) {
+            issue(out,"report_verb","Choose the report",s.authorId,"verb");
+            return;
+        }
+        if(s.verb=="constraint" || s.verb=="boundary") {
+            if(s.expression.trimmed().isEmpty())
+                issue(out,"report_argument","Name the "+s.verb+" by number or name",s.authorId,"expression");
+            else expression(s,s.expression,"expression",false);
+        }
+        if((s.verb=="quantity" || s.verb=="method_instance") && s.callee.trimmed().isEmpty())
+            issue(out,"report_argument","Name the "+QString(s.verb=="quantity"?"quantity":"method instance")+
+                  " (an unknown name is engine error 1899)",s.authorId,"name");
+        if(s.verb=="quantity" || s.verb=="method_instance")
+            if(const auto *symbol=engineSymbol(s.callee.trimmed()); !engine.isEmpty() &&
+               (!symbol || symbol->kind!=s.verb))
+                issue(out,"report_argument","'"+s.callee.trimmed()+"' is not a "+
+                      QString(s.verb=="quantity"?"quantity":"method instance")+" the engine knows (engine error "
+                      "1899)",s.authorId,"name",Diagnostic::Warning);
+    }
+    void menu(const Statement &s) {
+        static const QStringList choices={"0","1","2","3","4","5","6","7"};
+        if(depth>0 && !inSubcommand)
+            issue(out,"menu_nested","The menu reads its answers from the input lines after the whole enclosing "
+                  "command, not from the next lines of this block (measured); put it at the top level",
+                  s.authorId,"statement");
+        if(!choices.contains(s.verb)) {
+            issue(out,"menu_choice","Choose a graphics format (0 cancels)",s.authorId,"verb");
+            return;
+        }
+        if(s.spelling=="numbered" && s.verb=="0")
+            issue(out,"menu_choice","P 0 is not a menu choice; use a format number",s.authorId,"verb");
+        const auto prompts=ProgramDocument::menuPrompts(s.verb);
+        if(s.values.size()!=prompts.size())
+            issue(out,"menu_answers",QString("Choice %1 asks %2 question(s) after the choice; the block gives %3 "
+                  "answer(s). A missing answer takes the program's next line, an extra one runs as a command")
+                  .arg(s.verb).arg(prompts.size()).arg(s.values.size()),s.authorId,"values");
+        for(int i=0;i<s.values.size();++i) {
+            const auto answer=s.values[i];
+            const QString field="value:"+QString::number(i);
+            if(answer.contains('\n') || answer.contains('\r'))
+                issue(out,"menu_answer","An answer is one line",s.authorId,field);
+            else if(answer.trimmed().isEmpty())
+                issue(out,"menu_answer","An answer is empty",s.authorId,field);
+            if(s.verb=="3" && i<2 && !QStringList{"y","n"}.contains(answer.trimmed().toLower()))
+                issue(out,"menu_answer","Answer y or n",s.authorId,field);
+            if(s.verb=="3" && i==2 && !QStringList{"i","o","n"}.contains(answer.trimmed().toLower()))
+                issue(out,"menu_answer","Answer i (ids), o (originals) or n (none)",s.authorId,field);
+            // src/filgraph.c, src/softimag.c: the answered name's buffer.
+            if(i+1==prompts.size() && answer.toUtf8().size()>(s.verb=="5"?95:195))
+                issue(out,"menu_answer",QString("The engine reads the file name into %1 bytes; this one has %2")
+                      .arg(s.verb=="5"?100:200).arg(answer.toUtf8().size()),s.authorId,field);
+        }
+        for(const auto &v: doc.variables)
+            if(v.role=="command" && v.name=="P")
+                issue(out,"menu_redefined","This program redefines P, so the line runs its command instead of the "
+                      "menu and the answers run as commands (measured)",s.authorId,"statement");
+        issue(out,"menu_plan",ProgramDocument::fileEffect(s),s.authorId,"statement",Diagnostic::Warning);
+    }
+    void subcommand(const Statement &s) {
+        if(depth>0 && !inSubcommand)
+            issue(out,"subcommand_nested","A subcommand reads its commands from the input lines after the whole "
+                  "enclosing command (measured); put it at the top level",s.authorId,"statement");
+        if(s.body.isEmpty())
+            issue(out,"empty_body","The subcommand runs no commands",s.authorId,"body",Diagnostic::Warning);
+        issue(out,"subcommand_error","An error inside a subcommand leaves the engine at its Subcommand prompt "
+              "waiting for typed input; the rest of the program does not run (measured)",s.authorId,"statement",
+              Diagnostic::Warning);
+        // Each command is read at the nested prompt like a top-level line.
+        const int savedDepth=depth;
+        const bool saved=inSubcommand;
+        depth=-1; inSubcommand=true;
+        body(s.body);
+        depth=savedDepth; inSubcommand=saved;
+    }
+    // A backquoted assignment, measured (21aa-files/engine-rules.txt).
+    void backquote(const Statement &s) {
+        if(s.assignOperator!=":=")
+            issue(out,"backquote_operator","Backquoted commands work only with := (measured: += gave 5 for "
+                  "1 + 2)",s.authorId,"operator");
+        if(!s.indices.isEmpty())
+            issue(out,"backquote_target","Backquoted commands cannot give an array element its value (engine "
+                  "ERROR 2045)",s.authorId,"variable");
+        if(stringValued(s.expression))
+            issue(out,"backquote_text","The value after backquoted commands must be a number (engine ERROR 3805)",
+                  s.authorId,"expression");
+        if(depth>0 && !lastInContainer)
+            issue(out,"backquote_not_last","Commands after a backquoted assignment in the same block run twice "
+                  "(measured); make it the block's last command",s.authorId,"statement");
+        for(const auto &part: s.init)
+            if(part.isCompound() || part.kind==Statement::Kind::GraphicsMenu ||
+               part.kind==Statement::Kind::Subcommand || part.kind==Statement::Kind::Opaque)
+                issue(out,"backquote_command","Backquoted commands are simple one-line commands",part.authorId,
+                      "statement");
+        frames.stack.append(QVector<const ProgramVariable *>());
+        ++depth;
+        const bool saved=lastInContainer;
+        for(const auto &part: s.init) { lastInContainer=true; statement(part); }
+        lastInContainer=saved;
+        --depth;
+        frames.stack.removeLast();
     }
 };
 
@@ -2953,6 +3415,20 @@ struct Emitter {
             for(int i=0;i<s.indices.size();++i)
                 at=field(s.authorId,"index:"+QString::number(i),text,lineBegin,prefix,s.indices[i],at);
             at=field(s.authorId,"operator",text,lineBegin,prefix,s.assignOperator,at);
+            // 21aa: each backquoted command's text, then the value after "`, ".
+            if(!s.init.isEmpty()) {
+                for(const auto &part: s.init) {
+                    QString problem;
+                    const auto partText=doc.statementSource(part,&problem);
+                    const int where=partText.isEmpty()?-1:int(text.indexOf(partText,at));
+                    if(where<0) continue;
+                    const auto b=lineBegin+prefix+text.left(where).toUtf8().size();
+                    e.fields.append({part.authorId,"init",b,b+partText.toUtf8().size(),line});
+                    at=where+int(partText.size());
+                }
+                const int close=text.indexOf("`, ",at);
+                if(close>=0) at=close+3;
+            }
             field(s.authorId,"expression",text,lineBegin,prefix,s.expression,at);
             break;
         }
@@ -3063,8 +3539,53 @@ struct Emitter {
             field(s.authorId,"name",text,lineBegin,prefix,s.callee.trimmed(),at);
             break;
         }
+        // 21aa
+        case Statement::Kind::File: {
+            const int at=field(s.authorId,"verb",text,lineBegin,prefix,s.verb,0);
+            if(!s.spelling.isEmpty()) field(s.authorId,"toggle",text,lineBegin,prefix,s.spelling,at);
+            else field(s.authorId,"expression",text,lineBegin,prefix,s.expression,at);
+            break;
+        }
+        case Statement::Kind::Exec:
+            field(s.authorId,"expression",text,lineBegin,prefix,s.expression,5);
+            break;
+        case Statement::Kind::Report: {
+            const int at=field(s.authorId,"verb",text,lineBegin,prefix,s.verb,5);
+            if(!s.expression.trimmed().isEmpty()) field(s.authorId,"expression",text,lineBegin,prefix,s.expression,at);
+            if(!s.callee.trimmed().isEmpty()) field(s.authorId,"name",text,lineBegin,prefix,s.callee,at);
+            break;
+        }
+        case Statement::Kind::GraphicsMenu:
+            if(s.spelling=="numbered") field(s.authorId,"verb",text,lineBegin,prefix,s.verb,1);
+            break;
 
         default: break;
+        }
+        // 21aa: the redirection after any other command.
+        if(!s.redirect.isEmpty() && s.kind!=Statement::Kind::Print && s.kind!=Statement::Kind::Printf) {
+            const auto tail=" "+s.redirect+" "+s.target.trimmed();
+            const int at=text.lastIndexOf(tail);
+            if(at>=0) {
+                field(s.authorId,"redirect",text,lineBegin,prefix,s.redirect,at);
+                field(s.authorId,"target",text,lineBegin,prefix,s.target,at+1+int(s.redirect.size()));
+            }
+        }
+    }
+
+    // 21aa: a graphics menu's answer lines follow its P line exactly as the
+    // prompts read them: no indentation, terminator or AuthorId comment.
+    void answers(const Statement &s) {
+        QStringList lines;
+        if(s.spelling!="numbered") lines<<s.verb;
+        lines<<QStringList(s.values.begin(),s.values.end());
+        for(int i=0;i<lines.size();++i) {
+            const auto begin=e.source.size();
+            append(lines[i]);
+            const QString role=s.spelling!="numbered" && i==0?"verb":"value:"+QString::number(s.spelling!="numbered"?i-1:i);
+            if(!lines[i].isEmpty()) e.fields.append({s.authorId,role,begin,e.source.size(),line});
+            append("\n");
+            e.spans.append({s.authorId,"answer",begin,e.source.size(),line});
+            ++line;
         }
     }
 
@@ -3074,13 +3595,20 @@ struct Emitter {
         const QString indent(depth*2,' ');
         append(indent+text+terminator);
         if(fieldsOf) simpleFields(*fieldsOf,text,begin,indent.toUtf8().size());
-        append("  // @author "+id+"\n");
+        // 21aa: backquoted commands share their assignment's line, so their
+        // AuthorIds ride on its comment as a for loop's parts do.
+        QString ids=id;
+        if(fieldsOf && fieldsOf->kind==Statement::Kind::Assignment)
+            for(const auto &part: fieldsOf->init) ids+=" init "+part.authorId;
+        append("  // @author "+ids+"\n");
         e.spans.append({id,role,begin,e.source.size(),line});
         ++line;
     }
 
-    void list(const QVector<Statement> &statements,int depth) {
-        for(const auto &s: statements) block(s,depth);
+    // `lines`: the commands are read one line each at a prompt (a
+    // subcommand's), like the top level: no terminator, no separator.
+    void list(const QVector<Statement> &statements,int depth,bool lines=false) {
+        for(const auto &s: statements) block(s,depth,lines);
     }
 
     // V12: an opaque block's exact text, which may span lines; every line it
@@ -3104,13 +3632,17 @@ struct Emitter {
         }
     }
 
-    void block(const Statement &s,int depth) {
+    void block(const Statement &s,int depth,bool lines=false) {
         const bool top=depth==0;
-        const QString terminator=top?QString():QString(";");
+        const QString terminator=top || lines?QString():QString(";");
         QString error;
         const auto text=doc.statementSource(s,&error);
         if(s.kind==Statement::Kind::Opaque && !text.isEmpty()) {
             opaque(s,depth,terminator);
+        } else if(s.kind==Statement::Kind::GraphicsMenu && !text.isEmpty()) {
+            // 21aa: the P line, then its answers.
+            writeLine(s.authorId,"statement",depth,text,QString(),&s);
+            answers(s);
         } else if(!s.isCompound()) {
             if(text.isEmpty()) writeLine(s.authorId,"statement",depth,"// incomplete block: "+error,QString(),nullptr);
             else writeLine(s.authorId,"statement",depth,text,terminator,&s);
@@ -3191,7 +3723,7 @@ struct Emitter {
                 e.spans.append({s.authorId,"statement",begin,e.source.size(),line});
                 ++line;
             }
-            list(s.body,depth+1);
+            list(s.body,depth+1,s.kind==Statement::Kind::Subcommand);
             if(s.kind==Statement::Kind::If && (s.hasElse || !s.elseBody.isEmpty())) {
                 // `} else {` on one line: a newline after a top-level `}`
                 // ends the command and a following `else` is engine error 2335.
@@ -3201,12 +3733,22 @@ struct Emitter {
             QString close="}";
             if(s.kind==Statement::Kind::Block && !s.condition.trimmed().isEmpty()) close+=" "+s.condition.trimmed();
             if(s.kind==Statement::Kind::DoWhile) close+=" while "+s.condition.trimmed();
+            // 21aa: a braced block's redirection follows its closing brace;
+            // a subcommand ends with q on a line of its own.
+            if(s.kind==Statement::Kind::Block && !s.redirect.isEmpty())
+                close+=" "+s.redirect+" "+s.target.trimmed();
+            if(s.kind==Statement::Kind::Subcommand) close="q";
             const auto begin=e.source.size();
             const QString indent(depth*2,' ');
-            append(indent+close+terminator);
+            append(indent+close+(s.kind==Statement::Kind::Subcommand?QString():terminator));
             const int prefix=indent.toUtf8().size();
             if(s.kind==Statement::Kind::Block || s.kind==Statement::Kind::DoWhile)
                 field(s.authorId,"condition",close,begin,prefix,s.condition,1);
+            if(s.kind==Statement::Kind::Block && !s.redirect.isEmpty()) {
+                const int at=close.lastIndexOf(" "+s.redirect+" ");
+                field(s.authorId,"redirect",close,begin,prefix,s.redirect,at);
+                field(s.authorId,"target",close,begin,prefix,s.target,at+1+int(s.redirect.size()));
+            }
             append("  // @author "+s.authorId+"\n");
             e.spans.append({s.authorId,"close",begin,e.source.size(),line});
             ++line;
@@ -3395,8 +3937,33 @@ QJsonObject statementToJson(const Statement &s)
             QJsonArray indices; for(const auto &i: s.indices) indices.append(i);
             o.insert("indices",indices);
         }
+        if(!s.init.isEmpty()) o.insert("init",statementsToJson(s.init));   // 21aa: backquoted commands
         break;
     }
+    // 21aa
+    case Statement::Kind::File:
+        o.insert("verb",s.verb);
+        if(!s.expression.isEmpty()) o.insert("expression",s.expression);
+        if(!s.spelling.isEmpty()) o.insert("spelling",s.spelling);
+        break;
+    case Statement::Kind::Exec:
+        o.insert("expression",s.expression);
+        break;
+    case Statement::Kind::Report:
+        o.insert("verb",s.verb);
+        if(!s.expression.isEmpty()) o.insert("expression",s.expression);
+        if(!s.callee.isEmpty()) o.insert("callee",s.callee);
+        break;
+    case Statement::Kind::GraphicsMenu: {
+        o.insert("verb",s.verb);
+        QJsonArray values; for(const auto &v: s.values) values.append(v);
+        o.insert("values",values);
+        if(!s.spelling.isEmpty()) o.insert("spelling",s.spelling);
+        break;
+    }
+    case Statement::Kind::Subcommand:
+        o.insert("body",statementsToJson(s.body));
+        break;
     case Statement::Kind::Procedure:
     case Statement::Kind::Function: {
         o.insert("variable",s.variable);
@@ -4010,8 +4577,15 @@ bool ProgramEditor::insertInto(const AuthorId &parent,const QString &slot,Statem
                      "That block has no "+slot+" to hold blocks";
         return false;
     }
-    if((slot=="init" || slot=="step") && !target->isEmpty()) {
+    const bool backquote=slot=="init" && draft.find(parent) && draft.find(parent)->kind==Statement::Kind::Assignment;
+    if((slot=="init" || slot=="step") && !target->isEmpty() && !backquote) {
         if(why) *why="A for loop has one "+QString(slot=="init"?"initializer":"increment")+" command";
+        return false;
+    }
+    // 21aa: backquoted commands share their assignment's line.
+    if(backquote && (statement.isCompound() || statement.kind==Statement::Kind::GraphicsMenu ||
+                     statement.kind==Statement::Kind::Opaque)) {
+        if(why) *why="Backquoted commands are simple one-line commands";
         return false;
     }
     if(index<0 || index>target->size()) index=int(target->size());
@@ -4090,6 +4664,15 @@ bool ProgramEditor::replaceStatement(const AuthorId &id,Statement statement,cons
     }
     if(keepsBody) statement.body=old->body;
     if(statement.kind==Statement::Kind::If) statement.elseBody=old->elseBody;
+    // 21aa: an assignment keeps its backquoted commands.
+    if(old->kind==Statement::Kind::Assignment && !old->init.isEmpty()) {
+        if(statement.kind!=Statement::Kind::Assignment) {
+            if(why) *why="The assignment holds "+QString::number(old->init.size())+" backquoted command(s); move or "
+                         "delete them first";
+            return false;
+        }
+        if(statement.init.isEmpty()) statement.init=old->init;
+    }
     // A for loop's initializer and increment come from the edited block,
     // keeping their AuthorIds where they existed.
     if(statement.kind==Statement::Kind::For && old->kind==Statement::Kind::For) {
@@ -4143,7 +4726,10 @@ bool ProgramEditor::indentStatement(const AuthorId &id,QString *why)
     auto draft=program();
     const auto path=draft.pathOf(id);
     if(!path) { if(why) *why="There is no such block"; return false; }
-    if(path->slot=="init" || path->slot=="step") { if(why) *why="A for loop's own command stays in its header"; return false; }
+    if(path->slot=="init" || path->slot=="step") {
+        if(why) *why="A for loop's own command, or a backquoted command, stays with its block";
+        return false;
+    }
     auto *list=draft.container(path->parent,path->slot);
     if(path->index==0 || !(*list)[path->index-1].isCompound()) {
         if(why) *why="The block above is not a compound block that can hold it";
@@ -4162,7 +4748,10 @@ bool ProgramEditor::outdentStatement(const AuthorId &id,QString *why)
     auto draft=program();
     const auto path=draft.pathOf(id);
     if(!path || path->parent.isEmpty()) { if(why) *why="The block is already at the top level"; return false; }
-    if(path->slot=="init" || path->slot=="step") { if(why) *why="A for loop's own command stays in its header"; return false; }
+    if(path->slot=="init" || path->slot=="step") {
+        if(why) *why="A for loop's own command, or a backquoted command, stays with its block";
+        return false;
+    }
     const auto parentPath=draft.pathOf(path->parent);
     auto *list=draft.container(path->parent,path->slot);
     const auto moving=list->takeAt(path->index);

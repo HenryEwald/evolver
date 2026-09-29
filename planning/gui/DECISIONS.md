@@ -1743,3 +1743,42 @@ a new user decision.
   warns. Rows `program.io` and `program.flow` are `implemented_21z` (visual 74
   of 80). Author JSON adds optional fields; format_version stays 1. `src/`
   and protocol v1 are unchanged.
+- D-097 (card 21aa: files, dynamic commands and action blocks): the program
+  IR adds five statement kinds. File blocks hold read, load, permload,
+  addload, dump, logfile and keylogfile (a file, or off/on), system, chdir,
+  postscript, ooglfile, binary_off_file and shell, with the argument kept as
+  an exact string expression; exec holds its command text the same way. A
+  Report block is a whole-model `list` report (topinfo, bottominfo,
+  attributes, procedures, constraint, boundary, quantity, method_instance).
+  A GraphicsMenu block is the P output menu with its choice and the answers
+  its prompts read from the program's next lines; the answer lines are
+  written without indentation or AuthorId comment, because the prompt reads
+  the whole line. A Subcommand block is a compound whose commands are read
+  one line each until `q`. Menu and subcommand are typed only at the top
+  level (or inside a subcommand): inside braces they read the lines after
+  the whole command (measured), so that text stays kept and a block built
+  there is refused. The 21z redirection (`>>`, `>>>`, `|`) now follows any
+  simple command and a braced block; a second redirection stays kept text.
+  Backquoted commands before an assignment's value are the assignment's
+  `init` slot (labels `N.init.K`, AuthorIds as `init <uuid>` on its
+  comment); the dock inserts them with a new slot choice. `show element_gen`
+  is typed as the element operation 21w already refuses. Semantics are
+  measured on the CLI (143 probes, `21aa-files/engine-rules.txt`) and in the
+  real engine: load ends the program and runs the new datafile's read
+  section; permload is ERROR 3364 in every measured position, including a
+  permanent command typed at the prompt, so it is refused; exec sees only
+  globals (2381) and its errors end the program; backquoted commands work
+  only as the whole value of `:=` to a variable as the last command of its
+  block (elsewhere a wrong value, 2045, 1298, 3805, a crash, or the rest of
+  the command running twice). The checker refuses the measured failures with
+  the engine's error (2346, 2373, 2374, 2338, 2350, 2352, 2351, 2206, 3364,
+  2334, 2381, 2045, 3805) and warns about load, system, chdir, keylogfile and
+  the menu's plan. A Run whose load block ran changes the model generation;
+  the Program dock then records the model origin as an Apply does (D-076):
+  the datafile resolved as `path_open` does, the Run's History record and the
+  file's bytes. A load it cannot resolve (a string expression, exec text, a
+  relative name after chdir) is the new origin `Program`, which Save for CLI
+  refuses. The manual gains `doc/syntax.htm#backquote`. Rows
+  `program.files`, `program.exec` and `program.action_blocks` are
+  `implemented_21aa` (visual 77 of 80). Author JSON adds optional fields;
+  format_version stays 1. `src/` and protocol v1 are unchanged.

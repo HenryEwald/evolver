@@ -1301,7 +1301,8 @@ or `|` and `target` the exact string expression after it. The dock writes a
 file or command named as plain text as a quoted literal, or takes a string
 expression from the builder. errprintf is not redirected (the file stays
 empty) and a pipe runs a shell command; both are warnings. Redirection of any
-other command, or a second redirection, stays kept text on `program.files`.
+other command is typed by 21aa; a second redirection stays kept text on
+`program.files`.
 
 `eprint` is a unary Expression node that binds tighter than every operator.
 Its value has no datatype, so the checker refuses it as an operand (3711, or
@@ -1313,3 +1314,42 @@ the measured effect: abort ends the whole run with ERROR 3234, mapped to the
 block, and keeps the model; quit drops the model (the engine waits at
 NO_MODEL, the CLI exits), and the check warns. The measurements are in
 `planning/gui/validation/21z-output/engine-rules.txt`.
+
+### 21aa files, dynamic commands and action blocks
+
+File blocks (`Kind::File`) hold read, load, permload, addload, dump, logfile
+and keylogfile (a file, or `off`/`on` in `spelling`), system, chdir,
+postscript, ooglfile, binary_off_file and shell, with the file, directory or
+command text in `expression` as an exact string expression; `target` stays
+the redirection's. exec (`Kind::Exec`) holds its command text the same way.
+The dock names the argument as plain text (written as a quoted literal) or
+takes a string expression from the builder. A redirection (`>>`, `>>>`, `|`)
+now follows any simple command and a braced block's closing brace.
+
+Whole-model reports are `Kind::Report` (`list topinfo`, `bottominfo`,
+`attributes`, `procedures`, `constraint N`, `boundary N`, `quantity q`,
+`method_instance m`). The graphics output menu is `Kind::GraphicsMenu`: its P
+line (or `'P'`, or `P 6`) is followed by the menu choice and the answers its
+prompts read, one per line, emitted without indentation or AuthorId comment
+(role `answer`) because the prompt would read a comment as part of the answer.
+The subcommand prompt is the compound `Kind::Subcommand`: its commands are
+read one line each until a line `q`. Both read the program's next lines, so
+the importer types them only at the top level (or inside a subcommand); a
+menu or subcommand inside braces stays kept text and one built there is
+refused.
+
+Backquoted commands before an assignment's value (``vv := `ww := 3`, ww*2``)
+are the assignment's `init` slot, labelled `N.init.K`; the dock inserts them
+with "before the selected assignment's value", and their AuthorIds ride on
+the assignment's comment as `init <uuid>` each. The checker applies the
+measured limits: only `:=` of a program variable, a numeric value, and the
+last command of its block (the rest of the command runs twice otherwise).
+Backquotes anywhere else stay kept text on `program.exec`.
+
+A Run whose load block ran changes the model generation; the Program dock
+then records the model origin as an Apply does (`noteRunLoad`): the datafile
+resolved as the engine's `path_open` does, the Run's History record and the
+file's bytes. A load named by an expression, inside exec text, or relative
+after a chdir makes the origin `Program` (unresolved), which Save for CLI
+refuses. The measurements (143 CLI probes) are in
+`planning/gui/validation/21aa-files/engine-rules.txt`.

@@ -280,6 +280,23 @@ one string when read.
 <li> output from <a href="commands.htm#sprintf"><tt>sprintf</tt></a>.
 </ul>
 <hr>
+<a name="backquote"></a><h2>Backquoted commands</h2>
+Commands can be run at the start of an expression by putting them in
+backquotes, followed by a comma and the expression:
+<pre>
+   vv := `ww := 3; print "set ww"`, ww*2
+</pre>
+The commands run first, then the expression after the comma gives the
+value. This is mostly useful in constraint and boundary formulas and
+integrands. The commands and the closing backquote must be on the same
+line as the opening backquote. Locals declared inside the backquotes end
+with them.  In commands, use this only as the whole value of a plain
+<tt>:=</tt> assignment to a variable that is the last command of its
+block: in this version the rest of the same command after it runs twice,
+and other uses (inside a larger expression, in <tt>print</tt>, with
+<tt>+=</tt>, or assigning an array element or element attribute) give
+wrong results or errors.
+<hr>
 <a name="operators"></a><h2>Arithmetic operators</h2>
 <a name="idiv"></a>
 <a name="imod"></a>

@@ -705,15 +705,16 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
             allOutstanding&=outstanding(s.coverage);
         }
         log<<"opaque kept: "<<kept.join(" ; ")<<'\n';
-        // 21z: errprintf is a typed printf variant.
-        bool errprintf=false;
-        for(const auto &row: doc().rows())
+        // 21z: errprintf is a typed printf variant; 21aa: exec is a typed block.
+        bool errprintf=false,exec=false;
+        for(const auto &row: doc().rows()) {
             errprintf|=row.statement->kind==Statement::Kind::Printf && row.statement->verb=="errprintf";
-        const QStringList expected={"exec \"printf \\\"V12 exec %g\\\\n\\\", keep_me\" -> program.exec"};
-        check(kept==expected && permanent && scalar && localList && prototype && errprintf &&
+            exec|=row.statement->kind==Statement::Kind::Exec;
+        }
+        check(kept.isEmpty() && permanent && scalar && localList && prototype && errprintf && exec &&
               doc().statements.size()==10 && editor.source()==opaqueBytes,
-              "the fixture keeps exec opaque; its prototype, permanent assignment, scalar define, local list and "
-              "errprintf (21z) are typed blocks beside it");
+              "the fixture keeps no text: exec (21aa), its prototype, permanent assignment, scalar define, local list "
+              "and errprintf (21z) are typed blocks");
         check(allOutstanding,"every kept command's coverage row is still outstanding in coverage.csv and its "
                              "continuation card exists");
         // Static forms, not run (they would write files, stop the program or need MPI).
@@ -754,14 +755,24 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
             redirected|=st.kind==Statement::Kind::Print && st.redirect==">>";
             aborts|=st.kind==Statement::Kind::Abort;
         }
-        check(staticImport.valid && staticKept==QStringList({"program.parallel","program.files",
-              "program.action_blocks"}) && staticOutstanding && facetedgeBlock && redirected && aborts &&
+        // 21aa: dump is a file block and show (the graphics prompt) the
+        // element operation the validator refuses with its measured effect.
+        bool dump=false,show=false;
+        for(const auto &st: staticImport.program.statements) {
+            dump|=st.kind==Statement::Kind::File && st.verb=="dump";
+            show|=st.kind==Statement::Kind::ElementVerb && st.verb=="show";
+        }
+        bool showRefused=false;
+        for(const auto &d: staticImport.program.validate())
+            showRefused|=d.severity==Diagnostic::Error && d.message.contains("graphics command prompt");
+        check(staticImport.valid && staticKept==QStringList({"program.parallel"}) && staticOutstanding &&
+              facetedgeBlock && redirected && aborts && dump && show && showRefused &&
               staticImport.program.statements.size()==8 && v01Import.valid && opaqueCount(v01Import.program)==1 &&
               v01Import.program.statements.value(0).coverage=="program.parallel",
-              "static forms are kept too: parallel_exec (also the V01 opaque.cmd fixture), dump and show (the "
-              "graphics prompt), each on an outstanding row with a continuation card; a letter redefinition, the "
-              "facetedge foreach (21v), the list of its bare element name (21w), the redirected print and abort "
-              "(21z) beside them are blocks");
+              "static forms: parallel_exec (also the V01 opaque.cmd fixture) is kept on an outstanding row with a "
+              "continuation card; a letter redefinition, the facetedge foreach (21v), the list of its bare element "
+              "name (21w), the redirected print and abort (21z), dump and show, refused with its measured effect "
+              "(21aa), are blocks");
 
         // Blocks around kept text: an edit keeps the kept bytes.
         const Statement *report=&doc().statements.last();

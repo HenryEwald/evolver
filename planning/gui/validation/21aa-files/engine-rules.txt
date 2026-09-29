@@ -1,0 +1,172 @@
+# 21aa file, dynamic and prompting commands measured on the native CLI (bin/evolver.exe, cube.fe).
+# program => exit code | stdout | stderr errors | files written or changed.  after_read is the
+# master's own print after the read, so its absence means the CLI stopped reading its input.
+# Each probe runs in a fresh temporary directory with cube.fe, two.fe (prints 'two loaded'),
+# q.cmd (prints 'inner q') and an empty directory sub/.
+
+# read
+read: print "one" \n read "q.cmd" \n print "two" => exit 0 | stdout one / print "inner q" / inner q / two / after_read / <datafile prompt> | stderr - | files -
+read_variable: nm := "q.cmd" \n read nm => exit 0 | stdout print "inner q" / inner q / after_read / <datafile prompt> | stderr - | files -
+read_sprintf: read sprintf "%s.cmd", "q" => exit 0 | stdout print "inner q" / inner q / after_read / <datafile prompt> | stderr - | files -
+read_bare: print "one" \n read \n print "two" => exit 0 | stdout one / two / after_read / <datafile prompt> | stderr - | files -
+read_missing: print "one" \n read "nope.cmd" \n print "two" => exit 0 | stdout one / after_read / <datafile prompt> | stderr ERROR 1355: Cannot open nope.cmd. | files -
+read_number: read 3 => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 2346: Syntax: READ "filename"   (need quoted string or string expression) / read 3 | files -
+read_in_block: { print "one"; read "q.cmd"; print "two" } \n print "three" => exit 0 | stdout one / print "inner q" / inner q / two / three / after_read / <datafile prompt> | stderr - | files -
+read_in_procedure: procedure pp() { print "in"; read "q.cmd"; print "out" } \n pp() \n print "after" => exit 0 | stdout in / print "inner q" / inner q / out / after / after_read / <datafile prompt> | stderr - | files -
+read_in_loop: ii := 0 \n while ii < 2 do { ii += 1; read "q.cmd" } => exit 0 | stdout print "inner q" / inner q / print "inner q" / inner q / after_read / <datafile prompt> | stderr - | files -
+read_redirected: read "q.cmd" >> "r.txt" \n print "after" => exit 0 | stdout after / after_read / <datafile prompt> | stderr - | files r.txt=b'Enter command: print "inner q"\r\ninner q\r\n'
+
+# load, permload, addload
+load: print "one" \n load "two.fe" \n print "two" => exit 0 | stdout one / print "two loaded" / two loaded / after_read / 14 / <datafile prompt> | stderr - | files -
+load_no_suffix: load "two" => exit 0 | stdout print "two loaded" / two loaded / after_read / 14 / <datafile prompt> | stderr - | files -
+load_in_block: { print "one"; load "two.fe"; print "two" } \n print "three" => exit 0 | stdout one / print "two loaded" / two loaded / after_read / 14 / <datafile prompt> | stderr - | files -
+load_in_procedure: procedure pp() { print "in"; load "two.fe"; print "out" } \n pp() \n print "after" => exit 0 | stdout in / print "two loaded" / two loaded / after_read / 14 / <datafile prompt> | stderr - | files -
+load_datafilename: vertex[1].x := 0.5 \n load datafilename => exit 0 | stdout after_read / 0 / <datafile prompt> | stderr - | files -
+load_missing: print "one" \n load "nope.fe" \n print "two" => exit 0 | stdout one | stderr Cannot open datafile nope.fe. | files -
+load_number: load 3 => exit 0 | stdout after_read / 14 / <datafile prompt> | stderr ERROR 2373: Syntax: LOAD "filename"   (need quoted string or string expression) / load 3 | files -
+load_then_variable: kk := 5 \n perm_kk ::= 6 \n load "two.fe" => exit 0 | stdout print "two loaded" / two loaded / after_read / 6 / <datafile prompt> | stderr ERROR 2381: Syntax error: Unexpected new identifier 'kk'. / print kk | files -
+permload_top: print "one" \n permload "two.fe" \n print "two" => exit 0 | stdout one / after_read / 14 / <datafile prompt> | stderr ERROR 3364: Calling permload in non-permanent command. | files -
+permload_in_block: { print "one"; permload "two.fe"; print "two" } \n print "three" => exit 0 | stdout one / after_read / 14 / <datafile prompt> | stderr ERROR 3364: Calling permload in non-permanent command. | files -
+permload_in_command: cc := { print "c1"; permload "two.fe"; print "c2" } \n cc \n print "after" => exit 0 | stdout c1 / after_read / 14 / <datafile prompt> | stderr ERROR 3364: Calling permload in non-permanent command. | files -
+permload_in_permanent: pc ::= { print "p1"; permload "two.fe"; print "p2" } \n pc \n print "after" => exit 0 | stdout p1 / after_read / 14 / <datafile prompt> | stderr ERROR 3364: Calling permload in non-permanent command. | files -
+permload_typed: pc ::= { print "p1"; permload "two.fe"; print "p2" } => exit 0 | stdout p1 / after_read / 14 / <datafile prompt> | stderr ERROR 3364: Calling permload in non-permanent command. | files -
+permload_typed_read: pc ::= { permload "two.fe"; read "q.cmd"; print "p2" } => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 3364: Calling permload in non-permanent command. | files -
+permload_typed_direct: print "one" => exit 0 | stdout one / after_read / 14 / <datafile prompt> | stderr ERROR 3364: Calling permload in non-permanent command. | files -
+permload_typed_definition: print "one" => exit 0 | stdout one / p1 / after_read / 14 / <datafile prompt> | stderr ERROR 3364: Calling permload in non-permanent command. | files -
+permload_missing: permload "nope.fe" \n print "two" => exit 0 | stdout after_read / 14 / <datafile prompt> | stderr ERROR 3364: Calling permload in non-permanent command. | files -
+addload: print vertex_count \n addload "two.fe" \n print vertex_count \n print body_count => exit 0 | stdout 14 / 28 / 2 / after_read / <datafile prompt> | stderr - | files -
+addload_datafilename: addload datafilename \n print vertex_count => exit 0 | stdout 28 / after_read / <datafile prompt> | stderr - | files -
+addload_missing: addload "nope.fe" \n print "two" => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 5432: Cannot open datafile nope.fe. | files -
+addload_in_block: { addload "two.fe"; print vertex_count } \n print "after" => exit 0 | stdout 28 / after / after_read / <datafile prompt> | stderr - | files -
+
+# dump
+dump: dump "d.dmp" \n print "after" => exit 0 | stdout Dumping to d.dmp. / after / after_read / <datafile prompt> | stderr - | files d.dmp=b'// d.dmp: Dump of structure.\r\n\r\n// datafilename: cube.fe\r\n//...(4215 bytes)'
+dump_default: dump => exit 0 | stdout Dumping to cube.fe.dmp. / after_read / <datafile prompt> | stderr - | files cube.fe.dmp=b'// cube.fe.dmp: Dump of structure.\r\n\r\n// datafilename: cube....(4221 bytes)'
+dump_sprintf: dump sprintf "d%d.dmp", 3 => exit 0 | stdout Dumping to d3.dmp. / after_read / <datafile prompt> | stderr - | files d3.dmp=b'// d3.dmp: Dump of structure.\r\n\r\n// datafilename: cube.fe\r\n/...(4216 bytes)'
+dump_number: dump 3 => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 2374: Syntax: DUMP "filename"   (need quoted string or string expression) / dump 3 | files -
+dump_redirected: dump "e.dmp" >> "r.txt" => exit 0 | stdout after_read / <datafile prompt> | stderr - | files e.dmp=b'// e.dmp: Dump of structure.\r\n\r\n// datafilename: cube.fe\r\n//...(4215 bytes)', r.txt=b'Dumping to e.dmp.\r\n'
+dump_in_procedure: procedure pp(real kk) { dump sprintf "k%g.dmp", kk } \n pp(2) => exit 0 | stdout Dumping to k2.dmp. / after_read / <datafile prompt> | stderr - | files k2.dmp=b'// k2.dmp: Dump of structure.\r\n\r\n// datafilename: cube.fe\r\n/...(4409 bytes)'
+
+# logfile, keylogfile
+logfile: logfile "l.txt" \n print "logged" \n logfile off \n print "not logged" => exit 0 | stdout Logfile ON. / logged / Logfile OFF. (was on) / not logged / after_read / <datafile prompt> | stderr - | files l.txt=b'Logfile ON.\r\nEnter command: print "logged"\r\nlogged\r\nEnter command: logfile off\r\n'
+logfile_on: logfile on \n print "logged on" \n logfile off => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 2206: Missing log file name. | files -
+logfile_bare: logfile \n print "logged bare" \n logfile off => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 2206: Missing log file name. | files -
+logfile_number: logfile 3 => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 2338: Syntax: LOGFILE ON|OFF or LOGFILE "filename" / logfile 3 | files -
+logfile_resume: logfile "l.txt" \n logfile off \n logfile on \n print "resumed" \n logfile off => exit 0 | stdout Logfile ON. / Logfile OFF. (was on) / Logfile ON. (was off) / resumed / Logfile OFF. (was on) / after_read / <datafile prompt> | stderr - | files l.txt=b'Logfile ON.\r\nEnter command: logfile off\r\nLogfile ON. (was of...(133 bytes)'
+keylogfile: keylogfile "k.txt" \n print "keyed" \n keylogfile off => exit 0 | stdout Keylogfile ON. / keyed / Keylogfile OFF. (was on) / after_read / <datafile prompt> | stderr - | files k.txt=b''
+
+# system, chdir
+system: system "echo sys > s.txt" \n print "after" => exit 0 | stdout after / after_read / <datafile prompt> | stderr - | files s.txt=b'sys \r\n'
+system_sprintf: system sprintf "echo %d > s2.txt", 5 => exit 0 | stdout after_read / <datafile prompt> | stderr - | files s2.txt=b'5 \r\n'
+system_failure: system "exit 3" \n print "after" => exit 0 | stdout after / after_read / <datafile prompt> | stderr - | files -
+system_number: system 5 => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 2350: Syntax: SYSTEM "command"   (need quoted string or string expression) / system 5 | files -
+chdir: chdir "sub" \n print "c" >> "in-sub.txt" => exit 0 | stdout after_read / <datafile prompt> | stderr - | files sub/in-sub.txt=b'c\r\n'
+chdir_missing: print "one" \n chdir "nope" \n print "two" => exit 0 | stdout one / after_read / <datafile prompt> | stderr ERROR 1116: Unable to change to directory "nope". | files -
+chdir_backslash: chdir "sub\\" \n print "c" >> "bs.txt" => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 2333: Missing semicolon? / print "c" | files -
+chdir_number: chdir 3 => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 2352: Syntax: CHDIR "command"   (need quoted string or string expression) / chdir 3 | files -
+
+# exec
+exec: exec "print 5" \n print "after" => exit 0 | stdout 5 / after / after_read / <datafile prompt> | stderr - | files -
+exec_sprintf: exec sprintf "print %d", 6 => exit 0 | stdout 6 / after_read / <datafile prompt> | stderr - | files -
+exec_two: exec "print 1; print 2" => exit 0 | stdout 1 / 2 / after_read / <datafile prompt> | stderr - | files -
+exec_assign: exec "vv := 3" \n print vv => exit 0 | stdout 3 / after_read / <datafile prompt> | stderr - | files -
+exec_define: exec sprintf "define vertex attribute prop%d real", 2 \n print vertex[1].prop2 => exit 0 | stdout 0 / after_read / <datafile prompt> | stderr - | files -
+exec_syntax: print "one" \n exec "print +" \n print "two" => exit 0 | stdout one / after_read / <datafile prompt> | stderr ERROR 2385: Syntax: PRINT  procedure | expression | stringexpression / print + | files -
+exec_error: print "one" \n exec "print 1/0" \n print "two" => exit 0 | stdout one / after_read / <datafile prompt> | stderr ERROR 1441: Divide by zero.  Input line so far: / print 1/0 | files -
+exec_abort: print "one" \n exec "abort" \n print "two" => exit 0 | stdout one / after_read / <datafile prompt> | stderr ERROR 3234: Command aborted. | files -
+exec_procedure: procedure pp(real kk) { exec sprintf "print %g", kk*2 } \n pp(4) => exit 0 | stdout 8 / after_read / <datafile prompt> | stderr - | files -
+exec_local: procedure pp(real kk) { local mm; mm := 3; exec "print mm" } \n pp(4) => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 2381: Syntax error: Unexpected new identifier 'mm'. / print mm | files -
+exec_parameter: procedure pp(real kk) { exec "print kk" } \n pp(4) => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 2381: Syntax error: Unexpected new identifier 'kk'. / print kk | files -
+exec_escaped_newline: exec "print 1\nprint 2" => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 2333: Missing semicolon? / print | files -
+exec_definition: exec "ee := { print 44 }" \n ee => exit 0 | stdout 44 / after_read / <datafile prompt> | stderr - | files -
+exec_quote: exec "print \"eq\"" => exit 0 | stdout eq / after_read / <datafile prompt> | stderr - | files -
+exec_number: exec 5 => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 2351: Syntax: EXEC string (need quoted string or string expression) / exec 5 | files -
+exec_redirected: exec "print 9" >> "x.txt" => exit 0 | stdout after_read / <datafile prompt> | stderr - | files x.txt=b'                   9\r\n'
+exec_load: print "one" \n exec "load \"two.fe\"" \n print "two" => exit 0 | stdout one / print "two loaded" / two loaded / after_read / 14 / <datafile prompt> | stderr - | files -
+
+# backquoted commands
+backquote_print: print `print "bq"`, 5 => exit 0 | stdout bq / 5 / 5 / after_read / <datafile prompt> | stderr - | files -
+backquote_assign: vv := `ww := 3`, ww*2 \n print vv => exit 0 | stdout 6 / after_read / <datafile prompt> | stderr - | files -
+backquote_two: print ` print 1; print 2 ` , 7 => exit 0 | stdout 1 / 2 / 7 / 7 / after_read / <datafile prompt> | stderr - | files -
+backquote_space: print `print "sp"` , 8 => exit 0 | stdout sp / 8 / 8 / after_read / <datafile prompt> | stderr - | files -
+backquote_in_expression: print 1 + `print "x"`, 2 => exit -1073741819 | stdout x / 2 | stderr - | files -
+backquote_printf: printf "%g\n", `print "pf"`, 3 => exit -1073741819 | stdout pf | stderr - | files -
+backquote_local: vv := `local qq; qq := 4`, 1 \n print qq => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 2381: Syntax error: Unexpected new identifier 'qq'. / print qq | files -
+backquote_multiline: vv := ` \n   ww := 3 \n   print "ml" \n `, ww*2 \n print vv => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 3805: Backquote syntax: ` commands ` , expression / vv := ` | files -
+backquote_multiline_print: print ` \n   print "mp" \n `, 4 => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 3805: Backquote syntax: ` commands ` , expression / print ` | files -
+backquote_in_procedure: procedure pp() { vv := `print "bp"`, 3; print vv } \n pp() => exit 0 | stdout bp / 3 / 3 / after_read / <datafile prompt> | stderr - | files -
+backquote_nested_block: vv := `{ print "nb"; ww := 2 }`, ww \n print vv => exit 0 | stdout nb / 2 / after_read / <datafile prompt> | stderr - | files -
+backquote_sum: vv := 1 + `ww := 3`, ww \n print vv => exit -1073741819 | stdout - | stderr - | files -
+backquote_condition: if `print "c"`, 1 then print "yes" => exit 0 | stdout c / yes / yes / after_read / <datafile prompt> | stderr - | files -
+backquote_string: ss := `print "s"`, "text" \n print ss => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 3805: Backquote syntax: ` commands ` , expression / ss := `print "s"`, "text" | files -
+backquote_then_same_line: vv := `ww := 1`, 3; print "x"; print "y" => exit 0 | stdout x / y / x / y / after_read / <datafile prompt> | stderr - | files -
+backquote_then_next_line: vv := `ww := 1`, 3 \n print "x" \n print "y" => exit 0 | stdout x / y / after_read / <datafile prompt> | stderr - | files -
+backquote_block_then: { vv := `ww := 1`, 3; print "x" } \n print "y" => exit 0 | stdout x / x / y / after_read / <datafile prompt> | stderr - | files -
+backquote_procedure_then: procedure pp() { vv := `ww := 1`, 3; print "x"; print "y" } \n pp() => exit 0 | stdout x / y / x / y / after_read / <datafile prompt> | stderr - | files -
+backquote_procedure_last: procedure pp() { print "x"; vv := `ww := 1`, 3 } \n pp() \n print vv => exit 0 | stdout x / 3 / after_read / <datafile prompt> | stderr - | files -
+backquote_loop: ii := 0 \n while ii < 2 do { ii += 1; vv := `print "lp"`, ii } \n print vv => exit 0 | stdout lp / lp / 2 / after_read / <datafile prompt> | stderr - | files -
+backquote_print_only: print `ww := 1`, 3 \n print "next" => exit 0 | stdout 3 / 3 / next / after_read / <datafile prompt> | stderr - | files -
+backquote_compound: vv := `ww := 2`, ww \n vv += 1 \n print vv => exit 0 | stdout 3 / after_read / <datafile prompt> | stderr - | files -
+backquote_compound_op: vv := 1 \n vv += `ww := 2`, ww \n print vv => exit 0 | stdout 5 / after_read / <datafile prompt> | stderr - | files -
+backquote_array: define aa real[2] \n aa[1] := `ww := 2`, ww \n print aa[1] => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 2045: Array index 1 of array aa is 0. Indexes start at 1. | files -
+backquote_attribute: vertex[1].x := `ww := 0.5`, ww \n print vertex[1].x => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 1298: Internal error: Stack misalignment by -3 in eval() | files -
+backquote_nested: vv := `uu := `ww := 2`, ww`, uu \n print vv => exit 0 | stdout 2 / after_read / <datafile prompt> | stderr - | files -
+backquote_return: function real ff(real bb) { return `print "r"`, bb } \n print ff(2) => exit 0 | stdout r / after_read / <datafile prompt> | stderr ERROR 4578: Internal error: no FINISH node after RETURN | files -
+backquote_missing_comma: print `print 1` 5 => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 2333: Missing semicolon? / print `print 1` 5 | files -
+backquote_statement: `print 1`, 2 => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 3988: Illegal command syntax. / `p | files -
+
+# subcommand
+subcommand: print "one" \n subcommand \n print "sub" \n q \n print "two" => exit 0 | stdout one / Subcommand: print "sub" / sub / Subcommand: q / two / after_read / <datafile prompt> | stderr - | files -
+subcommand_error: subcommand \n print 1/0 \n print "sub2" \n q \n print "two" => exit 0 | stdout Subcommand: print 1/0 / Subcommand: after_read / Subcommand: Enter new datafile name (none to continue, q to quit): | stderr ERROR 1441: Divide by zero.  Input line so far: / print 1/0 | files -
+subcommand_in_block: { subcommand; print "inblock" } \n print "s1" \n q \n print "two" => exit 0 | stdout Subcommand: print "s1" / s1 / Subcommand: q / inblock / two / after_read / <datafile prompt> | stderr - | files -
+subcommand_abort: subcommand \n abort \n print "sub2" \n q \n print "two" => exit 0 | stdout Subcommand: abort / after_read / <datafile prompt> | stderr ERROR 3234: Command aborted. | files -
+subcommand_nested: subcommand \n subcommand \n print "deep" \n q \n q \n print "two" => exit 0 | stdout Subcommand: subcommand / Subcommand(2): print "deep" / deep / Subcommand(2): q / Subcommand: q / two / after_read / <datafile prompt> | stderr - | files -
+subcommand_load: subcommand \n load "two.fe" \n q \n print "two" => exit 0 | stdout Subcommand: load "two.fe" / Subcommand: q / two / NOTE: There were warning messages. To review, do "print warning_messages" / after_read / 14 / <datafile prompt> | stderr WARNING 3634: Can't reload in a subcommand. | files -
+subcommand_definition: subcommand \n ss := 4 \n q \n print ss => exit 0 | stdout Subcommand: ss := 4 / Subcommand: q / 4 / after_read / <datafile prompt> | stderr - | files -
+
+# list reports
+list_topinfo: list topinfo => exit 0 | stdout // datafilename: cube.fe / // Total energy:  6 / SOAPFILM / LINEAR / PARAMETER ideal_rad =  0 / VIEW_MATRIX / 2.000000000000000   0.000000000000000   0.000000000000000  -1.000000000000000 / 0.000000000000000   2.000000000000000   0.000000000000000  -1.000000000000000 / 0.000000000000000   0.000000000000000   2.000000000000000  -1.000000000000000 / 0.000000000000000   0.000000000000000   0.000000000000000   1.000000000000000 / clip_coeff = {{ 1.00000, 0.00000, 0.00000, 0.00000}} / slice_coeff = { 1.00000, 0.00000, 0.00000, 0.50000} / after_read / <datafile prompt> | stderr - | files -
+list_bottominfo: list bottominfo => exit 0 | stdout read / //Procedures and functions forward declarations: / gogo := {} / gogo2 := {} / // Procedures without arguments: / gogo := { g 5; / r ; / g 5; / hessian ; / r ; / g 5; / hessian / } / gogo2 := { g 5; / r ; / g 5; / hessian ; / r ; / g 5; / hessian ; / lagrange 2; / g 5; / hessian ; / lagrange 4; / g 5; / hessian ; / lagrange 6; / g 5; / hessian ; / ideal_rad := (3*body[1].volume/4/pi)**0.333333333333333; / printf "Area error: %g\n",total_area - 12.5663706143592*(ideal_rad)^2; / printf "Vertex radius spread: %g\n" / ,max(vertices ,sqrt((x - 0.5)^2 + (y - 0.5)^2 + (z - 0.5)^2)) - / min(vertices ,sqrt((x - 0.5)^2 + (y - 0.5)^2 + (z - 0.5)^2)) / } / augmented_hessian on / metric_conversion off / autorecalc on / gv_binary off / gravity off / after_read / <datafile prompt> | stderr - | files -
+list_procedures: procedure pp() { print 1 } \n list procedures => exit 0 | stdout // Procedures without arguments: / procedure gogo / procedure gogo2 / // Procedures and functions with argument lists: / procedure pp(); / after_read / <datafile prompt> | stderr - | files -
+list_attributes: list attributes => exit 0 | stdout //Element attributes: / Extra attributes (and dynamically allocated internal attributes) / vertex attributes: / __x real[3] / __oldx real[3] / __p real[0] / __force real[3] / __velocity real[3] / __v_constraint_list integer[0] / __v_method_list integer[0] / __vertex_normal real[0] / v_partition_coord real / v_partition_stage integer / v_partition_proc integer / edge attributes: / density real / __e_vertices element_id[2] / __edge_vector real[0] / __wrap_list integer[0] / __e_constraint_list integer[0] / __e_method_list integer[0] / e_partition_stage integer / e_partition_proc integer / facet attributes: / __f_constraint_list integer[0] / __f_vertices element_id[3] / __facet_normal real[0] / __body_list element_id[2] / __next_vfacet_list element_id / __next_bfacet_list element_id[4] / __f_method_list integer[0] / f_partition_stage integer / f_partition_proc integer / body attributes: / __b_method_list integer[0] / facetedge attributes: / after_read / <datafile prompt> | stderr - | files -
+list_constraint_none: list constraint 1 => exit 0 | stdout after_read / <datafile prompt> | stderr ERROR 3614: Invalid constraint for list_constraint. | files -
+list_quantity_none: list quantity qq => exit 0 | stdout after_read / <datafile prompt> | stderr Syntax: LIST element_gen [ name ] [ WHERE rexpr ] / LIST TOPINFO / LIST BOTTOMINFO / LIST ATTRIBUTES / LIST PROCEDURES / LIST QUANTITY quantityname / LIST METHOD_INSTANCE instancename / LIST CONSTRAINT rexpr or name / LIST BOUNDARY rexpr or name / ERROR 1899:   Input line so far: / list quantity qq | files -
+list_topinfo_redirected: list topinfo >> "t.txt" \n print "after" => exit 0 | stdout after / after_read / <datafile prompt> | stderr - | files t.txt=b'// datafilename: cube.fe\r\n// Total energy:  6\r\nSOAPFILM\r\n\r\nL...(551 bytes)'
+
+# redirection of other commands
+call_pipe: cc := { print "zz" } \n cc | "sort > c.txt" => exit 0 | stdout after_read / <datafile prompt> | stderr - | files c.txt=b'zz\r\n'
+call_append: cc := { print "za" } \n cc >> "ca.txt" \n cc >> "ca.txt" => exit 0 | stdout after_read / <datafile prompt> | stderr - | files ca.txt=b'za\r\nza\r\n'
+procedure_redirect: procedure pp() { print "pr" } \n pp() >> "pr.txt" => exit 0 | stdout after_read / <datafile prompt> | stderr - | files pr.txt=b'pr\r\n'
+go_redirect: g 1 >> "g.txt" \n print "after" => exit 0 | stdout after / after_read / <datafile prompt> | stderr - | files g.txt=b'  1. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675\r\n'
+foreach_redirect: foreach vertex vv where id < 3 do print vv.id >> "fe.txt" => exit 0 | stdout after_read / <datafile prompt> | stderr - | files fe.txt=b'                   1\r\n                   2\r\n'
+list_redirect: list vertex where id < 2 >>> "lv.txt" => exit 0 | stdout after_read / <datafile prompt> | stderr - | files lv.txt=b'// Id               X                Y               Z\r\n  1 ...(116 bytes)'
+set_redirect: set vertex[1] x 0.25 >> "st.txt" \n print vertex[1].x => exit 0 | stdout 0.25 / after_read / <datafile prompt> | stderr - | files st.txt=b''
+block_redirect: { print "b1"; list topinfo } >> "bk.txt" => exit 0 | stdout after_read / <datafile prompt> | stderr - | files bk.txt=b'b1\r\n// datafilename: cube.fe\r\n// Total energy:  6\r\nSOAPFILM\r...(555 bytes)'
+second_redirect: list topinfo >> "a.txt" >> "b.txt" => exit 0 | stdout after_read / <datafile prompt> | stderr - | files a.txt=b'// datafilename: cube.fe\r\n// Total energy:  6\r\nSOAPFILM\r\n\r\nL...(551 bytes)', b.txt=b''
+subcommand_redirect: subcommand >> "sc.txt" \n print "in" \n q \n print "out" => exit 0 | stdout out / after_read / <datafile prompt> | stderr - | files sc.txt=b'Subcommand: print "in"\r\nin\r\nSubcommand: q\r\n'
+assign_redirect: vv := 3 >> "as.txt" \n print vv => exit 0 | stdout 3 / after_read / <datafile prompt> | stderr - | files as.txt=b''
+call_pipe_variable: cc := { print "zv" } \n nm := "sort > cv.txt" \n cc | nm => exit 0 | stdout after_read / <datafile prompt> | stderr - | files cv.txt=b'zv\r\n'
+
+# graphics menu
+menu_off: P \n 6 \n m.off \n print "after" => exit 0 | stdout Choose output graphics format: / 1. Pixar file / 2. OOGL file / 3. PostScript file / 4. Triangle file / 5. Softimage file / 6. OFF file / 7. binary OFF file (for evmovie) / A. Start OOGL pipe (you must start reader) / B. End OOGL pipe / 0. cancel / Choice: 6 / Enter file name: m.off / after / after_read / <datafile prompt> | stderr - | files m.off=b'OFF\r\n14 24 0\r\n0.000000 0.000000 0.000000\r\n0.000000 0.000000 ...(644 bytes)'
+menu_triangle: P \n 4 \n m.tri \n print "after" => exit 0 | stdout Choose output graphics format: / 1. Pixar file / 2. OOGL file / 3. PostScript file / 4. Triangle file / 5. Softimage file / 6. OFF file / 7. binary OFF file (for evmovie) / A. Start OOGL pipe (you must start reader) / B. End OOGL pipe / 0. cancel / Choice: 4 / Enter file name: m.tri / after / after_read / <datafile prompt> | stderr - | files m.tri=b'0.000000 0.000000 1.000000 1.000000 1.000000 -1.000000 0 0 0...(1747 bytes)'
+menu_softimage: P \n 5 \n soft \n print "after" => exit 0 | stdout Choose output graphics format: / 1. Pixar file / 2. OOGL file / 3. PostScript file / 4. Triangle file / 5. Softimage file / 6. OFF file / 7. binary OFF file (for evmovie) / A. Start OOGL pipe (you must start reader) / B. End OOGL pipe / 0. cancel / Choice: 5 / Enter file name (no suffix): soft / after / after_read / <datafile prompt> | stderr - | files soft.def=b'SOFTIMAGE 4D Creative Environment    v 1.6  "ASCII"\r\n\r\nPMSH ...(2146 bytes)', soft.mdl=b'SOFTIMAGE 4D Creative Environment    v 1.6  "ASCII"\r\n\r\n\r\n  M...(262 bytes)'
+menu_cancel: P \n 0 \n print "after" => exit 0 | stdout Choose output graphics format: / 1. Pixar file / 2. OOGL file / 3. PostScript file / 4. Triangle file / 5. Softimage file / 6. OFF file / 7. binary OFF file (for evmovie) / A. Start OOGL pipe (you must start reader) / B. End OOGL pipe / 0. cancel / Choice: 0 / after / after_read / <datafile prompt> | stderr - | files -
+menu_quoted: 'P' \n 6 \n q.off \n print "after" => exit 0 | stdout Choose output graphics format: / 1. Pixar file / 2. OOGL file / 3. PostScript file / 4. Triangle file / 5. Softimage file / 6. OFF file / 7. binary OFF file (for evmovie) / A. Start OOGL pipe (you must start reader) / B. End OOGL pipe / 0. cancel / Choice: 6 / Enter file name: q.off / after / after_read / <datafile prompt> | stderr - | files q.off=b'OFF\r\n14 24 0\r\n0.000000 0.000000 0.000000\r\n0.000000 0.000000 ...(644 bytes)'
+menu_numbered: P 6 \n n.off \n print "after" => exit 0 | stdout Enter file name: n.off / after / after_read / <datafile prompt> | stderr - | files n.off=b'OFF\r\n14 24 0\r\n0.000000 0.000000 0.000000\r\n0.000000 0.000000 ...(644 bytes)'
+menu_in_block: { P; print "inblock" } \n 6 \n b.off \n print "after" => exit 0 | stdout Choose output graphics format: / 1. Pixar file / 2. OOGL file / 3. PostScript file / 4. Triangle file / 5. Softimage file / 6. OFF file / 7. binary OFF file (for evmovie) / A. Start OOGL pipe (you must start reader) / B. End OOGL pipe / 0. cancel / Choice: 6 / Enter file name: b.off / inblock / after / after_read / <datafile prompt> | stderr - | files b.off=b'OFF\r\n14 24 0\r\n0.000000 0.000000 0.000000\r\n0.000000 0.000000 ...(644 bytes)'
+menu_postscript: P \n 3 \n n \n n \n n \n n \n m.eps \n print "after" => exit 0 | stdout Choose output graphics format: / 1. Pixar file / 2. OOGL file / 3. PostScript file / 4. Triangle file / 5. Softimage file / 6. OFF file / 7. binary OFF file (for evmovie) / A. Start OOGL pipe (you must start reader) / B. End OOGL pipe / 0. cancel / Choice: 3 / Show grid lines? n / Do colors? n / Do labels? (i for ids, o for originals) n / Enter file name (.ps will be added): n / after_read / <datafile prompt> | stderr ERROR 3660: Expected argument after single letter command. / m.e | files n.ps=b'%!PS-Adobe-3.0 EPSF-3.0\r\n%%BoundingBox: 95 95 481 481\r\n%%Tit...(3190 bytes)'
+menu_pixar: P \n 1 \n m.pix \n print "after" => exit 0 | stdout Choose output graphics format: / 1. Pixar file / 2. OOGL file / 3. PostScript file / 4. Triangle file / 5. Softimage file / 6. OFF file / 7. binary OFF file (for evmovie) / A. Start OOGL pipe (you must start reader) / B. End OOGL pipe / 0. cancel / Choice: 1 / Enter name of picture file: m.pix / after / after_read / <datafile prompt> | stderr - | files m.pix.quad=b'CPOLY\r\n0.500000000000000 0.000000000000000 0.500000000000000...(7975 bytes)'
+menu_oogl: P \n 2 \n m.oogl \n print "after" => exit 0 | stdout Choose output graphics format: / 1. Pixar file / 2. OOGL file / 3. PostScript file / 4. Triangle file / 5. Softimage file / 6. OFF file / 7. binary OFF file (for evmovie) / A. Start OOGL pipe (you must start reader) / B. End OOGL pipe / 0. cancel / Choice: 2 / Enter name of picture file: m.oogl / after / after_read / <datafile prompt> | stderr - | files m.oogl.quad=b'CPOLY\r\n0.500000000000000 0.000000000000000 0.500000000000000...(7975 bytes)'
+menu_postscript_answers: P \n 3 \n n \n n \n n \n m \n print "after" => exit 0 | stdout Choose output graphics format: / 1. Pixar file / 2. OOGL file / 3. PostScript file / 4. Triangle file / 5. Softimage file / 6. OFF file / 7. binary OFF file (for evmovie) / A. Start OOGL pipe (you must start reader) / B. End OOGL pipe / 0. cancel / Choice: 3 / Show grid lines? n / Do colors? n / Do labels? (i for ids, o for originals) n / Enter file name (.ps will be added): m / after / after_read / <datafile prompt> | stderr - | files m.ps=b'%!PS-Adobe-3.0 EPSF-3.0\r\n%%BoundingBox: 95 95 481 481\r\n%%Tit...(3190 bytes)'
+menu_binary_off: P \n 7 \n m.boff \n print "after" => exit 0 | stdout Choose output graphics format: / 1. Pixar file / 2. OOGL file / 3. PostScript file / 4. Triangle file / 5. Softimage file / 6. OFF file / 7. binary OFF file (for evmovie) / A. Start OOGL pipe (you must start reader) / B. End OOGL pipe / 0. cancel / Choice: 7 / Enter file name (supply your own extension): m.boff / after / after_read / <datafile prompt> | stderr - | files m.boff=b'OFF BINARY (by Surface Evolver, for evmovie)\n\x0e\x00\x00\x00\x18\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00...(721 bytes)'
+menu_redefined: P :::= { print "mine" } \n P \n print "after" => exit 0 | stdout mine / after / after_read / <datafile prompt> | stderr - | files -
+menu_redirected: P >> "menu.txt" \n 6 \n r.off \n print "after" => exit 0 | stdout after / after_read / <datafile prompt> | stderr - | files menu.txt=b'Choose output graphics format: \r\n1. Pixar file \r\n2. OOGL fil...(283 bytes)', r.off=b'OFF\r\n14 24 0\r\n0.000000 0.000000 0.000000\r\n0.000000 0.000000 ...(644 bytes)'
+menu_bad_choice: P \n 9 \n print "after" => exit 0 | stdout Choose output graphics format: / 1. Pixar file / 2. OOGL file / 3. PostScript file / 4. Triangle file / 5. Softimage file / 6. OFF file / 7. binary OFF file (for evmovie) / A. Start OOGL pipe (you must start reader) / B. End OOGL pipe / 0. cancel / Choice: 9 / after / after_read / <datafile prompt> | stderr - | files -
+postscript: postscript "ps.eps" \n print "after" => exit 0 | stdout after / after_read / <datafile prompt> | stderr - | files ps.eps=b'%!PS-Adobe-3.0 EPSF-3.0\r\n%%BoundingBox: 95 95 481 481\r\n%%Tit...(3192 bytes)'
+postscript_sprintf: postscript sprintf "%s.%03d", "pp", 7 \n print "after" => exit 0 | stdout after / after_read / <datafile prompt> | stderr - | files pp.007.ps=b'%!PS-Adobe-3.0 EPSF-3.0\r\n%%BoundingBox: 95 95 481 481\r\n%%Tit...(3195 bytes)'
+ooglfile: ooglfile "oo" => exit 0 | stdout after_read / <datafile prompt> | stderr - | files oo.quad=b'CPOLY\r\n0.500000000000000 0.000000000000000 0.500000000000000...(7975 bytes)'
+binary_off_file: binary_off_file "bo.off" => exit 0 | stdout after_read / <datafile prompt> | stderr - | files bo.off=b'OFF BINARY (by Surface Evolver, for evmovie)\n\x0e\x00\x00\x00\x18\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00...(721 bytes)'
+
+# shell
+shell: print "one" \n shell \n exit \n print "two" => exit 0 | stdout one | stderr - | files -

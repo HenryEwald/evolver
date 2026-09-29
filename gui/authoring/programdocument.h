@@ -53,6 +53,11 @@ namespace Authoring {
 // 21z adds errprintf and binary_printf as printf variants, output
 // redirection of print and printf blocks, and abort and quit blocks
 // (`program.io`, `program.flow`).
+// 21aa adds file and system command blocks, exec, backquoted commands
+// before an assigned value, redirection of any simple command, whole-model
+// list reports, the graphics output menu with its answers and the
+// subcommand prompt (`program.files`, `program.exec`,
+// `program.action_blocks`).
 
 // A named entity of the program.
 //   global     a global variable or array; created by its first assignment or
@@ -149,7 +154,11 @@ struct Statement {
                       FixNamed, DefineAttribute, DefineConstraint,
                       // 21z: abort (src/command.yac ABORT_) and quit, spelled
                       // quit, exit or bye in `verb` (QUIT_, the q command)
-                      Abort, Quit };
+                      Abort, Quit,
+                      // 21aa: file and system commands, exec, whole-model list
+                      // reports, the prompting graphics menu and the
+                      // subcommand prompt (see the 21aa fields below)
+                      File, Exec, Report, GraphicsMenu, Subcommand };
 
     AuthorId authorId;
     Kind kind=Kind::Action;
@@ -252,11 +261,42 @@ struct Statement {
     QString redirect;
     QString target;
 
+    // ---- 21aa ----------------------------------------------------------------
+    // File: `verb` is read, load, permload, addload, dump, logfile,
+    // keylogfile, system, chdir, postscript, ooglfile, binary_off_file or
+    // shell, and `expression` the exact string expression that names the
+    // file, directory or command (empty for a bare `dump` or `read`); logfile
+    // and keylogfile take `spelling` "off" (or "on") instead.  `target`
+    // stays the redirection's.
+    // Exec: `expression` is the string expression holding the commands.
+    // Report: `verb` is topinfo, bottominfo, attributes, procedures,
+    // constraint, boundary, quantity or method_instance (`list <verb>`);
+    // `expression` holds a constraint or boundary number or name, `callee` a
+    // quantity or method instance name.
+    // GraphicsMenu: the `P` output menu with the answers its prompts read
+    // from the program's following lines.  `verb` is the menu choice (0-7),
+    // `values` the answers after it in prompt order (the file name last) and
+    // `spelling` "quoted" for 'P' or "numbered" for `P 6` (no choice line).
+    // Subcommand: a nested command prompt; `body` holds the commands it
+    // reads, and the closing `q` returns to the program.
+    // Redirection (21z `redirect`/`target`) applies to any simple command
+    // and to a braced block (redirectable()).
+    // Assignment: `init` holds the backquoted commands the engine runs before
+    // the value (src/command.yac `rexpr : backquote commands BACKQUOTE_COMMA_
+    // rexpr`), emitted `name := ` + "`" + commands + "`, value".
+    static bool redirectable(Kind kind) {
+        return kind==Kind::Action || kind==Kind::Assignment || kind==Kind::Print || kind==Kind::Printf ||
+               kind==Kind::SetAttribute || kind==Kind::ElementVerb || kind==Kind::Call || kind==Kind::File ||
+               kind==Kind::Exec || kind==Kind::Report || kind==Kind::GraphicsMenu || kind==Kind::Block ||
+               kind==Kind::Subcommand;
+    }
+    bool backquoted() const { return kind==Kind::Assignment && !init.isEmpty(); }
+
     bool isCompound() const {
         return kind==Kind::Block || kind==Kind::If || kind==Kind::While || kind==Kind::DoWhile ||
                kind==Kind::For || kind==Kind::Foreach ||
                ((kind==Kind::Procedure || kind==Kind::Function) && !prototype) ||
-               kind==Kind::Command;
+               kind==Kind::Command || kind==Kind::Subcommand;
     }
     bool isDefinition() const { return kind==Kind::Procedure || kind==Kind::Function; }
     // 21x-targets: an Assignment to a named quantity's target, modulus,
@@ -336,7 +376,9 @@ QString subelementProblem(const QString &parent,const QString &child,bool simple
 // `expression`, `format`, `value:i`, `condition`, `selector`, `index`,
 // `binding`, `where`, `verb`, `attribute`; V11 adds `name`, `return_type`,
 // `parameter:i`, `type`, `callee` and `index:i`; 21z adds `redirect` and
-// `target`.
+// `target`.  21aa: a graphics menu block's answer lines have role `answer`
+// and carry no AuthorId comment (the prompt would read it as part of the
+// answer); a subcommand's closing `q` line is its `close`.
 struct ProgramEmission {
     QByteArray source;
     QVector<GeneratedSpan> spans;
@@ -457,6 +499,18 @@ public:
     static QString outputManual(const Statement &statement);
     // 21z: the measured effect of abort and quit on a running program.
     static QString flowEffect(const Statement &statement);
+    // 21aa: the measured effect of a file, exec, report, menu or subcommand
+    // block (21aa-files/engine-rules.txt), and its manual page and anchor.
+    static QString fileEffect(const Statement &statement);
+    static QString fileManual(const Statement &statement);
+    // 21aa: the File verbs, Report verbs and graphics menu choices, and the
+    // answers a menu choice reads (prompt names, file name last).
+    static const QStringList &fileVerbs();
+    static const QStringList &reportVerbs();
+    static QStringList menuPrompts(const QString &choice);
+    // 21aa: the model loads of the program (load and permload blocks), in
+    // document order, for the shell's model origin after a Run.
+    QVector<const Statement *> modelLoads() const;
 
     // The one Evolver statement a simple block emits, without comment,
     // terminator or newline; empty with `error` set when the block is not

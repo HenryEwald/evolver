@@ -231,6 +231,10 @@ struct Parser {
     QVector<ElementName> elements;             // enclosing foreach element names
     QHash<QString,QString> definedLater;       // lower name -> role of a top-level definition
     QList<SourceDiagnostic> warnings;
+    // 21aa: inside backquotes a '`' ends a command; inside a subcommand a
+    // line `q` ends its commands.
+    int backquotes=0,subcommands=0;
+    bool redirectAt(int i) const { return is(i,">>") || is(i,">>>") || is(i,"|"); }
 
     explicit Parser(const QByteArray &bytes,const QVector<ProgramToken> &t) : src(bytes), tokens(t) {
         bool newline=false;
@@ -290,6 +294,9 @@ struct Parser {
                 if(i>from && nl[i] && !continuationToken(tok(i-1)) && statementStart(i)) break;
                 if(is(i,";") || is(i,"}") || is(i,"{") || is(i,")") || is(i,"]")) break;
                 if(ident(i) && words.contains(word(i))) break;
+                // 21aa: a redirection never continues an expression, and a
+                // backquote ends one inside backquoted commands.
+                if(redirectAt(i) || (backquotes>0 && is(i,"`"))) break;
                 bool stop=false;
                 for(const auto &s: stops) stop|=is(i,s);
                 if(stop) break;
@@ -386,6 +393,7 @@ struct Parser {
             if(depth==0 && ident(i) && word(i)=="if") ++ifs;
             if(depth==0 && i>from) {
                 if(is(i,";") || is(i,"}") || is(i,")") || is(i,"]")) break;
+                if(backquotes>0 && is(i,"`")) break;   // 21aa
                 // 21v: an `else` the kept text did not open belongs to the
                 // enclosing if (`if a then kept(1) else b`).
                 if(ident(i) && word(i)=="else" && ifs==0) break;
@@ -409,7 +417,9 @@ struct Parser {
     bool statementStart(int i) const {
         static const QStringList words={"print","printf","if","while","for","foreach","do","procedure","function",
                                         "local","define","return","break","continue","set","unset",
-                                        "errprintf","binary_printf","abort","quit","exit","bye"};   // 21z
+                                        "errprintf","binary_printf","abort","quit","exit","bye",   // 21z
+                                        "exec","subcommand","read","load","permload","addload","dump","logfile",
+                                        "keylogfile","system","chdir"};   // 21aa
         if(!ident(i)) return false;
         if(words.contains(word(i))) return true;
         if(attributeTargetAt(i)) return true;
@@ -443,9 +453,25 @@ struct Parser {
         const auto saved=save();
         try {
             Statement s=modeled(top,syn);
+            // 21aa: a redirection after any simple command or braced block
+            // (src/command.yac `command REDIRECT_ stringexpr`, REDIRECTOVER_,
+            // PIPE_).  A second one stays kept text.
+            if(Statement::redirectable(s.kind) && s.redirect.isEmpty() && redirectAt(p) && !boundary(p,top)) {
+                s.redirect=tok(p).text;
+                syn.fields.insert("redirect",{B(p),E(p)});
+                ++p;
+                if(end(p) || boundary(p,top))
+                    throw Unsupported{"program.files","a redirection without a file or command"};
+                s.target=expr(p,top,s,syn,"target",{">>",">>>","|"});
+                syn.end=E(p-1);
+            }
+            if(redirectAt(p) && !boundary(p,top))
+                throw Unsupported{"program.files","a second redirection of a redirected command"};
             // The command must end here.
             if(is(p,"else") || is(p,"while")) {
                 // The enclosing if or do loop reads it.
+            } else if(backquotes>0 && is(p,"`")) {
+                // 21aa: the backquoted commands end here.
             } else if(braced) {
                 if(!end(p) && !is(p,";") && !is(p,"}")) {
                     if(nl[p] && statementStart(p))
@@ -535,6 +561,9 @@ struct Parser {
             while(is(p,";")) ++p;           // empty commands stay in the next block's leading trivia
             if(end(p)) { if(braced) return; break; }
             if(is(p,"}")) { if(braced) return; invalid(p,"A closing brace without an opening brace"); }
+            // 21aa: a line `q` returns from a subcommand.
+            if(subcommands>0 && !braced && ident(p) && tok(p).text=="q" && (p==0 || nl[p]) && (end(p+1) || nl[p+1]))
+                return;
             ProgramStatementSyntax syn;
             auto s=statement(top,braced,syn);
             syn.leadBegin=lead;
@@ -568,7 +597,7 @@ struct Parser {
             syn.headerEnd=syn.begin+1;
             // `{ ... } N` repeats the block N times.
             if(!end(p) && !is(p,";") && !is(p,"}") && !is(p,")") && !is(p,"else") && !is(p,"while") &&
-               !boundary(p,top))
+               !boundary(p,top) && !redirectAt(p) && !(backquotes>0 && is(p,"`")))
                 s.condition=expr(p,top,s,syn,"condition");
             return finish();
         }
@@ -759,6 +788,162 @@ struct Parser {
             }
             return finish();
         }
+        // ---- 21aa --------------------------------------------------------------------
+        auto ends=[&](int i) {
+            return end(i) || boundary(i,top) || is(i,";") || is(i,"}") || is(i,"else") || redirectAt(i) ||
+                   (backquotes>0 && is(i,"`"));
+        };
+        // File and system commands (src/command.yac READ_, LOAD_, PERMLOAD_,
+        // ADDLOAD_, DUMP_, LOGFILE_, KEYLOGFILE_, SYSTEM_, CHDIR_,
+        // POSTSCRIPT_, OOGLFILE_, BINARY_OFF_FILE_, SHELL_).
+        if(ident(p) && ProgramDocument::fileVerbs().contains(w) && !is(p+1,":=") && !is(p+1,"(")) {
+            s.kind=Statement::Kind::File;
+            s.verb=w;
+            field("verb",p);
+            ++p;
+            if(w=="shell") return finish();
+            if((w=="logfile" || w=="keylogfile") && (is(p,"off") || is(p,"on")) && !ends(p)) {
+                s.spelling=word(p);
+                field("toggle",p);
+                ++p;
+                return finish();
+            }
+            if(ends(p)) return finish();
+            s.expression=expr(p,top,s,syn,"expression",{">>",">>>","|"});
+            return finish();
+        }
+        // exec (EXEC_ stringexpr).
+        if(w=="exec" && ident(p) && !is(p+1,":=") && !is(p+1,"(")) {
+            s.kind=Statement::Kind::Exec;
+            field("verb",p);
+            ++p;
+            if(ends(p)) throw Unsupported{"program.exec","exec without its command text"};
+            s.expression=expr(p,top,s,syn,"expression",{">>",">>>","|"});
+            return finish();
+        }
+        // Whole-model list reports (LIST_ TOPINFO_, BOTTOMINFO_, ATTRIBUTE_,
+        // PROCEDURES_, CONSTRAINT_ rexpr, BOUNDARY_ rexpr, QUANTITY_ name,
+        // METHOD_INSTANCE_ name).
+        if(w=="list" && ident(p+1) && !ends(p+1)) {
+            auto second=word(p+1);
+            if(second=="attribute") { second="attributes"; s.spelling="attribute"; }
+            if(ProgramDocument::reportVerbs().contains(second)) {
+                s.kind=Statement::Kind::Report;
+                s.verb=second;
+                p+=1;
+                field("verb",p);
+                ++p;
+                if(second=="constraint" || second=="boundary") {
+                    if(ends(p)) throw Unsupported{"program.action_blocks","list "+second+" without its number"};
+                    s.expression=expr(p,top,s,syn,"expression",{">>",">>>","|"});
+                } else if(second=="quantity" || second=="method_instance") {
+                    if(!ident(p) || ends(p)) throw Unsupported{"program.action_blocks","list "+second+" without a name"};
+                    s.callee=tok(p).text;
+                    field("name",p);
+                    ++p;
+                }
+                return finish();
+            }
+        }
+        // The graphics output menu: P (or 'P', or P with its choice) and the
+        // answer lines its prompts read from the program (src/display.c
+        // display_file, do_gfile).  A P the program redefined is its command.
+        // Single letters are case sensitive: only an earlier `P :::= { }`
+        // makes P the program's command here.
+        auto redefinedP=[&] {
+            for(const auto &v: doc.variables) if(v.role=="command" && v.name=="P") return true;
+            return false;
+        };
+        if((tok(p).kind==ProgramToken::Character && tok(p).text=="'P'") ||
+           (ident(p) && tok(p).text=="P" && !redefinedP() && !is(p+1,":::="))) {
+            if(!top)
+                throw Unsupported{"program.action_blocks","the graphics menu inside a compound command reads its "
+                                                          "answers after the whole command"};
+            s.kind=Statement::Kind::GraphicsMenu;
+            if(tok(p).kind==ProgramToken::Character) s.spelling="quoted";
+            ++p;
+            if(!end(p) && tok(p).kind==ProgramToken::Number && !nl[p]) {
+                s.spelling="numbered";
+                s.verb=tok(p).text;
+                field("verb",p);
+                ++p;
+            }
+            if(redirectAt(p) && !nl[p]) {
+                s.redirect=tok(p).text;
+                field("redirect",p);
+                ++p;
+                if(ends(p)) throw Unsupported{"program.files","a redirection without a file"};
+                s.target=expr(p,top,s,syn,"target",{">>",">>>","|"});
+            }
+            if(!end(p) && !nl[p]) throw Unsupported{"program.action_blocks","text after the graphics menu command"};
+            // The raw lines after the P line.
+            qsizetype at=E(p-1);
+            while(at<src.size() && src[at]!='\n') ++at;
+            if(at>=src.size()) throw Unsupported{"program.action_blocks","a graphics menu without its answers"};
+            ++at;
+            auto rawLine=[&](qsizetype &from,qsizetype *b,qsizetype *e2)->std::optional<QString> {
+                if(from>=src.size()) return std::nullopt;
+                qsizetype to=from;
+                while(to<src.size() && src[to]!='\n') ++to;
+                qsizetype stop=to;
+                if(stop>from && src[stop-1]=='\r') --stop;
+                *b=from; *e2=stop;
+                const auto line=QString::fromUtf8(src.mid(from,stop-from));
+                from=to<src.size()?to+1:to;
+                return line;
+            };
+            qsizetype b=0,e2=0,last=E(p-1);
+            if(s.spelling!="numbered") {
+                const auto choice=rawLine(at,&b,&e2);
+                if(!choice) throw Unsupported{"program.action_blocks","a graphics menu without its choice"};
+                s.verb=choice->trimmed();
+                syn.fields.insert("verb",{b,e2});
+                last=e2;
+            }
+            static const QStringList choices={"0","1","2","3","4","5","6","7"};
+            if(!choices.contains(s.verb))
+                throw Unsupported{"program.action_blocks","a graphics menu choice without a typed plan"};
+            const auto prompts=ProgramDocument::menuPrompts(s.verb);
+            for(int i=0;i<prompts.size();++i) {
+                const auto answer=rawLine(at,&b,&e2);
+                if(!answer) throw Unsupported{"program.action_blocks","a graphics menu missing an answer"};
+                s.values.append(*answer);
+                syn.fields.insert("value:"+QString::number(i),{b,e2});
+                last=e2;
+            }
+            while(!end(p) && B(p)<last) ++p;
+            syn.end=last;
+            return s;
+        }
+        // The subcommand prompt (SUBCOMMAND_): its commands, one per line,
+        // until a line `q`.
+        if(w=="subcommand" && ident(p)) {
+            if(!top) throw Unsupported{"program.exec","a subcommand inside a compound command reads its commands "
+                                                      "after the whole command"};
+            s.kind=Statement::Kind::Subcommand;
+            ++p;
+            if(redirectAt(p) && !nl[p]) {
+                s.redirect=tok(p).text;
+                field("redirect",p);
+                ++p;
+                if(ends(p)) throw Unsupported{"program.files","a redirection without a file"};
+                s.target=expr(p,top,s,syn,"target",{">>",">>>","|"});
+            }
+            if(!end(p) && !nl[p]) throw Unsupported{"program.exec","text after subcommand"};
+            syn.headerEnd=E(p-1);
+            ProgramContainerSyntax c;
+            c.braced=true;
+            c.begin=afterLineComment(E(p-1));
+            ++subcommands;
+            list(s.body,true,false);
+            --subcommands;
+            if(!(ident(p) && tok(p).text=="q" && (end(p+1) || nl[p+1])))
+                throw Unsupported{"program.exec","a subcommand without its closing q"};
+            c.end=B(p);
+            syn.containers.insert("body",c);
+            ++p;
+            return finish();
+        }
         // 21v: histogram(generator, value) and loghistogram(...), an element
         // operation whose value is read with the generated element in scope.
         if((w=="histogram" || w=="loghistogram") && is(p+1,"(") && selectorStart(p+2)) {
@@ -799,10 +984,12 @@ struct Parser {
         }
         // 21w: an element operation also takes the enclosing element itself
         // by name (`fix ff`, `refine ee`, measured).
-        if(findElementVerb(w) && w!="histogram" && w!="loghistogram" && !end(p+1) &&
+        // 21aa: `show element_gen` is typed too; the validator refuses it with
+        // its measured effect (refusedElementVerb: the graphics prompt).
+        if((findElementVerb(w) || w=="show") && w!="histogram" && w!="loghistogram" && !end(p+1) &&
            (selectorStart(p+1) || (ident(p+1) && element(tok(p+1).text))) && !boundary(p+1,top)) {
             s.kind=Statement::Kind::ElementVerb;
-            s.verb=findElementVerb(w)->verb;
+            s.verb=findElementVerb(w)?findElementVerb(w)->verb:w;
             field("verb",p);
             ++p;
             if(selectorStart(p)) selector(s,syn,top,true);
@@ -1013,7 +1200,8 @@ struct Parser {
             s.kind=Statement::Kind::Call;
             field("callee",p);
             ++p;
-            if(!end(p) && !is(p,";") && !is(p,"}") && !boundary(p,top) && !is(p,"else") && !is(p,"while"))
+            if(!end(p) && !is(p,";") && !is(p,"}") && !boundary(p,top) && !is(p,"else") && !is(p,"while") &&
+               !redirectAt(p) && !(backquotes>0 && is(p,"`")))
                 s.condition=expr(p,top,s,syn,"condition");
             return finish();
         }
@@ -1044,7 +1232,8 @@ struct Parser {
                 s.variable=program;
                 field("callee",p);
                 ++p;
-                if(!end(p) && !is(p,";") && !is(p,"}") && !boundary(p,top) && !is(p,"else") && !is(p,"while"))
+                if(!end(p) && !is(p,";") && !is(p,"}") && !boundary(p,top) && !is(p,"else") && !is(p,"while") &&
+                   !redirectAt(p) && !(backquotes>0 && is(p,"`")))
                     s.condition=expr(p,top,s,syn,"condition");
                 return finish();
             }
@@ -1257,6 +1446,37 @@ struct Parser {
         syn.fields.insert("operator",{B(p),E(p)});
         ++p;
         if(is(p,"{")) throw Unsupported{"program.macros","a command definition of an indexed name"};
+        // 21aa: backquoted commands before the value (src/command.yac
+        // `rexpr : backquote commands BACKQUOTE_COMMA_ rexpr`), in a local
+        // scope of their own and on one line (measured: 3805 otherwise).
+        if(is(p,"`")) {
+            const int open=p;
+            ++p;
+            frames.append(QVector<AuthorId>());
+            ++backquotes;
+            while(true) {
+                while(is(p,";")) ++p;
+                if(is(p,"`")) break;
+                if(end(p) || nl[p])
+                    invalid(open,"Backquoted commands and the closing backquote and comma must be on the line of the "
+                                 "opening backquote (engine error 3805)","3805");
+                ProgramStatementSyntax part;
+                auto inner=statement(false,true,part);
+                part.leadBegin=part.begin; part.terminatorEnd=part.trailingEnd=part.end;
+                syntax.insert(inner.authorId,part);
+                s.init.append(inner);
+                if(!is(p,";") && !is(p,"`")) invalid(p,"Backquoted commands are separated by ';'","3805");
+            }
+            --backquotes;
+            frames.removeLast();
+            if(nl[p]) invalid(open,"The closing backquote must be on the line of the opening one (engine error 3805)",
+                              "3805");
+            ++p;
+            if(!is(p,",") || nl[p]) invalid(p>0?p-1:p,"Backquoted commands end with a backquote and a comma (engine "
+                                                      "error 3805)","3805");
+            syn.containers.insert("init",{false,B(open),E(p)});
+            ++p;
+        }
         s.expression=expr(p,top,s,syn,"expression");
         s.variable=target(name);
         syn.end=E(p-1);
@@ -1405,9 +1625,18 @@ struct Parser {
     // back exactly (V09 operation blocks), else opaque.
     Statement action(Statement &s,ProgramStatementSyntax &syn,bool top) {
         const int start=p;
-        const int to=skip(start,top);
+        int to=skip(start,top);
         if(to==start) invalid(start,"A command is missing");
         if(commentBetween(start,to)) throw Unsupported{"lex.comments","a comment inside a command"};
+        // 21aa: a redirection after the command is read by statement().
+        {
+            int depth=0;
+            for(int i=start;i<to;++i) {
+                if(is(i,"(") || is(i,"[") || is(i,"{")) ++depth;
+                else if(is(i,")") || is(i,"]") || is(i,"}")) --depth;
+                else if(depth==0 && i>start && redirectAt(i)) { to=i; break; }
+            }
+        }
         const auto raw=text(start,to);
         const auto squeezed=raw.simplified();
         static const QSet<QString> excluded={"model.parameter","model.parameter_text","evolve.converge",
@@ -1603,7 +1832,15 @@ QStringList signature(const ProgramDocument &doc,const Statement &s)
         parts<<s.callee.toLower()<<s.verb; for(const auto &v: s.values) E(v); E(s.condition); break;
     case Statement::Kind::Command: parts<<s.spelling; break;
     case Statement::Kind::Opaque: parts<<s.text; break;
+    // 21aa
+    case Statement::Kind::File: parts<<s.verb<<s.spelling; E(s.expression); break;
+    case Statement::Kind::Exec: E(s.expression); break;
+    case Statement::Kind::Report: parts<<s.verb<<s.spelling<<s.callee.toLower(); E(s.expression); break;
+    case Statement::Kind::GraphicsMenu: parts<<s.verb<<s.spelling<<s.values.toList(); break;
+    case Statement::Kind::Subcommand: break;
     }
+    if(s.kind==Statement::Kind::Assignment) parts<<QString::number(s.init.size());   // 21aa: backquoted commands
+    if(s.kind!=Statement::Kind::Print && s.kind!=Statement::Kind::Printf) { parts<<s.redirect; E(s.target); }
     if(const auto *v=doc.variable(s.variable)) parts<<v->role<<v->name.toLower()<<v->type;
     return parts;
 }
@@ -1660,14 +1897,19 @@ QHash<AuthorId,AuthorId> authorComments(const QVector<ProgramToken> &tokens,cons
                                         QStringList *duplicates=nullptr)
 {
     static const QRegularExpression author("^//\\s*@author\\s+([0-9a-fA-F-]{36})"
-                                           "(?:\\s+init\\s+([0-9a-fA-F-]{36}))?(?:\\s+step\\s+([0-9a-fA-F-]{36}))?\\s*$");
+                                           "((?:\\s+init\\s+[0-9a-fA-F-]{36})*)(?:\\s+step\\s+([0-9a-fA-F-]{36}))?\\s*$");
+    // 21aa: an assignment's backquoted commands add one `init <uuid>` each.
+    static const QRegularExpression initId("init\\s+([0-9a-fA-F-]{36})");
     static const QRegularExpression programId("^//\\s*@program\\s+([0-9a-fA-F-]{36})\\s*$");
-    struct Ids { QString block,init,step; };
+    struct Ids { QString block; QStringList init; QString step; };
     QHash<int,Ids> byLine;
     for(const auto &t: tokens) {
         if(t.kind!=ProgramToken::Comment) continue;
-        if(const auto m=author.match(t.text); m.hasMatch() && !byLine.contains(t.line))
-            byLine.insert(t.line,{m.captured(1).toLower(),m.captured(2).toLower(),m.captured(3).toLower()});
+        if(const auto m=author.match(t.text); m.hasMatch() && !byLine.contains(t.line)) {
+            QStringList inits;
+            for(auto it=initId.globalMatch(m.captured(2));it.hasNext();) inits<<it.next().captured(1).toLower();
+            byLine.insert(t.line,{m.captured(1).toLower(),inits,m.captured(3).toLower()});
+        }
         if(const auto m=programId.match(t.text); m.hasMatch() && program && isAuthorId(m.captured(1).toLower()))
             *program=m.captured(1).toLower();
     }
@@ -1690,9 +1932,11 @@ QHash<AuthorId,AuthorId> authorComments(const QVector<ProgramToken> &tokens,cons
         used.insert(syn.line);
         take(s,found.block);
         if(s.kind==Statement::Kind::For) {
-            if(!s.init.isEmpty() && !found.init.isEmpty()) take(s.init.first(),found.init);
+            if(!s.init.isEmpty() && !found.init.isEmpty()) take(s.init.first(),found.init.first());
             if(!s.step.isEmpty() && !found.step.isEmpty()) take(s.step.first(),found.step);
         }
+        if(s.kind==Statement::Kind::Assignment)
+            for(int i=0;i<qMin(s.init.size(),found.init.size());++i) take(s.init[i],found.init[i]);
     });
     return map;
 }
@@ -1803,6 +2047,9 @@ void lineSpans(ProgramImport &result,const QByteArray &bytes,int firstLine)
             if(syn.end<=syn.begin) continue;
             const int first=lineOf(syn.begin),last=lineOf(qMax(syn.begin,syn.end-1));
             for(int l=first;l<=last;++l) owner[l]={s.authorId,"statement"};
+            // 21aa: a graphics menu's answer lines.
+            if(s.kind==Statement::Kind::GraphicsMenu)
+                for(int l=first+1;l<=last;++l) owner[l]={s.authorId,"answer"};
             if(s.isCompound()) {
                 // The then-body's closing line is the else line (`} else {`)
                 // when an else follows; the last body's closing line closes it.
@@ -2014,6 +2261,9 @@ QString closeText(const Statement &s)
     QString close="}";
     if(s.kind==Statement::Kind::Block && !s.condition.trimmed().isEmpty()) close+=" "+s.condition.trimmed();
     if(s.kind==Statement::Kind::DoWhile) close+=" while "+s.condition.trimmed();
+    // 21aa: a braced block's redirection; a subcommand's q.
+    if(s.kind==Statement::Kind::Block && !s.redirect.isEmpty()) close+=" "+s.redirect+" "+s.target.trimmed();
+    if(s.kind==Statement::Kind::Subcommand) close="q";
     return close;
 }
 
@@ -2024,10 +2274,18 @@ QString canonical(const ProgramDocument &doc,const Statement &s,const QString &i
 {
     QString error;
     const auto head=doc.statementSource(s,&error);
+    // 21aa: a graphics menu's answer lines follow its P line unindented.
+    if(s.kind==Statement::Kind::GraphicsMenu) {
+        QString text=head;
+        if(s.spelling!="numbered") text+="\n"+s.verb;
+        for(const auto &answer: s.values) text+="\n"+answer;
+        return text;
+    }
     if(!s.isCompound()) return head;
     const QString deeper=indent+"  ";
     QString text=head;
-    for(const auto &child: s.body) text+="\n"+deeper+inner(child,deeper)+";";
+    const QString terminator=s.kind==Statement::Kind::Subcommand?QString():QString(";");
+    for(const auto &child: s.body) text+="\n"+deeper+inner(child,deeper)+terminator;
     if(s.kind==Statement::Kind::If && (s.hasElse || !s.elseBody.isEmpty())) {
         text+="\n"+indent+"} else {";
         for(const auto &child: s.elseBody) text+="\n"+deeper+inner(child,deeper)+";";
@@ -2107,8 +2365,16 @@ QString shapeKey(const ProgramDocument &doc,const Statement &s)
     case Statement::Kind::DefineConstraint: break;
     case Statement::Kind::Return: k<<(s.expression.trimmed().isEmpty()?"":"value"); break;
     case Statement::Kind::Opaque: k<<s.text; break;
+    // 21aa
+    case Statement::Kind::File: k<<s.spelling<<(s.expression.trimmed().isEmpty()?"":"argument"); break;
+    case Statement::Kind::Report:
+        k<<s.verb<<s.spelling<<(s.expression.trimmed().isEmpty()?"":"expression")<<(s.callee.isEmpty()?"":"name");
+        break;
+    case Statement::Kind::GraphicsMenu: k<<s.spelling<<QString::number(s.values.size()); break;
     default: break;
     }
+    if(s.kind==Statement::Kind::Assignment) k<<QString::number(s.init.size());   // 21aa
+    if(s.kind!=Statement::Kind::Print && s.kind!=Statement::Kind::Printf) k<<(s.redirect.isEmpty()?"":"redirect");
     return k.join('|');
 }
 
@@ -2196,6 +2462,23 @@ QMap<QString,QString> fieldValues(const ProgramDocument &doc,const Statement &s)
         break;
     }
     case Statement::Kind::Opaque: break;
+    // 21aa
+    case Statement::Kind::File:
+        f["verb"]=s.verb;
+        if(!s.spelling.isEmpty()) f["toggle"]=s.spelling;
+        if(!s.expression.trimmed().isEmpty()) f["expression"]=s.expression;
+        break;
+    case Statement::Kind::Exec: f["expression"]=s.expression; break;
+    case Statement::Kind::Report:
+        f["verb"]=s.verb;
+        if(!s.expression.trimmed().isEmpty()) f["expression"]=s.expression;
+        if(!s.callee.isEmpty()) f["name"]=s.callee;
+        break;
+    case Statement::Kind::GraphicsMenu:
+        f["verb"]=s.verb;
+        for(int i=0;i<s.values.size();++i) f["value:"+QString::number(i)]=s.values[i];
+        break;
+    case Statement::Kind::Subcommand: break;
     }
     if(!s.redirect.isEmpty()) { f["redirect"]=s.redirect; f["target"]=s.target; }   // 21z
     return f;
@@ -2433,6 +2716,9 @@ QString opaqueCoverage(const QString &text)
         if(reports.contains(second.match(text).captured(1).toLower())) return "program.action_blocks";
     }
 
+    // 21aa: backquoted commands outside an assignment's value, and the
+    // subcommand prompt, stay kept text on program.exec.
+    if(text.contains('`') || word=="subcommand") return "program.exec";
     if(text.contains("::=") && !text.contains(":::=")) return "program.variables";
     if(text.contains(">>") || QRegularExpression("\\|\\s*\"").match(text).hasMatch()) return "program.files";
     return table.value(word,"roundtrip.opaque");

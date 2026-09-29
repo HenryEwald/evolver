@@ -5,6 +5,19 @@ Updated: 2026-09-29
 ## Current state
 
 Phase **21 - Coverage closure batches** is **in progress** (2026-09-26).
+Card [21aa](sessions/21aa.md) closes `program.files`, `program.exec` and
+`program.action_blocks`. It adds file and system command blocks (read, load,
+permload, addload, dump, logfile, system, chdir and the file exports), exec,
+backquoted commands before an assigned value, redirection of any command,
+whole-model list reports, the P graphics menu with its answers and the
+subcommand prompt. Each has dock entry, its measured effect and a local manual
+link. Its [real-engine gate](validation/21aa-files/checks.txt) passes 41/41.
+Generated and handwritten programs print the same output and write the same
+files in a temporary directory. A load block ends the program, and the model
+origin follows as an Apply's does. [Acceptance](validation/21aa-acceptance/checks.txt)
+passes 44/44 with no source-only row for the three rows. Visual coverage is
+**77/80**. The [56-route regression](validation/21aa-regressions.txt) has
+zero final failures; V01 contracts pass 1304/1304.
 Card [21z](sessions/21z.md) closes `program.io` and `program.flow`:
 errprintf and binary_printf blocks, output redirection of print and printf
 (`>>`, `>>>`, `|`), a typed eprint operator, and abort and quit blocks whose
