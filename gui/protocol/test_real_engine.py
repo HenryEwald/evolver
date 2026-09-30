@@ -675,6 +675,25 @@ try:
     print('PASS redefined single letters are published, the quoted form keeps '
           'the built-in meaning and a reload clears the redefinition')
 
+    # The engine's working directory (card 21ae, D-103). No command prints it
+    # (`whereami` is a breakpoint stack trace), so the snapshot carries it,
+    # with or without a model. chdir moves it, a failed chdir does not, and
+    # a non-ASCII name works because chdir takes UTF-8 under the bridge.
+    p=Peer()
+    assert Path(p.query()['payload']['values']['working_directory'])==root
+    with tempfile.TemporaryDirectory() as tmp:
+        target=Path(tmp)/'dïr ü'; target.mkdir()
+        assert p.submit('chdir "%s"'%target.as_posix())['payload']['outcome']=='ok'
+        assert Path(p.values()['working_directory'])==target,p.values()['working_directory']
+        assert p.submit('chdir "no/such/dir"')['payload']['outcome']=='error'
+        assert Path(p.values()['working_directory'])==target
+        assert p.submit('q')['payload']['boundary']=='NO_MODEL'
+        assert p.values()['model_present'] is False
+        assert Path(p.values()['working_directory'])==target
+        p.shutdown()
+    print('PASS the working directory is published with and without a model '
+          'and follows chdir, including a non-ASCII directory')
+
     # Element pages and element identity (phase 12, D-042). A selection names
     # one typed, oriented packed ID inside one model generation and state
     # revision; the engine answers a bounded page or a bounded list of IDs and

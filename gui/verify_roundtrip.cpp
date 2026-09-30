@@ -717,7 +717,7 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
               "and errprintf (21z) are typed blocks");
         check(allOutstanding,"every kept command's coverage row is still outstanding in coverage.csv and its "
                              "continuation card exists");
-        // Static forms, not run (they would write files, stop the program or need MPI).
+        // Static forms, not run (they would write files or stop the program).
         const QByteArray statics="parallel_exec \"print this_task\";\ndump \"out.dmp\"\nprint 3 >> \"out.txt\"\n"
                                  "abort\nhistogram(edge, length)\nshow facet where id < 3\n"
                                  "foreach facetedge fe do list fe\nx :::= { print 1 }\n";
@@ -757,22 +757,62 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
         }
         // 21aa: dump is a file block and show (the graphics prompt) the
         // element operation the validator refuses with its measured effect.
-        bool dump=false,show=false;
+        bool dump=false,show=false,parallel=false;
         for(const auto &st: staticImport.program.statements) {
             dump|=st.kind==Statement::Kind::File && st.verb=="dump";
             show|=st.kind==Statement::Kind::ElementVerb && st.verb=="show";
+            parallel|=st.kind==Statement::Kind::Exec && st.verb=="parallel_exec";
         }
         bool showRefused=false;
         for(const auto &d: staticImport.program.validate())
             showRefused|=d.severity==Diagnostic::Error && d.message.contains("graphics command prompt");
-        check(staticImport.valid && staticKept==QStringList({"program.parallel"}) && staticOutstanding &&
-              facetedgeBlock && redirected && aborts && dump && show && showRefused &&
-              staticImport.program.statements.size()==8 && v01Import.valid && opaqueCount(v01Import.program)==1 &&
-              v01Import.program.statements.value(0).coverage=="program.parallel",
-              "static forms: parallel_exec (also the V01 opaque.cmd fixture) is kept on an outstanding row with a "
-              "continuation card; a letter redefinition, the facetedge foreach (21v), the list of its bare element "
+        check(staticImport.valid && staticKept.isEmpty() && staticOutstanding &&
+              facetedgeBlock && redirected && aborts && dump && show && showRefused && parallel &&
+              staticImport.program.statements.size()==8 && v01Import.valid && opaqueCount(v01Import.program)==0 &&
+              v01Import.program.statements.value(0).kind==Statement::Kind::Exec &&
+              v01Import.program.statements.value(0).verb=="parallel_exec",
+              "static forms: parallel_exec (also the V01 opaque.cmd fixture) is typed; a letter redefinition, "
+              "the facetedge foreach (21v), the list of its bare element "
               "name (21w), the redirected print and abort (21z), dump and show, refused with its measured effect "
               "(21aa), are blocks");
+
+        // 21ac: both commands execute on task 0 of this non-MPI engine.
+        const QByteArray parallelHand="parallel_exec \"print 21010\"\n"
+                                      "task_exec 0, \"print 21011\"\n";
+        const auto parallelImport=importProgramText(parallelHand);
+        const auto parallelGenerated=parallelImport.program.emitCommandFile().source;
+        const auto parallelReload=importProgramText(parallelGenerated);
+        check(parallelImport.valid && parallelImport.program.statements.size()==2 &&
+              parallelImport.program.statements[0].kind==Statement::Kind::Exec &&
+              parallelImport.program.statements[0].verb=="parallel_exec" &&
+              parallelImport.program.statements[1].kind==Statement::Kind::Exec &&
+              parallelImport.program.statements[1].verb=="task_exec" &&
+              parallelImport.program.statements[1].condition=="0" &&
+              parallelReload.valid && opaqueCount(parallelReload.program)==0 &&
+              sameProgram(parallelReload.program,parallelImport.program),
+              "parallel_exec and task_exec import, emit and reload as typed task commands");
+        save("v12-parallel-hand.cmd",parallelHand);
+        save("v12-parallel-generated.cmd",parallelGenerated);
+        QStringList parallelHandOut,parallelGeneratedOut;
+        const auto parallelHandCodes=runFresh(evidence("v12-parallel-hand.cmd"),&parallelHandOut);
+        const auto parallelGeneratedCodes=runFresh(evidence("v12-parallel-generated.cmd"),&parallelGeneratedOut);
+        log<<"parallel handwritten: "<<parallelHandOut.join(" | ")<<" codes "<<parallelHandCodes.join(',')<<'\n'
+           <<"parallel generated: "<<parallelGeneratedOut.join(" | ")<<" codes "<<parallelGeneratedCodes.join(',')<<'\n';
+        check(parallelHandCodes.isEmpty() && parallelGeneratedCodes.isEmpty() &&
+              parallelHandOut==parallelGeneratedOut && parallelHandOut.size()==2 &&
+              parallelHandOut[0].trimmed()=="21010" && parallelHandOut[1].trimmed()=="21011",
+              "handwritten and generated parallel commands print the same values in separate real engines");
+        const int formerKind=panel->blockKind->currentIndex();
+        panel->blockKind->setCurrentIndex(panel->blockKind->findData("task_exec"));
+        panel->condition->setText("0");
+        panel->fileArgument->setText("print 21012");
+        panel->fileArgumentKind->setCurrentIndex(panel->fileArgumentKind->findData("text"));
+        const auto dockTask=panel->formStatement(&why);
+        const bool dockTaskOk=dockTask && dockTask->kind==Statement::Kind::Exec &&
+                              dockTask->verb=="task_exec" && dockTask->condition=="0" &&
+                              panel->fileManualUrl().contains("commands.htm#task_exec");
+        panel->blockKind->setCurrentIndex(formerKind);
+        check(dockTaskOk,"Program dock fields create a task_exec block and open its local manual section");
 
         // Blocks around kept text: an edit keeps the kept bytes.
         const Statement *report=&doc().statements.last();

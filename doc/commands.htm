@@ -1226,6 +1226,24 @@ Example:
 </pre>
 
 <hr>
+<a name="parallel_exec"></a><h2>PARALLEL_EXEC</h2>
+<a href="#command language">Main prompt command</a>.
+Runs a command string on all MPI tasks.  In a build without MPI, it runs
+the command on task 0 only.  Syntax:
+<pre>
+   parallel_exec <em>stringexpr</em>
+</pre>
+
+<hr>
+<a name="task_exec"></a><h2>TASK_EXEC</h2>
+<a href="#command language">Main prompt command</a>.
+Runs a command string on the numbered MPI task.  In a build without MPI,
+only task 0 is accepted.  Syntax:
+<pre>
+   task_exec <em>tasknumber</em>, <em>stringexpr</em>
+</pre>
+
+<hr>
 <a name="exprint"></a><h2>EXPRINT</h2>
 <a href="#command language">Main prompt command</a>.
 Prints the original input string defining a user-defined command, including

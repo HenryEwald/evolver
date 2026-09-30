@@ -121,12 +121,23 @@ QJsonObject propertiesJson(const ElementProperties &properties)
     return result;
 }
 
+// 21ab: the line number of the next emitted line.  Only the bytes after the
+// last span's start are counted, so emission stays linear in the document
+// (counting the whole source for every line made each Author gesture
+// quadratic).
+int nextLineNumber(const Emission &emission)
+{
+    if(emission.spans.isEmpty()) return int(emission.source.count('\n'))+1;
+    const auto &last=emission.spans.last();
+    return last.line+int(QByteArrayView(emission.source).sliced(last.byteBegin).count('\n'));
+}
+
 void appendLine(Emission &emission, const AuthorId &id, const QString &role,
                 const QString &line)
 {
     const auto bytes=(line+'\n').toUtf8();
     const auto begin=emission.source.size();
-    const int lineNumber=emission.source.count('\n')+1;
+    const int lineNumber=nextLineNumber(emission);
     emission.source.append(bytes);
     emission.spans.append({id,role,begin,emission.source.size(),lineNumber});
 }
@@ -140,7 +151,7 @@ void appendParts(Emission &emission, const AuthorId &id, const QString &role,
                  const QVector<Part> &parts)
 {
     const auto begin=emission.source.size();
-    const int lineNumber=emission.source.count('\n')+1;
+    const int lineNumber=nextLineNumber(emission);
     QVector<GeneratedSpan> fields;
     for(const auto &part: parts) {
         const auto at=emission.source.size();
@@ -553,6 +564,7 @@ QList<Diagnostic> ModelDocument::validate() const
     id(authorId,"Document");
     for(const auto &item: warningControls) id(item.authorId,"Warning control");
     for(const auto &item: attributes) id(item.authorId,"Extra attribute");
+    for(const auto &item: headerArrays) id(item.authorId,"Header array");
     for(const auto &item: parameters) id(item.authorId,"Parameter");
     for(const auto &item: constraints) id(item.authorId,"Constraint");
     for(const auto &item: boundaries) id(item.authorId,"Boundary");
@@ -1934,6 +1946,37 @@ QList<Diagnostic> ModelDocument::validate() const
     }
 
     // ---- 21m: extra attribute declarations and values ----------------------
+    // Header arrays use the same brace shape reader as extra attribute values.
+    {
+        QSet<QString> names;
+        for(const auto &item: headerArrays) {
+            const QString what="Header array "+item.name;
+            const auto key=item.name.toLower();
+            if(!identifier(item.name) || item.name.size()==1 || item.name.size()>31 ||
+               !attributeNameClash(item.name).isEmpty() || declarationNames.contains(key) ||
+               names.contains(key) || std::any_of(attributes.cbegin(),attributes.cend(),
+                   [&](const ExtraAttribute &other) { return other.name.compare(item.name,Qt::CaseInsensitive)==0; }))
+                issue(result,"header_array_name",what+": choose a new identifier of 2 to 31 characters",
+                      item.authorId,"name");
+            names.insert(key);
+            if(item.type!="real" && item.type!="integer")
+                issue(result,"header_array_type",what+": header arrays use real or integer",
+                      item.authorId,"type");
+            if(item.sizes.isEmpty() || item.sizes.size()>8 ||
+               std::any_of(item.sizes.cbegin(),item.sizes.cend(),[](int n) { return n<0; }))
+                issue(result,"header_array_sizes",what+": give 1 to 8 nonnegative dimensions",
+                      item.authorId,"sizes");
+            if(item.initializer.trimmed().isEmpty())
+                issue(result,"header_array_initializer",what+": enter at least one value",
+                      item.authorId,"initializer");
+            else if(!item.sizes.isEmpty()) {
+                const auto parsed=parseAttributeInitializer(item.initializer,item.sizes);
+                if(!parsed.error.isEmpty())
+                    issue(result,"header_array_initializer",what+": "+parsed.error,
+                          item.authorId,"initializer");
+            }
+        }
+    }
     // Measured on the CLI (src/lexinit.c DEFINE_, read_attribute_value()).
     // The name must be a new identifier: a datafile keyword, a math function,
     // an internal variable, a color, a predefined attribute or any declared
@@ -2230,6 +2273,12 @@ Emission ModelDocument::emitCanonical() const
             {attributeSizesText(attribute.sizes),"sizes"},{"  // @author "+attribute.authorId,{}}});
     }
     if(!attributes.isEmpty()) result.source.append('\n');
+
+    for(const auto &item: headerArrays)
+        appendParts(result,item.authorId,"declaration",{{"define ",{}},{item.name,"name"},{" ",{}},
+            {item.type,"type"},{attributeSizesText(item.sizes),"sizes"},{" = ",{}},
+            {item.initializer,"initializer"},{"  // @author "+item.authorId,{}}});
+    if(!headerArrays.isEmpty()) result.source.append('\n');
 
     for(const auto &parameter: parameters) {
         QVector<Part> parts{{(parameter.optimizing ? "optimizing_parameter " : "parameter ")+
@@ -2767,6 +2816,16 @@ QJsonObject ModelDocument::toJson() const
         }
         declarationObject.insert("attributes",attributeArray);
     }
+    if(!headerArrays.isEmpty()) {
+        QJsonArray array;
+        for(const auto &item: headerArrays) {
+            QJsonArray sizes;
+            for(const int size:item.sizes) sizes.append(size);
+            array.append(QJsonObject{{"author_id",item.authorId},{"name",item.name},{"type",item.type},
+                                     {"sizes",sizes},{"initializer",item.initializer}});
+        }
+        declarationObject.insert("header_arrays",array);
+    }
     if(!boundaries.isEmpty()) declarationObject.insert("boundaries",boundaryArray);
     // 21n, additive: format_version stays 1.
     if(!warningControls.isEmpty()) {
@@ -3068,6 +3127,14 @@ std::optional<ModelDocument> ModelDocument::deserialize(const QByteArray &bytes,
         attribute.type=item.value("type").toString();
         for(const auto &size: item.value("sizes").toArray()) attribute.sizes.append(size.toInt());
         document.attributes.append(attribute);
+    }
+    for(const auto &entry: declarations.value("header_arrays").toArray()) {
+        const auto item=entry.toObject(); HeaderArray array;
+        array.authorId=item.value("author_id").toString();
+        array.name=item.value("name").toString(); array.type=item.value("type").toString();
+        array.initializer=item.value("initializer").toString();
+        for(const auto &size:item.value("sizes").toArray()) array.sizes.append(size.toInt());
+        document.headerArrays.append(array);
     }
     for(const auto &entry: declarations.value("parameters").toArray()) {
         const auto item=entry.toObject();
@@ -3999,6 +4066,12 @@ QString attributeInitializerText(const QVector<int> &sizes,const QVector<QString
 const ExtraAttribute *ModelDocument::attribute(const AuthorId &id) const
 {
     for(const auto &item: attributes) if(item.authorId==id) return &item;
+    return nullptr;
+}
+
+const HeaderArray *ModelDocument::headerArray(const AuthorId &id) const
+{
+    for(const auto &item: headerArrays) if(item.authorId==id) return &item;
     return nullptr;
 }
 

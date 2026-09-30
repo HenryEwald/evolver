@@ -1,0 +1,44 @@
+Phase 21, card 21ad (2026-09-29), D-102.
+
+Native GUI: build-21-gui, Qt 6.8.3 / MinGW 13.1; real engine:
+bin/evolver-engine.exe; plain CLI: bin/evolver.exe. Window off the desktop
+(-qwindowgeometry 1400x900+-4000+-4000). No src/ or protocol changes.
+
+PASS --verify-startup 169/169 (../21ad-startup/checks.txt). The Startup
+options dialog (workspace toolbar and Files dock) composes each option with a
+named control, restarts the engine from its button, and runs a fixed script on
+fe/cube.fe. The plain CLI runs with the same option list and the same input
+(including the window's own autodisplay on). Stdout and stderr lines are
+identical for all 19 cases (prompt text stripped: the CLI prints it, the
+bridge publishes it). Raw streams are case*-{gui,cli}.{out,err} in that
+directory.
+
+  -p1 only       STARTUP 4.9074902777848388 in both
+  -f evolve.cmd  same lines, same energy digit for digit
+  -x -f error    both exit 1200 at ERROR 1200, line 2; console -x likewise
+  -w -f warning  both exit 3455 at WARNING 3455, line 2; -w locks -x on
+  -x -f warning  both run past the warning: AFTER 5.1124931277273973
+  -e             every input echoed, including autodisplay on
+  -q             show_all_quantities on; Q lists default_area, body_1_vol
+                 (`list quantities` is SYNTAX ERROR 1899 in both)
+  -a / -a-       lagrange 1 converts / is ERROR 1797
+  -i, -d, -m     same lines (-m: heap addresses masked, 791 stderr lines)
+  -E             SYNTAX ERROR 1106 + ERROR 1325, file-name prompt, in both
+  -l             transcript identical to no -l (just_lex_flag never read)
+  -Z             "Hit ENTER to continue." arrives as a console prompt
+                 (context other); Files dock shows the engine process id;
+                 after the reply the energy equals the baseline
+
+Workspace: profile -p1 -q -x -e -f evolve.cmd saved, engine restarted with
+-p1, workspace loaded: the engine restarts with the recorded list, the dialog
+shows it in its controls, and the same script gives the same 53 stdout lines
+and the same stderr (the camera restore echoed nothing). Restart engine after
+-x ended the engine keeps the profile.
+
+Every control's Manual button opens doc/general.htm#<anchor>, and each anchor
+exists; -a, -E, -l and -Z entries were added to general.htm.
+
+PASS earlier routes: 57 routes, 0 FAIL; roundtrip has its 11 recorded known
+checks (regressions.txt). PASS V14-coverage.py (tally 21ac-acceptance):
+operational 146/196, authoring unchanged 79/80. PASS V01-check-contracts.py
+1297/1297. PASS cmake -P scripts/smoke.cmake. PASS git diff --check.

@@ -238,7 +238,12 @@ void Engine::drain(bool error)
         dropped+=static_cast<quint64>(bytes.size()-keep);
         if(output) output("[Raw transcript retention truncated; discarded bytes: "+QString::number(dropped)+"]\n");
     }
-    if(output && !bytes.isEmpty()) output(error?errDecoder(bytes):outDecoder(bytes));
+    if(bytes.isEmpty()) return;
+    const QString text=error?errDecoder(bytes):outDecoder(bytes);
+    if(output) output(text);
+    // 21ae: the engine's own standard output alone, without the notes the
+    // client adds to the console.
+    if(!error && printed) printed(text);
 }
 int Engine::receive(void *ctx,unsigned kind,const unsigned char *bytes,size_t n)
 {
@@ -448,7 +453,14 @@ void Engine::finalize()
     startup.stop(); closing.stop(); frameTimer.stop();
     if((!ack && boundary!="STOPPED") || childCode || childStatus!=QProcess::NormalExit) {
         failed=true;
-        if(status) status("FAILED: engine exit "+QString::number(childCode)+"; unfinished requests abandoned");
+        // 21ad: with -x or -w the engine ends itself at the first error or
+        // warning and exits with its number; that is the profile working.
+        const bool exitOption=options.contains("-x") || options.contains("-w");
+        if(status) status(exitOption && childCode>0 && childStatus==QProcess::NormalExit?
+            "ENDED: the startup option "+QString(options.contains("-w")?"-w":"-x")+
+            " stopped the engine at error or warning "+QString::number(childCode)+
+            "; Restart engine starts it again with the same options":
+            "FAILED: engine exit "+QString::number(childCode)+"; unfinished requests abandoned");
     } else if(status) status("STOPPED: engine shutdown acknowledged");
     if(exited) exited(failed?3:childCode);
 }

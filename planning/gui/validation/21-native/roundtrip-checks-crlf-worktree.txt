@@ -35,7 +35,7 @@ PASS V12: Format replaces the text with the canonical form as one history entry,
 V12 output lines 18 / 18 identical 18 codes  / 
 PASS V12: in separate real engines the handwritten text and the canonical text of its blocks print the same 18 output lines in the same order, with no engine error
 PASS V11 text imports with the engine's bindings: inside sum_vals 'acc := 0' and 'acc += vals[jj]' bind to its local acc, fill_vals reads the global acc, and fill_vals's second parameter is an integer
-FAIL the V11 generated command file read over its own program document is the same document (byte-identical JSON, every AuthorId kept) and its text is exactly the canonical emission
+FAIL the archived V11 generated text reads as the same document (byte-identical JSON and source); its only canonical change is 21b's init/step AuthorIds on for headers
 generated restored 29 of 29 own-line blocks; fresh restoredIds 29
 PASS without the document, the generated text alone restores the program's AuthorId from its @program comment and all 29 blocks that own a line from their @author comments
 PASS E1: Update selected on block 1 changes one number; every other byte, including the block's own comment '// the starting value' and its spacing, is kept

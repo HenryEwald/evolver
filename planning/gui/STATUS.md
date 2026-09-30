@@ -4,7 +4,89 @@ Updated: 2026-09-29
 
 ## Current state
 
+Card [21ae](sessions/21ae.md) closes session close, exit, help and the
+working directory (D-103). File > Close model sends `quit`; the engine
+releases the model and waits at its file-name prompt. Typed q, x, quit,
+exit and bye leave it in the same NO_MODEL state with identical published
+values. File > Exit (now also the window's close button) asks before
+unsaved Author, program or source text is lost. It then sends `quit` at the
+main prompt and again at the file-name prompt; the engine exits 0 and no
+process is left. Help > Command help shows the engine's own `help <topic>`
+text next to the manual anchor for that topic. For chdir, quit and refine it
+equals a typed `help <topic>`, and the overview equals a typed h. `whereami`
+turned out to be a breakpoint stack trace, not a directory query, so the
+engine now publishes `working_directory` as an optional additive v1 field.
+Under the bridge, `chdir` takes UTF-8 names. File > Working directory shows
+that directory and changes it with `chdir`, and a second engine given the
+typed command agrees. `whereami` moves to card 21ax. The
+[real-engine gate](validation/21ae-session/checks.txt) passes 77/77, and the
+protocol harness passes 42 groups. Three `session.*` rows are now
+`implemented`; operational coverage is **149/196**. The
+[58-route regression](validation/21ae-native/regressions.txt) has zero
+failures (roundtrip KNOWN); V01 passes 1294/1294; smoke passes.
+
+Card [21ad](sessions/21ad.md) closes the startup options (D-102). A
+Startup options dialog, reached from the workspace toolbar and the Files
+dock, composes the engine option list with named controls: command file
+(-f), exit on error (-x) and warning (-w), echo (-e), named quantities
+(default, -a, -a-, -q), -i, -p and the developer flags -d, -m, -E, -l and
+-Z. Each control states its measured effect and links to
+`doc/general.htm`, which gains -a, -E, -l and -Z entries. Every flag was
+measured under the bridge and none needs an engine change. -Z's pause
+arrives as a console prompt, and the Files dock shows the engine process
+id. The [real-engine gate](validation/21ad-startup/checks.txt) passes
+169/169. For all 19 cases the GUI engine and the plain CLI print the same
+stdout and stderr lines. -x and -w stop both at ERROR 1200 and WARNING
+3455 with those exit codes. A saved workspace restores the profile and
+the same transcript. Six `startup.*` rows are now `implemented`;
+operational coverage is **146/196**. The
+[57-route regression](validation/21ad-native/regressions.txt) has zero
+failures (roundtrip KNOWN). V01 passes 1297/1297; smoke passes.
+
+Card [21ac](sessions/21ac.md) implements `program.parallel` with typed
+`parallel_exec` and `task_exec` blocks, a Program dock task field, capability
+guidance and local manual links. Handwritten and generated command files
+print the same two values in separate real engines; the non-MPI CLI reports
+3169 for task 1. [Acceptance](validation/21ac-acceptance/checks.txt) passes
+47/47 with no `program.parallel` source-only occurrence. Visual authoring is
+**79/80**. The final audit found 65 `roundtrip.opaque` occurrences in three
+families and split them into [21ac1](sessions/21ac1.md),
+[21ac2](sessions/21ac2.md), [21ac3](sessions/21ac3.md), followed by the
+[closing audit](sessions/21ac4.md). That row stays `partial_21ac`; full
+release remains incomplete. The V12 roundtrip route retains 11 known CRLF
+worktree failures, while its four parallel checks pass. V01 contracts and
+native smoke pass.
+
 Phase **21 - Coverage closure batches** is **in progress** (2026-09-26).
+Card [21x-array-headers](sessions/21x-array-headers.md) closes the header
+initializer remainder. Real and integer header arrays import as typed
+declarations, and the Declarations dock creates nested and partial brace
+initializers from an index grid. A value edit preserves unrelated source
+bytes; Undo and Redo retain the AuthorId. The [real-engine gate](validation/21x-array-headers/checks.txt)
+passes 27/27: handwritten and dock-generated files print identical values,
+including omitted zeros, in separate engines. [Acceptance](validation/21x-array-headers-acceptance/checks.txt)
+passes 47/47 with no `program.arrays` source-only entry. The row is
+`implemented_21x_arrays`; visual authoring is **78/80**. V01 contracts pass
+1303/1303 and native smoke passes.
+The [56-route regression](validation/21x-array-headers-regressions.txt) has
+zero unexpected failures; roundtrip retains its 11 known CRLF-worktree checks.
+The source route passed in a short evidence directory after a longer path
+made its nested-file readiness check fail.
+
+Card [21ab](sessions/21ab.md) (authoring performance) meets both V14
+targets. A one-block preserving patch on the largest valid sample program
+(fe/wetfoam2.cmd) now takes a median of 39-41 ms (279 ms at 21aa). An Author
+vertex+edge gesture takes 2.5 ms at 600 vertices (12.3 ms before) and
+24-30 ms at 5000 vertices. The causes were quadratic label lookups in block
+comparison, line counting in the model emitter, and a linear token search
+per source link. The full re-read equality of every patch is unchanged.
+[Acceptance](validation/21ab-acceptance/checks.txt) passes 47/47 in three
+runs, and both targets are now pass conditions. A kept-text model gesture
+(an opened `.fe`) still takes about 1.7 s at 5000 vertices; the new card
+[21ab1](sessions/21ab1.md) owns it. No coverage row changes (visual **77/80**).
+The [56-route regression](validation/21ab-regressions.txt) has zero
+unexpected failures (roundtrip KNOWN on this CRLF worktree); V01 contracts
+pass 1304/1304. Decision D-098.
 Card [21aa](sessions/21aa.md) closes `program.files`, `program.exec` and
 `program.action_blocks`. It adds file and system command blocks (read, load,
 permload, addload, dump, logfile, system, chdir and the file exports), exec,
@@ -36,8 +118,9 @@ passes 27/27; [acceptance](validation/21y-acceptance/checks.txt) passes 44/44
 with zero source-only occurrences on these rows. Visual coverage is **72/80**.
 The [53-route regression](validation/21y-regressions.txt) has zero final
 failures; V01 contracts pass 1295/1295.
-The exact next task is card **[21x-array-headers](sessions/21x-array-headers.md)**
-(header initializer closure), split from 21x-arrays.
+The remaining authoring syntax starts with **[21ac1](sessions/21ac1.md)**
+(runtime command forms); [21ab1](sessions/21ab1.md) is a separate
+kept-text gesture performance task.
 **Full release remains incomplete.** Phase 22
 is blocked on phase 21: five phase-22 requests found the prerequisite
 unmet, took no phase-22 measurement, and ran cards 21b, 21c, 21d, 21e and
@@ -300,10 +383,12 @@ summary](validation/21p-native/summary.txt).
 | [21w](sessions/21w.md) | Element mutations | - | `--verify-element-ops` 28/28 | 68 of 80 |
 | [21x](sessions/21x.md) | Variables; arrays split to 21x-arrays | - | `--verify-variables` 15/15 | 69 of 80 |
 | [21x-arrays](sessions/21x-arrays.md) | Read-section arrays; header initializer split | - | `--verify-arrays` 18/18 | 69 of 80 |
+| [21x-array-headers](sessions/21x-array-headers.md) | Header real/integer arrays and partial initializers | - | `--verify-arrays` 27/27 | 78 of 80 |
 | [21y](sessions/21y.md) | Definitions and command macros | - | `--verify-definitions` 27/27 | 72 of 80 |
 | [21z](sessions/21z.md) | Output and flow control | - | `--verify-output` 35/35 | 74 of 80 |
 
-Operational coverage has stayed at **140 of 196** through these cards. The
+Operational coverage stayed at **140 of 196** through these cards; the
+operational card 21ad raised it to **146 of 196**. The
 full closing paragraph of each card, the coordinator session and every
 earlier phase (01 to 20, V01 to V14) are in
 [STATUS-history.md](STATUS-history.md); read it only when a card names one of
@@ -320,6 +405,11 @@ card's own gate directory. See the procedure in [session 21](sessions/21.md).
 
 ## Exact next task
 
-Card **[21x-array-headers](sessions/21x-array-headers.md)** - header initializer closure.
+Card **[21ac1](sessions/21ac1.md)** - runtime command forms, then
+[21ac2](sessions/21ac2.md), [21ac3](sessions/21ac3.md) and the closing
+[21ac4](sessions/21ac4.md) audit. [21ab1](sessions/21ab1.md) remains an
+independent performance card.
+Operational card 21ad is closed (it ran ahead of the 21ac splits at the
+user's request); the next operational card is [21ae](sessions/21ae.md).
 
-Copy/paste prompt: `Implement continuation 21x-array-headers from planning/gui/sessions/21x-array-headers.md. Run a real-engine header initializer gate, update coverage/status, and stop.`
+Copy/paste prompt: `Implement continuation 21ac1 (Runtime command forms) from planning/gui/sessions/21ac1.md. Read the 21ac audit first; run its real-engine gate, update coverage/status, and stop.`

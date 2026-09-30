@@ -179,6 +179,20 @@ struct ExtraAttribute {
     }
 };
 
+// A global array declared in the datafile header.  The initializer is kept
+// verbatim so partial brace lists retain their spelling and omitted zeros.
+struct HeaderArray {
+    AuthorId authorId;
+    QString name;
+    QString type="real";
+    QVector<int> sizes;
+    QString initializer;
+    bool operator==(const HeaderArray &other) const {
+        return authorId==other.authorId && name==other.name && type==other.type &&
+               sizes==other.sizes && initializer==other.initializer;
+    }
+};
+
 // 21m: one element's initial value of an extra attribute, the initializer
 // text as the element line states it after the attribute name: one constant
 // expression for a scalar; for an array nested braces (`{1, 2, 3}`,
@@ -516,6 +530,7 @@ public:
     ModelSettings settings;
     QVector<WarningControl> warningControls;    // 21n: in datafile order
     QVector<ExtraAttribute> attributes;         // 21m: extra attribute declarations
+    QVector<HeaderArray> headerArrays;          // 21x-array-headers
     QVector<Parameter> parameters;
     QVector<Constraint> constraints;
     QVector<Boundary> boundaries;
@@ -545,6 +560,7 @@ public:
     QString optimizationText(const Parameter &parameter) const;
     // ---- 21m extra attributes -------------------------------------------------
     const ExtraAttribute *attribute(const AuthorId &id) const;
+    const HeaderArray *headerArray(const AuthorId &id) const;
     // What a declaration holds: its element type, datatype and shape, and
     // how many elements of the document give it a value.
     QString attributeDomain(const ExtraAttribute &attribute) const;

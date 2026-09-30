@@ -17,6 +17,7 @@ class ProgramPanel;
 struct ActionSpec;
 class ActionForm;
 class QAction;
+class QDialog;
 class QDockWidget;
 class QFormLayout;
 class QLabel;
@@ -33,6 +34,7 @@ class QCloseEvent;
 class SolverPlot;
 class QTableWidget;
 class QTemporaryDir;
+class StartupDialog;
 
 class Shell : public QMainWindow
 {
@@ -481,6 +483,39 @@ public:
     // Restart the isolated engine with a recorded launch profile and model.
     std::function<void(const QStringList &options,const QString &model)> relaunchRequested;
     QString loadedModelPath;
+    // 21ad: the Startup options dialog composes the launch profile from named
+    // controls and restarts the engine with it (gui/startup.cpp).
+    StartupDialog *startupDialog=nullptr;
+    void showStartupOptions();
+
+    // ---- 21ae: close, exit, help and working directory (gui/session.cpp) --
+    // File > Close model is the registry's `quit`; File > Exit (and closing
+    // the window) asks before unsaved documents are lost, then ends the
+    // engine with its own `quit` at the main prompt and again at the
+    // file-name prompt, where it exits with code 0.  A prompt or a running
+    // command it cannot answer that way falls back to the protocol shutdown.
+    QStringList unsavedDocuments() const;
+    void requestExit();
+    void pumpExit();
+    bool exitConfirmed=false,exitPending=false,exitDispatched=false;
+    qint64 exitStartedMs=0;
+    // Called when the exit route has ended the engine, just before the
+    // window closes: its exit code and process id (the gate checks both).
+    std::function<void(int code,qint64 pid)> exitObserved;
+    qint64 exitEnginePid=0;
+    // Output the engine prints while a Command help request is shown.
+    std::function<void(const QString &)> outputTap;
+    QDialog *commandHelpDialog=nullptr,*workingDirectoryDialog=nullptr;
+    void showCommandHelp(const QString &topic=QString());
+    void showWorkingDirectory();
+    void buildSessionControls();
+    void renderSession();
+    // The engine that last published a model: a model it releases (Close
+    // model, a typed q) is no longer the simulation's origin.
+    const Engine *modelPresentEngine=nullptr;
+    // The doc/*.htm page and anchor that document a help topic, as
+    // "file#anchor", or empty.
+    static QString helpAnchor(const QString &docRoot,const QString &topic);
 
     // ---- phase 20: checkpoints and recovery -----------------------------
     // A checkpoint is *not* an Undo (D-010). It is a labelled, validated pair
@@ -659,6 +694,8 @@ int verifyTargets(Shell &,Engine &,const QString &,const QString &);          //
 int verifyDefinitions(Shell &,Engine &,const QString &,const QString &);      // 21y
 int verifyOutput(Shell &,Engine &,const QString &,const QString &);           // 21z
 int verifyFileCommands(Shell &,Engine &,const QString &,const QString &);     // 21aa
+int verifyStartupOptions(Shell &,Engine &,const QString &,const QString &);  // 21ad
+int verifySession(Shell &,Engine &,const QString &,const QString &);         // 21ae
 int verifyQuantityMethods(Shell &,Engine &,const QString &,const QString &);     // 21p
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);

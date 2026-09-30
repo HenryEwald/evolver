@@ -1,6 +1,9 @@
 // 21x-arrays gate: read-section attribute declarations and array operations.
 #include "authoring/programdocument.h"
 #include "authoring/programsource.h"
+#include "authoring/editordocument.h"
+#include "authoring/sourceimport.h"
+#include "declarations.h"
 #include "engine.h"
 #include "programs.h"
 #include "shell.h"
@@ -9,9 +12,12 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QLabel>
+#include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QProcess>
 #include <QPushButton>
+#include <QTableWidget>
 #include <QTextStream>
 #include <QUrl>
 #include <QtTest/QTest>
@@ -149,6 +155,78 @@ int verifyArrays(Shell &shell,Engine &active,const QString &engineExecutable,con
     save("header.cmd","printf \"header %g %g\\n\",headerprobe[1],headerprobe[2]\n");
     check(run("header.cmd",QDir(directory).filePath("header.fe")).contains("header 4 5"),
           "real CLI reads and evaluates a datafile-header initializer");
+
+    // 21x-array-headers: the dock builds both datatypes and a partial nested
+    // initializer; the importer and editor preserve exact bytes and IDs.
+    const QByteArray arrayPrefix=
+        "define headerreal real[2][2] = {{4,5},{6}}\n"
+        "define headerints integer[2] = {7}\n";
+    QFile cubeAgain(root.filePath("fe/cube.fe"));
+    QByteArray cubeBytes;
+    if(cubeAgain.open(QIODevice::ReadOnly)) cubeBytes=cubeAgain.readAll();
+    const auto handwrittenHeader=arrayPrefix+cubeBytes;
+    check(!cubeBytes.isEmpty() && save("handwritten-header.fe",handwrittenHeader),
+          "handwritten real, integer and partial nested header arrays saved");
+    const auto importedHeader=SourceDocument::importRoot(handwrittenHeader);
+    check(importedHeader.currentTextValid() && importedHeader.document().headerArrays.size()==2 &&
+          importedHeader.opaqueRegions().isEmpty() && importedHeader.sourceBytes()==handwrittenHeader,
+          "header arrays import as typed declarations with no source-only region or byte changes");
+
+    auto *declarations=shell.declarationPanel;
+    auto &author=*shell.authorDocument;
+    QString headerWhy;
+    const bool opened=author.openSource(cubeBytes,QDir(directory).filePath("dock-base.fe"),&headerWhy);
+    shell.renderAuthor();
+    check(opened && declarations && declarations->headerArrayTable && declarations->headerValues &&
+          declarations->headerArrayManual,"Declarations dock exposes a header array and value grid");
+    auto make=[&](const QString &name,const QString &type,const QString &sizes,const QStringList &values) {
+        declarations->headerName->setText(name); declarations->headerType->setCurrentText(type);
+        declarations->headerSizes->setText(sizes);
+        QTest::mouseClick(declarations->headerShape,Qt::LeftButton);
+        for(int i=0;i<values.size() && i<declarations->headerValues->rowCount();++i)
+            declarations->headerValues->item(i,1)->setText(values[i]);
+        QTest::mouseClick(declarations->addHeaderArray,Qt::LeftButton);
+    };
+    if(opened && declarations) {
+        make("headerreal","real","2 2",{"4","5","6",""});
+        log<<"real dock: "<<declarations->status->text()<<" rows="<<declarations->headerValues->rowCount()<<'\n';
+        make("headerints","integer","2",{"7",""});
+        log<<"integer dock: "<<declarations->status->text()<<" arrays="<<author.model().headerArrays.size()<<'\n';
+    }
+    const auto dockHeader=author.source();
+    check(author.model().headerArrays.size()==2 &&
+          author.model().headerArrays[0].initializer=="{{4, 5}, {6}}" &&
+          author.model().headerArrays[1].initializer=="{7}" &&
+          save("dock-header.fe",dockHeader),
+          "dock gestures generate real, integer and partial nested header initializers");
+    const auto dockImport=SourceDocument::importRoot(dockHeader,{},&author.model());
+    check(dockImport.currentTextValid() && dockImport.opaqueRegions().isEmpty() &&
+          dockImport.document().toJson()==author.model().toJson(),
+          "dock-generated header arrays reimport without source-only text and retain AuthorIds");
+    const auto url=QUrl(declarations?declarations->headerArrayManual->property("manualUrl").toString():QString());
+    QFile arrayManual(url.toLocalFile());
+    check(arrayManual.open(QIODevice::ReadOnly) && arrayManual.readAll().contains("name=\"arrays\""),
+          "header array Manual link reaches syntax.htm#arrays");
+    save("header-values.cmd","printf \"hdr %g %g %g %g %g %g\\n\",headerreal[1][1],headerreal[1][2],"
+                            "headerreal[2][1],headerreal[2][2],headerints[1],headerints[2]\n");
+    const auto handValues=run("header-values.cmd",QDir(directory).filePath("handwritten-header.fe"));
+    const auto dockValues=run("header-values.cmd",QDir(directory).filePath("dock-header.fe"));
+    check(handValues.contains("hdr 4 5 6 0 7 0") && dockValues.contains("hdr 4 5 6 0 7 0") &&
+          !handValues.contains("ERROR") && !dockValues.contains("ERROR"),
+          "separate real engines give identical initialized entries, omitted zeros and no errors");
+    const auto firstId=author.model().headerArrays.value(0).authorId;
+    if(!firstId.isEmpty()) {
+        const auto before=author.source();
+        auto changed=author.model().headerArrays[0]; changed.initializer="{{4, 9}, {6}}";
+        const bool edited=author.updateHeaderArray(firstId,changed,&headerWhy);
+        QByteArray expected=before; expected.replace("{{4, 5}, {6}}","{{4, 9}, {6}}");
+        check(edited && author.source()==expected && author.model().headerArrays[0].authorId==firstId,
+              "editing one value preserves all unrelated header and model bytes and the AuthorId");
+        const bool undo=author.undo(),redo=author.redo();
+        check(undo && redo && author.model().headerArrays[0].authorId==firstId &&
+              author.model().headerArrays[0].initializer=="{{4, 9}, {6}}",
+              "Undo and Redo preserve the header array AuthorId");
+    }
     log<<"checks "<<count<<'\n'<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n'; log.flush();
     return passed?0:1;
 }

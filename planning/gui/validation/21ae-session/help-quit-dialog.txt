@@ -1,0 +1,6 @@
+<-------------------------------- quit --------------------------------->
+
+Main prompt command. Exits Evolver or starts new datafile. Same as `q'
+command. "quit", "bye", and "exit" are synonyms.
+
+

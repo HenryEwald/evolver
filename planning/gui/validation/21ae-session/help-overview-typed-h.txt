@@ -1,0 +1,28 @@
+
+For detailed help, use "help topic".  This will also
+give a list of help topics containing your topic word.
+Use quotes around your topic if necessary.
+
+Some common one-letter commands: 
+ A  Set adjustable parameters.          m  Toggle fixed motion scale.        
+ b  Set body volumes or pressures.      P  Graphics display file, geomview.  
+ C  Run consistency checks.             q,x    Exit.                         
+ c  Report count of elements.           r  Refine triangulation.             
+ D  Toggle display every iteration.     s  Built-in screen graphics.         
+ d  Dump surface to datafile.           t  Remove tiny edges.                
+ G  Set gravity.                        U  Toggle conjugate gradient method. 
+ g nnn     Go nnn iterations.           u  Equiangulate.                     
+ H,h,? This help screen.                V  Vertex averaging.                 
+ i  Information on status.              v  Report volumes.                   
+ l  Subdivide long edges.               w  Weed out small triangles.         
+
+Operators: +,-,*,/,^n,**,==,!=,>,<,>=,<=,NOT,!,AND,&&,OR,||.
+Colors: black,red,green,blue,cyan,magenta,brown,darkgray,lightgray,
+ lightblue,lightgreen,lightred,lightcyan,lightmagenta,yellow,white.
+Examples of the full command language:
+  list edges | "more"; list topinfo >>> "topstuff"
+  refine edges where not fixed and length > .23
+  set facet color green where original == 1 or original == 2
+  list vertices where x^2 + y^2 > 1
+  show facets where area < .01
+

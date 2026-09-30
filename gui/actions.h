@@ -37,6 +37,8 @@ struct ParamSpec
     QStringList choices;                 // Enum
     qlonglong minimum=1,maximum=1000000; // Count
     bool mustExist=false;                // FilePath: the file has to be there
+    bool directory=false;                // FilePath: an existing directory (21ae)
+    bool optional=false;                 // empty is valid and adds no text (21ae)
     // A parameter that only applies when another parameter has a given value.
     QString dependsOn,dependsValue;
     // V13a. Number: the Selector parameter whose generated elements this

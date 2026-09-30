@@ -1,0 +1,2 @@
+coverage_row,occurrences,coverage_status,examples
+roundtrip.opaque,65,partial_21ac,"fe/bonnet_movie.cmd;fe/cmccousin.cmd;fe/multiplicate.cmd;fe/reorder.cmd;fe/rewrap.cmd;fe/rewrap2.cmd;fe/slicer.cmd;fe/unshear.cmd;fe/100grain.fe#read;fe/cat.fe#read;fe/catman.fe#read;fe/column.fe#read"

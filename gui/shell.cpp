@@ -157,7 +157,7 @@ Shell::~Shell()
     if(engine) {
         engine->output=nullptr; engine->status=nullptr; engine->exited=nullptr;
         engine->stateChanged=nullptr; engine->geometryChanged=nullptr;
-        engine->commandFinished=nullptr; engine->diagnostic=nullptr;
+        engine->commandFinished=nullptr; engine->diagnostic=nullptr; engine->printed=nullptr;
     }
     if(viewport) {
         viewport->picked=nullptr; viewport->submitCommand=nullptr;
@@ -435,6 +435,8 @@ void Shell::attachEngine(Engine *controller)
         }
         transcript->setTextCursor(cursor);
     };
+    // 21ae: Command help shows the text its own request printed.
+    engine->printed=[this](const QString &text) { if(outputTap) outputTap(text); };
     engine->status=[this](const QString &text) {
         statusBar()->showMessage(text);
         if(engine->failed || engine->finished)
@@ -483,6 +485,8 @@ void Shell::attachEngine(Engine *controller)
         // The checkpoint panel is a view of the same published snapshot plus
         // the store on disk; it asks the engine nothing.
         renderCheckpoints();
+        // 21ae: the published working directory and the model's presence.
+        renderSession();
         updateWorkflow();
         QTimer::singleShot(0,this,[this] { requestDisplay(); });
     };
@@ -541,13 +545,28 @@ void Shell::attachEngine(Engine *controller)
             if((engine->failed || engine->finished) && restartRequested) restartRequested();
             else transcript->appendPlainText("[Stop or close the current engine before restarting]");
         });
+        // 21ad: the engine's command-line options, composed with named
+        // controls; applying them restarts the engine.
+        auto startup=findChild<QToolBar *>("workspace")->addAction("Startup options...");
+        startup->setObjectName("startupOptionsAction");
+        startup->setToolTip("Choose the engine's startup options (-f, -x, -w, -e, -q, -a, "
+                            "developer flags) and restart the engine with them");
+        connect(startup,&QAction::triggered,this,[this] { showStartupOptions(); });
+        buildSessionControls();
     }
     updateWorkflow();
 }
 void Shell::closeEvent(QCloseEvent *event)
 {
-    if(engine && !engine->finished && !engine->failed) {
-        closingEngine=true; engine->stop(); event->ignore(); return;
+    // 21ae: closing the window is File > Exit.  It asks before unsaved
+    // documents are lost and ends the engine with its own quit; the window
+    // closes when the engine has exited.
+    if(!exitConfirmed || (engine && !engine->finished && !engine->failed)) {
+        event->ignore(); requestExit(); return;
+    }
+    if(exitPending) {
+        exitPending=false;
+        if(exitObserved) exitObserved(engine?engine->exitCode():-1,exitEnginePid);
     }
     // Phase 20: the window is closing on purpose, so this session's recovery
     // record is marked clean. A record that is still unclean on the next

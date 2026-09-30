@@ -62,6 +62,10 @@ bool Shell::runAction(const QString &id,const QMap<QString,QString> &values,
 
 ActionForm *Shell::openActionForm(const QString &id)
 {
+    // 21ae: these two have their own dialogs, which show the engine's help
+    // text and its published working directory next to the same command.
+    if(id=="session.help") { showCommandHelp(); return nullptr; }
+    if(id=="session.chdir") { showWorkingDirectory(); return nullptr; }
     auto action=Actions::find(id);
     if(!action) return nullptr;
     auto form=new ActionForm(*action,this,this);
@@ -85,7 +89,10 @@ void Shell::buildActionMenus()
         // Open and Save snapshot already have File-menu entries that run these
         // same registry rows, so they are not added twice. They stay in the
         // registry for the action search and for their generated forms.
-        if(action.id=="startup.load"||action.id=="file.dump") {
+        // 21ae: Command help and Working directory are dialogs of their own
+        // (gui/session.cpp) that run these rows.
+        if(action.id=="startup.load"||action.id=="file.dump"||
+           action.id=="session.help"||action.id=="session.chdir") {
             registryActions.insert(action.id,nullptr);
             continue;
         }

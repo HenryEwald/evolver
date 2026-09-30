@@ -765,6 +765,12 @@ void Shell::buildFilesPanel()
     profile->setWordWrap(true);
     profile->setTextInteractionFlags(Qt::TextSelectableByMouse);
     reproduceForm->addRow("Launch profile",profile);
+    auto startup=new QPushButton("Startup options...");
+    startup->setObjectName("filesStartupOptions");
+    startup->setToolTip("Compose the engine's startup options with named controls "
+                        "and restart the engine with them");
+    connect(startup,&QPushButton::clicked,this,[this] { showStartupOptions(); });
+    reproduceForm->addRow(QString(),startup);
     layout->addWidget(reproduce);
     layout->addStretch(1);
 
@@ -840,6 +846,9 @@ void Shell::renderFiles()
     if(engine) {
         settings<<"Engine options: "+(engine->options.isEmpty()?
             QString("(none)"):engine->options.join(' '));
+        // 21ad: -Z waits for a debugger to be attached to this process.
+        if(engine->childProcessId()>0)
+            settings<<"Engine process id: "+QString::number(engine->childProcessId());
         const auto capabilities=engine->stateValues.value("capabilities").toObject();
         if(!capabilities.isEmpty()) {
             settings<<"REAL: "+capabilities.value("real_kind").toString()+

@@ -1,0 +1,43 @@
+Phase 21, card 21ae (2026-09-29), D-103.
+
+Native GUI: build-21-gui, Qt 6.8.3 / MinGW 13.1; real engine:
+bin/evolver-engine.exe (rebuilt from build-v14-native with the additive
+working_directory field and bridge_chdir); plain CLI: bin/evolver.exe. Window
+off the desktop (-qwindowgeometry 1400x900+-4000+-4000).
+
+PASS --verify-session 77/77 (../21ae-session/checks.txt).
+
+  Close model   sends quit; NO_MODEL at the file-name prompt; the window
+                drops the model origin; Close model is then unavailable
+  typed q, x, quit, exit, bye
+                each reaches NO_MODEL with the same prompt and identical
+                published state (state-*.json, 8 fields)
+  q redefined   typed q prints 7717 and keeps the model; Close model closes
+  help chdir, help quit, help refine
+                dialog text == the engine's output for its request == typed
+                help <topic> (help-*-dialog.txt, help-*-typed.txt), shown
+                next to doc/commands.htm#<topic> (anchor exists)
+  overview      bare help == typed h == H == ? == help; doc/commands.htm#help
+  whereami      prints nothing at the main prompt, in the GUI engine and the
+                CLI: it is a breakpoint stack trace, not a directory query
+  chdir         absolute, relative (sub), .., and a non-ASCII directory move
+                the published working_directory; a missing directory is
+                refused before sending; a second bridge engine given the
+                typed chdir publishes the same directory; the plain CLI with
+                the typed chdir reads the same relative wdprobe.cmd
+  NO_MODEL      the directory is still published; chdir is unavailable
+  Exit          an edited source tab makes Exit ask; declining keeps the
+                window and the engine; after consent quit (Exit) is sent at
+                the main prompt and at the file-name prompt, the engine
+                exits 0 and its process is gone; status STOPPED
+
+PASS gui/protocol/test_real_engine.py: 42 groups, including the new
+working-directory group (real-engine.txt). PASS ctest build-protocol 2/2.
+PASS earlier routes: 58 routes (57 + session), 0 FAIL; roundtrip has its 11
+recorded known checks (regressions.txt). The first full run failed actions
+(every registry parameter must appear in its command template); the help
+row's scope choice moved into the dialog and the topic became optional,
+and the rerun passed. PASS V14-coverage.py (tally 21ac-acceptance):
+operational 149/196, authoring unchanged 79/80. PASS V01-check-contracts.py
+1294/1294 (three fewer checks: the closed rows no longer name a card).
+PASS cmake -P scripts/smoke.cmake. PASS git diff --check.

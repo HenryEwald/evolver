@@ -1782,3 +1782,68 @@ a new user decision.
   `program.files`, `program.exec` and `program.action_blocks` are
   `implemented_21aa` (visual 77 of 80). Author JSON adds optional fields;
   format_version stays 1. `src/` and protocol v1 are unchanged.
+- D-098 (card 21ab: authoring performance): the V14 misses were quadratic
+  bookkeeping, not re-reading. `sameProgram` and the hinted program import
+  found every block's label (a walk of the whole program) before comparing
+  it; the label is now found only for the difference message. The model
+  emitter counted every newline of the source so far for each line; it now
+  counts from the last span. `tokenAtOrAfter` scanned the token list for
+  every source link; it is now a binary search. No check was weakened: a
+  program patch still imports the current text in full, compares it block by
+  block with the current program, re-imports the patched text in full and
+  requires block-by-block equality with the edited program; a model patch
+  still re-imports and compares the whole document. Emitted bytes, the
+  engine and protocol v1 are unchanged. `--verify-acceptance` now times the
+  program patch three times (the median is the result), checks that it
+  re-reads as the edited program and rewrote only the edited block, requires
+  generated-text gestures under 100 ms at 600 and at 5000 vertices, and
+  records one kept-text gesture at 5000 vertices. That kept-text gesture
+  (an opened `.fe`, a preserving model patch per commit) takes about 1.7 s
+  and is split to card 21ab1, which owns the redundant imports and the
+  whole-document JSON comparisons of `patchModel`.
+- D-102 (card 21ad: startup options): the engine's command-line options are
+  composed by a Startup options dialog (gui/startup.cpp) and applied only by
+  starting a new isolated engine, because `src/tmain.c` reads them once. No
+  engine change was needed: each of -f, -x, -w, -e, -q, -a, -a-, -i, -p, -d,
+  -m, -E, -l and -Z was measured under `--bridge` and behaves as in the plain
+  CLI, so all are composable and none is shown unavailable. -Z in particular
+  works: its pause arrives as a console prompt (input context `other`) and
+  the Files dock shows the engine process id to attach a debugger to. -l sets
+  a flag nothing reads; the dialog says so rather than hiding it. -w is
+  composed alone (the engine sets exit_after_error with it) and locks the -x
+  box. Options with no control (for example -Q, -y) are kept as recorded.
+  Restart engine now reuses the running engine's option list, and an engine
+  that -x or -w ended is reported as ENDED with the error number, not as a
+  crash. The gate compares GUI and CLI stdout and stderr line for line with
+  prompt text removed (the CLI prints prompts, the bridge publishes them) and,
+  for -m only, heap addresses masked. The card's `list quantities` is a
+  syntax error in both front ends; `show_all_quantities on` then `Q` is the
+  listing compared.
+- D-103 (card 21ae: session close, exit, help and working directory): the
+  card assumed `whereami` prints the working directory. It does not: it prints
+  the stack trace at a debugging breakpoint (src/evaltree.c
+  WHEREAMI_COMMAND_, doc/debugging.htm#whereami) and nothing at the main
+  prompt, and no engine command prints the directory. The engine therefore
+  publishes its own current directory as the optional additive v1 state field
+  `working_directory` (src/bridge.c `add_working_directory`, `_wgetcwd` as
+  UTF-8 on Windows), present with or without a model; and under
+  `EVOLVER_BRIDGE` on Windows `chdir` takes a UTF-8 name (`bridge_chdir`,
+  like `bridge_fopen`), so the dialog can choose a non-ASCII directory. The
+  CLI build is unchanged. File > Working directory shows that field and
+  changes it with the registry's `chdir`; a relative name is taken from the
+  engine's directory, not the window's. `whereami` moves from
+  `session.chdir` to `debug.interpreter` (card 21ax), where breakpoints are.
+  File > Close model sends the word `quit` (a datafile can redefine the
+  letter q, not the keyword); the engine releases the model and waits at its
+  file-name prompt. File > Exit, which closing the window now is, asks
+  before unsaved Author, program or source text is lost (V13), then sends
+  `quit` at the main prompt and `quit` again at the file-name prompt, where
+  `src/tmain.c` exits with code 0; at any other prompt, while a command the
+  user started runs, or after 15 s it falls back to the protocol shutdown as
+  before. Close model needs no guard: it changes no document. Help > Command
+  help sends `help <topic>` (or bare `help`, the same as h, H and ?) and shows
+  the engine's standard output for that request only (a new `Engine::printed`
+  callback, without the client's console notes) next to the first
+  `doc/*.htm` anchor named after the topic, or the help entry when none is.
+  `session.chdir` now needs a model: at the file-name prompt a typed line is
+  a datafile name.

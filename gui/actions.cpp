@@ -1125,15 +1125,52 @@ QList<ActionSpec> build()
         "'P'");
     list.last().letterTemplate="P";
 
+    // 21ae: the engine's current directory is published on every snapshot
+    // (`working_directory`, D-103); the File > Working directory dialog shows
+    // it and changes it with this entry.  `whereami` is not a directory
+    // query: it prints a stack trace at a debugging breakpoint.
     list << make("session.chdir","Change working directory...","File",
         "Change the engine's own working directory. Relative paths in later "
         "commands, and in files it reads, resolve from there.",
         "chdir directory folder cd working path",
         "commands.htm","chdir","","",
         "chdir {path}",
-        {fileParam("path","Directory","An existing directory, sent as an "
-                   "Evolver string literal.",false)},
-        false);
+        {[] { auto p=fileParam("path","Directory","An existing directory, sent as an "
+                               "Evolver string literal.",false);
+              p.directory=true; return p; }()});
+
+    // 21ae: q, x, quit, exit and bye all run the built-in `q` at the main
+    // prompt (src/command.c letter_command): the model is released and the
+    // engine waits at its file-name prompt (NO_MODEL).  The word `quit` is
+    // sent because a datafile can redefine the letter q but not the keyword.
+    // File > Exit sends the same `quit` again at the file-name prompt, where
+    // src/tmain.c ends the engine with exit code 0.
+    list << make("session.quit","Close model","File",
+        "Release the loaded model; the engine stays running at its file-name "
+        "prompt, where Open loads another datafile. Nothing is saved.",
+        "close quit exit bye q x unload model",
+        "commands.htm","quit","","q",
+        "quit");
+
+    // 21ae: `help <topic>` prints the engine's own entry from doc/evhelp.txt
+    // and the related keywords; bare `help` (like h, H and ?) prints the
+    // one-letter command overview.  Help > Command help shows that text next
+    // to the manual anchor of the same topic.
+    {
+        auto topic=nameParam("topic","Topic","A keyword, command or name, for "
+                             "example chdir. The engine prints its help entry. "
+                             "Left empty, bare help prints the overview, the same "
+                             "as h, H and ?.",
+                             "help");
+        topic.optional=true;
+        list << make("session.help","Command help...","Help",
+            "Print the engine's own help for a keyword, or its overview of the "
+            "one-letter commands.",
+            "help h ? manual keyword topic documentation",
+            "commands.htm","help","","h",
+            "help {topic}",
+            {topic});
+    }
 
     list << make("session.logfile","Start a transcript log...","File",
         "Ask the engine to copy its own output to a log file. This is the "
@@ -1247,6 +1284,7 @@ QString validate(const ParamSpec &parameter,const QString &value,
                  const QMap<QString,QString> &values)
 {
     const auto text=value.trimmed();
+    if(parameter.optional && text.isEmpty()) return QString();
     switch(parameter.kind) {
     case ParamSpec::Count: {
         static const QRegularExpression digits("^[0-9]+$");
@@ -1290,6 +1328,11 @@ QString validate(const ParamSpec &parameter,const QString &value,
         if(parameter.choices.contains(text)) return QString();
         return "Choose one of: "+parameter.choices.join(", ")+".";
     case ParamSpec::FilePath: {
+        if(parameter.directory) {
+            if(text.isEmpty()) return "Choose a directory.";
+            if(!QFileInfo(text).isDir()) return "There is no directory at that path.";
+            return QString();
+        }
         if(text.isEmpty()) return "Choose a file.";
         if(parameter.mustExist && !QFileInfo(text).isFile())
             return "There is no file at that path.";

@@ -1023,6 +1023,11 @@
                     "pattern": "^[A-Za-z]$"
                   }
                 },
+                "working_directory": {
+                  "$comment": "Card 21ae, D-103. Optional and additive: the engine's own current directory, present with or without a model and absent only when it cannot be read. UTF-8 on Windows. It is what `chdir` changes and where relative file names resolve before EVOLVERPATH.",
+                  "type": "string",
+                  "pattern": "^.+$"
+                },
                 "solver": {
                   "$comment": "Phase 13, D-045. Optional and additive: present whenever a model is loaded, absent otherwise, and its absence means unknown rather than a default. First-order settings only, read straight from the globals iterate.c uses; no second-order or Hessian setting appears here. `total_time` is the motion total iterate.c accumulates, not wall-clock time.",
                   "type": "object",

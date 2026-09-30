@@ -1061,7 +1061,13 @@ QString ProgramDocument::statementSource(const Statement &s,QString *error) cons
     }
     case Statement::Kind::Exec:
         if(s.expression.trimmed().isEmpty()) return fail("The exec block has no command text");
-        return "exec "+s.expression.trimmed();
+        if(s.verb=="task_exec") {
+            if(s.condition.trimmed().isEmpty()) return fail("The task_exec block has no task number");
+            return "task_exec "+s.condition.trimmed()+", "+s.expression.trimmed();
+        }
+        if(s.verb!="exec" && s.verb!="parallel_exec" && !s.verb.isEmpty())
+            return fail("Choose exec, parallel_exec or task_exec");
+        return (s.verb.isEmpty()?QString("exec"):s.verb)+" "+s.expression.trimmed();
     case Statement::Kind::Report: {
         if(!reportVerbs().contains(s.verb)) return fail("Choose the report");
         if(s.verb=="constraint" || s.verb=="boundary") {
@@ -1381,7 +1387,7 @@ QString ProgramDocument::describe(const Statement &s) const
             {"ooglfile","Write OOGL"},{"binary_off_file","Write binary OFF"},{"shell","System shell"}};
         return titles.value(s.verb,"File command")+": "+shown;
     }
-    case Statement::Kind::Exec: return "Run command text: "+shown;
+    case Statement::Kind::Exec: return (s.verb.isEmpty()?QString("exec"):s.verb)+": "+shown;
     case Statement::Kind::Report: return "Report: "+shown;
     case Statement::Kind::GraphicsMenu: {
         QStringList answers;
@@ -1434,7 +1440,8 @@ QString ProgramDocument::fileManual(const Statement &s)
         if(s.verb=="postscript") return "commands.htm#postscript command";
         if(s.verb=="shell") return "commands.htm#shell";
         return "commands.htm#"+s.verb;
-    case Statement::Kind::Exec: return "commands.htm#exec";
+    case Statement::Kind::Exec: return s.verb=="parallel_exec"?"commands.htm#parallel_exec":
+                                       s.verb=="task_exec"?"commands.htm#task_exec":"commands.htm#exec";
     case Statement::Kind::Report:
         return s.verb=="topinfo"?"commands.htm#list topinfo":s.verb=="bottominfo"?"commands.htm#list bottominfo":
                s.verb=="attributes"?"commands.htm#list attributes":s.verb=="procedures"?"commands.htm#list procedures":
@@ -1478,6 +1485,11 @@ QString ProgramDocument::fileEffect(const Statement &s)
                                    "(measured: the rest of the input went to the shell); it is refused in a program.";
         return s.verb+" writes the current display to the named file.";
     }
+    if(s.kind==Statement::Kind::Exec && s.verb=="parallel_exec")
+        return "This build runs parallel_exec on task 0 only; an MPI build runs it on all tasks.";
+    if(s.kind==Statement::Kind::Exec && s.verb=="task_exec")
+        return "This build accepts task_exec only for task 0 (engine error 3169 otherwise); an MPI build can name "
+               "another task up to mpi_maxtask (errors 3167/3168 for an invalid task).";
     if(s.kind==Statement::Kind::Exec)
         return "exec parses and runs the text as a command at this point. It sees global variables but not this "
                "block's locals or parameters (ERROR 2381); an error or abort in it ends the whole program.";
@@ -3140,7 +3152,17 @@ struct Checker {
             issue(out,"exec_target","The exec block has no command text (engine error 2351)",s.authorId,"expression");
             return;
         }
-        stringArgument(s,"exec","command");
+        stringArgument(s,s.verb.isEmpty()?QString("exec"):s.verb,"command");
+        if(s.verb=="task_exec") {
+            if(s.condition.trimmed().isEmpty())
+                issue(out,"parallel_task","Name the task number",s.authorId,"task");
+            else {
+                expression(s,s.condition,"task",false);
+                if(s.condition.trimmed()!="0")
+                    issue(out,"parallel_capability","This engine has no MPI tasks. Only task 0 is available "
+                          "(engine error 3169)",s.authorId,"task");
+            }
+        }
         // A literal text is read here as the engine will read it.
         if(const auto text=literal(s.expression)) {
             const auto inner=importProgramText(text->toUtf8());
@@ -3547,7 +3569,12 @@ struct Emitter {
             break;
         }
         case Statement::Kind::Exec:
-            field(s.authorId,"expression",text,lineBegin,prefix,s.expression,5);
+            if(s.verb=="task_exec") {
+                const int at=field(s.authorId,"task",text,lineBegin,prefix,s.condition,9);
+                field(s.authorId,"expression",text,lineBegin,prefix,s.expression,at+1);
+            } else
+                field(s.authorId,"expression",text,lineBegin,prefix,s.expression,
+                      s.verb=="parallel_exec"?13:5);
             break;
         case Statement::Kind::Report: {
             const int at=field(s.authorId,"verb",text,lineBegin,prefix,s.verb,5);
@@ -3948,6 +3975,8 @@ QJsonObject statementToJson(const Statement &s)
         break;
     case Statement::Kind::Exec:
         o.insert("expression",s.expression);
+        if(!s.verb.isEmpty()) o.insert("verb",s.verb);
+        if(!s.condition.isEmpty()) o.insert("condition",s.condition);
         break;
     case Statement::Kind::Report:
         o.insert("verb",s.verb);

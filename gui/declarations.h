@@ -81,6 +81,14 @@ public:
     // The declaration the form states, or nothing with `why` (sizes that
     // are not whole numbers of at least 0).
     std::optional<Authoring::ExtraAttribute> attributeFromForm(QString *why) const;
+    // Global arrays declared before the geometry sections.
+    QTableWidget *headerArrayTable=nullptr,*headerValues=nullptr;
+    QLineEdit *headerName=nullptr,*headerSizes=nullptr;
+    QComboBox *headerType=nullptr;
+    QPushButton *headerShape=nullptr,*addHeaderArray=nullptr,*updateHeaderArray=nullptr,
+                *removeHeaderArray=nullptr,*headerArrayManual=nullptr;
+    Authoring::AuthorId selectedHeaderArray() const;
+    std::optional<Authoring::HeaderArray> headerArrayFromForm(QString *why) const;
 
 private:
     Shell *shell;

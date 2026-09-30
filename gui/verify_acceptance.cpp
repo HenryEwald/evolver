@@ -45,6 +45,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QItemSelectionModel>
+#include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -917,6 +918,7 @@ int verifyAcceptance(Shell &shell,Engine &active,const QString &engineExecutable
         // The largest valid sample command file that has an assignment block.
         QString largest; QByteArray bytes; ProgramImport imported;
         double patchMs=-1; QString patchWhy;
+        QList<double> patchRuns; bool patchRereads=false; QStringList patchBlocks; QString patchSpan;
         std::sort(validPrograms.begin(),validPrograms.end(),[](const auto &a,const auto &b) { return a.first>b.first; });
         for(const auto &candidate: validPrograms) {
             const auto candidateBytes=readPath(candidate.second);
@@ -933,22 +935,49 @@ int verifyAcceptance(Shell &shell,Engine &active,const QString &engineExecutable
             };
             if(!candidateImport.valid || !edit(after.statements)) continue;
             largest=candidate.second; bytes=candidateBytes; imported=candidateImport;
-            QElapsedTimer t; t.start();
-            const auto patch=patchProgramText(bytes,imported.program,after,&patchWhy);
-            patchMs=t.nsecsElapsed()/1e6;
-            if(!patch) patchMs=-2;
+            // 21ab: three runs, the median is the result; each run is the
+            // whole patch, with both full re-reads and the equality check.
+            for(int run=0;run<3;++run) {
+                QElapsedTimer t; t.start();
+                const auto patch=patchProgramText(bytes,imported.program,after,&patchWhy);
+                patchRuns<<(patch?t.nsecsElapsed()/1e6:-2.0);
+                if(!patch) break;
+                if(run==0) {
+                    // The patch reads back as the edited program, and only the
+                    // edited block's bytes changed.
+                    const auto reread=importProgramText(patch->text,{});
+                    QString difference;
+                    patchRereads=reread.valid && sameProgram(reread.program,after,&difference);
+                    if(!patchRereads) patchWhy="the patch reads differently: "+difference;
+                    patchBlocks=patch->changed;
+                    qsizetype prefix=0,suffix=0;
+                    const auto &out=patch->text;
+                    while(prefix<bytes.size() && prefix<out.size() && bytes[prefix]==out[prefix]) ++prefix;
+                    while(suffix<bytes.size()-prefix && suffix<out.size()-prefix &&
+                          bytes[bytes.size()-1-suffix]==out[out.size()-1-suffix]) ++suffix;
+                    patchSpan=QString("bytes %1-%2 of the original replaced by %3 bytes").arg(prefix)
+                                  .arg(bytes.size()-suffix).arg(out.size()-suffix-prefix);
+                }
+            }
             break;
         }
+        QList<double> sortedRuns=patchRuns;
+        std::sort(sortedRuns.begin(),sortedRuns.end());
+        if(sortedRuns.size()==3 && sortedRuns.first()>=0) patchMs=sortedRuns[1];
+        else if(!sortedRuns.isEmpty()) patchMs=-2;
+        QStringList runText;
+        for(const double ms: patchRuns) runText<<QString::number(ms,'f',1);
         perf<<"block edit patch on "<<largest<<" ("<<bytes.size()<<" bytes, "<<imported.program.statements.size()
-            <<" top-level blocks): "<<QString::number(patchMs,'f',1)<<' '<<patchWhy<<"\n";
-        // A target miss is a measured result, not a pass: it is recorded with the
-        // continuation card that owns it.
-        const bool patchCard=QFileInfo::exists(root.filePath("planning/gui/sessions/21ab.md"));
-        check(patchMs>=0 && (patchMs<100 || patchCard),
+            <<" top-level blocks): median "<<QString::number(patchMs,'f',1)<<" ms of runs "<<runText.join(" / ")
+            <<"; rewrote "<<patchBlocks.join(", ")<<", "<<patchSpan<<' '<<patchWhy<<"\n";
+        check(patchMs>=0 && patchMs<100,
               QString("a block edit in the largest valid sample program (%1, %2 bytes) is re-emitted as a preserving "
-                      "patch in %3 ms; target under 100 ms: %4")
-                  .arg(largest).arg(bytes.size()).arg(patchMs,0,'f',1)
-                  .arg(patchMs<100?QString("met"):QString("TARGET MISSED, recorded on card 21ab")));
+                      "patch in %3 ms (median of %4 ms); target under 100 ms")
+                  .arg(largest).arg(bytes.size()).arg(patchMs,0,'f',1).arg(runText.join(" / ")));
+        check(patchRereads && !patchBlocks.isEmpty(),
+              QString("that patch re-reads as the edited program (full import and block-by-block equality) and "
+                      "rewrote only block(s) %1: %2%3").arg(patchBlocks.join(", "),patchSpan,
+                                                       patchRereads?QString():"; "+patchWhy));
         // Model editing latency as the document grows: each gesture commits a
         // full re-emission (Author history entry).
         EditorDocument big;
@@ -968,10 +997,65 @@ int verifyAcceptance(Shell &shell,Engine &active,const QString &engineExecutable
         perf<<"author gestures (vertex + edge) at 100/300/600 vertices: "<<QString::number(at100,'f',2)<<" / "
             <<QString::number(at300,'f',2)<<" / "<<QString::number(lastGesture,'f',2)<<" ms; 600 gestures "
             <<total.elapsed()<<" ms total; source "<<big.source().size()<<" bytes\n";
-        check(lastGesture>=0,QString("author gesture latency measured: %1 ms per vertex+edge at 600 vertices (%2 at 100); "
-                                     "recorded against the 100 ms target in performance.txt")
-                                 .arg(lastGesture,0,'f',2).arg(at100,0,'f',2));
+        check(lastGesture>=0 && lastGesture<100,
+              QString("author gesture latency measured: %1 ms per vertex+edge at 600 vertices (%2 at 100); target "
+                      "under 100 ms").arg(lastGesture,0,'f',2).arg(at100,0,'f',2));
         log<<"gesture latency at 600 vertices "<<lastGesture<<" ms (target 100 ms: "<<(lastGesture<100?"met":"not met")<<")\n";
+        // 21ab: the same gesture on a 5000-vertex document.  The chain of 4999
+        // vertices and 4998 edges is opened as an author document (the Author
+        // dock's generated text); five vertex+edge gestures are then timed.
+        {
+            EditorDocument large;
+            large.newEmpty("string",3);
+            ModelDocument chain=large.model();
+            AuthorId previous;
+            for(int i=0;i<4999;++i) {
+                const AuthorId id=newAuthorId();
+                chain.vertices.append({id,QString::number(i+1),{QString::number(i),"0","0"},{}});
+                if(!previous.isEmpty()) chain.edges.append({newAuthorId(),QString::number(i),previous,id,{},{}});
+                previous=id;
+            }
+            QString why;
+            const bool opened=large.openDocument(QJsonDocument(chain.toJson()).toJson(),&why);
+            QList<double> gestures; bool built=opened;
+            for(int k=0;k<5 && built;++k) {
+                QElapsedTimer t; t.start();
+                const auto id=large.addVertex({QString::number(4999+k),"1","0"});
+                built=!id.isEmpty() && !large.connect(previous,id).isEmpty();
+                gestures<<t.nsecsElapsed()/1e6;
+                previous=id;
+            }
+            const double worst=gestures.isEmpty()?-1:*std::max_element(gestures.begin(),gestures.end());
+            QStringList gestureText;
+            for(const double ms: gestures) gestureText<<QString::number(ms,'f',1);
+            perf<<"author gestures (vertex + edge) at 5000 vertices, generated text: "<<gestureText.join(" / ")
+                <<" ms; document "<<large.model().vertices.size()<<" vertices, "<<large.model().edges.size()
+                <<" edges, source "<<large.source().size()<<" bytes\n";
+            check(opened && built && large.model().vertices.size()==5004 && worst>=0 && worst<100,
+                  QString("author gestures (vertex + edge) on a 5000-vertex document take at most %1 ms (%2); target "
+                          "under 100 ms%3").arg(worst,0,'f',1).arg(gestureText.join(" / "),opened?QString():"; "+why));
+            // Kept text (an opened .fe) takes each gesture as a preserving
+            // patch that re-imports the file; it is measured, not a pass
+            // condition here: card 21ab1 owns it.
+            EditorDocument kept;
+            const bool keptOpen=kept.openSource(chain.emitCanonical().source,"chain.fe",&why);
+            double keptMs=-1;
+            if(keptOpen) {
+                const AuthorId tail=kept.model().vertices.last().authorId;
+                QElapsedTimer t; t.start();
+                const auto id=kept.addVertex({"4999","1","0"});
+                const bool joined=!id.isEmpty() && !kept.connect(tail,id).isEmpty();
+                keptMs=joined?t.nsecsElapsed()/1e6:-2;
+            }
+            perf<<"author gesture (vertex + edge) at 5000 vertices, kept text (preserving patch): "
+                <<QString::number(keptMs,'f',1)<<" ms (target 100 ms: "<<(keptMs>=0 && keptMs<100?"met":"missed, card 21ab1")
+                <<")\n";
+            check(keptOpen && keptMs>=0,
+                  QString("kept-text author gesture measured at 5000 vertices: %1 ms; %2")
+                      .arg(keptMs,0,'f',1)
+                      .arg(keptMs<100?QString("target under 100 ms met"):
+                           QString("TARGET MISSED, recorded on card 21ab1 (preserving model patches re-import the file)")));
+        }
         // A long typed expression.
         QStringList terms; for(int i=0;i<400;++i) terms<<QString("sin(%1*x)").arg(i+1);
         Expressions::Context context; context.where=Expressions::Context::ConstraintFormula; context.spaceDimension=3;

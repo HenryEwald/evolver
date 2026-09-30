@@ -195,7 +195,7 @@ out.append("| Card | Rows |")
 out.append("| --- | --- |")
 for card in sorted(cards, key=card_key):
     out.append(f"| [{card}](sessions/{card}.md) | " + ", ".join(f"`{x}`" for x in cards[card]) + " |")
-out.append("| [21ab](sessions/21ab.md) | authoring performance target (no inventory row) |")
+out.append("| [21ab1](sessions/21ab1.md) | kept-text model gesture performance target (no inventory row) |")
 out.append("")
 (GUI / "coverage-authoring.md").write_text("\n".join(out), encoding="utf-8", newline="\n")
 
@@ -257,7 +257,7 @@ out.append("")
 
 print(f"authoring: {a_counts['visual']}/{a_denominator} visual; partial {a_counts['partial']}, "
       f"source-only {a_counts['source-only']}, not started {a_counts['not started']}; "
-      f"classified {a_counts['classified']}; cards {len(cards)} (+21ab)")
+      f"classified {a_counts['classified']}; cards {len(cards)} (+21ab1)")
 print(f"operational: {o_counts['implemented']}/{o_denominator} implemented; partial {o_counts['partial']}, "
       f"not started {o_counts['not started']}; excluded {o_counts['excluded']}; moved to authoring {o_counts['moved']}; "
       f"cards {len(o_cards)}")

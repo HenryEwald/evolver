@@ -229,6 +229,8 @@ QString Shell::modelOriginText() const
 bool Shell::dispatch(const QString &command,const QString &origin)
 {
     if(!engine) return false;
+    // 21ae: output after another command is not that help request's text.
+    outputTap=nullptr;
     if(!engine->submit(command)) {
         transcript->appendPlainText("["+origin+" not sent: the engine is busy, "
             "waiting for a prompt answer, or unavailable | "+command+"]");

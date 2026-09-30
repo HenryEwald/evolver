@@ -5,6 +5,7 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <shellapi.h>
+#include <direct.h>
 #endif
 #include "include.h"
 #include "../gui/protocol/protocol.h"
@@ -332,6 +333,31 @@ static void add_redefined_letters(cJSON *values,int loaded)
     text[0]=(char)i; text[1]='\0';
     cJSON_AddItemToArray(list,cJSON_CreateString(text));
   }
+}
+/* The engine's own current directory (card 21ae, D-103): where a relative
+   name in `read`, `load`, `dump` and the other file commands resolves before
+   EVOLVERPATH is searched, and what `chdir` changes.  No command prints it
+   (`whereami` is a breakpoint stack trace), so it is published here.  This
+   is an optional additive v1 field, present with or without a model; on
+   Windows it is UTF-8, like every other engine path under the bridge.  It is
+   absent only when the directory cannot be read. */
+static void add_working_directory(cJSON *values)
+{
+#ifdef WIN32
+  wchar_t *wide=_wgetcwd(NULL,0);
+  char *text=NULL;
+  int n;
+  if(!wide) return;
+  n=WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,wide,-1,NULL,0,NULL,NULL);
+  if(n>0 && (text=malloc((size_t)n))!=NULL &&
+      WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,wide,-1,text,n,NULL,NULL))
+    cJSON_AddStringToObject(values,"working_directory",text);
+  free(text); free(wide);
+#else
+  char *text=getcwd(NULL,0);
+  if(text) cJSON_AddStringToObject(values,"working_directory",text);
+  free(text);
+#endif
 }
 /* First-order solver settings, plus the motion total iterate() accumulates
    (phase 13).  Every field is read straight from the globals iterate.c itself
@@ -1174,6 +1200,7 @@ static void snapshot_locked(const char *state,uint64_t query)
   cJSON_AddBoolToObject(values,"detail_truncated",budget.truncated);
   add_capabilities(values,loaded);
   add_redefined_letters(values,loaded);
+  add_working_directory(values);
   add_solver(values,loaded);
   add_second_order(values,loaded);
   add_mesh_counts(values,loaded);
@@ -1789,6 +1816,22 @@ FILE *bridge_fopen(const char *name,const char *mode)
       MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,mode,-1,wide_mode,m))
     file=_wfopen(wide_name,wide_mode);
   free(wide_name); free(wide_mode); return file;
+}
+#endif
+
+#ifdef WIN32
+/* `chdir` takes a UTF-8 name under the bridge, like bridge_fopen (21ae). */
+int bridge_chdir(const char *name)
+{
+  wchar_t *wide_name;
+  int result=-1;
+  int n=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,name,-1,NULL,0);
+  if(!n) return -1;
+  wide_name=malloc((size_t)n*sizeof(wchar_t));
+  if(!wide_name) return -1;
+  if(MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,name,-1,wide_name,n))
+    result=_wchdir(wide_name);
+  free(wide_name); return result;
 }
 #endif
 

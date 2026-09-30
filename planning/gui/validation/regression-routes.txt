@@ -55,5 +55,7 @@ targets
 definitions
 output
 file-commands
+startup
+session
 workflow
 shell

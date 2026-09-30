@@ -185,6 +185,8 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     // LIST_ TOPINFO_, 'P', SUBCOMMAND_).
     blockKind->addItem("File or system command (read, load, dump, log, system, chdir, ...)","file");
     blockKind->addItem("Run command text (exec)","exec");
+    blockKind->addItem("Run command on every MPI task (parallel_exec)","parallel_exec");
+    blockKind->addItem("Run command on one MPI task (task_exec)","task_exec");
     blockKind->addItem("Whole-model report (list topinfo, bottominfo, ...)","report");
     blockKind->addItem("Graphics output menu (P) with its answers","graphics_menu");
     blockKind->addItem("Subcommand prompt (its commands, then q)","subcommand");
@@ -1367,7 +1369,8 @@ void ProgramPanel::updateFormVisibility()
                                QString("%1 format, for example Energy %.17g\\n").arg(kind));
     const bool output=kind=="print" || formatted;
     // 21aa: any simple command and a braced block can be redirected.
-    const bool redirectable=output || kind=="call" || kind=="file" || kind=="exec" || kind=="report" ||
+    const bool parallel=kind=="parallel_exec" || kind=="task_exec";
+    const bool redirectable=output || kind=="call" || kind=="file" || kind=="exec" || parallel || kind=="report" ||
                             kind=="graphics_menu" || kind=="subcommand" || kind=="block" || kind=="action" ||
                             kind=="element_verb" || kind=="set_attribute" || kind=="assignment";
     const bool redirected=redirectable && !outputTo->currentData().toString().isEmpty();
@@ -1411,10 +1414,12 @@ void ProgramPanel::updateFormVisibility()
     const auto *called=kind=="call"?editor.program().variable(callTarget->currentData().toString()):nullptr;
     const bool commandCall=(called && called->role=="command") ||
                            callTarget->currentData().toString().startsWith("engine-command:");
-    const bool tested=kind=="block" || kind=="if" || kind=="while" || kind=="do_while" || kind=="for" || commandCall;
+    const bool tested=kind=="block" || kind=="if" || kind=="while" || kind=="do_while" || kind=="for" ||
+                      kind=="task_exec" || commandCall;
     condition->setVisible(tested); conditionFromBuilder->setVisible(tested); conditionLabel->setVisible(tested);
-    conditionLabel->setText(kind=="block" || commandCall?"Repeat count:":"Test:");
+    conditionLabel->setText(kind=="task_exec"?"Task number:":kind=="block" || commandCall?"Repeat count:":"Test:");
     condition->setPlaceholderText(commandCall?"empty: run the command once":
+                                  kind=="task_exec"?"task number (0 in this non-MPI build)":
                                   kind=="block"?"empty: run once as a compound block { }":
                                   kind=="for"?"empty: loop until a break":"condition, for example total_energy > 5");
     show(hasElse,kind=="if");
@@ -1446,9 +1451,9 @@ void ProgramPanel::updateFormVisibility()
         const auto verbData=fileVerb->currentData().toString();
         const bool toggle=verbData.contains('|');
         show(fileVerb,kind=="file");
-        showRow(fileArgument,(kind=="file" && !toggle) || kind=="exec");
+        showRow(fileArgument,(kind=="file" && !toggle) || kind=="exec" || parallel);
         fileArgumentFromBuilder->setVisible(fileArgumentKind->currentData().toString()=="expression");
-        fileArgument->setPlaceholderText(kind=="exec"?QString("command text, for example print 5"):
+        fileArgument->setPlaceholderText((kind=="exec" || parallel)?QString("command text, for example print 5"):
                                          verbData=="system"?QString("shell command, for example echo done > done.txt"):
                                          verbData=="chdir"?QString("directory, for example results (use /)"):
                                          verbData=="dump"?QString("file name (empty: the datafile name + .dmp)"):
@@ -1464,7 +1469,7 @@ void ProgramPanel::updateFormVisibility()
         for(auto *w: std::initializer_list<QWidget *>{menuGrid,menuColors,menuLabels})
             w->setVisible(kind=="graphics_menu" && choice=="3");
         menuFile->setVisible(kind=="graphics_menu" && choice!="0");
-        const bool measured=kind=="file" || kind=="exec" || kind=="report" || kind=="graphics_menu" ||
+        const bool measured=kind=="file" || kind=="exec" || parallel || kind=="report" || kind=="graphics_menu" ||
                             kind=="subcommand";
         // An assignment with backquoted commands, or the slot for them.
         const auto *selected=editor.program().find(selectedBlock());
@@ -1477,10 +1482,11 @@ void ProgramPanel::updateFormVisibility()
         }
         if(measured) {
             Statement shown;
-            shown.kind=kind=="file"?Statement::Kind::File:kind=="exec"?Statement::Kind::Exec:
+            shown.kind=kind=="file"?Statement::Kind::File:kind=="exec" || parallel?Statement::Kind::Exec:
                        kind=="report"?Statement::Kind::Report:kind=="graphics_menu"?Statement::Kind::GraphicsMenu:
                        Statement::Kind::Subcommand;
             shown.verb=kind=="file"?verbData.section('|',0,0):kind=="report"?report:choice;
+            if(kind=="exec" || parallel) shown.verb=kind;
             shown.spelling=verbData.section('|',1);
             fileRule->setText(ProgramDocument::fileEffect(shown));
         }
@@ -1497,10 +1503,12 @@ QString ProgramPanel::fileManualUrl()
     if(statement) chosen=*statement;
     else {
         const auto kind=blockKind->currentData().toString();
-        chosen.kind=kind=="file"?Statement::Kind::File:kind=="exec"?Statement::Kind::Exec:
+        chosen.kind=kind=="file"?Statement::Kind::File:kind=="exec" || kind=="parallel_exec" ||
+                    kind=="task_exec"?Statement::Kind::Exec:
                     kind=="report"?Statement::Kind::Report:kind=="graphics_menu"?Statement::Kind::GraphicsMenu:
                     kind=="subcommand"?Statement::Kind::Subcommand:Statement::Kind::Assignment;        chosen.verb=kind=="file"?fileVerb->currentData().toString().section('|',0,0):
                     kind=="report"?reportVerb->currentData().toString():menuChoice->currentData().toString();
+        if(kind=="exec" || kind=="parallel_exec" || kind=="task_exec") chosen.verb=kind;
     }
     const auto page=ProgramDocument::fileManual(chosen);
     ActionSpec spec;
@@ -1678,12 +1686,16 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
             for(const auto &line: values->toPlainText().split('\n'))
                 if(!line.trimmed().isEmpty()) s.values.append(line.trimmed());
         }
-    } else if(kind=="file" || kind=="exec") {
+    } else if(kind=="file" || kind=="exec" || kind=="parallel_exec" || kind=="task_exec") {
         // 21aa: a file, directory or command text named as text is written
         // as a quoted literal; a string expression is taken as written.
         const auto verbData=fileVerb->currentData().toString();
         s.kind=kind=="file"?Statement::Kind::File:Statement::Kind::Exec;
         if(kind=="file") { s.verb=verbData.section('|',0,0); s.spelling=verbData.section('|',1); }
+        else {
+            s.verb=kind;
+            if(kind=="task_exec") s.condition=condition->text().trimmed();
+        }
         if(s.spelling.isEmpty()) {
             const auto text=fileArgument->text();
             if(!text.trimmed().isEmpty()) {
@@ -1694,9 +1706,9 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
                     }
                     s.expression=Expressions::quoteText(text);
                 } else s.expression=text.trimmed();
-            } else if(kind=="exec" || (s.verb!="dump" && s.verb!="read" && s.verb!="logfile" &&
+            } else if(kind!="file" || (s.verb!="dump" && s.verb!="read" && s.verb!="logfile" &&
                                        s.verb!="keylogfile")) {
-                if(why) *why=kind=="exec"?"enter the command text":s.verb=="system"?"enter the command":
+                if(why) *why=kind!="file"?"enter the command text":s.verb=="system"?"enter the command":
                              s.verb=="chdir"?"enter the directory":"enter the file name";
                 return std::nullopt;
             }
@@ -2139,7 +2151,8 @@ void ProgramPanel::loadForm(const Statement &s)
     // 21aa: one quoted literal shows as its text.
     case Statement::Kind::File:
     case Statement::Kind::Exec: {
-        blockKind->setCurrentIndex(blockKind->findData(s.kind==Statement::Kind::File?"file":"exec"));
+        blockKind->setCurrentIndex(blockKind->findData(s.kind==Statement::Kind::File?"file":
+                                                        s.verb.isEmpty()?QString("exec"):s.verb));
         if(s.kind==Statement::Kind::File)
             fileVerb->setCurrentIndex(qMax(0,fileVerb->findData(s.spelling.isEmpty()?s.verb:s.verb+"|"+s.spelling)));
         const auto parsed=Expressions::parse(s.expression);
@@ -2147,6 +2160,7 @@ void ProgramPanel::loadForm(const Statement &s)
         fileArgumentKind->setCurrentIndex(fileArgumentKind->findData(literal || s.expression.isEmpty()?"text":
                                                                      "expression"));
         fileArgument->setText(literal?Expressions::decodeString(parsed.expr->text):s.expression);
+        if(s.kind==Statement::Kind::Exec && s.verb=="task_exec") condition->setText(s.condition);
         break;
     }
     case Statement::Kind::Report:

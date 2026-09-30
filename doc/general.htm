@@ -20,7 +20,7 @@ Surface Evolver</a> Documentation</h1>
 <p>The syntax for starting the Evolver from the system command prompt is:
 </p>
 
-<pre>evolver [-f<i>filename</i>] [-a-] [-d] [-e] [-i] [-m] [-p<i>n</i>] [-q] [-Q] [-w] [-x] [-y] [<em>datafile</em>]
+<pre>evolver [-f<i>filename</i>] [-a] [-a-] [-d] [-e] [-E] [-i] [-l] [-m] [-p<i>n</i>] [-q] [-Q] [-w] [-x] [-y] [-Z] [<em>datafile</em>]
 </pre>
 
 <p>The current directory and <a HREF="install.htm#EVOLVERPATH">EVOLVERPATH</a>
@@ -43,12 +43,29 @@ Do not enable automatic conversion to named methods and quantities mode when a
 situation requiring it arises.
 </dd>
 <dt>
+<a name="autoconvert option"></a>
+ -a
+</dt>
+<dd>
+Enable automatic conversion to named methods and quantities mode when a
+situation requiring it arises. This is the default; the option states it
+explicitly.
+</dd>
+<dt>
 <a name="debug option"></a>
 -d </dt>
 
 <dd>Prints YACC debugging trace as datafile is parsed. May be helpful if
 you can't figure out why your datafile doesn't get read in properly AND
 you know YACC. 
+</dd>
+
+<dt><a name="error token option"></a>
+-E </dt>
+
+<dd>Developer option for testing error recovery: the first token of the
+datafile is replaced by a generated error token, so reading the datafile
+fails with a syntax error and Evolver asks for a new datafile name.
 </dd>
 
 <dt><a name="file option"></a>
@@ -75,6 +92,13 @@ end.  Also note that errors will cause input to revert to standard input.
 <dd>  Keeps elements numbers as listed in the datafile, instead
    of renumbering them consecutively.  The same effect can be achieved
    by putting the keyword <b>keep_originals</b> in the top of the datafile.
+</dd>
+
+<dt><a name="lex option"></a>
+-l </dt>
+
+<dd>Developer option that sets an internal lexer flag. Nothing in this
+version reads the flag, so it has no visible effect.
 </dd>
 
 <dt><a name="memory debug option"></a>
@@ -107,6 +131,14 @@ error messages.
 <dd>Suppresses echoing of <tt>read</tt> section of datafile, and of
 files input with the <tt>read</tt> command; same as
 <a href="toggle.htm#quietload">quietload</a> toggle.
+</dd>
+
+<dt><a name="pause option"></a>
+-Z </dt>
+
+<dd>Developer option: before reading the datafile, Evolver prints
+<tt>Hit ENTER to continue.</tt> and waits, so a debugger can be attached to
+the running process.
 </dd>
 
 <dt>

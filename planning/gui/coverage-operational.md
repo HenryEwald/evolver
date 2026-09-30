@@ -14,9 +14,9 @@ by the phase-21 coordinator ([session 21](sessions/21.md)).
 
 | Class | Rows | Share of denominator |
 | --- | --- | --- |
-| implemented | 140 | 71.4% |
-| partial | 25 | 12.8% |
-| not started | 31 | 15.8% |
+| implemented | 149 | 76.0% |
+| partial | 21 | 10.7% |
+| not started | 26 | 13.3% |
 | **denominator** | **196** | 100% |
 | reviewed exclusions (not counted) | 2 | - |
 | language constructs counted in the authoring inventory (not counted here) | 2 | - |
@@ -31,31 +31,22 @@ by the phase-21 coordinator ([session 21](sessions/21.md)).
 | evolution | 14 | 3 | 1 | 0 |
 | export | 3 | 1 | 0 | 0 |
 | external_io | 0 | 0 | 1 | 0 |
-| files | 1 | 6 | 0 | 2 |
-| help | 0 | 0 | 1 | 0 |
+| files | 2 | 5 | 0 | 2 |
+| help | 1 | 0 | 0 | 0 |
 | mesh | 16 | 2 | 1 | 0 |
 | model | 21 | 2 | 3 | 0 |
 | parallel | 0 | 0 | 1 | 0 |
 | program | 0 | 1 | 0 | 0 |
 | selection | 1 | 0 | 0 | 0 |
-| session | 0 | 0 | 1 | 0 |
-| startup | 3 | 3 | 3 | 0 |
+| session | 1 | 0 | 0 | 0 |
+| startup | 9 | 0 | 0 | 0 |
 | toggles | 1 | 3 | 6 | 0 |
 
 ## Outstanding rows
 
 | Row | Category | Status | Card |
 | --- | --- | --- | --- |
-| `startup.command_file` | startup | planned | [21ad](sessions/21ad.md) |
-| `startup.exit_on_error` | startup | implemented_partial | [21ad](sessions/21ad.md) |
-| `startup.exit_on_warning` | startup | implemented_partial | [21ad](sessions/21ad.md) |
-| `startup.echo` | startup | planned | [21ad](sessions/21ad.md) |
-| `startup.quantities` | startup | implemented_partial | [21ad](sessions/21ad.md) |
-| `startup.debug` | startup | inventory | [21ad](sessions/21ad.md) |
-| `session.quit` | session | planned | [21ae](sessions/21ae.md) |
-| `session.help` | help | planned | [21ae](sessions/21ae.md) |
 | `session.read` | files | implemented_partial | [21af](sessions/21af.md) |
-| `session.chdir` | files | implemented_partial | [21ae](sessions/21ae.md) |
 | `session.system` | external_io | inventory | [21ag](sessions/21ag.md) |
 | `session.logfile` | files | implemented_partial | [21af](sessions/21af.md) |
 | `session.logfile_off` | files | implemented_partial | [21af](sessions/21af.md) |
@@ -107,8 +98,6 @@ by the phase-21 coordinator ([session 21](sessions/21.md)).
 
 | Card | Rows |
 | --- | --- |
-| [21ad](sessions/21ad.md) | `startup.command_file`, `startup.exit_on_error`, `startup.exit_on_warning`, `startup.echo`, `startup.quantities`, `startup.debug` |
-| [21ae](sessions/21ae.md) | `session.quit`, `session.help`, `session.chdir` |
 | [21af](sessions/21af.md) | `session.read`, `session.logfile`, `session.logfile_off`, `session.keylogfile`, `session.keylogfile_off` |
 | [21ag](sessions/21ag.md) | `session.system`, `export.graphics_menu`, `toggle.display_style` |
 | [21ah](sessions/21ah.md) | `display.open`, `display.text`, `display.backend` |

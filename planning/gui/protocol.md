@@ -246,6 +246,21 @@ a client that ignores it behaves exactly as before. A client that reads it must
 treat its absence as *unknown*, not as "nothing is redefined": an engine build
 that does not publish the key has not said anything either way.
 
+### Working directory, added in card 21ae (D-103)
+
+`values.working_directory` is the engine's own current directory: where a
+relative name in `read`, `load`, `dump` and the other file commands resolves
+before EVOLVERPATH is searched, and what `chdir` changes. No engine command
+prints it (`whereami` prints a stack trace at a debugging breakpoint), so it is
+published on every snapshot, with or without a model. On Windows it is UTF-8,
+read with `_wgetcwd`, and under `EVOLVER_BRIDGE` `chdir` takes a UTF-8 name
+(`bridge_chdir`), like `bridge_fopen`. A failed `chdir` (ERROR 1116) leaves it
+unchanged, and `q` back to NO_MODEL does not reset it.
+
+This is an optional additive v1 field under the envelope rule above. Its
+absence means unknown (an older engine, or a directory that could not be
+read), never the launch directory.
+
 ### First-order solver settings, added in phase 13 (D-045)
 
 With a model present, `values` also carries `solver`: the first-order settings

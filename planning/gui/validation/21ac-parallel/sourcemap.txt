@@ -1,0 +1,114 @@
+# v12-roundtrip-handwritten.cmd imported: line spans
+line 7 statement block 1
+line 8 statement block 2
+line 9 separator block 2
+line 10 separator block 2
+line 11 statement block 3.2
+line 12 statement block 4
+line 13 separator block 4
+line 14 statement block 5
+line 15 statement block 5
+line 16 statement block 5.1
+line 17 close block 5
+line 18 statement block 6
+line 19 separator block 6
+line 20 statement block 7
+line 21 statement block 7
+line 22 statement block 7.1
+line 23 close block 7
+line 24 statement block 8
+line 25 separator block 8
+line 26 statement block 9.1
+line 27 statement block 10
+line 28 statement block 11.1
+line 29 statement block 12
+line 30 separator block 12
+line 31 statement block 13.1
+line 32 statement block 14
+line 33 statement block 15.else.1
+line 34 statement block 16.2
+line 35 statement block 17.1
+line 36 statement block 18
+line 37 statement block 19
+
+# fields
+line 7 bytes 308-312 block 1 variable = base
+line 7 bytes 313-315 block 1 operator = :=
+line 7 bytes 316-317 block 1 expression = 2
+line 8 bytes 348-355 block 2 variable = total_v
+line 8 bytes 356-358 block 2 operator = :=
+line 8 bytes 359-360 block 2 expression = 0
+line 11 bytes 404-408 block 3 name = bump
+line 11 bytes 414-421 block 3.1 variable = total_v
+line 11 bytes 422-424 block 3.1 operator = +=
+line 11 bytes 425-429 block 3.1 expression = base
+line 11 bytes 431-437 block 3.2 verb = printf
+line 11 bytes 439-452 block 3.2 format = V12 bump %g\n
+line 11 bytes 455-462 block 3.2 value:0 = total_v
+line 12 bytes 466-470 block 4 callee = bump
+line 12 bytes 471-472 block 4 condition = 3
+line 14 bytes 486-493 block 5 name = show_it
+line 14 bytes 494-498 block 5 ptype:0 = real
+line 14 bytes 499-502 block 5 parameter:0 = val
+line 16 bytes 511-517 block 5.1 verb = printf
+line 16 bytes 519-533 block 5.1 format = V12 first %g\n
+line 16 bytes 536-539 block 5.1 value:0 = val
+line 18 bytes 565-572 block 6 callee = show_it
+line 18 bytes 573-580 block 6 value:0 = total_v
+line 20 bytes 652-659 block 7 name = show_it
+line 20 bytes 660-664 block 7 ptype:0 = real
+line 20 bytes 665-668 block 7 parameter:0 = val
+line 22 bytes 677-683 block 7.1 verb = printf
+line 22 bytes 685-700 block 7.1 format = V12 second %g\n
+line 22 bytes 703-708 block 7.1 value:0 = val*2
+line 24 bytes 714-721 block 8 callee = show_it
+line 24 bytes 722-729 block 8 value:0 = total_v
+line 26 bytes 743-747 block 9 return_type = real
+line 26 bytes 748-753 block 9 name = twice
+line 26 bytes 754-758 block 9 ptype:0 = real
+line 26 bytes 759-761 block 9 parameter:0 = xx
+line 26 bytes 772-776 block 9.1 expression = 2*xx
+line 27 bytes 781-787 block 10 verb = printf
+line 27 bytes 789-803 block 10 format = V12 twice %g\n
+line 27 bytes 806-817 block 10 value:0 = twice(base)
+line 28 bytes 828-832 block 11 return_type = real
+line 28 bytes 833-838 block 11 name = twice
+line 28 bytes 839-843 block 11 ptype:0 = real
+line 28 bytes 844-846 block 11 parameter:0 = xx
+line 28 bytes 857-861 block 11.1 expression = 3*xx
+line 29 bytes 881-887 block 12 verb = printf
+line 29 bytes 889-904 block 12 format = V12 thrice %g\n
+line 29 bytes 907-918 block 12 value:0 = twice(base)
+line 31 bytes 922-923 block 13 name = y
+line 31 bytes 931-937 block 13.1 verb = printf
+line 31 bytes 939-953 block 13.1 format = V12 letter y\n
+line 32 bytes 958-959 block 14 callee = y
+line 33 bytes 964-975 block 15 condition = total_v > 5
+line 33 bytes 981-987 block 15.1 verb = printf
+line 33 bytes 989-1001 block 15.1 format = V12 big %g\n
+line 33 bytes 1004-1011 block 15.1 value:0 = total_v
+line 33 bytes 1012-1016 block 15 else = else
+line 33 bytes 1017-1023 block 15.else.1 verb = printf
+line 33 bytes 1025-1036 block 15.else.1 format = V12 small\n
+line 34 bytes 1045-1047 block 16.init variable = ii
+line 34 bytes 1048-1050 block 16.init operator = :=
+line 34 bytes 1051-1052 block 16.init expression = 1
+line 34 bytes 1055-1062 block 16 condition = ii <= 2
+line 34 bytes 1065-1067 block 16.step variable = ii
+line 34 bytes 1068-1070 block 16.step operator = +=
+line 34 bytes 1071-1072 block 16.step expression = 1
+line 34 bytes 1077-1081 block 16.1 callee = bump
+line 34 bytes 1083-1090 block 16.2 callee = show_it
+line 34 bytes 1091-1093 block 16.2 value:0 = ii
+line 35 bytes 1106-1112 block 17 element = vertex
+line 35 bytes 1106-1112 block 17 selector = vertex
+line 35 bytes 1113-1115 block 17 binding = vv
+line 35 bytes 1122-1132 block 17 where = vv.id <= 2
+line 35 bytes 1136-1142 block 17.1 verb = printf
+line 35 bytes 1144-1159 block 17.1 format = V12 v %d %.6f\n
+line 35 bytes 1162-1167 block 17.1 value:0 = vv.id
+line 35 bytes 1169-1173 block 17.1 value:1 = vv.x
+line 36 bytes 1175-1178 block 18 action = g 2
+line 37 bytes 1180-1186 block 19 verb = printf
+line 37 bytes 1188-1206 block 19 format = V12 energy %.10f\n
+line 37 bytes 1209-1221 block 19 value:0 = total_energy

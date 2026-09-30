@@ -26,6 +26,7 @@
 #include <QSpinBox>
 #include <QTableWidget>
 #include <QVBoxLayout>
+#include <functional>
 
 using namespace Authoring;
 
@@ -63,6 +64,17 @@ AuthorId currentId(const QTableWidget *table)
     if(rows.size()!=1) return {};
     const auto item=table->item(rows[0].row(),0);
     return item?item->data(IdRole).toString():QString();
+}
+
+QString arrayIndex(int flat,const QVector<int> &sizes)
+{
+    QStringList parts;
+    for(int dimension=0;dimension<sizes.size();++dimension) {
+        int stride=1;
+        for(int k=dimension+1;k<sizes.size();++k) stride*=sizes[k];
+        parts<<QString::number(stride>0?(flat/stride)%sizes[dimension]+1:1);
+    }
+    return "["+parts.join("][")+"]";
 }
 
 QString flagsText(const Constraint &item)
@@ -223,6 +235,43 @@ DeclarationPanel::DeclarationPanel(Shell *owner,QWidget *parent):QWidget(parent)
     attributeDomain=new QLabel; attributeDomain->setObjectName("declAttributeDomain"); attributeDomain->setWordWrap(true);
     attributeLayout->addWidget(attributeDomain);
     layout->addWidget(attributes);
+
+    // Header arrays have one value per index tuple.  The grid writes nested
+    // braces, while empty trailing cells remain omitted initializer values.
+    auto arrays=new QGroupBox("Header arrays - global values available when the model loads");
+    auto arraysLayout=new QVBoxLayout(arrays);
+    headerArrayTable=declarationTable("declHeaderArrayTable",{"Name","Type","Dimensions","Initializer"});
+    arraysLayout->addWidget(headerArrayTable);
+    auto headerRow=new QHBoxLayout;
+    headerName=new QLineEdit; headerName->setObjectName("declHeaderArrayName");
+    headerName->setPlaceholderText("array name");
+    headerType=new QComboBox; headerType->setObjectName("declHeaderArrayType");
+    headerType->addItems({"real","integer"});
+    headerSizes=new QLineEdit; headerSizes->setObjectName("declHeaderArraySizes");
+    headerSizes->setPlaceholderText("dimensions, e.g. 2 3");
+    headerShape=new QPushButton("Make value grid"); headerShape->setObjectName("declHeaderArrayShape");
+    headerRow->addWidget(headerName); headerRow->addWidget(headerType);
+    headerRow->addWidget(headerSizes); headerRow->addWidget(headerShape);
+    arraysLayout->addLayout(headerRow);
+    headerValues=new QTableWidget; headerValues->setObjectName("declHeaderArrayValues");
+    headerValues->setColumnCount(2); headerValues->setHorizontalHeaderLabels({"Index (starts at 1)","Value (blank = 0)"});
+    headerValues->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    headerValues->setMinimumHeight(120); arraysLayout->addWidget(headerValues);
+    auto headerButtons=new QHBoxLayout;
+    addHeaderArray=new QPushButton("Declare array"); addHeaderArray->setObjectName("declAddHeaderArray");
+    updateHeaderArray=new QPushButton("Update selected"); updateHeaderArray->setObjectName("declUpdateHeaderArray");
+    removeHeaderArray=new QPushButton("Remove selected"); removeHeaderArray->setObjectName("declRemoveHeaderArray");
+    ActionSpec arrayHelp; arrayHelp.manualFile="syntax.htm"; arrayHelp.manualAnchor="arrays";
+    const auto arrayUrl=Actions::manualUrl(arrayHelp,Actions::documentationRoot());
+    headerArrayManual=new QPushButton("Array manual"); headerArrayManual->setObjectName("declHeaderArrayManual");
+    headerArrayManual->setProperty("manualUrl",arrayUrl); headerArrayManual->setEnabled(!arrayUrl.isEmpty());
+    connect(headerArrayManual,&QPushButton::clicked,this,[arrayUrl] {
+        if(!arrayUrl.isEmpty()) QDesktopServices::openUrl(QUrl(arrayUrl));
+    });
+    headerButtons->addWidget(addHeaderArray); headerButtons->addWidget(updateHeaderArray);
+    headerButtons->addWidget(removeHeaderArray); headerButtons->addStretch(); headerButtons->addWidget(headerArrayManual);
+    arraysLayout->addLayout(headerButtons);
+    layout->addWidget(arrays);
 
     // ---- level-set constraints --------------------------------------------
     auto constraints=new QGroupBox("Level-set constraints f(x1..xN) = 0");
@@ -472,6 +521,52 @@ DeclarationPanel::DeclarationPanel(Shell *owner,QWidget *parent):QWidget(parent)
         attributeSizes->setText(sizes.join(' '));
         attributeDomain->setText(shell->authorDocument->model().attributeDomain(*item));
     });
+    connect(headerShape,&QPushButton::clicked,this,[this] {
+        const auto words=headerSizes->text().split(QRegularExpression("[\\s,xX\\[\\]]+"),Qt::SkipEmptyParts);
+        int total=1; bool ok=!words.isEmpty() && words.size()<=8;
+        QVector<int> sizes;
+        for(const auto &word:words) { bool valid=false; const int n=word.toInt(&valid);
+            ok&=valid && n>=0 && total<=4096/qMax(1,n); total*=qMax(0,n); sizes.append(n); }
+        if(!ok) { report(false,{},"Give 1 to 8 dimensions with at most 4096 cells"); return; }
+        const int old=headerValues->rowCount(); headerValues->setRowCount(total);
+        for(int row=0;row<total;++row) {
+            headerValues->setItem(row,0,new QTableWidgetItem(arrayIndex(row,sizes)));
+            headerValues->item(row,0)->setFlags(Qt::ItemIsEnabled);
+            if(row>=old || !headerValues->item(row,1)) headerValues->setItem(row,1,new QTableWidgetItem);
+        }
+    });
+    connect(addHeaderArray,&QPushButton::clicked,this,[=] {
+        QString why; const auto value=headerArrayFromForm(&why);
+        const auto id=value?document().declareHeaderArray(*value,&why):AuthorId();
+        report(!id.isEmpty(),"Header array declared",why);
+        if(!id.isEmpty()) selectDeclaration(id);
+    });
+    connect(updateHeaderArray,&QPushButton::clicked,this,[=] {
+        QString why; const auto id=selectedHeaderArray(); const auto value=headerArrayFromForm(&why);
+        const bool ok=!id.isEmpty() && value && document().updateHeaderArray(id,*value,&why);
+        report(ok,"Header array updated",id.isEmpty()?"select a header array row":why);
+        if(ok) selectDeclaration(id);
+    });
+    connect(removeHeaderArray,&QPushButton::clicked,this,[=] {
+        QString why; const auto id=selectedHeaderArray();
+        const bool ok=!id.isEmpty() && document().removeHeaderArray(id,&why);
+        report(ok,"Header array removed",id.isEmpty()?"select a header array row":why);
+    });
+    connect(headerArrayTable,&QTableWidget::itemSelectionChanged,this,[this] {
+        if(refreshing || !shell->authorDocument) return;
+        const auto *item=shell->authorDocument->model().headerArray(selectedHeaderArray());
+        if(!item) return;
+        headerName->setText(item->name); headerType->setCurrentText(item->type);
+        QStringList sizes; for(const int n:item->sizes) sizes<<QString::number(n);
+        headerSizes->setText(sizes.join(' '));
+        const auto entries=parseAttributeInitializer(item->initializer,item->sizes).entries;
+        headerValues->setRowCount(entries.size());
+        for(int row=0;row<entries.size();++row) {
+        headerValues->setItem(row,0,new QTableWidgetItem(arrayIndex(row,item->sizes)));
+            headerValues->item(row,0)->setFlags(Qt::ItemIsEnabled);
+            headerValues->setItem(row,1,new QTableWidgetItem(entries[row]));
+        }
+    });
     connect(removeParameter,&QPushButton::clicked,this,[=] {
         QString why; const bool ok=document().removeDeclaration(selectedParameter(),&why);
         report(ok,"Parameter removed",why);
@@ -699,6 +794,48 @@ AuthorId DeclarationPanel::selectedConstraint() const { return currentId(constra
 AuthorId DeclarationPanel::selectedBoundary() const { return currentId(boundaryTable); }
 AuthorId DeclarationPanel::selectedParameter() const { return currentId(parameterTable); }
 AuthorId DeclarationPanel::selectedAttribute() const { return currentId(attributeTable); }
+AuthorId DeclarationPanel::selectedHeaderArray() const { return currentId(headerArrayTable); }
+
+std::optional<HeaderArray> DeclarationPanel::headerArrayFromForm(QString *why) const
+{
+    HeaderArray value; value.name=headerName->text().trimmed(); value.type=headerType->currentText();
+    const auto words=headerSizes->text().split(QRegularExpression("[\\s,xX\\[\\]]+"),Qt::SkipEmptyParts);
+    int total=1;
+    if(words.isEmpty() || words.size()>8) { if(why) *why="Give 1 to 8 dimensions"; return std::nullopt; }
+    for(const auto &word:words) {
+        bool ok=false; const int n=word.toInt(&ok);
+        if(!ok || n<0 || total>4096/qMax(1,n)) {
+            if(why) *why="Sizes must be nonnegative integers with at most 4096 cells";
+            return std::nullopt;
+        }
+        value.sizes.append(n); total*=n;
+    }
+    if(headerValues->rowCount()!=total) {
+        if(why) *why="Click Make value grid after setting the dimensions";
+        return std::nullopt;
+    }
+    QVector<QString> entries;
+    for(int row=0;row<total;++row) entries.append(headerValues->item(row,1)?
+        headerValues->item(row,1)->text().trimmed():QString());
+    // Trim only trailing empty cells in each brace group.  Interior blank
+    // cells become explicit zero, since a comma cannot skip an array entry.
+    std::function<QString(int,int)> group=[&](int depth,int base) -> QString {
+        int stride=1; for(int k=depth+1;k<value.sizes.size();++k) stride*=value.sizes[k];
+        QStringList parts;
+        for(int i=0;i<value.sizes[depth];++i) {
+            const auto part=depth==value.sizes.size()-1?entries.value(base+i):
+                group(depth+1,base+i*stride);
+            parts<<part;
+        }
+        while(!parts.isEmpty() && (parts.last().isEmpty() || parts.last()=="{}")) parts.removeLast();
+        for(auto &part:parts) if(part.isEmpty() || part=="{}")
+            part=depth==value.sizes.size()-1?"0":
+                attributeInitializerText(value.sizes.mid(depth+1),QVector<QString>(stride));
+        return "{"+parts.join(", ")+"}";
+    };
+    value.initializer=group(0,0);
+    return value;
+}
 
 std::optional<ExtraAttribute> DeclarationPanel::attributeFromForm(QString *why) const
 {
@@ -722,7 +859,7 @@ std::optional<ExtraAttribute> DeclarationPanel::attributeFromForm(QString *why) 
 
 void DeclarationPanel::selectDeclaration(const AuthorId &id)
 {
-    for(auto table:{parameterTable,attributeTable,constraintTable,boundaryTable})
+    for(auto table:{parameterTable,attributeTable,headerArrayTable,constraintTable,boundaryTable})
         for(int row=0;row<table->rowCount();++row)
             if(table->item(row,0) && table->item(row,0)->data(IdRole).toString()==id) {
                 table->selectRow(row);
@@ -788,7 +925,8 @@ void DeclarationPanel::refresh()
         .arg(n).arg(model.settings.representation));
 
     const auto keepParameter=selectedParameter(),keepConstraint=selectedConstraint(),
-               keepBoundary=selectedBoundary(),keepAttribute=selectedAttribute();
+               keepBoundary=selectedBoundary(),keepAttribute=selectedAttribute(),
+               keepHeaderArray=selectedHeaderArray();
     // 21m: extra attribute declarations and how many elements give a value.
     attributeTable->setRowCount(model.attributes.size());
     for(int row=0;row<model.attributes.size();++row) {
@@ -801,6 +939,12 @@ void DeclarationPanel::refresh()
     else attributeDomain->setText(model.attributes.isEmpty()?QString("No extra attributes. Declare one to give "
         "every element of a type its own value (vector, matrix or number); set values in the Author dock."):
         QString());
+    headerArrayTable->setRowCount(model.headerArrays.size());
+    for(int row=0;row<model.headerArrays.size();++row) {
+        const auto &item=model.headerArrays[row];
+        setRow(headerArrayTable,row,item.authorId,{item.name,item.type,attributeSizesText(item.sizes),
+            item.initializer});
+    }
     auto assigned=[&](auto test) {
         int v=0,e=0,f=0;
         for(const auto &item:model.vertices) v+=test(item.properties);
@@ -844,7 +988,8 @@ void DeclarationPanel::refresh()
             model.boundaryDomain(item),
             assigned([&](const ElementProperties &p) { return p.boundary==item.authorId; })});
     }
-    for(const auto &id:{keepParameter,keepAttribute,keepConstraint,keepBoundary}) if(!id.isEmpty()) selectDeclaration(id);
+    for(const auto &id:{keepParameter,keepAttribute,keepHeaderArray,keepConstraint,keepBoundary})
+        if(!id.isEmpty()) selectDeclaration(id);
 
     auto fill=[](QComboBox *box,const QVector<QPair<QString,AuthorId>> &items) {
         const auto keep=box->currentData().toString();

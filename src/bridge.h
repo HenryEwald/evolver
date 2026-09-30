@@ -19,6 +19,8 @@ intptr_t bridge_findfirst(const char *,struct bridge_finddata *);
 #define _finddata_t bridge_finddata
 #undef _findfirst
 #define _findfirst bridge_findfirst
+int bridge_chdir(const char *);
+#define chdir bridge_chdir
 #endif
 #else
 #define bridge_open(a,b) ((void)0)

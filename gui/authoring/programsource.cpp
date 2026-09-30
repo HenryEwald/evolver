@@ -419,7 +419,7 @@ struct Parser {
                                         "local","define","return","break","continue","set","unset",
                                         "errprintf","binary_printf","abort","quit","exit","bye",   // 21z
                                         "exec","subcommand","read","load","permload","addload","dump","logfile",
-                                        "keylogfile","system","chdir"};   // 21aa
+                                        "keylogfile","system","chdir","parallel_exec","task_exec"};
         if(!ident(i)) return false;
         if(words.contains(word(i))) return true;
         if(attributeTargetAt(i)) return true;
@@ -812,12 +812,22 @@ struct Parser {
             s.expression=expr(p,top,s,syn,"expression",{">>",">>>","|"});
             return finish();
         }
-        // exec (EXEC_ stringexpr).
-        if(w=="exec" && ident(p) && !is(p+1,":=") && !is(p+1,"(")) {
+        // exec and its parallel forms (PARALLEL_EXEC_ stringexpr,
+        // TASK_EXEC_ rexpr ',' stringexpr).
+        if((w=="exec" || w=="parallel_exec" || w=="task_exec") && ident(p) &&
+           !is(p+1,":=") && !is(p+1,"(")) {
             s.kind=Statement::Kind::Exec;
+            s.verb=w;
             field("verb",p);
             ++p;
-            if(ends(p)) throw Unsupported{"program.exec","exec without its command text"};
+            if(w=="task_exec") {
+                const int comma=scan(p,top,{","});
+                if(!is(comma,",")) throw Unsupported{"program.parallel","task_exec needs a task number and comma"};
+                s.condition=expression(p,comma,s,syn,"task",elements);
+                p=comma+1;
+            }
+            if(ends(p)) throw Unsupported{w=="exec"?"program.exec":"program.parallel",
+                                            w+" without its command text"};
             s.expression=expr(p,top,s,syn,"expression",{">>",">>>","|"});
             return finish();
         }
@@ -1834,7 +1844,7 @@ QStringList signature(const ProgramDocument &doc,const Statement &s)
     case Statement::Kind::Opaque: parts<<s.text; break;
     // 21aa
     case Statement::Kind::File: parts<<s.verb<<s.spelling; E(s.expression); break;
-    case Statement::Kind::Exec: E(s.expression); break;
+    case Statement::Kind::Exec: parts<<(s.verb.isEmpty()?QString("exec"):s.verb); E(s.condition); E(s.expression); break;
     case Statement::Kind::Report: parts<<s.verb<<s.spelling<<s.callee.toLower(); E(s.expression); break;
     case Statement::Kind::GraphicsMenu: parts<<s.verb<<s.spelling<<s.values.toList(); break;
     case Statement::Kind::Subcommand: break;
@@ -1861,29 +1871,37 @@ struct Comparison {
         return true;
     }
     bool list(const QVector<Statement> &x,const QVector<Statement> &y,const QString &where) {
+        return list(x,y,[&] { return where; });
+    }
+    bool list(const QVector<Statement> &x,const QVector<Statement> &y,const std::function<QString()> &where) {
         if(x.size()!=y.size()) {
-            difference=QString("%1 holds %2 block(s) against %3").arg(where).arg(x.size()).arg(y.size());
+            difference=QString("%1 holds %2 block(s) against %3").arg(where()).arg(x.size()).arg(y.size());
             return false;
         }
         for(int i=0;i<x.size();++i) if(!statement(x[i],y[i])) return false;
         return true;
     }
     bool statement(const Statement &x,const Statement &y) {
-        const auto label=a.label(x.authorId);
+        // 21ab: a block's label walks the whole program, so it is found only
+        // for the difference message; finding it for every block made each
+        // comparison quadratic.
+        auto label=[&] { return a.label(x.authorId); };
         if(signature(a,x)!=signature(b,y)) {
             QString e1,e2;
-            difference="block "+label+" differs: "+a.statementSource(x,&e1)+" | "+b.statementSource(y,&e2);
+            difference="block "+label()+" differs: "+a.statementSource(x,&e1)+" | "+b.statementSource(y,&e2);
             return false;
         }
         if(!entity(x.variable,y.variable) || x.parameters.size()!=y.parameters.size()) {
-            difference="block "+label+" is bound to a different entity";
+            difference="block "+label()+" is bound to a different entity";
             return false;
         }
         for(int i=0;i<x.parameters.size();++i)
-            if(!entity(x.parameters[i],y.parameters[i])) { difference="block "+label+" parameters differ"; return false; }
+            if(!entity(x.parameters[i],y.parameters[i])) { difference="block "+label()+" parameters differ"; return false; }
         statements.insert(x.authorId,y.authorId);
-        return list(x.init,y.init,"block "+label+" init") && list(x.step,y.step,"block "+label+" step") &&
-               list(x.body,y.body,"block "+label) && list(x.elseBody,y.elseBody,"block "+label+" else");
+        return list(x.init,y.init,[&] { return "block "+label()+" init"; }) &&
+               list(x.step,y.step,[&] { return "block "+label()+" step"; }) &&
+               list(x.body,y.body,[&] { return "block "+label(); }) &&
+               list(x.elseBody,y.elseBody,[&] { return "block "+label()+" else"; });
     }
 };
 
@@ -2468,7 +2486,10 @@ QMap<QString,QString> fieldValues(const ProgramDocument &doc,const Statement &s)
         if(!s.spelling.isEmpty()) f["toggle"]=s.spelling;
         if(!s.expression.trimmed().isEmpty()) f["expression"]=s.expression;
         break;
-    case Statement::Kind::Exec: f["expression"]=s.expression; break;
+    case Statement::Kind::Exec:
+        f["expression"]=s.expression;
+        if(!s.condition.isEmpty()) f["task"]=s.condition;
+        break;
     case Statement::Kind::Report:
         f["verb"]=s.verb;
         if(!s.expression.trimmed().isEmpty()) f["expression"]=s.expression;

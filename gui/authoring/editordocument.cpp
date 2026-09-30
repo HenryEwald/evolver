@@ -1117,6 +1117,45 @@ bool EditorDocument::removeAttribute(const AuthorId &id,QString *why)
     return false;
 }
 
+AuthorId EditorDocument::declareHeaderArray(HeaderArray array,QString *why)
+{
+    array.name=array.name.trimmed(); array.type=array.type.trimmed().toLower();
+    array.authorId=newAuthorId();
+    auto document=current.document;
+    document.headerArrays.append(array);
+    return commitChecked(document,current.selection,"Declare header array "+array.name,
+                         {array.authorId},why)?array.authorId:AuthorId();
+}
+
+bool EditorDocument::updateHeaderArray(const AuthorId &id,HeaderArray array,QString *why)
+{
+    array.name=array.name.trimmed(); array.type=array.type.trimmed().toLower(); array.authorId=id;
+    auto document=current.document;
+    for(auto &item:document.headerArrays) if(item.authorId==id) {
+        if(item==array) { if(why) *why="The header array is unchanged"; return false; }
+        item=array;
+        return commitChecked(document,current.selection,"Change header array "+array.name,{id},why);
+    }
+    if(why) *why="No such header array";
+    return false;
+}
+
+bool EditorDocument::removeHeaderArray(const AuthorId &id,QString *why)
+{
+    auto document=current.document;
+    for(int i=0;i<document.headerArrays.size();++i) if(document.headerArrays[i].authorId==id) {
+        const auto name=document.headerArrays[i].name;
+        document.headerArrays.removeAt(i);
+        if(!commit(document,current.selection,"Remove header array "+name)) {
+            if(why) { *why=refusal; refusal.clear(); }
+            return false;
+        }
+        return true;
+    }
+    if(why) *why="No such header array";
+    return false;
+}
+
 bool EditorDocument::setAttributeValue(const AuthorId &id,const QString &value,QString *why)
 {
     const auto *item=current.document.attribute(id);
@@ -1689,6 +1728,7 @@ void EditorDocument::takeImport(State &state,const SourceDocument &imported)
     auto take=[&](const AuthorId &id) { state.links.insert(id,imported.links(id)); };
     take(d.authorId);
     for(const auto &item:d.parameters) take(item.authorId);
+    for(const auto &item:d.headerArrays) take(item.authorId);
     for(const auto &item:d.constraints) take(item.authorId);
     for(const auto &item:d.boundaries) take(item.authorId);
     for(const auto &item:d.methodInstances) take(item.authorId);
@@ -1733,6 +1773,7 @@ QString EditorDocument::ownerAt(qsizetype offset) const
         return false;
     };
     for(const auto &item:d.parameters) if(inside(item.authorId)) return "parameter "+item.name;
+    for(const auto &item:d.headerArrays) if(inside(item.authorId)) return "header array "+item.name;
     for(const auto &item:d.constraints) if(inside(item.authorId)) return "constraint "+item.sourceLabel;
     for(const auto &item:d.boundaries) if(inside(item.authorId)) return "boundary "+item.sourceLabel;
     for(const auto &item:d.methodInstances) if(inside(item.authorId)) return "method instance "+item.name;

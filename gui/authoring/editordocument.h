@@ -200,6 +200,9 @@ public:
     AuthorId declareAttribute(ExtraAttribute attribute,QString *why=nullptr);
     bool updateAttribute(const AuthorId &attribute,ExtraAttribute value,QString *why=nullptr);
     bool removeAttribute(const AuthorId &attribute,QString *why=nullptr);
+    AuthorId declareHeaderArray(HeaderArray array,QString *why=nullptr);
+    bool updateHeaderArray(const AuthorId &id,HeaderArray array,QString *why=nullptr);
+    bool removeHeaderArray(const AuthorId &id,QString *why=nullptr);
     // The initial value of `attribute` on every selected element: an
     // initializer (attributeInitializerText() of the editor's entries), or
     // empty to clear it.  Refused with `why` when a selected element is not

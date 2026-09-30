@@ -314,8 +314,11 @@ void joinContinuations(QVector<Line> &lines)
 
 int tokenAtOrAfter(const QVector<SourceToken> &tokens, qsizetype byte)
 {
-    for(int n=0;n<tokens.size();++n) if(tokens[n].byteEnd>byte) return n;
-    return tokens.size();
+    // 21ab: tokens tile the text in order, so their ends increase; a binary
+    // search keeps an import linear (a scan per link made it quadratic).
+    const auto at=std::partition_point(tokens.cbegin(),tokens.cend(),
+                                       [&](const SourceToken &token) { return token.byteEnd<=byte; });
+    return int(at-tokens.cbegin());
 }
 
 SourceLink link(const SourceFile &file, qsizetype begin, qsizetype end,
@@ -372,6 +375,8 @@ AuthorId retainedId(const ModelDocument *previous, const QString &kind,
     if(kind=="method_instance") for(const auto &item:previous->methodInstances)
         if(item.name==label) return item.authorId;
     if(kind=="attribute") for(const auto &item:previous->attributes)   // 21m
+        if(item.name==label) return item.authorId;
+    if(kind=="header_array") for(const auto &item:previous->headerArrays)
         if(item.name==label) return item.authorId;
     // 21n: "suppress 1089#0" is the first suppress_warning 1089 line.
     if(kind=="warning") {
@@ -2314,6 +2319,31 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                       "Illegal token); write squared_gaussian_curvature",fields[0].second.first);
                 continue;
             }
+            // 21x-array-headers: a global array in the header.  Keep the
+            // initializer's exact text and link it for a preserving edit.
+            if(first=="define" && fields.size()>=4 &&
+               canonicalKeyword(fields[2].first)!="attribute") {
+                static const QRegularExpression declaration(
+                    "^\\s*define\\s+([A-Za-z_][A-Za-z_0-9]*)\\s+(real|integer)\\s*((?:\\[\\s*[0-9]+\\s*\\]\\s*)+)\\s*=\\s*(.+?)\\s*$",
+                    QRegularExpression::CaseInsensitiveOption);
+                const auto match=declaration.match(QString::fromUtf8(line.code));
+                if(match.hasMatch()) {
+                    HeaderArray item;
+                    item.name=match.captured(1); item.type=match.captured(2).toLower();
+                    item.initializer=match.captured(4);
+                    item.authorId=idFor(line,"header_array",item.name);
+                    static const QRegularExpression dimension("\\[\\s*([0-9]+)\\s*\\]");
+                    for(auto size=dimension.globalMatch(match.captured(3));size.hasNext();)
+                        item.sizes.append(size.next().captured(1).toInt());
+                    result.document.headerArrays.append(item);
+                    addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+                    addLink(result,file,item.authorId,line.begin+match.capturedStart(1),
+                            line.begin+match.capturedEnd(1),"name");
+                    addLink(result,file,item.authorId,line.begin+match.capturedStart(4),
+                            line.begin+match.capturedEnd(4),"initializer");
+                    continue;
+                }
+            }
             // 21m: `define <element> attribute NAME TYPE[n]...` is a typed
             // declaration (src/lexinit.c DEFINE_): any section spelling of
             // the element type, the name as written, the datatype in any case
@@ -3045,7 +3075,7 @@ const QStringList &patchKinds()
 {
     // 21m: extra attributes first, as the emission writes them; 21n: warning
     // controls before them.
-    static const QStringList kinds={"warning","attribute","parameter","constraint","boundary","method_instance","quantity",
+    static const QStringList kinds={"warning","attribute","header_array","parameter","constraint","boundary","method_instance","quantity",
                                     "vertex","edge","facet","body"};
     return kinds;
 }
@@ -3056,6 +3086,7 @@ QVector<PatchNode> patchNodes(const ModelDocument &d,const QString &kind)
     if(kind=="warning") for(const auto &x:d.warningControls)
         r.append({kind,x.authorId,QString(x.suppress?"suppress_warning ":"unsuppress_warning ")+QString::number(x.number)});
     if(kind=="attribute") for(const auto &x:d.attributes) r.append({kind,x.authorId,x.name});
+    if(kind=="header_array") for(const auto &x:d.headerArrays) r.append({kind,x.authorId,x.name});
     if(kind=="parameter") for(const auto &x:d.parameters) r.append({kind,x.authorId,x.name});
     if(kind=="constraint") for(const auto &x:d.constraints) r.append({kind,x.authorId,x.sourceLabel});
     if(kind=="boundary") for(const auto &x:d.boundaries) r.append({kind,x.authorId,x.sourceLabel});
@@ -3071,6 +3102,7 @@ QVector<PatchNode> patchNodes(const ModelDocument &d,const QString &kind)
 QString kindName(const QString &kind)
 {
     return kind=="method_instance"?"method instance":kind=="attribute"?"extra attribute":
+           kind=="header_array"?"header array":
            kind=="warning"?"warning control":kind;
 }
 
@@ -3264,6 +3296,9 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
             if(!was.delta.isEmpty() && !item.delta.isEmpty()) field(was.authorId,"delta",was.delta,item.delta);
             if(!was.scale.isEmpty() && !item.scale.isEmpty()) field(was.authorId,"scale",was.scale,item.scale);
         }
+    for(auto &item:mid.headerArrays) for(const auto &was:from.headerArrays)
+        if(was.authorId==item.authorId && was.sizes==item.sizes && was.type==item.type)
+            field(was.authorId,"initializer",was.initializer,item.initializer);
     // 21n: the tolerances and a warning control's number.
     if(!from.settings.constraintTolerance.isEmpty() && !mid.settings.constraintTolerance.isEmpty())
         field(from.authorId,"constraint_tolerance",from.settings.constraintTolerance,mid.settings.constraintTolerance);
@@ -4022,7 +4057,7 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
                     text+=newline;
                 }
             }
-            if(!position && kind=="attribute") {
+            if(!position && (kind=="attribute" || kind=="header_array")) {
                 // 21m: a first extra attribute goes above every other
                 // declaration, so any formula may read it.
                 int first=-1;

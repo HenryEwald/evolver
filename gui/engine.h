@@ -34,6 +34,12 @@ public:
     bool cancel();
     bool forceTerminate();
     qint64 childProcessId() const { return process.processId(); }
+    // 21ad: the child's exit code once it has exited (the error number when
+    // -x or -w ended it).
+    int exitCode() const { return childCode; }
+    // 21ae: called with each piece of the engine's standard output.
+    std::function<void(const QString &)> printed;
+    bool hasExited() const { return childExited; }
     void stop();
     // Authoritative state (phase 07). The engine owns runtime truth; these
     // hold the last complete snapshot it published at a safe boundary.
