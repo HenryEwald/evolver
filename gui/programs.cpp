@@ -190,6 +190,8 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     blockKind->addItem("Whole-model report (list topinfo, bottominfo, ...)","report");
     blockKind->addItem("Graphics output menu (P) with its answers","graphics_menu");
     blockKind->addItem("Subcommand prompt (its commands, then q)","subcommand");
+    // 21ac1: built-in runtime command forms with no registry operation.
+    blockKind->addItem("Runtime command (g, U, r N, recalc, quiet, ...)","runtime");
     form->addRow("Kind:",blockKind);
     auto *definitionRule=new QLabel("Load clears ordinary commands and single-letter overrides. "
                                     "A permanent command (::=) survives load; run the program again "
@@ -492,6 +494,15 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     menuLayout->addWidget(menuChoice); menuLayout->addWidget(menuGrid); menuLayout->addWidget(menuColors);
     menuLayout->addWidget(menuLabels); menuLayout->addWidget(menuFile,1);
     form->addRow("Menu answers:",menuRow);
+    // 21ac1: the runtime command, spelled as the engine reads it.
+    runtimeVerb=new QComboBox; runtimeVerb->setObjectName("programRuntimeVerb");
+    for(const auto &c: Authoring::ProgramDocument::runtimeCommands()) runtimeVerb->addItem(c.title,c.verb);
+    runtimeState=new QComboBox; runtimeState->setObjectName("programRuntimeState");
+    runtimeState->addItem("on (bare)",QString()); runtimeState->addItem("on","on"); runtimeState->addItem("off","off");
+    auto runtimeRow=new QWidget; auto runtimeLayout=new QHBoxLayout(runtimeRow);
+    runtimeLayout->setContentsMargins(0,0,0,0);
+    runtimeLayout->addWidget(runtimeVerb,1); runtimeLayout->addWidget(runtimeState);
+    form->addRow("Runtime:",runtimeRow);
     fileRule=new QLabel; fileRule->setObjectName("programFileRule"); fileRule->setWordWrap(true);
     fileManual=new QPushButton("Manual"); fileManual->setObjectName("programFileManual");
     fileManual->setToolTip("Open the local manual section on this command");
@@ -727,7 +738,7 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
         const auto url=fileManualUrl();
         if(!url.isEmpty()) QDesktopServices::openUrl(QUrl(url));
     });
-    for(auto *combo: {fileVerb,fileArgumentKind,reportVerb,menuChoice})
+    for(auto *combo: {fileVerb,fileArgumentKind,reportVerb,menuChoice,runtimeVerb,runtimeState})
         connect(combo,&QComboBox::currentIndexChanged,this,[this] { updateFormVisibility(); });
     connect(fileArgumentFromBuilder,&QPushButton::clicked,this,[this] {
         QString why; const auto text=builderSource(&why);
@@ -1372,7 +1383,8 @@ void ProgramPanel::updateFormVisibility()
     const bool parallel=kind=="parallel_exec" || kind=="task_exec";
     const bool redirectable=output || kind=="call" || kind=="file" || kind=="exec" || parallel || kind=="report" ||
                             kind=="graphics_menu" || kind=="subcommand" || kind=="block" || kind=="action" ||
-                            kind=="element_verb" || kind=="set_attribute" || kind=="assignment";
+                            kind=="element_verb" || kind=="set_attribute" || kind=="assignment" ||
+                            kind=="runtime";
     const bool redirected=redirectable && !outputTo->currentData().toString().isEmpty();
     showRow(outputTo,redirectable);
     outputTargetKind->setVisible(redirected); outputTarget->setVisible(redirected);
@@ -1414,11 +1426,17 @@ void ProgramPanel::updateFormVisibility()
     const auto *called=kind=="call"?editor.program().variable(callTarget->currentData().toString()):nullptr;
     const bool commandCall=(called && called->role=="command") ||
                            callTarget->currentData().toString().startsWith("engine-command:");
+    // 21ac1: the repeat count of U and r.
+    const auto *runtime=kind=="runtime"?ProgramDocument::runtimeCommand(runtimeVerb->currentData().toString()):nullptr;
+    const bool repeated=runtime && (runtime->argument=="count" || runtime->argument=="repeat");
     const bool tested=kind=="block" || kind=="if" || kind=="while" || kind=="do_while" || kind=="for" ||
-                      kind=="task_exec" || commandCall;
+                      kind=="task_exec" || commandCall || repeated;
     condition->setVisible(tested); conditionFromBuilder->setVisible(tested); conditionLabel->setVisible(tested);
-    conditionLabel->setText(kind=="task_exec"?"Task number:":kind=="block" || commandCall?"Repeat count:":"Test:");
+    conditionLabel->setText(kind=="task_exec"?"Task number:":kind=="block" || commandCall || repeated?"Repeat count:":
+                            "Test:");
     condition->setPlaceholderText(commandCall?"empty: run the command once":
+                                  repeated && runtime->argument=="count"?"how many times, for example 2":
+                                  repeated?"empty: once":
                                   kind=="task_exec"?"task number (0 in this non-MPI build)":
                                   kind=="block"?"empty: run once as a compound block { }":
                                   kind=="for"?"empty: loop until a break":"condition, for example total_energy > 5");
@@ -1469,8 +1487,10 @@ void ProgramPanel::updateFormVisibility()
         for(auto *w: std::initializer_list<QWidget *>{menuGrid,menuColors,menuLabels})
             w->setVisible(kind=="graphics_menu" && choice=="3");
         menuFile->setVisible(kind=="graphics_menu" && choice!="0");
+        showRow(runtimeVerb,kind=="runtime");
+        runtimeState->setVisible(runtime && runtime->argument=="state");
         const bool measured=kind=="file" || kind=="exec" || parallel || kind=="report" || kind=="graphics_menu" ||
-                            kind=="subcommand";
+                            kind=="subcommand" || kind=="runtime";
         // An assignment with backquoted commands, or the slot for them.
         const auto *selected=editor.program().find(selectedBlock());
         const bool backquote=(selected && selected->backquoted() && kind=="assignment") ||
@@ -1484,9 +1504,10 @@ void ProgramPanel::updateFormVisibility()
             Statement shown;
             shown.kind=kind=="file"?Statement::Kind::File:kind=="exec" || parallel?Statement::Kind::Exec:
                        kind=="report"?Statement::Kind::Report:kind=="graphics_menu"?Statement::Kind::GraphicsMenu:
-                       Statement::Kind::Subcommand;
+                       kind=="runtime"?Statement::Kind::Runtime:Statement::Kind::Subcommand;
             shown.verb=kind=="file"?verbData.section('|',0,0):kind=="report"?report:choice;
             if(kind=="exec" || parallel) shown.verb=kind;
+            if(kind=="runtime") shown.verb=runtimeVerb->currentData().toString();
             shown.spelling=verbData.section('|',1);
             fileRule->setText(ProgramDocument::fileEffect(shown));
         }
@@ -1506,9 +1527,11 @@ QString ProgramPanel::fileManualUrl()
         chosen.kind=kind=="file"?Statement::Kind::File:kind=="exec" || kind=="parallel_exec" ||
                     kind=="task_exec"?Statement::Kind::Exec:
                     kind=="report"?Statement::Kind::Report:kind=="graphics_menu"?Statement::Kind::GraphicsMenu:
-                    kind=="subcommand"?Statement::Kind::Subcommand:Statement::Kind::Assignment;        chosen.verb=kind=="file"?fileVerb->currentData().toString().section('|',0,0):
+                    kind=="subcommand"?Statement::Kind::Subcommand:
+                    kind=="runtime"?Statement::Kind::Runtime:Statement::Kind::Assignment;        chosen.verb=kind=="file"?fileVerb->currentData().toString().section('|',0,0):
                     kind=="report"?reportVerb->currentData().toString():menuChoice->currentData().toString();
         if(kind=="exec" || kind=="parallel_exec" || kind=="task_exec") chosen.verb=kind;
+        if(kind=="runtime") chosen.verb=runtimeVerb->currentData().toString();
     }
     const auto page=ProgramDocument::fileManual(chosen);
     ActionSpec spec;
@@ -1713,6 +1736,17 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
                 return std::nullopt;
             }
         }
+    } else if(kind=="runtime") {
+        // 21ac1
+        s.kind=Statement::Kind::Runtime;
+        s.verb=runtimeVerb->currentData().toString();
+        const auto *command=ProgramDocument::runtimeCommand(s.verb);
+        if(!command) { if(why) *why="choose the runtime command"; return std::nullopt; }
+        if(command->argument=="count" || command->argument=="repeat") s.condition=condition->text().trimmed();
+        if(command->argument=="count" && s.condition.isEmpty()) {
+            if(why) *why="enter how many times "+s.verb+" runs"; return std::nullopt;
+        }
+        if(command->argument=="state") s.spelling=runtimeState->currentData().toString();
     } else if(kind=="report") {
         s.kind=Statement::Kind::Report;
         s.verb=reportVerb->currentData().toString();
@@ -2163,6 +2197,12 @@ void ProgramPanel::loadForm(const Statement &s)
         if(s.kind==Statement::Kind::Exec && s.verb=="task_exec") condition->setText(s.condition);
         break;
     }
+    case Statement::Kind::Runtime:   // 21ac1
+        blockKind->setCurrentIndex(blockKind->findData("runtime"));
+        runtimeVerb->setCurrentIndex(qMax(0,runtimeVerb->findData(s.verb)));
+        runtimeState->setCurrentIndex(qMax(0,runtimeState->findData(s.spelling)));
+        condition->setText(s.condition);
+        break;
     case Statement::Kind::Report:
         blockKind->setCurrentIndex(blockKind->findData("report"));
         reportVerb->setCurrentIndex(qMax(0,reportVerb->findData(s.verb)));

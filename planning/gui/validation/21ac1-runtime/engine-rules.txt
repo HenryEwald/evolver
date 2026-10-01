@@ -1,0 +1,25 @@
+21ac1 runtime command forms: measured CLI rules (bin/evolver.exe -p1, 2026-10-01)
+
+Probes: probe-forms.cmd, probe-quiet.cmd and probe-clipped.cmd on fe/cube.fe,
+and probe-clipped.cmd on fe/twointor.fe. Transcripts: probe-*-*.txt.
+
+g                 One iteration: "1. area: 5.13907252918614 energy: ... scale: 0.185675".
+U                 Flips conjugate gradient: "Conjugate gradient now ON. (was off)".
+U 2               Flips twice (OFF then ON): src/command.yac SINGLE_LETTER_ rexpr repeats.
+conj_grad         A bare toggle is ON_ (src/command.yac `TOGGLENAME_ { makenode($1.i,ON_,0) }`):
+                  "Conjugate gradient now ON. (was on)".
+r 2               Refines twice; prints counts after each (cube.fe 14 -> 50 -> 194 vertices).
+recalc            Prints nothing.
+quiet on          Suppresses command echo and iteration/refinement reports; print still prints.
+quiet off         Prints "Quiet OFF. (was on)".
+autodisplay       Bare = on: "Autodisplay ON. (was off)"; (autodisplay) then reads 1.
+hessian_seek      Bare: default bound 1 (doc/commands.htm#hessian_seek); prints an iteration line.
+reorder_storage   Without the *_order_key attributes: ERROR 2188 "reorder_storage:
+                  vertex_order_key attribute not defined."; with -x the program ends.
+clipped           Same as clipped_cells; (clipped) reads 1, raw_cells resets it to 0.
+                  On a non-torus model: WARNING 1254 "CLIPPED mode has no effect since torus
+                  model not used." The program continues.
+
+Typed elsewhere (the importer prefers the action registry): g N (evolve.go), bare r
+(mesh.refine letter form), conj_grad on|off, autodisplay on|off, hessian_seek N.
+Not typed: recalc N and reorder_storage N (the grammar takes no argument).

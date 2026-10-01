@@ -1,8 +1,23 @@
 # Integrated GUI implementation status
 
-Updated: 2026-09-29
+Updated: 2026-10-01
 
 ## Current state
+
+Card [21ac1](sessions/21ac1.md) types the runtime command forms. The 40
+runtime-command occurrences of the 21ac audit (`g`, `U`, `r N`, `recalc`,
+`quiet on/off`, and the bare `autodisplay`, `conj_grad`, `hessian_seek`,
+`reorder_storage` and `clipped`) are now `Runtime` program blocks. The
+Program dock shows each one's spelling, count or state, measured effect and
+local manual section. Registry forms such as `g 5` stay operation blocks.
+The [real-engine gate](validation/21ac1-runtime/checks.txt) passes 24/24.
+Handwritten and generated text print the same values in a separate engine,
+the active engine and the CLI. Acceptance passes 47/47, and the
+`roundtrip.opaque` tally falls from 65 to 25. The row stays `partial_21ac`
+until 21ac4. The [59-route regression](validation/21ac1-native/regressions.txt)
+has no unexpected failure; the shell route passed when rerun alone. V01
+passes 1294/1294 and smoke passes. The engine and CLI in `bin/` were rebuilt
+from HEAD (`build-21-native`), because the 09-23 binaries predated 21ae.
 
 Card [21ae](sessions/21ae.md) closes session close, exit, help and the
 working directory (D-103). File > Close model sends `quit`; the engine
@@ -405,11 +420,11 @@ card's own gate directory. See the procedure in [session 21](sessions/21.md).
 
 ## Exact next task
 
-Card **[21ac1](sessions/21ac1.md)** - runtime command forms, then
-[21ac2](sessions/21ac2.md), [21ac3](sessions/21ac3.md) and the closing
+Card **[21ac2](sessions/21ac2.md)** - geometry command calls, then
+[21ac3](sessions/21ac3.md) and the closing
 [21ac4](sessions/21ac4.md) audit. [21ab1](sessions/21ab1.md) remains an
 independent performance card.
 Operational card 21ad is closed (it ran ahead of the 21ac splits at the
-user's request); the next operational card is [21ae](sessions/21ae.md).
+user's request), as is 21ae; [21ac1](sessions/21ac1.md) is closed (2026-10-01).
 
-Copy/paste prompt: `Implement continuation 21ac1 (Runtime command forms) from planning/gui/sessions/21ac1.md. Read the 21ac audit first; run its real-engine gate, update coverage/status, and stop.`
+Copy/paste prompt: `Implement continuation 21ac2 (Geometry command calls) from planning/gui/sessions/21ac2.md. Read the 21ac audit and 21ac1 first; run its real-engine gate, update coverage/status, and stop.`

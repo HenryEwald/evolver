@@ -158,7 +158,10 @@ struct Statement {
                       // 21aa: file and system commands, exec, whole-model list
                       // reports, the prompting graphics menu and the
                       // subcommand prompt (see the 21aa fields below)
-                      File, Exec, Report, GraphicsMenu, Subcommand };
+                      File, Exec, Report, GraphicsMenu, Subcommand,
+                      // 21ac1: a built-in runtime command form with no
+                      // registry operation (see the 21ac1 fields below)
+                      Runtime };
 
     AuthorId authorId;
     Kind kind=Kind::Action;
@@ -284,11 +287,18 @@ struct Statement {
     // Assignment: `init` holds the backquoted commands the engine runs before
     // the value (src/command.yac `rexpr : backquote commands BACKQUOTE_COMMA_
     // rexpr`), emitted `name := ` + "`" + commands + "`, value".
+    // ---- 21ac1 ---------------------------------------------------------------
+    // Runtime: `verb` is a runtimeCommands() word exactly as the engine
+    // spells it (g, U, r, recalc, quiet, autodisplay, conj_grad,
+    // hessian_seek, reorder_storage, clipped); `condition` is the repeat
+    // count of U and r, and `spelling` quiet's "on" or "off" (empty: bare,
+    // which the engine reads as on).  Forms the action registry already
+    // types (`g 5`, `r`, `conj_grad on`, `hessian_seek 2`) stay Action blocks.
     static bool redirectable(Kind kind) {
         return kind==Kind::Action || kind==Kind::Assignment || kind==Kind::Print || kind==Kind::Printf ||
                kind==Kind::SetAttribute || kind==Kind::ElementVerb || kind==Kind::Call || kind==Kind::File ||
                kind==Kind::Exec || kind==Kind::Report || kind==Kind::GraphicsMenu || kind==Kind::Block ||
-               kind==Kind::Subcommand;
+               kind==Kind::Subcommand || kind==Kind::Runtime;
     }
     bool backquoted() const { return kind==Kind::Assignment && !init.isEmpty(); }
 
@@ -508,6 +518,14 @@ public:
     static const QStringList &fileVerbs();
     static const QStringList &reportVerbs();
     static QStringList menuPrompts(const QString &choice);
+    // 21ac1: the built-in runtime command forms a Runtime block holds, in
+    // Program dock order.  `argument` is "none", "repeat" (an optional
+    // repeat count in `condition`), "count" (a required one) or "state" (an
+    // optional on or off in `spelling`).  The effect is measured on the CLI
+    // (planning/gui/validation/21ac1-runtime/engine-rules.txt).
+    struct RuntimeCommand { QString verb,title,argument,manual,effect; };
+    static const QList<RuntimeCommand> &runtimeCommands();
+    static const RuntimeCommand *runtimeCommand(const QString &verb);
     // 21aa: the model loads of the program (load and permload blocks), in
     // document order, for the shell's model origin after a Run.
     QVector<const Statement *> modelLoads() const;

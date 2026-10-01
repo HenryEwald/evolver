@@ -266,6 +266,9 @@ public:
     QPushButton *fileArgumentFromBuilder=nullptr,*fileManual=nullptr;
     QLabel *fileRule=nullptr;
     QString fileManualUrl();
+    // 21ac1: a runtime command form (g, U, r N, recalc, quiet, ...) and
+    // quiet's on/off; the repeat count of U and r is the condition field.
+    QComboBox *runtimeVerb=nullptr,*runtimeState=nullptr;
 
     QMap<QString,QString> actionArguments;   // the operation block being edited
 

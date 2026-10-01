@@ -696,6 +696,7 @@ int verifyOutput(Shell &,Engine &,const QString &,const QString &);           //
 int verifyFileCommands(Shell &,Engine &,const QString &,const QString &);     // 21aa
 int verifyStartupOptions(Shell &,Engine &,const QString &,const QString &);  // 21ad
 int verifySession(Shell &,Engine &,const QString &,const QString &);         // 21ae
+int verifyRuntimeCommands(Shell &,Engine &,const QString &,const QString &); // 21ac1
 int verifyQuantityMethods(Shell &,Engine &,const QString &,const QString &);     // 21p
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);

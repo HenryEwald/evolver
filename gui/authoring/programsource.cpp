@@ -793,6 +793,38 @@ struct Parser {
             return end(i) || boundary(i,top) || is(i,";") || is(i,"}") || is(i,"else") || redirectAt(i) ||
                    (backquotes>0 && is(i,"`"));
         };
+        // ---- 21ac1: built-in runtime command forms with no registry
+        // operation (src/command.yac SINGLE_LETTER_ [rexpr], RECALC_,
+        // TOGGLENAME_ [toggle], HESSIAN_SEEK_, REORDER_STORAGE_).  A form the
+        // registry types (g 5, r, conj_grad on, hessian_seek 2) is refused
+        // here so the action reads it; a letter the program defines is its
+        // command.
+        if(ident(p) && !is(p+1,":=") && !is(p+1,"::=") && !is(p+1,":::=") && !is(p+1,"(") && !is(p+1,"[") &&
+           !is(p+1,".")) {
+            const auto spelled=tok(p).text;
+            const auto *command=ProgramDocument::runtimeCommand(spelled.size()==1?spelled:w);
+            const bool letterTaken=spelled.size()==1 &&
+                                   (!callable(spelled,"command").isEmpty() || globals.contains(spelled.toLower()));
+            if(command && !letterTaken) {
+                const int at=p;
+                const auto &argument=command->argument;
+                if(argument=="count" && ends(p+1)) throw Unsupported{"roundtrip.opaque",spelled+" without a count"};
+                if((argument=="none" || argument=="state") && !ends(p+1) &&
+                   !(argument=="state" && (is(p+1,"on") || is(p+1,"off")) && ends(p+2)))
+                    throw Unsupported{"roundtrip.opaque",spelled+" with an argument"};
+                s.kind=Statement::Kind::Runtime;
+                s.verb=command->verb;
+                field("verb",at);
+                ++p;
+                if(argument=="state" && !ends(p)) {
+                    s.spelling=word(p);
+                    field("toggle",p);
+                    ++p;
+                } else if((argument=="count" || argument=="repeat") && !ends(p))
+                    s.condition=expr(p,top,s,syn,"condition",{">>",">>>","|"});
+                return finish();
+            }
+        }
         // File and system commands (src/command.yac READ_, LOAD_, PERMLOAD_,
         // ADDLOAD_, DUMP_, LOGFILE_, KEYLOGFILE_, SYSTEM_, CHDIR_,
         // POSTSCRIPT_, OOGLFILE_, BINARY_OFF_FILE_, SHELL_).
@@ -1848,6 +1880,7 @@ QStringList signature(const ProgramDocument &doc,const Statement &s)
     case Statement::Kind::Report: parts<<s.verb<<s.spelling<<s.callee.toLower(); E(s.expression); break;
     case Statement::Kind::GraphicsMenu: parts<<s.verb<<s.spelling<<s.values.toList(); break;
     case Statement::Kind::Subcommand: break;
+    case Statement::Kind::Runtime: parts<<s.verb<<s.spelling; E(s.condition); break;   // 21ac1
     }
     if(s.kind==Statement::Kind::Assignment) parts<<QString::number(s.init.size());   // 21aa: backquoted commands
     if(s.kind!=Statement::Kind::Print && s.kind!=Statement::Kind::Printf) { parts<<s.redirect; E(s.target); }
@@ -2389,6 +2422,7 @@ QString shapeKey(const ProgramDocument &doc,const Statement &s)
         k<<s.verb<<s.spelling<<(s.expression.trimmed().isEmpty()?"":"expression")<<(s.callee.isEmpty()?"":"name");
         break;
     case Statement::Kind::GraphicsMenu: k<<s.spelling<<QString::number(s.values.size()); break;
+    case Statement::Kind::Runtime: k<<s.verb<<s.spelling<<(s.condition.trimmed().isEmpty()?"":"repeat"); break;
     default: break;
     }
     if(s.kind==Statement::Kind::Assignment) k<<QString::number(s.init.size());   // 21aa
@@ -2500,6 +2534,11 @@ QMap<QString,QString> fieldValues(const ProgramDocument &doc,const Statement &s)
         for(int i=0;i<s.values.size();++i) f["value:"+QString::number(i)]=s.values[i];
         break;
     case Statement::Kind::Subcommand: break;
+    case Statement::Kind::Runtime:   // 21ac1
+        f["verb"]=s.verb;
+        if(!s.condition.trimmed().isEmpty()) f["condition"]=s.condition;
+        if(!s.spelling.isEmpty()) f["toggle"]=s.spelling;
+        break;
     }
     if(!s.redirect.isEmpty()) { f["redirect"]=s.redirect; f["target"]=s.target; }   // 21z
     return f;

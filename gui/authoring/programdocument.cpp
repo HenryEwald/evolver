@@ -91,7 +91,8 @@ const QList<QPair<Statement::Kind,QString>> &kindNames()
         {Statement::Kind::FixNamed,"fix_named"},
         {Statement::Kind::Abort,"abort"},{Statement::Kind::Quit,"quit"},   // 21z
         {Statement::Kind::File,"file"},{Statement::Kind::Exec,"exec"},{Statement::Kind::Report,"report"},
-        {Statement::Kind::GraphicsMenu,"graphics_menu"},{Statement::Kind::Subcommand,"subcommand"}};   // 21aa
+        {Statement::Kind::GraphicsMenu,"graphics_menu"},{Statement::Kind::Subcommand,"subcommand"},   // 21aa
+        {Statement::Kind::Runtime,"runtime"}};   // 21ac1
     return list;
 }
 
@@ -1087,6 +1088,17 @@ QString ProgramDocument::statementSource(const Statement &s,QString *error) cons
         if(s.spelling=="numbered") return "P "+s.verb;
         return s.spelling=="quoted"?QString("'P'"):QString("P");
     case Statement::Kind::Subcommand: return "subcommand";
+    case Statement::Kind::Runtime: {
+        // 21ac1: the form exactly as the engine spells it.
+        const auto *command=runtimeCommand(s.verb);
+        if(!command) return fail("Choose the runtime command");
+        const auto count=s.condition.trimmed();
+        if(command->argument=="count" && count.isEmpty()) return fail(s.verb+" needs a repeat count here");
+        if((command->argument=="count" || command->argument=="repeat") && !count.isEmpty()) return s.verb+" "+count;
+        if(command->argument=="state" && (s.spelling=="on" || s.spelling=="off")) return s.verb+" "+s.spelling;
+        if(command->argument=="state" && !s.spelling.isEmpty()) return fail("Choose on, off or the bare form");
+        return s.verb;
+    }
     case Statement::Kind::Action: {
         const auto spec=effectiveSpec(s);
         if(!spec) return fail("'"+s.actionId+"' is not an action in the registry");
@@ -1396,6 +1408,10 @@ QString ProgramDocument::describe(const Statement &s) const
         return "Graphics output menu: "+shown+" answering "+answers.join(" | ");
     }
     case Statement::Kind::Subcommand: return "Subcommand prompt: "+shown+" ... q";
+    case Statement::Kind::Runtime: {
+        const auto *command=runtimeCommand(s.verb);
+        return (command?command->title:QString("Runtime command"))+": "+shown;
+    }
     }
     return text;
 }
@@ -1416,6 +1432,53 @@ const QStringList &ProgramDocument::reportVerbs()
     static const QStringList verbs={"topinfo","bottominfo","attributes","procedures","constraint","boundary",
                                     "quantity","method_instance"};
     return verbs;
+}
+
+const QList<ProgramDocument::RuntimeCommand> &ProgramDocument::runtimeCommands()
+{
+    // src/command.yac: SINGLE_LETTER_ [rexpr] (g, U, r), RECALC_, TOGGLENAME_
+    // [toggle] (a bare toggle is ON_), HESSIAN_SEEK_ and REORDER_STORAGE_.
+    // Effects measured on the CLI with fe/cube.fe and fe/twointor.fe
+    // (planning/gui/validation/21ac1-runtime/engine-rules.txt).
+    static const QList<RuntimeCommand> list={
+        {"g","One iteration (g)","none","single.htm#g",
+         "g runs one iteration of the current solver and prints its area, energy and scale line. Run iterations "
+         "(g 5) is the registry operation with a count."},
+        {"U","Flip conjugate gradient (U)","repeat","single.htm#U",
+         "U flips conjugate gradient: on if it was off, off if it was on, and prints 'Conjugate gradient now ON. "
+         "(was off)'. With a repeat count it flips that many times (U 2 leaves the mode as it was)."},
+        {"r","Refine N times (r N)","count","single.htm#r",
+         "r N refines the whole mesh N times, printing the element counts and memory after each refinement "
+         "(r 2 takes cube.fe from 14 to 194 vertices). Refine whole mesh (r) is the registry operation for one."},
+        {"recalc","Recalculate (recalc)","none","commands.htm#recalc",
+         "recalc recomputes every energy, quantity and constraint value for the current coordinates and prints "
+         "nothing; use it after changing a variable that the engine does not track."},
+        {"quiet","Quiet output (quiet)","state","toggle.htm#quiet",
+         "quiet on (or bare quiet) stops the echo of commands and the iteration and refinement reports; print and "
+         "printf still print. quiet off restores them and prints 'Quiet OFF. (was on)'."},
+        {"autodisplay","Engine display on (autodisplay)","none","toggle.htm#autodisplay",
+         "A bare autodisplay is autodisplay on: it prints 'Autodisplay ON. (was off)'. Engine display (autodisplay "
+         "on/off) is the registry operation."},
+        {"conj_grad","Conjugate gradient on (conj_grad)","none","toggle.htm#conj_grad",
+         "A bare conj_grad is conj_grad on: it prints 'Conjugate gradient now ON. (was ...)' and restarts the "
+         "direction history. Conjugate gradient (conj_grad on/off) is the registry operation."},
+        {"hessian_seek","Hessian seek, bound 1 (hessian_seek)","none","commands.htm#hessian_seek",
+         "A bare hessian_seek seeks along the Newton direction with the default bound 1 and prints an iteration "
+         "line; Hessian seek... (hessian_seek bound) is the registry operation with a bound."},
+        {"reorder_storage","Reorder element storage (reorder_storage)","none","commands.htm#reorder_storage",
+         "reorder_storage sorts element storage by the vertex_order_key, edge_order_key, facet_order_key, "
+         "body_order_key and facetedge_order_key attributes (fe/reorder.cmd defines them); without them it is "
+         "ERROR 2188 and the program ends."},
+        {"clipped","Clip to the unit cell (clipped)","none","toggle.htm#clipped",
+         "clipped is clipped_cells: the torus display is clipped to the fundamental region. On a model that is not "
+         "a torus it is only WARNING 1254."}};
+    return list;
+}
+
+const ProgramDocument::RuntimeCommand *ProgramDocument::runtimeCommand(const QString &verb)
+{
+    for(const auto &c: runtimeCommands()) if(c.verb==verb) return &c;
+    return nullptr;
 }
 
 QStringList ProgramDocument::menuPrompts(const QString &choice)
@@ -1448,6 +1511,9 @@ QString ProgramDocument::fileManual(const Statement &s)
                "commands.htm#list";
     case Statement::Kind::GraphicsMenu: return "single.htm#P";
     case Statement::Kind::Subcommand: return "commands.htm#subcommand";
+    case Statement::Kind::Runtime:
+        if(const auto *command=runtimeCommand(s.verb)) return command->manual;
+        return "single.htm#single letter";
     case Statement::Kind::Assignment: return "syntax.htm#backquote";
     default: break;
     }
@@ -1495,6 +1561,10 @@ QString ProgramDocument::fileEffect(const Statement &s)
                "block's locals or parameters (ERROR 2381); an error or abort in it ends the whole program.";
     if(s.kind==Statement::Kind::Report)
         return "list "+s.verb+" prints the report to standard output.";
+    if(s.kind==Statement::Kind::Runtime) {
+        const auto *command=runtimeCommand(s.verb);
+        return command?command->effect:QString("Choose the runtime command.");
+    }
     if(s.kind==Statement::Kind::GraphicsMenu)
         return "P opens the graphics output menu, which reads its choice and answers from the program's next "
                "lines. The block keeps them together; a torus model or a zoomed view asks one more question first, "
@@ -3042,6 +3112,7 @@ struct Checker {
         case Statement::Kind::Report: report(s); break;
         case Statement::Kind::GraphicsMenu: menu(s); break;
         case Statement::Kind::Subcommand: subcommand(s); break;
+        case Statement::Kind::Runtime: runtime(s); break;
         }
         // 21aa: a redirection of any other command (print and printf check
         // their own above).
@@ -3146,6 +3217,31 @@ struct Checker {
         if(s.verb=="keylogfile" && !toggle)
             issue(out,"file_keylog","keylogfile records typed input only: the commands of this program are not "
                   "recorded (measured: the file stays empty)",s.authorId,"verb",Diagnostic::Warning);
+    }
+    // 21ac1: a built-in runtime command form.
+    void runtime(const Statement &s) {
+        const auto *command=ProgramDocument::runtimeCommand(s.verb);
+        if(!command) {
+            issue(out,"runtime_verb","Choose the runtime command",s.authorId,"verb");
+            return;
+        }
+        const auto count=s.condition.trimmed();
+        if(command->argument=="count" && count.isEmpty())
+            issue(out,"runtime_count",s.verb+" needs a repeat count here (a bare "+s.verb+" is Refine whole mesh)",
+                  s.authorId,"condition");
+        if(!count.isEmpty()) {
+            if(command->argument!="count" && command->argument!="repeat")
+                issue(out,"runtime_count",s.verb+" takes no repeat count",s.authorId,"condition");
+            else expression(s,s.condition,"condition",false);
+        }
+        if(!s.spelling.isEmpty() && (command->argument!="state" || (s.spelling!="on" && s.spelling!="off")))
+            issue(out,"runtime_state","Choose on, off or the bare form",s.authorId,"toggle");
+        // A single letter the program redefines runs that definition instead.
+        if(s.verb.size()==1)
+            if(const auto *v=doc.variableNamed(s.verb); v && v->role=="command")
+                issue(out,"runtime_redefined","This program redefines '"+s.verb+"' (block "+doc.label(v->owner)+
+                      "); the bare letter runs that definition, not the built-in command",s.authorId,"verb",
+                      Diagnostic::Warning);
     }
     void execCommand(const Statement &s) {
         if(s.expression.trimmed().isEmpty()) {
@@ -3585,6 +3681,12 @@ struct Emitter {
         case Statement::Kind::GraphicsMenu:
             if(s.spelling=="numbered") field(s.authorId,"verb",text,lineBegin,prefix,s.verb,1);
             break;
+        case Statement::Kind::Runtime: {   // 21ac1
+            const int at=field(s.authorId,"verb",text,lineBegin,prefix,s.verb,0);
+            if(!s.condition.trimmed().isEmpty()) field(s.authorId,"condition",text,lineBegin,prefix,s.condition,at);
+            else if(!s.spelling.isEmpty()) field(s.authorId,"toggle",text,lineBegin,prefix,s.spelling,at);
+            break;
+        }
 
         default: break;
         }
@@ -3992,6 +4094,11 @@ QJsonObject statementToJson(const Statement &s)
     }
     case Statement::Kind::Subcommand:
         o.insert("body",statementsToJson(s.body));
+        break;
+    case Statement::Kind::Runtime:   // 21ac1
+        o.insert("verb",s.verb);
+        if(!s.condition.isEmpty()) o.insert("condition",s.condition);
+        if(!s.spelling.isEmpty()) o.insert("spelling",s.spelling);
         break;
     case Statement::Kind::Procedure:
     case Statement::Kind::Function: {

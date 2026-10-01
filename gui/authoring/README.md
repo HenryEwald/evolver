@@ -1353,3 +1353,20 @@ file's bytes. A load named by an expression, inside exec text, or relative
 after a chdir makes the origin `Program` (unresolved), which Save for CLI
 refuses. The measurements (143 CLI probes) are in
 `planning/gui/validation/21aa-files/engine-rules.txt`.
+
+### 21ac1 runtime command forms
+
+Built-in runtime commands that no registry operation types are
+`Kind::Runtime`, from the catalog `ProgramDocument::runtimeCommands()`: `g`
+(one iteration), `U` and `U N` (flip conjugate gradient), `r N` (refine N
+times), `recalc`, `quiet`, `quiet on` and `quiet off`, and the bare forms
+`autodisplay`, `conj_grad`, `hessian_seek`, `reorder_storage` and `clipped`.
+`verb` keeps the engine's spelling, `condition` the repeat count of U and r,
+and `spelling` quiet's on or off. Forms the action registry types (`g 5`,
+`r`, `conj_grad on`, `autodisplay off`, `hessian_seek 2`) stay operation
+blocks; a letter the program redefines stays a call of its definition, and
+the check warns when a Runtime letter block meets such a definition. The
+Program dock kind "Runtime command" shows the form, its count or state, the
+measured effect (`fileEffect`) and the local manual section (`fileManual`).
+The measurements are in
+`planning/gui/validation/21ac1-runtime/engine-rules.txt`.
