@@ -10,6 +10,7 @@ int bridge_input(char *,int,const char *,const char *);
 int bridge_cancel_point(void);
 void bridge_geometry(void);
 void bridge_close(int);
+void bridge_system(const char *);
 #ifdef WIN32
 FILE *bridge_fopen(const char *,const char *);
 #define fopen bridge_fopen
@@ -29,5 +30,6 @@ int bridge_chdir(const char *);
 #define bridge_error(a,b,c) ((void)0)
 #define bridge_close(a) ((void)0)
 #define bridge_geometry() ((void)0)
+#define bridge_system(a) system(a)
 #endif
 #endif

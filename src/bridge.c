@@ -230,11 +230,51 @@ static long bridge_boundary_count(void);
 /* Capability enablement. Build features come from the options actually
    compiled in; model features come from web, each with the source guard that
    makes the operation unavailable. Never a hard-coded list. */
+/* 21ag: owner-thread result of the existing CRT call. CLI behavior is unchanged.
+   On POSIX this is the raw wait status; on Windows it is the process status. */
+static int system_result_known,system_result;
+void bridge_system(const char *command_line)
+{
+  char result[100];
+  system_result=system(command_line);
+  system_result_known=1;
+  sprintf(result,"External process status: %d\n",system_result);
+  outstring(result);
+}
+
 static void add_capabilities(cJSON *values,int loaded)
 {
   cJSON *caps=cJSON_AddObjectToObject(values,"capabilities");
   int simplex=loaded && web.representation==SIMPLEX;
   cJSON_AddBoolToObject(caps,"model_loaded",loaded?1:0);
+  cJSON_AddBoolToObject(caps,"external_shell",0);
+  cJSON_AddStringToObject(caps,"external_shell_reason",
+    "Unavailable in the isolated engine: shell requires an interactive terminal; "
+    "the bridge does not forward terminal input to child processes. Use system "
+    "with an explicit command line for a noninteractive command.");
+  cJSON_AddBoolToObject(caps,"geomview_transport",0);
+#ifndef OOGL
+  cJSON_AddStringToObject(caps,"geomview_transport_reason",
+    "Unavailable: this engine is not compiled for Geomview (no OOGL; error 2076). "
+#ifdef WIN32
+    "Native Windows has no Geomview reader. "
+#endif
+    "OOGL file export remains available.");
+#elif defined(WIN32)
+  cJSON_AddStringToObject(caps,"geomview_transport_reason",
+    "Unavailable: there is no Windows version of Geomview (error 2414); "
+    "no Geomview reader is connected. OOGL file export remains available.");
+#else
+  cJSON_AddStringToObject(caps,"geomview_transport_reason",
+    "Unavailable: no Geomview reader endpoint is configured in this isolated "
+    "engine session. OOGL file export remains available.");
+#endif
+  /* 21af / 21aa: the 2.30c evaluator refuses PERMLOAD_ with 3364 at
+     the prompt, from a read file and from a permanent command. */
+  cJSON_AddBoolToObject(caps,"permload",0);
+  cJSON_AddStringToObject(caps,"permload_reason",
+    "Unavailable in this engine: bare and permanent-defined permload both "
+    "raise error 3364 (calling permload in non-permanent command), loading nothing.");
 #ifdef METIS
   cJSON_AddBoolToObject(caps,"metis_partitioning",loaded?1:0);
 #else
@@ -1199,8 +1239,22 @@ static void snapshot_locked(const char *state,uint64_t query)
   }
   cJSON_AddBoolToObject(values,"detail_truncated",budget.truncated);
   add_capabilities(values,loaded);
+  if(system_result_known)
+    cJSON_AddNumberToObject(values,"last_system_status",system_result);
   add_redefined_letters(values,loaded);
   add_working_directory(values);
+  /* 21af: publish the owner flags, not an inferred result of a command.
+     start_*logfile may report fopen failure only on stderr. */
+  {
+    cJSON *logs=cJSON_AddObjectToObject(values,"session_logs");
+    cJSON *transcript=cJSON_AddObjectToObject(logs,"transcript");
+    cJSON *keys=cJSON_AddObjectToObject(logs,"keystrokes");
+    cJSON_AddBoolToObject(transcript,"active",logfile_flag?1:0);
+    cJSON_AddStringToObject(transcript,"path",logfilename);
+    cJSON_AddBoolToObject(keys,"active",keylogfile_flag?1:0);
+    cJSON_AddStringToObject(keys,"path",keylogfilename);
+    cJSON_AddBoolToObject(logs,"legacy_commands_active",logfd?1:0);
+  }
   add_solver(values,loaded);
   add_second_order(values,loaded);
   add_mesh_counts(values,loaded);

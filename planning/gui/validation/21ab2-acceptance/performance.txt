@@ -1,0 +1,21 @@
+# V14 authoring performance, Release build, one run; milliseconds of wall time
+slowest model import: model import fe/100grain.fe (15687 bytes) 4.6
+slowest program import: program import fe/cat.fe#read (1126 bytes) 16.2
+top ten imports:
+  program import fe/cat.fe#read 1126 bytes 16.2
+  program import fe/octa.fe#read 400 bytes 16.1
+  program import fe/catman.fe#read 922 bytes 12.6
+  program import fe/wetfoam2.cmd 26751 bytes 12.4
+  program import fe/cmccousin.cmd 14962 bytes 12.0
+  program import fe/qmound.fe#read 648 bytes 9.7
+  program import fe/mound.fe#read 648 bytes 9.5
+  program import fe/cube.fe#read 667 bytes 8.6
+  program import fe/phelanc.fe#read 956 bytes 8.5
+  program import fe/catbody.fe#read 1270 bytes 7.0
+disposable Check of the blank model + program: 122
+Apply (disposable validation + load): 168
+block edit patch on fe/wetfoam2.cmd (26751 bytes, 23 top-level blocks): median 46.1 ms of runs 46.0 / 46.1 / 48.2; rewrote 1, bytes 845-847 of the original replaced by 8 bytes 
+author gestures (vertex + edge) at 100/300/600 vertices: 0.48 / 1.40 / 2.82 ms; 600 gestures 877 ms total; source 75741 bytes
+author gestures (vertex + edge) at 5000 vertices, generated text: 35.9 / 26.4 / 26.0 / 26.1 / 26.0 ms; document 5004 vertices, 5003 edges, source 655071 bytes
+author gesture (vertex + edge) at 5000 vertices, kept text (preserving patch): 249.1 ms (target 100 ms: missed, card 21ab3)
+400-term constraint formula parse: 2.35 ms

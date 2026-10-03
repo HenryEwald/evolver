@@ -584,3 +584,26 @@ Prefer `window.png` for review; QWidget `layout.png` can omit the GPU text overl
 Inspect PNGs and `checks.txt`; event tests do not establish user approval of the
 layout. Mixed-monitor transitions require another physical monitor/session and
 must be recorded separately if unavailable.
+
+Card 21af adds **Files > Read a file** with read, load, permload and addload
+scopes, exact previews and local manual links. This engine refuses permload
+with 3364 even from a permanent command, so its choice shows the published
+capability reason and is disabled. **Engine session logs** starts and stops
+transcript and keystroke logs and displays the engine's own flags and names.
+Both append. **Legacy command log (F)** records parsed commands without output;
+its control refuses existing files because F replaces rather than appends.
+`--verify-session-files <directory>` exercises these controls in the real
+window, compares a typed second engine and replays the keystroke log in the CLI.
+
+Card 21ag adds Files > External programs and Geomview. Run external command
+opens the registry form with a named Command line field and local manual;
+Send requires a separate confirmation showing the exact OS line and Evolver
+command, default No. The transcript reports the real CRT status (Windows exit
+code; POSIX raw wait status), independent of Evolver's command outcome.
+Interactive shell, P choices 8/9/A/B/C and gv_binary remain visible with the
+engine's published unavailable reason. This native engine has no OOGL support
+and native Windows has no Geomview reader; OOGL file export still works.
+`--verify-external-io DIR` exercises the real controls and modal buttons,
+compares both transcript channels and status with an independent typed engine,
+and measures the native P-start refusal. Registry subactions name their grouped
+inventory row in `ActionSpec::coverageRow`; the existing denominator is preserved.

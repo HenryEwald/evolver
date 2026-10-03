@@ -11,6 +11,8 @@
 #include <QJsonObject>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMessageBox>
+#include <QScreen>
 #include <QPlainTextEdit>
 #include <QShortcut>
 #include <QToolBar>
@@ -49,6 +51,18 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
     // this same registry entry, so the two stay one description (D-032).
     if(action.id=="startup.load")
         return openModel(values.value("path"));
+    if(action.id=="session.system") {
+        QMessageBox consent(QMessageBox::Question,"Run external command",
+            "Run this command in the engine's working directory?\n\n"+
+            values.value("command")+"\n\nEvolver command:\n"+command,
+            QMessageBox::Yes|QMessageBox::No,this);
+        consent.setObjectName("externalCommandConfirmation");
+        consent.setTextFormat(Qt::PlainText);
+        consent.setDefaultButton(QMessageBox::No);
+        if(screen() && !screen()->availableGeometry().intersects(frameGeometry()))
+            consent.move(pos()+QPoint(30,30));
+        if(consent.exec()!=QMessageBox::Yes) return false;
+    }
     return dispatch(command,origin);
 }
 
@@ -70,6 +84,8 @@ ActionForm *Shell::openActionForm(const QString &id)
     if(!action) return nullptr;
     auto form=new ActionForm(*action,this,this);
     form->setAttribute(Qt::WA_DeleteOnClose);
+    if(screen() && !screen()->availableGeometry().intersects(frameGeometry()))
+        form->move(pos()+QPoint(30,30));
     form->show();
     form->raise();
     return form;

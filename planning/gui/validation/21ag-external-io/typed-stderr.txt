@@ -1,0 +1,7 @@
+EXTERNAL-STDERR  
+ERROR 2076: This Evolver not compiled for Geomview. Compile with -DOOGL.
+
+ERROR 2076: This Evolver not compiled for Geomview. Compile with -DOOGL.
+
+ERROR 2076: This Evolver not compiled for Geomview. Compile with -DOOGL.
+

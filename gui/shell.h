@@ -455,6 +455,11 @@ public:
     QDockWidget *filesDock=nullptr;
     void buildFilesPanel();
     void renderFiles();
+    QWidget *buildSessionFilesPanel();
+    QWidget *buildExternalPanel();
+    void renderExternalPanel();
+    void renderSessionFiles();
+    bool runFileScope(const QString &scope,const QString &path);
     // One engine export. `format` is one of postscript, oogl, binary_off,
     // off, triangle, softimage; the first three carry their own file name and
     // the rest go through the engine's `P` menu and its prompts.
@@ -696,7 +701,11 @@ int verifyOutput(Shell &,Engine &,const QString &,const QString &);           //
 int verifyFileCommands(Shell &,Engine &,const QString &,const QString &);     // 21aa
 int verifyStartupOptions(Shell &,Engine &,const QString &,const QString &);  // 21ad
 int verifySession(Shell &,Engine &,const QString &,const QString &);         // 21ae
+int verifySessionFiles(Shell &,Engine &,const QString &,const QString &);    // 21af
+int verifyExternalIO(Shell &,Engine &,const QString &,const QString &);      // 21ag
 int verifyRuntimeCommands(Shell &,Engine &,const QString &,const QString &); // 21ac1
+int verifyGeometryCalls(Shell &,Engine &,const QString &,const QString &);   // 21ac2
+int verifyTransformDefinitions(Shell &,Engine &,const QString &,const QString &);   // 21ac3
 int verifyQuantityMethods(Shell &,Engine &,const QString &,const QString &);     // 21p
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);

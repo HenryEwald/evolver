@@ -3658,3 +3658,88 @@ No build, smoke, numerical or graphics check was represented as passing: this
 was a prerequisite audit and made no executable change. The exact next task is
 the bounded phase-17 continuation in `sessions/17.md`. Its own real native
 Qt/engine/GPU gate must pass before phase 18 can begin.
+
+## Card 21af - Command files and session logs (2026-10-02)
+
+Background: phases 18, 19 and V13/D-076 read before implementation. Gate
+`--verify-session-files` passes 70/70 in the real off-desktop window, with a
+second engine and fresh CLI replay. Evidence:
+[21af-native/summary.txt](validation/21af-native/summary.txt),
+[checks.txt](validation/21af-session-files/checks.txt).
+
+```powershell
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+$env:EVOLVERPATH="$PWD\fe;$PWD\doc"
+cmake --build build-21-gui --parallel 2
+cmake --build build-v14-native --parallel 2
+# Start-Process, off the desktop, with these application arguments:
+# -qwindowgeometry 1400x900+-4000+-4000 --engine bin/evolver-engine.exe
+# --model fe/cube.fe --directory . --verify-session-files planning/gui/validation/21af-session-files
+planning/gui/validation/regressions.ps1 -Out build-21-gui/21af-regressions -Summary planning/gui/validation/21af-native/regressions.txt
+planning/gui/validation/regressions.ps1 -Routes acceptance -Out build-21-gui/21af-isolated -Parallel 1 -Retry 0 -Summary planning/gui/validation/21af-native/acceptance-retry.txt
+py -3 planning/gui/validation/V14-coverage.py --tally planning/gui/validation/21ab3-acceptance/source-only-tally.csv
+py -3 planning/gui/validation/V01-check-contracts.py
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+cmake -P scripts/smoke.cmake
+git diff --check
+```
+
+62 earlier/current routes have no unresolved failure. The full-run acceptance
+retry missed at 106.2 ms; the further isolated run passed at 88.8 ms (47/47).
+The initial failure and final result are retained in compact summaries.
+Roundtrip remains KNOWN (11 CRLF checks). V01 1289/1289, coverage 154/196
+operational and 80/80 visual, protocol harness 43 groups, CTest 2/2, native
+smoke and diff check pass. permload is a measured unavailable component with
+published reason (3364 in bridge and CLI), rather than an exclusion.
+
+## Card 21ag - External programs and Geomview output (2026-10-02)
+
+Background: phase 19 and GUI_PLAN.md section 5 read first, plus CLAUDE.md's
+graphics/bridge architecture and src/AGENTS.md. The real off-desktop window
+gate passes 50/50 against the native isolated engine and a second typed engine.
+The first hidden-window invocation failed the exposure check (49/50); it does
+not count and is retained in 21ag-native/hidden-window-checks.txt. The exposed
+invocation, with the geometry below and WindowStyle Normal, passes all checks.
+
+```powershell
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+$env:EVOLVERPATH="$PWD\fe;$PWD\doc"
+cmake --build build-v14-native --parallel 2
+cmake --build build-21-gui --parallel 2
+# Start-Process -WindowStyle Normal, off the desktop, with arguments:
+# -qwindowgeometry 1400x900+-4000+-4000 --engine bin/evolver-engine.exe
+# --model fe/cube.fe --directory . --verify-external-io planning/gui/validation/21ag-external-io
+planning/gui/validation/regressions.ps1 -Out build-21-gui/21ag-regressions -Summary planning/gui/validation/21ag-native/regressions.txt
+py -3 planning/gui/validation/V14-coverage.py --tally planning/gui/validation/21ab3-acceptance/source-only-tally.csv
+py -3 planning/gui/validation/V01-check-contracts.py
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+cmake -P scripts/smoke.cmake
+git diff --check
+```
+
+Evidence: [gate](validation/21ag-external-io/checks.txt),
+[summary](validation/21ag-native/summary.txt). Confirmation No dispatches nothing;
+Yes sends the exact quoted source and records it in History. Both engines
+produce identical stdout/status lines and stderr for process statuses 0 and 7.
+Counts and energy are unchanged. All P transports and gv_binary have named
+unavailable controls and existing manual links; typed P starts 8/A/C refuse
+2076. No exclusion is taken. Actual engine status/capabilities persist at
+NO_MODEL and reloading leaves the session usable. Coverage is 157/196
+operational, 80/80 visual. V01 passes 1286/1286, real-engine harness 44 groups,
+CTest 2/2, smoke 6 -> 4.90465376266204. Initial compiler preview-call errors and
+schema fixture type mismatch were repaired before these passing runs.
+
+The 63-route regression leaves one unresolved failure: the earlier acceptance
+performance target, 46/47 at 150.0 ms on the full-run retry. Final-build isolated
+runs measure 114.8 ms and 110.9 ms, also 46/47. These are retained in
+[regressions.txt](validation/21ag-native/regressions.txt),
+[final-routes.txt](validation/21ag-native/final-routes.txt), and
+[acceptance-retry.txt](validation/21ag-native/acceptance-retry.txt).
+The final-build file-command route passes 41/41 and this card's gate passes
+50/50; its evidence replaces the earlier gate directory. The internal-variable
+CLI timeout passes on retry; roundtrip remains KNOWN (11 CRLF checks).
+21ag's implementation is delivered, but its full gate remains open pending
+acceptance timing. No cause is assigned and no broad authoring rewrite is taken.
+Stopped before 21ah. Isolated checks use regressions.ps1 with -Parallel 1 -Retry 0.

@@ -14,9 +14,9 @@ by the phase-21 coordinator ([session 21](sessions/21.md)).
 
 | Class | Rows | Share of denominator |
 | --- | --- | --- |
-| implemented | 149 | 76.0% |
-| partial | 21 | 10.7% |
-| not started | 26 | 13.3% |
+| implemented | 157 | 80.1% |
+| partial | 14 | 7.1% |
+| not started | 25 | 12.8% |
 | **denominator** | **196** | 100% |
 | reviewed exclusions (not counted) | 2 | - |
 | language constructs counted in the authoring inventory (not counted here) | 2 | - |
@@ -29,9 +29,9 @@ by the phase-21 coordinator ([session 21](sessions/21.md)).
 | diagnostics | 0 | 0 | 2 | 0 |
 | display | 47 | 0 | 5 | 0 |
 | evolution | 14 | 3 | 1 | 0 |
-| export | 3 | 1 | 0 | 0 |
-| external_io | 0 | 0 | 1 | 0 |
-| files | 2 | 5 | 0 | 2 |
+| export | 4 | 0 | 0 | 0 |
+| external_io | 1 | 0 | 0 | 0 |
+| files | 7 | 0 | 0 | 2 |
 | help | 1 | 0 | 0 | 0 |
 | mesh | 16 | 2 | 1 | 0 |
 | model | 21 | 2 | 3 | 0 |
@@ -40,19 +40,12 @@ by the phase-21 coordinator ([session 21](sessions/21.md)).
 | selection | 1 | 0 | 0 | 0 |
 | session | 1 | 0 | 0 | 0 |
 | startup | 9 | 0 | 0 | 0 |
-| toggles | 1 | 3 | 6 | 0 |
+| toggles | 2 | 2 | 6 | 0 |
 
 ## Outstanding rows
 
 | Row | Category | Status | Card |
 | --- | --- | --- | --- |
-| `session.read` | files | implemented_partial | [21af](sessions/21af.md) |
-| `session.system` | external_io | inventory | [21ag](sessions/21ag.md) |
-| `session.logfile` | files | implemented_partial | [21af](sessions/21af.md) |
-| `session.logfile_off` | files | implemented_partial | [21af](sessions/21af.md) |
-| `session.keylogfile` | files | implemented_partial | [21af](sessions/21af.md) |
-| `session.keylogfile_off` | files | implemented_partial | [21af](sessions/21af.md) |
-| `export.graphics_menu` | export | implemented_partial | [21ag](sessions/21ag.md) |
 | `evolve.jiggle` | evolution | implemented_partial | [21aj](sessions/21aj.md) |
 | `evolve.gravity` | evolution | implemented_partial | [21aj](sessions/21aj.md) |
 | `evolve.autopop_chop` | evolution | planned | [21ak](sessions/21ak.md) |
@@ -88,7 +81,6 @@ by the phase-21 coordinator ([session 21](sessions/21.md)).
 | `display.text` | display | inventory | [21ah](sessions/21ah.md) |
 | `display.backend` | display | inventory | [21ah](sessions/21ah.md) |
 | `debug.interpreter` | diagnostics | inventory | [21ax](sessions/21ax.md) |
-| `toggle.display_style` | toggles | implemented_partial | [21ag](sessions/21ag.md) |
 | `toggle.curvature` | toggles | planned | [21as](sessions/21as.md) |
 | `toggle.hessian_modes` | toggles | implemented_partial | [21at](sessions/21at.md) |
 | `toggle.flow_models` | toggles | inventory | [21au](sessions/21au.md) |
@@ -98,8 +90,6 @@ by the phase-21 coordinator ([session 21](sessions/21.md)).
 
 | Card | Rows |
 | --- | --- |
-| [21af](sessions/21af.md) | `session.read`, `session.logfile`, `session.logfile_off`, `session.keylogfile`, `session.keylogfile_off` |
-| [21ag](sessions/21ag.md) | `session.system`, `export.graphics_menu`, `toggle.display_style` |
 | [21ah](sessions/21ah.md) | `display.open`, `display.text`, `display.backend` |
 | [21ai](sessions/21ai.md) | `display.rotate`, `display.zoom_fit_center` |
 | [21aj](sessions/21aj.md) | `evolve.jiggle`, `evolve.gravity`, `evolve.optimize` |

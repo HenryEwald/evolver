@@ -1,0 +1,202 @@
+=== vertex_merge(7,12)
+Created 1 worker threads on 32 processor machine.
+Enter command: Enter command:                   13
+Enter command:                   16
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === vertex_merge(1,0)
+Created 1 worker threads on 32 processor machine.
+Enter command: ERROR 3916: Invalid second vertex 0 in vertex_merge.
+(source file stdin, line 1)
+
+Enter command:                   14
+Enter command:                   16
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === vertex_merge(0,1)
+Created 1 worker threads on 32 processor machine.
+Enter command: ERROR 3886: Invalid first vertex 0 in vertex_merge.
+(source file stdin, line 1)
+
+Enter command:                   14
+Enter command:                   16
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === vertex_merge(1,1)
+Created 1 worker threads on 32 processor machine.
+Enter command: WARNING 3882: vertex_merge called with identical vertices.
+
+Enter command:                   14
+Enter command:                   16
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === vertex_merge(1,99)
+Created 1 worker threads on 32 processor machine.
+Enter command: ERROR 3916: Invalid second vertex 99 in vertex_merge.
+(source file stdin, line 1)
+
+Enter command:                   14
+Enter command:                   16
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === vertex_merge(-1,2)
+Created 1 worker threads on 32 processor machine.
+Enter command: Enter command:                   13
+Enter command:                   16
+Enter command:                    6
+Enter command:                  2.5
+Enter command: Enter new datafile name (none to continue, q to quit): === vertex_merge(1)
+Created 1 worker threads on 32 processor machine.
+Enter command: syntax error
+
+ERROR 3885: Syntax: VERTEX_MERGE(first_id,second_id) 
+  Input line so far: 
+vertex_merge(1)
+
+Enter command:                   14
+Enter command:                   16
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === edge_merge(2,-9)
+Created 1 worker threads on 32 processor machine.
+Enter command: Enter command:                   12
+Enter command:                   15
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === edge_merge(2,9)
+Created 1 worker threads on 32 processor machine.
+Enter command: Enter command:                   12
+Enter command:                   15
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === edge_merge(2.9,-9.9)
+Created 1 worker threads on 32 processor machine.
+Enter command: Enter command:                   12
+Enter command:                   15
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === edge_merge(0,1)
+Created 1 worker threads on 32 processor machine.
+Enter command: ERROR 3878: Invalid first edge 0 in edge_merge.
+(source file stdin, line 1)
+
+Enter command:                   14
+Enter command:                   16
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === edge_merge(1,0)
+Created 1 worker threads on 32 processor machine.
+Enter command: ERROR 3912: Invalid second edge 0 in edge_merge.
+(source file stdin, line 1)
+
+Enter command:                   14
+Enter command:                   16
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === edge_merge(1,1)
+Created 1 worker threads on 32 processor machine.
+Enter command: WARNING 3887: merge_edge called with identical edges.
+
+Enter command:                   14
+Enter command:                   16
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === edge_merge(1,-1)
+Created 1 worker threads on 32 processor machine.
+Enter command: Enter command:                   14
+Enter command:                   15
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === edge_merge(2,99)
+Created 1 worker threads on 32 processor machine.
+Enter command: ERROR 3912: Invalid second edge 99 in edge_merge.
+(source file stdin, line 1)
+
+Enter command:                   14
+Enter command:                   16
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === edge_merge(2)
+Created 1 worker threads on 32 processor machine.
+Enter command: syntax error
+
+ERROR 3637: Syntax: EDGE_MERGE(first_oid,second_oid) 
+  Input line so far: 
+edge_merge(2)
+
+Enter command:                   14
+Enter command:                   16
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === facet_merge(1,-5)
+Created 1 worker threads on 32 processor machine.
+Enter command: Enter command:                   11
+Enter command:                   13
+Enter command:                    5
+Enter command:                  2.5
+Enter command: Enter new datafile name (none to continue, q to quit): === facet_merge(1,5)
+Created 1 worker threads on 32 processor machine.
+Enter command: Enter command:                   11
+Enter command:                   13
+Enter command:                    5
+Enter command:                  2.5
+Enter command: Enter new datafile name (none to continue, q to quit): === facet_merge(0,1)
+Created 1 worker threads on 32 processor machine.
+Enter command: ERROR 3880: Invalid first facet 0 in facet_merge.
+(source file stdin, line 1)
+
+Enter command:                   14
+Enter command:                   16
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === facet_merge(1,0)
+Created 1 worker threads on 32 processor machine.
+Enter command: ERROR 3879: Invalid second facet 0 in facet_merge.
+(source file stdin, line 1)
+
+Enter command:                   14
+Enter command:                   16
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === facet_merge(1,99)
+Created 1 worker threads on 32 processor machine.
+Enter command: ERROR 3879: Invalid second facet 99 in facet_merge.
+(source file stdin, line 1)
+
+Enter command:                   14
+Enter command:                   16
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === facet_merge(1,1)
+Created 1 worker threads on 32 processor machine.
+Enter command: WARNING 3889: facet_merge called with identical facets.
+
+Enter command:                   14
+Enter command:                   16
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === facet_merge(1)
+Created 1 worker threads on 32 processor machine.
+Enter command: syntax error
+
+ERROR 3607: Syntax: FACET_MERGE(first_oid,second_oid) 
+  Input line so far: 
+facet_merge(1)
+
+Enter command:                   14
+Enter command:                   16
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): === print edge_merge(2,-9)
+Created 1 worker threads on 32 processor machine.
+Enter command: syntax error
+
+ERROR 2385: Syntax: PRINT  procedure | expression | stringexpression 
+  Input line so far: 
+print edge_merge(
+
+Enter command:                   14
+Enter command:                   16
+Enter command:                    6
+Enter command:                    3
+Enter command: Enter new datafile name (none to continue, q to quit): 

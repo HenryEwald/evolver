@@ -246,6 +246,26 @@ a client that ignores it behaves exactly as before. A client that reads it must
 treat its absence as *unknown*, not as "nothing is redefined": an engine build
 that does not publish the key has not said anything either way.
 
+Card 21af adds optional `capabilities.permload` (false in this engine) and
+`capabilities.permload_reason` (both bare and permanent-defined commands raise
+3364, loading nothing). Absence means unknown, as for other capabilities. The
+read form displays the measured reason. This confirms the phase-21aa refusal;
+it changes no interpreter behavior.
+
+### Session logs, added in card 21af (D-104)
+
+`values.session_logs` optionally contains `transcript` and `keystrokes`, each
+with boolean `active` and string `path`, plus boolean `legacy_commands_active`
+for the separate F parsed-command log (`logfd != NULL`). Its filename is not
+stored in an engine global. These are the owner's `logfile_flag`,
+`keylogfile_flag`, `logfilename` and `keylogfilename` at the safe boundary,
+including NO_MODEL. Absence means unknown. A stopped log retains its last name;
+a relative name is the spelling supplied at start, resolved by the engine then.
+The names are UTF-8 under the bridge on Windows. A failed open can finish with
+outcome `ok` and only a stderr diagnostic, so clients must use the published
+flag. Logging appends; it does not overwrite. No command or polling is used to
+collect this state.
+
 ### Working directory, added in card 21ae (D-103)
 
 `values.working_directory` is the engine's own current directory: where a
@@ -826,3 +846,21 @@ binding limit is the receiving parser's v1 token ceiling rather than the byte
 count. The engine answers with however many entries fit and says so through
 `more` and `next_offset`; the first entry of a request is always emitted, so a
 client that asked for one element always gets an answer.
+
+### 21ag: external process status and transport capabilities (D-105)
+
+Optional additive v1 `values.last_system_status` is the actual CRT `system()`
+return value, present only after a system command completes. It persists across
+model loads and at NO_MODEL. Windows uses the process exit code; POSIX uses the
+raw wait status; -1 means invocation failure. A nonzero value does not change
+legacy command outcome. The bridge also prints `External process status: N`
+to stdout after the CRT call, so the result appears in the transcript. CLI builds
+still make the original CRT call and discard its result.
+
+`capabilities.external_shell` and its `_reason` state that the isolated engine
+cannot forward interactive child-terminal input. `geomview_transport` and its
+`_reason` publish the unavailable reader/backend: no OOGL (2076) on the native
+build, no Windows Geomview (2414) if OOGL was compiled, or no configured reader
+endpoint in the isolated session. These optional keys are available at every
+owner boundary, including NO_MODEL; absence means unknown. No endpoint detection,
+reader lifecycle or transport fidelity is claimed. File exports are separate.

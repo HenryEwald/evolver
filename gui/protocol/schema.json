@@ -1023,6 +1023,28 @@
                     "pattern": "^[A-Za-z]$"
                   }
                 },
+                "last_system_status": {
+                  "$comment": "21ag. Optional raw CRT system() result; absent until a system command completes. Windows process exit code, POSIX wait status; -1 means invocation failure. Persists across model loads. Does not change command outcome.",
+                  "type": "number"
+                },
+                "session_logs": {
+                  "$comment": "21af, D-104. Optional additive v1 field at owner boundaries, with or without a model. Flags and remembered names read directly from the engine; absence means unknown. Names are retained when stopped; relative names resolve at start time.",
+                  "type": "object",
+                  "required": ["transcript", "keystrokes", "legacy_commands_active"],
+                  "properties": {
+                    "legacy_commands_active": {"type": "boolean"},
+                    "transcript": {
+                      "type": "object",
+                      "required": ["active", "path"],
+                      "properties": {"active": {"type": "boolean"}, "path": {"type": "string"}}
+                    },
+                    "keystrokes": {
+                      "type": "object",
+                      "required": ["active", "path"],
+                      "properties": {"active": {"type": "boolean"}, "path": {"type": "string"}}
+                    }
+                  }
+                },
                 "working_directory": {
                   "$comment": "Card 21ae, D-103. Optional and additive: the engine's own current directory, present with or without a model and absent only when it cannot be read. UTF-8 on Windows. It is what `chdir` changes and where relative file names resolve before EVOLVERPATH.",
                   "type": "string",
@@ -1210,6 +1232,8 @@
                     "element_id_bits"
                   ],
                   "properties": {
+                    "permload": {"type": "boolean"},
+                    "permload_reason": {"type": "string"},
                     "model_loaded": {
                       "type": "boolean"
                     },

@@ -9,6 +9,8 @@
 #include <QJsonDocument>
 #include <QRegularExpression>
 #include <QSet>
+#include <cmath>
+#include <optional>
 
 namespace Authoring {
 
@@ -316,6 +318,11 @@ const QList<ElementVerbInfo> &elementVerbs()
         {"reverse_orientation",{"edge","facet"},"4392","Can reverse_orientation only edges or facets"},
         {"show_expr",all,"","show only these elements in the display (the predicate stays until the next "
          "show_expr)"},
+        // 21ac3: show sets the same predicate, then opens the graphics
+        // command prompt unless autodisplay is on (refusedElementVerb() outside
+        // a command definition).
+        {"show",all,"","show only these elements and redraw; without autodisplay the engine then waits at its "
+         "graphics command prompt"},
         {"histogram",all,"","print a 20-bin histogram of a value"},
         {"loghistogram",all,"","print a histogram of a value in logarithmic bins"}};
     return list;
@@ -1321,6 +1328,16 @@ QString ProgramDocument::statementSource(const Statement &s,QString *error) cons
     case Statement::Kind::Command: {
         const auto *v=variable(s.variable);
         if(!v) return fail("The command block names no command");
+        // 21ac3: a definition without braces is one line, `name := command`.
+        if(s.bareCommand()) {
+            if(v->name.size()==1)
+                return fail("A single letter is redefined with :::= and braces (engine error 3660)");
+            if(s.body.size()!=1) return fail("A definition without braces holds exactly one command");
+            QString inner;
+            const auto body=statementSource(s.body.first(),&inner);
+            if(body.isEmpty()) return fail(inner);
+            return v->name+" := "+body;
+        }
         return v->name+(v->name.size()==1?" :::= {":s.spelling=="permanent"?" ::= {":" := {");
     }
     case Statement::Kind::Opaque:
@@ -1377,11 +1394,15 @@ QString ProgramDocument::describe(const Statement &s) const
         const auto *v=variable(s.variable);
         if(v && v->role=="command") return "Run command: "+shown;
         if(!s.callee.isEmpty() && s.verb=="command") return "Run engine command: "+shown;
-        if(!s.callee.isEmpty() && s.verb=="builtin") return "Multiply matrices (built in): "+shown;
+        if(!s.callee.isEmpty() && s.verb=="builtin") {
+            if(const auto *geometry=geometryCommand(s.callee)) return geometry->title+": "+shown;   // 21ac2
+            return "Multiply matrices (built in): "+shown;
+        }
         return (s.callee.isEmpty()?"Call procedure: ":"Call engine procedure: ")+shown;
     }
     case Statement::Kind::Command: {
         const auto *v=variable(s.variable);
+        if(s.bareCommand()) return "Define command without braces: "+shown;   // 21ac3
         return (v && v->name.size()==1?"Redefine single letter: ":"Define command: ")+shown+" ... }";
     }
     case Statement::Kind::FixNamed:
@@ -1481,6 +1502,84 @@ const ProgramDocument::RuntimeCommand *ProgramDocument::runtimeCommand(const QSt
     return nullptr;
 }
 
+const QList<ProgramDocument::GeometryCommand> &ProgramDocument::geometryCommands()
+{
+    // src/command.yac vcommand rules; src/evalmore.c evaluates them and
+    // src/utility.c wrap_vertex.  Effects and errors measured on the CLI
+    // (planning/gui/validation/21ac2-geometry/engine-rules.txt).
+    static const QList<GeometryCommand> list={
+        {"wrap_vertex","Wrap vertex (wrap_vertex)","vertex","Vertex number","Wrap code","3808",
+         "commands.htm#wrap_vertex",
+         "wrap_vertex(v, w) moves vertex v by symmetry group element w and changes the wraps of its edges so the "
+         "surface stays the same. On a torus a wrap code holds 6 bits per period: 1 and 31 are +1 and -1 in the "
+         "first, 64 and 1984 in the second, 4096 and 126976 in the third. A wrap of 0, or a model without a torus "
+         "or symmetry group, does nothing. The engine does not check v: 0 or a negative number wraps vertex "
+         "|v-1|+1 instead and an unused number does nothing, all without a message."},
+        {"vertex_merge","Merge vertices (vertex_merge)","vertex","First vertex (kept)","Second vertex (merged)",
+         "3885","commands.htm#vertex_merge",
+         "vertex_merge(v1, v2) merges vertex v2 into v1: v2's edges end at v1 and v2 is deleted. Vertices joined "
+         "by an edge should not be merged. 0 or an unused number is ERROR 3886 (first) or 3916 (second) and ends "
+         "the program; the same vertex twice is WARNING 3882."},
+        {"edge_merge","Merge edges (edge_merge)","edge","First edge (kept, signed)","Second edge (merged, signed)",
+         "3637","commands.htm#edge_merge",
+         "edge_merge(e1, e2) merges edge e2 into e1 side by side: the tails are merged and so are the heads, so "
+         "the signs (oid) choose which ends meet. Edges already joined by a facet should not be merged. 0 or an "
+         "unused number is ERROR 3878 (first) or 3912 (second) and ends the program; the same edge twice is "
+         "WARNING 3887."},
+        {"facet_merge","Merge facets (facet_merge)","facet","First facet (kept, signed)",
+         "Second facet (merged, signed)","3607","commands.htm#facet_merge",
+         "facet_merge(f1, f2) merges soap-film facet f2 into f1, pairing their vertices as close as the signs "
+         "allow; the body between them is squeezed out. 0 or an unused number is ERROR 3880 (first) or 3879 "
+         "(second) and ends the program; the same facet twice is WARNING 3889."}};
+    return list;
+}
+
+const ProgramDocument::GeometryCommand *ProgramDocument::geometryCommand(const QString &name)
+{
+    const auto key=name.toLower();
+    for(const auto &c: geometryCommands()) if(c.verb==key) return &c;
+    return nullptr;
+}
+
+QString ProgramDocument::bareCommandProblem(const Statement &body)
+{
+    // 21ac3: src/command.yac `newlvalue vcommand`.  The engine accepts any
+    // vcommand there (measured: transform_depth 2 is not one, ERROR 2382);
+    // the editor types the forms of the sample corpus without braces.
+    if(body.kind==Statement::Kind::ElementVerb && (body.verb=="show" || body.verb=="show_expr")) return QString();
+    if(body.kind==Statement::Kind::Action &&
+       (body.actionId=="display.transform_expr" || body.actionId=="display.transforms"))
+        return QString();
+    return "Without braces the editor defines a command of one view command: show, show_expr, transform_expr or "
+           "transforms; put other commands in braces, which the engine reads the same";
+}
+
+QString ProgramDocument::bareCommandEffect(const Statement &body)
+{
+    // Measured on the CLI with fe/phelanc.fe
+    // (planning/gui/validation/21ac3-transforms/engine-rules.txt).
+    if(body.kind==Statement::Kind::ElementVerb && body.verb=="show")
+        return "Running the command sets which "+body.selector.element+"s the display shows (all of them without "
+               "a where condition; dump writes it as show_expr) and redraws. Without autodisplay the engine then "
+               "waits at its graphics command prompt, which reads the next line of a command file as a graphics "
+               "command (WARNING 1044 for each unknown letter) until q; a torus model asks how to display the "
+               "cell first. With autodisplay on there is no prompt.";
+    if(body.kind==Statement::Kind::ElementVerb && body.verb=="show_expr")
+        return "Running the command sets which "+body.selector.element+"s the display shows (all of them without "
+               "a where condition) and redraws, with no prompt.";
+    if(body.kind==Statement::Kind::Action && body.actionId=="display.transform_expr")
+        return "Running the command generates the view transforms from the word: each letter is one of the "
+               "datafile's view_transform_generators (a, b, ...), and transform_count becomes the number of "
+               "distinct products (fe/phelanc.fe: abc gives 8, abcdef 27, the empty word 1). A letter past the "
+               "generators is ERROR 2602 and keeps the old list. It does not turn transforms on.";
+    if(body.kind==Statement::Kind::Action && body.actionId=="display.transforms")
+        return "Running the command turns the drawing of the view transforms "+
+               QString(body.arguments.value("state")=="off"?"off":"on")+" and prints \"Transform showing "+
+               QString(body.arguments.value("state")=="off"?"OFF":"ON")+".\" with the old state; the "
+               "transform list and transform_count stay.";
+    return bareCommandProblem(body);
+}
+
 QStringList ProgramDocument::menuPrompts(const QString &choice)
 {
     // The prompts src/display.c do_gfile() asks after the choice, in order,
@@ -1514,6 +1613,19 @@ QString ProgramDocument::fileManual(const Statement &s)
     case Statement::Kind::Runtime:
         if(const auto *command=runtimeCommand(s.verb)) return command->manual;
         return "single.htm#single letter";
+    case Statement::Kind::Call:   // 21ac2
+        if(s.verb=="builtin")
+            if(const auto *geometry=geometryCommand(s.callee)) return geometry->manual;
+        break;
+    // 21ac3: a definition without braces and the view commands it holds.
+    case Statement::Kind::Command: if(s.bareCommand()) return "commands.htm#command definition"; break;
+    case Statement::Kind::ElementVerb:
+        if(s.verb=="show" || s.verb=="show_expr") return "commands.htm#"+s.verb;
+        break;
+    case Statement::Kind::Action:
+        if(s.actionId=="display.transform_expr") return "commands.htm#transform_expr";
+        if(s.actionId=="display.transforms") return "toggle.htm#transforms";
+        break;
     case Statement::Kind::Assignment: return "syntax.htm#backquote";
     default: break;
     }
@@ -1522,6 +1634,16 @@ QString ProgramDocument::fileManual(const Statement &s)
 
 QString ProgramDocument::fileEffect(const Statement &s)
 {
+    // 21ac3: a definition without braces states what running it does.
+    if(s.bareCommand()) {
+        if(s.body.size()==1) return "name := command defines a command of that one command (no braces; the "
+                                    "shortest complete command is the body). "+bareCommandEffect(s.body.first());
+        return "name := command defines a command of one command written without braces: add show, show_expr, "
+               "transform_expr or transforms inside it.";
+    }
+    if((s.kind==Statement::Kind::ElementVerb && (s.verb=="show" || s.verb=="show_expr")) ||
+       (s.kind==Statement::Kind::Action && (s.actionId=="display.transform_expr" || s.actionId=="display.transforms")))
+        return bareCommandEffect(s);
     // Measured on the CLI (planning/gui/validation/21aa-files/engine-rules.txt)
     // and in the real engine (--verify-file-commands).
     if(s.kind==Statement::Kind::File) {
@@ -1544,7 +1666,7 @@ QString ProgramDocument::fileEffect(const Statement &s)
                                              "until logfile off."):
                    QString("keylogfile records typed input only; commands read from a program are not recorded.");
         if(s.verb=="system") return "system runs the text in the system shell (cmd.exe on Windows) and waits; the "
-                                    "shell's exit status is not reported.";
+                                    "GUI engine reports the CRT return status in the transcript; the CLI discards it.";
         if(s.verb=="chdir") return "chdir changes the engine's directory: later relative file names, in this program "
                                    "and after it, resolve there. A missing directory is ERROR 1116.";
         if(s.verb=="shell") return "shell starts an interactive system shell that reads the engine's own input "
@@ -1565,6 +1687,8 @@ QString ProgramDocument::fileEffect(const Statement &s)
         const auto *command=runtimeCommand(s.verb);
         return command?command->effect:QString("Choose the runtime command.");
     }
+    if(s.kind==Statement::Kind::Call && s.verb=="builtin")   // 21ac2
+        if(const auto *geometry=geometryCommand(s.callee)) return geometry->effect;
     if(s.kind==Statement::Kind::GraphicsMenu)
         return "P opens the graphics output menu, which reads its choice and answers from the program's next "
                "lines. The block keeps them together; a torus model or a zoomed view asks one more question first, "
@@ -1605,6 +1729,7 @@ struct Checker {
     QHash<QString,AuthorId> onlyConditional;   // lower name -> block that created it inside a guarded body
     QVector<ElementScope> scopes;
     int loops=0,guarded=0,repeats=0,depth=-1;
+    int commandBodies=0;   // 21ac3: inside a command definition's body
     QSet<QString> bindings;        // every element name the program binds (lower case)
     // V11 scopes and definitions, in parse order.
     Frames frames;
@@ -1645,7 +1770,89 @@ struct Checker {
     // whole array; measured errors: an argument that is not an array
     // 3793/3792/3791 (first/second/third), C the same as A 3866 or B 3867,
     // dimensions other than 2x2x2, 1x2x1 or 2x1x1 3869.
+    // 21ac2: wrap_vertex, vertex_merge, edge_merge, facet_merge.  Each
+    // argument is a numeric expression; a literal or `x.id`/`x.oid` form is
+    // checked against what the engine does with it (measured, see
+    // ProgramDocument::geometryCommands()).
+    void geometryCall(const Statement &s,const ProgramDocument::GeometryCommand &command) {
+        if(s.values.size()!=2) {
+            issue(out,"call_arity",QString("%1 takes two numbers: %2 and %3; the block has %4 (engine error %5)")
+                  .arg(command.verb,command.first.toLower(),command.second.toLower()).arg(s.values.size())
+                  .arg(command.syntaxError),s.authorId,"callee");
+            return;
+        }
+        const bool wrap=command.verb=="wrap_vertex";
+        static const QRegularExpression literal("^([-+]?)\\s*(\\d+(?:\\.\\d*)?|\\.\\d+)$");
+        static const QRegularExpression pathId("\\.\\s*(vertex|edge|facet|body)\\s*\\[[^\\]]*\\]\\s*\\.\\s*o?id$",
+                                               QRegularExpression::CaseInsensitiveOption);
+        static const QRegularExpression indexId("^-?\\s*(vertex|edge|facet|body)\\s*\\[[^\\]]*\\]\\s*\\.\\s*o?id$",
+                                                QRegularExpression::CaseInsensitiveOption);
+        static const QRegularExpression boundId("^-?\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\.\\s*o?id$",
+                                                QRegularExpression::CaseInsensitiveOption);
+        QVector<std::optional<double>> numbers;
+        for(int i=0;i<2;++i) {
+            const auto field="value:"+QString::number(i);
+            const auto text=s.values[i].trimmed();
+            const auto role=(i==0?command.first:command.second).toLower();
+            expression(s,s.values[i],field,false);
+            if(text.isEmpty()) { numbers.append(std::nullopt); continue; }
+            const bool element=!(wrap && i==1);
+            // A number: the engine truncates it to a whole number.
+            if(const auto m=literal.match(text); m.hasMatch()) {
+                const double value=(m.captured(1)=="-"?-1:1)*m.captured(2).toDouble();
+                numbers.append(value);
+                const auto whole=std::trunc(value);
+                if(whole!=value)
+                    issue(out,"geometry_fraction",QString("The engine truncates %1 to %2 (measured)").arg(text)
+                          .arg(whole),s.authorId,field,Diagnostic::Warning);
+                if(!element) {
+                    if(whole==0)
+                        issue(out,"wrap_identity","A wrap code of 0 leaves the vertex where it is: wrap_vertex does "
+                              "nothing (measured)",s.authorId,field,Diagnostic::Warning);
+                } else if(command.element=="vertex" && whole<1) {
+                    if(wrap || whole<0)
+                        issue(out,"geometry_vertex",QString("Vertex numbers start at 1; the engine does not check "
+                              "this one and acts on vertex %1 instead, without a message (measured)")
+                              .arg(qAbs(whole-1)+1),s.authorId,field);
+                    else
+                        issue(out,"geometry_vertex",QString("Vertex numbers start at 1 (engine error %1)")
+                              .arg(i==0?"3886":"3916"),s.authorId,field);
+                } else if(whole==0) {
+                    const bool edge=command.element=="edge";
+                    issue(out,"geometry_element",QString("0 names no %1 (engine error %2)").arg(command.element)
+                          .arg(edge?(i==0?"3878":"3912"):(i==0?"3880":"3879")),s.authorId,field);
+                }
+                continue;
+            }
+            numbers.append(std::nullopt);
+            if(!element) continue;
+            // x.id, x.oid, type[n].id or a path ending in one: the element
+            // type it numbers.
+            QString named;
+            if(const auto m=pathId.match(text); m.hasMatch()) named=m.captured(1).toLower();
+            else if(const auto m=indexId.match(text); m.hasMatch()) named=m.captured(1).toLower();
+            else if(const auto m=boundId.match(text); m.hasMatch())
+                for(const auto &scope: elementContext())
+                    if(scope.first.compare(m.captured(1),Qt::CaseInsensitive)==0) named=scope.second;
+            if(!named.isEmpty() && named!=command.element)
+                issue(out,"geometry_element_type","'"+text+"' numbers "+(named=="edge"?"an ":"a ")+named+"; "+
+                      command.verb+" reads it as the "+role+", "+(command.element=="edge"?"an ":"a ")+
+                      command.element+" number",s.authorId,field,Diagnostic::Warning);
+        }
+        if(!wrap && numbers[0] && numbers[1]) {
+            const double a=std::trunc(*numbers[0]),b=std::trunc(*numbers[1]);
+            static const QMap<QString,QString> same={{"vertex","3882"},{"edge","3887"},{"facet","3889"}};
+            if(a==b)
+                issue(out,"geometry_same",QString("Both arguments name the same %1 (engine warning %2)")
+                      .arg(command.element,same.value(command.element)),s.authorId,"value:1",Diagnostic::Warning);
+            else if(a==-b)
+                issue(out,"geometry_same",QString("This merges %1 %2 with its own reverse; the engine does it "
+                      "without a message (measured)").arg(command.element).arg(qAbs(a)),s.authorId,"value:1",
+                      Diagnostic::Warning);
+        }
+    }
     void builtinCall(const Statement &s) {
+        if(const auto *geometry=ProgramDocument::geometryCommand(s.callee)) { geometryCall(s,*geometry); return; }
         const auto *info=Expressions::findSpecial(s.callee);
         if(!info || !info->statement) {
             issue(out,"unknown_builtin","'"+s.callee+"' is not a built-in command",s.authorId,"callee");
@@ -2788,8 +2995,16 @@ struct Checker {
         }
         case Statement::Kind::ElementVerb: {
             if(const auto refused=refusedElementVerb(s.verb); !refused.isEmpty()) {
-                issue(out,"element_verb",refused,s.authorId,"verb");
-                break;
+                // 21ac3: in a command definition the show is what the command
+                // does when it is run; its graphics prompt is measured.
+                if(commandBodies==0) {
+                    issue(out,"element_verb",refused,s.authorId,"verb");
+                    break;
+                }
+                issue(out,"show_prompt","Running this command opens the graphics command prompt unless autodisplay "
+                      "is on; from a command file the prompt reads the next line as a graphics command (measured: "
+                      "WARNING 1044). Turn autodisplay on first, or use show_expr",s.authorId,"verb",
+                      Diagnostic::Warning);
             }
             const auto *info=findElementVerb(s.verb);
             if(!info) {
@@ -3057,15 +3272,27 @@ struct Checker {
             if(const auto *symbol=engineSymbol(v->name); symbol && symbol->kind!="procedure")
                 issue(out,"callable_name","The engine already knows '"+v->name+"' as a "+symbol->kind,
                       s.authorId,"name",Diagnostic::Warning);
+            // 21ac3: a definition without braces, `name := command`.  Measured:
+            // a name already a variable is ERROR 2376, a single letter 3660.
+            if(s.bareCommand()) {
+                if(v->name.size()==1)
+                    issue(out,"bare_command","A single letter is redefined with :::= and braces (engine error 3660)",
+                          s.authorId,"name");
+                if(s.body.size()!=1)
+                    issue(out,"bare_command",QString("A definition without braces holds exactly one command; it has %1")
+                          .arg(s.body.size()),s.authorId,"body");
+                else if(const auto problem=ProgramDocument::bareCommandProblem(s.body.first()); !problem.isEmpty())
+                    issue(out,"bare_command",problem,s.body.first().authorId,"kind");
+            }
             // The body runs only when the command is run; it may run the
             // command itself.
             defined.insert(v->authorId);
             current.insert(v->authorId,&s);
             const int savedLoops=loops,savedRepeats=repeats;
             loops=0; repeats=0;
-            ++guarded;
+            ++guarded; ++commandBodies;
             block(s.body);
-            --guarded;
+            --guarded; --commandBodies;
             loops=savedLoops; repeats=savedRepeats;
             break;
         }
@@ -3768,6 +3995,23 @@ struct Emitter {
         const auto text=doc.statementSource(s,&error);
         if(s.kind==Statement::Kind::Opaque && !text.isEmpty()) {
             opaque(s,depth,terminator);
+        } else if(s.bareCommand() && !text.isEmpty()) {
+            // 21ac3: `name := command` on one line, the command's fields and
+            // AuthorId on it too.
+            const auto begin=e.source.size();
+            const QString indent(depth*2,' ');
+            append(indent+text+terminator);
+            const int prefix=indent.toUtf8().size();
+            const auto *v=doc.variable(s.variable);
+            field(s.authorId,"name",text,begin,prefix,v?v->name:QString(),0);
+            const auto &inner=s.body.first();
+            QString problem;
+            const auto innerText=doc.statementSource(inner,&problem);
+            const auto head=text.left(text.size()-innerText.size());
+            simpleFields(inner,innerText,begin,prefix+int(head.toUtf8().size()));
+            append("  // @author "+s.authorId+" body "+inner.authorId+"\n");
+            e.spans.append({s.authorId,"statement",begin,e.source.size(),line});
+            ++line;
         } else if(s.kind==Statement::Kind::GraphicsMenu && !text.isEmpty()) {
             // 21aa: the P line, then its answers.
             writeLine(s.authorId,"statement",depth,text,QString(),&s);
@@ -4723,6 +4967,17 @@ bool ProgramEditor::insertInto(const AuthorId &parent,const QString &slot,Statem
                      statement.kind==Statement::Kind::Opaque)) {
         if(why) *why="Backquoted commands are simple one-line commands";
         return false;
+    }
+    // 21ac3: a definition without braces holds one view command.
+    if(slot=="body" && draft.find(parent) && draft.find(parent)->bareCommand()) {
+        if(!target->isEmpty()) {
+            if(why) *why="A command defined without braces holds one command; choose the braced form for more";
+            return false;
+        }
+        if(const auto problem=ProgramDocument::bareCommandProblem(statement); !problem.isEmpty()) {
+            if(why) *why=problem;
+            return false;
+        }
     }
     if(index<0 || index>target->size()) index=int(target->size());
     QSet<QString> used;

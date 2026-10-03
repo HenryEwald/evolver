@@ -1,0 +1,35 @@
+Phase 21, card 21ac2 (2026-10-01): geometry command calls (roundtrip.opaque, geometry family).
+
+Native GUI: build-21-gui, Qt 6.8.3 / MinGW 13.1. Real engine and CLI:
+bin/evolver-engine.exe and bin/evolver.exe as rebuilt from HEAD for 21ac1
+(no engine change in this card). Windows are placed off the desktop
+(-qwindowgeometry 1400x900+-4000+-4000).
+
+PASS --verify-geometry-calls 29/29 (../21ac2-geometry/checks.txt).
+  corpus    all 17 audit occurrences in 5 sources import as built-in call
+            blocks; every source is valid and keeps its exact bytes, with no
+            checker error (corpus-geometry.csv)
+  fixtures  merges.cmd (vertex_merge, edge_merge, facet_merge on plates.fe)
+            and wraps.cmd (wrap_vertex on fe/twointor.fe) type their calls in
+            order with element path arguments; the generated text reimports
+            as the same calls; a wrap-code edit patches only its bytes
+  refusals  a wrong argument count is invalid with 3637/3808; vertex numbers
+            below 1 and element 0 are refused; wrap 0, a fraction, the same
+            edge, an edge with its own reverse and a vertex id given as an
+            edge warn; a call in an expression is ERROR 2385
+  dock      four built-in call targets with argument roles, the measured
+            effect and an existing local manual anchor; undo and redo keep
+            AuthorIds
+  engines   separate real engines and the CLI print the same topology,
+            orientation, wraps and energies for handwritten and generated
+            text (merges 21 lines, wraps 23 lines); largest relative
+            difference 0
+PASS --verify-acceptance 47/47 (../21ac2-acceptance/checks.txt);
+     the roundtrip.opaque tally falls from 25 to 8.
+PASS earlier routes: 60 routes (59 + geometry-calls), 0 FAIL, roundtrip KNOWN
+     11 (regressions.txt).
+PASS V14-coverage.py --tally 21ac2-acceptance: authoring 79/80, operational
+     149/196 (unchanged; roundtrip.opaque stays partial_21ac until 21ac4).
+PASS V01-check-contracts.py 1294/1294. PASS cmake -P scripts/smoke.cmake.
+PASS git diff --check on the edited sources and notes; the captured engine
+     transcripts keep the engine prompt's trailing spaces, as in 21ac1.

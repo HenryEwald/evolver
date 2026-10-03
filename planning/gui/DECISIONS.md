@@ -1847,3 +1847,46 @@ a new user decision.
   `doc/*.htm` anchor named after the topic, or the help entry when none is.
   `session.chdir` now needs a model: at the file-name prompt a typed line is
   a datafile name.
+
+- D-104 (card 21af: file scopes and session logs): the Files dock offers read,
+  load, permload and addload by name, with registry previews and their own local
+  manual links. Source Run and whole-program Run retain the D-057/D-076 read
+  route. permload is a named unavailable choice: the prompt and a permanent
+  command both refuse with 3364 and load nothing, as 21aa already measured.
+  The engine publishes capabilities.permload=false and permload_reason;
+  the form shows that reason next to its exact preview and manual link.
+  addload keeps the surface, renumbers new elements and skips the incoming read
+  section. A combined model has no single saved generator and uses the existing
+  command-origin guard. The optional additive v1 `session_logs` field reads
+  the engine's own active flags and remembered names at safe boundaries,
+  including NO_MODEL. A successful command outcome cannot prove logging:
+  start_logfile/start_keylogfile may fail fopen with only stderr, and
+  evalmore.c's KEYLOGFILE_ query returns logfile_flag. The bridge reads both
+  globals directly; the CLI and parser are unchanged. The Files dock displays
+  this state after controls or typed commands, and sends nothing to poll it.
+  Start appends to a file; Stop closes it. Logging commands require the main
+  prompt, so the registry and dock disable them at NO_MODEL. Unknown or ended
+  engines show State unavailable. F uses a separate logfd and records parsed commands without output;
+  it is not a logfile alias. A named F control publishes logfd != NULL,
+  answers only the engine's exact filename prompt (138-byte limit) and states
+  that starting replaces the file (command.c uses fopen w). The control
+  refuses existing filenames; doc/single.htm now describes replacement. Transcript and keystroke controls
+  use explicit commands.
+
+- **D-105 (2026-10-02): External process consent and unavailable transports
+  (21ag).** The named system form uses the existing interpreter CRT call;
+  every registry dispatch requires a plain-text modal confirmation showing
+  the exact OS line and Evolver source, default No. Empty, multiline and NUL
+  lines are refused. No production confirmation bypass is added. The gate
+  clicks the actual dialog buttons. `bridge_system` records and prints the
+  CRT return value in bridge builds only; optional `last_system_status` is
+  the Windows exit code or POSIX raw wait status, -1 on invocation failure.
+  A nonzero external result leaves legacy command outcome unchanged.
+  Interactive shell requires child-terminal input the bridge cannot forward,
+  and is unavailable with a published reason. Native Geomview starts are
+  refused with 2076 because OOGL is absent; all five P choices and gv_binary
+  show the published backend/reader reason and existing manual sections.
+  No scope exclusion is taken and OOGL file export stays available. Each
+  added registry subaction identifies its existing grouped coverage row via
+  coverageRow; the inventory denominator remains 196. Off-desktop gate forms
+  and confirmation dialogs retain the parent's off-desktop position.

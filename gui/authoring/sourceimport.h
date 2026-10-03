@@ -183,10 +183,14 @@ public:
     // its lines, continuation lines and the comment lines directly above
     // it; an inserted node is written after its previous sibling (or into
     // its section, which is created when missing).  The result is imported
-    // again and must equal `to`.  Nothing (with `why`) when it cannot be
+    // again and must equal `to`.  The editor may supply its already checked
+    // current import and receive that read-back import for its new state.
+    // Nothing (with `why`) when it cannot be
     // written that way: a settings change, a reordering, a multi-line change.
     static std::optional<QByteArray> patchModel(const QByteArray &source,const ModelDocument &from,
-                                                const ModelDocument &to,QString *why=nullptr);
+                                                const ModelDocument &to,QString *why=nullptr,
+                                                const SourceDocument *cachedBase=nullptr,
+                                                SourceDocument *readback=nullptr);
 
     bool replaceText(const QByteArray &bytes);
     bool editVertexCoordinate(const AuthorId &vertexId, int coordinate,

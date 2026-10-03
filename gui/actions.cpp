@@ -1080,6 +1080,31 @@ QList<ActionSpec> build()
         {numberParam("value","Opacity","0 is transparent, 1 is opaque.","1")});
 
     // ---- phase 19: files, exports and reproducibility --------------------
+    list << make("session.system","Run external command...","File",
+        "Run a noninteractive command with the engine's system interpreter. "
+        "Confirmation shows the exact command line; output goes to the transcript. "
+        "External side effects cannot be restored by a checkpoint.",
+        "system external command process execute", "commands.htm","system","","",
+        "system {command}",
+        {quotedParam("command","Command line","The exact system command line. "
+                     "Use noninteractive commands; terminal input is unavailable.","")});
+    list << make("session.shell","Interactive system shell","File",
+        "Start the engine's interactive operating-system shell.",
+        "shell terminal external", "commands.htm","shell","external_shell","","shell");
+    list.last().coverageRow="session.system";
+    for(const auto &choice : QStringList{"8","9","A","B","C"}) {
+        const QString title=choice=="8"?"Start Geomview":choice=="9"?"Stop Geomview":
+            choice=="A"?"Geomview named pipe":choice=="B"?"Stop Geomview pipe":"Geomview command pipe";
+        list << make("export.geomview_"+choice,title+" (P "+choice+")","File",
+            "Geomview transport through the engine's P menu; requires a connected reader.",
+            "geomview pipe P "+choice,"single.htm","P","geomview_transport","","'P'");
+        list.last().coverageRow="export.graphics_menu";
+    }
+    list << make("display.gv_binary","Geomview binary transport","View",
+        "Choose binary or ASCII transport for the Geomview reader.",
+        "gv_binary geomview binary ascii", "toggle.htm","gv_binary","geomview_transport","",
+        "gv_binary {state}",{enumParam("state","Transport","Binary on or ASCII off.",{"on","off"})});
+    list.last().coverageRow="toggle.display_style";
     // Three of the seven graphics output formats have a command of their own
     // that carries the file name; the other four are only reachable through
     // the engine's own `P` output menu, which prompts for the choice and the
@@ -1180,12 +1205,12 @@ QList<ActionSpec> build()
         "logfile {path}",
         {fileParam("path","Log file","Where the engine writes its transcript.",
                    false)},
-        false);
+        true);
     list << make("session.logfile_off","Stop the transcript log","File",
         "Stop the engine's transcript log.",
         "logfile log off stop transcript",
         "commands.htm","logfile","","",
-        "logfile off",{},false);
+        "logfile off",{},true);
 
     list << make("session.keylogfile","Start a keystroke log...","File",
         "Ask the engine to record the input it receives, which replays as a "
@@ -1195,12 +1220,12 @@ QList<ActionSpec> build()
         "keylogfile {path}",
         {fileParam("path","Keystroke log","Where the engine records its input.",
                    false)},
-        false);
+        true);
     list << make("session.keylogfile_off","Stop the keystroke log","File",
         "Stop the engine's keystroke log.",
         "keylogfile keylog off stop input",
         "commands.htm","keylogfile","","",
-        "keylogfile off",{},false);
+        "keylogfile off",{},true);
 
     return list;
 }
@@ -1219,6 +1244,25 @@ const ActionSpec *find(const QString &id)
 {
     for(const auto &action : all()) if(action.id==id) return &action;
     return nullptr;
+}
+
+ActionSpec fileReadAction(const QString &scope)
+{
+    ActionSpec action=*find(scope=="load"?"startup.load":"session.read");
+    if(scope=="permload" || scope=="addload") {
+        action.commandTemplate=scope+" {path}";
+        action.manualAnchor=scope;
+        action.parameters[0].label="Datafile";
+        action.parameters[0].help="An existing datafile.";
+        action.title=scope=="permload"?"Replace model and continue":"Add surface";
+        action.summary=scope=="permload"?
+            "Replace the surface and continue the current command after the new datafile's read section. "
+            "Only permanent definitions survive.":
+            "Keep the current surface and add a datafile's elements. New elements are renumbered; "
+            "declarations may overwrite existing ones. The new datafile's read section is skipped.";
+        if(scope=="permload") action.capability="permload";
+    }
+    return action;
 }
 
 QList<const ActionSpec *> search(const QString &query)
@@ -1274,6 +1318,8 @@ Status availability(const ActionSpec &action,const QJsonObject &values,bool have
         status.state=Availability::Disabled;
         status.explanation="The engine reports the capability \""+action.capability+
             "\" as unavailable for this build and model.";
+        const auto reason=capabilities.value(action.capability+"_reason").toString();
+        if(!reason.isEmpty()) status.explanation=reason;
         return status;
     }
     status.state=Availability::Available;
@@ -1401,6 +1447,13 @@ QMap<QString,QString> defaults(const ActionSpec &action)
 QString preview(const ActionSpec &action,const QMap<QString,QString> &values,
                 QString *error)
 {
+    if(action.id=="session.system") {
+        const auto line=values.value("command");
+        if(line.trimmed().isEmpty() || line.contains('\n') || line.contains('\r') || line.contains(QChar(0))) {
+            if(error) *error="Enter one nonempty command line without line breaks or NUL.";
+            return QString();
+        }
+    }
     QString text=action.commandTemplate;
     for(const auto &parameter : action.parameters) {
         const QString token="{"+parameter.id+"}";

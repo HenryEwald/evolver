@@ -1080,6 +1080,47 @@ try:
     print('PASS callable metadata comes from the interpreter symbol table and '
           'a nested source diagnostic names its own file and line')
 
+    # 21af: both logging flags are authoritative, including failed fopen.
+    p=Peer()
+    assert p.values()['session_logs']=={
+        'transcript': {'active': False, 'path': ''},
+        'keystrokes': {'active': False, 'path': ''}, 'legacy_commands_active': False}
+    caps=p.values()['capabilities']
+    assert caps['permload'] is False and '3364' in caps['permload_reason']
+    with tempfile.TemporaryDirectory() as tmp:
+        for kind,verb in [('transcript','logfile'),('keystrokes','keylogfile')]:
+            name=(Path(tmp)/(kind+' '+chr(233)+'.log')).as_posix()
+            p.submit('%s "%s"'%(verb,name))
+            assert p.values()['session_logs'][kind]=={'active':True,'path':name}
+            p.submit(verb+' off')
+            assert p.values()['session_logs'][kind]=={'active':False,'path':name}
+            result=p.submit('%s "%s"'%(verb,(Path(tmp)/'missing'/'fail.log').as_posix()))
+            assert result['payload']['outcome']=='ok'
+            assert not p.values()['session_logs'][kind]['active']
+    p.submit('quit')
+    assert not p.values()['model_present']
+    assert not p.values()['session_logs']['legacy_commands_active']
+    assert not any(p.values()['session_logs'][kind]['active'] for kind in ('transcript','keystrokes'))
+    p.shutdown()
+    print('PASS session logging flags and remembered UTF-8 names follow owner state, '
+          'including failed opens and NO_MODEL')
+
+    # 21ag: owner-thread system status is independent of command outcome.
+    p=Peer()
+    assert 'last_system_status' not in p.values()
+    caps=p.values()['capabilities']
+    for key in ('external_shell','geomview_transport'):
+        assert caps[key] is False and caps[key+'_reason']
+    line='cmd /c "exit /b 7"' if os.name=='nt' else "sh -c 'exit 7'"
+    command='system "'+line.replace('"','\\"')+'"'
+    assert p.submit(command)['payload']['outcome']=='ok'
+    assert p.values()['last_system_status']==(7 if os.name=='nt' else 7*256)
+    p.submit('quit')
+    assert p.values()['last_system_status']==(7 if os.name=='nt' else 7*256)
+    assert p.values()['capabilities']['external_shell'] is False
+    p.shutdown()
+    print('PASS external CRT status and unavailable shell/Geomview capabilities at owner boundaries')
+
     p=Peer();p.c.close();assert p.p.wait(timeout=5)==3;p.close()
     print('PASS disconnect releases waiting owner and invalidates session')
 except Exception:

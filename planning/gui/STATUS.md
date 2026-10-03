@@ -1,8 +1,135 @@
 # Integrated GUI implementation status
 
-Updated: 2026-10-01
+Updated: 2026-10-02
 
 ## Current state
+
+Card [21ag](sessions/21ag.md) is **implemented; its full gate remains open**
+(D-105). Files > External programs requires exact-command confirmation for
+system and reports the actual CRT status. Interactive shell, all five P
+Geomview transport choices and gv_binary show published unavailable reasons;
+no exclusion was taken. The [final-build real-window gate](validation/21ag-external-io/checks.txt)
+passes **50/50**, with a second engine's stdout/stderr and statuses 0/7 equal
+byte for byte. Three inventory rows close: operational **157/196**, visual
+**80/80**. Builds, V01 **1286/1286**, current-tally V14 coverage, protocol harness
+**44 groups**, CTest **2/2**, CLI smoke and diff check pass.
+
+The [63-route regression](validation/21ag-native/regressions.txt) has one
+unresolved failure: acceptance's existing 100 ms kept-text gesture target.
+Full-run retry: **150.0 ms**, 46/47; final-build isolated runs: **114.8 ms** and
+**110.9 ms**, 46/47. All other routes pass except 11 known roundtrip CRLF checks;
+the internal-variable CLI timeout passed on retry. The final file-command
+route passes 41/41. Failed runs are retained. Resolve acceptance timing before
+closing 21ag and advancing to 21ah; the cause is unassigned. See
+[validation summary](validation/21ag-native/summary.txt).
+
+Card [21af](sessions/21af.md) closes command files and session logs (D-104).
+The Files dock offers read, load, permload and addload with named scopes,
+previews and local manual links. permload is unavailable with the engine's
+published reason: bare and permanent-defined commands both refuse with 3364
+in the bridge and CLI, confirming 21aa. load and addload match the independent
+typed engine's counts and energy; addload skips the incoming read section.
+Transcript and keystroke Start/Stop controls show the engine's own active flags
+and remembered UTF-8 paths. The separate F parsed-command log has its own
+control and flag; its files equal typed F without output. Its manual now
+correctly says replacement; the control refuses existing filenames.
+The [real-window gate](validation/21af-session-files/checks.txt) passes 70/70:
+transcripts equal the typed session, keystroke logs equal byte for byte, and a
+fresh CLI replays all ten energies digit for digit (final energy
+4.9074902777848388). Five operational rows are now implemented:
+**154/196**; visual authoring stays **80/80**. The
+[62-route regression](validation/21af-native/regressions.txt) has no unresolved
+failure: acceptance missed 100 ms on the full-run retry (106.2 ms), then passed
+47/47 in a further isolated run (88.8 ms); roundtrip is KNOWN. V01 passes
+1289/1289, current-tally coverage, the 43-group protocol harness, CTest 2/2,
+native smoke and diff checks pass. Phase 21 remains open;
+[21ag](sessions/21ag.md) is next in coordinator order.
+
+Card [21ab3](sessions/21ab3.md) closes the kept-text gesture target.
+The 5000-vertex vertex+edge gesture takes **89.6-93.4 ms** in three isolated
+Release runs (249.1 ms at 21ab2), each [47/47 acceptance](validation/21ab3-acceptance/checks.txt).
+Every patch still imports its complete text and compares the model; exact
+bytes, Undo/Redo, LF/CRLF continuation ownership and invalid-coordinate
+refusal pass. The source-only tally stays empty. The
+[61-route regression](validation/21ab3-native/regressions.txt) has zero
+unexpected failures: acceptance passed its isolated retry at 96.5 ms after
+115.3 ms with four concurrent routes; roundtrip retains its 11 known CRLF
+checks. V01 contracts pass 1294/1294, current-tally coverage and native smoke
+pass, and `git diff --check` is clean. No inventory row changes: visual
+authoring remains **80/80**, operational **149/196**. Phase 21 remains open;
+[21af](sessions/21af.md) is next in coordinator order.
+
+Card [21ab2](sessions/21ab2.md) reduced the 5000-vertex kept-text
+vertex+edge gesture from 471.2 ms to 249.1 ms. Its under-100 ms target remains
+open on [21ab3](sessions/21ab3.md). The
+[real-engine acceptance gate](validation/21ab2-acceptance/checks.txt) passes
+46/47, with that target as its only failure; the source-only tally is empty.
+The [61-route regression](validation/21ab2-native/regressions.txt) has the
+same single failure; all other routes pass or are recorded roundtrip KNOWN.
+V01 contracts pass 1294/1294, current-tally coverage and native smoke pass.
+Visual authoring remains **80/80** and operational coverage **149/196**.
+
+Card [21ab1](sessions/21ab1.md) reduced the 5000-vertex kept-text
+vertex+edge gesture from 1679-1685 ms to 471.2 ms, but its under-100 ms
+target is still open. The [real-engine acceptance gate](validation/21ab1-acceptance/checks.txt)
+fails 46/47 for that target alone; all other checks pass. The
+[61-route regression](validation/21ab1-native/regressions.txt) has that
+single failure (roundtrip's 11 CRLF checks are known); V01 passes 1294/1294,
+native smoke passes and `git diff --check` is clean. The bounded remainder
+was [21ab2](sessions/21ab2.md), now split to 21ab3. Visual authoring remains **80/80** and
+operational coverage remains **149/196**.
+
+Card [21ac4](sessions/21ac4.md) closes the built-in source-only audit.
+The [real-engine acceptance gate](validation/21ac4-acceptance/checks.txt)
+passes 47/47: all 25 datafiles and all 71 valid program sources import
+without source-only regions, blocks or expression nodes. The two refused
+programs match the CLI's error 2624. The source-only tally and V12 opaque
+audit are empty; all 155 lexer catalog probes are typed. The
+[grammar audit](validation/21ac4-native/audit.txt) maps all 26 families to
+closed visual rows, fixtures, source references and reachable manual links.
+`roundtrip.opaque` is `implemented_21ac4`, so visual authoring is **80/80**.
+The [61-route regression](validation/21ac4-native/regressions.txt) has
+zero unexpected failures (roundtrip KNOWN), V01 passes 1294/1294 and native
+smoke passes. Phase 21 remains in progress: [21ab3](sessions/21ab3.md)
+owns the remaining kept-text performance target and operational coverage is 149/196.
+
+Card [21ac3](sessions/21ac3.md) types the transform command definitions. The
+8 definitions without braces in fe/phelanc.fe's read section (`dodecs:= show
+facet ff where ...`, `bunch := transform_expr "abc"`, `few := transforms off`,
+...) are now command definitions that keep their names and spelling. Each
+holds one typed `show`, `transform_expr` or `transforms` block and is
+emitted on one line. The rules follow the
+[measured engine rules](validation/21ac3-transforms/engine-rules.txt). `::=`
+without braces (3988), a variable's name (2376) and a single letter (3660)
+are refused. A `show` definition warns that it prompts unless autodisplay is
+on. The Program dock builds each form with its measured effect and local
+manual section. The [real-engine gate](validation/21ac3-transforms/checks.txt)
+passes 24/24. Handwritten and generated definitions give the same transform
+state and display predicate in separate engines and the CLI. Acceptance
+passes 47/47, and the `roundtrip.opaque` tally falls from 8 to 0. The row
+stays `partial_21ac` until the 21ac4 audit. The
+[61-route regression](validation/21ac3-native/regressions.txt) has zero
+failures (roundtrip KNOWN). V01 passes 1294/1294 and smoke passes. The engine
+is unchanged.
+
+Card [21ac2](sessions/21ac2.md) types the geometry command calls. The 17
+occurrences of `wrap_vertex` and `edge_merge` in the 21ac audit are now
+built-in call blocks. They keep their element path arguments, such as
+`ee.vertex[2].id` and `wrap_inverse(ee.wrap)`. `vertex_merge` and
+`facet_merge` share the grammar rule and are typed too. The checks follow
+the [measured engine rules](validation/21ac2-geometry/engine-rules.txt).
+Another argument count is the rule's syntax error. A literal vertex number
+below 1 is refused, because the engine silently acts on vertex |v-1|+1. Silent
+no-ops warn. The Program dock shows each command's argument roles, measured
+effect and local manual section. The
+[real-engine gate](validation/21ac2-geometry/checks.txt) passes 29/29.
+Handwritten and generated text give the same topology, orientation, wraps and
+energies in separate engines and the CLI. Acceptance passes 47/47, and the
+`roundtrip.opaque` tally falls from 25 to 8 (21ac3's transform definitions).
+The row stays `partial_21ac` until 21ac4. The
+[60-route regression](validation/21ac2-native/regressions.txt) has zero
+failures (roundtrip KNOWN). V01 passes 1294/1294 and smoke passes. The engine
+is unchanged.
 
 Card [21ac1](sessions/21ac1.md) types the runtime command forms. The 40
 runtime-command occurrences of the 21ac audit (`g`, `U`, `r N`, `recalc`,
@@ -420,11 +547,10 @@ card's own gate directory. See the procedure in [session 21](sessions/21.md).
 
 ## Exact next task
 
-Card **[21ac2](sessions/21ac2.md)** - geometry command calls, then
-[21ac3](sessions/21ac3.md) and the closing
-[21ac4](sessions/21ac4.md) audit. [21ab1](sessions/21ab1.md) remains an
-independent performance card.
-Operational card 21ad is closed (it ran ahead of the 21ac splits at the
-user's request), as is 21ae; [21ac1](sessions/21ac1.md) is closed (2026-10-01).
+Finish the full gate of **[21ag](sessions/21ag.md)** by resolving the earlier
+acceptance performance failure. The implementation and its own 50/50 real-engine
+gate are complete; three isolated/full-run retry measurements miss the existing
+100 ms target. Preserve their evidence and the completed 157/196 coverage.
+After this check passes, the next operational card is **[21ah](sessions/21ah.md)**.
 
-Copy/paste prompt: `Implement continuation 21ac2 (Geometry command calls) from planning/gui/sessions/21ac2.md. Read the 21ac audit and 21ac1 first; run its real-engine gate, update coverage/status, and stop.`
+Copy/paste prompt: `Finish the full gate of continuation 21ag from planning/gui/sessions/21ag.md: investigate the earlier acceptance kept-text timing failure, compare with the pre-21ag behavior, rerun the real-engine gates, update status, and stop.`

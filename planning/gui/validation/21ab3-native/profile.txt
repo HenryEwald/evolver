@@ -1,0 +1,32 @@
+# Release, build-21-gui, same 655071-byte string chain and hardware as 21ab2.
+# Temporary stage timers were removed before the final acceptance runs.
+
+21ab2 whole kept-text vertex+edge gesture: 249.1 ms.
+21ab3 append-only patch construction, before validation changes: 132.9 ms.
+
+The append path emits a small model containing the new vertex, or the new
+edge and its two endpoint vertices. It compares the unchanged complete
+model before insertion and imports and compares the complete patched text.
+General edits and continued element qualifiers retain the general patcher.
+
+Cumulative import/validation stages, milliseconds, one profiled vertex commit:
+stage                       before lazy diagnostics    after
+import setup                              5.5             5.8
+parsed                                   29.6            28.5
+before model validation                   42.6            29.7
+validation IDs                            2.8             2.5
+validation declarations                   5.8             3.4
+validation coordinates                   11.2             4.6
+validation vertex properties             12.5             6.2
+validation topology                      15.7             8.9
+validation extras                        18.0             9.5
+validation element values                23.7            10.1
+full import validated                    67.3            40.2
+
+The earlier commit's pre-validation stage includes a scheduling outlier;
+another import in that run reached validation at 28.9 ms and finished at
+53.6 ms. Stage timers write a local file, so these are diagnostic timings.
+
+Final changes also defer the old-label index until an annotation is absent
+or repeated, and bypass keyword/identity scans for numeric element fields.
+See ../21ab3-acceptance/performance.txt and gate-runs.txt for uninstrumented timings.

@@ -1,0 +1,41 @@
+Phase 21, card 21ac3 (2026-10-01): transform command definitions
+(roundtrip.opaque, transform family).
+
+Native GUI: build-21-gui, Qt 6.8.3 / MinGW 13.1. Real engine and CLI:
+bin/evolver-engine.exe and bin/evolver.exe as rebuilt from HEAD for 21ac1
+(no engine change in this card). Windows are placed off the desktop
+(-qwindowgeometry 1400x900+-4000+-4000).
+
+PASS --verify-transform-definitions 24/24 (../21ac3-transforms/checks.txt).
+  rules     12 measured rules of definitions without braces agree on the CLI
+            (engine-rules.txt): ';' ends the body, bare transforms is on,
+            ::= is 3988, a variable's name 2376, a single letter 3660,
+            transform_depth 2382, an unquoted word 2349, a letter past the
+            generators 2602, show prompts only without autodisplay
+  corpus    fe/phelanc.fe's read section imports valid and byte-identical;
+            its 8 audited definitions are typed (5 show facet, 2
+            transform_expr, 1 transforms off), no checker error, 5 measured
+            show_prompt warnings (corpus-transforms.csv)
+  edits     a dock edit of bunch's word and column2's where condition patches
+            only those bytes; the canonical emission reads back as the same
+            program with the same AuthorIds (phelanc-read-generated.cmd)
+  refusals  ::= without braces and a variable's name are invalid with 3988
+            and 2376; show stays refused at the top level and warns inside a
+            definition; ';' ends the definition
+  dock      a definition without braces holds one show, transform_expr or
+            transforms block; a second or other block and a single-letter
+            name are refused; measured effect and an existing local manual
+            anchor for each form; undo and redo keep AuthorIds (visual.cmd)
+  engines   handwritten and generated definitions (transforms.cmd on
+            fe/phelanc.fe) print transform_count 1, 8, 27 and the transforms
+            flag 1, 0, 1, and dump the same show_expr predicate and stored
+            definitions in separate real engines and the CLI
+PASS --verify-acceptance 47/47 (../21ac3-acceptance/checks.txt);
+     the roundtrip.opaque tally falls from 8 to 0.
+PASS earlier routes: 61 routes (60 + transform-definitions), 0 FAIL,
+     roundtrip KNOWN 11 (regressions.txt).
+PASS V14-coverage.py --tally 21ac3-acceptance: authoring 79/80, operational
+     149/196 (unchanged; roundtrip.opaque stays partial_21ac until 21ac4).
+PASS V01-check-contracts.py 1294/1294. PASS cmake -P scripts/smoke.cmake.
+PASS git diff --check on the edited sources and notes; the captured engine
+     transcripts keep the engine prompt's trailing spaces, as in 21ac2.

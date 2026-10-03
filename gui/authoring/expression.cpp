@@ -1461,6 +1461,13 @@ std::optional<Expr> Parser::identifier()
         return result;
     }
     if(const auto *info=findSpecial(key)) return specialNode(token,*info);
+    // 21ac2: the geometry commands of two numbers are commands (src/command.yac
+    // vcommand), never values (measured: print edge_merge(2,-9) is ERROR 2385).
+    if(key=="wrap_vertex" || key=="vertex_merge" || key=="edge_merge" || key=="facet_merge") {
+        fail(key+" is a command (a Program block), not a value; in an expression the engine reports ERROR 2385",
+             token.begin);
+        return std::nullopt;
+    }
     if(membershipTest(key)) return membership(token,std::nullopt);   // 21v
     // 21h: sprintf and the string keywords (src/command.yac stringexpr).
     if(key=="sprintf") return sprintfNode(token);

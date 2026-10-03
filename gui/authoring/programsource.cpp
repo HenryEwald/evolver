@@ -1223,12 +1223,32 @@ struct Parser {
             made.verb="builtin";
             return made;
         }
+        // 21ac2: wrap_vertex(v, w), vertex_merge, edge_merge and facet_merge,
+        // built-in commands of two numbers (src/command.yac vcommand).  Any
+        // other argument count is the rule's syntax error.
+        if(const auto *geometry=ProgramDocument::geometryCommand(w); geometry && is(p+1,"(")) {
+            const int at=p;
+            auto made=call(s,syn,top);
+            made.verb="builtin";
+            if(made.values.size()!=2)
+                invalid(at,geometry->verb+" takes two numbers: "+geometry->first.toLower()+" and "+
+                           geometry->second.toLower()+" (engine error "+geometry->syntaxError+")",geometry->syntaxError);
+            return made;
+        }
         if(elementWords.contains(w) && is(p+1,"[")) return elementAssign(s,syn,top);
         if(ident(p) && element(tok(p).text) && is(p+1,".")) return elementAssign(s,syn,top);
         if(!elementWords.contains(w) && !isKeyword(w) && attributeTargetAt(p)) return attributeAssign(s,syn,top);
         if(ident(p) && !isKeyword(w) && tok(p).text.size()>1) {
             const auto name=tok(p).text;
             if((is(p+1,":=") || is(p+1,"::=")) && is(p+2,"{")) return command(s,syn,top);
+            // 21ac3: `name := command` without braces (src/command.yac
+            // `newlvalue vcommand`) for the view commands the editor types
+            // there.  Measured: `::=` without braces is ERROR 3988.
+            if(bareCommandAt(p+2)) {
+                if(is(p+1,":=")) return command(s,syn,top);
+                if(is(p+1,"::="))
+                    invalid(p+1,"A permanent command needs braces: name ::= { ... } (engine error 3988)","3988");
+            }
             if(is(p+1,":=") || is(p+1,"::=") || is(p+1,"+=") || is(p+1,"-=") || is(p+1,"*=") || is(p+1,"/=") || is(p+1,"["))
                 return assignment(s,syn,top);
             if(is(p+1,"(")) return call(s,syn,top);
@@ -1639,11 +1659,20 @@ struct Parser {
         return s;
     }
 
+    // 21ac3: a view command the editor types as a definition's body without
+    // braces (ProgramDocument::bareCommandProblem()).
+    bool bareCommandAt(int i) const {
+        static const QStringList words={"show","show_expr","transform_expr","transforms"};
+        return ident(i) && words.contains(word(i));
+    }
+
     Statement command(Statement &s,ProgramStatementSyntax &syn,bool top) {
-        Q_UNUSED(top);
         s.kind=Statement::Kind::Command;
         if(is(p+1,"::=")) s.spelling="permanent";
+        const bool bare=!is(p+2,"{");
+        if(bare) s.spelling="bare";
         const auto name=tok(p).text;
+        const int at=p;
         syn.fields.insert("name",{B(p),E(p)});
         p+=2;   // name := or x :::=
         syn.headerEnd=E(p-1);
@@ -1651,13 +1680,18 @@ struct Parser {
         if(globals.contains(name.toLower())) {
             const auto *v=entity(globals.value(name.toLower()));
             if(v && v->role=="command") id=v->authorId;
+            else if(v && bare)   // measured: IDENT_ ASSIGN_ error
+                invalid(at,"'"+name+"' is a variable; `name := command` defines only a new name (engine error 2376)",
+                        "2376");
             else if(v) throw Unsupported{"program.macros","a command definition of a name already in use"};
         }
         if(id.isEmpty()) id=newEntity(name,"command",QString(),s.authorId);
         claim(id,s.authorId,QString());
         s.variable=id;
         frames.append(QVector<AuthorId>());
-        body(s.body,false,syn,"body","command definition");
+        // Without braces the body is the one command on the line (the
+        // shortest complete command, measured: `;` ends it).
+        body(s.body,bare?top:false,syn,"body","command definition");
         frames.removeLast();
         syn.end=E(p-1);
         return s;
@@ -1948,18 +1982,19 @@ QHash<AuthorId,AuthorId> authorComments(const QVector<ProgramToken> &tokens,cons
                                         QStringList *duplicates=nullptr)
 {
     static const QRegularExpression author("^//\\s*@author\\s+([0-9a-fA-F-]{36})"
-                                           "((?:\\s+init\\s+[0-9a-fA-F-]{36})*)(?:\\s+step\\s+([0-9a-fA-F-]{36}))?\\s*$");
+                                           "((?:\\s+init\\s+[0-9a-fA-F-]{36})*)(?:\\s+step\\s+([0-9a-fA-F-]{36}))?"
+                                           "(?:\\s+body\\s+([0-9a-fA-F-]{36}))?\\s*$");
     // 21aa: an assignment's backquoted commands add one `init <uuid>` each.
     static const QRegularExpression initId("init\\s+([0-9a-fA-F-]{36})");
     static const QRegularExpression programId("^//\\s*@program\\s+([0-9a-fA-F-]{36})\\s*$");
-    struct Ids { QString block; QStringList init; QString step; };
+    struct Ids { QString block; QStringList init; QString step,body; };
     QHash<int,Ids> byLine;
     for(const auto &t: tokens) {
         if(t.kind!=ProgramToken::Comment) continue;
         if(const auto m=author.match(t.text); m.hasMatch() && !byLine.contains(t.line)) {
             QStringList inits;
             for(auto it=initId.globalMatch(m.captured(2));it.hasNext();) inits<<it.next().captured(1).toLower();
-            byLine.insert(t.line,{m.captured(1).toLower(),inits,m.captured(3).toLower()});
+            byLine.insert(t.line,{m.captured(1).toLower(),inits,m.captured(3).toLower(),m.captured(4).toLower()});
         }
         if(const auto m=programId.match(t.text); m.hasMatch() && program && isAuthorId(m.captured(1).toLower()))
             *program=m.captured(1).toLower();
@@ -1988,6 +2023,8 @@ QHash<AuthorId,AuthorId> authorComments(const QVector<ProgramToken> &tokens,cons
         }
         if(s.kind==Statement::Kind::Assignment)
             for(int i=0;i<qMin(s.init.size(),found.init.size());++i) take(s.init[i],found.init[i]);
+        // 21ac3: the one command of a definition without braces.
+        if(s.bareCommand() && s.body.size()==1 && !found.body.isEmpty()) take(s.body.first(),found.body);
     });
     return map;
 }
@@ -2332,7 +2369,7 @@ QString canonical(const ProgramDocument &doc,const Statement &s,const QString &i
         for(const auto &answer: s.values) text+="\n"+answer;
         return text;
     }
-    if(!s.isCompound()) return head;
+    if(!s.isCompound() || s.bareCommand()) return head;   // 21ac3: `name := command` is one line
     const QString deeper=indent+"  ";
     QString text=head;
     const QString terminator=s.kind==Statement::Kind::Subcommand?QString():QString(";");
@@ -2423,6 +2460,7 @@ QString shapeKey(const ProgramDocument &doc,const Statement &s)
         break;
     case Statement::Kind::GraphicsMenu: k<<s.spelling<<QString::number(s.values.size()); break;
     case Statement::Kind::Runtime: k<<s.verb<<s.spelling<<(s.condition.trimmed().isEmpty()?"":"repeat"); break;
+    case Statement::Kind::Command: k<<(s.bareCommand()?"bare":""); break;   // 21ac3: braces or none
     default: break;
     }
     if(s.kind==Statement::Kind::Assignment) k<<QString::number(s.init.size());   // 21aa
@@ -2605,7 +2643,9 @@ struct Patcher {
                 }
                 continue;
             }
-            if(!syn.containers.contains(part.first) || part.first=="init" || part.first=="step") {
+            // 21ac3: a definition without braces is rewritten whole (its one
+            // command would otherwise gain braces).
+            if(!syn.containers.contains(part.first) || part.first=="init" || part.first=="step" || a.bareCommand()) {
                 changed<<after.label(a.authorId);
                 return canonical(after,a,ownIndent,inner);
             }

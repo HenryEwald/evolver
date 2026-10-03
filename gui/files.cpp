@@ -620,6 +620,8 @@ void Shell::buildFilesPanel()
     status->setWordWrap(true);
     status->setTextInteractionFlags(Qt::TextSelectableByMouse);
     layout->addWidget(status);
+    layout->addWidget(buildSessionFilesPanel());
+    layout->addWidget(buildExternalPanel());
 
     auto saves=new QGroupBox("What each save writes");
     auto savesForm=new QFormLayout(saves);
@@ -818,6 +820,8 @@ void Shell::buildFilesPanel()
 void Shell::renderFiles()
 {
     if(!filesDock) return;
+    renderSessionFiles();
+    renderExternalPanel();
     auto status=filesDock->findChild<QLabel *>("filesStatus");
     auto profile=filesDock->findChild<QLabel *>("filesLaunchProfile");
     if(!status || !profile) return;

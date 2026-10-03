@@ -8,7 +8,7 @@ endif ()
 add_executable(evolver-gui WIN32 main.cpp shell.cpp viewport.cpp camera.cpp snapshot.cpp
   workflow.cpp actions.cpp actionform.cpp actionshell.cpp
   selection.cpp inspector.cpp evolution.cpp mesh.cpp model.cpp analysis.cpp
-  display.cpp sourceeditor.cpp files.cpp checkpoints.cpp startup.cpp session.cpp
+  display.cpp sourceeditor.cpp files.cpp checkpoints.cpp startup.cpp session.cpp sessionfiles.cpp externalio.cpp
   authoring/modeldocument.cpp authoring/sourceimport.cpp authoring/validation.cpp
   authoring/editordocument.cpp authoring/expression.cpp author.cpp authorbinding.cpp expressions.cpp declarations.cpp
   authoring/methodcatalog.cpp quantities.cpp modelsettings.cpp authoring/symmetrycatalog.cpp
@@ -17,7 +17,7 @@ add_executable(evolver-gui WIN32 main.cpp shell.cpp viewport.cpp camera.cpp snap
   verify_workflow.cpp verify_actions.cpp verify_selection.cpp verify_evolution.cpp
   verify_mesh.cpp verify_model.cpp verify_analysis.cpp verify_display.cpp verify_source.cpp verify_files.cpp verify_checkpoints.cpp verify_authoring.cpp verify_expressions.cpp verify_constraints.cpp verify_quantities.cpp
   verify_modelsettings.cpp verify_periodic.cpp verify_simplex.cpp verify_programs.cpp verify_control.cpp verify_procedures.cpp verify_roundtrip.cpp verify_integration.cpp verify_acceptance.cpp
-  verify_modeltext.cpp verify_binding.cpp verify_lexical.cpp verify_aliases.cpp verify_macros.cpp verify_internals.cpp verify_special.cpp verify_strings.cpp verify_references.cpp verify_integrands.cpp verify_elementvalues.cpp verify_elementflags.cpp verify_attributes.cpp verify_tolerances.cpp verify_evolutionsettings.cpp verify_quantitymethods.cpp verify_legacyenergies.cpp verify_physicalsettings.cpp verify_torusdisplay.cpp verify_viewtransforms.cpp verify_metricview.cpp verify_selectors.cpp verify_elementops.cpp verify_variables.cpp verify_arrays.cpp verify_targets.cpp verify_definitions.cpp verify_output.cpp verify_filecommands.cpp verify_startup.cpp verify_session.cpp verify_runtime.cpp
+  verify_modeltext.cpp verify_binding.cpp verify_lexical.cpp verify_aliases.cpp verify_macros.cpp verify_internals.cpp verify_special.cpp verify_strings.cpp verify_references.cpp verify_integrands.cpp verify_elementvalues.cpp verify_elementflags.cpp verify_attributes.cpp verify_tolerances.cpp verify_evolutionsettings.cpp verify_quantitymethods.cpp verify_legacyenergies.cpp verify_physicalsettings.cpp verify_torusdisplay.cpp verify_viewtransforms.cpp verify_metricview.cpp verify_selectors.cpp verify_elementops.cpp verify_variables.cpp verify_arrays.cpp verify_targets.cpp verify_definitions.cpp verify_output.cpp verify_filecommands.cpp verify_startup.cpp verify_session.cpp verify_sessionfiles.cpp verify_externalio.cpp verify_runtime.cpp verify_geometrycalls.cpp verify_transformdefs.cpp
   protocol/protocol.c protocol/vendor/cJSON.c)
 target_compile_features(evolver-gui PRIVATE cxx_std_17)
 target_link_libraries(evolver-gui PRIVATE Qt6::Widgets Qt6::OpenGLWidgets Qt6::Test Qt6::Network)

@@ -2450,7 +2450,7 @@ struct locallist_t *localbase;
        break;
 
      case SYSTEM_:
-       system(*(char**)(stacktop--));
+       bridge_system(*(char**)(stacktop--));
        break;
 
      case CHDIR_:

@@ -108,7 +108,7 @@ int verifyActions(Shell &shell, Engine &engine, const QString &directory)
             log << "  missing manual anchor: " << action.id << ' '
                 << action.manualFile << '#' << action.manualAnchor << '\n';
         }
-        if (!coverageIds.contains(action.id)) {
+        if (!coverageIds.contains(action.coverageRow.isEmpty()?action.id:action.coverageRow)) {
             idsOk = false;
             log << "  registry id not in coverage.csv: " << action.id << '\n';
         }

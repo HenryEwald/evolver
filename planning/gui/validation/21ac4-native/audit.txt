@@ -1,0 +1,7 @@
+25 datafiles: valid and no source-only regions
+71/73 programs: valid, visual and lossless
+2 programs: engine rejection 2624 (rotate.cmd, slice2.cmd)
+155 lexer catalog probes: typed
+26 grammar families: mapped to closed coverage rows and checked manual links
+source-only tally and V12 opaque audit: empty
+RESULT PASS

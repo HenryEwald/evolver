@@ -79,6 +79,10 @@ bool sectionKeyword(const QByteArray &canonical)
 QByteArray canonicalKeyword(const QByteArray &word)
 {
     auto lower=word.toLower();
+    // Numeric element fields cannot be keyword aliases. Most words in a
+    // large mesh are labels or coordinates, so leave the alias table alone.
+    if(!lower.isEmpty() && ((lower[0]>='0' && lower[0]<='9') ||
+                           lower[0]=='+' || lower[0]=='-' || lower[0]=='.')) return lower;
     const auto &table=datafileKeywordAliases();
     auto found=aliasIndex().constFind(lower);
     if(found!=aliasIndex().cend()) return table[*found].canonical.toLatin1();
@@ -428,14 +432,14 @@ QVector<QPair<QByteArray,QPair<qsizetype,qsizetype>>> words(const Line &line)
 
 bool positiveLabel(const QByteArray &value)
 {
-    static const QRegularExpression pattern("^[1-9][0-9]*$");
-    return pattern.match(QString::fromLatin1(value)).hasMatch();
+    if(value.isEmpty() || value[0]<'1' || value[0]>'9') return false;
+    for(int i=1;i<value.size();++i) if(value[i]<'0' || value[i]>'9') return false;
+    return true;
 }
 
 bool signedLabel(const QByteArray &value)
 {
-    static const QRegularExpression pattern("^-?[1-9][0-9]*$");
-    return pattern.match(QString::fromLatin1(value)).hasMatch();
+    return positiveLabel(value.startsWith('-')?value.mid(1):value);
 }
 
 void opaque(ParseResult &result, const SourceFile &file, qsizetype begin, qsizetype end,
@@ -569,6 +573,14 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     static const QRegularExpression annotation(
         "//\\s*@author\\s+([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\s*$");
     auto annotated=[&](const Line &line) {
+        const QByteArrayView text(file.bytes.constData()+line.begin,line.contentEnd-line.begin);
+        const auto marker=text.indexOf("// @author ");
+        if(marker>=0 && marker+11+36<=text.size()) {
+            const auto id=QString::fromLatin1(text.mid(marker+11,36));
+            if(isAuthorId(id) && text.mid(marker+47).trimmed().isEmpty()) return id;
+        }
+        if(!text.contains("@author"))
+            return AuthorId();
         const auto match=annotation.match(QString::fromUtf8(file.bytes.mid(line.begin,line.contentEnd-line.begin)));
         return match.hasMatch()?AuthorId(match.captured(1)):AuthorId();
     };
@@ -579,6 +591,16 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         if(!id.isEmpty()) { result.document.authorId=id; break; }
     }
     usedIds.insert(result.document.authorId);
+    QHash<QString,AuthorId> previousVertices,previousEdges,previousFacets,previousBodies;
+    bool indexedPrevious=false;
+    auto indexPrevious=[&]() {
+        if(indexedPrevious || !previous) return;
+        indexedPrevious=true;
+        for(const auto &item:previous->vertices) previousVertices.insert(item.sourceLabel,item.authorId);
+        for(const auto &item:previous->edges) previousEdges.insert(item.sourceLabel,item.authorId);
+        for(const auto &item:previous->facets) previousFacets.insert(item.sourceLabel,item.authorId);
+        for(const auto &item:previous->bodies) previousBodies.insert(item.sourceLabel,item.authorId);
+    };
     // 21b: a repeated comment id, or a label whose previous id another node
     // already took, cannot say which node is which; it gets a new id and the
     // import names it (identity_changed) instead of guessing.
@@ -586,7 +608,13 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     auto idFor=[&](const Line &line,const QString &kind,const QString &label) {
         auto id=annotated(line);
         const bool repeated=!id.isEmpty() && usedIds.contains(id);
-        if(id.isEmpty() || repeated) id=retainedId(previous,kind,label);
+        if(id.isEmpty() || repeated) {
+            indexPrevious();
+            const auto *labels=kind=="vertex"?&previousVertices:kind=="edge"?&previousEdges:
+                               kind=="facet"?&previousFacets:kind=="body"?&previousBodies:nullptr;
+            id=labels?labels->value(label):retainedId(previous,kind,label);
+            if(id.isEmpty()) id=newAuthorId();
+        }
         if(usedIds.contains(id)) {
             id=newAuthorId();
             ambiguous<<kind+" "+label;
@@ -1260,6 +1288,8 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         // or constraint. Show their source observations without turning them
         // into writable model-wide header settings.
         if(section!=Read) for(int k=0;k+1<fields.size();++k) {
+            const char initial=fields[k].first[0];
+            if((initial>='0' && initial<='9') || initial=='+' || initial=='-' || initial=='.') continue;
             const auto word=canonicalKeyword(fields[k].first);
             const bool element=(section==Facets || section==Bodies) && word=="phase";
             const bool body=section==Bodies && (word=="actual_volume" || word=="lagrange_multiplier");
@@ -1278,6 +1308,8 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         if(section==Header) headerFirst=first;
         // 21d: each alias spelling, with its canonical keyword and bytes.
         for(const auto &field:fields) {
+            const char initial=field.first[0];
+            if((initial>='0' && initial<='9') || initial=='+' || initial=='-' || initial=='.') continue;
             const auto canonical=canonicalKeyword(field.first);
             if(canonical==field.first.toLower()) continue;
             const auto bare=canonical.endsWith(':')?canonical.left(canonical.size()-1):canonical;
@@ -3250,17 +3282,131 @@ QVector<Word> propertyUnits(const QVector<Word> &words,const QSet<QByteArray> &e
 
 } // namespace
 
+// Large string models spend most of a preserving edit serializing the same
+// vertices and edges to JSON twice.  Compare those fields directly, then use
+// the existing JSON shape for the small non-element part of the document.
+// Other representations keep the original comparison below.
+static bool sameModel(const ModelDocument &a,const ModelDocument &b)
+{
+    if(a.vertices.size()!=b.vertices.size() || a.edges.size()!=b.edges.size()) return false;
+    if(!a.facets.isEmpty() || !b.facets.isEmpty() || !a.bodies.isEmpty() || !b.bodies.isEmpty())
+        return a.toJson()==b.toJson();
+    auto properties=[](const ElementProperties &x,const ElementProperties &y) {
+        return x.fixed==y.fixed && x.noRefine==y.noRefine && x.constraints==y.constraints &&
+            x.boundary==y.boundary && x.quantities==y.quantities && x.color==y.color &&
+            x.frontColor==y.frontColor && x.backColor==y.backColor && x.density==y.density &&
+            x.tag==y.tag && x.original==y.original && x.efixed==y.efixed && x.bare==y.bare &&
+            x.hitPartner==y.hitPartner && x.axialPoint==y.axialPoint && x.noncontent==y.noncontent &&
+            x.noDisplay==y.noDisplay && x.extras==y.extras;
+    };
+    for(int i=0;i<a.vertices.size();++i) {
+        const auto &x=a.vertices[i],&y=b.vertices[i];
+        if(x.authorId!=y.authorId || x.sourceLabel!=y.sourceLabel ||
+           x.coordinates!=y.coordinates || !properties(x.properties,y.properties))
+            return a.toJson()==b.toJson();
+    }
+    for(int i=0;i<a.edges.size();++i) {
+        const auto &x=a.edges[i],&y=b.edges[i];
+        if(x.authorId!=y.authorId || x.sourceLabel!=y.sourceLabel || x.tail!=y.tail || x.head!=y.head ||
+           x.midpoint!=y.midpoint || x.wrap!=y.wrap || x.wrapCode!=y.wrapCode ||
+           x.lagrangePoints!=y.lagrangePoints || !properties(x.properties,y.properties))
+            return a.toJson()==b.toJson();
+    }
+    ModelDocument restA=a,restB=b;
+    restA.vertices.clear(); restA.edges.clear();
+    restB.vertices.clear(); restB.edges.clear();
+    return restA.toJson()==restB.toJson();
+}
+
 std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,const ModelDocument &from,
-                                                     const ModelDocument &to,QString *why)
+                                                     const ModelDocument &to,QString *why,
+                                                     const SourceDocument *cachedBase,SourceDocument *readback)
 {
     auto refuse=[&](const QString &reason) -> std::optional<QByteArray> {
         if(why) *why=reason;
         return std::nullopt;
     };
-    if(to.toJson()==from.toJson()) return source;
-    const auto base=importRoot(source,{},&from);
-    if(!base.currentTextValid() || base.document().toJson()!=from.toJson())
+    if(to.vertices.size()==from.vertices.size() && to.edges.size()==from.edges.size() &&
+       to.facets.size()==from.facets.size() && to.bodies.size()==from.bodies.size() &&
+       to.parameters.size()==from.parameters.size() && to.constraints.size()==from.constraints.size() &&
+       to.boundaries.size()==from.boundaries.size() && to.methodInstances.size()==from.methodInstances.size() &&
+       to.quantities.size()==from.quantities.size() && to.headerArrays.size()==from.headerArrays.size() &&
+       to.attributes.size()==from.attributes.size() && to.warningControls.size()==from.warningControls.size() &&
+       sameModel(to,from)) {
+        if(readback) *readback=cachedBase && cachedBase->sourceBytes()==source?
+                               *cachedBase:importRoot(source,{},&from);
+        return source;
+    }
+    const bool trustedBase=cachedBase && cachedBase->currentTextValid() && cachedBase->sourceBytes()==source;
+    SourceDocument importedBase;
+    if(!trustedBase) importedBase=importRoot(source,{},&from);
+    const auto &base=trustedBase?*cachedBase:importedBase;
+    if(!base.currentTextValid() || (!trustedBase && !sameModel(base.document(),from)))
         return refuse("the kept text does not import as the current model");
+
+    // A single appended linear vertex or edge needs only its canonical line.
+    // Compare the whole unchanged model first, and still import and compare
+    // the complete patched file below. More general edits use the patcher.
+    if(from.settings.order=="linear" && from.facets.isEmpty() && from.bodies.isEmpty()) {
+        const bool vertex=to.vertices.size()==from.vertices.size()+1 && !from.vertices.isEmpty() &&
+                          to.edges.size()==from.edges.size();
+        const bool edge=to.edges.size()==from.edges.size()+1 && !from.edges.isEmpty() &&
+                        to.vertices.size()==from.vertices.size();
+        if(vertex || edge) {
+            ModelDocument unchanged=to;
+            const AuthorId appended=vertex?to.vertices.last().authorId:to.edges.last().authorId;
+            const AuthorId sibling=vertex?from.vertices.last().authorId:from.edges.last().authorId;
+            if(vertex) unchanged.vertices.removeLast(); else unchanged.edges.removeLast();
+            if(sameModel(unchanged,from)) {
+                std::optional<SourceLink> primary;
+                bool continuation=false;
+                for(const auto &link:base.links(sibling)) {
+                    if(link.role=="primary") primary=link;
+                    if(link.role=="continuation") continuation=true;
+                }
+                // A following qualifier is part of the sibling's unit,
+                // even across blank or comment lines. Leave that case to
+                // the general patcher's continuation/comment ownership.
+                if(primary) for(int i=primary->tokenEnd;i<base.rootFile().tokens.size();++i) {
+                    const auto &token=base.rootFile().tokens[i];
+                    if(token.kind==SourceToken::Whitespace || token.kind==SourceToken::Comment) continue;
+                    const auto word=source.mid(token.byteBegin,token.byteEnd-token.byteBegin);
+                    continuation|=!positiveLabel(word) && !sectionKeyword(canonicalKeyword(word)) &&
+                                  canonicalKeyword(word)!="read";
+                    break;
+                }
+                if(primary && !continuation &&
+                   !source.mid(primary->byteBegin,primary->byteEnd-primary->byteBegin).contains('\n')) {
+                    ModelDocument single=to;
+                    single.vertices.clear(); single.edges.clear();
+                    if(vertex) single.vertices.append(to.vertices.last());
+                    else {
+                        const auto &added=to.edges.last();
+                        for(const auto &item:to.vertices)
+                            if(item.authorId==added.tail || item.authorId==added.head) single.vertices.append(item);
+                        single.edges.append(added);
+                    }
+                    QVector<CanonicalLine> ignored;
+                    const auto emitted=canonicalLines(single,ignored).value(appended);
+                    if(emitted.size()==1) {
+                        auto position=primary->byteEnd;
+                        while(position<source.size() && source[position]!='\n') ++position;
+                        if(position<source.size()) ++position;
+                        const QByteArray newline=source.contains("\r\n")?"\r\n":"\n";
+                        QByteArray text=(source.contains("// @author ")?emitted[0].full:emitted[0].code)+newline;
+                        if(position>0 && source[position-1]!='\n') text.prepend(newline);
+                        QByteArray patched=source;
+                        patched.insert(position,text);
+                        const auto check=importRoot(patched,{},&to);
+                        if(check.currentTextValid() && sameModel(check.document(),to)) {
+                            if(readback) *readback=check;
+                            return patched;
+                        }
+                    }
+                }
+            }
+        }
+    }
     struct Edit { qsizetype begin,end; QByteArray text; int order; };
     QVector<Edit> edits;
     int order=0;
@@ -3275,6 +3421,14 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
 
     // ---- 1. linked fields: only their differing middle bytes ------------------
     ModelDocument mid=to;
+    auto indices=[](const auto &items) {
+        QHash<AuthorId,int> result;
+        result.reserve(items.size());
+        for(int i=0;i<items.size();++i) result.insert(items[i].authorId,i);
+        return result;
+    };
+    const auto vertexIndices=indices(from.vertices),edgeIndices=indices(from.edges),
+               facetIndices=indices(from.facets),bodyIndices=indices(from.bodies);
     auto field=[&](const AuthorId &id,const QString &role,const QString &old,QString &value) {
         if(old==value) return;
         const auto found=linkOf(id,role);
@@ -3388,13 +3542,15 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
         if(was.authorId==item.authorId) integrandFields(was.authorId,was.integrands,item.integrands);
     for(auto &item:mid.boundaries) for(const auto &was:from.boundaries)
         if(was.authorId==item.authorId) integrandFields(was.authorId,was.integrands,item.integrands);
-    for(auto &item:mid.vertices) for(const auto &was:from.vertices)
-        if(was.authorId==item.authorId && was.coordinates.size()==item.coordinates.size() &&
+    for(auto &item:mid.vertices) if(vertexIndices.contains(item.authorId)) {
+        const auto &was=from.vertices[vertexIndices.value(item.authorId)];
+        if(was.coordinates.size()==item.coordinates.size() &&
            was.properties.boundary==item.properties.boundary) {
             const QString role=was.properties.boundary.isEmpty()?"coordinate:":"boundary_parameter:";
             for(int k=0;k<item.coordinates.size();++k)
                 field(was.authorId,role+QString::number(k),was.coordinates[k],item.coordinates[k]);
         }
+    }
     for(auto &item:mid.bodies) for(const auto &was:from.bodies)
         if(was.authorId==item.authorId && was.targetVolume && item.targetVolume)
             field(was.authorId,"volume",*was.targetVolume,*item.targetVolume);
@@ -3413,13 +3569,20 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
         valueField(id,"tag",was.tag,now.tag); valueField(id,"original",was.original,now.original);
         extraFields(id,was.extras,now.extras);
     };
-    for(auto &item:mid.vertices) for(const auto &was:from.vertices)
-        if(was.authorId==item.authorId) elementValueFields(was.authorId,was.properties,item.properties);
-    for(auto &item:mid.edges) for(const auto &was:from.edges)
-        if(was.authorId==item.authorId) elementValueFields(was.authorId,was.properties,item.properties);
-    for(auto &item:mid.facets) for(const auto &was:from.facets)
-        if(was.authorId==item.authorId) elementValueFields(was.authorId,was.properties,item.properties);
-    for(auto &item:mid.bodies) for(const auto &was:from.bodies) if(was.authorId==item.authorId) {
+    for(auto &item:mid.vertices) if(vertexIndices.contains(item.authorId)) {
+        const auto &was=from.vertices[vertexIndices.value(item.authorId)];
+        elementValueFields(was.authorId,was.properties,item.properties);
+    }
+    for(auto &item:mid.edges) if(edgeIndices.contains(item.authorId)) {
+        const auto &was=from.edges[edgeIndices.value(item.authorId)];
+        elementValueFields(was.authorId,was.properties,item.properties);
+    }
+    for(auto &item:mid.facets) if(facetIndices.contains(item.authorId)) {
+        const auto &was=from.facets[facetIndices.value(item.authorId)];
+        elementValueFields(was.authorId,was.properties,item.properties);
+    }
+    for(auto &item:mid.bodies) if(bodyIndices.contains(item.authorId)) {
+        const auto &was=from.bodies[bodyIndices.value(item.authorId)];
         if(was.density && item.density) field(was.authorId,"density",*was.density,*item.density);
         valueField(was.authorId,"pressure",was.pressure,item.pressure);
         valueField(was.authorId,"volconst",was.volconst,item.volconst);
@@ -4156,7 +4319,7 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
         const auto first=check.diagnostics().isEmpty()?QString():check.diagnostics().first().message;
         return refuse("the patched text is not valid ("+first+")");
     }
-    if(check.document().toJson()!=to.toJson()) {
+    if(!sameModel(check.document(),to)) {
         // The generated interpolation vertices become explicit author
         // vertices on import. That is the intended representation of a
         // kept-text order change; all original nodes and their edits are
@@ -4165,13 +4328,14 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
         settingsOnly.settings=to.settings;
         const bool generatedOrder=from.settings.order=="linear" &&
             (to.settings.order=="quadratic" || to.settings.order=="lagrange") &&
-            settingsOnly.toJson()==to.toJson() &&
+            sameModel(settingsOnly,to) &&
             check.document().vertices.size()>=to.vertices.size() &&
             check.document().edges.size()==to.edges.size() &&
             check.document().facets.size()==to.facets.size() &&
             check.document().bodies.size()==to.bodies.size();
         if(!generatedOrder) return refuse("the patched text does not read back as the edited model");
     }
+    if(readback) *readback=check;
     return patched;
 }
 

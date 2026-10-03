@@ -1370,3 +1370,46 @@ Program dock kind "Runtime command" shows the form, its count or state, the
 measured effect (`fileEffect`) and the local manual section (`fileManual`).
 The measurements are in
 `planning/gui/validation/21ac1-runtime/engine-rules.txt`.
+
+### 21ac2 geometry command calls
+
+`wrap_vertex(v, w)`, `vertex_merge(v1, v2)`, `edge_merge(e1, e2)` and
+`facet_merge(f1, f2)` (src/command.yac vcommand) are Call blocks with `verb`
+"builtin", the keyword as spelled in `callee` and the two argument
+expressions in `values`, from the catalog `ProgramDocument::geometryCommands()`
+(the 21g `matrix_multiply` route). Arguments are any numeric expression,
+including element paths such as `ee.vertex[2].id` and `wrap_inverse(ee.wrap)`.
+Another argument count is invalid text with the rule's syntax error (3808,
+3885, 3637, 3607), and in an expression the call is ERROR 2385. The checks
+refuse a literal vertex number below 1 (the engine silently acts on vertex
+|v-1|+1, or reports 3886/3916) and a literal element 0 (3878, 3912, 3880,
+3879). They warn on wrap code 0, a fractional number, the same element twice
+or an edge with its own reverse, and an `x.id` of another element type. The
+Program dock offers the four commands as built-in call targets. It shows the
+argument roles, the measured effect (`fileEffect`) and the local manual
+section (`fileManual`). The measurements are in
+`planning/gui/validation/21ac2-geometry/engine-rules.txt`.
+
+### 21ac3 transform command definitions
+
+A definition without braces, `name := command` (src/command.yac
+`newlvalue vcommand`), is a Command block with `spelling` "bare" and exactly
+one inner block. The importer reads it for the view commands of the sample
+corpus: `show` or `show_expr` of an element generator (an ElementVerb block),
+`transform_expr "word"` and `transforms on|off` (the registry operations
+`display.transform_expr` and `display.transforms`). The engine accepts any
+vcommand there; the editor keeps other commands in braces, which the engine
+reads the same (`ProgramDocument::bareCommandProblem()`). The definition is
+emitted on one line, its inner block's fields and AuthorId on that line
+(`// @author <command> body <uuid>`). A patch that changes its inner block
+rewrites the line whole, so it never gains braces. Measured and refused:
+`::=` without braces (3988) and a name that is already a variable (2376) are
+invalid text, a single letter is 3660. `show` keeps its top-level refusal (the
+graphics prompt eats the next program line); in a definition it warns
+(`show_prompt`), because running the command prompts only without
+autodisplay. The Program dock has a "Define command without braces" kind and
+the `show` element operation, refuses a second or other inner command, and
+shows the measured effect (`fileEffect`) and manual section (`fileManual`:
+commands.htm#command definition, #show, #show_expr, #transform_expr,
+toggle.htm#transforms). The measurements are in
+`planning/gui/validation/21ac3-transforms/engine-rules.txt`.

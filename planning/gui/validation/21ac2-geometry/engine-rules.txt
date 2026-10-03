@@ -1,0 +1,47 @@
+21ac2 geometry command calls: measured CLI rules (bin/evolver.exe -p1, 2026-10-01)
+
+Probes: probe-wrap.cmd on fe/twointor.fe (torus) and fe/cube.fe (no symmetry),
+and one fresh engine per line of probe-merges-plates.txt on plates.fe (four
+triangulated plates whose corners and edges coincide). Transcripts:
+probe-wrap-twointor.txt, probe-wrap-cube.txt, probe-merges-plates.txt.
+
+Grammar (src/command.yac vcommand): WRAP_VERTEX_, MERGE_VERTEX_, MERGE_EDGE_ and
+MERGE_FACET_ each take '(' rexpr ',' rexpr ')'. Keywords are case-insensitive.
+Any other argument list is the rule's syntax error: wrap_vertex 3808,
+vertex_merge 3885, edge_merge 3637, facet_merge 3607. In an expression
+(print edge_merge(2,-9)) the call is ERROR 2385. Arguments are truncated to
+integers (edge_merge(2.9,-9.9) acts as edge_merge(2,-9); wrap_vertex(1.7,31)
+as wrap_vertex(1,31)).
+
+wrap_vertex(v,w)  src/utility.c wrap_vertex: moves vertex v by symmetry element
+                  w and composes w into the wraps of its edges. Torus codes hold
+                  6 bits per period (src/extern.h TWRAPBITS): 1/31 = +1/-1 in the
+                  first period, 64/1984 in the second, 4096/126976 in the third.
+                  twointor.fe: wrap_vertex(1,1) moves vertex 1 from x 0.5 to 1.5
+                  and wrap_vertex(1,31) moves it back; energy is unchanged.
+                  w = 0, or a model without torus or symmetry group (cube.fe):
+                  nothing happens, no message. Lagrange model: ERROR 4323.
+                  v is not checked (src/evalmore.c): v = 0 wraps vertex 2 and
+                  v = -1 wraps vertex 3 (vertex |v-1|+1), v = 9999 does nothing,
+                  all without a message.
+vertex_merge(a,b) b is merged into a and deleted (vertex_merge(7,12): 14 -> 13
+                  vertices; edge 14 then runs 7 -> 13). a = 0 or unused: ERROR
+                  3886; b = 0 or unused: ERROR 3916; a = b: WARNING 3882.
+                  A negative a is not checked: vertex_merge(-1,2) merges vertex 2
+                  into vertex 3 (|a-1|+1), collapsing a facet (area 3 -> 2.5)
+                  without a message.
+edge_merge(a,b)   b is merged into a side by side; tails and heads meet, so the
+                  signs choose the pairs: edge_merge(2,-9) and edge_merge(2,9)
+                  both remove 2 vertices and 1 edge but pair different ends.
+                  a = 0 or unused: ERROR 3878; b: ERROR 3912; a = b: WARNING
+                  3887; edge_merge(1,-1) merges edge 1 with its own reverse and
+                  deletes an edge without a message (14 vertices, 15 edges).
+facet_merge(a,b)  b is merged into a (facet_merge(1,-5) alone: 14 -> 11 vertices,
+                  16 -> 13 edges, 6 -> 5 facets, area 3 -> 2.5).
+                  a = 0 or unused: ERROR 3880; b: ERROR 3879; a = b: WARNING
+                  3889. facet_merge(1,5) (wrong sign) still merges.
+
+The GUI checks (gui/authoring/programdocument.cpp geometryCall) refuse the
+silent retargets (a vertex number below 1) and the engine errors for a literal
+0, and warn on the silent no-ops (wrap 0, a number with a fraction, the same
+element twice or an edge with its own reverse, an id of another element type).

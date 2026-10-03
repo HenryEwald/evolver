@@ -180,6 +180,8 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     // V12 command definitions (src/command.yac `name := { }`, `x :::= { }`).
     blockKind->addItem("Define command (name := { ... }) or redefine a single letter","command");
     blockKind->addItem("Define permanent command (name ::= { ... })","permanent_command");
+    // 21ac3: `name := command` without braces, holding one view command.
+    blockKind->addItem("Define command without braces (name := show, transform_expr or transforms)","bare_command");
     // 21aa: file and system commands, exec, reports, the graphics menu and
     // the subcommand prompt (src/command.yac READ_, LOAD_, ..., EXEC_,
     // LIST_ TOPINFO_, 'P', SUBCOMMAND_).
@@ -986,7 +988,7 @@ QString ProgramPanel::formName() const
 {
     const auto kind=blockKind->currentData().toString();
     if(kind=="procedure" || kind=="function" || kind=="procedure_prototype" ||
-       kind=="function_prototype" || kind=="command" || kind=="permanent_command")
+       kind=="function_prototype" || kind=="command" || kind=="permanent_command" || kind=="bare_command")
         return callableName->text().trimmed();
     if(kind=="assignment" && assignTarget->currentData().toString()=="attribute") return QString();
     if(kind=="assignment" || kind=="local" || kind=="define_array" || kind=="define_attribute" || kind=="define_constraint") return variableName->currentText().trimmed();
@@ -1137,6 +1139,9 @@ void ProgramPanel::refreshCallables()
     }
     // 21g: matrix_multiply is a built-in command with three whole arrays.
     callTarget->addItem("matrix_multiply (built in: first x second stored in result)","builtin:matrix_multiply");
+    // 21ac2: the geometry commands of two numbers.
+    for(const auto &c: ProgramDocument::geometryCommands())
+        callTarget->addItem(c.verb+" (built in: "+c.first.toLower()+", "+c.second.toLower()+")","builtin:"+c.verb);
     auto *math=group("Math functions");
     for(const auto &f: Expressions::unaryFunctions()+Expressions::binaryFunctions()) {
         auto *item=new QTreeWidgetItem(math,{f.name+(f.arity==1?"(x)":"(a, b)"),f.summary});
@@ -1256,8 +1261,12 @@ QString ProgramPanel::selectorManualUrl() const
 {
     ActionSpec spec;
     spec.manualFile="commands.htm";
+    const auto verb=elementVerb->currentData().toString();
     spec.manualAnchor=blockKind->currentData().toString()=="element_verb" &&
-                      elementVerb->currentData().toString().endsWith("histogram")?"histogram":"generators";
+                      verb.endsWith("histogram")?"histogram":"generators";
+    // 21ac3: show has its own section (show_expr keeps the generators one;
+    // the file Manual next to the measured effect opens #show_expr).
+    if(blockKind->currentData().toString()=="element_verb" && verb=="show") spec.manualAnchor="show";
     return Actions::manualUrl(spec,Actions::documentationRoot());
 }
 
@@ -1267,6 +1276,7 @@ QString ProgramPanel::variableManualUrl() const
     const auto kind=blockKind->currentData().toString();
     if(kind.startsWith("procedure")) { spec.manualFile="commands.htm"; spec.manualAnchor="procedure definition"; }
     else if(kind.startsWith("function")) { spec.manualFile="commands.htm"; spec.manualAnchor="function definition"; }
+    else if(kind=="bare_command") { spec.manualFile="commands.htm"; spec.manualAnchor="command definition"; }   // 21ac3
     else if(kind=="command" || kind=="permanent_command") {
         spec.manualFile=callableName->text().trimmed().size()==1?"single.htm":"commands.htm";
         spec.manualAnchor=spec.manualFile=="single.htm"?"redefinition":
@@ -1371,7 +1381,8 @@ void ProgramPanel::updateFormVisibility()
     variableManual->setVisible(kind=="assignment" || kind=="local" || kind=="define_array" ||
                                kind=="define_attribute" || kind=="define_constraint" ||
                                kind=="procedure" || kind=="function" || kind=="procedure_prototype" ||
-                               kind=="function_prototype" || kind=="command" || kind=="permanent_command");
+                               kind=="function_prototype" || kind=="command" || kind=="permanent_command" ||
+                               kind=="bare_command");
     expression->setVisible(kind=="assignment" || kind=="print" || valued || kind=="define_constraint");
     expressionFromBuilder->setVisible(kind=="assignment" || kind=="print" || valued || kind=="define_constraint");
     const bool formatted=kind=="printf" || kind=="errprintf" || kind=="binary_printf";   // 21z
@@ -1410,7 +1421,7 @@ void ProgramPanel::updateFormVisibility()
     // V11 fields.
     const bool definition=kind=="procedure" || kind=="function" ||
                           kind=="procedure_prototype" || kind=="function_prototype";
-    show(callableName,definition || kind=="command" || kind=="permanent_command");
+    show(callableName,definition || kind=="command" || kind=="permanent_command" || kind=="bare_command");
     show(dataType,kind=="function" || kind=="function_prototype" || kind=="define_array" || kind=="define_attribute");
     show(declarationElement,kind=="define_attribute");
     showRow(parameterList,definition);
@@ -1489,8 +1500,13 @@ void ProgramPanel::updateFormVisibility()
         menuFile->setVisible(kind=="graphics_menu" && choice!="0");
         showRow(runtimeVerb,kind=="runtime");
         runtimeState->setVisible(runtime && runtime->argument=="state");
+        // 21ac2: a geometry command call shows its measured effect too.
+        const auto *geometry=kind=="call" && callTarget->currentData().toString().startsWith("builtin:")?
+                             ProgramDocument::geometryCommand(callTarget->currentData().toString().mid(8)):nullptr;
+        callArguments->setPlaceholderText(geometry?geometry->first+"\n"+geometry->second+" (one per line)":
+                                          QString("One argument expression per line, in parameter order"));
         const bool measured=kind=="file" || kind=="exec" || parallel || kind=="report" || kind=="graphics_menu" ||
-                            kind=="subcommand" || kind=="runtime";
+                            kind=="subcommand" || kind=="runtime" || geometry;
         // An assignment with backquoted commands, or the slot for them.
         const auto *selected=editor.program().find(selectedBlock());
         const bool backquote=(selected && selected->backquoted() && kind=="assignment") ||
@@ -1504,11 +1520,32 @@ void ProgramPanel::updateFormVisibility()
             Statement shown;
             shown.kind=kind=="file"?Statement::Kind::File:kind=="exec" || parallel?Statement::Kind::Exec:
                        kind=="report"?Statement::Kind::Report:kind=="graphics_menu"?Statement::Kind::GraphicsMenu:
-                       kind=="runtime"?Statement::Kind::Runtime:Statement::Kind::Subcommand;
+                       kind=="runtime"?Statement::Kind::Runtime:kind=="call"?Statement::Kind::Call:
+                       Statement::Kind::Subcommand;
             shown.verb=kind=="file"?verbData.section('|',0,0):kind=="report"?report:choice;
             if(kind=="exec" || parallel) shown.verb=kind;
             if(kind=="runtime") shown.verb=runtimeVerb->currentData().toString();
+            if(geometry) { shown.verb="builtin"; shown.callee=geometry->verb; }
             shown.spelling=verbData.section('|',1);
+            fileRule->setText(ProgramDocument::fileEffect(shown));
+        }
+        // 21ac3: a definition without braces and the view commands it holds.
+        const auto verb=elementVerb->currentData().toString();
+        const auto actionId=actionChoice->currentData().toString();
+        const bool view=kind=="bare_command" || (kind=="element_verb" && (verb=="show" || verb=="show_expr")) ||
+                        (kind=="action" && (actionId=="display.transform_expr" || actionId=="display.transforms"));
+        if(view && !measured && !backquote) {
+            showRow(fileRule,true);
+            Statement shown;
+            if(kind=="bare_command") {
+                shown.kind=Statement::Kind::Command; shown.spelling="bare";
+                if(selected && selected->bareCommand()) shown.body=selected->body;
+            } else if(kind=="element_verb") {
+                shown.kind=Statement::Kind::ElementVerb; shown.verb=verb;
+                shown.selector.element=selectorElement->currentData().toString();
+            } else {
+                shown.kind=Statement::Kind::Action; shown.actionId=actionId; shown.arguments=actionArguments;
+            }
             fileRule->setText(ProgramDocument::fileEffect(shown));
         }
     }
@@ -1532,6 +1569,16 @@ QString ProgramPanel::fileManualUrl()
                     kind=="report"?reportVerb->currentData().toString():menuChoice->currentData().toString();
         if(kind=="exec" || kind=="parallel_exec" || kind=="task_exec") chosen.verb=kind;
         if(kind=="runtime") chosen.verb=runtimeVerb->currentData().toString();
+        // 21ac3: a definition without braces chosen before its name, and the
+        // view commands it holds.
+        if(kind=="bare_command") { chosen.kind=Statement::Kind::Command; chosen.spelling="bare"; }
+        if(kind=="element_verb") { chosen.kind=Statement::Kind::ElementVerb; chosen.verb=elementVerb->currentData().toString(); }
+        if(kind=="action") { chosen.kind=Statement::Kind::Action; chosen.actionId=actionChoice->currentData().toString(); }
+        // 21ac2: a geometry command chosen before its arguments.
+        if(kind=="call" && callTarget->currentData().toString().startsWith("builtin:")) {
+            chosen.kind=Statement::Kind::Call; chosen.verb="builtin";
+            chosen.callee=callTarget->currentData().toString().mid(8);
+        }
     }
     const auto page=ProgramDocument::fileManual(chosen);
     ActionSpec spec;
@@ -1637,6 +1684,16 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
         }
         const auto problem=ProgramDocument::declarationNameProblem(callableName->text().trimmed(),"command");
         if(!problem.isEmpty()) { if(why) *why=problem; return std::nullopt; }
+    } else if(kind=="bare_command") {
+        // 21ac3: its one view command is added inside it.
+        s.kind=Statement::Kind::Command;
+        s.spelling="bare";
+        if(callableName->text().trimmed().size()==1) {
+            if(why) *why="a single letter is redefined with :::= and braces (engine error 3660)";
+            return std::nullopt;
+        }
+        const auto problem=ProgramDocument::declarationNameProblem(callableName->text().trimmed(),"command");
+        if(!problem.isEmpty()) { if(why) *why=problem; return std::nullopt; }
     } else if(kind=="local") {
         s.kind=Statement::Kind::Local;
         const auto problem=ProgramDocument::declarationNameProblem(variableName->currentText().trimmed(),"local");
@@ -1672,7 +1729,20 @@ std::optional<Statement> ProgramPanel::formStatement(QString *why)
         s.kind=Statement::Kind::Call;
         const auto target=callTarget->currentData().toString();
         if(target.isEmpty()) { if(why) *why="choose the procedure to call"; return std::nullopt; }
-        if(target.startsWith("builtin:")) {
+        if(target.startsWith("builtin:") && ProgramDocument::geometryCommand(target.mid(8))) {
+            // 21ac2: two numbers, refused before any engine with the engine's
+            // syntax error.
+            s.callee=target.mid(8); s.verb="builtin";
+            const auto *geometry=ProgramDocument::geometryCommand(s.callee);
+            QStringList given;
+            for(const auto &line: callArguments->toPlainText().split('\n'))
+                if(!line.trimmed().isEmpty()) given<<line.trimmed();
+            if(given.size()!=2) {
+                if(why) *why=geometry->verb+" takes two numbers, one per line: "+geometry->first.toLower()+" and "+
+                             geometry->second.toLower()+" (engine error "+geometry->syntaxError+")";
+                return std::nullopt;
+            }
+        } else if(target.startsWith("builtin:")) {
             // 21g: refused before any engine with the engine's errors.
             s.callee=target.mid(8); s.verb="builtin";
             QStringList names;
@@ -2084,7 +2154,8 @@ void ProgramPanel::loadForm(const Statement &s)
         condition->setText(s.condition);
         break;
     case Statement::Kind::Command:
-        blockKind->setCurrentIndex(blockKind->findData(s.spelling=="permanent"?"permanent_command":"command"));
+        blockKind->setCurrentIndex(blockKind->findData(s.spelling=="permanent"?"permanent_command":
+                                                       s.bareCommand()?"bare_command":"command"));
         if(const auto *v=editor.program().variable(s.variable)) callableName->setText(v->name);
         break;
     case Statement::Kind::Opaque:

@@ -352,6 +352,9 @@ private:
     };
     static void takeImport(State &state,const SourceDocument &imported);
     State current;
+    // Reuse the current kept text's already checked projection for the next
+    // preserving edit. History changes invalidate this one-entry cache.
+    std::optional<SourceDocument> currentImport;
     QVector<State> history;
     int cursor=0,baseline=0;
     bool snapping=false;

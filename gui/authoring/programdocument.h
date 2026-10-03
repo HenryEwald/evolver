@@ -294,6 +294,16 @@ struct Statement {
     // count of U and r, and `spelling` quiet's "on" or "off" (empty: bare,
     // which the engine reads as on).  Forms the action registry already
     // types (`g 5`, `r`, `conj_grad on`, `hessian_seek 2`) stay Action blocks.
+    // ---- 21ac2 ---------------------------------------------------------------
+    // Call with `verb` "builtin" is also one of geometryCommands():
+    // wrap_vertex(v, w), vertex_merge(v1, v2), edge_merge(e1, e2) and
+    // facet_merge(f1, f2), the keyword in `callee` and two `values`.
+    // ---- 21ac3 ---------------------------------------------------------------
+    // Command with `spelling` "bare" is a definition without braces,
+    // `name := command` (src/command.yac `newlvalue vcommand`): `body` holds
+    // exactly one view command that bareCommandProblem() accepts, emitted on
+    // the definition's line.  Its AuthorId rides on that line's comment as
+    // `// @author <command> body <uuid>`.
     static bool redirectable(Kind kind) {
         return kind==Kind::Action || kind==Kind::Assignment || kind==Kind::Print || kind==Kind::Printf ||
                kind==Kind::SetAttribute || kind==Kind::ElementVerb || kind==Kind::Call || kind==Kind::File ||
@@ -308,6 +318,7 @@ struct Statement {
                ((kind==Kind::Procedure || kind==Kind::Function) && !prototype) ||
                kind==Kind::Command || kind==Kind::Subcommand;
     }
+    bool bareCommand() const { return kind==Kind::Command && spelling=="bare"; }   // 21ac3
     bool isDefinition() const { return kind==Kind::Procedure || kind==Kind::Function; }
     // 21x-targets: an Assignment to a named quantity's target, modulus,
     // tolerance or volconst, a method instance's modulus or a variable's
@@ -526,6 +537,26 @@ public:
     struct RuntimeCommand { QString verb,title,argument,manual,effect; };
     static const QList<RuntimeCommand> &runtimeCommands();
     static const RuntimeCommand *runtimeCommand(const QString &verb);
+    // 21ac2: the built-in geometry commands written as calls of two numbers
+    // (src/command.yac vcommand WRAP_VERTEX_, MERGE_VERTEX_, MERGE_EDGE_,
+    // MERGE_FACET_).  A Call block holds one with `verb` "builtin", the
+    // keyword as spelled in `callee` and the two argument expressions in
+    // `values`.  `element` is the element type the first argument (and,
+    // for a merge, the second) numbers; `first` and `second` name the two
+    // arguments.  Measured on the CLI
+    // (planning/gui/validation/21ac2-geometry/engine-rules.txt).
+    struct GeometryCommand { QString verb,title,element,first,second,syntaxError,manual,effect; };
+    static const QList<GeometryCommand> &geometryCommands();
+    static const GeometryCommand *geometryCommand(const QString &name);   // any case
+    // 21ac3: the commands a definition without braces holds in the editor:
+    // show or show_expr of an element generator, transform_expr "word" and
+    // transforms on/off (the eight forms of the 21ac audit).  Empty when
+    // `body` is one of them, else why not.  The engine accepts any vcommand
+    // there; the editor types the others in braces, which the engine reads
+    // the same.  Effects measured on the CLI
+    // (planning/gui/validation/21ac3-transforms/engine-rules.txt).
+    static QString bareCommandProblem(const Statement &body);
+    static QString bareCommandEffect(const Statement &body);
     // 21aa: the model loads of the program (load and permload blocks), in
     // document order, for the shell's model origin after a Run.
     QVector<const Statement *> modelLoads() const;

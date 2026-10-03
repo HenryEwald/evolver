@@ -49,6 +49,7 @@ struct ParamSpec
 
 struct ActionSpec
 {
+    QString coverageRow; // Optional grouped operational inventory row.
     QString id;            // the id used in gui/commands/coverage.csv
     QString title,menu,summary,keywords;
     QString manualFile,manualAnchor;
@@ -73,6 +74,8 @@ namespace Actions {
 
 const QList<ActionSpec> &all();
 const ActionSpec *find(const QString &id);
+// Named variants of the session.read inventory family (21af).
+ActionSpec fileReadAction(const QString &scope);
 QList<const ActionSpec *> search(const QString &query);
 
 enum class Availability { Available, NeedsModel, Disabled, Unknown };

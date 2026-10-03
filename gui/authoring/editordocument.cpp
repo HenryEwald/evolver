@@ -29,6 +29,7 @@ void EditorDocument::establish(ModelDocument document,const QString &name)
 void EditorDocument::establishState(const State &state)
 {
     current=state;
+    currentImport.reset();
     history={current};
     cursor=baseline=0;
     savedPath.clear(); documentPath.clear(); refusal.clear();
@@ -113,10 +114,14 @@ bool EditorDocument::commit(ModelDocument document,Selection selected,const QStr
         // 21a/21c: kept text takes the change as a preserving patch when it
         // can: changed fields, words, lines and sections only.
         QString patchWhy;
-        if(const auto patched=SourceDocument::patchModel(current.source,current.document,document,&patchWhy)) {
+        SourceDocument reread;
+        if(const auto patched=SourceDocument::patchModel(current.source,current.document,document,&patchWhy,
+                                                        currentImport?&*currentImport:nullptr,&reread)) {
             next.source=*patched; next.preserved=true;
-            const auto reread=SourceDocument::importRoot(*patched,{},&document);
             takeImport(next,reread);
+            push(next);
+            currentImport=reread;
+            return true;
         } else if(current.opaque.isEmpty() && current.kept.isEmpty()) {
             next.source=document.emitCanonical().source;
             next.action+=" (text regenerated)";
@@ -152,6 +157,7 @@ bool EditorDocument::commit(ModelDocument document,Selection selected,const QStr
 
 void EditorDocument::push(const State &state)
 {
+    currentImport.reset();
     // V13: a redo branch that held the saved state is discarded, so no
     // reachable state is the saved document any more.
     if(baseline>cursor) baseline=-1;
@@ -1828,6 +1834,7 @@ bool EditorDocument::openSource(const QByteArray &bytes,const QString &path,QStr
     takeImport(state,imported);
     state.action="Open "+(path.isEmpty()?QString("model text"):QFileInfo(path).fileName());
     establishState(state);
+    currentImport=imported;
     applied.clear(); appliedPath.clear();
     return true;
 }
@@ -1847,6 +1854,7 @@ bool EditorDocument::applyText(const QByteArray &bytes,QString *why,QList<Source
     takeImport(state,imported);
     state.action="Edit model text";
     push(state);
+    currentImport=imported;
     // 21b: the text is valid; an ambiguous identity is said as a warning.
     if(diagnostics && !imported.identityChange().isEmpty())
         diagnostics->append({Diagnostic::Warning,"identity_changed",imported.identityChange(),

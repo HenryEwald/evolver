@@ -57,6 +57,10 @@ output
 file-commands
 startup
 session
+session-files
 runtime-commands
+geometry-calls
+transform-definitions
 workflow
 shell
+external-io

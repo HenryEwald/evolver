@@ -1,0 +1,46 @@
+Phase 21, card 21af (2026-10-02), D-104.
+
+Native GUI: build-21-gui, Qt 6.8.3 / MinGW 13.1; real engine and CLI:
+bin/evolver-engine.exe and bin/evolver.exe (build-v14-native, current sources).
+The real window is exposed off desktop: -qwindowgeometry 1400x900+-4000+-4000.
+
+PASS --verify-session-files 70/70 (../21af-session-files/checks.txt).
+  read        nested relative inner.cmd prints the marker
+  load        form == typed second engine counts/energy (6), read section runs
+  permload    named unavailable control shows the published capability reason;
+              bare and permanent-defined commands refuse 3364 in both bridge
+              and fresh CLI; unchanged counts/energy; confirms 21aa
+  addload     form == typed second engine counts/energy (12), read section
+              skipped; two bodies each have volume/target 1; combined-model
+              generator guard set
+  logfile     Start, g 5; r; g 5, Stop: transcript matches typed engine after
+              normalizing the two keylog filenames; stopped flag visible
+  keylogfile  logs match byte for byte; fresh CLI -f replay reproduces ten
+              iteration energies digit for digit; final energy
+              4.9074902777848388 in both bridge engines
+  log state   owner flags/UTF-8 remembered paths, no polling; typed starts,
+              failed fopen with outcome ok, Unicode spaced path appending
+              sentinel bytes and NO_MODEL controls checked
+  F           separate parsed-command log, control answers its exact prompt;
+              control and typed F produce identical command-only files;
+              existing filename refused before fopen w can overwrite it
+  manuals     all controls have existing doc/*.htm anchors; single.htm#F
+              corrected from append to replacement with keylogfile link
+
+PASS earlier routes after isolated rerun: 62-route summary regressions.txt.
+The full-run acceptance retry failed its kept-text target at 106.2 ms, 46/47
+(regressions-initial.txt). A further isolated run passed 47/47 at 88.8 ms
+(acceptance-retry.txt). No unresolved unexpected failure; roundtrip has 11
+recorded CRLF known checks. Full raw route outputs stay in build-21-gui,
+untracked. The last UI refresh change reran the card's own gate.
+
+PASS current-tally V14-coverage.py (21ab3 acceptance tally): operational
+154/196, visual authoring 80/80 (coverage.txt).
+PASS V01-check-contracts.py 1289/1289 (contracts.txt).
+PASS real-engine protocol harness 43 groups (real-engine.txt).
+PASS protocol CTest 2/2 (ctest.txt).
+PASS native smoke: 6 -> 4.90465376266204 (smoke.txt).
+PASS git diff --check (diff-check.txt).
+
+The engine publishes additive v1 metadata only; CLI and parser behavior are
+unchanged. All earlier working-tree changes are preserved. Next: 21ag.

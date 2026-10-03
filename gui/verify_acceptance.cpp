@@ -1035,26 +1035,48 @@ int verifyAcceptance(Shell &shell,Engine &active,const QString &engineExecutable
                   QString("author gestures (vertex + edge) on a 5000-vertex document take at most %1 ms (%2); target "
                           "under 100 ms%3").arg(worst,0,'f',1).arg(gestureText.join(" / "),opened?QString():"; "+why));
             // Kept text (an opened .fe) takes each gesture as a preserving
-            // patch that re-imports the file; it is measured, not a pass
-            // condition here: card 21ab1 owns it.
+            // patch that re-imports the file. Card 21ab1 makes this a target.
             EditorDocument kept;
             const bool keptOpen=kept.openSource(chain.emitCanonical().source,"chain.fe",&why);
             double keptMs=-1;
+            bool keptExact=false;
             if(keptOpen) {
+                const auto original=kept.source();
                 const AuthorId tail=kept.model().vertices.last().authorId;
                 QElapsedTimer t; t.start();
                 const auto id=kept.addVertex({"4999","1","0"});
                 const bool joined=!id.isEmpty() && !kept.connect(tail,id).isEmpty();
                 keptMs=joined?t.nsecsElapsed()/1e6:-2;
+                const auto final=kept.source();
+                keptExact=joined && final==kept.model().emitCanonical().source &&
+                    kept.undo() && kept.undo() && kept.source()==original &&
+                    kept.redo() && kept.redo() && kept.source()==final;
+                // Exercise the append path's byte ownership independently
+                // of timing: CRLF, no annotations, and a continued qualifier.
+                for(const QByteArray ending:{QByteArray("\n"),QByteArray("\r\n")}) {
+                    const QByteArray before=QByteArray("string\nvertices\n1 0 0 0\n2 1 0 0 fixed\n")+
+                        "// belongs to vertex 2\nfixed\n\nedges\n1 1 2\n";
+                    auto bytes=before; bytes.replace("\n",ending);
+                    const auto base=SourceDocument::importRoot(bytes);
+                    auto changed=base.document();
+                    changed.vertices.append({newAuthorId(),"3",{"2","0","0"},{}});
+                    const auto patch=SourceDocument::patchModel(bytes,base.document(),changed,&why,&base);
+                    auto expected=bytes;
+                    expected.replace(QByteArray("fixed")+ending+ending+"edges",
+                        QByteArray("fixed")+ending+"3  2  0  0"+ending+ending+"edges");
+                    keptExact&=base.currentTextValid() && patch && *patch==expected;
+                    changed.vertices.last().coordinates[0]="(";
+                    keptExact&=!SourceDocument::patchModel(bytes,base.document(),changed,&why,&base);
+                }
             }
             perf<<"author gesture (vertex + edge) at 5000 vertices, kept text (preserving patch): "
-                <<QString::number(keptMs,'f',1)<<" ms (target 100 ms: "<<(keptMs>=0 && keptMs<100?"met":"missed, card 21ab1")
+                <<QString::number(keptMs,'f',1)<<" ms (target 100 ms: "<<(keptMs>=0 && keptMs<100?"met":"missed, card 21ab3")
                 <<")\n";
-            check(keptOpen && keptMs>=0,
+            check(keptOpen && keptExact && keptMs>=0 && keptMs<100,
                   QString("kept-text author gesture measured at 5000 vertices: %1 ms; %2")
                       .arg(keptMs,0,'f',1)
                       .arg(keptMs<100?QString("target under 100 ms met"):
-                           QString("TARGET MISSED, recorded on card 21ab1 (preserving model patches re-import the file)")));
+                           QString("TARGET MISSED, recorded on card 21ab3 (preserving model patches re-import the file)")));
         }
         // A long typed expression.
         QStringList terms; for(int i=0;i<400;++i) terms<<QString("sin(%1*x)").arg(i+1);

@@ -152,8 +152,11 @@ for cls in ("visual", "partial", "source-only", "not started"):
 out.append(f"| **denominator** | **{a_denominator}** | 100% |")
 out.append(f"| classified non-action (reviewed, not counted) | {a_counts['classified']} | - |")
 out.append("")
+open_cards = {r["continuation_card"] for r in authoring
+              if authoring_class(r["implementation_status"]) not in ("visual", "classified")
+              and r.get("continuation_card")}
 out.append(f"Visual: **{a_counts['visual']} of {a_denominator}**. Outstanding: "
-           f"**{a_denominator - a_counts['visual']}** rows on **{len(cards)}** cards.")
+           f"**{a_denominator - a_counts['visual']}** rows on **{len(open_cards)}** cards.")
 out.append("")
 if models or programs or catalog:
     out.append("## Measured on the sample corpus (V14)")
@@ -189,13 +192,13 @@ for r in authoring:
     out.append(f"| `{r['id']}` | {r['category']} | {r['implementation_status']} | {cls} | "
                f"{source_only.get(r['id'], '')} | {link} |")
 out.append("")
-out.append("## Continuation cards (phase 21 must close)")
+out.append("## Phase-21 authoring cards")
 out.append("")
 out.append("| Card | Rows |")
 out.append("| --- | --- |")
 for card in sorted(cards, key=card_key):
     out.append(f"| [{card}](sessions/{card}.md) | " + ", ".join(f"`{x}`" for x in cards[card]) + " |")
-out.append("| [21ab1](sessions/21ab1.md) | kept-text model gesture performance target (no inventory row) |")
+out.append("| [21ab1](sessions/21ab1.md), [21ab2](sessions/21ab2.md), [21ab3](sessions/21ab3.md) | kept-text model gesture performance target (no inventory row; closed by 21ab3) |")
 out.append("")
 (GUI / "coverage-authoring.md").write_text("\n".join(out), encoding="utf-8", newline="\n")
 
@@ -257,7 +260,8 @@ out.append("")
 
 print(f"authoring: {a_counts['visual']}/{a_denominator} visual; partial {a_counts['partial']}, "
       f"source-only {a_counts['source-only']}, not started {a_counts['not started']}; "
-      f"classified {a_counts['classified']}; cards {len(cards)} (+21ab1)")
+      f"classified {a_counts['classified']}; open row cards {len(open_cards)} "
+      f"({len(cards)} recorded, performance cards 21ab1, 21ab2 and 21ab3 closed)")
 print(f"operational: {o_counts['implemented']}/{o_denominator} implemented; partial {o_counts['partial']}, "
       f"not started {o_counts['not started']}; excluded {o_counts['excluded']}; moved to authoring {o_counts['moved']}; "
       f"cards {len(o_cards)}")

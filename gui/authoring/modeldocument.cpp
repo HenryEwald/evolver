@@ -25,9 +25,15 @@ AuthorId newAuthorId()
 
 bool isAuthorId(const AuthorId &id)
 {
-    static const QRegularExpression pattern(
-        "^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$");
-    return pattern.match(id).hasMatch();
+    if(id.size()!=36 || id[8]!='-' || id[13]!='-' || id[18]!='-' || id[23]!='-' ||
+       id[14]<'1' || id[14]>'5' || (id[19]!='8' && id[19]!='9' && id[19]!='a' && id[19]!='b'))
+        return false;
+    for(int i=0;i<36;++i) {
+        if(i==8 || i==13 || i==18 || i==23) continue;
+        const auto ch=id[i].unicode();
+        if(!((ch>='0' && ch<='9') || (ch>='a' && ch<='f'))) return false;
+    }
+    return true;
 }
 
 ModelDocument ModelDocument::linearSoapFilm()
@@ -54,8 +60,9 @@ void issue(QList<Diagnostic> &out, const QString &code, const QString &message,
 
 bool sourceLabel(const QString &text)
 {
-    static const QRegularExpression label("^[1-9][0-9]*$");
-    return label.match(text).hasMatch();
+    if(text.isEmpty() || text[0]<'1' || text[0]>'9') return false;
+    for(int i=1;i<text.size();++i) if(text[i]<'0' || text[i]>'9') return false;
+    return true;
 }
 
 bool identifier(const QString &text)
@@ -413,7 +420,7 @@ QString wrapSymbol(int value)
 std::optional<double> plainNumber(const QString &text)
 {
     bool ok=false;
-    const double value=QLocale::c().toDouble(text.trimmed(),&ok);
+    const double value=text.trimmed().toDouble(&ok);
     if(!ok || !std::isfinite(value)) return std::nullopt;
     return value;
 }
@@ -587,6 +594,9 @@ QList<Diagnostic> ModelDocument::validate() const
     auto checkExpression=[&](const QString &text,Ex::Context context,const AuthorId &owner,
                              const QString &field,const QString &what) {
         if(text.trimmed().isEmpty()) return;
+        // A finite numeric literal has no names, operators or context rules
+        // to validate. Large imported models contain thousands of these.
+        if(plainNumber(text)) return;
         context.allowUnknownSymbols=true;
         if(context.spaceDimension==0) context.spaceDimension=settings.spaceDimension;
         const auto parsed=Ex::parse(text,context);
@@ -1485,6 +1495,9 @@ QList<Diagnostic> ModelDocument::validate() const
                   QString::number(settings.spaceDimension),vertex.authorId,"coordinates");
         for(int axis=0;axis<vertex.coordinates.size();++axis) {
             const auto &coordinate=vertex.coordinates[axis];
+            // Numeric coordinates have no context rules. Avoid constructing
+            // the diagnostic's owner/axis strings for every valid literal.
+            if(plainNumber(coordinate)) continue;
             if(coordinate.trimmed().isEmpty()) issue(result,"missing_expression",
                 "Vertex "+vertex.sourceLabel+" has an empty coordinate",
                 vertex.authorId,"coordinates");
@@ -2025,6 +2038,7 @@ QList<Diagnostic> ModelDocument::validate() const
     }
     auto extraValues=[&](const QVector<AttributeValue> &extras,const QString &kind,const QString &label,
                          const AuthorId &owner) {
+        if(extras.isEmpty()) return;
         const QString what=kind.left(1).toUpper()+kind.mid(1)+" "+label;
         QSet<AuthorId> seen;
         for(const auto &extra: extras) {
@@ -2092,6 +2106,12 @@ QList<Diagnostic> ModelDocument::validate() const
                       " integer ("+engine+")",owner,field);
     };
     auto elementValues=[&](const ElementProperties &p,const QString &kind,const QString &label,const AuthorId &owner) {
+        // Fixed is allowed on every element; absent values and flags need no
+        // diagnostics. Reference and extra-attribute checks run separately.
+        if(p.color.isEmpty() && p.frontColor.isEmpty() && p.backColor.isEmpty() &&
+           p.density.isEmpty() && p.tag.isEmpty() && p.original.isEmpty() &&
+           !p.efixed && !p.noRefine && !p.bare && !p.hitPartner && !p.noncontent &&
+           !p.noDisplay && !p.axialPoint) return;
         const QString what=kind+" "+label;
         const bool edge=kind=="Edge",facet=kind=="Facet";
         const QString ignored=kind=="Vertex"?"2105":kind=="Edge"?"2110":"2115";

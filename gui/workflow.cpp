@@ -220,7 +220,7 @@ QString Shell::modelOriginText() const
     case ModelOrigin::Datafile:
         return "the datafile "+name;
     case ModelOrigin::Program:
-        return "a model a program Run loaded ("+modelLoadDescription+"); its file could not be resolved";
+        return "a model built by command text ("+modelLoadDescription+"); no single saved generator is recorded";
     case ModelOrigin::None: break;
     }
     return loadedModelPath.isEmpty()?QString("no model"):"the datafile "+name;
@@ -372,6 +372,7 @@ void Shell::updateWorkflow()
     const bool stopping=live && engine->stopPending();
     const bool model=ready && engine->haveState &&
         engine->stateValues.value("model_present").toBool();
+    renderSessionFiles();
 
     // An input line that has been submitted but whose command_started has not
     // arrived yet is already busy: the engine owns it and will not take
