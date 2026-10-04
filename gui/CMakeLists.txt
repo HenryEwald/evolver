@@ -26,3 +26,13 @@ set_target_properties(evolver-gui PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/gui/bin")
 target_compile_options(evolver-gui PRIVATE
   $<$<CXX_COMPILER_ID:GNU>:-Wall;-Wextra;-Wpedantic>)
+
+# Pure-logic unit tests (viewport plan VP1). No Shell, no engine, no window.
+set(EVOLVER_GUI_UNIT_SOURCES tests/unit_main.cpp tests/test_camera.cpp camera.cpp)
+add_executable(evolver-gui-unit ${EVOLVER_GUI_UNIT_SOURCES})
+target_compile_features(evolver-gui-unit PRIVATE cxx_std_17)
+target_include_directories(evolver-gui-unit PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(evolver-gui-unit PRIVATE Qt6::Gui)
+set_target_properties(evolver-gui-unit PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/gui/bin")
+target_compile_options(evolver-gui-unit PRIVATE $<$<CXX_COMPILER_ID:GNU>:-Wall;-Wextra;-Wpedantic>)
+add_test(NAME gui-unit COMMAND evolver-gui-unit)
