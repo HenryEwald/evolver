@@ -47,6 +47,7 @@ int main(int argc, char **argv)
     QSurfaceFormat format;
     format.setVersion(2,1);
     format.setDepthBufferSize(24);
+    format.setSamples(4);
     QSurfaceFormat::setDefaultFormat(format);
     QApplication app(argc,argv);
     Shell shell;

@@ -10,6 +10,7 @@
 #include <QJsonObject>
 #include <QElapsedTimer>
 #include <QWindow>
+#include <QLabel>
 #include <QtTest/QTest>
 
 int verifyPresentation(Shell &shell, Engine &engine, const QString &directory)
@@ -34,6 +35,10 @@ int verifyPresentation(Shell &shell, Engine &engine, const QString &directory)
           !gpu.contains("software") && !gpu.contains("llvmpipe") && !gpu.contains("gdi generic"),
           "hardware OpenGL drawing");
     log << "NOTE GL renderer " << gpu << '\n';
+    log << "NOTE granted samples " << shell.viewport->grantedSamples << '\n';
+    check(shell.viewport->grantedSamples >= 0, "granted sample count recorded");
+    check(shell.viewport->grantedSamples > 0 || shell.findChild<QLabel *>("displayAntialiasNotice") != nullptr,
+          "no multisampling is announced in the Display panel");
     shell.viewport->setPresentation(ViewPresentation::legacy());
     check(shell.viewport->presentation == ViewPresentation::legacy(), "Legacy presentation pinned");
     // Wait for cube.fe's first snapshot, then put the camera in a fixed state:

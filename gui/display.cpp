@@ -107,6 +107,16 @@ void Shell::buildDisplayPanel()
         "snapshot is captured.");
     note->setWordWrap(true); note->setObjectName("displayNote"); outer->addWidget(note);
 
+    // The actual context is known only after initializeGL, after this panel
+    // is built. Update on the first real frame and on any context recreation.
+    auto antialias = new QLabel("Antialiasing unavailable on this graphics context");
+    antialias->setObjectName("displayAntialiasNotice");
+    antialias->setWordWrap(true);
+    antialias->setVisible(viewport->grantedSamples == 0);
+    outer->addWidget(antialias);
+    connect(viewport, &QOpenGLWidget::frameSwapped, antialias, [this, antialias] {
+        antialias->setVisible(viewport->grantedSamples == 0);
+    });
     auto summary=new QLabel("-"); summary->setObjectName("displaySummary");
     summary->setWordWrap(true); outer->addWidget(summary);
 

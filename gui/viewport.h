@@ -28,6 +28,7 @@ public:
     QString renderer, version, failure;
     QString notice = "No engine connected";
     int frames = 0;
+    int grantedSamples = -1;
     ViewPresentation presentation;
     void setPresentation(const ViewPresentation &);
     QMatrix4x4 projectionMatrix() const;

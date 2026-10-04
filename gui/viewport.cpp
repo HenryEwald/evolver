@@ -31,6 +31,7 @@ Viewport::~Viewport()
 void Viewport::initializeGL()
 {
     initializeOpenGLFunctions();
+    grantedSamples = qMax(0, format().samples());
     renderer = QString::fromLatin1(reinterpret_cast<const char *>(glGetString(GL_RENDERER)));
     version = QString::fromLatin1(reinterpret_cast<const char *>(glGetString(GL_VERSION)));
     // A fixed tetrahedron tests GPU drawing only; it is never engine geometry
@@ -260,14 +261,14 @@ void Viewport::paintGL()
         painter.setFont(QFont()); painter.setPen(Qt::white);
     }
     if (!failure.isEmpty())
-        text = "Viewport unavailable Ã¢â‚¬â€ " + failure +
+        text = "Viewport unavailable — " + failure +
                "\nThe console and the engine are unaffected.";
     else if (authorMode)
         text = "AUTHOR WORKPLANE (X/Y) - click Place vertex or use the exact coordinate table";
     else if (live)
-        text = notice + (previewing ? "\nCamera preview Ã¢â‚¬â€ release to commit to the engine" : "");
+        text = notice + (previewing ? "\nCamera preview — release to commit to the engine" : "");
     else
-        text = "PROVISIONAL GPU FIXTURE Ã¢â‚¬â€ drag to rotate\n" + notice;
+        text = "PROVISIONAL GPU FIXTURE — drag to rotate\n" + notice;
     painter.drawText(rect().adjusted(16, 16, -16, -16),
                      Qt::AlignTop | Qt::TextWordWrap, text);
 }
