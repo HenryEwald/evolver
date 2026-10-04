@@ -607,3 +607,146 @@ and native Windows has no Geomview reader; OOGL file export still works.
 compares both transcript channels and status with an independent typed engine,
 and measures the native P-start refusal. Registry subactions name their grouped
 inventory row in `ActionSpec::coverageRow`; the existing denominator is preserved.
+
+Card 21ah adds Display > Engine display and shown elements. Open engine graphics
+prompt sends bare `show` (the built-in `s` behavior); `q` at Graphics command
+returns to the main prompt and publishes the captured picture. The show/show_expr forms choose edges or facets and
+a predicate evaluated on each element, with exact previews and local manuals.
+Restore defaults removes the predicate: all facets, or the engine's special-edge
+rule. Ordinary wireframe edges can also be drawn by the separate all-edges toggle.
+show_expr redraws with autodisplay on; with it off the predicate waits until a
+display is requested. `--verify-display-entry DIR` compares production controls,
+an independent typed engine and CLI shown-element reports in a real GPU window.
+Card 21ah1 adds Add positioned text and Delete positioned text to the Display
+dock. The add form accepts a caption, window x/y and a variable to receive its
+engine-owned ID; the dock lists published IDs and exact coordinates. Captions
+use lower-left window units, black 18-pixel text and 18-pixel line spacing,
+independent of the surface camera. Qt font rasterization is a rendering
+approximation. Reload clears annotations; IDs can be reused in a new model.
+Whole entries that exceed the shared publication budget are omitted with an
+explicit notice. A delete form opened before reload refuses an ID reused in
+the new model or engine session. Backend colorfile is visible with the engine's published
+unavailable reason: its file palette is absent from the primitive snapshot.
+`--verify-display-text DIR` exercises the production forms and real GPU pixels,
+compares a second engine, and measures two actual backend colormap files.
+Card 21ah2 adds named unavailable close_show/show_off controls (the isolated
+engine has no native window), read-only torus_periods/inverse_periods and an
+indexed transform color swap form. The documented parity name is unavailable
+with the measured engine reason. The color array is documented read-only but
+accepts indexed writes in this build; the form checks the current allocation
+and refuses indexes belonging to a previous model or engine session.
+`--verify-display-backend DIR` compares these behaviors with an independent
+real interpreter, including exact period values and oriented primitive colors.
+
+Card 21ai adds six named 6-degree rotation steps and a camera navigation form
+for graphics z/s (1.2 and its inverse), R (engine fit), m (engine centering) and
+arrows (0.25 translation). Each previews an ordinary show_trans command;
+arrow previews show the exact native control byte in hex; no Evolver escape
+syntax is invented for it.
+Current owner view state reconciles the viewport even with autodisplay off,
+while a local pointer preview remains intact. The separate surface isolation
+form sends zoom, equivalent to built-in Z with the same vertex/radius answers.
+It removes geometry rather than scaling the camera and is disabled for soap
+films with bodies. `--verify-camera-commands DIR` compares every graphics-prompt
+spelling, zoom/Z, reload and recovery against a second real engine at 1e-12.
+
+Card 21aj completes jiggle with Evolution dock and Evolve menu forms for
+one-shot built-in j and longj. Replies are matched to the engine's published
+prompts and shown in order before dispatch. Long-wave vectors use numeric
+components for the loaded space dimension; blank replies keep defaults and r
+chooses random values. Random wave selection exposes the extra seed prompt,
+which the engine labels with the same wave-vector text. Longj moves coordinates
+without recalculating energy; a subsequent evolution or explicit recalc refreshes
+it. Prompted forms are not single-command Program operations.
+`--verify-jiggle DIR` runs cube/mound scripts in two real engines and the CLI,
+comparing all printed coordinates and energies exactly.
+
+Card 21aj1 completes gravity with Evolution dock and Evolve menu forms for
+the constant, explicit on/off, built-in G's prompt and direct gravity_constant
+assignment. The constant setter assigns the variable and explicitly recalculates,
+matching G value even when bare G is redefined. The legacy `set gravity` spelling
+is rejected by the engine. Direct assignment keeps energy stale until evolution
+or explicit recalc, as the form explains. Blank G replies keep both the flag and
+constant; zero disables gravity and negative values enable it. Simplex models
+disable all four controls using the published gravity capability.
+`--verify-gravity DIR` compares cube/mound energy, flag, constant and coordinate
+decimal bytes in two real engines and a fresh CLI replay.
+
+Card 21aj2 completes optimization and explicit motion: the Evolution dock
+opens shared registry forms for optimize (optimise is the equivalent engine
+alias), the existing Analysis Ritz action, move, recalc, pause, notch and
+burchard. Recalc is an explicit operation. Pause waits for the ordinary engine
+prompt reply: empty continues, b breaks. Notch uses the published notching
+capability. Burchard accepts 1..46340 steps to avoid integer-square overflow;
+its form and manual describe the legacy Stop and recovery limitations.
+`--verify-optimization DIR` compares two p1 engines and a fresh CLI replay
+on cube and mound, with nonempty exact energy/coordinate reports.
+
+Card 21ak adds an Evolution **Topology settings** group and Evolve forms for
+`autopop`, `autopop_quartic`, `autochop` and the stored chop length. Each shows
+published state with exact command preview and a local manual. Autopop on
+immediately examines vertices for popping; use fixed scale as the manual
+advises (the form does not change scale mode). Quartic modifies only the
+threshold. Set length with `autochop := expression`; this does not enable
+chopping. Whole-model refinement halves that stored length. Missing optional
+state shows unknown. `--verify-topology-settings DIR` runs the real-window
+engine/typed/CLI parity gate. Card 21ak1 completes the remaining topology toggles.
+
+Card 21ak1 adds nine named Topology settings controls and Evolve forms:
+immediate_autopop, star_finagling, force_deletion, pop_disjoin, pop_enjoin,
+pop_to_edge, pop_to_face, kraynikpopvertex and kraynikpopedge. Explicit on/off
+commands have exact previews and local manuals. Owner state updates both members
+of each mutually exclusive pop pair. Forms describe topology effects and the
+Kraynik edge attribute prerequisite. These settings configure existing popping
+operations. `--verify-topology-toggles DIR` uses an exposed off-desktop Qt window,
+two real p1 engines and fresh CLI replay on cube, mound and the unstable octa film.
+## Torus duplication period (21al)
+
+Mesh > Duplicate torus cell previews built-in `'y'` and a one-based period
+reply. It supplies the reply only at the matching engine prompt; indexes beyond
+the published space dimension are refused by both the form and dispatcher.
+The `--verify-torus-duplicate` real-window route compares 3D and 2D duplication,
+evolution and complete engine lists with an independent engine and fresh CLI.
+
+21al1 adds Mesh forms for vertex_merge, edge_merge, facet_merge,
+reverse_orientation and whole-model rebody, with local manual links.
+Capture the first confirmed browser/viewport selection, select a different
+source element, then capture the second; signed edge/facet IDs preserve
+orientation. A session, generation or revision change requires capturing
+operands again. The dispatcher also refuses stale or modified operands.
+Rebody follows the engine's content/target-volume updates and does not
+request a redraw; use View > Open engine graphics to show its result.
+The native --verify-merge-rebody gate compares the real forms with an
+independent p1 engine and fresh CLI in an exposed off-desktop window.
+
+21al2 adds Mesh > Delete elements matching and Dissolve elements matching,
+also on the Mesh panel. Choose whole-model scope with an element type, or
+capture the confirmed selection. Then choose no condition, an attribute
+comparison, or constraint/boundary membership. The form previews the exact
+command. Attributes and types the engine refuses are explained before sending.
+The typed generator forms remain. The native --verify-delete-dissolve gate
+compares the forms with an independent p1 engine and fresh CLI.
+
+## Model order (21am)
+
+Model > Convert to linear model, Convert to quadratic model and Convert to
+Lagrange order (1 to 20) send `linear`, `quadratic` and `lagrange n`; each
+links its own manual entry. Model > Pick model type through M sends built-in
+`'M'` and answers its prompt with one digit: 1 linear, 2 quadratic, 3-9
+Lagrange. Only `lagrange n` is offered on simplex models. The native
+--verify-model-order gate compares every form with an independent p1 engine
+and fresh CLI on cube, mound and simplex3.
+
+## Element attributes (21am1)
+
+Model > Set element attribute and Unset element attribute change one
+attribute on every element of a type, or on the captured confirmed
+selection, optionally only where a condition holds. Set covers coordinates,
+density, colors, body target, volconst and pressure, the fixed flag, a
+level-set constraint and declared extra attributes (with an array index).
+Unset covers fixed, constraint, boundary, frontbody, backbody and the body
+target, pressure and density. Model > Define element attribute declares an
+extra attribute at run time, as a single value or a vector. Each form
+previews the exact command and links its manual entry. The native
+--verify-runtime-attributes gate compares the forms with an independent p1
+engine and fresh CLI on cube, mound and cat.

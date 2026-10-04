@@ -1,0 +1,87 @@
+21am1 - General attribute set/unset and run-time attribute declaration (2026-10-03, D-120)
+
+PASS final real exposed Qt window off desktop, NVIDIA GeForce RTX 4080 SUPER,
+OpenGL 4.6.0 NVIDIA 591.86, real isolated engine. Gate 231/231 on the first
+build and first run (gate-initial.txt); rerun 231/231 in gate-final.txt.
+Evidence: ../21am1-attributes/checks.txt. The set-window screenshot was
+visually inspected and shows the cube after the captured vertex moved.
+
+Three Model registry forms, each with a local manual anchor checked in the gate:
+- model.set_attribute (commands.htm#set): whole model by type or one confirmed
+  selection capture; x y z density color frontcolor backcolor target volconst
+  pressure fixed constraint, or a declared extra attribute with array index;
+  value or constraint; 21al2 where choices.
+- model.unset_attribute (commands.htm#unset): fixed, constraint, boundary,
+  frontbody, backbody, target, pressure, density per element type.
+- model.define_attribute (commands.htm#define): vertex/edge/facet/body/
+  facetedge, name, real/integer, dimension (0 = single value).
+Scope and where parameters became shared helpers; 21al2 delete/dissolve
+previews unchanged (delete-dissolve 156/156). ParamSpec dependsValue accepts
+"a|b" and a leading "!".
+
+Measured engine rules (bin/evolver.exe -p1):
+- `set vertices weight[2] 1.5 where id == 2` (indexed extra attribute, then
+  where) is a segmentation fault, exit 139. `set vertices where id == 2
+  weight[2] 1.5` works; the form sends that order.
+- `define vertex attribute x real`, `... fixed real`, `define edge attribute
+  tag integer`: ERROR 2379 syntax error. `set edges tag ...`: ERROR 1484.
+  Built-in words are refused as names before sending.
+- `define vertex attribute w real[0]` makes an empty array; dimension 0 sends
+  no brackets. Integer attributes truncate (1.7 -> 1).
+- `print facet[2].opacity`: ERROR 3574, so opacity is not offered.
+
+Eight complete-list/energy reports (%.17g energy, all vertices, edges,
+facets, bodies) and fifteen print read-backs agree byte for byte in the
+active p1 engine, an independent p1 engine and a fresh p1 CLI:
+- cube-before, cube-declared, cube-weight: energy 6; vertex[2].weight
+  { 0,1.5, 0}, vertex[1].weight unchanged; captured facet mark 7, facet[1] 0
+- cube-set (density 0.5 where original == 2, edge color 4, body target 1.5,
+  fixed exactly on the 5 vertices with z > 0.5, g 5): 5.8376670000751689
+- captured vertex x 1.25 reaches the viewport
+- cube-unset (unset vertices fixed, unset captured body target, g 1):
+  0.59188461826899463; empty set (area > 100) keeps lists and energy
+- mound-constraint (unset edges constraint 1 where on_constraint 1 -> 0;
+  set edges constraint 1 where id <= 4 -> 4; g 5): 4.0571327823713936
+- cat-free (unset vertices/edges boundary 1, unset vertices fixed where
+  z > 0, g 3): 5.6253255972219085
+check_count is 0 after cube-set, cube-unset, mound-constraint and cat-free.
+Refusals: edge x, body constraint unset, reserved names, malformed name and
+constraint, missing, revision-stale, generation-stale, forged and
+unconfirmed captures, selection-scoped program block, NO_MODEL (all three).
+No engine, parser or protocol change; no exclusion.
+
+Regressions:
+- First full batch (77 routes) failed internals 17/18: its CLI measurement
+  of internal variables reported every variable read_write after 185 s, the
+  same native CLI probe timeout recorded in 21al1. Text of that failure is
+  in this card's session log; the summary file was overwritten by the
+  second run below.
+- regressions.txt: a second full 77-route batch, 0 FAIL; roundtrip retains
+  its 11 known CRLF checks.
+- gate-final-parallel.txt: internals 18/18, actions 70/70,
+  runtime-attributes 231/231, delete-dissolve 156/156 passed; acceptance
+  47/48 there, kept-text author gesture 116.5 ms (target 100 ms), measured
+  while the second full batch was running concurrently. A solo rerun before
+  that batch finished also missed (125.4 ms). After the batch ended,
+  acceptance-alone.txt: 48/48, 73.2 ms (79.0 ms inside regressions.txt).
+
+PASS V01 1298/1298 (contracts.txt; one fewer outstanding-row check).
+PASS V14 current tally (coverage.txt): operational 172/196, visual 80/80.
+PASS native CLI smoke (smoke.txt): 6 -> 4.90465376266204. Engine not rebuilt.
+PASS links (links.txt); git diff --check (diff-check.txt: CRLF warnings only).
+
+Commands (repository root; Qt/MinGW on PATH, EVOLVERPATH=fe;doc):
+cmake --build build-21-gui --parallel 4
+planning/gui/validation/regressions.ps1 -Routes runtime-attributes -Retry 0 -Out build-21-gui/r21am1-gate1
+planning/gui/validation/regressions.ps1 -Out build-21-gui/r21am1-regress
+  -Summary planning/gui/validation/21am1-native/regressions.txt
+planning/gui/validation/regressions.ps1 -Routes internals,actions,runtime-attributes,delete-dissolve,acceptance
+  -Retry 0 -Out build-21-gui/r21am1-final -Summary planning/gui/validation/21am1-native/gate-final.txt
+planning/gui/validation/regressions.ps1 -Routes acceptance -Retry 0 -Out build-21-gui/r21am1-accept
+  -Summary planning/gui/validation/21am1-native/acceptance-alone.txt
+py -3 planning/gui/validation/V01-check-contracts.py
+py -3 planning/gui/validation/V14-coverage.py --tally planning/gui/validation/21am1-native/source-only-tally.csv
+cmake -P scripts/smoke.cmake
+git diff --check
+
+Parent 21am open. Phase 21 and full release remain open. Next 21am2; stopped.

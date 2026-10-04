@@ -49,11 +49,18 @@ $serial='bridge','workflow','shell'
 $style=if($Minimized){'Minimized'}else{'Normal'}
 $place=if($Minimized){@()}else{@('-qwindowgeometry','1400x900+-4000+-4000')}
 $engine="$PWD\bin\evolver-engine.exe"
+$workspacePath=[IO.Path]::GetFullPath("$PWD")
+$outputPath=[IO.Path]::GetFullPath($Out)
+if(-not $outputPath.StartsWith($workspacePath+[IO.Path]::DirectorySeparatorChar,
+    [StringComparison]::OrdinalIgnoreCase)){ throw "Out must be inside the repository" }
 
 function Start-Route($route){
     $dir="$Out/$route"
     # A route expects a fresh directory (checkpoints asserts an empty store/).
-    if(Test-Path $dir){ Remove-Item -Recurse -Force $dir }
+    $routePath=[IO.Path]::GetFullPath($dir)
+    if(-not $routePath.StartsWith($outputPath+[IO.Path]::DirectorySeparatorChar,
+        [StringComparison]::OrdinalIgnoreCase)){ throw "Route directory must be inside Out" }
+    if(Test-Path $routePath){ Remove-Item -Recurse -Force -LiteralPath $routePath }
     $argv=switch($route){
         'workflow' { @('--engine',$engine,'--directory','.','--verify-workflow',$dir) }
         'shell'    { @('--verify',$dir) }

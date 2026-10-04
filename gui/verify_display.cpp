@@ -97,11 +97,19 @@ int verifyDisplay(Shell &shell,Engine &engine,const QString &directory)
           QString("the registry carries the phase-17 display families (%1 entries)")
               .arg(displayIds.size()));
     const auto docRoot=Actions::documentationRoot();
+    // 21ah1 adds a file picker whose empty default deliberately needs user
+    // input. Exercise its preview with a real fixture, like a chosen file.
+    const auto palettePath=QFileInfo(directory+"/preview.map").absoluteFilePath();
+    QFile palette(palettePath);
+    if(palette.open(QIODevice::WriteOnly)) { palette.write("1 0 0 1\n"); palette.close(); }
     bool previewable=true,documented=true;
     for(const auto &id : displayIds) {
         const auto *spec=Actions::find(id);
         QString error;
-        const auto command=Actions::preview(*spec,Actions::defaults(*spec),&error);
+        auto values=Actions::defaults(*spec);
+        for(const auto &parameter : spec->parameters)
+            if(parameter.kind==ParamSpec::FilePath) values[parameter.id]=palettePath;
+        const auto command=Actions::preview(*spec,values,&error);
         if(command.isEmpty() || !error.isEmpty()) { previewable=false; log
             << "no preview for " << id << ": " << error << '\n'; }
         if(Actions::manualPath(*spec,docRoot).isEmpty()) { documented=false; log

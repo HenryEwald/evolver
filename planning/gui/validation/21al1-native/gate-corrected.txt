@@ -1,0 +1,7 @@
+﻿merge-rebody FAIL 115/120 149s exit -1
+    FAIL existing View control shows rebody result
+    FAIL independent typed foam display finishes
+    FAIL foam rebody reaches real viewport
+    FAIL foam-rebody: complete lists and energy reported
+    FAIL foam-rebody: exact energy and complete oriented list parity
+TOTAL 1 routes, 1 FAIL, 149s, parallel 4, evidence build-21-gui/r21al1-corrected (not committed)

@@ -1,0 +1,2 @@
+﻿jiggle PASS 135/135 20s
+TOTAL 1 routes, 0 FAIL, 20s, parallel 4, evidence build-21-gui/r21aj-gate (not committed)

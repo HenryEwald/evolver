@@ -13,6 +13,7 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <tuple>
+#include <cmath>
 #include <QUrl>
 
 namespace {
@@ -146,6 +147,57 @@ ParamSpec quotedParam(const QString &id,const QString &label,const QString &help
     p.defaultValue=value; return p;
 }
 
+// 21al2/21am1. The where-clause choices shared by the guided builders: no
+// condition, one attribute comparison, or constraint/boundary membership.
+QList<ParamSpec> whereParameters()
+{
+    QList<ParamSpec> where;
+    where << enumParam("test","Where","No condition, a comparison of one "
+        "element attribute, or membership of a constraint or boundary.",
+        {"every element","attribute comparison","on constraint","on boundary"});
+    where << enumParam("attribute","Attribute","An attribute of the element "
+        "type: length is for edges, area for facets, volume for bodies, "
+        "coordinates for vertices.",
+        {"id","original","length","area","volume","valence","color","density",
+         "fixed","x","y","z"});
+    where.last().dependsOn="test"; where.last().dependsValue="attribute comparison";
+    where << enumParam("comparison","Comparison","How the attribute is compared.",
+        {"==","!=","<","<=",">",">="});
+    where.last().dependsOn="test"; where.last().dependsValue="attribute comparison";
+    where << numberParam("value","Value","A number or an expression of global "
+        "names to compare against.","0");
+    where.last().dependsOn="test"; where.last().dependsValue="attribute comparison";
+    ParamSpec constraint; constraint.kind=ParamSpec::Text; constraint.id="constraint";
+    constraint.label="Constraint"; constraint.defaultValue="1";
+    constraint.help="The constraint's number or declared name.";
+    constraint.dependsOn="test"; constraint.dependsValue="on constraint";
+    where << constraint;
+    ParamSpec boundary=constraint; boundary.id="boundary"; boundary.label="Boundary";
+    boundary.help="The boundary's number or declared name.";
+    boundary.dependsValue="on boundary";
+    where << boundary;
+    return where;
+}
+
+// 21am1. Whole model by type, or one confirmed selection capture.
+QList<ParamSpec> scopeParameters(const QStringList &plural,const QStringList &singular,
+                                 const QString &note)
+{
+    QList<ParamSpec> scope;
+    scope << enumParam("scope","Scope","Every element of one type across the "
+        "whole model, or only the element captured from the confirmed selection.",
+        {"whole model","confirmed selection"});
+    scope << enumParam("element","Element type","Which elements the generator visits."+note,plural);
+    scope.last().dependsOn="scope"; scope.last().dependsValue="whole model";
+    ParamSpec operand; operand.kind=ParamSpec::SelectedElement; operand.id="operand";
+    operand.label="Selected element"; operand.choices=singular;
+    operand.help="Select the element in the browser or viewport, then capture it. "
+        "Any later model change requires capturing it again.";
+    operand.dependsOn="scope"; operand.dependsValue="confirmed selection";
+    scope << operand;
+    return scope;
+}
+
 ActionSpec make(const QString &id,const QString &title,const QString &menu,
                 const QString &summary,const QString &keywords,
                 const QString &manualFile,const QString &manualAnchor,
@@ -225,6 +277,75 @@ QList<ActionSpec> build()
                      "A number, or any Evolver expression that evaluates to one.",
                      "0.1")});
 
+    // 21ak: automatic topology changes. Enabling autopop itself can pop.
+    for(const auto &entry : {std::make_pair("autopop","Automatic popping"),
+                            std::make_pair("autopop_quartic","Quartic autopop threshold"),
+                            std::make_pair("autochop","Automatic edge chopping")}) {
+        const QString word=entry.first;
+        list << make("evolve."+word,entry.second,"Evolve",
+            word=="autopop"?
+                "Automatically delete short edges/facets and pop improper vertices. Enabling also immediately examines vertices for popping. Use a fixed scale; this control does not change scale mode.":
+            word=="autopop_quartic"?
+                "Use the fourth-derivative threshold for autopop. This does not enable autopop or change scale.":
+                "Automatically bisect long edges during evolution. Set a positive chop length separately; this control preserves the stored length.",
+            word,"toggle.htm",word,"model_loaded","",word+" {state}",
+            {enumParam("state","Setting","Explicit on or off.",{"on","off"})});
+        list.last().coverageRow="evolve.autopop_chop";
+    }
+    list << make("evolve.autochop_length","Set automatic chop length...","Evolve",
+        "Assign the cutoff without enabling autochop. Whole-model refinement may halve this engine-owned length; published state follows that change.",
+        "autochop length cutoff","toggle.htm","autochop_length","model_loaded","",
+        "autochop := {value}",
+        {numberParam("value","Chop length","Positive number or expression, evaluated by the engine. Assignment does not enable autochop.","0.3")});
+    list.last().coverageRow="evolve.autopop_chop";
+
+    // 21ak1: engine-owned topology modifiers, including coupled flags.
+    list << make("evolve.immediate_autopop","Immediate autopop deletion","Evolve",
+        "Delete short edges or small facets immediately when detected during autopop. This modifier does not enable autopop.",
+        "immediate_autopop","toggle.htm","immediate_autopop","model_loaded","","immediate_autopop {state}",
+        {enumParam("state","Setting","Explicit on or off.",{"on","off"})});
+    list.last().coverageRow="toggle.topology";
+    list << make("evolve.star_finagling","Star finagling","Evolve",
+        "Enable extra configuration detection when deleting edges or facets; consult the manual for the topology effects.",
+        "star_finagling","toggle.htm","star_finagling","model_loaded","","star_finagling {state}",
+        {enumParam("state","Setting","Explicit on or off.",{"on","off"})});
+    list.last().coverageRow="toggle.topology";
+    list << make("evolve.force_deletion","Force topology deletion","Evolve",
+        "Allow edge/facet deletion even when the engine considers the configuration unsuitable. This can change topology.",
+        "force_deletion","toggle.htm","force_deletion","model_loaded","","force_deletion {state}",
+        {enumParam("state","Setting","Explicit on or off.",{"on","off"})});
+    list.last().coverageRow="toggle.topology";
+    list << make("evolve.pop_disjoin","Disjoin popped films","Evolve",
+        "Prefer disjoined films when popping. Enabling clears pop_enjoin in the engine.",
+        "pop_disjoin","toggle.htm","pop_disjoin","model_loaded","","pop_disjoin {state}",
+        {enumParam("state","Setting","Explicit on or off.",{"on","off"})});
+    list.last().coverageRow="toggle.topology";
+    list << make("evolve.pop_enjoin","Enjoin popped cones","Evolve",
+        "Prefer a neck between distinct cones. Enabling clears pop_disjoin in the engine.",
+        "pop_enjoin","toggle.htm","pop_enjoin","model_loaded","","pop_enjoin {state}",
+        {enumParam("state","Setting","Explicit on or off.",{"on","off"})});
+    list.last().coverageRow="toggle.topology";
+    list << make("evolve.pop_to_edge","Pop prism cone to edge","Evolve",
+        "Prefer an edge for a triangular prism cone. Enabling clears pop_to_face in the engine.",
+        "pop_to_edge","toggle.htm","pop_to_edge","model_loaded","","pop_to_edge {state}",
+        {enumParam("state","Setting","Explicit on or off.",{"on","off"})});
+    list.last().coverageRow="toggle.topology";
+    list << make("evolve.pop_to_face","Pop prism cone to face","Evolve",
+        "Prefer a facet for a triangular prism cone. Enabling clears pop_to_edge in the engine.",
+        "pop_to_face","toggle.htm","pop_to_face","model_loaded","","pop_to_face {state}",
+        {enumParam("state","Setting","Explicit on or off.",{"on","off"})});
+    list.last().coverageRow="toggle.topology";
+    list << make("evolve.kraynikpopvertex","Kraynik vertex popping","Evolve",
+        "Use special 3D popping for the six-edge nine-facet vertex configuration.",
+        "kraynikpopvertex","toggle.htm","kraynikpopvertex","model_loaded","","kraynikpopvertex {state}",
+        {enumParam("state","Setting","Explicit on or off.",{"on","off"})});
+    list.last().coverageRow="toggle.topology";
+    list << make("evolve.kraynikpopedge","Kraynik edge popping","Evolve",
+        "Use facet edge_pop_attribute values to guide edge popping, otherwise use regular popping. Declare and assign the attribute in the model.",
+        "kraynikpopedge","toggle.htm","kraynikpopedge","model_loaded","","kraynikpopedge {state}",
+        {enumParam("state","Setting","Explicit on or off.",{"on","off"})});
+    list.last().coverageRow="toggle.topology";
+
     // ---- phase 13: first-order solver and scale settings ------------------
     // Each control sends the command that changes exactly the setting it
     // names, so pressing one can never quietly move another. Second-order and
@@ -238,6 +359,30 @@ QList<ActionSpec> build()
         {numberParam("bound","Scale bound",
                      "The upper limit the line search may raise the scale to. "
                      "Evolver's default is 1.","1")});
+
+    list << make("evolve.move","Move along previous direction...","Evolve",
+        "Move by the given step along the previous gradient or Hessian direction. Scale is unchanged; a negative step cannot undo constraint projections.",
+        "move explicit motion stepsize", "commands.htm","move","model_loaded","", "move {step}",
+        {numberParam("step","Step size","Number or expression; first establish a direction with a gradient or Hessian step.","0.01")});
+    list.last().coverageRow="evolve.optimize";
+    list << make("evolve.recalc","Recalculate energy and constraints","Evolve",
+        "Explicitly recalculate after edits that leave energy stale. Refreshing this panel never runs recalc.",
+        "recalc recalculate energy constraints", "commands.htm","recalc","model_loaded","", "recalc");
+    list.last().coverageRow="evolve.optimize";
+    list << make("evolve.pause","Pause engine execution","Evolve",
+        "Wait at the engine prompt. Send an empty reply to continue or b to break; the GUI does not automatically resume.",
+        "pause return break", "commands.htm","pause","model_loaded","", "pause");
+    list.last().coverageRow="evolve.optimize";
+    list << make("evolve.notch","Notch high-curvature edges...","Evolve",
+        "Refine adjacent facets at edges above the dihedral-angle threshold. Follow with equiangulation when appropriate.",
+        "notch curvature refine", "commands.htm","notch","notching","", "notch {angle}",
+        {numberParam("angle","Maximum angle","Positive angle in radians; expressions are evaluated by the engine.","0.5")});
+    list.last().coverageRow="evolve.optimize";
+    list << make("evolve.burchard","Burchard scale ramp...","Evolve",
+        "Run the legacy scale ramp from the current scale, then restore its original value and mode. Set a small starting scale first. Stop does not end this legacy loop early; recovery errors can leave the ramp scale in place.",
+        "burchard ramp scale iterations", "misc.htm","burchard","model_loaded","", "burchard {steps}",
+        {countParam("steps","Steps","Limited to 46340 to keep the legacy integer square in range.","5",1,46340)});
+    list.last().coverageRow="evolve.optimize";
 
     list << make("evolve.fix_scale","Fix the scale","Evolve",
         "Turn optimizing mode off, so each iteration moves by exactly the "
@@ -314,6 +459,30 @@ QList<ActionSpec> build()
         {enumParam("state","Jiggle","Whether each move is followed by a jiggle.",
                    {"on","off"})});
 
+    list << make("evolve.jiggle_once","Jiggle once...","Evolve",
+        "Perturb free vertices once and recalculate energy. Blank temperature keeps the engine default.",
+        "j jiggle once random perturb", "single.htm","j","model_loaded","j","'j'",
+        {numberParam("temperature","Temperature","Number or expression; blank keeps the current temperature.","0.05")});
+    list.last().parameters[0].optional=true;
+    list.last().parameters[0].prompt="Enter temperature for jiggling";
+    list.last().coverageRow="evolve.jiggle";
+    list << make("evolve.longj","Long wavelength jiggle...","Evolve",
+        "Move free vertices by amplitude times sin(position dot wave vector + phase). "
+        "Blank fields retain engine defaults; r chooses random values. Energy is refreshed by the next evolution or Recalculate operation.",
+        "longj jiggle wavelength perturb", "commands.htm","longj","model_loaded","","longj",
+        {numberParam("wave","Wave vector","Space-separated numeric components, blank for default, or r for random.","1 0 0"),
+         countParam("seed","Random wave seed","0 keeps the C random generator state; positive values seed it.","123",0,2147483647),
+         numberParam("phase","Phase","Numeric radians, blank for default, or r for random.","0"),
+         numberParam("amplitude","Amplitude vector","Space-separated numeric components, blank for default, or r for random.","0.01 0 0")});
+    list.last().coverageRow="evolve.jiggle";
+    for(auto &p : list.last().parameters) if(p.id!="seed") { p.kind=ParamSpec::Text; p.optional=true; }
+    list.last().parameters[1].dependsOn="wave";
+    list.last().parameters[1].dependsValue="r";
+    list.last().parameters[0].prompt="Enter wave vector";
+    list.last().parameters[1].prompt="Enter wave vector"; // The engine repeats it for the seed.
+    list.last().parameters[2].prompt="Enter phase";
+    list.last().parameters[3].prompt="Enter amplitude";
+
     list << make("evolve.jiggle_temperature","Set jiggle temperature","Evolve",
         "Set the amplitude used when vertices are jiggled.",
         "jiggle_temperature temperature amplitude random",
@@ -376,14 +545,34 @@ QList<ActionSpec> build()
                     "behaves.","200",1,100000000)});
 
     list << make("evolve.gravity","Set gravity constant","Evolve",
-        "Set the gravitational constant used by the gravity energy.",
+        "Set the gravitational constant and recalculate. Zero turns gravity off; any nonzero value turns it on.",
         "gravity constant G weight",
         "toggle.htm","gravity","gravity","G",
-        "set gravity {value}",
+        "{ gravity_constant := {value}; recalc }",
         {numberParam("value","Gravity constant",
                      "A number, or any Evolver expression that evaluates to one.",
                      "1")});
     list.last().letterTemplate="G {value}";
+
+    list << make("evolve.gravity_toggle","Turn gravity on or off...","Evolve",
+        "Include or exclude gravitational energy, keeping the stored constant. Uses the engine's gravity toggle and recalculation.",
+        "gravity on off weight", "toggle.htm","gravity","gravity","",
+        "gravity {state}",
+        {enumParam("state","Gravity","Keep the stored constant and choose whether gravitational energy is included.",{"on","off"})});
+    list.last().coverageRow="evolve.gravity";
+    list << make("evolve.gravity_prompt","Set gravity through G...","Evolve",
+        "Run built-in G with its constant prompt. Zero turns gravity off, nonzero turns it on; blank keeps the current setting. Recalculates energy.",
+        "G gravity constant prompt", "single.htm","G","gravity","G","'G'",
+        {numberParam("value","Gravity constant","Number or expression; zero for off, blank to keep the current setting.","1")});
+    list.last().coverageRow="evolve.gravity";
+    list.last().parameters[0].optional=true;
+    list.last().parameters[0].prompt="Enter new constant (0 for OFF)";
+    list << make("evolve.gravity_assign","Assign gravity_constant...","Evolve",
+        "Assign the engine variable directly: zero turns gravity off, nonzero turns it on. Energy stays stale until evolution or an explicit recalc.",
+        "gravity_constant gravity variable assign", "syntax.htm","gravity_constant","gravity","",
+        "gravity_constant := {value}",
+        {numberParam("value","Gravity constant","Number or expression; this assignment does not recalculate energy.","1")});
+    list.last().coverageRow="evolve.gravity";
 
     list << make("mesh.weed","Delete short edges","Mesh",
         "Remove edges shorter than the given length.",
@@ -545,6 +734,203 @@ QList<ActionSpec> build()
              p.dependsOn="order"; p.dependsValue="lagrange";
              return p;
          }()});
+    // 21am: each order spelling with its own manual. `lagrange n` is the one
+    // conversion the simplex model accepts (model.c lagrange_to_lagrange ->
+    // simplex_lagrange_to_lagrange), so it carries no model_order_change
+    // capability; linear, quadratic and M refuse simplex (command.c, 1454).
+    list << make("model.linear","Convert to linear model","Model",
+        "Change to the linear model from the quadratic or Lagrange model.",
+        "linear model order straight edges flat facets",
+        "commands.htm","linear","model_order_change","",
+        "linear");
+    list.last().coverageRow="model.order";
+    list << make("model.quadratic","Convert to quadratic model","Model",
+        "Change to the quadratic model, adding a midpoint vertex to each edge.",
+        "quadratic model order midpoints curved",
+        "commands.htm","quadratic","model_order_change","",
+        "quadratic");
+    list.last().coverageRow="model.order";
+    list << make("model.lagrange","Convert to Lagrange order...","Model",
+        "Change to the Lagrange model of the chosen order, or change the "
+        "Lagrange order. The engine first converts every energy to named "
+        "quantities. lagrange 2 is not the quadratic model.",
+        "lagrange order model curved higher order simplex",
+        "commands.htm","lagrange","","",
+        "lagrange {order}",
+        {countParam("order","Lagrange order","Polynomial order, 1 to the "
+                    "engine's MAXLAGRANGE 20.","2",1,20)});
+    list.last().coverageRow="model.order";
+    list << make("model.order_prompt","Pick model type through M...","Model",
+        "Run the built-in M command and answer its model-type prompt: 1 "
+        "linear, 2 quadratic, 3 to 9 Lagrange of that order.",
+        "M model type prompt linear quadratic lagrange",
+        "single.htm","M","model_order_change","M",
+        "'M'",
+        {countParam("type","Model type","The engine reads only the first "
+                    "character, so one digit: 1 linear, 2 quadratic, 3-9 "
+                    "Lagrange order.","2",1,9)});
+    list.last().parameters.last().prompt="Pick new model type";
+    list.last().letterTemplate="M";
+    list.last().coverageRow="model.order";
+
+    // 21am1: general set and unset of element attributes and run-time extra
+    // attribute declarations, with the 21al2 scope and where-clause choices.
+    {
+        QList<ParamSpec> change=scopeParameters({"vertices","edges","facets","bodies"},
+            {"vertex","edge","facet","body"},"");
+        change << enumParam("property","Attribute","The attribute to change. "
+            "Coordinates are for vertices; target, volconst and pressure for bodies; "
+            "frontcolor and backcolor for facets. Fixed is a flag and takes no value.",
+            {"x","y","z","density","color","frontcolor","backcolor","target",
+             "volconst","pressure","fixed","constraint","extra attribute"});
+        ParamSpec extra=nameParam("extra","Extra attribute","The name of an extra "
+            "attribute declared in the datafile or with Define element attribute.","weight");
+        extra.dependsOn="property"; extra.dependsValue="extra attribute";
+        change << extra;
+        ParamSpec index=countParam("index","Array index","For an array attribute, "
+            "the 1-based index to set; 0 sets a single-value attribute or every "
+            "entry of an array.","0",0,1000000);
+        index.dependsOn="property"; index.dependsValue="extra attribute";
+        change << index;
+        ParamSpec amount=numberParam("amount","Value","The new value: a number or an "
+            "expression of global names. Colors are numbers 0 to 15.","1");
+        amount.dependsOn="property"; amount.dependsValue="!fixed|constraint";
+        change << amount;
+        ParamSpec number; number.kind=ParamSpec::Text; number.id="number";
+        number.label="Constraint or boundary"; number.defaultValue="1";
+        number.help="The constraint's or boundary's number or declared name.";
+        number.dependsOn="property"; number.dependsValue="constraint|boundary";
+        change << number;
+        change << whereParameters();
+        list << make("model.set_attribute","Set element attribute...","Model",
+            "Set one attribute of every element of a type, or of the confirmed "
+            "selection, optionally only where a condition holds: coordinates, "
+            "density, colors, body target, volconst and pressure, the fixed flag, "
+            "a level-set constraint, or a declared extra attribute.",
+            "set attribute value coordinates density color fixed constraint target pressure extra where",
+            "commands.htm","set","model_loaded","",
+            "set {scope}{element}{operand} {property}{extra}{index}{amount}{number}"
+                " where {test}{attribute}{comparison}{value}{constraint}{boundary}",change);
+        list.last().coverageRow="model.attributes";
+
+        QList<ParamSpec> remove=scopeParameters({"vertices","edges","facets","bodies"},
+            {"vertex","edge","facet","body"},"");
+        remove << enumParam("property","Attribute","The attribute to remove: the fixed "
+            "flag, a constraint or boundary, the facet's front or back body, or a "
+            "body's target volume, pressure or gravitational density.",
+            {"fixed","constraint","boundary","frontbody","backbody","target","pressure","density"});
+        number.dependsOn="property"; number.dependsValue="constraint|boundary";
+        remove << number;
+        remove << whereParameters();
+        list << make("model.unset_attribute","Unset element attribute...","Model",
+            "Remove one attribute from every element of a type, or from the "
+            "confirmed selection, optionally only where a condition holds. "
+            "Unsetting a body target lets its volume float.",
+            "unset remove attribute fixed constraint boundary target pressure frontbody backbody where",
+            "commands.htm","unset","model_loaded","",
+            "unset {scope}{element}{operand} {property}{number}"
+                " where {test}{attribute}{comparison}{value}{constraint}{boundary}",remove);
+        list.last().coverageRow="model.attributes";
+
+        ParamSpec dimension=countParam("dimension","Dimension","The number of entries "
+            "for a vector attribute; 0 declares a single value. Redeclaring an "
+            "array keeps its data as far as possible.","0",0,1000000);
+        list << make("model.define_attribute","Define element attribute...","Model",
+            "Declare a new extra attribute for every element of one type at run "
+            "time, as a single value or a vector. New elements made by refining "
+            "inherit it.",
+            "define attribute extra declare new vertex edge facet body real integer vector",
+            "commands.htm","define","model_loaded","",
+            "define {element} attribute {name} {datatype} {dimension}",
+            {enumParam("element","Element type","Which elements get the attribute.",
+                       {"vertex","edge","facet","body","facetedge"}),
+             nameParam("name","Name","A new name: a letter or underscore followed by "
+                       "letters, digits or underscores, not a built-in word.","weight"),
+             enumParam("datatype","Type","Values are stored as reals either way; "
+                       "integer values are truncated.",{"real","integer"}),
+             dimension});
+        list.last().coverageRow="model.attributes";
+    }
+
+    // 21am2: run-time element creation (evalmore.c CREATE_VERTEX_ ...
+    // CREATE_BODY_). Each is a function returning the new ID, so the form
+    // prints it; operands are typed IDs or confirmed selection captures.
+    {
+        ParamSpec coordinates; coordinates.kind=ParamSpec::Text; coordinates.id="coordinates";
+        coordinates.label="Coordinates"; coordinates.defaultValue="0, 0, 0";
+        coordinates.help="One number or expression per space dimension, separated "
+            "by commas, for example `0, 0, 2` or `pi/2, 0, max(vertex,x)`.";
+        list << make("model.new_vertex","Create vertex...","Model",
+            "Create a new vertex at the given coordinates and print its ID. The "
+            "vertex is not connected to anything; connect it with Create edge.",
+            "new_vertex create add vertex point coordinates",
+            "commands.htm","new_vertex","model_loaded","",
+            "print new_vertex({coordinates})",{coordinates});
+        list.last().coverageRow="model.create_elements";
+
+        QList<ParamSpec> edge;
+        edge << enumParam("source","Vertices","Type the vertex IDs, or capture "
+            "each vertex from the confirmed selection.",{"typed vertex IDs","captured vertices"});
+        for(const auto &end : {QString("tail"),QString("head")}) {
+            auto typed=countParam(end,end=="tail"?"Tail vertex ID":"Head vertex ID",
+                "The ID of an existing vertex. The engine refuses one that does not "
+                "exist (ERROR 2009, 2010).",end=="tail"?"1":"2",1,INT_MAX);
+            typed.dependsOn="source"; typed.dependsValue="typed vertex IDs";
+            edge << typed;
+        }
+        for(const auto &end : {QString("tail"),QString("head")}) {
+            ParamSpec p; p.kind=ParamSpec::SelectedElement; p.id=end+"_vertex";
+            p.label=end=="tail"?"Tail vertex":"Head vertex"; p.choices={"vertex"};
+            p.help="Select a vertex in the browser or viewport, then capture it here. "
+                "A model change requires capturing both again.";
+            p.dependsOn="source"; p.dependsValue="captured vertices";
+            edge << p;
+        }
+        list << make("model.new_edge","Create edge...","Model",
+            "Create a new edge from the tail vertex to the head vertex and print "
+            "its ID. It has default properties and no facets.",
+            "new_edge create add edge connect vertices",
+            "commands.htm","new_edge","model_loaded","",
+            "print new_edge({source}{tail}{tail_vertex},{head}{head_vertex})",edge);
+        list.last().coverageRow="model.create_elements";
+
+        QList<ParamSpec> facet;
+        facet << enumParam("loop","Boundary","Type the oriented edge IDs, or "
+            "capture each edge in loop order from the confirmed selection. In the "
+            "simplex model the IDs are the facet's vertices.",
+            {"typed IDs","3 captured edges","4 captured edges","5 captured edges","6 captured edges"});
+        ParamSpec ids; ids.kind=ParamSpec::Text; ids.id="ids"; ids.label="Oriented IDs";
+        ids.defaultValue="1 2 3"; ids.dependsOn="loop"; ids.dependsValue="typed IDs";
+        ids.help="Edge IDs around the facet, head to tail, a minus sign reversing "
+            "an edge, separated by spaces or commas. Simplex model: the vertex IDs.";
+        facet << ids;
+        const QStringList sizes={"3 captured edges","4 captured edges","5 captured edges","6 captured edges"};
+        for(int k=1;k<=6;++k) {
+            ParamSpec p; p.kind=ParamSpec::SelectedElement; p.id=QString("edge%1").arg(k);
+            p.label=QString("Edge %1").arg(k); p.choices={"edge"};
+            p.help="Select the next edge of the loop, then capture it. The picked "
+                "orientation is kept; a reversed edge is sent with a minus sign.";
+            p.dependsOn="loop"; p.dependsValue=sizes.mid(qMax(0,k-3)).join('|');
+            facet << p;
+        }
+        list << make("model.new_facet","Create facet...","Model",
+            "Create a new facet bounded by an oriented edge loop and print its ID. "
+            "In the soapfilm model a loop of more than three edges is triangulated "
+            "around a new central vertex, and the ID printed is the original of "
+            "the new facets.",
+            "new_facet create add facet face edge loop boundary",
+            "commands.htm","new_facet","model_loaded","",
+            "print new_facet({loop}{ids}{edge1},{edge2},{edge3},{edge4},{edge5},{edge6})",facet);
+        list.last().coverageRow="model.create_elements";
+
+        list << make("model.new_body","Create body","Model",
+            "Create a new body with no facets and print its ID. Install its "
+            "facets with `set facet frontbody` or `backbody` (commands.htm#set).",
+            "new_body create add body volume",
+            "commands.htm","new_body","model_loaded","",
+            "print new_body");
+        list.last().coverageRow="model.create_elements";
+    }
 
     list << make("mesh.pop","Pop non-minimal edges","Mesh",
         "Pop edges whose configuration is not minimal.",
@@ -648,12 +1034,50 @@ QList<ActionSpec> build()
                      "expression.","0.001")});
     list.last().letterTemplate="w {minarea}";
 
+    // 21al1: operands are captured from the engine-confirmed selection.
+    for(const auto &type : {QString("vertex"),QString("edge"),QString("facet")}) {
+        QList<ParamSpec> operands;
+        for(const auto &id : {QString("first"),QString("second")}) {
+            ParamSpec p; p.kind=ParamSpec::SelectedElement; p.id=id;
+            p.label=id=="first"?"Keep element":"Merge into keep element";
+            p.choices={type};
+            p.help="Select a "+type+" in the browser or viewport, then capture it here. "
+                "The first operand stays captured while you select the second. "
+                "A model change requires capturing both again. Signs preserve picked orientation.";
+            operands << p;
+        }
+        list << make("mesh."+type+"_merge","Merge two "+type+"s...","Mesh",
+            "Join two confirmed selected elements. Vertices must not share an edge; "
+            "edges must not share a facet. Facet matching follows engine orientation and bodies. "
+            "This changes connectivity; inspect the preview and run a consistency check afterwards.",
+            type+"_merge merge selection orientation connectivity", "commands.htm",type+"_merge",
+            "rebody","",type+"_merge({first},{second})",operands);
+        list.last().coverageRow="mesh.merge_rebody";
+    }
+    ParamSpec oriented; oriented.kind=ParamSpec::SelectedElement;
+    oriented.id="element"; oriented.label="Edge or facet";
+    oriented.choices={"edge","facet"};
+    oriented.help="Capture a confirmed edge or facet. Reverse its internal orientation; "
+        "the engine compensates attached integrals. Check energy and volume afterwards.";
+    list << make("mesh.reverse_orientation","Reverse selected orientation...","Mesh",
+        "Reverse the internal orientation of one confirmed edge or facet. "
+        "The selected source element is used even when picked on a display copy.",
+        "reverse_orientation edge facet selection", "commands.htm","reverse_orientation",
+        "rebody","","reverse_orientation {element}",{oriented});
+    list.last().coverageRow="mesh.merge_rebody";
+    list << make("mesh.rebody","Rebuild bodies (rebody)","Mesh",
+        "Rebuild bodies across the whole model from connected facets, preserving original "
+        "lineage. This is a whole-model operation, independent of the current selection. "
+        "On torus models inspect volume constants and adjust them when needed. "
+        "Rebody does not request a redraw; use View > Open engine graphics to show the result.",
+        "rebody bodies foam connectivity", "commands.htm","rebody","rebody","","rebody");
+    list.last().coverageRow="mesh.merge_rebody";
+
     list << make("mesh.delete_selected","Delete selected elements...","Mesh",
-        "Delete the elements the generator names. Deleting an edge deletes "
-        "the facets on it, and deleting a facet deletes the bodies on it: the "
-        "engine removes what would otherwise be left dangling, so the surface "
-        "stays a valid complex rather than becoming one with a hole in its "
-        "connectivity.",
+        "Delete the edges or facets the generator names. An edge is collapsed "
+        "to zero length and a facet loses one of its edges, so the surface "
+        "stays continuous and connected. The engine refuses other element "
+        "types and skips edges whose fixed endpoints or constraints forbid it.",
         "delete remove selected selection edges facets destroy",
         "commands.htm","delete","model_loaded","",
         "delete {selector}",
@@ -674,6 +1098,36 @@ QList<ActionSpec> build()
                        "An element generator, for example `facet[2]` or "
                        "`facets where color == 4`. The Mesh panel fills this "
                        "from the selection.","facets where id == 1")});
+
+    // 21al2: guided where-clause builders for the same two engine commands.
+    // Scope is either every element of one type or one confirmed selection
+    // capture; the predicate is assembled from named choices, never typed.
+    for(const auto &verb : {QString("delete"),QString("dissolve")}) {
+        const bool del=verb=="delete";
+        QList<ParamSpec> guided;
+        guided << scopeParameters(del?QStringList{"edges","facets"}:
+                QStringList{"vertices","edges","facets","bodies","facetedges"},
+            del?QStringList{"edge","facet"}:
+                QStringList{"vertex","edge","facet","body","facetedge"},
+            del?" The engine deletes only edges and facets.":"");
+        guided << whereParameters();
+        list << make("mesh."+verb+"_where",
+            del?"Delete elements matching...":"Dissolve elements matching...","Mesh",
+            del?"Delete the edges or facets that match a condition, across the whole "
+                "model or within the confirmed selection. Edges collapse to zero "
+                "length and facets lose an edge, keeping the surface connected. "
+                "A condition that matches nothing changes nothing.":
+                "Dissolve the elements that match a condition, across the whole model "
+                "or within the confirmed selection, as if their datafile lines were "
+                "erased. Elements still used by a higher-dimensional element are "
+                "kept. A condition that matches nothing changes nothing.",
+            verb+" where predicate condition builder attribute selection whole model",
+            "commands.htm",verb,"model_loaded","",
+            // Every parameter feeds the assembled generator and where clause.
+            verb+" {scope}{element}{operand} where {test}{attribute}{comparison}{value}"
+                 "{constraint}{boundary}",guided);
+        list.last().coverageRow="mesh.delete_dissolve";
+    }
 
     list << make("mesh.pop_vertices","Pop non-minimal vertices","Mesh",
         "Pop every vertex whose configuration is not a minimal cone, over the "
@@ -710,10 +1164,14 @@ QList<ActionSpec> build()
                        "from the selection.","edges")});
 
     list << make("mesh.torus_duplicate","Duplicate torus cell","Mesh",
-        "Duplicate the surface across the periodic unit cell.",
+        "Double one chosen period of the torus cell and duplicate its surface. "
+        "The engine prompts for the period index; the form supplies that reply.",
         "torus duplicate periodic y cell",
         "single.htm","y","torus_duplication","y",
-        "'y'");
+        "'y'",
+        {countParam("period","Period index","One-based period to double, within "
+                    "the engine's published space dimension.","1",1,INT_MAX)});
+    list.last().parameters.last().prompt="Duplicate which period";
     list.last().letterTemplate="y";
 
     list << make("analysis.metis","METIS partition","Mesh",
@@ -919,6 +1377,103 @@ QList<ActionSpec> build()
         "autodisplay {state}",
         {enumParam("state","Display","Whether the engine publishes a display.",
                    {"on","off"})});
+
+    // 21ah: display entry and edge/facet predicates. A bare show (like s)
+    // enters the graphics prompt; show_expr only updates an existing display.
+    list << make("display.open","Open engine graphics prompt","View",
+        "Capture a display and enter Graphics command. Enter q there to return "
+        "to the main prompt and publish the snapshot to the integrated viewport.",
+        "s show graphics prompt display", "commands.htm","show","model_loaded","s","show");
+    list.last().letterTemplate="s";
+    list.last().coverageRow="display.open";
+    list << make("display.text_add","Add positioned text...","View",
+        "Create engine-owned text. Coordinates run from (0,0) at lower left "
+        "to (1,1) at upper right. Save the returned ID in the named variable; "
+        "reload clears these annotations. No font or color setting.",
+        "display_text annotation caption text","commands.htm","display_text","model_loaded","",
+        "{name} := display_text({x},{y},{text})",
+        {nameParam("name","ID variable","This variable receives the engine's returned ID.","gui_text_id"),
+         numberParam("x","Window x","Lower left is 0; upper right is 1.","0.1"),
+         numberParam("y","Window y","Lower left is 0; upper right is 1.","0.9"),
+         quotedParam("text","Caption","Engine text, including quotes and line breaks.","Caption")});
+    list.last().parameters.last().multiline=true;
+    list.last().coverageRow="display.text";
+    list << make("display.text_delete","Delete positioned text...","View",
+        "Remove the engine text with this ID. IDs belong to the current model "
+        "generation; an unused valid ID is a no-op.",
+        "delete_text annotation caption","commands.htm","delete_text","model_loaded","",
+        "delete_text({id})",{countParam("id","Text ID","Use the published annotation ID.","1",1,100)});
+    list.last().coverageRow="display.text";
+    list << make("display.colorfile","Backend colorfile...","View",
+        "Select a backend colormap file. Its palette is not carried by the "
+        "snapshot and cannot be applied by the integrated viewport.",
+        "colorfile colormap palette","toggle.htm","colorfile","display_colormap","",
+        "colorfile := {path}",{fileParam("path","Colormap file","Backend colormap resource.",true)});
+    list.last().coverageRow="display.text";
+    for(const auto &word : QStringList{"show","show_expr"}) {
+        const QString effect=word=="show"
+            ? "Redraw; with autodisplay off this enters Graphics command (q returns)."
+            : "Set the predicate; redraw only while autodisplay is on. Otherwise use Open engine graphics prompt.";
+        list << make("display."+word,"Set "+word+" predicate...","View",
+            effect,"show show_expr predicate visibility edges facets",
+            "commands.htm",word,"model_loaded","",word+" {element} where {predicate}",
+            {enumParam("element","Elements","Which display predicate to set.",{"facets","edges"}),
+             elementNumberParam("predicate","Show when","Boolean expression on each selected element.","1","element")});
+        list.last().coverageRow="display.open";
+        list << make("display."+word+"_default","Restore "+word+" defaults...","View",
+            "Restore all facets or the engine's special-edge default. "+effect,
+            "show show_expr restore default edges facets","commands.htm",word,
+            "model_loaded","",word+" {element}",
+            {enumParam("element","Elements","Restore this element type's default predicate.",{"facets","edges"})});
+        list.last().coverageRow="display.open";
+    }
+
+    for(const auto &word : QStringList{"close_show","show_off"}) {
+        list << make("display."+word,"Close native display ("+word+")","View",
+            "Close the engine's native graphics window, where one exists.",
+            "close_show show_off backend graphics","commands.htm",word,
+            "close_native_display","",word);
+        list.last().coverageRow="display.backend";
+    }
+
+    list << make("display.transform_color","Set transform color swap...","View",
+        "Set the engine's indexed color entry to 0 (same colors) or 1 (swap front/back). "
+        "This array is documented read-only, but this engine accepts indexed writes. "
+        "The command requests a display after writing; swaps take effect when "
+        "the engine's transform color flag is active.",
+        "view_transform_swap_colors transform color swap","graphics.htm","view_transform_swap_colors",
+        "transform_color_array","","{ view_transform_swap_colors[{index}] := {value}; show_trans \"\"; }",
+        {countParam("index","Transform index","Use a current published index, including the engine's identity.","1",1,1000000),
+         enumParam("value","Color behavior","0 retains colors; 1 swaps front/back colors.",{"0","1"})});
+    list.last().coverageRow="display.backend";
+    const QList<QPair<QString,QString>> rotations={
+        {"u","Tip up"},{"d","Tip down"},{"r","Rotate right"},
+        {"l","Rotate left"},{"c","Roll clockwise"},{"C","Roll counterclockwise"}};
+    for(const auto &pair : rotations) {
+        list << make("display.rotate_"+pair.first,pair.second+" (graphics "+pair.first+")","View",
+            "One graphics "+pair.first+" step: 6 degrees. Updates the shared viewport camera.",
+            "camera rotate tip roll graphics "+pair.first,"graphics.htm","graphics commands",
+            "model_loaded","","show_trans "+Actions::quoteString(pair.first));
+        list.last().coverageRow="display.rotate";
+    }
+    list << make("display.navigate","Camera zoom, fit or pan...","View",
+        "Graphics z/s scales by 1.2 or its inverse; R fits the engine bounds; "
+        "m centers the displayed bounds. Arrows translate by 0.25. "
+        "These change the camera, leaving surface geometry intact.",
+        "camera graphics zoom fit center arrows pan","graphics.htm","graphics commands",
+        "model_loaded","","show_trans {key}",
+        {enumParam("key","Graphics command","z: zoom in; s: zoom out; R: fit; m: center; "
+            "Arrow keys: up, down, right, left.",{"z","s","R","m","up","down","right","left"})});
+    list.last().coverageRow="display.zoom_fit_center";
+    list << make("display.surface_zoom","Isolate surface around vertex (zoom / Z)...","View",
+        "Removes surface elements outside this vertex radius and fixes the cut edges. "
+        "This changes the model. Save a snapshot first if you need the complete surface. "
+        "Sends noninteractive zoom, equivalent to built-in Z with those prompt answers.",
+        "zoom Z vertex radius crop isolate surface","commands.htm","zoom",
+        "surface_zoom","Z","zoom {vertex} {radius}",
+        {countParam("vertex","Vertex number","Current engine vertex number.","1",1,1000000000),
+         numberParam("radius","Cut-off radius","A positive radius; this removes geometry outside it.","1")});
+    list.last().coverageRow="display.zoom_fit_center";
 
     // ---- phase 17: advanced display ------------------------------------
     // Every entry here is a spelling the engine already accepts. The
@@ -1306,6 +1861,22 @@ Status availability(const ActionSpec &action,const QJsonObject &values,bool have
         status.state=Availability::Available;
         return status;
     }
+    if(action.coverageRow=="mesh.merge_rebody" && action.id.endsWith("_merge")) {
+        const auto model=values.value("model_type").toString();
+        if((action.id=="mesh.vertex_merge" && model!="linear" && model!="quadratic") ||
+           (action.id!="mesh.vertex_merge" && model!="linear")) {
+            status.state=Availability::Disabled;
+            status.explanation=action.id=="mesh.vertex_merge"?
+                "The engine supports vertex_merge only in linear or quadratic models (modify.c).":
+                "The engine supports edge_merge and facet_merge only in linear models (modify.c).";
+            return status;
+        }
+        if(action.id=="mesh.facet_merge" && values.value("representation").toString()!="soapfilm") {
+            status.state=Availability::Disabled;
+            status.explanation="Facet merging requires the soapfilm representation.";
+            return status;
+        }
+    }
     const auto capabilities=values.value("capabilities").toObject();
     if(!capabilities.contains(action.capability)) {
         status.state=Availability::Unknown;
@@ -1332,6 +1903,19 @@ QString validate(const ParamSpec &parameter,const QString &value,
     const auto text=value.trimmed();
     if(parameter.optional && text.isEmpty()) return QString();
     switch(parameter.kind) {
+    case ParamSpec::SelectedElement: {
+        static const QRegularExpression id("^-?[1-9][0-9]*$");
+        if(parameter.choices.size()>1)
+            return QRegularExpression("^("+parameter.choices.join('|')+")\\[[1-9][0-9]*\\]$").match(text).hasMatch()?
+                QString():parameter.choices==QStringList{"edge","facet"}?QString("Capture an edge or facet."):
+                QString("Capture one of: "+parameter.choices.join(", ")+".");
+        bool ok=false; const auto n=text.toLongLong(&ok);
+        if(!ok || !id.match(text).hasMatch() || n>INT_MAX || n< -INT_MAX)
+            return "Capture a confirmed selection with an integer element ID.";
+        if(parameter.choices==QStringList{"vertex"} && n<0)
+            return "Vertex merges use positive vertex IDs.";
+        return QString();
+    }
     case ParamSpec::Count: {
         static const QRegularExpression digits("^[0-9]+$");
         if(text.isEmpty()) return "Enter a whole number.";
@@ -1433,7 +2017,12 @@ QString substitute(const ParamSpec &parameter,const QString &value)
 bool applies(const ParamSpec &parameter,const QMap<QString,QString> &values)
 {
     if(parameter.dependsOn.isEmpty()) return true;
-    return values.value(parameter.dependsOn).trimmed()==parameter.dependsValue;
+    const auto value=values.value(parameter.dependsOn).trimmed();
+    if(!parameter.dependsValue.contains('|') && !parameter.dependsValue.startsWith('!'))
+        return value==parameter.dependsValue;
+    const bool negate=parameter.dependsValue.startsWith('!');
+    const bool listed=parameter.dependsValue.mid(negate?1:0).split('|').contains(value);
+    return negate?!listed:listed;
 }
 
 QMap<QString,QString> defaults(const ActionSpec &action)
@@ -1444,9 +2033,261 @@ QMap<QString,QString> defaults(const ActionSpec &action)
     return values;
 }
 
+// 21al2. The attributes the engine accepts in a where clause, per element
+// type, as measured on fe/cube.fe. Other pairs are engine errors 1459, 1462,
+// 1468, 1473, 1474 and 1269; body coordinates and facetedge coordinates or
+// valence end the CLI, so they are refused here.
+// 21am1: the scope and where clause are shared with the set and unset
+// builders, which put their change between the generator and the clause.
+static bool scopedWhere(const ActionSpec &action,const QMap<QString,QString> &values,
+                        QString *generator,QString *type,QString *where,QString *error)
+{
+    auto fail=[&](const QString &why) { if(error) *error=why; return false; };
+    for(const auto &parameter : action.parameters) {
+        if(!applies(parameter,values)) continue;
+        const auto problem=validate(parameter,values.value(parameter.id),values);
+        if(!problem.isEmpty()) return fail(parameter.label+": "+problem);
+    }
+    const bool selected=values.value("scope")=="confirmed selection";
+    *generator=selected?values.value("operand").trimmed():values.value("element").trimmed();
+    *type=Authoring::Expressions::elementOfGenerator(generator->section('[',0,0));
+    static const QMap<QString,QStringList> attributes={
+        {"vertex",{"id","original","valence","fixed","x","y","z"}},
+        {"edge",{"id","original","length","valence","color","density","fixed"}},
+        {"facet",{"id","original","area","valence","color","density","fixed"}},
+        {"body",{"id","original","volume","valence","density","fixed"}},
+        {"facetedge",{"id","original","fixed"}}};
+    if(!attributes.contains(*type)) return fail("Choose an element type or capture a selection.");
+    where->clear();
+    const auto test=values.value("test");
+    if(test=="attribute comparison") {
+        const auto attribute=values.value("attribute");
+        if(!attributes.value(*type).contains(attribute))
+            return fail("Attribute: "+attribute+" is not available for "+*type+" elements. Use one of: "+
+                        attributes.value(*type).join(", ")+".");
+        *where=attribute+" "+values.value("comparison")+" "+values.value("value").trimmed();
+    } else if(test=="on constraint" || test=="on boundary") {
+        const bool constraint=test=="on constraint";
+        const auto name=values.value(constraint?"constraint":"boundary").trimmed();
+        static const QRegularExpression word("^([1-9][0-9]*|[A-Za-z_][A-Za-z0-9_]*)$");
+        if(!word.match(name).hasMatch())
+            return fail(QString(constraint?"Constraint":"Boundary")+": enter a number or a declared name.");
+        if(*type!="vertex" && *type!="edge" && *type!="facet")
+            return fail(QString("Only vertices, edges and facets can be tested for ")+
+                        (constraint?"constraints (engine error 1272).":"boundaries (engine error 1274)."));
+        *where=(constraint?"on_constraint ":"on_boundary ")+name;
+    } else if(test!="every element") return fail("Choose a where condition.");
+    if(error) error->clear();
+    return true;
+}
+
+static QString wherePreview(const ActionSpec &action,const QMap<QString,QString> &values,
+                            QString *error)
+{
+    QString generator,type,where;
+    if(!scopedWhere(action,values,&generator,&type,&where,error)) return QString();
+    return squeeze(action.commandTemplate.section(' ',0,0)+" "+generator+(where.isEmpty()?QString():" where "+where));
+}
+
+// 21am1. Names the attribute builders refuse as extra attribute names: the
+// built-in attributes below and the words the command grammar reserves
+// around them, which the engine rejects (ERROR 2379, 2532).
+static const QStringList reservedAttributeNames={
+    "x","y","z","id","original","valence","length","area","volume","density",
+    "color","frontcolor","backcolor","fixed","constraint","boundary","target",
+    "volconst","pressure","frontbody","backbody","opacity","tag","where","real",
+    "integer","attribute","on_constraint","on_boundary"};
+
+// 21am1. What `set` and `unset` change per element type, measured with
+// bin/evolver.exe -p1 on fe/cube.fe, fe/mound.fe and fe/cat.fe
+// (doc/commands.htm#set, #unset). Fixed is a flag and takes no value; a
+// constraint or boundary is named by its number or declared name.
+static QString attributeChangePreview(const ActionSpec &action,const QMap<QString,QString> &values,
+                                      QString *error)
+{
+    auto fail=[&](const QString &why) { if(error) *error=why; return QString(); };
+    QString generator,type,where;
+    if(!scopedWhere(action,values,&generator,&type,&where,error)) return QString();
+    const bool set=action.id=="model.set_attribute";
+    static const QMap<QString,QStringList> settable={
+        {"vertex",{"x","y","z","fixed","constraint","extra attribute"}},
+        {"edge",{"density","color","fixed","constraint","extra attribute"}},
+        {"facet",{"density","color","frontcolor","backcolor","fixed","constraint","extra attribute"}},
+        {"body",{"density","target","volconst","pressure","extra attribute"}}};
+    static const QMap<QString,QStringList> unsettable={
+        {"vertex",{"fixed","constraint","boundary"}},
+        {"edge",{"fixed","constraint","boundary"}},
+        {"facet",{"fixed","constraint","boundary","frontbody","backbody"}},
+        {"body",{"target","pressure","density"}}};
+    const auto &table=set?settable:unsettable;
+    if(!table.contains(type))
+        return fail(QString("Only vertices, edges, facets and bodies have attributes to ")+(set?"set.":"unset."));
+    const auto property=values.value("property");
+    if(!table.value(type).contains(property))
+        return fail("Attribute: "+property+" cannot be "+(set?"set":"unset")+" on "+type+
+                    " elements. Use one of: "+table.value(type).join(", ")+".");
+    QString change=property;
+    if(property=="extra attribute") {
+        const auto name=values.value("extra").trimmed();
+        if(reservedAttributeNames.contains(name,Qt::CaseInsensitive))
+            return fail("Extra attribute: "+name+" is a built-in word; choose the declared extra attribute's name.");
+        const auto index=values.value("index").trimmed().toLongLong();
+        change=name+(index>0?QString("[%1]").arg(index):QString())+" "+values.value("amount").trimmed();
+    } else if(property=="constraint" || property=="boundary") {
+        const auto name=values.value("number").trimmed();
+        static const QRegularExpression word("^([1-9][0-9]*|[A-Za-z_][A-Za-z0-9_]*)$");
+        if(!word.match(name).hasMatch())
+            return fail(QString(property=="constraint"?"Constraint":"Boundary")+": enter a number or a declared name.");
+        change+=" "+name;
+    } else if(set && property!="fixed") change+=" "+values.value("amount").trimmed();
+    if(error) error->clear();
+    // An indexed attribute before a where clause ends the engine (measured:
+    // `set vertices weight[2] 1.5 where id == 2` is a segmentation fault),
+    // so it is sent in the other order the manual documents, which works.
+    if(!where.isEmpty() && change.section(' ',0,0).contains('['))
+        return squeeze("set "+generator+" where "+where+" "+change);
+    return squeeze(QString(set?"set ":"unset ")+generator+" "+change+
+                   (where.isEmpty()?QString():" where "+where));
+}
+
+// 21am1. `define elementtype attribute name type [dim]` at run time
+// (doc/commands.htm#define). A dimension of 0 is not sent: the engine would
+// make an empty array, not a single value.
+static QString defineAttributePreview(const ActionSpec &action,const QMap<QString,QString> &values,
+                                      QString *error)
+{
+    auto fail=[&](const QString &why) { if(error) *error=why; return QString(); };
+    for(const auto &parameter : action.parameters) {
+        const auto problem=validate(parameter,values.value(parameter.id),values);
+        if(!problem.isEmpty()) return fail(parameter.label+": "+problem);
+    }
+    const auto name=values.value("name").trimmed();
+    if(reservedAttributeNames.contains(name,Qt::CaseInsensitive))
+        return fail("Name: "+name+" is a built-in word the engine refuses (ERROR 2379).");
+    const auto dimension=values.value("dimension").trimmed().toLongLong();
+    if(error) error->clear();
+    return "define "+values.value("element")+" attribute "+name+" "+values.value("datatype")+
+           (dimension>0?QString("[%1]").arg(dimension):QString());
+}
+
+// 21am2. Top-level comma-separated arguments; commas inside brackets or a
+// string literal belong to the argument.
+QStringList splitArguments(const QString &text)
+{
+    QStringList parts; QString part; int depth=0; bool inQuote=false;
+    for(int i=0;i<text.size();++i) {
+        const QChar c=text.at(i);
+        if(inQuote) {
+            part+=c;
+            if(c=='\\' && i+1<text.size()) { part+=text.at(++i); continue; }
+            if(c=='"') inQuote=false;
+            continue;
+        }
+        if(c=='"') inQuote=true;
+        else if(c=='(' || c=='[' || c=='{') depth++;
+        else if(c==')' || c==']' || c=='}') depth--;
+        else if(c==',' && depth==0) { parts << part.trimmed(); part.clear(); continue; }
+        part+=c;
+    }
+    parts << part.trimmed();
+    return parts;
+}
+
+// 21am2. `print new_vertex(...)`, `print new_edge(t,h)`, `print
+// new_facet(...)`. Checks that need the published model (space dimension,
+// representation) are Shell::elementCreationProblem.
+static QString creationPreview(const ActionSpec &action,const QMap<QString,QString> &values,
+                               QString *error)
+{
+    auto fail=[&](const QString &why) { if(error) *error=why; return QString(); };
+    for(const auto &parameter : action.parameters) {
+        if(!applies(parameter,values)) continue;
+        const auto problem=validate(parameter,values.value(parameter.id),values);
+        if(!problem.isEmpty()) return fail(parameter.label+": "+problem);
+    }
+    QStringList arguments;
+    if(action.id=="model.new_vertex") {
+        arguments=splitArguments(values.value("coordinates"));
+        const auto number=numberParam("x","Coordinate",QString(),QString());
+        for(int i=0;i<arguments.size();++i) {
+            const auto problem=validate(number,arguments[i]);
+            if(!problem.isEmpty()) return fail(QString("Coordinate %1: ").arg(i+1)+problem);
+        }
+        if(arguments.size()>4)
+            return fail("Coordinates: at most 4, the engine's MAXCOORD.");
+    } else if(action.id=="model.new_edge") {
+        const bool typed=values.value("source")=="typed vertex IDs";
+        arguments << values.value(typed?"tail":"tail_vertex").trimmed()
+                  << values.value(typed?"head":"head_vertex").trimmed();
+        if(arguments[0]==arguments[1])
+            return fail("The tail and head must be different vertices.");
+    } else {
+        if(values.value("loop")=="typed IDs") {
+            static const QRegularExpression id("^-?[1-9][0-9]*$");
+            arguments=values.value("ids").split(QRegularExpression("[\\s,]+"),Qt::SkipEmptyParts);
+            if(arguments.isEmpty()) return fail("Oriented IDs: enter the IDs around the facet.");
+            for(const auto &a : arguments) {
+                bool ok=false; const auto n=a.toLongLong(&ok);
+                if(!id.match(a).hasMatch() || !ok || n>INT_MAX || n< -INT_MAX)
+                    return fail("Oriented IDs: "+a+" is not a nonzero whole-number ID.");
+            }
+        } else {
+            const int size=values.value("loop").section(' ',0,0).toInt();
+            for(int k=1;k<=size;++k) arguments << values.value(QString("edge%1").arg(k)).trimmed();
+        }
+        QStringList seen;
+        for(const auto &a : arguments) {
+            const auto magnitude=a.startsWith('-')?a.mid(1):a;
+            if(seen.contains(magnitude))
+                return fail("Element "+magnitude+" appears twice; a facet boundary uses each one once.");
+            seen << magnitude;
+        }
+    }
+    if(error) error->clear();
+    return "print "+action.id.section('.',1)+"("+arguments.join(',')+")";
+}
+
 QString preview(const ActionSpec &action,const QMap<QString,QString> &values,
                 QString *error)
 {
+    if(action.id=="evolve.longj" || action.id=="evolve.jiggle_once" || action.id=="evolve.gravity_prompt") {
+        if(action.id=="evolve.longj" && values.value("wave").trimmed()=="r") {
+            const auto problem=validate(action.parameters[1],values.value("seed"),values);
+            if(!problem.isEmpty()) { if(error) *error=problem; return QString(); }
+        }
+        const QStringList replyKeys=action.id=="evolve.longj"?QStringList{"wave","phase","amplitude"}:
+            action.id=="evolve.gravity_prompt"?QStringList{"value"}:QStringList{"temperature"};
+        for(const auto &key : replyKeys) {
+            const auto value=values.value(key).trimmed();
+            if(value.toUtf8().size()>90 || value.contains('\n') || value.contains('\r') || value.contains(QChar(0))) {
+                if(error) *error="Prompt replies must be at most 90 UTF-8 bytes on one line.";
+                return QString();
+            }
+            if(action.id=="evolve.longj" && !value.isEmpty() && value!="r") {
+                const auto parts=value.split(QRegularExpression("\\s+"),Qt::SkipEmptyParts);
+                bool valid=key!="phase" || parts.size()==1;
+                for(const auto &part : parts) {
+                    bool ok=false; double n=part.toDouble(&ok);
+                    valid &= looksNumeric(part) && ok && std::isfinite(n);
+                }
+                if(!valid) { if(error) *error="Use numeric components, r, or a blank default."; return QString(); }
+            }
+        }
+    }
+    if(action.id=="display.navigate") {
+        const auto key=values.value("key", "z");
+        const QMap<QString,QString> keys={{"up",QString(QChar(30))},{"down",QString(QChar(31))},
+            {"right",QString(QChar(28))},{"left",QString(QChar(29))}};
+        if(keys.contains(key)) {
+            if(error) error->clear();
+            return "show_trans "+quoteString(keys.value(key));
+        }
+    }
+    if(action.id=="display.text_add" &&
+       (values.value("text").contains(QChar(0)) || values.value("text").toUtf8().size()>4096)) {
+        if(error) *error="Caption must be at most 4096 UTF-8 bytes without NUL.";
+        return QString();
+    }
     if(action.id=="session.system") {
         const auto line=values.value("command");
         if(line.trimmed().isEmpty() || line.contains('\n') || line.contains('\r') || line.contains(QChar(0))) {
@@ -1454,6 +2295,14 @@ QString preview(const ActionSpec &action,const QMap<QString,QString> &values,
             return QString();
         }
     }
+    if(action.id=="mesh.delete_where" || action.id=="mesh.dissolve_where")
+        return wherePreview(action,values,error);
+    if(action.id=="model.set_attribute" || action.id=="model.unset_attribute")
+        return attributeChangePreview(action,values,error);
+    if(action.id=="model.define_attribute")
+        return defineAttributePreview(action,values,error);
+    if(action.coverageRow=="model.create_elements" && !action.parameters.isEmpty())
+        return creationPreview(action,values,error);
     QString text=action.commandTemplate;
     for(const auto &parameter : action.parameters) {
         const QString token="{"+parameter.id+"}";
@@ -1464,7 +2313,14 @@ QString preview(const ActionSpec &action,const QMap<QString,QString> &values,
             if(error) *error=parameter.label+": "+problem;
             return QString();
         }
-        text.replace(token,substitute(parameter,value));
+        if(action.id=="display.text_add" && parameter.id=="text") {
+            QString caption=value;
+            caption.replace("\\","\\\\"); caption.replace("\"","\\\"");
+            caption.replace("\r","\\r"); caption.replace("\n","\\n");
+            caption.replace("\t","\\t");
+            text.replace(token,"\""+caption+"\"");
+        } else if(action.id=="display.navigate") text.replace(token,quoteString(value));
+        else text.replace(token,substitute(parameter,value));
     }
     if(error) error->clear();
     return squeeze(text);

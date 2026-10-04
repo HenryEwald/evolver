@@ -1890,3 +1890,241 @@ a new user decision.
   added registry subaction identifies its existing grouped coverage row via
   coverageRow; the inventory denominator remains 196. Off-desktop gate forms
   and confirmation dialogs retain the parent's off-desktop position.
+
+
+- **D-106 (2026-10-02): Resolve 21ag's kept-text acceptance regression.**
+  Keep the exact 5000-vertex vertex+edge gesture and under-100 ms target.
+  Optimize only importer allocations, repeated field/identity lookups and
+  source-token indexing; plain numeric-looking vertex rows may avoid general
+  qualifier parsing, while every commit still fully imports, expression/model
+  validates and compares the changed text. Distant/reordered source links
+  retain binary-search fallback and the same token-end convention. Acceptance
+  verifies every large-model source link and refuses malformed numeric-looking
+  expressions. No engine, emitted byte or threshold changes. Separate final
+  real-engine acceptance passes 48/48 at 94.5 ms and the exposed external-I/O
+  gate passes 50/50. The batch's timing and long-path source failures remain
+  recorded beside the final separate passing checks; no exclusion is taken.
+
+- **D-107 (2026-10-03): Bound 21ah to display entry and predicates.**
+  Close `display.open` through five registry-backed Display dock controls:
+  bare show (built-in s behavior), show/show_expr edge or facet predicates,
+  and restoring each command's engine defaults. Predicates use the existing
+  expression validator with the selected element in scope. Engine defaults
+  differ from a predicate of 1 for edges. Preserve the all-edges wireframe
+  setting and the engine's UNSHOWN rules. Bare show captures at the graphics
+  prompt and publishes after q returns to the main owner boundary; no extra
+  publication boundary or renderer is introduced. With autodisplay off,
+  show_expr sets its predicate without opening graphics or publishing geometry.
+  The real-window gate compares bytes/SHA-256, shown IDs, GPU buffers and pixels,
+  and independent CLI reports. Split annotations/colorfile to 21ah1 and closing
+  display/backend arrays to 21ah2; these remain inventory rows and the parent
+  remains open. V01 explicitly includes both bounded cards with the same scope,
+  gate and prompt checks as coordinator cards. No scope exclusion is taken.
+
+- **D-108 (2026-10-03): Engine-owned positioned text and measured colorfile
+  capability (21ah1).** Optional additive v1 display fields publish complete
+  text entries with engine IDs, exact REAL x/y, strings, count, ID limit and
+  explicit whole-entry budget omissions. Read owner state before other detail
+  lists spend the shared 40 KB/1500-token budget, accounting for worst-case
+  JSON escaping. Reload clears text and IDs belong to model_generation;
+  an open delete form refuses a reused ID after generation or session change.
+  Registry-backed dock forms preview display_text and delete_text; the add
+  form names the variable receiving the returned ID and keeps multiline
+  caption bytes. The viewport draws only published entries at lower-left
+  window coordinates, using black 18-pixel text and newline spacing;
+  Qt font rasterization is a rendering approximation. No client annotation
+  store or palette is added. The engine retains colorfile's backend filename.
+  Two real RGB map files yield identical indexed snapshots; the file palette
+  is not published. A named colorfile control is disabled by the published
+  display_colormap capability and its reason. Typed commands retain legacy
+  behavior. No parser, primitive encoding, required v1 field or limit changes;
+  no exclusion. The exposed real-window gate passes 82/82. 21ah2 is next;
+  the parent stays open.
+
+- **D-109 (2026-10-03): Close display and measured backend array semantics
+  (21ah2).** close_show/show_off invoke the isolated engine's null native-window
+  callback; named controls publish that unavailable reason and leave the
+  integrated viewport open. view_transform_parity's lexer keyword is disabled
+  without a registered replacement (reads 2381, indexed writes 2380). The
+  disabled view_transform_swap_colors keyword is replaced by a registered
+  integer array: its READONLY flag does not prevent indexed writes. Publish
+  exact storage values and allocation, not a derived parity or boolean array.
+  A registry form writes 0/1 and requests an ordinary display; it checks bounds
+  and session/generation. Existing transform_colors_flag semantics are retained.
+  Publish complete torus/inverse period matrices together or explicit budget
+  omissions, and show them read-only. geomview reuses 21ag. No parser change,
+  second renderer, exclusion or new required v1 field.
+
+- **D-110 (2026-10-03): Discoverable camera spellings and separate surface
+  isolation (21ai).** Six named rotations and one navigation form use ordinary
+  show_trans, reaching the existing graphics-key processor with its 6-degree,
+  1.2-scale and 0.25-translation rules. R and m use engine bounds rather than
+  substituting a client fit. Current view_dimension/view_matrix are optional
+  owner-state fields; geometry still carries its immutable captured view.
+  Reconcile the viewport from current state while preserving a local preview.
+  Arrow previews display the exact native control byte in hex. Main zoom/Z is a model-deletion operation,
+  so expose it in a separately labeled surface isolation form with accurate
+  effects and the body limitation. It sends noninteractive zoom, preserving
+  the registry's existing protection against redefined single letters. No
+  camera ownership, parser, primitive encoding or protocol-limit change.
+
+- **D-111 (2026-10-03): Prompted jiggle controls and bounded evolution split
+  (21aj).** Close jiggle alone; split gravity to 21aj1 and optimization/motion
+  to 21aj2. Registry reply fields identify their expected engine prompt,
+  and the existing shell prompt plan sends them through the single dispatcher.
+  Never concatenate prompt answers as command arguments or reproduce the
+  perturbation in the client. Expose longj's repeated random-wave seed prompt,
+  blank defaults and numeric vectors with measured space-dimension checks.
+  Preserve its stale energy until evolution/recalc. Reject prompt actions as
+  single-command Program blocks. Abandon an unfinished plan after recovery
+  returns to the main boundary, preventing replies from leaking into later work.
+
+- **D-112 (2026-10-03): Measured gravity controls and setter repair (21aj1).**
+  Close gravity alone. Four registry-backed Evolution controls expose the
+  constant with recalculation, explicit on/off, prompted built-in G and direct
+  gravity_constant assignment. The existing `set gravity value` fails 2532;
+  replace it with `{ gravity_constant := value; recalc }`, proven equal to typed
+  G value in two engines and CLI. Quoted `'G' value` silently ignores the value;
+  use quoted G only with its prompt plan. Quoted G and variable commands bypass
+  bare-letter redefinitions. Preserve direct assignment's stale energy and
+  on/off's stored constant, including zero; explain these in the forms.
+  Blank prompt replies preserve flag/constant. Disable using the existing
+  published simplex gravity capability; never compute gravity in the client.
+  No numerical engine, parser, protocol change or exclusion. 272/272 real-window
+  gate passes; parent 21aj stays open for optimization/motion on 21aj2.
+
+- **D-113 (2026-10-03): Optimization and explicit motion closure (21aj2).**
+  Expose optimize, move, recalc, pause, notch and burchard as named Evolution
+  dock/registry forms; expose existing analysis.ritz as the demonstrated Ritz
+  action rather than duplicate its registry definition. Optimise is measured
+  equivalent to optimize. Keep recalc user-driven; panel refresh is inert.
+  Bridge PAUSE_ through existing bridge_input, context other, until an explicit
+  empty or b reply. CLI stdin behavior is retained with safe EOF initialization.
+  No parser, numerical solver or protocol-version change. Notch respects the
+  published simplex refusal. Limit Burchard to 46340 steps to avoid its legacy
+  integer-square overflow; document lack of early Stop and restoration only
+  after normal completion. Gate 230/230 in a real off-desktop NVIDIA window:
+  exact two-engine and CLI parity on cube/mound. No exclusion. Parent 21aj closes.
+
+- **D-114 (2026-10-03): Automatic topology settings and bounded split (21ak).**
+  Close `evolve.autopop_chop` alone; remaining `toggle.topology` moves to 21ak1.
+  Four registry forms and Evolution dock controls expose explicit flags and
+  cutoff, with exact previews and local manuals. Read optional owner-state
+  `topology_settings` directly from globals; no recalc/poll/client default.
+  Autopop on immediately examines vertices for popping, preserves scale mode;
+  quartic modifies the threshold only. Assignment uses `autochop := value`,
+  proven to preserve the flag. The manual's `autochop_length := value` fails
+  1414 in this parser; correct the manual, preserve engine syntax. Whole-model
+  refinement halves the published cutoff. No numerical or parser rewrite,
+  protocol-version change or exclusion. Gate evidence and all failures are
+  recorded under 21ak-native and 21ak-topology-settings. Parent remains open.
+
+- **D-115 (2026-10-03): Remaining topology modifiers (21ak1).**
+  Close `toggle.topology` and parent 21ak with nine named Evolution dock and
+  Evolve registry forms, explicit on/off, exact previews and local manuals.
+  Extend optional owner-state topology_settings with nine direct boolean reads.
+  Publish the engine's coupled disjoin/enjoin and to-edge/to-face behavior;
+  no client-invented defaults or setting mutations on refresh. Document force
+  deletion's topology effect and the Kraynik edge attribute prerequisite.
+  Preserve parser and topology algorithms; no protocol-version change or
+  exclusion. Real off-desktop GPU gate passes 770/770, including actual octa
+  vertex popping, zero engine consistency counts and exact two-engine/CLI parity.
+  Next 21al; stop before implementing it.
+
+- **D-116 (2026-10-03): Torus period prompt and bounded 21al split.**
+  Close mesh.torus_duplicate using the existing registry form and prompt plan.
+  Preview quoted y and its numeric reply; validate the index against published
+  space_dimension in the form and dispatcher, and match the actual prompt before
+  replying. Preserve engine capability and letter-redefinition behavior. Refuse
+  emitting a prompted operation as a single program block without its reply.
+  No engine/parser/topology/protocol change or exclusion. Real off-desktop GPU
+  gate 137/137: exact independent-engine/CLI energy and complete-list parity on
+  all three twointor periods and a 2D 100grain duplication, zero connectivity
+  counts and viewport updates. Remaining families move to 21al1 (merge/rebody)
+  and 21al2 (guided predicates); parent stays open. Next 21al1; stop here.
+
+- **D-117 (2026-10-03): Confirmed merge operands and rebody (21al1).**
+  Close mesh.merge_rebody with five named registry controls and local manuals.
+  Capture operands separately from the engine-confirmed typed oriented
+  selection; read-only signed edge/facet IDs preserve orientation and the
+  first capture stays unchanged while choosing the second. The dispatcher
+  requires the capture's session, generation and revision and exact ordinal;
+  any main-command revision change requires recapture. Refuse repeated source
+  elements, wrong types, modified/unconfirmed operands and runtime selection
+  program blocks. Rebody remains whole-model legacy behavior, with explicit
+  display entry when the result needs showing. No engine/topology/parser/
+  protocol change or exclusion. Gate 185/185 on the real off-desktop NVIDIA
+  Qt window, exact independent p1 engine and fresh CLI parity, zero consistency
+  counts, actual merges/orientation changes and disconnected body splitting.
+  Operational 169/196; visual 80/80. Parent 21al stays open for 21al2.
+
+- **D-118 (2026-10-03): Guided delete/dissolve predicates (21al2).**
+  Close mesh.delete_dissolve and parent 21al with two named Mesh registry
+  forms, mesh.delete_where and mesh.dissolve_where, opened from the menu and
+  the Mesh panel. Scope is explicit: every element of one type, or one
+  element captured with the 21al1 confirmed-selection identity store. The
+  where clause comes from named choices: an attribute comparison limited to
+  measured per-type pairs, or constraint/boundary membership. Keep the typed
+  generator forms. Delete offers only edges and facets (engine ERROR 1392).
+  Refuse pairs that are engine errors or end the CLI before sending. A
+  SelectedElement parameter that does not apply is not required. No engine,
+  topology, parser or protocol change; no exclusion. Real off-desktop GPU gate
+  156/156 with exact independent-engine/fresh-CLI parity and zero consistency
+  counts. Operational 170/196; visual 80/80. Next 21am; stop here.
+- **D-119 (2026-10-03): Model order spellings and the M prompt (21am).**
+  Close model.order alone under the one-family bound; move model.attributes
+  to 21am1 and model.create_elements to 21am2. Parent 21am stays open. Add
+  four Model registry forms on the model.order row, each with its own local
+  manual anchor: model.linear (`linear`), model.quadratic (`quadratic`),
+  model.lagrange (`lagrange n`, n 1..MAXLAGRANGE 20) and model.order_prompt
+  (built-in `'M'` plus its one-digit prompt reply 1..9, because change_model
+  reads only the first character). Keep the existing model.order enum form.
+  `lagrange n` carries no model_order_change capability: it is the one
+  conversion the simplex model accepts. linear, quadratic and M keep that
+  capability, which refuses simplex (command.c M refusal, ERROR 1454). M on
+  a linear model above three dimensions returns before its prompt, so form
+  and dispatcher refuse it. The prompt plan bypasses a redefined M letter.
+  The legacy `check` reports one "bad facet list" per facet for Lagrange
+  order >= 3 (facet-interior control points; plain CLI does too), so the gate
+  requires that exact count there and zero otherwise. No engine, parser or
+  protocol change; no exclusion. Real off-desktop GPU gate 329/329 with exact
+  independent-engine and fresh-CLI parity. Operational 171/196; visual 80/80.
+  Next 21am1; stop here.
+- **D-120 (2026-10-03): General attribute set/unset and run-time declaration (21am1).**
+  Close model.attributes with three Model registry forms, each with its own
+  local manual anchor: model.set_attribute (`set`), model.unset_attribute
+  (`unset`) and model.define_attribute (`define <type> attribute`). Set and
+  unset reuse the 21al2 scope (whole model by type, or a confirmed selection
+  capture checked by the shared dispatcher) and where choices, now shared
+  helpers. Per-type tables refuse attributes the engine does not set or
+  unset; fixed takes no value; constraint and boundary take a number or a
+  declared name; a declared extra attribute takes an optional array index.
+  An indexed attribute followed by a where clause is an engine segmentation
+  fault (measured), so the form sends the manual's other order,
+  `set gen where cond name[i] value`. Built-in words are refused as
+  attribute names (engine ERROR 2379/2532). Define sends no dimension for 0,
+  since `real[0]` is an empty array. ParamSpec dependsValue gains `a|b`
+  alternatives and a leading `!`. The phase-12 Inspector edits stay. No
+  engine, parser or protocol change; no exclusion. Real off-desktop GPU gate
+  231/231 with exact independent-engine and fresh-CLI parity of complete
+  lists, energy and read-back values. Operational 172/196; visual 80/80.
+  Parent 21am stays open; next 21am2; stop here.
+- **D-121 (2026-10-03): Run-time element creation (21am2).**
+  Close model.create_elements and parent 21am with four Model registry
+  forms, each with its own local manual anchor: model.new_vertex,
+  model.new_edge, model.new_facet and model.new_body. Each sends
+  `print new_...(...)` so the engine itself reports the new ID. Vertex
+  coordinates are split at top-level commas and must match the published
+  space dimension (engine parse ERROR 2217 otherwise). Edge endpoints and
+  facet loops are typed IDs or confirmed captures from the 21al1 identity
+  store (two vertices; 3-6 oriented edges in loop order). The shared operand
+  check now refuses any repeated capture. Repeated loop elements and soapfilm
+  loops under three edges are refused; missing IDs and broken loops are left
+  to the engine (ERROR 2009-2013), which checks before mutating. Simplex
+  facets take exactly surface dimension + 1 typed positive vertex IDs in the
+  linear model only, because CREATE_FACET_ writes the given IDs into the
+  corner array unchecked. Typed forms can be program blocks; captures cannot.
+  No engine, topology, parser or protocol change; no exclusion. Real
+  off-desktop GPU gate 219/219 with identical printed IDs, exact
+  independent-engine and fresh-CLI list/energy parity and zero consistency
+  counts. Operational 173/196; visual 80/80. Next 21an; stop here.

@@ -1,0 +1,84 @@
+21am - Model order spellings and the M prompt (2026-10-03, D-119)
+
+PASS final real exposed Qt window off desktop, NVIDIA GeForce RTX 4080 SUPER,
+OpenGL 4.6.0 NVIDIA 591.86, real isolated engine. Gate 329/329.
+Final evidence: ../21am-model-order/checks.txt; gate-final.txt.
+The window screenshot was visually inspected and shows the quadratic cube
+(V/E/F 50/36/24 after the built-in M bypassed a user M definition).
+
+Bounded: model.order closed. model.attributes -> 21am1 and
+model.create_elements -> 21am2; parent 21am stays open.
+
+Four Model registry forms on the model.order row, plus the kept enum form:
+model.linear (commands.htm#linear), model.quadratic (#quadratic),
+model.lagrange (#lagrange, order 1..20 = MAXLAGRANGE) and
+model.order_prompt (single.htm#M, built-in 'M' plus a one-digit reply).
+Local anchors are checked in the gate.
+
+Measured engine rules (bin/evolver.exe -p1):
+- change_model reads only ans[0]: one digit, 1 linear, 2 quadratic, 3-9 Lagrange.
+- lagrange 0 -> ERROR 1799; lagrange 21 -> ERROR 3505 (at most 20).
+- Lagrange conversion auto-converts energies to named quantities
+  (auto_convert_flag 1).
+- simplex3.fe: lagrange 2 works and evolves; linear/quadratic end in
+  ERROR 1454 "Use Lagrange model for simplex volumes."; M prints
+  "Higher-order models not implemented for simplex representation."
+- linear model with space dimension > 3: M returns before its prompt
+  (model.c); form and dispatcher refuse it.
+- check.c vertex_facet_check reports one "Vertex n has bad facet list." per
+  facet-interior control point at Lagrange order >= 3: plain CLI fresh cube
+  `convert_to_quantities; lagrange 3; check` gives check_count 24 = facets.
+
+21 nonempty complete-list reports (%.17g energy, all vertices, edges, facets,
+bodies) agree byte for byte in active p1 engine, independent p1 engine and
+fresh p1 CLI; published counts, energy, bodies, model_type, lagrange_order equal:
+- cube r: 6; quadratic 6, evolved 4.9740323603087573
+- linear from quadratic 4.7681022310993804; lagrange 2 4.7681022310993768,
+  evolved 4.8597117513033474
+- M 3 4.8597141423135009, evolved 4.8459607827450437; M 2 4.843565012817689;
+  M 1 4.5451451011717747
+- enum lagrange 4 / lagrange 1 4.5451451011717756; enum quadratic / linear
+  4.5451451011717747
+- mound 5; quadratic 5, evolved 4.0166286401587747; fresh lagrange 2
+  4.9999999999999991, evolved 4.0166286401587739
+- simplex3 lagrange 2 0.99999999999999967, g 3 0.69673421656192913
+Every conversion publishes new geometry to the viewport. check_count is 0
+everywhere except cube after M 3 (96 = facet count, equal in both engines).
+Refusals: simplex linear/quadratic/M/enum forms disabled with the published
+model_order_change reason and dispatcher refusal; invalid Lagrange orders and
+M replies (0, -1, 21, 10, 12, injection, empty) send nothing; prompted M
+cannot be a program block; NO_MODEL refuses all five.
+
+Initial failures retained:
+- gate-initial.txt / gate-initial-checks.txt: 326/329.
+  1. "cube-M-3: consistency count zero" failed at 96: the legacy check
+     behaviour above, reproduced in plain CLI. The gate now requires the
+     facet count in both engines for order >= 3, zero otherwise.
+  2/3. "form disables ..." expected disabled Run buttons for M 10 and
+     lagrange 21; the spin boxes clamp to 9 and 20 instead. The checks now
+     assert the ranges and the clamped preview.
+  Rebuilt (gui-build-final.txt); gate-second.txt 329/329.
+
+PASS regressions.txt: 76 routes, 0 FAIL; roundtrip KNOWN 61/72 (11 known
+CRLF checks); internals passed. coverage.csv was edited after this batch, so
+actions, model-order and acceptance were rerun: gate-final.txt 70/70,
+329/329, 48/48.
+PASS V01 1299/1299 (contracts.txt).
+PASS V14 current tally (coverage.txt): operational 171/196, visual 80/80.
+PASS native CLI smoke (smoke.txt): 6 -> 4.90465376266204. Engine not rebuilt
+(no engine change). Protocol harness and CTest not rerun (no protocol change).
+PASS links (links.txt); git diff --check (diff-check.txt).
+
+Commands (repository root; Qt/MinGW on PATH, EVOLVERPATH=fe;doc):
+cmake --build build-21-gui --parallel 4
+planning/gui/validation/regressions.ps1 -Routes model-order -Retry 0 -Out build-21-gui/r21am-gate2
+planning/gui/validation/regressions.ps1 -Out build-21-gui/r21am-regress
+  -Summary planning/gui/validation/21am-native/regressions.txt
+planning/gui/validation/regressions.ps1 -Routes actions,model-order,acceptance
+  -Retry 0 -Out build-21-gui/r21am-final -Summary planning/gui/validation/21am-native/gate-final.txt
+py -3 planning/gui/validation/V01-check-contracts.py
+py -3 planning/gui/validation/V14-coverage.py --tally planning/gui/validation/21am-native/source-only-tally.csv
+cmake -P scripts/smoke.cmake
+git diff --check
+
+Parent 21am open. Phase 21 and full release remain open. Next 21am1; stopped.

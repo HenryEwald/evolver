@@ -1,0 +1,333 @@
+PASS real engine ready
+PASS real Qt window exposed off desktop
+PASS real GPU context
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+PASS independent engine ready at identical thread count
+PASS model.order: Model registry action on the model.order row
+PASS model.order: local manual anchor linear exists
+PASS model.linear: Model registry action on the model.order row
+PASS model.linear: local manual anchor linear exists
+PASS model.quadratic: Model registry action on the model.order row
+PASS model.quadratic: local manual anchor quadratic exists
+PASS model.lagrange: Model registry action on the model.order row
+PASS model.lagrange: local manual anchor lagrange exists
+PASS model.order_prompt: Model registry action on the model.order row
+PASS model.order_prompt: local manual anchor M exists
+PASS cube: reload both engines
+PASS cube: geometry enabled and one refinement
+PASS cube-linear: complete lists and energy reported
+PASS cube-linear: energy and all element list output match exactly
+PASS cube-linear: published counts equal
+PASS cube-linear: published total_energy equal
+PASS cube-linear: published bodies equal
+PASS cube-linear: published model_type equal
+PASS cube-linear: published lagrange_order equal
+PASS cube-quadratic: production Model form opens
+PASS cube-quadratic: exact preview quadratic
+PASS cube-quadratic: form command finishes
+PASS cube-quadratic: independent typed conversion finishes
+PASS cube-quadratic: engine publishes quadratic
+PASS cube-quadratic: converted surface published to viewport
+PASS cube-quadratic: complete lists and energy reported
+PASS cube-quadratic: energy and all element list output match exactly
+PASS cube-quadratic: published counts equal
+PASS cube-quadratic: published total_energy equal
+PASS cube-quadratic: published bodies equal
+PASS cube-quadratic: published model_type equal
+PASS cube-quadratic: published lagrange_order equal
+PASS cube-quadratic: identical evolution after conversion
+PASS cube-quadratic: evolution changes energy
+PASS cube-quadratic-evolved: complete lists and energy reported
+PASS cube-quadratic-evolved: energy and all element list output match exactly
+PASS cube-quadratic-evolved: published counts equal
+PASS cube-quadratic-evolved: published total_energy equal
+PASS cube-quadratic-evolved: published bodies equal
+PASS cube-quadratic-evolved: published model_type equal
+PASS cube-quadratic-evolved: published lagrange_order equal
+PASS cube-quadratic: engine connectivity check
+PASS cube-quadratic: consistency count zero
+PASS cube-linear-from-quadratic: production Model form opens
+PASS cube-linear-from-quadratic: exact preview linear
+PASS cube-linear-from-quadratic: form command finishes
+PASS cube-linear-from-quadratic: independent typed conversion finishes
+PASS cube-linear-from-quadratic: engine publishes linear
+PASS cube-linear-from-quadratic: converted surface published to viewport
+PASS cube-linear-from-quadratic: complete lists and energy reported
+PASS cube-linear-from-quadratic: energy and all element list output match exactly
+PASS cube-linear-from-quadratic: published counts equal
+PASS cube-linear-from-quadratic: published total_energy equal
+PASS cube-linear-from-quadratic: published bodies equal
+PASS cube-linear-from-quadratic: published model_type equal
+PASS cube-linear-from-quadratic: published lagrange_order equal
+PASS cube-lagrange-2: production Model form opens
+PASS cube-lagrange-2: exact preview lagrange 2
+PASS cube-lagrange-2: form command finishes
+PASS cube-lagrange-2: independent typed conversion finishes
+PASS cube-lagrange-2: engine publishes lagrange order 2
+PASS cube-lagrange-2: converted surface published to viewport
+PASS cube-lagrange-2: complete lists and energy reported
+PASS cube-lagrange-2: energy and all element list output match exactly
+PASS cube-lagrange-2: published counts equal
+PASS cube-lagrange-2: published total_energy equal
+PASS cube-lagrange-2: published bodies equal
+PASS cube-lagrange-2: published model_type equal
+PASS cube-lagrange-2: published lagrange_order equal
+PASS cube-lagrange-2: identical evolution after conversion
+PASS cube-lagrange-2: evolution changes energy
+PASS cube-lagrange-2-evolved: complete lists and energy reported
+PASS cube-lagrange-2-evolved: energy and all element list output match exactly
+PASS cube-lagrange-2-evolved: published counts equal
+PASS cube-lagrange-2-evolved: published total_energy equal
+PASS cube-lagrange-2-evolved: published bodies equal
+PASS cube-lagrange-2-evolved: published model_type equal
+PASS cube-lagrange-2-evolved: published lagrange_order equal
+PASS cube-lagrange-2: engine connectivity check
+PASS cube-lagrange-2: consistency count zero
+PASS cube-M-3: production Model form opens
+PASS cube-M-3: exact preview 'M'
+PASS cube-M-3: prompt reply previewed
+PASS cube-M-3: form command finishes
+PASS cube-M-3: independent typed M prompt finishes
+PASS cube-M-3: engine publishes lagrange order 3
+PASS cube-M-3: converted surface published to viewport
+PASS cube-M-3: complete lists and energy reported
+PASS cube-M-3: energy and all element list output match exactly
+PASS cube-M-3: published counts equal
+PASS cube-M-3: published total_energy equal
+PASS cube-M-3: published bodies equal
+PASS cube-M-3: published model_type equal
+PASS cube-M-3: published lagrange_order equal
+PASS cube-M-3: identical evolution after conversion
+PASS cube-M-3: evolution changes energy
+PASS cube-M-3-evolved: complete lists and energy reported
+PASS cube-M-3-evolved: energy and all element list output match exactly
+PASS cube-M-3-evolved: published counts equal
+PASS cube-M-3-evolved: published total_energy equal
+PASS cube-M-3-evolved: published bodies equal
+PASS cube-M-3-evolved: published model_type equal
+PASS cube-M-3-evolved: published lagrange_order equal
+PASS cube-M-3: engine connectivity check
+FAIL cube-M-3: consistency count zero
+PASS cube-M-2: production Model form opens
+PASS cube-M-2: exact preview 'M'
+PASS cube-M-2: prompt reply previewed
+PASS cube-M-2: form command finishes
+PASS cube-M-2: independent typed M prompt finishes
+PASS cube-M-2: engine publishes quadratic
+PASS cube-M-2: converted surface published to viewport
+PASS cube-M-2: complete lists and energy reported
+PASS cube-M-2: energy and all element list output match exactly
+PASS cube-M-2: published counts equal
+PASS cube-M-2: published total_energy equal
+PASS cube-M-2: published bodies equal
+PASS cube-M-2: published model_type equal
+PASS cube-M-2: published lagrange_order equal
+PASS cube-M-1: production Model form opens
+PASS cube-M-1: exact preview 'M'
+PASS cube-M-1: prompt reply previewed
+PASS cube-M-1: form command finishes
+PASS cube-M-1: independent typed M prompt finishes
+PASS cube-M-1: engine publishes linear
+PASS cube-M-1: converted surface published to viewport
+PASS cube-M-1: complete lists and energy reported
+PASS cube-M-1: energy and all element list output match exactly
+PASS cube-M-1: published counts equal
+PASS cube-M-1: published total_energy equal
+PASS cube-M-1: published bodies equal
+PASS cube-M-1: published model_type equal
+PASS cube-M-1: published lagrange_order equal
+PASS cube-order-lagrange-4: production Model form opens
+PASS cube-order-lagrange-4: exact preview lagrange 4
+PASS cube-order-lagrange-4: form command finishes
+PASS cube-order-lagrange-4: independent typed conversion finishes
+PASS cube-order-lagrange-4: engine publishes lagrange order 4
+PASS cube-order-lagrange-4: converted surface published to viewport
+PASS cube-order-lagrange-4: complete lists and energy reported
+PASS cube-order-lagrange-4: energy and all element list output match exactly
+PASS cube-order-lagrange-4: published counts equal
+PASS cube-order-lagrange-4: published total_energy equal
+PASS cube-order-lagrange-4: published bodies equal
+PASS cube-order-lagrange-4: published model_type equal
+PASS cube-order-lagrange-4: published lagrange_order equal
+PASS cube-lagrange-1: production Model form opens
+PASS cube-lagrange-1: exact preview lagrange 1
+PASS cube-lagrange-1: form command finishes
+PASS cube-lagrange-1: independent typed conversion finishes
+PASS cube-lagrange-1: engine publishes lagrange order 1
+PASS cube-lagrange-1: converted surface published to viewport
+PASS cube-lagrange-1: complete lists and energy reported
+PASS cube-lagrange-1: energy and all element list output match exactly
+PASS cube-lagrange-1: published counts equal
+PASS cube-lagrange-1: published total_energy equal
+PASS cube-lagrange-1: published bodies equal
+PASS cube-lagrange-1: published model_type equal
+PASS cube-lagrange-1: published lagrange_order equal
+PASS cube-order-quadratic: production Model form opens
+PASS cube-order-quadratic: exact preview quadratic
+PASS cube-order-quadratic: form command finishes
+PASS cube-order-quadratic: independent typed conversion finishes
+PASS cube-order-quadratic: engine publishes quadratic
+PASS cube-order-quadratic: converted surface published to viewport
+PASS cube-order-quadratic: complete lists and energy reported
+PASS cube-order-quadratic: energy and all element list output match exactly
+PASS cube-order-quadratic: published counts equal
+PASS cube-order-quadratic: published total_energy equal
+PASS cube-order-quadratic: published bodies equal
+PASS cube-order-quadratic: published model_type equal
+PASS cube-order-quadratic: published lagrange_order equal
+PASS cube-order-linear: production Model form opens
+PASS cube-order-linear: exact preview linear
+PASS cube-order-linear: form command finishes
+PASS cube-order-linear: independent typed conversion finishes
+PASS cube-order-linear: engine publishes linear
+PASS cube-order-linear: converted surface published to viewport
+PASS cube-order-linear: complete lists and energy reported
+PASS cube-order-linear: energy and all element list output match exactly
+PASS cube-order-linear: published counts equal
+PASS cube-order-linear: published total_energy equal
+PASS cube-order-linear: published bodies equal
+PASS cube-order-linear: published model_type equal
+PASS cube-order-linear: published lagrange_order equal
+PASS cube-final: engine connectivity check
+PASS cube-final: consistency count zero
+PASS mound: reload both engines
+PASS mound: geometry enabled
+PASS mound-linear: complete lists and energy reported
+PASS mound-linear: energy and all element list output match exactly
+PASS mound-linear: published counts equal
+PASS mound-linear: published total_energy equal
+PASS mound-linear: published bodies equal
+PASS mound-linear: published model_type equal
+PASS mound-linear: published lagrange_order equal
+PASS mound-quadratic: production Model form opens
+PASS mound-quadratic: exact preview quadratic
+PASS mound-quadratic: form command finishes
+PASS mound-quadratic: independent typed conversion finishes
+PASS mound-quadratic: engine publishes quadratic
+PASS mound-quadratic: converted surface published to viewport
+PASS mound-quadratic: complete lists and energy reported
+PASS mound-quadratic: energy and all element list output match exactly
+PASS mound-quadratic: published counts equal
+PASS mound-quadratic: published total_energy equal
+PASS mound-quadratic: published bodies equal
+PASS mound-quadratic: published model_type equal
+PASS mound-quadratic: published lagrange_order equal
+PASS mound-quadratic: identical evolution after conversion
+PASS mound-quadratic: evolution changes energy
+PASS mound-quadratic-evolved: complete lists and energy reported
+PASS mound-quadratic-evolved: energy and all element list output match exactly
+PASS mound-quadratic-evolved: published counts equal
+PASS mound-quadratic-evolved: published total_energy equal
+PASS mound-quadratic-evolved: published bodies equal
+PASS mound-quadratic-evolved: published model_type equal
+PASS mound-quadratic-evolved: published lagrange_order equal
+PASS mound-quadratic: engine connectivity check
+PASS mound-quadratic: consistency count zero
+PASS mound: fresh reload for Lagrange
+PASS mound-lagrange-2: production Model form opens
+PASS mound-lagrange-2: exact preview lagrange 2
+PASS mound-lagrange-2: form command finishes
+PASS mound-lagrange-2: independent typed conversion finishes
+PASS mound-lagrange-2: engine publishes lagrange order 2
+PASS mound-lagrange-2: converted surface published to viewport
+PASS mound-lagrange-2: complete lists and energy reported
+PASS mound-lagrange-2: energy and all element list output match exactly
+PASS mound-lagrange-2: published counts equal
+PASS mound-lagrange-2: published total_energy equal
+PASS mound-lagrange-2: published bodies equal
+PASS mound-lagrange-2: published model_type equal
+PASS mound-lagrange-2: published lagrange_order equal
+PASS mound-lagrange-2: identical evolution after conversion
+PASS mound-lagrange-2: evolution changes energy
+PASS mound-lagrange-2-evolved: complete lists and energy reported
+PASS mound-lagrange-2-evolved: energy and all element list output match exactly
+PASS mound-lagrange-2-evolved: published counts equal
+PASS mound-lagrange-2-evolved: published total_energy equal
+PASS mound-lagrange-2-evolved: published bodies equal
+PASS mound-lagrange-2-evolved: published model_type equal
+PASS mound-lagrange-2-evolved: published lagrange_order equal
+PASS mound-lagrange-2: engine connectivity check
+PASS mound-lagrange-2: consistency count zero
+PASS simplex: reload both engines
+PASS model.linear: simplex form disabled with the published capability reason
+PASS model.linear: simplex dispatcher refuses and sends nothing
+PASS model.quadratic: simplex form disabled with the published capability reason
+PASS model.quadratic: simplex dispatcher refuses and sends nothing
+PASS model.order_prompt: simplex form disabled with the published capability reason
+PASS model.order_prompt: simplex dispatcher refuses and sends nothing
+PASS model.order: simplex form disabled with the published capability reason
+PASS model.order: simplex dispatcher refuses and sends nothing
+PASS simplex-lagrange-2: production Model form opens
+PASS simplex-lagrange-2: exact preview lagrange 2
+PASS simplex-lagrange-2: form command finishes
+PASS simplex-lagrange-2: independent typed conversion finishes
+PASS simplex-lagrange-2: engine publishes lagrange order 2
+PASS simplex-lagrange-2: converted surface published to viewport
+PASS simplex-lagrange-2: complete lists and energy reported
+PASS simplex-lagrange-2: energy and all element list output match exactly
+PASS simplex-lagrange-2: published counts equal
+PASS simplex-lagrange-2: published total_energy equal
+PASS simplex-lagrange-2: published bodies equal
+PASS simplex-lagrange-2: published model_type equal
+PASS simplex-lagrange-2: published lagrange_order equal
+PASS simplex: Lagrange 2 evolves in both engines
+PASS simplex-lagrange-2-evolved: complete lists and energy reported
+PASS simplex-lagrange-2-evolved: energy and all element list output match exactly
+PASS simplex-lagrange-2-evolved: published counts equal
+PASS simplex-lagrange-2-evolved: published total_energy equal
+PASS simplex-lagrange-2-evolved: published bodies equal
+PASS simplex-lagrange-2-evolved: published model_type equal
+PASS simplex-lagrange-2-evolved: published lagrange_order equal
+PASS cube: reload for refusals
+PASS all parity commands accepted without errors
+PASS fresh p1 CLI started
+PASS fresh CLI replay successful
+PASS cube-linear: fresh CLI exact parity
+PASS cube-quadratic: fresh CLI exact parity
+PASS cube-quadratic-evolved: fresh CLI exact parity
+PASS cube-linear-from-quadratic: fresh CLI exact parity
+PASS cube-lagrange-2: fresh CLI exact parity
+PASS cube-lagrange-2-evolved: fresh CLI exact parity
+PASS cube-M-3: fresh CLI exact parity
+PASS cube-M-3-evolved: fresh CLI exact parity
+PASS cube-M-2: fresh CLI exact parity
+PASS cube-M-1: fresh CLI exact parity
+PASS cube-order-lagrange-4: fresh CLI exact parity
+PASS cube-lagrange-1: fresh CLI exact parity
+PASS cube-order-quadratic: fresh CLI exact parity
+PASS cube-order-linear: fresh CLI exact parity
+PASS mound-linear: fresh CLI exact parity
+PASS mound-quadratic: fresh CLI exact parity
+PASS mound-quadratic-evolved: fresh CLI exact parity
+PASS mound-lagrange-2: fresh CLI exact parity
+PASS mound-lagrange-2-evolved: fresh CLI exact parity
+PASS simplex-lagrange-2: fresh CLI exact parity
+PASS simplex-lagrange-2-evolved: fresh CLI exact parity
+PASS invalid Lagrange order refused: 0
+PASS invalid Lagrange order refused: -1
+PASS invalid Lagrange order refused: 21
+PASS invalid Lagrange order refused: 2; g
+PASS invalid Lagrange order refused: 
+PASS invalid M reply refused: 0
+PASS invalid M reply refused: 10
+PASS invalid M reply refused: 12
+PASS invalid M reply refused: 2; g
+PASS invalid M reply refused: 
+PASS invalid input sends nothing and creates no prompt plan
+FAIL form disables a two-digit M reply the engine would misread
+FAIL form disables an order above MAXLAGRANGE
+PASS program block refuses the prompted M letter without its reply
+PASS Lagrange form emits its command as a program block
+PASS redefine user M
+PASS built-in M bypasses the user M definition
+PASS explicit user definition runs without conversion or leftover prompt replies
+PASS close reaches NO_MODEL
+PASS model.order: NO_MODEL refuses
+PASS model.linear: NO_MODEL refuses
+PASS model.quadratic: NO_MODEL refuses
+PASS model.lagrange: NO_MODEL refuses
+PASS model.order_prompt: NO_MODEL refuses
+PASS reload after model order session
+checks 329
+RESULT FAIL

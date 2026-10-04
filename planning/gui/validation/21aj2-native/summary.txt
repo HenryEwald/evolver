@@ -1,0 +1,75 @@
+21aj2 - Optimization and explicit motion closure, 2026-10-03, D-113
+
+PASS real-window gate 230/230. Qt 6.8.3 / MinGW GCC 13.1.0;
+NVIDIA GeForce RTX 4080 SUPER, OpenGL 4.6.0 NVIDIA 591.86,
+exposed off desktop at 1400x900+-4000+-4000. Two p1 engines and fresh
+p1 CLI replay; 22 nonempty reports agree digit for digit on energy,
+scale, bound and every vertex coordinate/fixed flag. Published bodies,
+volumes/residuals and counts match exactly. No tolerance is used.
+No numerical solver or parser rewrite. Evidence: ../21aj2-optimization/.
+
+Measured after fixed-mode burchard 2:
+Cube energy 5.1125665449895124; body volume 0.99999999999999045;
+residual -9.55e-15. Mound energy 4.1025760170772889;
+volume 0.99999999985729671; residual -1.4270329e-10.
+These are parity measurements, not convergence targets.
+
+Named controls: optimize bound / optimise demonstrated alias, existing
+Analysis Ritz action also in Evolution, move, explicit recalc, pause, notch
+and burchard. All have production forms, exact previews and manual anchors.
+Gate covers positive/negative expression moves (scale preserved), stale
+energy after coordinate edit with autorecalc off then recalc, pause awaiting
+explicit continue, b breaking a paused script, Burchard restoring optimizing
+and fixed modes, seeded Ritz, actual topology change from notch and engine
+consistency checks. Invalid input/overflow bound, recoverable notch error,
+inert refresh, NO_MODEL, simplex capability refusal and reopening pass.
+
+Bridge PAUSE_ now uses existing bridge_input, context other; CLI retains
+stdin with safe EOF initialization. No new protocol field/message/version.
+Burchard count <=46340 avoids integer-square overflow; its form and manual
+publish the legacy lack of early Stop and restoration only on normal exit.
+
+PASS native engine/CLI build (engine-build.txt), GUI build (gui-build.txt,
+gui-build-final-success.txt). A link attempt while regression windows held
+the GUI executable was refused by Windows, Permission denied; retained in
+gui-build-final.txt. After the batch exited, the rebuild passed.
+PASS V01 1290/1290 (contracts.txt); current-tally V14 (coverage.txt).
+Operational 165/196; visual authoring 80/80.
+PASS real-engine protocol harness, 46 groups (protocol.txt).
+PASS CTest 2/2 (ctest.txt), native legacy smoke (smoke.txt), energy
+6 -> 4.90465376266204.
+
+Initial gate 208/208 before adding fixed-mode Burchard (initial-gate.txt).
+Initial 70-route batch (regressions-initial.txt) retained 1 FAIL: Actions
+69/70 because the five new subactions lacked coverageRow mappings. All
+other routes passed (acceptance 48/48) or retained roundtrip's 11 known
+CRLF failures. The mapping is corrected to evolve.optimize, not hidden
+by adding inventory rows; final-build regression results are regressions.txt.
+
+PASS final-build 70-route batch: 0 unexpected FAIL, 259 s, parallel 4
+(regressions.txt). Actions 70/70; optimization 230/230 (24 s) with final-build
+evidence copied to ../21aj2-optimization/. Internals 18/18 on isolated retry
+following its recorded 17/18, 185 s first-run failure. Roundtrip retains
+11 known CRLF failures. Acceptance passes 48/48 (9 s), largest kept-text
+gesture 63.2 ms; checks retained in ../21aj2-acceptance/checks.txt.
+V14 uses this final acceptance's source-only-tally.csv, with no source-only
+rows. PASS local card/status/manual paths (links.txt) and final git diff
+--check (diff-check.txt, exit 0; existing line-ending advisories only).
+
+Commands (Qt/MinGW on PATH, EVOLVERPATH=fe;doc):
+cmake --build build-v14-native --parallel 2
+cmake --build build-21-gui --parallel 2
+planning/gui/validation/regressions.ps1 -Routes optimization -Retry 0
+  -Out build-21-gui/r21aj2-final -Summary planning/gui/validation/21aj2-native/gate.txt
+planning/gui/validation/regressions.ps1 -Out build-21-gui/r21aj2-regress-final
+  -Summary planning/gui/validation/21aj2-native/regressions.txt
+py -3 planning/gui/validation/V01-check-contracts.py
+py -3 planning/gui/validation/V14-coverage.py --tally planning/gui/validation/21aj2-native/source-only-tally.csv
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+cmake -P scripts/smoke.cmake
+git diff --check
+
+Existing unrelated worktree changes and Claude configuration preserved.
+Native real-window GPU gate was used; WSL was not repeated.
+Parent 21aj closes. Next: 21ak; stop here.

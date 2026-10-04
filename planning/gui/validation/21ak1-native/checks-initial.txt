@@ -1,0 +1,678 @@
+PASS real engine ready
+PASS real Qt window exposed off desktop
+PASS real GPU context
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+PASS independent engine at identical thread count
+PASS cube: load both engines
+PASS cube: suppress unattended native graphics
+PASS cube: identical fixed scale
+PASS evolve.immediate_autopop: named control and reachable manual
+PASS evolve.immediate_autopop: production form opens
+PASS evolve.immediate_autopop: exact command preview
+PASS cube: immediate_autopop on
+PASS immediate_autopop: owner flags match typed
+PASS immediate_autopop: dock shows published state
+PASS cube-immediate_autopop-on: engine reports complete
+PASS cube-immediate_autopop-on: energy, scale, bound and coordinates equal digit for digit
+PASS cube-immediate_autopop-on: published energy, volumes/residuals and topology identical
+PASS cube-immediate_autopop-on: published state saved
+PASS evolve.immediate_autopop: named control and reachable manual
+PASS evolve.immediate_autopop: production form opens
+PASS evolve.immediate_autopop: exact command preview
+PASS cube: immediate_autopop off
+PASS immediate_autopop: owner flags match typed
+PASS immediate_autopop: dock shows published state
+PASS cube-immediate_autopop-off: engine reports complete
+PASS cube-immediate_autopop-off: energy, scale, bound and coordinates equal digit for digit
+PASS cube-immediate_autopop-off: published energy, volumes/residuals and topology identical
+PASS cube-immediate_autopop-off: published state saved
+PASS evolve.star_finagling: named control and reachable manual
+PASS evolve.star_finagling: production form opens
+PASS evolve.star_finagling: exact command preview
+PASS cube: star_finagling on
+PASS star_finagling: owner flags match typed
+PASS star_finagling: dock shows published state
+PASS cube-star_finagling-on: engine reports complete
+PASS cube-star_finagling-on: energy, scale, bound and coordinates equal digit for digit
+PASS cube-star_finagling-on: published energy, volumes/residuals and topology identical
+PASS cube-star_finagling-on: published state saved
+PASS evolve.star_finagling: named control and reachable manual
+PASS evolve.star_finagling: production form opens
+PASS evolve.star_finagling: exact command preview
+PASS cube: star_finagling off
+PASS star_finagling: owner flags match typed
+PASS star_finagling: dock shows published state
+PASS cube-star_finagling-off: engine reports complete
+PASS cube-star_finagling-off: energy, scale, bound and coordinates equal digit for digit
+PASS cube-star_finagling-off: published energy, volumes/residuals and topology identical
+PASS cube-star_finagling-off: published state saved
+PASS evolve.force_deletion: named control and reachable manual
+PASS evolve.force_deletion: production form opens
+PASS evolve.force_deletion: exact command preview
+PASS cube: force_deletion on
+PASS force_deletion: owner flags match typed
+PASS force_deletion: dock shows published state
+PASS cube-force_deletion-on: engine reports complete
+PASS cube-force_deletion-on: energy, scale, bound and coordinates equal digit for digit
+PASS cube-force_deletion-on: published energy, volumes/residuals and topology identical
+PASS cube-force_deletion-on: published state saved
+PASS evolve.force_deletion: named control and reachable manual
+PASS evolve.force_deletion: production form opens
+PASS evolve.force_deletion: exact command preview
+PASS cube: force_deletion off
+PASS force_deletion: owner flags match typed
+PASS force_deletion: dock shows published state
+PASS cube-force_deletion-off: engine reports complete
+PASS cube-force_deletion-off: energy, scale, bound and coordinates equal digit for digit
+PASS cube-force_deletion-off: published energy, volumes/residuals and topology identical
+PASS cube-force_deletion-off: published state saved
+PASS evolve.pop_disjoin: named control and reachable manual
+PASS evolve.pop_disjoin: production form opens
+PASS evolve.pop_disjoin: exact command preview
+PASS cube: pop_disjoin on
+PASS pop_disjoin: owner flags match typed
+PASS pop_disjoin: dock shows published state
+PASS cube-pop_disjoin-on: engine reports complete
+PASS cube-pop_disjoin-on: energy, scale, bound and coordinates equal digit for digit
+PASS cube-pop_disjoin-on: published energy, volumes/residuals and topology identical
+PASS cube-pop_disjoin-on: published state saved
+PASS evolve.pop_disjoin: named control and reachable manual
+PASS evolve.pop_disjoin: production form opens
+PASS evolve.pop_disjoin: exact command preview
+PASS cube: pop_disjoin off
+PASS pop_disjoin: owner flags match typed
+PASS pop_disjoin: dock shows published state
+PASS cube-pop_disjoin-off: engine reports complete
+PASS cube-pop_disjoin-off: energy, scale, bound and coordinates equal digit for digit
+PASS cube-pop_disjoin-off: published energy, volumes/residuals and topology identical
+PASS cube-pop_disjoin-off: published state saved
+PASS evolve.pop_enjoin: named control and reachable manual
+PASS evolve.pop_enjoin: production form opens
+PASS evolve.pop_enjoin: exact command preview
+PASS cube: pop_enjoin on
+PASS pop_enjoin: owner flags match typed
+PASS pop_enjoin: dock shows published state
+PASS cube-pop_enjoin-on: engine reports complete
+PASS cube-pop_enjoin-on: energy, scale, bound and coordinates equal digit for digit
+PASS cube-pop_enjoin-on: published energy, volumes/residuals and topology identical
+PASS cube-pop_enjoin-on: published state saved
+PASS evolve.pop_enjoin: named control and reachable manual
+PASS evolve.pop_enjoin: production form opens
+PASS evolve.pop_enjoin: exact command preview
+PASS cube: pop_enjoin off
+PASS pop_enjoin: owner flags match typed
+PASS pop_enjoin: dock shows published state
+PASS cube-pop_enjoin-off: engine reports complete
+PASS cube-pop_enjoin-off: energy, scale, bound and coordinates equal digit for digit
+PASS cube-pop_enjoin-off: published energy, volumes/residuals and topology identical
+PASS cube-pop_enjoin-off: published state saved
+PASS evolve.pop_to_edge: named control and reachable manual
+PASS evolve.pop_to_edge: production form opens
+PASS evolve.pop_to_edge: exact command preview
+PASS cube: pop_to_edge on
+PASS pop_to_edge: owner flags match typed
+PASS pop_to_edge: dock shows published state
+PASS cube-pop_to_edge-on: engine reports complete
+PASS cube-pop_to_edge-on: energy, scale, bound and coordinates equal digit for digit
+PASS cube-pop_to_edge-on: published energy, volumes/residuals and topology identical
+PASS cube-pop_to_edge-on: published state saved
+PASS evolve.pop_to_edge: named control and reachable manual
+PASS evolve.pop_to_edge: production form opens
+PASS evolve.pop_to_edge: exact command preview
+PASS cube: pop_to_edge off
+PASS pop_to_edge: owner flags match typed
+PASS pop_to_edge: dock shows published state
+PASS cube-pop_to_edge-off: engine reports complete
+PASS cube-pop_to_edge-off: energy, scale, bound and coordinates equal digit for digit
+PASS cube-pop_to_edge-off: published energy, volumes/residuals and topology identical
+PASS cube-pop_to_edge-off: published state saved
+PASS evolve.pop_to_face: named control and reachable manual
+PASS evolve.pop_to_face: production form opens
+PASS evolve.pop_to_face: exact command preview
+PASS cube: pop_to_face on
+PASS pop_to_face: owner flags match typed
+PASS pop_to_face: dock shows published state
+PASS cube-pop_to_face-on: engine reports complete
+PASS cube-pop_to_face-on: energy, scale, bound and coordinates equal digit for digit
+PASS cube-pop_to_face-on: published energy, volumes/residuals and topology identical
+PASS cube-pop_to_face-on: published state saved
+PASS evolve.pop_to_face: named control and reachable manual
+PASS evolve.pop_to_face: production form opens
+PASS evolve.pop_to_face: exact command preview
+PASS cube: pop_to_face off
+PASS pop_to_face: owner flags match typed
+PASS pop_to_face: dock shows published state
+PASS cube-pop_to_face-off: engine reports complete
+PASS cube-pop_to_face-off: energy, scale, bound and coordinates equal digit for digit
+PASS cube-pop_to_face-off: published energy, volumes/residuals and topology identical
+PASS cube-pop_to_face-off: published state saved
+PASS evolve.kraynikpopvertex: named control and reachable manual
+PASS evolve.kraynikpopvertex: production form opens
+PASS evolve.kraynikpopvertex: exact command preview
+PASS cube: kraynikpopvertex on
+PASS kraynikpopvertex: owner flags match typed
+PASS kraynikpopvertex: dock shows published state
+PASS cube-kraynikpopvertex-on: engine reports complete
+PASS cube-kraynikpopvertex-on: energy, scale, bound and coordinates equal digit for digit
+PASS cube-kraynikpopvertex-on: published energy, volumes/residuals and topology identical
+PASS cube-kraynikpopvertex-on: published state saved
+PASS evolve.kraynikpopvertex: named control and reachable manual
+PASS evolve.kraynikpopvertex: production form opens
+PASS evolve.kraynikpopvertex: exact command preview
+PASS cube: kraynikpopvertex off
+PASS kraynikpopvertex: owner flags match typed
+PASS kraynikpopvertex: dock shows published state
+PASS cube-kraynikpopvertex-off: engine reports complete
+PASS cube-kraynikpopvertex-off: energy, scale, bound and coordinates equal digit for digit
+PASS cube-kraynikpopvertex-off: published energy, volumes/residuals and topology identical
+PASS cube-kraynikpopvertex-off: published state saved
+PASS evolve.kraynikpopedge: named control and reachable manual
+PASS evolve.kraynikpopedge: production form opens
+PASS evolve.kraynikpopedge: exact command preview
+PASS cube: kraynikpopedge on
+PASS kraynikpopedge: owner flags match typed
+PASS kraynikpopedge: dock shows published state
+PASS cube-kraynikpopedge-on: engine reports complete
+PASS cube-kraynikpopedge-on: energy, scale, bound and coordinates equal digit for digit
+PASS cube-kraynikpopedge-on: published energy, volumes/residuals and topology identical
+PASS cube-kraynikpopedge-on: published state saved
+PASS evolve.kraynikpopedge: named control and reachable manual
+PASS evolve.kraynikpopedge: production form opens
+PASS evolve.kraynikpopedge: exact command preview
+PASS cube: kraynikpopedge off
+PASS kraynikpopedge: owner flags match typed
+PASS kraynikpopedge: dock shows published state
+PASS cube-kraynikpopedge-off: engine reports complete
+PASS cube-kraynikpopedge-off: energy, scale, bound and coordinates equal digit for digit
+PASS cube-kraynikpopedge-off: published energy, volumes/residuals and topology identical
+PASS cube-kraynikpopedge-off: published state saved
+PASS evolve.pop_disjoin: named control and reachable manual
+PASS evolve.pop_disjoin: production form opens
+PASS evolve.pop_disjoin: exact command preview
+PASS pop_disjoin: coupled enable
+PASS pop_disjoin: engine clears counterpart
+PASS pop_enjoin: coupled dock refresh
+PASS evolve.pop_enjoin: named control and reachable manual
+PASS evolve.pop_enjoin: production form opens
+PASS evolve.pop_enjoin: exact command preview
+PASS pop_enjoin: coupled enable
+PASS pop_enjoin: engine clears counterpart
+PASS pop_disjoin: coupled dock refresh
+PASS evolve.pop_disjoin: named control and reachable manual
+PASS evolve.pop_disjoin: production form opens
+PASS evolve.pop_disjoin: exact command preview
+PASS pop_disjoin: coupled enable
+PASS pop_disjoin: engine clears counterpart
+PASS pop_enjoin: coupled dock refresh
+PASS evolve.pop_disjoin: named control and reachable manual
+PASS evolve.pop_disjoin: production form opens
+PASS evolve.pop_disjoin: exact command preview
+PASS pop_disjoin: restore pair
+PASS evolve.pop_to_edge: named control and reachable manual
+PASS evolve.pop_to_edge: production form opens
+PASS evolve.pop_to_edge: exact command preview
+PASS pop_to_edge: coupled enable
+PASS pop_to_edge: engine clears counterpart
+PASS pop_to_face: coupled dock refresh
+PASS evolve.pop_to_face: named control and reachable manual
+PASS evolve.pop_to_face: production form opens
+PASS evolve.pop_to_face: exact command preview
+PASS pop_to_face: coupled enable
+PASS pop_to_face: engine clears counterpart
+PASS pop_to_edge: coupled dock refresh
+PASS evolve.pop_to_edge: named control and reachable manual
+PASS evolve.pop_to_edge: production form opens
+PASS evolve.pop_to_edge: exact command preview
+PASS pop_to_edge: coupled enable
+PASS pop_to_edge: engine clears counterpart
+PASS pop_to_face: coupled dock refresh
+PASS evolve.pop_to_edge: named control and reachable manual
+PASS evolve.pop_to_edge: production form opens
+PASS evolve.pop_to_edge: exact command preview
+PASS pop_to_edge: restore pair
+PASS evolve.immediate_autopop: named control and reachable manual
+PASS evolve.immediate_autopop: production form opens
+PASS evolve.immediate_autopop: exact command preview
+PASS immediate_autopop: modifiers for evolution
+PASS evolve.star_finagling: named control and reachable manual
+PASS evolve.star_finagling: production form opens
+PASS evolve.star_finagling: exact command preview
+PASS star_finagling: modifiers for evolution
+PASS evolve.kraynikpopvertex: named control and reachable manual
+PASS evolve.kraynikpopvertex: production form opens
+PASS evolve.kraynikpopvertex: exact command preview
+PASS kraynikpopvertex: modifiers for evolution
+PASS evolve.autochop_length: named control and reachable manual
+PASS evolve.autochop_length: production form opens
+PASS evolve.autochop_length: exact command preview
+PASS cube: length expression
+PASS length assignment does not enable chopping
+PASS cube: refine before autochop evolution
+PASS cube: refinement halves stored length at REAL precision
+PASS length label follows engine refinement
+PASS evolve.autochop_length: named control and reachable manual
+PASS evolve.autochop_length: production form opens
+PASS evolve.autochop_length: exact command preview
+PASS cube: short cutoff before evolution
+PASS evolve.autopop: named control and reachable manual
+PASS evolve.autopop: production form opens
+PASS evolve.autopop: exact command preview
+PASS cube: autopop for evolution
+PASS evolve.autopop_quartic: named control and reachable manual
+PASS evolve.autopop_quartic: production form opens
+PASS evolve.autopop_quartic: exact command preview
+PASS cube: ordinary threshold
+PASS evolve.autochop: named control and reachable manual
+PASS evolve.autochop: production form opens
+PASS evolve.autochop: exact command preview
+PASS cube: enable chopping
+PASS cube: identical evolution
+PASS cube: automatic evolution actually changes topology
+PASS cube-automatic-evolution: engine reports complete
+PASS cube-automatic-evolution: energy, scale, bound and coordinates equal digit for digit
+PASS cube-automatic-evolution: published energy, volumes/residuals and topology identical
+PASS cube-automatic-evolution: published state saved
+PASS cube: engine consistency after topology change
+PASS cube: engine consistency count is zero
+PASS cube: small fixed scale for quartic threshold
+PASS evolve.autopop_quartic: named control and reachable manual
+PASS evolve.autopop_quartic: production form opens
+PASS evolve.autopop_quartic: exact command preview
+PASS cube: enable quartic threshold during evolution
+PASS cube: quartic automatic evolution
+PASS cube-quartic-evolution: engine reports complete
+PASS cube-quartic-evolution: energy, scale, bound and coordinates equal digit for digit
+PASS cube-quartic-evolution: published energy, volumes/residuals and topology identical
+PASS cube-quartic-evolution: published state saved
+PASS cube: consistency after quartic evolution
+PASS cube: quartic consistency count is zero
+PASS evolve.autopop_quartic: named control and reachable manual
+PASS evolve.autopop_quartic: production form opens
+PASS evolve.autopop_quartic: exact command preview
+PASS cube: restore ordinary threshold
+PASS evolve.autopop: named control and reachable manual
+PASS evolve.autopop: production form opens
+PASS evolve.autopop: exact command preview
+PASS evolve.autochop: named control and reachable manual
+PASS evolve.autochop: production form opens
+PASS evolve.autochop: exact command preview
+PASS cube: turn automatic changes off
+PASS mound: load both engines
+PASS mound: suppress unattended native graphics
+PASS mound: identical fixed scale
+PASS evolve.immediate_autopop: named control and reachable manual
+PASS evolve.immediate_autopop: production form opens
+PASS evolve.immediate_autopop: exact command preview
+PASS mound: immediate_autopop on
+PASS immediate_autopop: owner flags match typed
+PASS immediate_autopop: dock shows published state
+PASS mound-immediate_autopop-on: engine reports complete
+PASS mound-immediate_autopop-on: energy, scale, bound and coordinates equal digit for digit
+PASS mound-immediate_autopop-on: published energy, volumes/residuals and topology identical
+PASS mound-immediate_autopop-on: published state saved
+PASS evolve.immediate_autopop: named control and reachable manual
+PASS evolve.immediate_autopop: production form opens
+PASS evolve.immediate_autopop: exact command preview
+PASS mound: immediate_autopop off
+PASS immediate_autopop: owner flags match typed
+PASS immediate_autopop: dock shows published state
+PASS mound-immediate_autopop-off: engine reports complete
+PASS mound-immediate_autopop-off: energy, scale, bound and coordinates equal digit for digit
+PASS mound-immediate_autopop-off: published energy, volumes/residuals and topology identical
+PASS mound-immediate_autopop-off: published state saved
+PASS evolve.star_finagling: named control and reachable manual
+PASS evolve.star_finagling: production form opens
+PASS evolve.star_finagling: exact command preview
+PASS mound: star_finagling on
+PASS star_finagling: owner flags match typed
+PASS star_finagling: dock shows published state
+PASS mound-star_finagling-on: engine reports complete
+PASS mound-star_finagling-on: energy, scale, bound and coordinates equal digit for digit
+PASS mound-star_finagling-on: published energy, volumes/residuals and topology identical
+PASS mound-star_finagling-on: published state saved
+PASS evolve.star_finagling: named control and reachable manual
+PASS evolve.star_finagling: production form opens
+PASS evolve.star_finagling: exact command preview
+PASS mound: star_finagling off
+PASS star_finagling: owner flags match typed
+PASS star_finagling: dock shows published state
+PASS mound-star_finagling-off: engine reports complete
+PASS mound-star_finagling-off: energy, scale, bound and coordinates equal digit for digit
+PASS mound-star_finagling-off: published energy, volumes/residuals and topology identical
+PASS mound-star_finagling-off: published state saved
+PASS evolve.force_deletion: named control and reachable manual
+PASS evolve.force_deletion: production form opens
+PASS evolve.force_deletion: exact command preview
+PASS mound: force_deletion on
+PASS force_deletion: owner flags match typed
+PASS force_deletion: dock shows published state
+PASS mound-force_deletion-on: engine reports complete
+PASS mound-force_deletion-on: energy, scale, bound and coordinates equal digit for digit
+PASS mound-force_deletion-on: published energy, volumes/residuals and topology identical
+PASS mound-force_deletion-on: published state saved
+PASS evolve.force_deletion: named control and reachable manual
+PASS evolve.force_deletion: production form opens
+PASS evolve.force_deletion: exact command preview
+PASS mound: force_deletion off
+PASS force_deletion: owner flags match typed
+PASS force_deletion: dock shows published state
+PASS mound-force_deletion-off: engine reports complete
+PASS mound-force_deletion-off: energy, scale, bound and coordinates equal digit for digit
+PASS mound-force_deletion-off: published energy, volumes/residuals and topology identical
+PASS mound-force_deletion-off: published state saved
+PASS evolve.pop_disjoin: named control and reachable manual
+PASS evolve.pop_disjoin: production form opens
+PASS evolve.pop_disjoin: exact command preview
+PASS mound: pop_disjoin on
+PASS pop_disjoin: owner flags match typed
+PASS pop_disjoin: dock shows published state
+PASS mound-pop_disjoin-on: engine reports complete
+PASS mound-pop_disjoin-on: energy, scale, bound and coordinates equal digit for digit
+PASS mound-pop_disjoin-on: published energy, volumes/residuals and topology identical
+PASS mound-pop_disjoin-on: published state saved
+PASS evolve.pop_disjoin: named control and reachable manual
+PASS evolve.pop_disjoin: production form opens
+PASS evolve.pop_disjoin: exact command preview
+PASS mound: pop_disjoin off
+PASS pop_disjoin: owner flags match typed
+PASS pop_disjoin: dock shows published state
+PASS mound-pop_disjoin-off: engine reports complete
+PASS mound-pop_disjoin-off: energy, scale, bound and coordinates equal digit for digit
+PASS mound-pop_disjoin-off: published energy, volumes/residuals and topology identical
+PASS mound-pop_disjoin-off: published state saved
+PASS evolve.pop_enjoin: named control and reachable manual
+PASS evolve.pop_enjoin: production form opens
+PASS evolve.pop_enjoin: exact command preview
+PASS mound: pop_enjoin on
+PASS pop_enjoin: owner flags match typed
+PASS pop_enjoin: dock shows published state
+PASS mound-pop_enjoin-on: engine reports complete
+PASS mound-pop_enjoin-on: energy, scale, bound and coordinates equal digit for digit
+PASS mound-pop_enjoin-on: published energy, volumes/residuals and topology identical
+PASS mound-pop_enjoin-on: published state saved
+PASS evolve.pop_enjoin: named control and reachable manual
+PASS evolve.pop_enjoin: production form opens
+PASS evolve.pop_enjoin: exact command preview
+PASS mound: pop_enjoin off
+PASS pop_enjoin: owner flags match typed
+PASS pop_enjoin: dock shows published state
+PASS mound-pop_enjoin-off: engine reports complete
+PASS mound-pop_enjoin-off: energy, scale, bound and coordinates equal digit for digit
+PASS mound-pop_enjoin-off: published energy, volumes/residuals and topology identical
+PASS mound-pop_enjoin-off: published state saved
+PASS evolve.pop_to_edge: named control and reachable manual
+PASS evolve.pop_to_edge: production form opens
+PASS evolve.pop_to_edge: exact command preview
+PASS mound: pop_to_edge on
+PASS pop_to_edge: owner flags match typed
+PASS pop_to_edge: dock shows published state
+PASS mound-pop_to_edge-on: engine reports complete
+PASS mound-pop_to_edge-on: energy, scale, bound and coordinates equal digit for digit
+PASS mound-pop_to_edge-on: published energy, volumes/residuals and topology identical
+PASS mound-pop_to_edge-on: published state saved
+PASS evolve.pop_to_edge: named control and reachable manual
+PASS evolve.pop_to_edge: production form opens
+PASS evolve.pop_to_edge: exact command preview
+PASS mound: pop_to_edge off
+PASS pop_to_edge: owner flags match typed
+PASS pop_to_edge: dock shows published state
+PASS mound-pop_to_edge-off: engine reports complete
+PASS mound-pop_to_edge-off: energy, scale, bound and coordinates equal digit for digit
+PASS mound-pop_to_edge-off: published energy, volumes/residuals and topology identical
+PASS mound-pop_to_edge-off: published state saved
+PASS evolve.pop_to_face: named control and reachable manual
+PASS evolve.pop_to_face: production form opens
+PASS evolve.pop_to_face: exact command preview
+PASS mound: pop_to_face on
+PASS pop_to_face: owner flags match typed
+PASS pop_to_face: dock shows published state
+PASS mound-pop_to_face-on: engine reports complete
+PASS mound-pop_to_face-on: energy, scale, bound and coordinates equal digit for digit
+PASS mound-pop_to_face-on: published energy, volumes/residuals and topology identical
+PASS mound-pop_to_face-on: published state saved
+PASS evolve.pop_to_face: named control and reachable manual
+PASS evolve.pop_to_face: production form opens
+PASS evolve.pop_to_face: exact command preview
+PASS mound: pop_to_face off
+PASS pop_to_face: owner flags match typed
+PASS pop_to_face: dock shows published state
+PASS mound-pop_to_face-off: engine reports complete
+PASS mound-pop_to_face-off: energy, scale, bound and coordinates equal digit for digit
+PASS mound-pop_to_face-off: published energy, volumes/residuals and topology identical
+PASS mound-pop_to_face-off: published state saved
+PASS evolve.kraynikpopvertex: named control and reachable manual
+PASS evolve.kraynikpopvertex: production form opens
+PASS evolve.kraynikpopvertex: exact command preview
+PASS mound: kraynikpopvertex on
+PASS kraynikpopvertex: owner flags match typed
+PASS kraynikpopvertex: dock shows published state
+PASS mound-kraynikpopvertex-on: engine reports complete
+PASS mound-kraynikpopvertex-on: energy, scale, bound and coordinates equal digit for digit
+PASS mound-kraynikpopvertex-on: published energy, volumes/residuals and topology identical
+PASS mound-kraynikpopvertex-on: published state saved
+PASS evolve.kraynikpopvertex: named control and reachable manual
+PASS evolve.kraynikpopvertex: production form opens
+PASS evolve.kraynikpopvertex: exact command preview
+PASS mound: kraynikpopvertex off
+PASS kraynikpopvertex: owner flags match typed
+PASS kraynikpopvertex: dock shows published state
+PASS mound-kraynikpopvertex-off: engine reports complete
+PASS mound-kraynikpopvertex-off: energy, scale, bound and coordinates equal digit for digit
+PASS mound-kraynikpopvertex-off: published energy, volumes/residuals and topology identical
+PASS mound-kraynikpopvertex-off: published state saved
+PASS evolve.kraynikpopedge: named control and reachable manual
+PASS evolve.kraynikpopedge: production form opens
+PASS evolve.kraynikpopedge: exact command preview
+PASS mound: kraynikpopedge on
+PASS kraynikpopedge: owner flags match typed
+PASS kraynikpopedge: dock shows published state
+PASS mound-kraynikpopedge-on: engine reports complete
+PASS mound-kraynikpopedge-on: energy, scale, bound and coordinates equal digit for digit
+PASS mound-kraynikpopedge-on: published energy, volumes/residuals and topology identical
+PASS mound-kraynikpopedge-on: published state saved
+PASS evolve.kraynikpopedge: named control and reachable manual
+PASS evolve.kraynikpopedge: production form opens
+PASS evolve.kraynikpopedge: exact command preview
+PASS mound: kraynikpopedge off
+PASS kraynikpopedge: owner flags match typed
+PASS kraynikpopedge: dock shows published state
+PASS mound-kraynikpopedge-off: engine reports complete
+PASS mound-kraynikpopedge-off: energy, scale, bound and coordinates equal digit for digit
+PASS mound-kraynikpopedge-off: published energy, volumes/residuals and topology identical
+PASS mound-kraynikpopedge-off: published state saved
+PASS evolve.pop_disjoin: named control and reachable manual
+PASS evolve.pop_disjoin: production form opens
+PASS evolve.pop_disjoin: exact command preview
+PASS pop_disjoin: coupled enable
+PASS pop_disjoin: engine clears counterpart
+PASS pop_enjoin: coupled dock refresh
+PASS evolve.pop_enjoin: named control and reachable manual
+PASS evolve.pop_enjoin: production form opens
+PASS evolve.pop_enjoin: exact command preview
+PASS pop_enjoin: coupled enable
+PASS pop_enjoin: engine clears counterpart
+PASS pop_disjoin: coupled dock refresh
+PASS evolve.pop_disjoin: named control and reachable manual
+PASS evolve.pop_disjoin: production form opens
+PASS evolve.pop_disjoin: exact command preview
+PASS pop_disjoin: coupled enable
+PASS pop_disjoin: engine clears counterpart
+PASS pop_enjoin: coupled dock refresh
+PASS evolve.pop_disjoin: named control and reachable manual
+PASS evolve.pop_disjoin: production form opens
+PASS evolve.pop_disjoin: exact command preview
+PASS pop_disjoin: restore pair
+PASS evolve.pop_to_edge: named control and reachable manual
+PASS evolve.pop_to_edge: production form opens
+PASS evolve.pop_to_edge: exact command preview
+PASS pop_to_edge: coupled enable
+PASS pop_to_edge: engine clears counterpart
+PASS pop_to_face: coupled dock refresh
+PASS evolve.pop_to_face: named control and reachable manual
+PASS evolve.pop_to_face: production form opens
+PASS evolve.pop_to_face: exact command preview
+PASS pop_to_face: coupled enable
+PASS pop_to_face: engine clears counterpart
+PASS pop_to_edge: coupled dock refresh
+PASS evolve.pop_to_edge: named control and reachable manual
+PASS evolve.pop_to_edge: production form opens
+PASS evolve.pop_to_edge: exact command preview
+PASS pop_to_edge: coupled enable
+PASS pop_to_edge: engine clears counterpart
+PASS pop_to_face: coupled dock refresh
+PASS evolve.pop_to_edge: named control and reachable manual
+PASS evolve.pop_to_edge: production form opens
+PASS evolve.pop_to_edge: exact command preview
+PASS pop_to_edge: restore pair
+PASS evolve.immediate_autopop: named control and reachable manual
+PASS evolve.immediate_autopop: production form opens
+PASS evolve.immediate_autopop: exact command preview
+PASS immediate_autopop: modifiers for evolution
+PASS evolve.star_finagling: named control and reachable manual
+PASS evolve.star_finagling: production form opens
+PASS evolve.star_finagling: exact command preview
+PASS star_finagling: modifiers for evolution
+PASS evolve.kraynikpopvertex: named control and reachable manual
+PASS evolve.kraynikpopvertex: production form opens
+PASS evolve.kraynikpopvertex: exact command preview
+PASS kraynikpopvertex: modifiers for evolution
+PASS evolve.autochop_length: named control and reachable manual
+PASS evolve.autochop_length: production form opens
+PASS evolve.autochop_length: exact command preview
+PASS mound: length expression
+PASS length assignment does not enable chopping
+PASS mound: refine before autochop evolution
+PASS mound: refinement halves stored length at REAL precision
+PASS length label follows engine refinement
+PASS evolve.autochop_length: named control and reachable manual
+PASS evolve.autochop_length: production form opens
+PASS evolve.autochop_length: exact command preview
+PASS mound: short cutoff before evolution
+PASS evolve.autopop: named control and reachable manual
+PASS evolve.autopop: production form opens
+PASS evolve.autopop: exact command preview
+PASS mound: autopop for evolution
+PASS evolve.autopop_quartic: named control and reachable manual
+PASS evolve.autopop_quartic: production form opens
+PASS evolve.autopop_quartic: exact command preview
+PASS mound: ordinary threshold
+PASS evolve.autochop: named control and reachable manual
+PASS evolve.autochop: production form opens
+PASS evolve.autochop: exact command preview
+PASS mound: enable chopping
+PASS mound: identical evolution
+PASS mound: automatic evolution actually changes topology
+PASS mound-automatic-evolution: engine reports complete
+PASS mound-automatic-evolution: energy, scale, bound and coordinates equal digit for digit
+PASS mound-automatic-evolution: published energy, volumes/residuals and topology identical
+PASS mound-automatic-evolution: published state saved
+PASS mound: engine consistency after topology change
+PASS mound: engine consistency count is zero
+PASS mound: small fixed scale for quartic threshold
+PASS evolve.autopop_quartic: named control and reachable manual
+PASS evolve.autopop_quartic: production form opens
+PASS evolve.autopop_quartic: exact command preview
+PASS mound: enable quartic threshold during evolution
+PASS mound: quartic automatic evolution
+PASS mound-quartic-evolution: engine reports complete
+PASS mound-quartic-evolution: energy, scale, bound and coordinates equal digit for digit
+PASS mound-quartic-evolution: published energy, volumes/residuals and topology identical
+PASS mound-quartic-evolution: published state saved
+PASS mound: consistency after quartic evolution
+PASS mound: quartic consistency count is zero
+PASS evolve.autopop_quartic: named control and reachable manual
+PASS evolve.autopop_quartic: production form opens
+PASS evolve.autopop_quartic: exact command preview
+PASS mound: restore ordinary threshold
+PASS evolve.autopop: named control and reachable manual
+PASS evolve.autopop: production form opens
+PASS evolve.autopop: exact command preview
+PASS evolve.autochop: named control and reachable manual
+PASS evolve.autochop: production form opens
+PASS evolve.autochop: exact command preview
+PASS mound: turn automatic changes off
+PASS parity commands accepted without engine errors
+PASS CLI replay saved
+PASS fresh CLI at identical p1
+PASS fresh CLI replay successful
+PASS cube-immediate_autopop-on: CLI parity digit for digit
+PASS cube-immediate_autopop-off: CLI parity digit for digit
+PASS cube-star_finagling-on: CLI parity digit for digit
+PASS cube-star_finagling-off: CLI parity digit for digit
+PASS cube-force_deletion-on: CLI parity digit for digit
+PASS cube-force_deletion-off: CLI parity digit for digit
+PASS cube-pop_disjoin-on: CLI parity digit for digit
+PASS cube-pop_disjoin-off: CLI parity digit for digit
+PASS cube-pop_enjoin-on: CLI parity digit for digit
+PASS cube-pop_enjoin-off: CLI parity digit for digit
+PASS cube-pop_to_edge-on: CLI parity digit for digit
+PASS cube-pop_to_edge-off: CLI parity digit for digit
+PASS cube-pop_to_face-on: CLI parity digit for digit
+PASS cube-pop_to_face-off: CLI parity digit for digit
+PASS cube-kraynikpopvertex-on: CLI parity digit for digit
+PASS cube-kraynikpopvertex-off: CLI parity digit for digit
+PASS cube-kraynikpopedge-on: CLI parity digit for digit
+PASS cube-kraynikpopedge-off: CLI parity digit for digit
+PASS cube-automatic-evolution: CLI parity digit for digit
+PASS cube-quartic-evolution: CLI parity digit for digit
+PASS mound-immediate_autopop-on: CLI parity digit for digit
+PASS mound-immediate_autopop-off: CLI parity digit for digit
+PASS mound-star_finagling-on: CLI parity digit for digit
+PASS mound-star_finagling-off: CLI parity digit for digit
+PASS mound-force_deletion-on: CLI parity digit for digit
+PASS mound-force_deletion-off: CLI parity digit for digit
+PASS mound-pop_disjoin-on: CLI parity digit for digit
+PASS mound-pop_disjoin-off: CLI parity digit for digit
+PASS mound-pop_enjoin-on: CLI parity digit for digit
+PASS mound-pop_enjoin-off: CLI parity digit for digit
+PASS mound-pop_to_edge-on: CLI parity digit for digit
+PASS mound-pop_to_edge-off: CLI parity digit for digit
+PASS mound-pop_to_face-on: CLI parity digit for digit
+PASS mound-pop_to_face-off: CLI parity digit for digit
+PASS mound-kraynikpopvertex-on: CLI parity digit for digit
+PASS mound-kraynikpopvertex-off: CLI parity digit for digit
+PASS mound-kraynikpopedge-on: CLI parity digit for digit
+PASS mound-kraynikpopedge-off: CLI parity digit for digit
+PASS mound-automatic-evolution: CLI parity digit for digit
+PASS mound-quartic-evolution: CLI parity digit for digit
+PASS immediate_autopop: invalid flag refused without state change
+PASS star_finagling: invalid flag refused without state change
+PASS force_deletion: invalid flag refused without state change
+PASS pop_disjoin: invalid flag refused without state change
+PASS pop_enjoin: invalid flag refused without state change
+PASS pop_to_edge: invalid flag refused without state change
+PASS pop_to_face: invalid flag refused without state change
+PASS kraynikpopvertex: invalid flag refused without state change
+PASS kraynikpopedge: invalid flag refused without state change
+PASS refresh sends nothing
+PASS invalid arguments refused
+PASS refused arguments change no state
+PASS invalid expression produces a recoverable engine diagnostic
+PASS recoverable error preserves settings
+PASS engine usable after recoverable error
+PASS close reaches NO_MODEL
+PASS no invented settings without a model
+PASS evolve.immediate_autopop: NO_MODEL refusal
+PASS evolve.star_finagling: NO_MODEL refusal
+PASS evolve.force_deletion: NO_MODEL refusal
+PASS evolve.pop_disjoin: NO_MODEL refusal
+PASS evolve.pop_enjoin: NO_MODEL refusal
+PASS evolve.pop_to_edge: NO_MODEL refusal
+PASS evolve.pop_to_face: NO_MODEL refusal
+PASS evolve.kraynikpopvertex: NO_MODEL refusal
+PASS evolve.kraynikpopedge: NO_MODEL refusal
+PASS reopen after topology session
+PASS fresh model settings republished on reopen
+PASS absent optional settings are shown as unknown
+PASS immediate_autopop: absent optional state unknown
+PASS star_finagling: absent optional state unknown
+PASS force_deletion: absent optional state unknown
+PASS pop_disjoin: absent optional state unknown
+PASS pop_enjoin: absent optional state unknown
+PASS pop_to_edge: absent optional state unknown
+PASS pop_to_face: absent optional state unknown
+PASS kraynikpopvertex: absent optional state unknown
+PASS kraynikpopedge: absent optional state unknown
+checks 674
+RESULT PASS

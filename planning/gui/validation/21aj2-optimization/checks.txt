@@ -1,0 +1,234 @@
+PASS real engine ready
+PASS real Qt window exposed off desktop
+PASS real GPU context
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+PASS independent engine at identical thread count
+PASS cube: load identical fixtures
+PASS evolve.optimize: named control and reachable manual
+PASS evolve.optimize: production form opens
+PASS evolve.optimize: exact command preview
+PASS cube: optimize control and optimise alias
+PASS cube-bound: engine reports complete
+PASS cube-bound: energy, scale, bound and coordinates equal digit for digit
+PASS cube-bound: published energy, volumes/residuals and topology identical
+PASS cube-bound: published state saved
+PASS cube: establish gradient direction
+PASS cube-gradient: engine reports complete
+PASS cube-gradient: energy, scale, bound and coordinates equal digit for digit
+PASS cube-gradient: published energy, volumes/residuals and topology identical
+PASS cube-gradient: published state saved
+PASS evolve.move: named control and reachable manual
+PASS evolve.move: production form opens
+PASS evolve.move: exact command preview
+PASS cube: positive move expression
+PASS cube-move: engine reports complete
+PASS cube-move: energy, scale, bound and coordinates equal digit for digit
+PASS cube-move: published energy, volumes/residuals and topology identical
+PASS cube-move: published state saved
+PASS cube: move preserves scale
+PASS evolve.move: named control and reachable manual
+PASS evolve.move: production form opens
+PASS evolve.move: exact command preview
+PASS cube: negative move
+PASS cube-negative-move: engine reports complete
+PASS cube-negative-move: energy, scale, bound and coordinates equal digit for digit
+PASS cube-negative-move: published energy, volumes/residuals and topology identical
+PASS cube-negative-move: published state saved
+PASS cube: disable automatic recalculation
+PASS cube: coordinate edit leaves stale energy
+PASS cube: stale energy measured
+PASS evolve.recalc: named control and reachable manual
+PASS evolve.recalc: production form opens
+PASS evolve.recalc: exact command preview
+PASS cube: explicit recalc
+PASS cube-recalc: engine reports complete
+PASS cube-recalc: energy, scale, bound and coordinates equal digit for digit
+PASS cube-recalc: published energy, volumes/residuals and topology identical
+PASS cube-recalc: published state saved
+PASS cube: explicit recalc refreshes energy
+PASS evolve.pause: named control and reachable manual
+PASS evolve.pause: production form opens
+PASS evolve.pause: exact command preview
+PASS pause exposes real input prompt
+PASS pause waits for an explicit user reply
+PASS cube: pause then explicit continue
+PASS cube-pause: engine reports complete
+PASS cube-pause: energy, scale, bound and coordinates equal digit for digit
+PASS cube-pause: published energy, volumes/residuals and topology identical
+PASS cube-pause: published state saved
+PASS cube: small initial scale
+PASS evolve.burchard: named control and reachable manual
+PASS evolve.burchard: production form opens
+PASS evolve.burchard: exact command preview
+PASS cube: scale ramp
+PASS cube-burchard: engine reports complete
+PASS cube-burchard: energy, scale, bound and coordinates equal digit for digit
+PASS cube-burchard: published energy, volumes/residuals and topology identical
+PASS cube-burchard: published state saved
+PASS cube: ramp restores scale and mode
+PASS cube: fixed mode before ramp
+PASS evolve.burchard: named control and reachable manual
+PASS evolve.burchard: production form opens
+PASS evolve.burchard: exact command preview
+PASS cube: ramp in fixed mode
+PASS cube-fixed-burchard: engine reports complete
+PASS cube-fixed-burchard: energy, scale, bound and coordinates equal digit for digit
+PASS cube-fixed-burchard: published energy, volumes/residuals and topology identical
+PASS cube-fixed-burchard: published state saved
+PASS cube: fixed mode restored
+PASS cube: identical Ritz seed
+PASS analysis.ritz: named control and reachable manual
+PASS analysis.ritz: production form opens
+PASS analysis.ritz: exact command preview
+PASS cube: existing Ritz registry action is the demonstrated alias
+PASS cube-ritz: engine reports complete
+PASS cube-ritz: energy, scale, bound and coordinates equal digit for digit
+PASS cube-ritz: published energy, volumes/residuals and topology identical
+PASS cube-ritz: published state saved
+PASS evolve.notch: named control and reachable manual
+PASS evolve.notch: production form opens
+PASS evolve.notch: exact command preview
+PASS cube: notch control
+PASS cube-notch: engine reports complete
+PASS cube-notch: energy, scale, bound and coordinates equal digit for digit
+PASS cube-notch: published energy, volumes/residuals and topology identical
+PASS cube-notch: published state saved
+PASS cube: notch actually changes topology
+PASS cube: engine consistency check after notching
+PASS mound: load identical fixtures
+PASS evolve.optimize: named control and reachable manual
+PASS evolve.optimize: production form opens
+PASS evolve.optimize: exact command preview
+PASS mound: optimize control and optimise alias
+PASS mound-bound: engine reports complete
+PASS mound-bound: energy, scale, bound and coordinates equal digit for digit
+PASS mound-bound: published energy, volumes/residuals and topology identical
+PASS mound-bound: published state saved
+PASS mound: establish gradient direction
+PASS mound-gradient: engine reports complete
+PASS mound-gradient: energy, scale, bound and coordinates equal digit for digit
+PASS mound-gradient: published energy, volumes/residuals and topology identical
+PASS mound-gradient: published state saved
+PASS evolve.move: named control and reachable manual
+PASS evolve.move: production form opens
+PASS evolve.move: exact command preview
+PASS mound: positive move expression
+PASS mound-move: engine reports complete
+PASS mound-move: energy, scale, bound and coordinates equal digit for digit
+PASS mound-move: published energy, volumes/residuals and topology identical
+PASS mound-move: published state saved
+PASS mound: move preserves scale
+PASS evolve.move: named control and reachable manual
+PASS evolve.move: production form opens
+PASS evolve.move: exact command preview
+PASS mound: negative move
+PASS mound-negative-move: engine reports complete
+PASS mound-negative-move: energy, scale, bound and coordinates equal digit for digit
+PASS mound-negative-move: published energy, volumes/residuals and topology identical
+PASS mound-negative-move: published state saved
+PASS mound: disable automatic recalculation
+PASS mound: coordinate edit leaves stale energy
+PASS mound: stale energy measured
+PASS evolve.recalc: named control and reachable manual
+PASS evolve.recalc: production form opens
+PASS evolve.recalc: exact command preview
+PASS mound: explicit recalc
+PASS mound-recalc: engine reports complete
+PASS mound-recalc: energy, scale, bound and coordinates equal digit for digit
+PASS mound-recalc: published energy, volumes/residuals and topology identical
+PASS mound-recalc: published state saved
+PASS mound: explicit recalc refreshes energy
+PASS evolve.pause: named control and reachable manual
+PASS evolve.pause: production form opens
+PASS evolve.pause: exact command preview
+PASS pause exposes real input prompt
+PASS pause waits for an explicit user reply
+PASS mound: pause then explicit continue
+PASS mound-pause: engine reports complete
+PASS mound-pause: energy, scale, bound and coordinates equal digit for digit
+PASS mound-pause: published energy, volumes/residuals and topology identical
+PASS mound-pause: published state saved
+PASS mound: small initial scale
+PASS evolve.burchard: named control and reachable manual
+PASS evolve.burchard: production form opens
+PASS evolve.burchard: exact command preview
+PASS mound: scale ramp
+PASS mound-burchard: engine reports complete
+PASS mound-burchard: energy, scale, bound and coordinates equal digit for digit
+PASS mound-burchard: published energy, volumes/residuals and topology identical
+PASS mound-burchard: published state saved
+PASS mound: ramp restores scale and mode
+PASS mound: fixed mode before ramp
+PASS evolve.burchard: named control and reachable manual
+PASS evolve.burchard: production form opens
+PASS evolve.burchard: exact command preview
+PASS mound: ramp in fixed mode
+PASS mound-fixed-burchard: engine reports complete
+PASS mound-fixed-burchard: energy, scale, bound and coordinates equal digit for digit
+PASS mound-fixed-burchard: published energy, volumes/residuals and topology identical
+PASS mound-fixed-burchard: published state saved
+PASS mound: fixed mode restored
+PASS mound: identical Ritz seed
+PASS analysis.ritz: named control and reachable manual
+PASS analysis.ritz: production form opens
+PASS analysis.ritz: exact command preview
+PASS mound: existing Ritz registry action is the demonstrated alias
+PASS mound-ritz: engine reports complete
+PASS mound-ritz: energy, scale, bound and coordinates equal digit for digit
+PASS mound-ritz: published energy, volumes/residuals and topology identical
+PASS mound-ritz: published state saved
+PASS evolve.notch: named control and reachable manual
+PASS evolve.notch: production form opens
+PASS evolve.notch: exact command preview
+PASS mound: notch control
+PASS mound-notch: engine reports complete
+PASS mound-notch: energy, scale, bound and coordinates equal digit for digit
+PASS mound-notch: published energy, volumes/residuals and topology identical
+PASS mound-notch: published state saved
+PASS mound: notch actually changes topology
+PASS mound: engine consistency check after notching
+PASS all parity commands accepted without engine errors
+PASS CLI replay saved
+PASS fresh CLI starts at p1
+PASS fresh CLI replay exits successfully
+PASS cube-bound: CLI report equals control digit for digit
+PASS cube-gradient: CLI report equals control digit for digit
+PASS cube-move: CLI report equals control digit for digit
+PASS cube-negative-move: CLI report equals control digit for digit
+PASS cube-recalc: CLI report equals control digit for digit
+PASS cube-pause: CLI report equals control digit for digit
+PASS cube-burchard: CLI report equals control digit for digit
+PASS cube-fixed-burchard: CLI report equals control digit for digit
+PASS cube-ritz: CLI report equals control digit for digit
+PASS cube-notch: CLI report equals control digit for digit
+PASS mound-bound: CLI report equals control digit for digit
+PASS mound-gradient: CLI report equals control digit for digit
+PASS mound-move: CLI report equals control digit for digit
+PASS mound-negative-move: CLI report equals control digit for digit
+PASS mound-recalc: CLI report equals control digit for digit
+PASS mound-pause: CLI report equals control digit for digit
+PASS mound-burchard: CLI report equals control digit for digit
+PASS mound-fixed-burchard: CLI report equals control digit for digit
+PASS mound-ritz: CLI report equals control digit for digit
+PASS mound-notch: CLI report equals control digit for digit
+PASS invalid arguments refused before dispatch
+PASS validation changes no state
+PASS nonpositive angle recovers through engine validation
+PASS engine usable after recoverable error
+PASS panel refresh sends no commands, including recalc
+PASS script pause waits
+PASS b breaks the paused script
+PASS close reaches NO_MODEL
+PASS evolve.optimize: NO_MODEL refused
+PASS analysis.ritz: NO_MODEL refused
+PASS evolve.move: NO_MODEL refused
+PASS evolve.recalc: NO_MODEL refused
+PASS evolve.pause: NO_MODEL refused
+PASS evolve.notch: NO_MODEL refused
+PASS evolve.burchard: NO_MODEL refused
+PASS load simplex fixture
+PASS notch unavailable on simplex by published capability
+PASS model reopens after motion session
+checks 230
+RESULT PASS

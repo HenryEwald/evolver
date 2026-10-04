@@ -15,6 +15,7 @@ class QuantityPanel;
 class ModelSettingsPanel;
 class ProgramPanel;
 struct ActionSpec;
+struct ParamSpec;
 class ActionForm;
 class QAction;
 class QDialog;
@@ -262,6 +263,12 @@ public:
     // inside one model generation, stamped with the revision it was last
     // confirmed at (D-011, D-042). Every property shown comes from an
     // on-demand engine query, and every edit goes out through `dispatch`.
+    struct MeshOperand { ElementKey key; QString session; };
+    QMap<QString,MeshOperand> meshOperands;
+    QString captureMeshOperand(const ParamSpec &,QString *value);
+    QString meshOperandProblem(const ActionSpec &,const QMap<QString,QString> &) const;
+    // 21am2: element creation checks that need the published model.
+    QString elementCreationProblem(const ActionSpec &,const QMap<QString,QString> &) const;
     ElementKey selection;
     QJsonObject selectionEntry;      // the engine's last published properties
     bool selectionStale=false;       // the revision moved; awaiting an answer
@@ -703,6 +710,9 @@ int verifyStartupOptions(Shell &,Engine &,const QString &,const QString &);  // 
 int verifySession(Shell &,Engine &,const QString &,const QString &);         // 21ae
 int verifySessionFiles(Shell &,Engine &,const QString &,const QString &);    // 21af
 int verifyExternalIO(Shell &,Engine &,const QString &,const QString &);      // 21ag
+int verifyDisplayEntry(Shell &,Engine &,const QString &,const QString &);    // 21ah
+int verifyDisplayText(Shell &,Engine &,const QString &,const QString &);     // 21ah1
+int verifyDisplayBackend(Shell &,Engine &,const QString &,const QString &);  // 21ah2
 int verifyRuntimeCommands(Shell &,Engine &,const QString &,const QString &); // 21ac1
 int verifyGeometryCalls(Shell &,Engine &,const QString &,const QString &);   // 21ac2
 int verifyTransformDefinitions(Shell &,Engine &,const QString &,const QString &);   // 21ac3

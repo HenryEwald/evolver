@@ -28,6 +28,9 @@ struct DisplayState
     // How this engine packs an element ID, so a label shows the index the
     // interpreter itself prints rather than a guess (capabilities).
     int idOffsetBits = 0, idValidBit = 0;
+    struct Text { int id; QString text; double x,y; };
+    QVector<Text> texts;         // engine display_text entries, window units
+    bool textsTruncated = false;
 };
 
 // The integrated viewport (phase 09). It renders the engine's own complete

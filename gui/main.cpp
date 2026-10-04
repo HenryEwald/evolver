@@ -8,6 +8,19 @@
 #include <QTimer>
 #include <QScreen>
 
+int verifyJiggle(Shell &,Engine &,const QString &,const QString &);
+int verifyTopologyToggles(Shell &,Engine &,const QString &,const QString &);
+int verifyMergeRebody(Shell &,Engine &,const QString &,const QString &);
+int verifyDeleteDissolve(Shell &,Engine &,const QString &,const QString &);
+int verifyTorusDuplicate(Shell &,Engine &,const QString &,const QString &);
+int verifyModelOrder(Shell &,Engine &,const QString &,const QString &);
+int verifyRuntimeAttributes(Shell &,Engine &,const QString &,const QString &);
+int verifyElementCreation(Shell &,Engine &,const QString &,const QString &);
+int verifyTopologySettings(Shell &,Engine &,const QString &,const QString &);
+int verifyOptimization(Shell &,Engine &,const QString &,const QString &);
+int verifyGravity(Shell &,Engine &,const QString &,const QString &);
+int verifyCameraCommands(Shell &,Engine &,const QString &,const QString &);
+
 int main(int argc, char **argv)
 {
     // Desktop OpenGL is required for the native feasibility gate.
@@ -28,6 +41,18 @@ int main(int argc, char **argv)
     } else {
         QString executable=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-engine.exe");
         QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir,verifyAcceptanceDir,verifyModelTextDir,verifyBindingDir,verifyLexicalDir,verifyAliasesDir,verifyMacrosDir,verifyInternalsDir,verifySpecialDir,verifyStringsDir,verifyReferencesDir,verifyIntegrandsDir,verifyElementValuesDir,verifyElementFlagsDir,verifyAttributesDir,verifyTolerancesDir,verifyEvolutionSettingsDir,verifyQuantityMethodsDir,verifyLegacyEnergiesDir,verifyPhysicalSettingsDir,verifyTorusDisplayDir,verifyViewTransformsDir,verifyMetricViewDir,verifySelectorsDir,verifyElementOpsDir,verifyVariablesDir,verifyArraysDir,verifyTargetsDir,verifyDefinitionsDir,verifyOutputDir,verifyFileCommandsDir,verifyStartupDir,verifySessionDir,verifySessionFilesDir,verifyExternalIODir,verifyRuntimeDir,verifyGeometryCallsDir,verifyTransformDefsDir;
+        QString verifyJiggleDir;
+        QString verifyTopologySettingsDir;
+        QString verifyTopologyTogglesDir;
+        QString verifyTorusDuplicateDir;
+        QString verifyModelOrderDir;
+        QString verifyRuntimeAttributesDir;
+        QString verifyElementCreationDir;
+        QString verifyMergeRebodyDir;
+        QString verifyDeleteDissolveDir;
+        QString verifyOptimizationDir;
+        QString verifyGravityDir;
+        QString verifyDisplayEntryDir,verifyDisplayTextDir,verifyDisplayBackendDir,verifyCameraCommandsDir;
         for(int i=1;i<args.size();i++) {
             if(i+1>=args.size()) return 2;
             const auto option=args[i],value=args[++i];
@@ -102,6 +127,21 @@ int main(int argc, char **argv)
             else if(option=="--verify-session") verifySessionDir=value;
             else if(option=="--verify-session-files") verifySessionFilesDir=value;
             else if(option=="--verify-external-io") verifyExternalIODir=value;
+            else if(option=="--verify-display-entry") verifyDisplayEntryDir=value;
+            else if(option=="--verify-display-text") verifyDisplayTextDir=value;
+            else if(option=="--verify-display-backend") verifyDisplayBackendDir=value;
+            else if(option=="--verify-jiggle") verifyJiggleDir=value;
+            else if(option=="--verify-topology-toggles") verifyTopologyTogglesDir=value;
+            else if(option=="--verify-merge-rebody") verifyMergeRebodyDir=value;
+            else if(option=="--verify-delete-dissolve") verifyDeleteDissolveDir=value;
+            else if(option=="--verify-torus-duplicate") verifyTorusDuplicateDir=value;
+            else if(option=="--verify-model-order") verifyModelOrderDir=value;
+            else if(option=="--verify-runtime-attributes") verifyRuntimeAttributesDir=value;
+            else if(option=="--verify-element-creation") verifyElementCreationDir=value;
+            else if(option=="--verify-topology-settings") verifyTopologySettingsDir=value;
+            else if(option=="--verify-optimization") verifyOptimizationDir=value;
+            else if(option=="--verify-gravity") verifyGravityDir=value;
+            else if(option=="--verify-camera-commands") verifyCameraCommandsDir=value;
             else if(option=="--verify-runtime-commands") verifyRuntimeDir=value;
             else if(option=="--verify-geometry-calls") verifyGeometryCallsDir=value;
             else if(option=="--verify-transform-definitions") verifyTransformDefsDir=value;
@@ -321,6 +361,51 @@ int main(int argc, char **argv)
         });
         if(!verifyExternalIODir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyExternalIODir,executable] {
             app.exit(verifyExternalIO(shell,*shell.engine,executable,verifyExternalIODir));
+        });
+        if(!verifyDisplayEntryDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyDisplayEntryDir,executable] {
+            app.exit(verifyDisplayEntry(shell,*shell.engine,executable,verifyDisplayEntryDir));
+        });
+        if(!verifyDisplayTextDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyDisplayTextDir,executable] {
+            app.exit(verifyDisplayText(shell,*shell.engine,executable,verifyDisplayTextDir));
+        });
+        if(!verifyDisplayBackendDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyDisplayBackendDir,executable] {
+            app.exit(verifyDisplayBackend(shell,*shell.engine,executable,verifyDisplayBackendDir));
+        });
+        if(!verifyJiggleDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyJiggleDir,executable] {
+            app.exit(verifyJiggle(shell,*shell.engine,executable,verifyJiggleDir));
+        });
+        if(!verifyTopologyTogglesDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyTopologyTogglesDir,executable] {
+            app.exit(verifyTopologyToggles(shell,*shell.engine,executable,verifyTopologyTogglesDir));
+        });
+        if(!verifyMergeRebodyDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyMergeRebodyDir,executable] {
+            app.exit(verifyMergeRebody(shell,*shell.engine,executable,verifyMergeRebodyDir));
+        });
+        if(!verifyDeleteDissolveDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyDeleteDissolveDir,executable] {
+            app.exit(verifyDeleteDissolve(shell,*shell.engine,executable,verifyDeleteDissolveDir));
+        });
+        if(!verifyTorusDuplicateDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyTorusDuplicateDir,executable] {
+            app.exit(verifyTorusDuplicate(shell,*shell.engine,executable,verifyTorusDuplicateDir));
+        });
+        if(!verifyModelOrderDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyModelOrderDir,executable] {
+            app.exit(verifyModelOrder(shell,*shell.engine,executable,verifyModelOrderDir));
+        });
+        if(!verifyRuntimeAttributesDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyRuntimeAttributesDir,executable] {
+            app.exit(verifyRuntimeAttributes(shell,*shell.engine,executable,verifyRuntimeAttributesDir));
+        });
+        if(!verifyElementCreationDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyElementCreationDir,executable] {
+            app.exit(verifyElementCreation(shell,*shell.engine,executable,verifyElementCreationDir));
+        });
+        if(!verifyTopologySettingsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyTopologySettingsDir,executable] {
+            app.exit(verifyTopologySettings(shell,*shell.engine,executable,verifyTopologySettingsDir));
+        });
+        if(!verifyOptimizationDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyOptimizationDir,executable] {
+            app.exit(verifyOptimization(shell,*shell.engine,executable,verifyOptimizationDir));
+        });
+        if(!verifyGravityDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyGravityDir,executable] {
+            app.exit(verifyGravity(shell,*shell.engine,executable,verifyGravityDir));
+        });
+        if(!verifyCameraCommandsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyCameraCommandsDir,executable] {
+            app.exit(verifyCameraCommands(shell,*shell.engine,executable,verifyCameraCommandsDir));
         });
         if(!verifySessionFilesDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifySessionFilesDir,executable] {
             app.exit(verifySessionFiles(shell,*shell.engine,executable,verifySessionFilesDir));

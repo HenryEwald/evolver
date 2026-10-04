@@ -1,0 +1,273 @@
+PASS real engine ready
+PASS real Qt window exposed off desktop
+PASS real GPU context
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+PASS independent engine at identical thread count
+PASS cube: identical nonzero body density
+PASS evolve.gravity: named control and reachable manual
+PASS evolve.gravity: production form opens
+PASS evolve.gravity: exact command preview
+PASS cube: constant expression control
+PASS cube-constant: engine reports complete
+PASS cube-constant: energy, flag, constant and coordinates equal digit for digit
+PASS cube-constant: published energy, volumes/residuals and topology identical
+PASS cube-constant: published state saved
+FAIL cube: nonzero constant enables gravity
+PASS evolve.gravity_toggle: named control and reachable manual
+PASS evolve.gravity_toggle: production form opens
+PASS evolve.gravity_toggle: exact command preview
+PASS cube: explicit off control
+PASS cube-off: engine reports complete
+PASS cube-off: energy, flag, constant and coordinates equal digit for digit
+PASS cube-off: published energy, volumes/residuals and topology identical
+PASS cube-off: published state saved
+FAIL cube: off keeps constant and changes energy
+PASS evolve.gravity_toggle: named control and reachable manual
+PASS evolve.gravity_toggle: production form opens
+PASS evolve.gravity_toggle: exact command preview
+PASS cube: explicit on control
+PASS cube-on: engine reports complete
+PASS cube-on: energy, flag, constant and coordinates equal digit for digit
+PASS cube-on: published energy, volumes/residuals and topology identical
+PASS cube-on: published state saved
+PASS cube: fixed evolution under gravity
+PASS cube-evolved: engine reports complete
+PASS cube-evolved: energy, flag, constant and coordinates equal digit for digit
+PASS cube-evolved: published energy, volumes/residuals and topology identical
+PASS cube-evolved: published state saved
+PASS evolve.gravity_prompt: named control and reachable manual
+PASS evolve.gravity_prompt: production form opens
+PASS evolve.gravity_prompt: exact command preview
+PASS evolve.gravity_prompt: ordered reply preview
+PASS cube: built-in G negative expression prompt
+PASS cube-negative: engine reports complete
+PASS cube-negative: energy, flag, constant and coordinates equal digit for digit
+PASS cube-negative: published energy, volumes/residuals and topology identical
+PASS cube-negative: published state saved
+FAIL cube: negative constant enables gravity
+PASS cube: evolve with negative gravity
+PASS cube-negative-evolved: engine reports complete
+PASS cube-negative-evolved: energy, flag, constant and coordinates equal digit for digit
+PASS cube-negative-evolved: published energy, volumes/residuals and topology identical
+PASS cube-negative-evolved: published state saved
+PASS evolve.gravity_prompt: named control and reachable manual
+PASS evolve.gravity_prompt: production form opens
+PASS evolve.gravity_prompt: exact command preview
+PASS evolve.gravity_prompt: ordered reply preview
+PASS cube: G zero control
+PASS cube-zero: engine reports complete
+PASS cube-zero: energy, flag, constant and coordinates equal digit for digit
+PASS cube-zero: published energy, volumes/residuals and topology identical
+PASS cube-zero: published state saved
+FAIL cube: zero disables gravity
+PASS evolve.gravity_toggle: named control and reachable manual
+PASS evolve.gravity_toggle: production form opens
+PASS evolve.gravity_toggle: exact command preview
+PASS cube: on with stored zero
+PASS cube-zero-on: engine reports complete
+PASS cube-zero-on: energy, flag, constant and coordinates equal digit for digit
+PASS cube-zero-on: published energy, volumes/residuals and topology identical
+PASS cube-zero-on: published state saved
+FAIL cube: explicit on keeps zero constant
+PASS evolve.gravity_prompt: named control and reachable manual
+PASS evolve.gravity_prompt: production form opens
+PASS evolve.gravity_prompt: exact command preview
+PASS evolve.gravity_prompt: ordered reply preview
+PASS cube: blank G reply keeps flag and constant
+PASS cube-blank: engine reports complete
+PASS cube-blank: energy, flag, constant and coordinates equal digit for digit
+PASS cube-blank: published energy, volumes/residuals and topology identical
+PASS cube-blank: published state saved
+PASS evolve.gravity_assign: named control and reachable manual
+PASS evolve.gravity_assign: production form opens
+PASS evolve.gravity_assign: exact command preview
+PASS cube: direct variable assignment control
+PASS cube: direct assignment preserves legacy stale energy
+PASS cube-assigned: engine reports complete
+PASS cube-assigned: energy, flag, constant and coordinates equal digit for digit
+PASS cube-assigned: published energy, volumes/residuals and topology identical
+PASS cube-assigned: published state saved
+FAIL cube: assignment updates constant and flag
+PASS cube: evolution refreshes assignment energy
+PASS cube-assigned-evolved: engine reports complete
+PASS cube-assigned-evolved: energy, flag, constant and coordinates equal digit for digit
+PASS cube-assigned-evolved: published energy, volumes/residuals and topology identical
+PASS cube-assigned-evolved: published state saved
+PASS evolve.gravity: named control and reachable manual
+PASS evolve.gravity: production form opens
+PASS evolve.gravity: exact command preview
+PASS cube: constant setter zero
+PASS cube-set-zero: engine reports complete
+PASS cube-set-zero: energy, flag, constant and coordinates equal digit for digit
+PASS cube-set-zero: published energy, volumes/residuals and topology identical
+PASS cube-set-zero: published state saved
+FAIL cube: setter zero disables gravity
+PASS both engines load mound
+PASS mound: identical nonzero body density
+PASS evolve.gravity: named control and reachable manual
+PASS evolve.gravity: production form opens
+PASS evolve.gravity: exact command preview
+PASS mound: constant expression control
+PASS mound-constant: engine reports complete
+PASS mound-constant: energy, flag, constant and coordinates equal digit for digit
+PASS mound-constant: published energy, volumes/residuals and topology identical
+PASS mound-constant: published state saved
+FAIL mound: nonzero constant enables gravity
+PASS evolve.gravity_toggle: named control and reachable manual
+PASS evolve.gravity_toggle: production form opens
+PASS evolve.gravity_toggle: exact command preview
+PASS mound: explicit off control
+PASS mound-off: engine reports complete
+PASS mound-off: energy, flag, constant and coordinates equal digit for digit
+PASS mound-off: published energy, volumes/residuals and topology identical
+PASS mound-off: published state saved
+FAIL mound: off keeps constant and changes energy
+PASS evolve.gravity_toggle: named control and reachable manual
+PASS evolve.gravity_toggle: production form opens
+PASS evolve.gravity_toggle: exact command preview
+PASS mound: explicit on control
+PASS mound-on: engine reports complete
+PASS mound-on: energy, flag, constant and coordinates equal digit for digit
+PASS mound-on: published energy, volumes/residuals and topology identical
+PASS mound-on: published state saved
+PASS mound: fixed evolution under gravity
+PASS mound-evolved: engine reports complete
+PASS mound-evolved: energy, flag, constant and coordinates equal digit for digit
+PASS mound-evolved: published energy, volumes/residuals and topology identical
+PASS mound-evolved: published state saved
+PASS evolve.gravity_prompt: named control and reachable manual
+PASS evolve.gravity_prompt: production form opens
+PASS evolve.gravity_prompt: exact command preview
+PASS evolve.gravity_prompt: ordered reply preview
+PASS mound: built-in G negative expression prompt
+PASS mound-negative: engine reports complete
+PASS mound-negative: energy, flag, constant and coordinates equal digit for digit
+PASS mound-negative: published energy, volumes/residuals and topology identical
+PASS mound-negative: published state saved
+FAIL mound: negative constant enables gravity
+PASS mound: evolve with negative gravity
+PASS mound-negative-evolved: engine reports complete
+PASS mound-negative-evolved: energy, flag, constant and coordinates equal digit for digit
+PASS mound-negative-evolved: published energy, volumes/residuals and topology identical
+PASS mound-negative-evolved: published state saved
+PASS evolve.gravity_prompt: named control and reachable manual
+PASS evolve.gravity_prompt: production form opens
+PASS evolve.gravity_prompt: exact command preview
+PASS evolve.gravity_prompt: ordered reply preview
+PASS mound: G zero control
+PASS mound-zero: engine reports complete
+PASS mound-zero: energy, flag, constant and coordinates equal digit for digit
+PASS mound-zero: published energy, volumes/residuals and topology identical
+PASS mound-zero: published state saved
+FAIL mound: zero disables gravity
+PASS evolve.gravity_toggle: named control and reachable manual
+PASS evolve.gravity_toggle: production form opens
+PASS evolve.gravity_toggle: exact command preview
+PASS mound: on with stored zero
+PASS mound-zero-on: engine reports complete
+PASS mound-zero-on: energy, flag, constant and coordinates equal digit for digit
+PASS mound-zero-on: published energy, volumes/residuals and topology identical
+PASS mound-zero-on: published state saved
+FAIL mound: explicit on keeps zero constant
+PASS evolve.gravity_prompt: named control and reachable manual
+PASS evolve.gravity_prompt: production form opens
+PASS evolve.gravity_prompt: exact command preview
+PASS evolve.gravity_prompt: ordered reply preview
+PASS mound: blank G reply keeps flag and constant
+PASS mound-blank: engine reports complete
+PASS mound-blank: energy, flag, constant and coordinates equal digit for digit
+PASS mound-blank: published energy, volumes/residuals and topology identical
+PASS mound-blank: published state saved
+PASS evolve.gravity_assign: named control and reachable manual
+PASS evolve.gravity_assign: production form opens
+PASS evolve.gravity_assign: exact command preview
+PASS mound: direct variable assignment control
+PASS mound: direct assignment preserves legacy stale energy
+PASS mound-assigned: engine reports complete
+PASS mound-assigned: energy, flag, constant and coordinates equal digit for digit
+PASS mound-assigned: published energy, volumes/residuals and topology identical
+PASS mound-assigned: published state saved
+FAIL mound: assignment updates constant and flag
+PASS mound: evolution refreshes assignment energy
+PASS mound-assigned-evolved: engine reports complete
+PASS mound-assigned-evolved: energy, flag, constant and coordinates equal digit for digit
+PASS mound-assigned-evolved: published energy, volumes/residuals and topology identical
+PASS mound-assigned-evolved: published state saved
+PASS evolve.gravity: named control and reachable manual
+PASS evolve.gravity: production form opens
+PASS evolve.gravity: exact command preview
+PASS mound: constant setter zero
+PASS mound-set-zero: engine reports complete
+PASS mound-set-zero: energy, flag, constant and coordinates equal digit for digit
+PASS mound-set-zero: published energy, volumes/residuals and topology identical
+PASS mound-set-zero: published state saved
+FAIL mound: setter zero disables gravity
+PASS both engines redefine G
+PASS evolve.gravity_prompt: named control and reachable manual
+PASS evolve.gravity_prompt: production form opens
+PASS evolve.gravity_prompt: exact command preview
+PASS evolve.gravity_prompt: ordered reply preview
+PASS prompt control bypasses redefined G
+PASS redefined-prompt: engine reports complete
+PASS redefined-prompt: energy, flag, constant and coordinates equal digit for digit
+PASS redefined-prompt: published energy, volumes/residuals and topology identical
+PASS redefined-prompt: published state saved
+PASS evolve.gravity: named control and reachable manual
+PASS evolve.gravity: production form opens
+PASS evolve.gravity: exact command preview
+PASS constant control bypasses redefined G
+PASS redefined-constant: engine reports complete
+PASS redefined-constant: energy, flag, constant and coordinates equal digit for digit
+PASS redefined-constant: published energy, volumes/residuals and topology identical
+PASS redefined-constant: published state saved
+PASS CLI replay saved
+PASS fresh CLI starts at p1
+FAIL fresh CLI replay exits successfully
+PASS cube-constant: CLI report equals control digit for digit
+PASS cube-off: CLI report equals control digit for digit
+PASS cube-on: CLI report equals control digit for digit
+PASS cube-evolved: CLI report equals control digit for digit
+PASS cube-negative: CLI report equals control digit for digit
+PASS cube-negative-evolved: CLI report equals control digit for digit
+PASS cube-zero: CLI report equals control digit for digit
+PASS cube-zero-on: CLI report equals control digit for digit
+PASS cube-blank: CLI report equals control digit for digit
+PASS cube-assigned: CLI report equals control digit for digit
+PASS cube-assigned-evolved: CLI report equals control digit for digit
+PASS cube-set-zero: CLI report equals control digit for digit
+PASS mound-constant: CLI report equals control digit for digit
+PASS mound-off: CLI report equals control digit for digit
+PASS mound-on: CLI report equals control digit for digit
+PASS mound-evolved: CLI report equals control digit for digit
+PASS mound-negative: CLI report equals control digit for digit
+PASS mound-negative-evolved: CLI report equals control digit for digit
+PASS mound-zero: CLI report equals control digit for digit
+PASS mound-zero-on: CLI report equals control digit for digit
+PASS mound-blank: CLI report equals control digit for digit
+PASS mound-assigned: CLI report equals control digit for digit
+PASS mound-assigned-evolved: CLI report equals control digit for digit
+PASS mound-set-zero: CLI report equals control digit for digit
+PASS redefined-prompt: CLI report equals control digit for digit
+PASS redefined-constant: CLI report equals control digit for digit
+PASS invalid reply refused before dispatch: 1; g
+PASS invalid reply refused before dispatch: 1
+q
+PASS invalid reply refused before dispatch: 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
+PASS validation sends nothing and changes no published state
+PASS recoverable expression error clears prompt plan
+PASS engine usable after prompt expression error
+PASS panel refresh sends no commands
+PASS close reaches NO_MODEL
+PASS evolve.gravity: NO_MODEL refused
+PASS evolve.gravity_toggle: NO_MODEL refused
+PASS evolve.gravity_prompt: NO_MODEL refused
+PASS evolve.gravity_assign: NO_MODEL refused
+PASS load simplex capability fixture
+PASS evolve.gravity: simplex unavailable by published capability
+PASS evolve.gravity_toggle: simplex unavailable by published capability
+PASS evolve.gravity_prompt: simplex unavailable by published capability
+PASS evolve.gravity_assign: simplex unavailable by published capability
+PASS model reopens after gravity session
+checks 268
+RESULT FAIL

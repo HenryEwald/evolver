@@ -237,7 +237,7 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
     check(shell.dispatch("'P'","Files gate") &&
           wait([&] { return shell.promptPlan.isEmpty(); }),
           "an export plan that does not recognise the prompt abandons itself");
-    check(shell.transcript->toPlainText().contains("which this export did not plan for"),
+    check(shell.transcript->toPlainText().contains("which this operation did not plan for"),
           "the abandoned plan says what the engine actually asked");
     check(shell.dispatch("0","Files gate (menu cancel)") && ready(),
           "the console answers the engine's menu and the session returns to ready");
@@ -333,7 +333,7 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
           recordedCamera(workspace)==engineCamera(),
           "the workspace records the engine's own view matrix, digit for digit");
     check(workspaceCamera(workspace).value("source").toString()==
-              "engine view_matrix at the last published snapshot",
+              "engine view_matrix at the current published owner state",
           "and it names that matrix as the engine's last published one");
 
     // Move the camera the way a pointer drag does, commit it as the engine's
@@ -356,9 +356,9 @@ int verifyFiles(Shell &shell,Engine &started,const QString &directory)
     check(recordedCamera(workspaceB)==engineCamera() &&
           recordedCamera(workspaceB)!=cameraA,
           "the second workspace records the moved camera, not the first one");
-    check(workspaceCamera(workspaceB).value("source").toString()
-              .startsWith("committed to the engine"),
-          "and it says the engine has not published that matrix back yet");
+    check(workspaceCamera(workspaceB).value("source").toString().startsWith("engine view_matrix") &&
+          !shell.viewport->committed.differsFrom(shell.viewport->published,0),
+          "current owner view confirms the committed matrix without requiring a geometry capture");
 
     const auto psPathB=at("view B.eps");
     check(shell.exportGeometryFile("postscript",psPathB) && idle(),

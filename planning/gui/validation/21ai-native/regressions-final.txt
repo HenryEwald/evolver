@@ -1,0 +1,78 @@
+﻿bridge PASS 48/48 2s
+state PASS 36/36 3s
+geometry PASS 28/28 2s
+viewport PASS 46/46 3s
+actions PASS 70/70 3s
+selection PASS 84/84 8s
+evolution PASS 97/97 10s
+mesh PASS 101/101 12s
+model PASS 100/100 12s
+analysis PASS 40/40 5s
+display PASS 74/74 11s
+source PASS 27/27 2s
+files PASS 84/84 3s
+checkpoints PASS 113/113 12s
+authoring PASS 99/99 3s
+expressions PASS 71/71 9s
+constraints PASS 74/74 8s
+quantities PASS 62/62 8s
+models PASS 86/86 9s
+periodic PASS 79/79 14s
+simplex PASS 51/51 6s
+programs PASS 41/41 5s
+control PASS 56/56 10s
+procedures PASS 63/63 11s
+roundtrip KNOWN 61/72 20s 11 known
+integration PASS 50/50 18s
+acceptance PASS 48/48 9s
+model-text PASS 63/63 4s
+binding PASS 25/25 3s
+lexical PASS 55/55 4s
+aliases PASS 54/54 3s
+macros PASS 49/49 8s
+internals PASS 18/18 5s
+special PASS 19/19 8s
+strings PASS 17/17 20s
+references PASS 21/21 13s
+integrands PASS 32/32 8s
+element-values PASS 27/27 13s
+element-flags PASS 19/19 5s
+attributes PASS 20/20 6s
+tolerances PASS 17/17 5s
+evolution-settings PASS 16/16 27s
+quantity-methods PASS 20/20 28s
+torus-display PASS 52/52 6s
+view-transforms PASS 27/27 3s
+metric-view PASS 39/39 3s
+selectors PASS 31/31 6s
+element-ops PASS 28/28 6s
+variables PASS 15/15 2s
+arrays PASS 27/27 2s
+targets PASS 21/21 12s
+definitions PASS 27/27 2s
+output PASS 35/35 7s
+file-commands PASS 41/41 5s
+startup PASS 169/169 16s
+session PASS 77/77 21s
+session-files PASS 70/70 17s
+runtime-commands PASS 24/24 5s
+geometry-calls PASS 29/29 6s
+transform-definitions PASS 24/24 5s
+workflow PASS 62/62 3s
+shell PASS 24/24 3s
+external-io PASS 50/50 4s
+display-entry PASS 89/89 9s
+display-text PASS 82/82 10s
+display-backend PASS 67/67 9s
+camera-commands FAIL 170/180 20s exit 1
+    FAIL up: published matrices agree within 1e-12
+    FAIL up: drawn GUI camera agrees within 1e-12
+    FAIL down: published matrices agree within 1e-12
+    FAIL down: drawn GUI camera agrees within 1e-12
+    FAIL right: published matrices agree within 1e-12
+    FAIL right: drawn GUI camera agrees within 1e-12
+    FAIL left: published matrices agree within 1e-12
+    FAIL left: drawn GUI camera agrees within 1e-12
+    FAIL autodisplay off: published matrices agree within 1e-12
+    FAIL autodisplay off: drawn GUI camera agrees within 1e-12
+TOTAL 67 routes, 1 FAIL, 176s, parallel 4, evidence build-21-gui/r21aib (not committed)

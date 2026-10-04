@@ -22,6 +22,7 @@
 struct ParamSpec
 {
     enum Kind {
+        SelectedElement, // a captured, confirmed selection; never typed
         Count,       // a positive repetition count, e.g. the argument of `go`
         Number,      // a REAL literal or an Evolver expression evaluating to one
         Enum,        // one of a fixed set of engine words
@@ -32,6 +33,7 @@ struct ParamSpec
         Quoted       // free text, sent as an Evolver string literal
     };
     QString id, label, help;
+    QString prompt; // Expected engine prompt substring for a reply field (21aj).
     Kind kind=Number;
     QString defaultValue;
     QStringList choices;                 // Enum
@@ -39,7 +41,10 @@ struct ParamSpec
     bool mustExist=false;                // FilePath: the file has to be there
     bool directory=false;                // FilePath: an existing directory (21ae)
     bool optional=false;                 // empty is valid and adds no text (21ae)
+    bool multiline=false;                // Quoted: positioned caption text (21ah1)
     // A parameter that only applies when another parameter has a given value.
+    // 21am1: dependsValue may list alternatives separated by '|', and a
+    // leading '!' makes the parameter apply when the value is none of them.
     QString dependsOn,dependsValue;
     // V13a. Number: the Selector parameter whose generated elements this
     // expression is evaluated on, so a bare attribute such as `length` refers
@@ -103,6 +108,8 @@ QString substitute(const ParamSpec &,const QString &value);
 // set when some parameter is not yet valid.
 QString preview(const ActionSpec &,const QMap<QString,QString> &values,QString *error);
 bool applies(const ParamSpec &,const QMap<QString,QString> &values);
+// 21am2: top-level comma-separated arguments of a function call.
+QStringList splitArguments(const QString &);
 QMap<QString,QString> defaults(const ActionSpec &);
 
 // An Evolver string literal: only the backslash and the quote need escaping.

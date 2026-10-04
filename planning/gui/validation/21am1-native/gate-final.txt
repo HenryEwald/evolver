@@ -1,0 +1,7 @@
+﻿internals PASS 18/18 6s
+actions PASS 70/70 3s
+runtime-attributes PASS 231/231 26s
+delete-dissolve PASS 156/156 18s
+acceptance FAIL 47/48 11s exit 1
+    FAIL kept-text author gesture measured at 5000 vertices: 116.5 ms; TARGET MISSED, recorded on card 21ab3 (preserving model patches re-import the file)
+TOTAL 5 routes, 1 FAIL, 26s, parallel 4, evidence build-21-gui/r21am1-final (not committed)

@@ -1,0 +1,67 @@
+﻿bridge PASS 48/48 3s
+state PASS 36/36 3s
+geometry PASS 28/28 3s
+viewport PASS 46/46 4s
+actions PASS 70/70 3s
+selection PASS 84/84 9s
+evolution PASS 97/97 11s
+mesh PASS 101/101 12s
+model PASS 100/100 13s
+analysis PASS 40/40 6s
+display PASS 74/74 11s
+source FAIL 25/27 3s exit 1
+    FAIL the bad nested script returns to a ready boundary
+    FAIL the structured source diagnostic reaches the editor
+files PASS 84/84 3s
+checkpoints PASS 113/113 12s
+authoring PASS 99/99 4s
+expressions PASS 71/71 10s
+constraints PASS 74/74 10s
+quantities PASS 62/62 9s
+models PASS 86/86 10s
+periodic PASS 79/79 15s
+simplex PASS 51/51 7s
+programs PASS 41/41 6s
+control PASS 56/56 11s
+procedures PASS 63/63 12s
+roundtrip KNOWN 61/72 21s 11 known (passed on retry; first run: roundtrip FAIL 60/72 21s exit 1)
+integration PASS 50/50 19s
+acceptance FAIL 47/48 10s exit 1
+    FAIL kept-text author gesture measured at 5000 vertices: 102.1 ms; TARGET MISSED, recorded on card 21ab3 (preserving model patches re-import the file)
+model-text PASS 63/63 5s
+binding PASS 25/25 4s
+lexical PASS 55/55 5s
+aliases PASS 54/54 4s
+macros PASS 49/49 9s
+internals PASS 18/18 5s
+special PASS 19/19 10s
+strings PASS 17/17 21s
+references PASS 21/21 14s
+integrands PASS 32/32 10s
+element-values PASS 27/27 18s
+element-flags PASS 19/19 7s
+attributes PASS 20/20 8s
+tolerances PASS 17/17 6s
+evolution-settings PASS 16/16 25s
+quantity-methods PASS 20/20 30s
+torus-display PASS 52/52 6s
+view-transforms PASS 27/27 4s
+metric-view PASS 39/39 3s
+selectors PASS 31/31 7s
+element-ops PASS 28/28 8s
+variables PASS 15/15 2s
+arrays PASS 27/27 2s
+targets PASS 21/21 13s
+definitions PASS 27/27 2s
+output PASS 35/35 8s
+file-commands PASS 41/41 6s
+startup PASS 169/169 18s
+session PASS 77/77 22s
+session-files PASS 70/70 17s
+runtime-commands PASS 24/24 5s
+geometry-calls PASS 29/29 7s
+transform-definitions PASS 24/24 6s
+workflow PASS 62/62 3s
+shell PASS 24/24 3s
+external-io PASS 50/50 4s
+TOTAL 63 routes, 2 FAIL, 185s, parallel 4, evidence build-21-gui/21ag-timing-final-regressions (not committed)

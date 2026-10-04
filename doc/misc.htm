@@ -16,7 +16,17 @@ used as name pointers elsewhere for ambiguity, incredible obscurity,
  or some other reason.
 <hr>
 <a name="alice"></a>   <h3>Alice</h3>
-A keyword for a special purpose command not documented.
+A scale-ramping iteration command. Syntax:
+<pre>  burchard <i>steps</i></pre>
+Starts at the current scale, uses fixed motion with scale
+<tt>initial_scale/(1-i*i/(steps*steps))</tt> for iterations
+<tt>i = 0</tt> through <tt>steps-1</tt>, then restores the starting scale
+and motion mode on normal completion. Set a small starting scale with
+<a href="commands.htm#set">set scale</a> first. The count is an integer;
+keep it at most 46340 to avoid overflow in the legacy integer square.
+This command does not check the interrupt flag between its iterations;
+Stop is not a guarantee of early completion. The legacy ramp has no
+cleanup guard if an iteration raises a recoverable error.
 <hr>
 
 <a name="area"></a><h3>Area</h3>

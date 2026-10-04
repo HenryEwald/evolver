@@ -1,0 +1,18 @@
+energy 1.0196152422706632
+// Id               X                Y               Z
+  1                  0                 0                 0
+  2                  1                 0                 0
+  3                  0                 1                 0
+  5                  1                 0               0.2
+  6                  0                 1               0.2
+// Id    endpoints
+  1       1    2     /*length 1*/ 
+  2       2    3     /*length 1.41421*/ 
+  3       3    1     /*length 1*/ 
+  4       1    5     /*length 1.0198*/ 
+  5       5    6     /*length 1.41421*/ 
+  6       6    1     /*length 1.0198*/ 
+// Id    edges
+  1   1 2 3 /*area 0.5*/
+  2   4 5 6 /*area 0.519615*/
+// Id    facets

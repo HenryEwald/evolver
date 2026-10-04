@@ -115,7 +115,7 @@ int verifyActions(Shell &shell, Engine &engine, const QString &directory)
         if (action.title.isEmpty() || action.summary.isEmpty() ||
             action.commandTemplate.isEmpty()) schemaOk = false;
         for (const auto &parameter : action.parameters)
-            if (!action.commandTemplate.contains("{" + parameter.id + "}"))
+            if (!action.commandTemplate.contains("{" + parameter.id + "}") && parameter.prompt.isEmpty())
                 schemaOk = false;
     }
     check(manualsOk, "every registry action links a manual page and anchor that exist");

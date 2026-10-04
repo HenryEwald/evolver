@@ -558,6 +558,22 @@ void Viewport::paintGL()
     }
     painter.setPen(Qt::white);
     QString text;
+    if (!authorMode && live) {
+        QFont font("Helvetica"); font.setPixelSize(18);
+        painter.setFont(font); painter.setPen(Qt::black);
+        for (const auto &entry : settings.texts) {
+            if (!std::isfinite(entry.x) || !std::isfinite(entry.y)) continue;
+            double y=entry.y;
+            for (const auto &line : entry.text.split('\n')) {
+                // Legacy bitmap text uses a baseline in lower-left window
+                // units; every newline lowers that baseline by 18 pixels.
+                if(entry.x>=0 && entry.x<=1 && y>=0 && y<=1)
+                    painter.drawText(QPointF(entry.x*width(),(1-y)*height()),line);
+                y-=18.0/height();
+            }
+        }
+        painter.setFont(QFont()); painter.setPen(Qt::white);
+    }
     if (!failure.isEmpty())
         text = "Viewport unavailable — " + failure +
                "\nThe console and the engine are unaffected.";

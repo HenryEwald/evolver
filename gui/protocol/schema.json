@@ -1088,6 +1088,61 @@
                   },
                   "additionalProperties": true
                 },
+                "display": {
+                  "$comment": "Optional additive display state. Card 21ah1 (D-108) adds engine-owned positioned text, bounded by the shared detail budget. Entries are complete or omitted; texts_truncated declares omissions. IDs live only within model_generation; coordinates are lower-left window units, independent of the camera. Absence means unknown.",
+                  "type": "object",
+                  "properties": {
+                    "texts": {
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "x", "y", "text"],
+                        "properties": {
+                          "id": {"type": "string", "pattern": "^[1-9][0-9]*$"},
+                          "x": {"type": "string"},
+                          "y": {"type": "string"},
+                          "text": {"type": "string"}
+                        },
+                        "additionalProperties": true
+                      }
+                    },
+                    "text_count": {"type": "string", "pattern": "^(0|[1-9][0-9]*)$"},
+                    "text_id_limit": {"type": "string", "pattern": "^[1-9][0-9]*$"},
+                    "texts_truncated": {"type": "boolean"},
+                    "colorfile": {"type": "string"},
+                    "view_dimension": {"type": "string", "pattern": "^[1-9][0-9]*$"},
+                    "view_matrix": {"type": "array", "items": {"type": "string"}},
+                    "transform_color_count": {"type": "string", "pattern": "^(0|[1-9][0-9]*)$"},
+                    "view_transform_swap_colors": {"type": "array", "items": {"type": "string", "pattern": "^-?[0-9]+$"}},
+                    "transform_colors_truncated": {"type": "boolean"},
+                    "periods_available": {"type": "boolean"},
+                    "periods_truncated": {"type": "boolean"},
+                    "torus_periods": {"type": "array", "items": {"type": "array", "items": {"type": "string"}}},
+                    "inverse_periods": {"type": "array", "items": {"type": "array", "items": {"type": "string"}}}
+                  },
+                  "additionalProperties": true
+                },
+                "topology_settings": {
+                  "$comment": "21ak/21ak1, D-114/D-115. Optional additive owner-state reads; absent without a model and unknown when absent. No implicit recalc. Refinement can change autochop_length. Enabling pop_disjoin/pop_enjoin or pop_to_edge/pop_to_face clears the counterpart in the engine.",
+                  "type": "object",
+                  "properties": {
+                    "autopop": {"type": "boolean"},
+                    "autopop_quartic": {"type": "boolean"},
+                    "autochop": {"type": "boolean"},
+                    "autochop_length": {"type": "string"},
+                    "immediate_autopop": {"type": "boolean"},
+                    "star_finagling": {"type": "boolean"},
+                    "force_deletion": {"type": "boolean"},
+                    "pop_disjoin": {"type": "boolean"},
+                    "pop_enjoin": {"type": "boolean"},
+                    "pop_to_edge": {"type": "boolean"},
+                    "pop_to_face": {"type": "boolean"},
+                    "kraynikpopvertex": {"type": "boolean"},
+                    "kraynikpopedge": {"type": "boolean"}
+                  },
+                  "additionalProperties": true
+                },
                 "mesh_counts": {
                   "$comment": "Phase 14, D-049. Optional and additive: present whenever a model is loaded, absent otherwise, and its absence means unknown rather than zero. Each value is the interpreter's own operation counter (web.h), read without touching counts_reported or counts_changed, so publication changes neither what the engine prints nor when it zeroes a counter. A counter is zeroed when that operation next runs after having been reported, so the value at a boundary is the count from the most recent batch of that operation; an operation whose generator matched no element leaves the previous value standing.",
                   "type": "object",

@@ -214,6 +214,26 @@ solver, so `values_stale` (the same timestamp test `show_volumes()` uses) and
 `volumes_current` report that stored values predate the last mutation instead of
 silently recomputing them; refreshing them stays an explicit user command.
 
+### Positioned annotations, added in card 21ah1 (D-108)
+
+Card 21ah1 (D-108) adds optional positioned annotations to `values.display`:
+`texts` entries contain the engine's one-based `id`, exact REAL strings `x`
+and `y`, and `text`. Coordinates are window units from lower left (0,0) to
+upper right (1,1), independent of camera and model geometry. `text_count`
+reports the engine count, `text_id_limit` its MAXTEXTS, and `texts_truncated`
+declares whole entries omitted by the shared control-frame detail budget
+(including worst-case JSON escaping). Text publication spends that budget
+before other detail lists. IDs belong to `model_generation`; reload clears
+them and can reuse the same number. Absent fields mean unknown. Publication
+reads owner state without evaluating text or forcing a display.
+
+Optional `display.colorfile` is the remembered backend filename. Optional
+`capabilities.display_colormap` and `display_colormap_reason` report whether
+the integrated renderer can apply that resource. This build publishes false:
+the indexed primitive snapshot does not carry the file's RGB palette. The
+engine still accepts typed colorfile assignments and retains its backend
+behavior. No required v1 field, envelope, binary encoding or limit changes.
+
 ### Quantity and second-order metadata, added in phase 16 (D-053)
 
 Each quantity row additionally carries its tolerance, volume constant, absolute
@@ -864,3 +884,70 @@ build, no Windows Geomview (2414) if OOGL was compiled, or no configured reader
 endpoint in the isolated session. These optional keys are available at every
 owner boundary, including NO_MODEL; absence means unknown. No endpoint detection,
 reader lifecycle or transport fidelity is claimed. File exports are separate.
+
+## Backend arrays and current camera (21ah2 / 21ai, D-109 / D-110)
+
+Optional `values.display` fields publish `view_dimension` and row-major
+`view_matrix` at every owner boundary, independent of geometry captures. All
+entries are exact REAL strings. The snapshot's captured camera remains immutable;
+the current state camera lets a client reconcile ordinary assignments and
+graphics commands without requesting a redisplay. An in-progress local preview
+keeps its camera until committed or released. No ownership or prompt changes.
+
+`view_transform_swap_colors` contains exact integer strings from the registered
+global array, with `transform_color_count` and `transform_colors_truncated`.
+Its allocation can be empty even when the default identity transform exists.
+Whole entries spend the existing shared detail budget. Despite its READONLY
+symbol flag and manual text, this build accepts indexed stores; the GUI bounds
+them by the current published allocation, binds the form to session/generation,
+and requests an ordinary display after writing 0 or 1. It does not reinterpret
+other raw color codes. The existing `transform_swap_colors` flag governs whether
+the pipeline applies those entries. `view_transform_parity` is a disabled lexer
+keyword without a registered global replacement; reads fail with 2381 and indexed
+writes with 2380. It is published as unavailable, with no derived parity array.
+
+`periods_available` identifies loaded torus period storage. Only then are
+`torus_periods` and `inverse_periods` published as nested exact REAL strings.
+Both complete matrices spend the shared detail budget together; if unavailable
+at that budget, both are omitted and `periods_truncated` is true. Reload and
+NO_MODEL do not retain period fields. The GUI exposes only read-only views.
+
+Capabilities `close_native_display`, `transform_parity_array`,
+`transform_color_array` and `surface_zoom` carry `_reason` strings. Closing the
+native display is a measured null callback in this isolated engine. Surface
+zoom/Z deletes geometry and is unavailable for soap films with bodies, matching
+error 1540. All additions are optional under v1; required fields, frame limits,
+primitive encoding and the parser are unchanged.
+
+### 21aj2: explicit pause input (D-113)
+
+The bridge build routes PAUSE_ through the existing bridge_input with context
+`other` and prompt `Paused; hit RETURN to continue, b to break: `.
+It remains owned by the running command until the user's prompt reply:
+an empty line continues, `b` sets the legacy break flag. No automatic reply,
+new field, message or protocol-version change is introduced. The CLI retains
+its stdin route; EOF initializes the reply to empty instead of reading stale
+msg bytes. Recalc remains an explicit operation and is never used for polling.
+
+### 21ak: automatic topology settings (D-114)
+
+Optional additive `values.topology_settings` is published only with a model.
+`autopop`, `autopop_quartic`, `autochop` are boolean reads of the corresponding
+engine globals; `autochop_length` is the engine's exact REAL decimal string.
+Owner publication reads only, without recalc or mutation. Querying keeps the
+revision and settings unchanged. Absence means unknown; NO_MODEL omits the
+block. Refinement may halve the length. No message, required field, version,
+frame limit, primitive encoding or parser changes. The existing 2.30c parser
+rejects `autochop_length := value`; use `autochop := value` to set the cutoff
+without enabling the flag. This corrects the HTML manual to measured behavior.
+
+### 21ak1: remaining topology modifiers (D-115)
+
+The optional `topology_settings` object also publishes boolean reads of
+`immediate_autopop`, `star_finagling`, `force_deletion`, `pop_disjoin`,
+`pop_enjoin`, `pop_to_edge`, `pop_to_face`, `kraynikpopvertex` and
+`kraynikpopedge`. Read the corresponding interpreter globals, with no mutation
+or implied operation. Enabling disjoin/enjoin clears its counterpart; enabling
+to-edge/to-face clears its counterpart. The GUI refreshes both from owner state.
+All additions are optional, absent without a model and unknown when omitted;
+protocol v1 and its required fields remain unchanged.

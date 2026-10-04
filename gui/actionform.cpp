@@ -21,6 +21,7 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPlainTextEdit>
 #include <QListWidget>
 #include <QPushButton>
 #include <QSpinBox>
@@ -54,6 +55,10 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
     : QDialog(parent), spec(action), shell(owner)
 {
     setObjectName("actionForm_"+action.id);
+    if((action.id=="display.text_delete" || action.id=="display.transform_color") && shell && shell->engine) {
+        setProperty("annotationGeneration",shell->engine->stateGeneration);
+        setProperty("annotationSession",shell->engine->session);
+    }
     setWindowTitle(action.title);
     auto layout=new QVBoxLayout(this);
     auto summary=new QLabel(action.summary);
@@ -71,6 +76,25 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
     for(const auto &parameter : action.parameters) {
         QWidget *field=nullptr;
         switch(parameter.kind) {
+        case ParamSpec::SelectedElement: {
+            auto row=new QWidget;
+            auto rowLayout=new QHBoxLayout(row); rowLayout->setContentsMargins(0,0,0,0);
+            auto edit=new QLineEdit; edit->setReadOnly(true);
+            edit->setObjectName("edit_"+parameter.id);
+            auto capture=new QPushButton("Capture current selection");
+            capture->setObjectName("capture_"+parameter.id);
+            const auto p=parameter;
+            connect(capture,&QPushButton::clicked,this,[this,edit,p] {
+                QString value;
+                const auto token=shell?shell->captureMeshOperand(p,&value):QString();
+                edit->setProperty("meshIdentity",token);
+                edit->setText(value);
+                refresh();
+            });
+            rowLayout->addWidget(edit); rowLayout->addWidget(capture);
+            fields.insert(parameter.id+".edit",edit); field=row;
+            break;
+        }
         case ParamSpec::Enum: {
             auto box=new QComboBox;
             box->addItems(parameter.choices);
@@ -148,6 +172,13 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
             break;
         }
         default: {
+            if(parameter.multiline) {
+                auto edit=new QPlainTextEdit(parameter.defaultValue);
+                edit->setMaximumHeight(110);
+                connect(edit,&QPlainTextEdit::textChanged,this,[this] { refresh(); });
+                field=edit;
+                break;
+            }
             auto edit=new QLineEdit(parameter.defaultValue);
             connect(edit,&QLineEdit::textChanged,this,[this] { refresh(); });
             field=edit;
@@ -215,6 +246,10 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
     run->setObjectName("runButton");
     connect(buttons,&QDialogButtonBox::rejected,this,&QDialog::reject);
     connect(run,&QPushButton::clicked,this,[this] {
+        if(spec.id=="display.text_delete" && !blockUse) {
+            refresh();
+            if(!findChild<QPushButton *>("runButton")->isEnabled()) return;
+        }
         if(blockUse) {
             if(previewText.isEmpty()) return;
             blockUse(currentValues());
@@ -247,11 +282,16 @@ QMap<QString,QString> ActionForm::currentValues() const
             values.insert(parameter.id,box->currentText());
         else if(auto spin=qobject_cast<QSpinBox *>(widget))
             values.insert(parameter.id,QString::number(spin->value()));
+        else if(auto caption=qobject_cast<QPlainTextEdit *>(widget))
+            values.insert(parameter.id,caption->toPlainText());
         else if(auto edit=qobject_cast<QLineEdit *>(widget))
             values.insert(parameter.id,edit->text());
         else if(auto edit2=qobject_cast<QLineEdit *>(fields.value(parameter.id+".edit")))
             values.insert(parameter.id,edit2->text());
     }
+    for(const auto &parameter : spec.parameters)
+        if(parameter.kind==ParamSpec::SelectedElement)
+            values.insert(parameter.id+".identity",fields.value(parameter.id+".edit")->property("meshIdentity").toString());
     return values;
 }
 
@@ -260,6 +300,7 @@ void ActionForm::setValue(const QString &id,const QString &value)
     auto widget=fields.value(id);
     if(auto box=qobject_cast<QComboBox *>(widget)) box->setCurrentText(value);
     else if(auto spin=qobject_cast<QSpinBox *>(widget)) spin->setValue(value.toInt());
+    else if(auto caption=qobject_cast<QPlainTextEdit *>(widget)) caption->setPlainText(value);
     else if(auto edit=qobject_cast<QLineEdit *>(widget)) edit->setText(value);
     else if(auto edit2=qobject_cast<QLineEdit *>(fields.value(id+".edit")))
         edit2->setText(value);
@@ -285,7 +326,31 @@ void ActionForm::refresh()
 
     const auto published=shell?shell->publishedValues():QJsonObject();
     const bool haveState=shell && shell->haveEngineState();
-    const auto status=Actions::availability(spec,published,haveState);
+    auto status=Actions::availability(spec,published,haveState);
+    if(!blockUse && (spec.id=="display.text_delete" || spec.id=="display.transform_color") && shell && shell->engine &&
+       (property("annotationGeneration").toULongLong()!=shell->engine->stateGeneration ||
+        property("annotationSession").toString()!=shell->engine->session)) {
+        status.state=Actions::Availability::Disabled;
+        status.explanation=spec.id=="display.text_delete"?
+            "Annotation IDs belong to the previous model or engine session. Reopen Delete positioned text and choose a current published ID.":
+            "Transform indexes belong to the previous model or engine session. Reopen Set transform color swap.";
+    }
+    if(!blockUse && spec.id=="display.transform_color" && status.usable() && shell && shell->engine &&
+       values.value("index").toLongLong()>shell->engine->stateValues.value("display").toObject().value("transform_color_count").toString().toLongLong()) {
+        status.state=Actions::Availability::Disabled;
+        status.explanation="Index exceeds the engine's current transform color array.";
+    }
+    if(!blockUse && spec.id=="mesh.torus_duplicate" && status.usable() &&
+       values.value("period").toLongLong()>published.value("space_dimension").toString().toLongLong()) {
+        status.state=Actions::Availability::Disabled;
+        status.explanation="Period exceeds the engine's published space dimension.";
+    }
+    if(!blockUse && spec.id=="model.order_prompt" && status.usable() &&
+       published.value("model_type").toString()=="linear" &&
+       published.value("space_dimension").toString().toLongLong()>3) {
+        status.state=Actions::Availability::Disabled;
+        status.explanation="The engine supports space dimension > 3 only in the linear model (model.c).";
+    }
     availabilityLabel->setText(availabilityWord(status.state)+
         (status.explanation.isEmpty()?QString():" - "+status.explanation));
 
@@ -294,9 +359,37 @@ void ActionForm::refresh()
     if(definition) effective.commandTemplate=spec.letterTemplate;
     QString problem;
     previewText=Actions::preview(effective,values,&problem);
+    for(const auto &parameter : spec.parameters) {
+        if(parameter.kind!=ParamSpec::SelectedElement || !Actions::applies(parameter,values)) continue;
+        if(auto capture=findChild<QPushButton *>("capture_"+parameter.id))
+            capture->setEnabled(!blockUse && shell && shell->engine && !shell->selectionStale &&
+                shell->selection.revision==shell->engine->stateRevision &&
+                parameter.choices.contains(shell->selection.typeWord()));
+        const auto why=blockUse?QString("Captured runtime selections cannot be emitted as program blocks."):
+            shell?shell->meshOperandProblem(spec,values):QString("No selection owner.");
+        if(!why.isEmpty()) { previewText.clear(); problem=why; }
+    }
+    if(!blockUse && shell && !previewText.isEmpty()) {
+        const auto why=shell->elementCreationProblem(spec,values);
+        if(!why.isEmpty()) { previewText.clear(); problem=why; }
+    }
     const QString verb=blockUse?"Block emits":"Command to send";
     previewLabel->setText(previewText.isEmpty()?
         verb+": (not valid yet)":verb+":  "+previewText);
+    if(spec.id=="evolve.jiggle_once" || spec.id=="evolve.longj" || spec.id=="evolve.gravity_prompt" || spec.id=="mesh.torus_duplicate" || spec.id=="model.order_prompt") {
+        QStringList replies;
+        for(const auto &p : spec.parameters) if(Actions::applies(p,values))
+            replies << p.label+": "+(values.value(p.id).isEmpty()?"<empty reply>":values.value(p.id));
+        previewLabel->setText("Command to send: "+previewText+"\nPrompt replies in order:\n"+replies.join("\n"));
+        if(blockUse) { previewText.clear(); problem="Prompted operations run from their guided forms; they cannot be emitted as a single program block."; }
+    }
+    if(spec.id=="display.navigate" && !previewText.isEmpty()) {
+        QString visible=previewText;
+        for(int code=28;code<=31;++code)
+            visible.replace(QChar(code),QString("<0x%1>").arg(code,2,16,QChar('0')));
+        if(visible!=previewText)
+            previewLabel->setText(verb+" (one engine control byte shown in hex):  "+visible);
+    }
     errorLabel->setText(problem);
 
     if(definition)

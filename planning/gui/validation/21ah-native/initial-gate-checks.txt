@@ -1,0 +1,99 @@
+PASS real engine ready
+PASS real Qt window exposed off desktop
+PASS real GPU context active
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+PASS independent typed engine ready with autodisplay
+PASS display.open: named dock control and reachable manual anchor
+PASS display.show: named dock control and reachable manual anchor
+PASS display.show_expr: named dock control and reachable manual anchor
+PASS display.show_default: named dock control and reachable manual anchor
+PASS display.show_expr_default: named dock control and reachable manual anchor
+PASS display.show: dock opens production form
+PASS display.show: exact command preview
+PASS show facets where id <= 2: form and typed command complete
+PASS show facets where id <= 2: identical primitive counts and SHA-256
+show facets where id <= 2 edges 0 facets 24 hash 3f21a1ef6303bb07a92e7ca3d4beda57538ae08b17dc4afd3e1eb74142a29232
+PASS show facets where id <= 2: integrated viewport consumed the complete snapshot
+PASS show facets where id <= 2: History records exact dispatched text
+PASS engine shown-element reports complete
+PASS shown-element lists equal independent typed engine
+PASS viewport visible facet identities equal engine list where show
+PASS viewport GPU triangle buffer omits the engine's hidden facets
+PASS display.show_expr: dock opens production form
+PASS display.show_expr: exact command preview
+PASS show_expr facets where id > 2: form and typed command complete
+PASS show_expr facets where id > 2: identical primitive counts and SHA-256
+show_expr facets where id > 2 edges 0 facets 24 hash b11a46b0a2bf5546a339052521cb35d8bc2219d163220230f32cb3a6f7355088
+PASS show_expr facets where id > 2: integrated viewport consumed the complete snapshot
+PASS show_expr facets where id > 2: History records exact dispatched text
+PASS engine shown-element reports complete
+PASS shown-element lists equal independent typed engine
+PASS viewport visible facet identities equal engine list where show
+PASS viewport GPU triangle buffer omits the engine's hidden facets
+PASS different show/show_expr facet predicates change real rendered pixels
+PASS display.show: dock opens production form
+PASS display.show: exact command preview
+PASS show edges where id <= 3: form and typed command complete
+PASS show edges where id <= 3: identical primitive counts and SHA-256
+show edges where id <= 3 edges 0 facets 24 hash 81b27b9ca125fe222bc8608f05a7cfa0c2fbcda6f69a9bb41944052455c76e89
+PASS show edges where id <= 3: integrated viewport consumed the complete snapshot
+PASS show edges where id <= 3: History records exact dispatched text
+PASS engine shown-element reports complete
+PASS shown-element lists equal independent typed engine
+PASS viewport visible facet identities equal engine list where show
+PASS viewport GPU triangle buffer omits the engine's hidden facets
+PASS display.show_expr: dock opens production form
+PASS display.show_expr: exact command preview
+PASS show_expr edges where 0: form and typed command complete
+PASS show_expr edges where 0: identical primitive counts and SHA-256
+show_expr edges where 0 edges 0 facets 24 hash b11a46b0a2bf5546a339052521cb35d8bc2219d163220230f32cb3a6f7355088
+PASS show_expr edges where 0: integrated viewport consumed the complete snapshot
+PASS show_expr edges where 0: History records exact dispatched text
+PASS engine shown-element reports complete
+PASS shown-element lists equal independent typed engine
+PASS viewport visible facet identities equal engine list where show
+PASS viewport GPU triangle buffer omits the engine's hidden facets
+PASS display.show_default: dock opens production form
+PASS display.show_default: exact command preview
+PASS show edges: form and typed command complete
+PASS show edges: identical primitive counts and SHA-256
+show edges edges 0 facets 24 hash b11a46b0a2bf5546a339052521cb35d8bc2219d163220230f32cb3a6f7355088
+PASS show edges: integrated viewport consumed the complete snapshot
+PASS show edges: History records exact dispatched text
+PASS engine shown-element reports complete
+PASS shown-element lists equal independent typed engine
+PASS viewport visible facet identities equal engine list where show
+PASS viewport GPU triangle buffer omits the engine's hidden facets
+PASS display.show_expr_default: dock opens production form
+PASS display.show_expr_default: exact command preview
+PASS show_expr facets: form and typed command complete
+PASS show_expr facets: identical primitive counts and SHA-256
+show_expr facets edges 0 facets 24 hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS show_expr facets: integrated viewport consumed the complete snapshot
+PASS show_expr facets: History records exact dispatched text
+PASS engine shown-element reports complete
+PASS shown-element lists equal independent typed engine
+PASS viewport visible facet identities equal engine list where show
+PASS viewport GPU triangle buffer omits the engine's hidden facets
+PASS separator and wrong-element predicate refused before dispatch
+PASS autodisplay disabled in both engines
+PASS show_expr with autodisplay off sets predicate without capture or graphics prompt
+PASS bare show control and built-in s enter graphics prompt
+FAIL open publishes pending show_expr predicate in both engines
+PASS open show versus s: identical primitive counts and SHA-256
+open show versus s edges 0 facets 24 hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS open show versus s: integrated viewport consumed the complete snapshot
+PASS q returns both engines to main prompt
+PASS all display controls leave topology and energy unchanged
+PASS independent plain CLI starts
+PASS plain CLI accepts identical predicates and prompt flow
+PASS CLI list where show matches form snapshot case 0
+PASS CLI list where show matches form snapshot case 1
+PASS CLI list where show matches form snapshot case 2
+PASS CLI list where show matches form snapshot case 3
+PASS CLI list where show matches form snapshot case 4
+PASS CLI list where show matches form snapshot case 5
+PASS model closes normally
+PASS all entry controls disabled at NO_MODEL
+RESULT FAIL (89 checks)

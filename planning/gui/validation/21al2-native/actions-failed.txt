@@ -1,0 +1,86 @@
+PASS real native Windows window exposed
+PASS actual OpenGL widget drawing
+GL renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 version 4.6.0 NVIDIA 591.86
+PASS hardware GL context, not a rasterizer
+documentation root: C:\Users\Henry\Documents\evolver\doc
+PASS the local manual directory resolves
+PASS every registry action links a manual page and anchor that exist
+PASS every registry action id is an inventory row in coverage.csv
+FAIL every registry action has a title, a summary and a used schema
+registry actions: 198
+PASS Open submits the model through the dispatcher
+PASS the cube loads and the engine publishes it
+PASS the loaded cube's published counts and energy
+PASS the repeat-count action opens a generated form
+PASS the count form previews the exact command with its default
+PASS editing the count updates the preview
+PASS the count control carries the schema's range
+PASS count validation rejects a fraction, a word and an out-of-range value
+count rejection message: A count is a whole number with no sign, point or exponent.
+PASS the form sends the previewed command through the one dispatcher
+PASS the form's iterations complete at a boundary
+energy 6 -> 5.1124931277273973
+PASS the published energy fell, so the form really ran the command
+PASS the numeric form previews its default
+PASS an expression is accepted as well as a number
+PASS text that would become a second command is refused, with the reason
+expression rejection: Scale: A semicolon would make this two commands; the preview must stay one.
+PASS an unbalanced bracket is refused
+PASS a valid value re-enables the command
+PASS the engine published the scale the numeric form set
+published scale: 0.0625
+PASS the enum form previews the engine word it will send
+PASS the enum control offers exactly the schema's choices
+PASS choosing lagrange reveals its order and adds it to the command
+PASS a parameter that does not apply is hidden and left out of the command
+PASS an enum value outside the choices is refused and the choices are named
+PASS the engine published the model order the enum form chose
+PASS and back to linear
+PASS the selector form previews a whole-element generator
+PASS a where clause is carried into the command unchanged
+PASS a generator that does not start with an element word is refused
+selector rejection: A generator starts with an element word: vertices, edges, facets, bodies or facetedges.
+PASS an unbalanced where clause is refused
+PASS an indexed element and a plain element word are both accepted
+PASS the selector command reaches History exactly as previewed
+PASS the selector command completes at a boundary
+PASS the file action opens a generated form
+PASS a path in a folder that is not there is refused, with the reason
+PASS the file form previews the path as an Evolver string literal
+file preview: Command to send:  dump "C:/Users/Henry/Documents/evolver/build-21-gui/r21al2-regress/actions/actions-cube.dmp"
+PASS the engine wrote the file the form named
+PASS an Open path that does not exist is refused before anything is sent
+PASS a capability the engine published as false is reported disabled, with the key
+disabled explanation: The engine reports the capability "metis_partitioning" as unavailable for this build and model.
+PASS its menu item is disabled and its tooltip carries the same explanation
+PASS running it anyway is refused
+PASS and the refusal is explained in the console, not silent
+PASS with no published state the answer is unknown, not disabled
+PASS a build that does not report the key is unknown, and says which key
+unknown explanation: This engine build does not report the capability "metis_partitioning", so the operation's availability is unknown. It has not been reported as disabled.
+PASS a model-dependent capability is disabled for a model without it
+PASS the engine publishes no redefined letters for the freshly loaded cube
+PASS the refine action says r is not redefined and that it sends 'r'
+disclosure before: The single letter r is not redefined in this model. This sends the quoted form 'r', which the engine always reads as the built-in command.
+PASS the redefinition command completes
+PASS the engine publishes r as redefined
+PASS the action now says the letter is redefined, rather than claiming built-in r
+disclosure after: The single letter r is currently redefined in this model, so typing r runs the redefinition, not this operation. This sends the quoted form 'r', which the engine always reads as the built-in command.
+PASS the menu item's tooltip says so too
+PASS the Refine control sends the quoted built-in form, not the bare letter
+PASS it really refined, so the redefinition did not capture the control
+facets 24 -> 96
+PASS the refine form previews the built-in spelling by default
+PASS the user can still choose to run their own definition of the letter
+PASS that choice previews the bare letter and says what it will run
+PASS running the redefinition did not refine
+PASS the redefinition's own output arrived instead
+PASS reopening the model clears the session's redefinition
+PASS the engine publishes an empty redefined-letter list again
+PASS the action search opens
+PASS searching by name finds the action and shows the command it sends
+PASS an unavailable action is listed and labelled, not hidden
+search row: Use METIS Hessian ordering   [Unavailable]   metis_factor on
+PASS searching by the engine's own spelling finds the action
+PASS clean shutdown and child exit
+RESULT FAIL

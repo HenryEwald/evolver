@@ -98,6 +98,56 @@ void Shell::buildEvolutionPanel()
     statusRow("Volume residual:","solverResidual");
     outer->addWidget(status);
 
+    auto perturb=new QGroupBox("One-shot perturbations");
+    auto perturbLayout=new QVBoxLayout(perturb);
+    for(const auto &id : {"evolve.jiggle_once","evolve.longj"}) {
+        const auto spec=Actions::find(id);
+        auto button=new QPushButton(spec->title); button->setObjectName("solverControl_"+QString(id));
+        connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
+        perturbLayout->addWidget(button);
+        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
+        manual->setOpenExternalLinks(true); perturbLayout->addWidget(manual);
+    }
+    outer->addWidget(perturb);
+
+    auto motion=new QGroupBox("Optimization and explicit motion");
+    auto motionLayout=new QVBoxLayout(motion);
+    for(const auto &id : {"evolve.optimize","analysis.ritz","evolve.move","evolve.recalc","evolve.pause","evolve.notch","evolve.burchard"}) {
+        const auto spec=Actions::find(id);
+        auto button=new QPushButton(spec->title); button->setObjectName("solverControl_"+QString(id));
+        connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
+        motionLayout->addWidget(button);
+        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
+        manual->setOpenExternalLinks(true); motionLayout->addWidget(manual);
+    }
+    outer->addWidget(motion);
+
+    auto topology=new QGroupBox("Topology settings");
+    auto topologyLayout=new QFormLayout(topology);
+    for(const auto &id : {"evolve.autopop","evolve.autopop_quartic","evolve.autochop","evolve.autochop_length","evolve.immediate_autopop","evolve.star_finagling","evolve.force_deletion","evolve.pop_disjoin","evolve.pop_enjoin","evolve.pop_to_edge","evolve.pop_to_face","evolve.kraynikpopvertex","evolve.kraynikpopedge"}) {
+        const auto spec=Actions::find(id);
+        auto button=new QPushButton(spec->title); button->setObjectName("solverControl_"+QString(id));
+        connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
+        auto published=new QLabel("unknown"); published->setObjectName("topologyState_"+QString(id));
+        published->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        topologyLayout->addRow(button,published);
+        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
+        manual->setOpenExternalLinks(true); topologyLayout->addRow(manual);
+    }
+    outer->addWidget(topology);
+
+    auto gravity=new QGroupBox("Gravity");
+    auto gravityLayout=new QVBoxLayout(gravity);
+    for(const auto &id : {"evolve.gravity","evolve.gravity_toggle","evolve.gravity_prompt","evolve.gravity_assign"}) {
+        const auto spec=Actions::find(id);
+        auto button=new QPushButton(spec->title); button->setObjectName("solverControl_"+QString(id));
+        connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
+        gravityLayout->addWidget(button);
+        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
+        manual->setOpenExternalLinks(true); gravityLayout->addWidget(manual);
+    }
+    outer->addWidget(gravity);
+
     // ---- scale settings ----------------------------------------------------
     // Each row is one registry action. The value field shows what the engine
     // published, so committing it unchanged sends nothing at all.
@@ -370,7 +420,24 @@ void Shell::renderSolver()
     if(!evolutionDock) return;
     const auto solver=solverBlock(engine);
     const bool have=!solver.isEmpty();
+    const auto topology=publishedValues().value("topology_settings").toObject();
+    for(const auto &word : {"autopop","autopop_quartic","autochop","autochop_length","immediate_autopop","star_finagling","force_deletion","pop_disjoin","pop_enjoin","pop_to_edge","pop_to_face","kraynikpopvertex","kraynikpopedge"}) {
+        const QString id="evolve."+QString(word);
+        const auto spec=Actions::find(id);
+        const auto status=Actions::availability(*spec,publishedValues(),haveEngineState());
+        auto button=findChild<QPushButton *>("solverControl_"+id);
+        button->setEnabled(status.usable()); button->setToolTip(status.usable()?spec->summary:status.explanation);
+        const auto value=topology.value(word);
+        const auto text=value.isUndefined()?QString("unknown"):
+            value.isBool()?(value.toBool()?QString("on"):QString("off")):value.toString();
+        findChild<QLabel *>("topologyState_"+id)->setText(text);
+    }
     solverRefreshing=true;
+    for(const auto &id : {"evolve.optimize","analysis.ritz","evolve.move","evolve.recalc","evolve.pause","evolve.notch","evolve.burchard","evolve.jiggle_once","evolve.longj","evolve.gravity","evolve.gravity_toggle","evolve.gravity_prompt","evolve.gravity_assign"}) {
+        auto button=findChild<QPushButton *>("solverControl_"+QString(id));
+        const auto status=Actions::availability(*Actions::find(id),publishedValues(),haveEngineState());
+        button->setEnabled(status.usable()); button->setToolTip(status.usable()?Actions::find(id)->summary:status.explanation);
+    }
     auto text=[this](const char *name,const QString &value) {
         if(auto label=findChild<QLabel *>(name)) label->setText(value);
     };

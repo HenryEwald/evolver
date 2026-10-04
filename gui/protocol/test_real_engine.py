@@ -1121,6 +1121,106 @@ try:
     p.shutdown()
     print('PASS external CRT status and unavailable shell/Geomview capabilities at owner boundaries')
 
+    # 21ah1: inert owner publication, bounded whole strings and model lifetime.
+    p=Peer()
+    initial=p.values()
+    assert initial['display']['texts']==[]
+    assert initial['display']['text_id_limit']=='100'
+    assert initial['capabilities']['display_colormap'] is False
+    assert 'palette' in initial['capabilities']['display_colormap_reason']
+    assert p.submit('caption_id := display_text(0.125,0.75,"Caf'+chr(233)+'\\nline")')['payload']['outcome']=='ok'
+    display=p.values()['display']
+    assert display['texts']==[{'id':'1','x':'0.125','y':'0.75','text':'Caf'+chr(233)+'\nline'}],display
+    assert display['text_count']=='1' and display['texts_truncated'] is False
+    before=p.snapshot()
+    after=p.query()
+    assert after['state_revision']==before['state_revision']
+    assert after['payload']['values']['display']==display
+    assert not p.began(), 'query must not generate geometry'
+    for invalid in (0,101,-1):
+        assert p.submit('delete_text(%d)'%invalid)['payload']['outcome']=='error'
+        assert any(e['message_type']=='diagnostic' and e['payload']['code']=='7543' for e in p.seen)
+        assert p.values()['display']['texts']==display['texts']
+    assert p.submit('large_id := display_text(0.1,0.1,"'+('x'*8000)+'")')['payload']['outcome']=='ok'
+    assert p.values()['display']['texts_truncated'] is True
+    assert p.values()['display']['texts']==display['texts']
+    assert p.values()['display']['text_count']=='2'
+    assert p.values()['detail_truncated'] is True
+    assert p.submit('delete_text(large_id)')['payload']['outcome']=='ok'
+    assert p.values()['display']['texts_truncated'] is False
+    assert p.submit('delete_text(caption_id)')['payload']['outcome']=='ok'
+    assert p.values()['display']['texts']==[]
+    assert p.submit('caption_id := display_text(0.125,0.75,"fresh")')['payload']['outcome']=='ok'
+    assert p.values()['display']['texts'][0]['id']=='1'
+    generation=p.snapshot()['model_generation']
+    assert p.submit('load "fe/cube.fe"')['payload']['outcome']=='ok'
+    assert p.snapshot()['model_generation']!=generation
+    assert p.values()['display']['texts']==[] and p.values()['display']['text_count']=='0'
+    assert p.values()['total_energy']==initial['total_energy']
+    p.submit('quit')
+    assert 'display' not in p.values()
+    p.shutdown()
+    print('PASS positioned text owner values, UTF-8, inert queries, invalid-ID recovery, whole-entry budget and reload lifetime')
+
+    # 21ah2/21ai: backend semantics and current camera without redisplay.
+    p=Peer(source='fe/twointor.fe')
+    initial=p.values()
+    d=initial['display']; caps=initial['capabilities']
+    assert caps['close_native_display'] is False and 'null' in caps['close_native_display_reason']
+    assert caps['transform_parity_array'] is False and '2381' in caps['transform_parity_array_reason']
+    assert d['periods_available'] and not d['periods_truncated']
+    for name in ('torus_periods','inverse_periods'):
+        assert len(d[name])==3 and all(len(row)==3 for row in d[name])
+    for word in ('close_show','show_off'):
+        assert p.submit(word)['payload']['outcome']=='ok'
+        assert p.values()['display']==d and not p.began()
+    assert p.submit('print view_transform_parity[1]')['payload']['outcome']=='error'
+    assert p.values()['display']==d
+    assert p.submit('print torus_periods[0][1]')['payload']['outcome']=='error'
+    assert p.values()['display']==d
+    assert p.submit('load "fe/cube.fe"')['payload']['outcome']=='ok'
+    assert not p.values()['display']['periods_available']
+    assert 'torus_periods' not in p.values()['display']
+    assert p.submit('autodisplay off')['payload']['outcome']=='ok'
+    before=p.values()['display']['view_matrix']
+    assert p.submit('show_trans "r"')['payload']['outcome']=='ok'
+    after=p.values()['display']['view_matrix']
+    assert before!=after and not p.began()
+    revision=p.snapshot()['state_revision']
+    q=p.query()
+    assert q['state_revision']==revision and q['payload']['values']['display']['view_matrix']==after
+    p.submit('quit')
+    assert 'display' not in p.values()
+    p.shutdown()
+    print('PASS backend close no-ops, unavailable parity, periodic arrays and current camera without redisplay')
+
+    # 21ak: owner reads preserve automatic settings, including refinement changes.
+    p=Peer()
+    for word in ('autopop','autopop_quartic','autochop','immediate_autopop','star_finagling','force_deletion','pop_disjoin','pop_enjoin','pop_to_edge','pop_to_face','kraynikpopvertex','kraynikpopedge'):
+        for state in ('on','off'):
+            assert p.submit(word+' '+state)['payload']['outcome']=='ok'
+            assert p.values()['topology_settings'][word] is (state=='on')
+    for left,right in (('pop_disjoin','pop_enjoin'),('pop_to_edge','pop_to_face')):
+        for word,other in ((left,right),(right,left),(left,right)):
+            assert p.submit(word+' on')['payload']['outcome']=='ok'
+            settings=p.values()['topology_settings']
+            assert settings[word] is True and settings[other] is False
+        p.submit(left+' off')
+    assert p.submit('autochop := 0.6/2')['payload']['outcome']=='ok'
+    assert p.values()['topology_settings']['autochop_length']=='0.29999999999999999'
+    assert p.values()['topology_settings']['autochop'] is False
+    assert p.submit('r')['payload']['outcome']=='ok'
+    settings=p.values()['topology_settings']
+    assert settings['autochop_length']=='0.14999999999999999'
+    before=p.snapshot()
+    after=p.query()
+    assert before['state_revision']==after['state_revision']
+    assert after['payload']['values']['topology_settings']==settings
+    p.submit('quit')
+    assert 'topology_settings' not in p.values()
+    p.shutdown()
+    print('PASS automatic topology owner flags, independent length, refinement and inert queries')
+
     p=Peer();p.c.close();assert p.p.wait(timeout=5)==3;p.close()
     print('PASS disconnect releases waiting owner and invalidates session')
 except Exception:

@@ -27,6 +27,7 @@
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QGroupBox>
+#include <QHBoxLayout>
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
@@ -280,6 +281,21 @@ void Shell::buildMeshPanel()
     scopedButton("Delete selection","mesh.delete_selected",
                  "meshDeleteSelected","Mesh delete (selection)",nullptr);
     scopedBox->addLayout(scopedGrid);
+    // 21al2: where-clause builders, whole model or one captured selection.
+    auto guidedRow=new QHBoxLayout;
+    const struct { const char *caption,*actionId,*name; } guided[]={
+        {"Delete matching...","mesh.delete_where","meshDeleteWhere"},
+        {"Dissolve matching...","mesh.dissolve_where","meshDissolveWhere"}};
+    for(const auto &entry : guided) {
+        const QString actionId=entry.actionId,name=entry.name;
+        auto button=new QPushButton(entry.caption);
+        button->setObjectName(name);
+        if(auto spec=Actions::find(actionId)) button->setToolTip(spec->summary);
+        button->setProperty("actionId",actionId);
+        connect(button,&QPushButton::clicked,this,[this,actionId] { openActionForm(actionId); });
+        guidedRow->addWidget(button);
+    }
+    scopedBox->addLayout(guidedRow);
     scopedBox->addWidget(preview);
     outer->addWidget(scoped);
 

@@ -93,6 +93,7 @@ for row in coverage:
 # Authoring cards 21a-21ac (V14) and operational cards 21ad-21ba (phase-21
 # coordinator); every outstanding operational row names one of the latter.
 phase21 = [f"21{suffix}" for suffix in "abcdefghijklmnopqrstuvwxyz"] +     [f"21a{suffix}" for suffix in "abcdefghijklmnopqrstuvwxyz"] + ["21ba"]
+phase21 += ["21ah1", "21ah2", "21aj1", "21aj2", "21ak1", "21al1", "21al2", "21am1", "21am2"]  # Bounded operational families.
 for row in actions:
     status = row["implementation_status"]
     card = row.get("continuation_card", "")

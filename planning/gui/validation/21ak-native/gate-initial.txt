@@ -1,0 +1,7 @@
+﻿topology-settings FAIL 234/239 54s exit 1
+    FAIL cube: refinement halves stored length at REAL precision
+    FAIL mound: refinement halves stored length at REAL precision
+    FAIL parity commands accepted without engine errors
+    FAIL fresh CLI replay successful
+    FAIL close reaches NO_MODEL
+TOTAL 1 routes, 1 FAIL, 54s, parallel 4, evidence build-21-gui/r21ak-gate (not committed)

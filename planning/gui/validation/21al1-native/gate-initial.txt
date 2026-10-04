@@ -1,0 +1,3 @@
+﻿merge-rebody FAIL 165/166 51s exit 1
+    FAIL foam rebody reaches real viewport
+TOTAL 1 routes, 1 FAIL, 51s, parallel 4, evidence build-21-gui/r21al1-initial (not committed)

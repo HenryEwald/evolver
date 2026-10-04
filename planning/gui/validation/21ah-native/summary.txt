@@ -1,0 +1,47 @@
+21ah display-entry family, 2026-10-03, D-107: IMPLEMENTED; parent remains open.
+Background read first: CLAUDE architecture, coordinator 21, phases 09 and 17,
+card 21ah, current status/coverage and preceding 21ag evidence.
+
+Native Release Qt 6.8.3 / MinGW 13.1, Windows, NVIDIA RTX 4080 SUPER,
+OpenGL 4.6.0 NVIDIA 591.86. Existing build-21-gui and build-v14-native caches.
+PASS GUI and native CLI/engine builds. Existing legacy/fixture warnings remain;
+the changed files introduce no build warning. No engine/parser/protocol edits.
+PASS real exposed off-desktop display-entry gate: 89/89,
+../21ah-display-entry/checks.txt. Production dock buttons and generated forms,
+independent typed engine, plain CLI. Six cases have identical snapshot bytes,
+SHA-256 hashes/counts and shown-element reports. Viewport IDs/GPU triangle
+buffers omit hidden facets; framebuffer pixels change between predicates.
+show and s capture in graphics; q returns to main and publishes the snapshot.
+show_expr with autodisplay off opens no prompt and publishes no geometry.
+Energy/topology unchanged. NO_MODEL disables all five controls.
+
+Gate command (PATH includes Qt and MinGW; launch Normal, placed off desktop):
+build-21-gui/gui/bin/evolver-gui.exe -qwindowgeometry 1400x900+-4000+-4000
+  --engine bin/evolver-engine.exe --model fe/cube.fe --directory .
+  --verify-display-entry planning/gui/validation/21ah-display-entry
+
+Retained failures:
+- Initial gate 88/89: initial-gate-checks.txt waited for capture publication
+  while still in graphics. The bridge publishes at the main owner boundary;
+  the check now sends q first and production guidance names that rule. The
+  initial hash equality compared old snapshots; final equality compares the
+  new snapshots after checking both snapshot counters advanced.
+- Initial V01 1283/1285 after coverage split: initial-contracts.txt rejected
+  21ah1/21ah2 because its explicit operational-card list lacked these names.
+  Both are added and checked for Scope bound/Gate/Copy-paste prompt like the
+  coordinator cards. Final contracts.txt passes 1291/1291.
+- Full 64-route batch retains acceptance FAIL: 110.6 ms on isolated retry,
+  initially measured 146.4 ms with concurrent routes. regressions.txt and
+  batch-acceptance-checks.txt / batch-acceptance-performance.txt preserve it.
+  Final dedicated minimized acceptance passes 48/48 at 81.7 ms without any
+  code or threshold change: ../21ah-acceptance/checks.txt / performance.txt.
+  Other routes PASS or roundtrip KNOWN (11 CRLF checks); source passes 27/27
+  in short build-21-gui/r21ah evidence path. Raw batch evidence is untracked.
+
+PASS V01 1291/1291, current-tally V14 (empty source-only tally), protocol
+44 groups, CTest 2/2, CLI smoke 6 -> 4.90465376266204, git diff --check.
+No WSL run: GUI-only change; unchanged engine rebuilt and exercised natively.
+Operational coverage 158/196; visual authoring 80/80. No exclusion.
+display.text -> 21ah1; display.backend -> 21ah2; geomview reuses 21ag.
+Next: 21ah1, then 21ah2 before 21ai. Stopped before either implementation.
+Existing 21ag timing/importer working-tree changes and Claude files preserved.

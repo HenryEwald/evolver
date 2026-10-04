@@ -25,8 +25,11 @@ int verifyShell(Shell &shell, const QString &directory)
     };
     check(QGuiApplication::platformName() == "windows", "native Windows platform");
     check(shell.isVisible() && shell.windowHandle()->isExposed(), "window exposed");
-    check(shell.screen()->availableGeometry().contains(shell.frameGeometry()),
-          "whole window fits desktop work area");
+    // The regression runner exposes the window off desktop. Measure whether
+    // its full frame fits the work area independently of that placement.
+    const auto available=shell.screen()->availableGeometry();
+    check(available.contains(QRect(available.topLeft(),shell.frameGeometry().size())),
+          "whole window frame fits desktop work area at current DPI");
     log << "Qt " << qVersion() << " logical size " << shell.width() << 'x' << shell.height()
         << " DPR " << shell.devicePixelRatioF() << " screen DPI "
         << shell.screen()->logicalDotsPerInch() << " screen available "

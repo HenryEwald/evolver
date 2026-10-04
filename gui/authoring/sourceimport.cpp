@@ -110,6 +110,7 @@ struct ParseResult {
     QVector<IncludeReference> includes;
     QVector<OpaqueRegion> opaque;
     QList<SourceDiagnostic> diagnostics;
+    int linkToken=0;   // nearby source links usually name successive fields on one line
     QString identityChange;   // 21b: ambiguous identities, not a diagnostic (the text is valid)
     QVector<AliasSpelling> aliases;   // 21d
     QVector<MacroDefinition> macros;  // 21e
@@ -238,7 +239,7 @@ QVector<Line> lines(const QByteArray &bytes, QList<SourceDiagnostic> &diagnostic
             }
             if(ch=='"') { quote=true; continue; }
             if(ch=='/' && next=='/') {
-                for(qsizetype k=n;k<code.size();++k) code[k]=' ';
+                std::fill(code.data()+n,code.data()+code.size(),' ');
                 break;
             }
             if(ch=='/' && next=='*') {
@@ -272,7 +273,12 @@ QVector<Line> lines(const QByteArray &bytes, QList<SourceDiagnostic> &diagnostic
 // absorbed bytes stay where they are; the joined code reads them as spaces.
 void joinContinuations(QVector<Line> &lines)
 {
-    static const QRegularExpression leadInteger("^[ \\t]*-?[0-9]");
+    auto leadInteger=[](const QByteArray &code) {
+        qsizetype at=0;
+        while(at<code.size() && (code[at]==' ' || code[at]=='\t')) ++at;
+        if(at<code.size() && code[at]=='-') ++at;
+        return at<code.size() && code[at]>='0' && code[at]<='9';
+    };
     auto firstWord=[](const QByteArray &code) {
         const auto trimmed=code.trimmed();
         qsizetype n=0;
@@ -305,7 +311,7 @@ void joinContinuations(QVector<Line> &lines)
         if(sectionKeyword(first)) { elements=true; owner=-1; continue; }
         if(first.startsWith('#')) { owner=-1; continue; }
         if(elements) {
-            if(owner>=0 && !leadInteger.match(QString::fromLatin1(lines[n].code)).hasMatch()) {
+            if(owner>=0 && !leadInteger(lines[n].code)) {
                 join(owner,n); n=owner; continue;
             }
             owner=n;
@@ -335,7 +341,23 @@ SourceLink link(const SourceFile &file, qsizetype begin, qsizetype end,
 void addLink(ParseResult &result, const SourceFile &file, const AuthorId &id,
              qsizetype begin, qsizetype end, const QString &role)
 {
-    result.links[id].append(link(file,begin,end,role));
+    // Most fields and their primary line are only a few tokens apart. Avoid
+    // two full binary searches per field; distant or reordered links still
+    // use the same binary search and retain the exact token-end convention.
+    auto nearby=[&](qsizetype byte) {
+        int at=result.linkToken;
+        for(int step=0;step<8;++step) {
+            if(at>0 && file.tokens[at-1].byteEnd>byte) --at;
+            else if(at<file.tokens.size() && file.tokens[at].byteEnd<=byte) ++at;
+            else { result.linkToken=at; return at; }
+        }
+        result.linkToken=tokenAtOrAfter(file.tokens,byte);
+        return result.linkToken;
+    };
+    const int tokenBegin=nearby(begin),tokenEnd=nearby(end);
+    auto &spans=result.links[id];
+    if(spans.isEmpty()) spans.reserve(6);
+    spans.append({file.authorId,begin,end,tokenBegin,tokenEnd,role,file.generation});
 }
 
 QPair<int,int> lineColumn(const QByteArray &bytes, qsizetype offset)
@@ -584,7 +606,15 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         const auto match=annotation.match(QString::fromUtf8(file.bytes.mid(line.begin,line.contentEnd-line.begin)));
         return match.hasMatch()?AuthorId(match.captured(1)):AuthorId();
     };
+    if(previous) {
+        result.document.vertices.reserve(previous->vertices.size()+1);
+        result.document.edges.reserve(previous->edges.size()+1);
+        result.links.reserve(previous->vertices.size()+previous->edges.size()+
+                             previous->facets.size()+previous->bodies.size()+1);
+    }
     QSet<AuthorId> usedIds;
+    if(previous) usedIds.reserve(previous->vertices.size()+previous->edges.size()+
+                                 previous->facets.size()+previous->bodies.size()+1);
     for(const auto &line:sourceLines) {
         if(!line.code.trimmed().isEmpty()) break;
         const auto id=annotated(line);
@@ -608,21 +638,22 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     auto idFor=[&](const Line &line,const QString &kind,const QString &label) {
         auto id=annotated(line);
         const bool repeated=!id.isEmpty() && usedIds.contains(id);
-        if(id.isEmpty() || repeated) {
+        const bool fallback=id.isEmpty() || repeated;
+        if(fallback) {
             indexPrevious();
             const auto *labels=kind=="vertex"?&previousVertices:kind=="edge"?&previousEdges:
                                kind=="facet"?&previousFacets:kind=="body"?&previousBodies:nullptr;
             id=labels?labels->value(label):retainedId(previous,kind,label);
             if(id.isEmpty()) id=newAuthorId();
         }
-        if(usedIds.contains(id)) {
+        if(fallback && usedIds.contains(id)) {
             id=newAuthorId();
             ambiguous<<kind+" "+label;
         } else if(repeated) ambiguous<<kind+" "+label+" (its // @author comment repeats another line's)";
         usedIds.insert(id);
         return id;
     };
-    addLink(result,file,result.document.authorId,0,file.bytes.size(),"primary");
+    addLink(result,file,result.document.authorId,0,file.bytes.size(),QStringLiteral("primary"));
     enum Section { Header, Vertices, Edges, Facets, Bodies, Read } section=Header;
     QHash<QString,AuthorId> vertexIds,edgeIds,facetIds,constraintIds,boundaryIds;
     // V08-01: quantity and named method instance names, lower case (the
@@ -1161,6 +1192,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         return QString("data.element_qualifiers");
     };
     auto quantityName=[&](const QByteArray &word) {
+        if(quantityIds.isEmpty() && instanceIds.isEmpty()) return false;
         const auto key=QString::fromUtf8(word).toLower();
         return quantityIds.contains(key) || instanceIds.contains(key);
     };
@@ -1278,6 +1310,14 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     struct EvolutionValue { QString keyword,text; qsizetype offset; int parametersAbove; };
     QVector<EvolutionValue> evolutionValues;   // 21o
 
+    QVector<QString> coordinateRoles,boundaryParameterRoles;
+    auto coordinateRole=[&](int axis,bool boundary) {
+        auto &roles=boundary?boundaryParameterRoles:coordinateRoles;
+        while(roles.size()<=axis)
+            roles.append((boundary?QStringLiteral("boundary_parameter:"):QStringLiteral("coordinate:"))+
+                         QString::number(roles.size()));
+        return roles[axis];
+    };
     for(int lineIndex=0;lineIndex<sourceLines.size();++lineIndex) {
         const auto &line=sourceLines[lineIndex];
         const auto fields=words(line);
@@ -1592,7 +1632,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             if(reference.referencedFileId.isEmpty()) reference.referencedFileId=newAuthorId();
             reference.sourceFileId=file.authorId; reference.spelling=spelling;
             reference.resolvedPath=QFileInfo::exists(beside)?beside:working;
-            reference.source=link(file,fields[0].second.first,fields[value].second.second,"primary");
+            reference.source=link(file,fields[0].second.first,fields[value].second.second,QStringLiteral("primary"));
             result.includes.append(reference); result.links[reference.authorId].append(reference.source);
             continue;
         }
@@ -1999,7 +2039,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 item.authorId=idFor(line,"warning",QString(suppress?"suppress ":"unsuppress ")+
                                     QString::number(item.number)+"#"+QString::number(occurrence));
                 result.document.warningControls.append(item);
-                addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+                addLink(result,file,item.authorId,line.begin,line.contentEnd,QStringLiteral("primary"));
                 addLink(result,file,item.authorId,fields[1].second.first,fields[1].second.second,"number");
                 continue;
             }
@@ -2173,7 +2213,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                     continue;
                 }
                 result.document.parameters.append(item);
-                addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+                addLink(result,file,item.authorId,line.begin,line.contentEnd,QStringLiteral("primary"));
                 const auto fileLink=link(file,fields[3].second.first+1,fields[3].second.second-1,"value_file");
                 result.links[item.authorId].append(fileLink);
                 result.startup.append({"parameter_file",item.valueFile,item.authorId,item.name,fileLink});
@@ -2189,7 +2229,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 item.value=QString::fromUtf8(file.bytes.mid(fields[3].second.first,
                     fields[end-1].second.second-fields[3].second.first)).trimmed();
                 result.document.parameters.append(item);
-                addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+                addLink(result,file,item.authorId,line.begin,line.contentEnd,QStringLiteral("primary"));
                 addLink(result,file,item.authorId,fields[3].second.first,fields[end-1].second.second,"value");
                 continue;
             }
@@ -2229,7 +2269,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                         item.nonpositive|=flag=="nonpositive"; item.nonwall|=flag=="nonwall";
                         item.global|=flag=="global";
                     }
-                    addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+                    addLink(result,file,item.authorId,line.begin,line.contentEnd,QStringLiteral("primary"));
                     if(rankBegin>=0) {
                         const auto begin=fields[rankBegin].second.first,end=fields[rankEnd-1].second.second;
                         item.integrands.contentRank=codeText(line,begin,end);
@@ -2276,7 +2316,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                         item.convex|=flag=="convex"; item.nonwall|=flag=="nonwall";
                         item.partnerHitting|=flag=="partner_hitting";
                     }
-                    addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+                    addLink(result,file,item.authorId,line.begin,line.contentEnd,QStringLiteral("primary"));
                     if(rankBegin>=0) {
                         const auto begin=fields[rankBegin].second.first,end=fields[rankEnd-1].second.second;
                         item.integrands.contentRank=codeText(line,begin,end);
@@ -2298,7 +2338,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 result.document.methodInstances.append(item);
                 pending=Pending::Instance; pendingIndex=result.document.methodInstances.size()-1;
                 pendingMethod=-1; integrandKind.clear(); pendingOffset=line.begin;
-                addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+                addLink(result,file,item.authorId,line.begin,line.contentEnd,QStringLiteral("primary"));
                 addLink(result,file,item.authorId,fields[1].second.first,fields[1].second.second,"name");
                 addLink(result,file,item.authorId,fields[3].second.first,fields[3].second.second,"method");
                 int n=4;
@@ -2320,7 +2360,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                     item.name=QString::fromUtf8(fields[1].first);
                     item.authorId=idFor(line,"quantity",item.name);
                     item.role=QString::fromLatin1(role);
-                    addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+                    addLink(result,file,item.authorId,line.begin,line.contentEnd,QStringLiteral("primary"));
                     addLink(result,file,item.authorId,fields[1].second.first,fields[1].second.second,"name");
                     addLink(result,file,item.authorId,fields[2].second.first,fields[2].second.second,"role");
                     int n=3; bool converted=true;
@@ -2368,7 +2408,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                     for(auto size=dimension.globalMatch(match.captured(3));size.hasNext();)
                         item.sizes.append(size.next().captured(1).toInt());
                     result.document.headerArrays.append(item);
-                    addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+                    addLink(result,file,item.authorId,line.begin,line.contentEnd,QStringLiteral("primary"));
                     addLink(result,file,item.authorId,line.begin+match.capturedStart(1),
                             line.begin+match.capturedEnd(1),"name");
                     addLink(result,file,item.authorId,line.begin+match.capturedStart(4),
@@ -2422,7 +2462,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                         result.document.attributes.append(item);
                         attributeIndex.insert(name.toLower(),result.document.attributes.size()-1);
                         extraAttributeNames.insert(fields[3].first.toLower());
-                        addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+                        addLink(result,file,item.authorId,line.begin,line.contentEnd,QStringLiteral("primary"));
                         addLink(result,file,item.authorId,fields[1].second.first,fields[1].second.second,"element");
                         addLink(result,file,item.authorId,fields[3].second.first,fields[3].second.second,"name");
                         continue;
@@ -2447,16 +2487,28 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
         if(section==Vertices) {
             // Values are coordinates, or boundary parameter values when the
             // line names a boundary.  A parenthesized value may contain spaces.
+            const int dimension=result.document.settings.spaceDimension;
+            bool plain=fields.size()==dimension+1 && attributeIndex.isEmpty() &&
+                       quantityIds.isEmpty() && instanceIds.isEmpty();
+            if(plain) for(int k=1;k<fields.size();++k) {
+                const auto &text=fields[k].first;
+                const char first=text[0];
+                plain&=((first>='0' && first<='9') || first=='+' || first=='-' || first=='.') &&
+                       !text.contains('(') && !text.contains(')');
+            }
+            // A plain row has exactly N single-word numeric expressions and
+            // no qualifiers. Keep full expression/model validation below;
+            // only skip the boundary/property/parenthesis bookkeeping.
             int boundaryAt=-1;
-            for(int n=1;n<fields.size();++n)
+            if(!plain) for(int n=1;n<fields.size();++n)
                 if(canonicalKeyword(fields[n].first)=="boundary") { boundaryAt=n; break; }
             const int wanted=boundaryAt>0?std::numeric_limits<int>::max()
                                           :result.document.settings.spaceDimension;
             QVector<QPair<qsizetype,qsizetype>> values;
-            int n=1;
+            int n=plain?int(fields.size()):1;
             while(n<fields.size() && values.size()<wanted && !elementPropertyWord(fields[n].first) &&
                   !quantityName(fields[n].first) &&
-                  !attributeIndex.contains(QString::fromUtf8(fields[n].first).toLower())) {
+                  (attributeIndex.isEmpty() || !attributeIndex.contains(QString::fromUtf8(fields[n].first).toLower()))) {
                 int depth=0;
                 auto count=[&](const QByteArray &text) {
                     for(const char ch: text) { if(ch=='(') ++depth; else if(ch==')') --depth; }
@@ -2466,16 +2518,19 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 while(depth>0 && n<fields.size()) { count(fields[n].first); end=fields[n].second.second; ++n; }
                 values.append({begin,end});
             }
-            if(boundaryAt<0 && values.size()<result.document.settings.spaceDimension) {
+            if(!plain && boundaryAt<0 && values.size()<dimension) {
                 issue(result,file,"invalid_vertex","Vertex "+label+" needs "+
                       QString::number(result.document.settings.spaceDimension)+" coordinates",line.begin);
                 continue;
             }
-            Vertex item; item.authorId=idFor(line,"vertex",label); item.sourceLabel=label;
-            const QString role=boundaryAt>0?"boundary_parameter:":"coordinate:";
-            for(int k=0;k<values.size();++k) {
-                item.coordinates.append(codeText(line,values[k].first,values[k].second));
-                addLink(result,file,item.authorId,values[k].first,values[k].second,role+QString::number(k));
+            Vertex item; item.authorId=idFor(line,QStringLiteral("vertex"),label); item.sourceLabel=label;
+            const int count=plain?dimension:int(values.size());
+            item.coordinates.reserve(count);
+            for(int k=0;k<count;++k) {
+                const auto span=plain?fields[k+1].second:values[k];
+                item.coordinates.append(plain?QString::fromUtf8(fields[k+1].first):
+                                               codeText(line,span.first,span.second));
+                addLink(result,file,item.authorId,span.first,span.second,coordinateRole(k,boundaryAt>0));
             }
             bool supported=true;
             const int properties=n;
@@ -2510,7 +2565,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 } else { supported=false; break; }
             }
             result.document.vertices.append(item); vertexIds.insert(label,item.authorId);
-            addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+            addLink(result,file,item.authorId,line.begin,line.contentEnd,QStringLiteral("primary"));
             if(!supported) opaque(result,file,fields[properties].second.first,line.end,
                 "Unsupported vertex properties (not visually editable)",qualifierRow(fields,properties));
         } else if(section==Edges) {
@@ -2520,7 +2575,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 issue(result,file,"invalid_edge","Edge "+label+" needs two positive vertex labels",line.begin);
                 continue;
             }
-            Edge item; item.authorId=idFor(line,"edge",label); item.sourceLabel=label;
+            Edge item; item.authorId=idFor(line,QStringLiteral("edge"),label); item.sourceLabel=label;
             bool supported=true;
             int propertiesAt=3;
             QString midpointLabel;
@@ -2595,7 +2650,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             result.document.edges.append(item); edgeIds.insert(label,item.authorId);
             pendingEdges.append({int(result.document.edges.size()-1),QString::fromLatin1(fields[1].first),
                 QString::fromLatin1(fields[headAt].first),line.begin,midpointLabel,lagrangeLabels});
-            addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+            addLink(result,file,item.authorId,line.begin,line.contentEnd,QStringLiteral("primary"));
             if(!supported) opaque(result,file,fields[propertiesAt].second.first,line.end,
                 "Unsupported edge properties (not visually editable)",
                 qualifierRow(fields,propertiesAt));
@@ -2628,7 +2683,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 } else supported=false;
             }
             result.document.facets.append(item); facetIds.insert(label,item.authorId); pendingSimplices.append(pending);
-            addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+            addLink(result,file,item.authorId,line.begin,line.contentEnd,QStringLiteral("primary"));
             if(!supported) opaque(result,file,fields[n].second.first,line.end,
                 "Unsupported facet properties (not visually editable)",qualifierRow(fields,n));
         } else if(section==Facets) {
@@ -2689,7 +2744,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
             }
             pending.lagrangePoints=lagrangeLabels;
             result.document.facets.append(item); facetIds.insert(label,item.authorId); pendingFacets.append(pending);
-            addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+            addLink(result,file,item.authorId,line.begin,line.contentEnd,QStringLiteral("primary"));
             if(!supported) opaque(result,file,fields[n].second.first,line.end,
                 "Unsupported facet properties (not visually editable)",
                 qualifierRow(fields,n));
@@ -2745,7 +2800,7 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
                 }
             }
             result.document.bodies.append(item); pendingBodies.append(pending);
-            addLink(result,file,item.authorId,line.begin,line.contentEnd,"primary");
+            addLink(result,file,item.authorId,line.begin,line.contentEnd,QStringLiteral("primary"));
         }
     }
 
@@ -3764,7 +3819,7 @@ std::optional<QByteArray> SourceDocument::patchModel(const QByteArray &source,co
         return source.mid(fileLines[i].begin,fileLines[i].contentEnd-fileLines[i].begin).trimmed().isEmpty();
     };
     auto primaryLine=[&](const AuthorId &id) {
-        const auto link=linkOf(id,"primary");
+        const auto link=linkOf(id,QStringLiteral("primary"));
         return link?lineAt.value(link->byteBegin,-1):-1;
     };
     static const QHash<QString,QByteArray> sectionWords={{"vertex","vertices"},{"edge","edges"},

@@ -1,0 +1,243 @@
+PASS real engine ready
+PASS real Qt window exposed off desktop
+PASS real GPU context
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+PASS independent engine at identical thread count
+PASS cube: load both engines
+PASS cube: suppress unattended native graphics
+PASS cube: identical fixed scale
+PASS evolve.autopop: named control and reachable manual
+PASS evolve.autopop: production form opens
+PASS evolve.autopop: exact command preview
+PASS cube: autopop on
+PASS autopop: owner flags match typed
+PASS autopop: dock shows published state
+PASS cube-autopop-on: engine reports complete
+PASS cube-autopop-on: energy, scale, bound and coordinates equal digit for digit
+PASS cube-autopop-on: published energy, volumes/residuals and topology identical
+PASS cube-autopop-on: published state saved
+PASS evolve.autopop: named control and reachable manual
+PASS evolve.autopop: production form opens
+PASS evolve.autopop: exact command preview
+PASS cube: autopop off
+PASS autopop: owner flags match typed
+PASS autopop: dock shows published state
+PASS cube-autopop-off: engine reports complete
+PASS cube-autopop-off: energy, scale, bound and coordinates equal digit for digit
+PASS cube-autopop-off: published energy, volumes/residuals and topology identical
+PASS cube-autopop-off: published state saved
+PASS evolve.autopop_quartic: named control and reachable manual
+PASS evolve.autopop_quartic: production form opens
+PASS evolve.autopop_quartic: exact command preview
+PASS cube: autopop_quartic on
+PASS autopop_quartic: owner flags match typed
+PASS autopop_quartic: dock shows published state
+PASS cube-autopop_quartic-on: engine reports complete
+PASS cube-autopop_quartic-on: energy, scale, bound and coordinates equal digit for digit
+PASS cube-autopop_quartic-on: published energy, volumes/residuals and topology identical
+PASS cube-autopop_quartic-on: published state saved
+PASS evolve.autopop_quartic: named control and reachable manual
+PASS evolve.autopop_quartic: production form opens
+PASS evolve.autopop_quartic: exact command preview
+PASS cube: autopop_quartic off
+PASS autopop_quartic: owner flags match typed
+PASS autopop_quartic: dock shows published state
+PASS cube-autopop_quartic-off: engine reports complete
+PASS cube-autopop_quartic-off: energy, scale, bound and coordinates equal digit for digit
+PASS cube-autopop_quartic-off: published energy, volumes/residuals and topology identical
+PASS cube-autopop_quartic-off: published state saved
+PASS evolve.autochop: named control and reachable manual
+PASS evolve.autochop: production form opens
+PASS evolve.autochop: exact command preview
+PASS cube: autochop on
+PASS autochop: owner flags match typed
+PASS autochop: dock shows published state
+PASS cube-autochop-on: engine reports complete
+PASS cube-autochop-on: energy, scale, bound and coordinates equal digit for digit
+PASS cube-autochop-on: published energy, volumes/residuals and topology identical
+PASS cube-autochop-on: published state saved
+PASS evolve.autochop: named control and reachable manual
+PASS evolve.autochop: production form opens
+PASS evolve.autochop: exact command preview
+PASS cube: autochop off
+PASS autochop: owner flags match typed
+PASS autochop: dock shows published state
+PASS cube-autochop-off: engine reports complete
+PASS cube-autochop-off: energy, scale, bound and coordinates equal digit for digit
+PASS cube-autochop-off: published energy, volumes/residuals and topology identical
+PASS cube-autochop-off: published state saved
+PASS evolve.autochop_length: named control and reachable manual
+PASS evolve.autochop_length: production form opens
+PASS evolve.autochop_length: exact command preview
+PASS cube: length expression
+PASS length assignment does not enable chopping
+PASS cube: refine before autochop evolution
+FAIL cube: refinement halves stored length at REAL precision
+PASS length label follows engine refinement
+PASS evolve.autochop_length: named control and reachable manual
+PASS evolve.autochop_length: production form opens
+PASS evolve.autochop_length: exact command preview
+PASS cube: short cutoff before evolution
+PASS evolve.autopop: named control and reachable manual
+PASS evolve.autopop: production form opens
+PASS evolve.autopop: exact command preview
+PASS cube: autopop for evolution
+PASS evolve.autopop_quartic: named control and reachable manual
+PASS evolve.autopop_quartic: production form opens
+PASS evolve.autopop_quartic: exact command preview
+PASS cube: ordinary threshold
+PASS evolve.autochop: named control and reachable manual
+PASS evolve.autochop: production form opens
+PASS evolve.autochop: exact command preview
+PASS cube: enable chopping
+PASS cube: identical evolution
+PASS cube: automatic evolution actually changes topology
+PASS cube-automatic-evolution: engine reports complete
+PASS cube-automatic-evolution: energy, scale, bound and coordinates equal digit for digit
+PASS cube-automatic-evolution: published energy, volumes/residuals and topology identical
+PASS cube-automatic-evolution: published state saved
+PASS cube: engine consistency after topology change
+PASS cube: consistency report
+PASS evolve.autopop: named control and reachable manual
+PASS evolve.autopop: production form opens
+PASS evolve.autopop: exact command preview
+PASS evolve.autochop: named control and reachable manual
+PASS evolve.autochop: production form opens
+PASS evolve.autochop: exact command preview
+PASS cube: turn automatic changes off
+PASS mound: load both engines
+PASS mound: suppress unattended native graphics
+PASS mound: identical fixed scale
+PASS evolve.autopop: named control and reachable manual
+PASS evolve.autopop: production form opens
+PASS evolve.autopop: exact command preview
+PASS mound: autopop on
+PASS autopop: owner flags match typed
+PASS autopop: dock shows published state
+PASS mound-autopop-on: engine reports complete
+PASS mound-autopop-on: energy, scale, bound and coordinates equal digit for digit
+PASS mound-autopop-on: published energy, volumes/residuals and topology identical
+PASS mound-autopop-on: published state saved
+PASS evolve.autopop: named control and reachable manual
+PASS evolve.autopop: production form opens
+PASS evolve.autopop: exact command preview
+PASS mound: autopop off
+PASS autopop: owner flags match typed
+PASS autopop: dock shows published state
+PASS mound-autopop-off: engine reports complete
+PASS mound-autopop-off: energy, scale, bound and coordinates equal digit for digit
+PASS mound-autopop-off: published energy, volumes/residuals and topology identical
+PASS mound-autopop-off: published state saved
+PASS evolve.autopop_quartic: named control and reachable manual
+PASS evolve.autopop_quartic: production form opens
+PASS evolve.autopop_quartic: exact command preview
+PASS mound: autopop_quartic on
+PASS autopop_quartic: owner flags match typed
+PASS autopop_quartic: dock shows published state
+PASS mound-autopop_quartic-on: engine reports complete
+PASS mound-autopop_quartic-on: energy, scale, bound and coordinates equal digit for digit
+PASS mound-autopop_quartic-on: published energy, volumes/residuals and topology identical
+PASS mound-autopop_quartic-on: published state saved
+PASS evolve.autopop_quartic: named control and reachable manual
+PASS evolve.autopop_quartic: production form opens
+PASS evolve.autopop_quartic: exact command preview
+PASS mound: autopop_quartic off
+PASS autopop_quartic: owner flags match typed
+PASS autopop_quartic: dock shows published state
+PASS mound-autopop_quartic-off: engine reports complete
+PASS mound-autopop_quartic-off: energy, scale, bound and coordinates equal digit for digit
+PASS mound-autopop_quartic-off: published energy, volumes/residuals and topology identical
+PASS mound-autopop_quartic-off: published state saved
+PASS evolve.autochop: named control and reachable manual
+PASS evolve.autochop: production form opens
+PASS evolve.autochop: exact command preview
+PASS mound: autochop on
+PASS autochop: owner flags match typed
+PASS autochop: dock shows published state
+PASS mound-autochop-on: engine reports complete
+PASS mound-autochop-on: energy, scale, bound and coordinates equal digit for digit
+PASS mound-autochop-on: published energy, volumes/residuals and topology identical
+PASS mound-autochop-on: published state saved
+PASS evolve.autochop: named control and reachable manual
+PASS evolve.autochop: production form opens
+PASS evolve.autochop: exact command preview
+PASS mound: autochop off
+PASS autochop: owner flags match typed
+PASS autochop: dock shows published state
+PASS mound-autochop-off: engine reports complete
+PASS mound-autochop-off: energy, scale, bound and coordinates equal digit for digit
+PASS mound-autochop-off: published energy, volumes/residuals and topology identical
+PASS mound-autochop-off: published state saved
+PASS evolve.autochop_length: named control and reachable manual
+PASS evolve.autochop_length: production form opens
+PASS evolve.autochop_length: exact command preview
+PASS mound: length expression
+PASS length assignment does not enable chopping
+PASS mound: refine before autochop evolution
+FAIL mound: refinement halves stored length at REAL precision
+PASS length label follows engine refinement
+PASS evolve.autochop_length: named control and reachable manual
+PASS evolve.autochop_length: production form opens
+PASS evolve.autochop_length: exact command preview
+PASS mound: short cutoff before evolution
+PASS evolve.autopop: named control and reachable manual
+PASS evolve.autopop: production form opens
+PASS evolve.autopop: exact command preview
+PASS mound: autopop for evolution
+PASS evolve.autopop_quartic: named control and reachable manual
+PASS evolve.autopop_quartic: production form opens
+PASS evolve.autopop_quartic: exact command preview
+PASS mound: ordinary threshold
+PASS evolve.autochop: named control and reachable manual
+PASS evolve.autochop: production form opens
+PASS evolve.autochop: exact command preview
+PASS mound: enable chopping
+PASS mound: identical evolution
+PASS mound: automatic evolution actually changes topology
+PASS mound-automatic-evolution: engine reports complete
+PASS mound-automatic-evolution: energy, scale, bound and coordinates equal digit for digit
+PASS mound-automatic-evolution: published energy, volumes/residuals and topology identical
+PASS mound-automatic-evolution: published state saved
+PASS mound: engine consistency after topology change
+PASS mound: consistency report
+PASS evolve.autopop: named control and reachable manual
+PASS evolve.autopop: production form opens
+PASS evolve.autopop: exact command preview
+PASS evolve.autochop: named control and reachable manual
+PASS evolve.autochop: production form opens
+PASS evolve.autochop: exact command preview
+PASS mound: turn automatic changes off
+FAIL parity commands accepted without engine errors
+PASS CLI replay saved
+PASS fresh CLI at identical p1
+FAIL fresh CLI replay successful
+PASS cube-autopop-on: CLI parity digit for digit
+PASS cube-autopop-off: CLI parity digit for digit
+PASS cube-autopop_quartic-on: CLI parity digit for digit
+PASS cube-autopop_quartic-off: CLI parity digit for digit
+PASS cube-autochop-on: CLI parity digit for digit
+PASS cube-autochop-off: CLI parity digit for digit
+PASS cube-automatic-evolution: CLI parity digit for digit
+PASS mound-autopop-on: CLI parity digit for digit
+PASS mound-autopop-off: CLI parity digit for digit
+PASS mound-autopop_quartic-on: CLI parity digit for digit
+PASS mound-autopop_quartic-off: CLI parity digit for digit
+PASS mound-autochop-on: CLI parity digit for digit
+PASS mound-autochop-off: CLI parity digit for digit
+PASS mound-automatic-evolution: CLI parity digit for digit
+PASS refresh sends nothing
+PASS invalid arguments refused
+PASS refused arguments change no state
+PASS invalid expression recovers at owner boundary
+PASS engine usable after recoverable error
+FAIL close reaches NO_MODEL
+PASS no invented settings without a model
+PASS evolve.autopop: NO_MODEL refusal
+PASS evolve.autopop_quartic: NO_MODEL refusal
+PASS evolve.autochop: NO_MODEL refusal
+PASS evolve.autochop_length: NO_MODEL refusal
+PASS reopen after topology session
+PASS settings republished on reopen
+checks 239
+RESULT FAIL

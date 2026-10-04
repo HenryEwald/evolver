@@ -1,0 +1,12 @@
+﻿isolated final run 1, RESULT PASS, 48/48
+block edit patch on fe/wetfoam2.cmd (26751 bytes, 23 top-level blocks): median 55.3 ms of runs 55.3 / 52.1 / 56.9; rewrote 1, bytes 845-847 of the original replaced by 8 bytes 
+author gestures (vertex + edge) at 5000 vertices, generated text: 32.8 / 28.8 / 32.2 / 35.4 / 38.3 ms; document 5004 vertices, 5003 edges, source 655071 bytes
+author gesture (vertex + edge) at 5000 vertices, kept text (preserving patch): 89.2 ms (target 100 ms: met)
+isolated final run 2, RESULT PASS, 48/48
+block edit patch on fe/wetfoam2.cmd (26751 bytes, 23 top-level blocks): median 56.3 ms of runs 54.4 / 56.3 / 56.9; rewrote 1, bytes 845-847 of the original replaced by 8 bytes 
+author gestures (vertex + edge) at 5000 vertices, generated text: 35.6 / 29.4 / 32.8 / 29.4 / 32.2 ms; document 5004 vertices, 5003 edges, source 655071 bytes
+author gesture (vertex + edge) at 5000 vertices, kept text (preserving patch): 97.5 ms (target 100 ms: met)
+isolated final run 3, RESULT PASS, 48/48
+block edit patch on fe/wetfoam2.cmd (26751 bytes, 23 top-level blocks): median 51.8 ms of runs 51.8 / 56.2 / 51.0; rewrote 1, bytes 845-847 of the original replaced by 8 bytes 
+author gestures (vertex + edge) at 5000 vertices, generated text: 36.0 / 33.6 / 35.6 / 36.5 / 34.9 ms; document 5004 vertices, 5003 edges, source 655071 bytes
+author gesture (vertex + edge) at 5000 vertices, kept text (preserving patch): 86.6 ms (target 100 ms: met)

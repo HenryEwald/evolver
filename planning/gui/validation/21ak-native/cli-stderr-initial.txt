@@ -1,0 +1,29 @@
+syntax error
+
+ERROR 3988: Illegal command syntax.
+  Input line so far: 
+scale 0.0001
+
+SYNTAX ERROR 1414: Cannot set internal variable 'autochop_length'.
+  Input line so far: 
+autochop_length := 0.6/2
+SYNTAX ERROR 1414: Cannot set internal variable 'autochop_length'.
+  Input line so far: 
+autochop_length := 0.3
+WARNING 1051: No vertices. Did you forget to load a surface?
+
+syntax error
+
+ERROR 3988: Illegal command syntax.
+  Input line so far: 
+scale 0.0001
+
+SYNTAX ERROR 1414: Cannot set internal variable 'autochop_length'.
+  Input line so far: 
+autochop_length := 0.6/2
+SYNTAX ERROR 1414: Cannot set internal variable 'autochop_length'.
+  Input line so far: 
+autochop_length := 0.3
+ERROR 3004: Degrees of freedom, 0, is less than number of constraints, 1
+Perhaps constraint is not applied to any elements?
+

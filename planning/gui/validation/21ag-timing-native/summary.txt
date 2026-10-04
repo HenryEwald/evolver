@@ -1,0 +1,46 @@
+21ag timing follow-up, 2026-10-02, D-106: CLOSED.
+Background read first: STATUS, coordinator 21, card 21ag and phase 19;
+V14, 21ab/21ab1/21ab2/21ab3, 21c, GUI_PLAN section 6, CLAUDE architecture.
+
+Release Qt 6.8.3 / MinGW 13.1, Windows 11, Ryzen 9 7950X3D; hardware.txt.
+PASS final dedicated real-engine acceptance: 48/48, 94.5 ms kept-text gesture.
+Evidence: ../21ag-timing-acceptance-final/checks.txt and performance.txt.
+PASS same production importer on three isolated runs: 96.0 / 88.0 / 88.7 ms,
+48/48 each (final-gate-runs.txt; before adding the invalid "1+" probe).
+PASS final dedicated exposed/off-desktop external-I/O: 50/50,
+../21ag-timing-external-io-final/checks.txt. Independent typed engine matches
+stdout/stderr and CRT statuses 0/7; existing confirmation/unavailable reasons.
+
+Importer changes: shared coordinate roles/kind strings; reserved model,
+identity and source-link containers; bounded nearby token searches with binary
+fallback; comment fill and equivalent continuation-leading byte scan; skip
+empty declaration lookups, duplicate unique-ID lookup and general coordinate
+field bookkeeping on plain rows. Full import, model/expression validation and
+equality remain on both commits. Emitted source and engine code unchanged.
+New acceptance check verifies exact token boundaries of every large-model
+field/primary link. Existing byte/Undo/Redo/refusal checks now include tab-led
+LF/CRLF continued qualifiers and both "(" and numeric-looking "1+" errors.
+
+All failures retained, not described as passing:
+- Baseline 106.3 ms (46/47): baseline-checks.txt / baseline-performance.txt.
+- Initial token/line optimization 117.4 ms (46/47): initial-optimization-*.
+- First 63-route batch: acceptance 100.6 ms on isolated retry (47/48),
+  first concurrent run 117.0 ms; initial-regressions.txt and initial-regression-*.
+- Final 63-route batch: acceptance 102.1 ms on isolated retry (47/48),
+  first concurrent run 104.4 ms; source 25/27 in the long evidence directory.
+  regressions.txt retains these two FAILs. All other routes PASS or KNOWN.
+  Both are resolved by final dedicated acceptance 48/48 at 94.5 ms and
+  source-short-path.txt 27/27 (build-21-gui/21agt), as earlier path-sensitive
+  source evidence recorded. No source-route code or threshold was changed.
+  Roundtrip's extra transient failure passed on retry, leaving its 11 known
+  CRLF-worktree checks. Raw regression/intermediate evidence stays in build/.
+- Hidden external-I/O invocation: exposure FAIL 49/50, hidden-window-checks.txt;
+  it does not count. Final exposed window passes 50/50.
+
+PASS GUI build, native CLI/engine build, V01 contracts 1286/1286,
+current-tally V14 coverage (empty source-only tally), protocol harness 44 groups,
+CTest 2/2, native CLI smoke 6 -> 4.90465376266204, git diff --check.
+Coverage unchanged: operational 157/196; visual authoring 80/80.
+New evidence appended to the same three operational rows; no scope exclusion.
+No WSL build/run: GUI importer only; engine/parser/protocol are unchanged.
+Next coordinator card: 21ah. Stopped before implementing it; phase 21/release open.

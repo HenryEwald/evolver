@@ -1,0 +1,15 @@
+PASS doc/commands.htm#set
+PASS doc/commands.htm#unset
+PASS doc/commands.htm#define
+PASS planning/gui/sessions/21am1.md -> ../validation/21am1-attributes/checks.txt
+PASS planning/gui/sessions/21am1.md -> ../validation/21am1-native/summary.txt
+PASS planning/gui/sessions/21am1.md -> 12.md
+PASS planning/gui/sessions/21am1.md -> 15.md
+PASS planning/gui/sessions/21am1.md -> 21am.md
+PASS planning/gui/sessions/21am1.md -> 21am2.md
+PASS planning/gui/sessions/21am1.md -> V05.md
+PASS planning/gui/STATUS.md -> sessions/21am.md
+PASS planning/gui/STATUS.md -> sessions/21am1.md
+PASS planning/gui/STATUS.md -> sessions/21am2.md
+PASS planning/gui/STATUS.md -> validation/21am1-attributes/checks.txt
+PASS planning/gui/STATUS.md -> validation/21am1-native/summary.txt

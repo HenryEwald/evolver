@@ -1,0 +1,50 @@
+21ah2 close display and backend arrays, 2026-10-03, D-109: CLOSED.
+Background read first: root/src AGENTS, CLAUDE graphics/bridge architecture,
+coordinator 21, phases 09 and 17, 21ag, 21ah display entry and 21ah1 result.
+The requested planning/gui/session/ directory is absent; sessions/ and STATUS
+identify 21ah2 then 21ai as the two authorized continuations. Existing worktree
+edits, CLAUDE.md and Claude configuration are preserved.
+
+PASS native Release GUI Qt 6.8.3 / MinGW 13.1 and CLI/engine builds.
+PASS final exposed off-desktop real-window gate 67/67:
+../21ah2-display-backend/checks.txt, NVIDIA RTX 4080 SUPER, GL 4.6.0 NVIDIA 591.86.
+Exact state, primitive counts/bytes and SHA-256 equal an independent typed engine.
+Named close_show/show_off controls expose the measured null callback reason;
+typed commands leave the integrated viewport open. geomview reuses 21ag.
+Parity reads refuse with 2381, indexed writes with 2380. The color-swap array
+is a registered integer global despite its disabled lexer keyword. Indexed
+writes work despite READONLY and the manual. Raw allocation/value publication
+and a 0/1 form follow measured behavior, including the existing color flag.
+The oriented fixture's actual primitive colors change; energy exactly 6 -> 6,
+topology unchanged. Form indexes are bounded and bound to session/generation;
+a stale form cannot mutate a reloaded model. Period/color decimals equal
+independent redirected reads exactly; torus and inverse matrices are read-only
+in the dock and published together or omitted with an explicit budget flag.
+Invalid indexes, recoverable errors, reload and NO_MODEL pass. Manuals reachable.
+cli-semantics.txt independently retains native CLI reads, indexed write and
+both parity refusals. No parser, primitive encoding, required v1 or limit change.
+
+Retained failures:
+- initial-gate-checks.txt: 46/50. Assumed two transforms rather than the engine's
+  three (automatic identity); assumed reflection parity was exposed; attempted
+  an unavailable parity read; assumed empty transforms on cube reload; used a
+  main-ready wait for the NO_MODEL file-name prompt. Production semantics were
+  measured and the checks corrected rather than deriving a substitute parity.
+- second-gate-checks.txt: 53/57. The disabled swap keyword was incorrectly
+  treated as unavailable; symtable.c registers it as a readable integer array.
+  READONLY does not prevent its indexed writes. Distinct read/write errors for
+  parity are retained. first-passing-gate-checks.txt passes 63/63 before adding
+  stale-form and unchanged-energy assertions; the final gate passes 67/67.
+- Initial compile failed for a literal-string concatenation and assumed Engine
+  shutdown/processRunning methods. Corrected to QString and existing stop API.
+
+Operational after this card: 160/196; visual 80/80. Parent 21ah CLOSED.
+The user authorized two continuations: continued to 21ai and stopped there.
+Full earlier-route/contracts/protocol/smoke/diff results and retained failures
+are in ../21ai-native/summary.txt. Phase 21 and full release remain open.
+
+Final gate command (Qt/MinGW on PATH, normal window exposed off desktop):
+build-21-gui/gui/bin/evolver-gui.exe -qwindowgeometry 1400x900+-4000+-4000
+  --engine bin/evolver-engine.exe --model fe/cube.fe --directory .
+  --verify-display-backend build-21-gui/r21aic/display-backend
+Final evidence copied from that route into ../21ah2-display-backend/.

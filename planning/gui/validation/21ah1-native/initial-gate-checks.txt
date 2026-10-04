@@ -1,0 +1,90 @@
+PASS real engine ready
+FAIL real Qt window exposed off desktop
+PASS real GPU context active
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+PASS independent typed engine ready
+PASS display.text_add: named dock control and reachable manual anchor
+PASS display.text_delete: named dock control and reachable manual anchor
+PASS display.colorfile: named dock control and reachable manual anchor
+PASS new model has no positioned annotations
+PASS display.text_add: dock opens production form
+PASS display.text_add: exact command preview
+PASS caption form accepts real line breaks
+PASS form previews exact escaped string without changing caption bytes
+PASS form and independent typed add complete
+PASS add caption: identical primitive counts and SHA-256
+add caption hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS add caption: engine text IDs strings and exact REAL coordinates agree
+PASS add caption: viewport consumes engine entries
+PASS published annotation retains returned ID text and lower-left coordinates
+PASS dock lists authoritative IDs for deletion
+PASS actual caption pixels change at the engine's window coordinates
+PASS caption leaves geometry bytes unchanged
+PASS camera rotates in both engines
+PASS camera rotation: identical primitive counts and SHA-256
+camera rotation hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS camera rotation: engine text IDs strings and exact REAL coordinates agree
+PASS camera rotation: viewport consumes engine entries
+FAIL caption pixel position survives camera rotation
+PASS display.text_delete: dock opens production form
+PASS display.text_delete: exact command preview
+PASS delete form and typed command complete
+PASS delete caption: identical primitive counts and SHA-256
+delete caption hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS delete caption: engine text IDs strings and exact REAL coordinates agree
+PASS delete caption: viewport consumes engine entries
+FAIL delete removes engine entry and actual viewport pixels
+PASS unused valid ID is the engine's no-op
+PASS invalid ID 0: recoverable error returns to main
+PASS invalid ID 0: no partial capture or text mutation
+PASS invalid ID 101: recoverable error returns to main
+PASS invalid ID 101: no partial capture or text mutation
+PASS invalid ID -1: recoverable error returns to main
+PASS invalid ID -1: no partial capture or text mutation
+PASS delete form refuses out-of-range IDs before dispatch
+PASS display.text_add: dock opens production form
+PASS display.text_add: exact command preview
+PASS caption form accepts real line breaks
+PASS add after recoverable errors reuses the freed engine ID
+PASS recovered caption: identical primitive counts and SHA-256
+recovered caption hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS recovered caption: engine text IDs strings and exact REAL coordinates agree
+PASS recovered caption: viewport consumes engine entries
+PASS recovery publishes the engine's completed annotation mutation
+PASS partial command recovery: identical primitive counts and SHA-256
+partial command recovery hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS partial command recovery: engine text IDs strings and exact REAL coordinates agree
+PASS partial command recovery: viewport consumes engine entries
+PASS normal indexed-color snapshot selected
+PASS colorfile retains the exact resource filename
+PASS real graphgen reads colormap resource
+PASS backend colormap: identical primitive counts and SHA-256
+backend colormap hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS backend colormap: engine text IDs strings and exact REAL coordinates agree
+PASS backend colormap: viewport consumes engine entries
+PASS backend colormap disabled after measurement
+PASS colorfile retains the exact resource filename
+PASS real graphgen reads colormap resource
+PASS backend colormap: identical primitive counts and SHA-256
+backend colormap hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS backend colormap: engine text IDs strings and exact REAL coordinates agree
+PASS backend colormap: viewport consumes engine entries
+PASS different RGB file palettes produce identical indexed snapshot bytes
+PASS backend colormap disabled after measurement
+PASS colorfile assignment alone neither reads a missing file nor redraws
+PASS published measured capability reason disables the named colorfile control
+FAIL annotations and colorfile leave topology and energy unchanged
+PASS whole-entry budget omission is explicit and keeps the real engine connected
+PASS reload clears engine-owned annotations and viewport entries
+PASS display.text_add: dock opens production form
+PASS display.text_add: exact command preview
+PASS caption form accepts real line breaks
+PASS fresh model's text IDs restart without retaining an old annotation
+PASS fresh model caption: identical primitive counts and SHA-256
+fresh model caption hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS fresh model caption: engine text IDs strings and exact REAL coordinates agree
+PASS fresh model caption: viewport consumes engine entries
+PASS model close clears published viewport annotations
+PASS annotation controls disable at NO_MODEL
+RESULT FAIL (79 checks)

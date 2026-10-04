@@ -418,6 +418,9 @@ void Shell::renderBrowser()
 
 void Shell::renderSelection()
 {
+    for(auto dialog : findChildren<QDialog *>())
+        if(auto form=dynamic_cast<ActionForm *>(dialog))
+            if(form->objectName().startsWith("actionForm_mesh.")) form->refresh();
     if (!selectionForm) return;
     auto summary = findChild<QLabel *>("selectionSummary");
     auto note = findChild<QLabel *>("selectionNote");

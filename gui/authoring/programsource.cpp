@@ -1720,7 +1720,7 @@ struct Parser {
         for(const auto &spec: Actions::all()) {
             if(excluded.contains(spec.id)) continue;
             bool paths=false;
-            for(const auto &parameter: spec.parameters) paths|=parameter.kind==ParamSpec::FilePath;
+            for(const auto &parameter: spec.parameters) paths|=parameter.kind==ParamSpec::FilePath || !parameter.prompt.isEmpty();
             if(paths) continue;
             for(int form=0;form<2;++form) {
                 const auto pattern=form==0?spec.commandTemplate:spec.letterTemplate;

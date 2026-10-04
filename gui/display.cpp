@@ -35,6 +35,7 @@
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QVBoxLayout>
+#include <cmath>
 
 namespace {
 
@@ -108,6 +109,76 @@ void Shell::buildDisplayPanel()
 
     auto summary=new QLabel("-"); summary->setObjectName("displaySummary");
     summary->setWordWrap(true); outer->addWidget(summary);
+
+    auto predicates=new QGroupBox("Engine display and shown elements");
+    auto predicateBox=new QVBoxLayout(predicates);
+    for(const auto &id : QStringList{"display.open","display.show","display.show_expr",
+                                    "display.show_default","display.show_expr_default",
+                                    "display.text_add","display.text_delete","display.colorfile",
+                                    "display.close_show","display.show_off","display.transform_color"}) {
+        const auto *spec=Actions::find(id);
+        auto button=new QPushButton(spec->title);
+        button->setObjectName("displayControl_"+id);
+        button->setToolTip(spec->summary);
+        connect(button,&QPushButton::clicked,this,[this,id] {
+            if(Actions::find(id)->parameters.isEmpty()) runDisplayAction(id,{},"Display panel");
+            else openActionForm(id);
+        });
+        predicateBox->addWidget(button);
+        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual: "+spec->manualAnchor+"</a>");
+        manual->setObjectName("displayManual_"+id);
+        manual->setOpenExternalLinks(true);
+        manual->setProperty("manualUrl",Actions::manualUrl(*spec,Actions::documentationRoot()));
+        predicateBox->addWidget(manual);
+    }
+    auto predicateNote=new QLabel("Show predicates change the engine's displayed edges or facets. "
+        "Open engine graphics prompt enters Graphics command; q returns and publishes the picture. "
+        "show_expr redraws an active autodisplay, but does not open graphics. "
+        "Restoring edges selects the engine's special edges, rather than every edge.");
+    predicateNote->setWordWrap(true); predicateBox->addWidget(predicateNote);
+    outer->addWidget(predicates);
+    auto captions=new QLabel;
+    captions->setObjectName("displayTexts"); captions->setWordWrap(true);
+    captions->setTextFormat(Qt::PlainText);
+    captions->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    outer->addWidget(captions);
+    auto backend=new QGroupBox("Read-only engine backend arrays");
+    auto backendBox=new QVBoxLayout(backend);
+    auto backendValues=new QLabel;
+    backendValues->setObjectName("displayBackendValues");
+    backendValues->setWordWrap(true); backendValues->setTextFormat(Qt::PlainText);
+    backendValues->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    backendBox->addWidget(backendValues);
+    for(const auto &pair : QList<QPair<QString,QString>>{
+        {"graphics.htm","view_transform_parity"},{"graphics.htm","view_transform_swap_colors"},
+        {"syntax.htm","torus_periods"},{"syntax.htm","inverse_periods"}}) {
+        ActionSpec spec; spec.manualFile=pair.first; spec.manualAnchor=pair.second;
+        auto manual=new QLabel("<a href=\""+Actions::manualUrl(spec,Actions::documentationRoot())+
+            "\">Manual: "+pair.second+"</a>");
+        manual->setObjectName("displayManual_"+pair.second);
+        manual->setOpenExternalLinks(true);
+        manual->setProperty("manualUrl",Actions::manualUrl(spec,Actions::documentationRoot()));
+        backendBox->addWidget(manual);
+    }
+    outer->addWidget(backend);
+    auto navigation=new QGroupBox("Camera commands");
+    auto navigationBox=new QVBoxLayout(navigation);
+    for(const auto &id : QStringList{"display.rotate_u","display.rotate_d","display.rotate_r",
+        "display.rotate_l","display.rotate_c","display.rotate_C","display.navigate","display.surface_zoom"}) {
+        const auto *spec=Actions::find(id);
+        auto button=new QPushButton(spec->title);
+        button->setObjectName("displayControl_"+id); button->setToolTip(spec->summary);
+        connect(button,&QPushButton::clicked,this,[this,id] {
+            if(Actions::find(id)->parameters.isEmpty()) runDisplayAction(id,{},"Display panel");
+            else openActionForm(id);
+        });
+        navigationBox->addWidget(button);
+        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual: "+spec->manualAnchor+"</a>");
+        manual->setObjectName("displayManual_"+id); manual->setOpenExternalLinks(true);
+        manual->setProperty("manualUrl",Actions::manualUrl(*spec,Actions::documentationRoot()));
+        navigationBox->addWidget(manual);
+    }
+    outer->addWidget(navigation);
 
     // ---- clipping and slicing ---------------------------------------------
     auto clipping=new QGroupBox("Clipping and slicing");
@@ -299,10 +370,59 @@ void Shell::renderDisplay()
 {
     if(!displayDock) return;
     displayRefreshing=true;
+    for(auto child : children())
+        if(child->objectName()=="actionForm_display.text_delete" || child->objectName()=="actionForm_display.transform_color")
+            if(auto form=dynamic_cast<ActionForm *>(child)) form->refresh();
     const auto block=displayBlock(engine);
     const bool have=!block.isEmpty();
+    // Current owner view is newer than a geometry capture when no redisplay
+    // occurred. Keep the local drag preview until it is committed.
+    Camera current;
+    current.dimension=block.value("view_dimension").toString().toInt();
+    bool valid=current.dimension>=2 && current.dimension<=100;
+    const auto entries=block.value("view_matrix").toArray();
+    valid &= entries.size()==current.dimension*current.dimension;
+    for(const auto &entry : entries) {
+        bool ok=false; const double value=entry.toString().toDouble(&ok);
+        valid &= ok && std::isfinite(value); current.view.append(value);
+    }
+    if(valid) {
+        viewport->published=current;
+        viewport->committed=current;
+        if(!viewport->previewing) { viewport->camera=current; viewport->update(); }
+    }
+    for(const auto &id : QStringList{"display.open","display.show","display.show_expr",
+                                    "display.show_default","display.show_expr_default",
+                                    "display.text_add","display.text_delete","display.colorfile",
+                                    "display.close_show","display.show_off","display.transform_color",
+                                    "display.rotate_u","display.rotate_d","display.rotate_r","display.rotate_l",
+                                    "display.rotate_c","display.rotate_C","display.navigate","display.surface_zoom"}) {
+        const auto status=Actions::availability(*Actions::find(id),publishedValues(),haveEngineState());
+        auto button=findChild<QPushButton *>("displayControl_"+id);
+        button->setEnabled(status.usable());
+        button->setToolTip(status.usable()?Actions::find(id)->summary:status.explanation);
+    }
     const auto caps=engine&&engine->haveState
         ? engine->stateValues.value("capabilities").toObject() : QJsonObject();
+    QStringList backendLines;
+    backendLines << "Read-only engine values (indexes start at 1).";
+    backendLines << caps.value("close_native_display_reason").toString();
+    backendLines << caps.value("transform_parity_array_reason").toString();
+    backendLines << "view_transform_swap_colors: documented read-only; measured indexed writes are accepted. Values: 0 same, 1 swap.";
+    const auto colors=block.value("view_transform_swap_colors").toArray();
+    for(int i=0;i<colors.size();++i) backendLines << QString("[%1] = %2").arg(i+1).arg(colors[i].toString());
+    if(block.value("transform_colors_truncated").toBool()) backendLines << "Some color entries exceed the publication budget and are omitted.";
+    if(!block.value("periods_available").toBool()) backendLines << "Period arrays require a torus model.";
+    else if(block.value("periods_truncated").toBool()) backendLines << "Period matrices exceed the publication budget and are omitted.";
+    else for(const auto *name : {"torus_periods","inverse_periods"}) {
+        backendLines << name;
+        for(const auto &value : block.value(name).toArray()) {
+            QStringList cells;
+            for(const auto &cell : value.toArray()) cells << cell.toString();
+            backendLines << cells.join("  ");
+        }
+    }
+    findChild<QLabel *>("displayBackendValues")->setText(have?backendLines.join("\n"):"No model backend arrays.");
 
     // Hand the renderer exactly what the engine published; a field the engine
     // did not publish is left at its previous value and `known` says so.
@@ -324,8 +444,24 @@ void Shell::renderDisplay()
         state.labels=block.value("labels").toString();
         state.idOffsetBits=caps.value("element_id_offset_bits").toString().toInt();
         state.idValidBit=caps.value("element_id_valid_bit").toString().toInt();
+        state.textsTruncated=block.value("texts_truncated").toBool();
+        for(const auto &value : block.value("texts").toArray()) {
+            const auto entry=value.toObject();
+            state.texts.append({entry.value("id").toString().toInt(),entry.value("text").toString(),
+                entry.value("x").toString().toDouble(),entry.value("y").toString().toDouble()});
+        }
     }
     viewport->setDisplay(state);
+    QStringList captions;
+    for(const auto &value : block.value("texts").toArray()) {
+        const auto entry=value.toObject();
+        captions << QString("ID %1 at (%2, %3): %4").arg(entry.value("id").toString(),
+            entry.value("x").toString(),entry.value("y").toString(),entry.value("text").toString());
+    }
+    if(state.textsTruncated) captions << "Some engine annotations exceed the publication budget and are omitted.";
+    captions << "Backend colorfile: "+block.value("colorfile").toString();
+    captions << caps.value("display_colormap_reason").toString();
+    findChild<QLabel *>("displayTexts")->setText(have?captions.join("\n"):"No model annotations.");
 
     auto summary=findChild<QLabel *>("displaySummary");
     if(!have) summary->setText("The engine has published no display state.");

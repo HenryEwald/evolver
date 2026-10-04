@@ -1,0 +1,6 @@
+syntax error
+
+ERROR 2381: Syntax error: Unexpected new identifier 'missing_21aj_name'.
+  Input line so far: 
+print missing_21aj_name
+

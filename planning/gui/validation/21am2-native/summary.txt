@@ -1,0 +1,59 @@
+21am2 - Run-time element creation (2026-10-03, D-121)
+
+PASS final real exposed Qt window off desktop, NVIDIA GeForce RTX 4080 SUPER,
+OpenGL 4.6.0 NVIDIA 591.86, real isolated engine. Gate 219/219
+(../21am2-element-creation/checks.txt). The created-window screenshot was
+visually inspected: top view of the cube with the new square (triangulated
+quad) above it; V/E/F 22/47/29, bodies 2.
+
+Four Model registry forms, each with a local manual anchor checked in the gate,
+each sending `print new_...` so the engine prints the new ID:
+- model.new_vertex (commands.htm#new_vertex): coordinates split at top-level
+  commas, count must equal the published space dimension (else ERROR 2217).
+- model.new_edge (commands.htm#new_edge): typed tail/head or two confirmed
+  vertex captures; the same vertex twice is refused.
+- model.new_facet (commands.htm#new_facet): typed oriented loop or 3-6
+  confirmed oriented edge captures; repeated or zero IDs and soapfilm loops
+  under three edges refused; simplex: exactly surface dimension + 1 typed
+  positive vertex IDs, linear model only.
+- model.new_body (commands.htm#new_body).
+Shell::meshOperandProblem now refuses any repeated capture (was: a pair).
+
+Measured engine rules (bin/evolver.exe -p1, evalmore.c):
+- new_edge with a missing vertex: ERROR 2009/2010; new_facet with a missing
+  edge: ERROR 2011; broken loop: ERROR 2012/2013. All before any change.
+- A soapfilm loop of more than three edges is triangulated; the printed ID
+  is the original of the new facets (new_facet(40,41,42,-43) -> 26, four
+  facets with original 26).
+- Simplex CREATE_FACET_ writes the given vertex IDs into the corner array
+  without a count check and sets no Lagrange control points.
+- The gate's first runs failed edge captures above ID 16: the engine bounds
+  element pages, so the gate route now walks next_offset (route fix only).
+
+IDs printed identically by the form engine, the typed engine and a fresh CLI:
+15 16 17 37 38 39 25 18 19 20 21 40 41 42 43 26 2 6 6.
+Seven reports agree byte for byte in all three: cube-before, cube-vertices,
+cube-refused, cube-created (energy 7.75), cube-evolved (g 2,
+5.5355592391198938), simplex-created, simplex-evolved (1.0329482620748867).
+check_count 0 after cube-created and cube-evolved. Fresh CLI stderr holds
+exactly ERROR 2010 and ERROR 2012.
+No engine, topology, parser or protocol change; no exclusion.
+
+Regressions (regressions.txt): 78 routes, 0 FAIL; roundtrip retains its 11
+known CRLF checks; actions 70/70, acceptance 48/48, internals 18/18.
+PASS V01 1297/1297 (contracts.txt; one fewer outstanding-row check).
+PASS V14 current tally (coverage.txt): operational 173/196, visual 80/80.
+PASS native CLI smoke (smoke.txt). Engine not rebuilt.
+PASS git diff --check.
+
+Commands (repository root; Qt/MinGW on PATH, EVOLVERPATH=fe;doc):
+cmake --build build-21-gui --parallel 8
+planning/gui/validation/regressions.ps1 -Routes element-creation -Retry 0 -Out build-21-gui/r21am2-gate1
+planning/gui/validation/regressions.ps1 -Out build-21-gui/r21am2-regress
+  -Summary planning/gui/validation/21am2-native/regressions.txt
+py -3 planning/gui/validation/V01-check-contracts.py
+py -3 planning/gui/validation/V14-coverage.py --tally planning/gui/validation/21am2-native/source-only-tally.csv
+cmake -P scripts/smoke.cmake
+git diff --check
+
+Parent 21am closed. Phase 21 and full release remain open. Next 21an; stopped.

@@ -1,8 +1,31 @@
 # GUI validation evidence
 
-Updated: 2026-09-23 (phase 21, card V13a). Values below are measured unless explicitly labeled as a
-target. Raw stdout and stderr are retained; no mock substitutes for engine or
-graphics results.
+Updated: 2026-10-03 (phase 21, card 21ah). Values below are measured unless
+explicitly labeled as a target. Raw stdout and stderr are retained; no mock
+substitutes for engine or graphics results.
+
+## 21ah - Display entry and shown-element predicates (2026-10-03, D-107)
+
+[Gate](validation/21ah-display-entry/checks.txt): **89/89** in an exposed
+off-desktop Qt/GPU window. Five named Display controls with reachable manual
+anchors, exact previews and production forms. Six show/show_expr/default cases
+match an independent typed engine's snapshot bytes, SHA-256 and primitive
+counts. Their shown-element reports equal a plain CLI's; visible facet IDs and
+GPU triangle buffers omit hidden facets, and framebuffer pixels change.
+Bare show equals built-in s, including graphics prompt and publication after q
+returns to main; show_expr with autodisplay off publishes nothing. All controls
+leave energy and topology unchanged and disable at NO_MODEL.
+
+[64-route batch](validation/21ah-native/regressions.txt): acceptance's 110.6 ms
+retry FAIL is retained (146.4 ms concurrent). Separate minimized
+[acceptance](validation/21ah-acceptance/checks.txt) passes **48/48 at 81.7 ms**
+without code/threshold changes. Every other route passes or retains roundtrip's
+11 known CRLF checks; source passes 27/27 in the short evidence path.
+V01 **1291/1291**, current-tally V14, protocol **44 groups**, CTest **2/2**, native
+builds, CLI smoke and diff checks pass. The initial publication-wait and
+contract-card-list failures remain in the [summary](validation/21ah-native/summary.txt).
+Operational **158/196**, visual **80/80**. Parent 21ah stays open; remaining
+families are [21ah1](sessions/21ah1.md) and [21ah2](sessions/21ah2.md).
 
 ## Phase 21 - Coverage closure: coordinator and card V13a
 
@@ -3743,3 +3766,325 @@ CLI timeout passes on retry; roundtrip remains KNOWN (11 CRLF checks).
 21ag's implementation is delivered, but its full gate remains open pending
 acceptance timing. No cause is assigned and no broad authoring rewrite is taken.
 Stopped before 21ah. Isolated checks use regressions.ps1 with -Parallel 1 -Retry 0.
+
+
+## 21ag timing follow-up - 2026-10-02 (D-106)
+
+Read the background cards before editing: phase 19, V14, 21ab through 21ab3,
+21c, GUI_PLAN section 6 and CLAUDE architecture. Build commands used the
+existing native Release caches. Final GUI gate commands:
+
+```powershell
+$env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
+$env:EVOLVERPATH="$PWD\fe;$PWD\doc"
+cmake --build build-21-gui --parallel 2
+cmake --build build-v14-native --parallel 2
+# Acceptance: Start-Process -WindowStyle Minimized, arguments:
+# --engine bin/evolver-engine.exe --model fe/cube.fe --directory .
+# --verify-acceptance planning/gui/validation/21ag-timing-acceptance-final
+# External I/O: Start-Process -WindowStyle Normal, arguments:
+# -qwindowgeometry 1400x900+-4000+-4000 --engine bin/evolver-engine.exe
+# --model fe/cube.fe --directory .
+# --verify-external-io planning/gui/validation/21ag-timing-external-io-final
+planning/gui/validation/regressions.ps1 -Out build-21-gui/21ag-timing-final-regressions -Summary planning/gui/validation/21ag-timing-native/regressions.txt
+planning/gui/validation/regressions.ps1 -Routes source -Out build-21-gui/21agt -Parallel 1 -Retry 0 -Summary planning/gui/validation/21ag-timing-native/source-short-path.txt
+py -3 planning/gui/validation/V14-coverage.py --tally planning/gui/validation/21ag-timing-acceptance-final/source-only-tally.csv
+py -3 planning/gui/validation/V01-check-contracts.py
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+cmake -P scripts/smoke.cmake
+git diff --check
+```
+
+Final [acceptance](validation/21ag-timing-acceptance-final/checks.txt) **48/48**,
+kept-text gesture **94.5 ms**; same production importer isolated runs
+**96.0 / 88.0 / 88.7 ms**, 48/48 each. Final exposed
+[external-I/O gate](validation/21ag-timing-external-io-final/checks.txt) **50/50**.
+Full re-import, validation and model equality remain on each commit; exact
+source/token links, Undo/Redo, tab-led LF/CRLF continuation ownership and
+invalid numeric-looking expression refusal pass. Source-only tally is empty.
+
+[Regressions](validation/21ag-timing-native/regressions.txt) retain two FAILs:
+acceptance's retry **102.1 ms** (first concurrent run **104.4 ms**) and source
+**25/27** with the long directory. Final separate acceptance above passes;
+short-directory source is **27/27**. Roundtrip's extra transient failure
+passed on retry, leaving the 11 known CRLF failures. All other routes pass.
+Earlier failures and the hidden exposure check are retained in the
+[summary](validation/21ag-timing-native/summary.txt); raw intermediate and
+regression evidence remains untracked under build-21-gui. GUI/native builds,
+V01 **1286/1286**, current-tally coverage, protocol harness **44 groups**,
+CTest **2/2**, native smoke **6 -> 4.90465376266204** and diff checks pass.
+No WSL rerun; importer-only change, engine/parser/protocol unchanged.
+Coverage stays operational **157/196**, visual **80/80**. 21ag is closed;
+phase 21/release remain open, next 21ah. Stopped here.
+
+## Card 21ah1 - Positioned text and colorfile (2026-10-03, D-108)
+
+The exposed off-desktop [real-window gate](validation/21ah1-display-text/checks.txt)
+passes **82/82** on Qt 6.8.3 / MinGW 13.1 / NVIDIA RTX 4080 SUPER, OpenGL
+4.6.0 NVIDIA 591.86, against the real isolated engine and an independent typed
+engine. Registry forms add multiline captions at lower-left window coordinates
+and delete published IDs; each has an exact preview and reachable manual anchor.
+Engine IDs, exact strings/REAL coordinates, primitive counts and SHA-256 agree.
+Actual pixels prove caption placement, camera independence and removal. Invalid
+IDs recover with 7543, valid unused IDs are no-ops, and completed text mutations
+survive recovery. Whole-entry budget omission is explicit. Reload/NO_MODEL clear
+the entries; an open delete form refuses an ID reused by a new model generation.
+Two red/green colormap resources give identical indexed primitive bytes. The
+filename is published but the palette is absent; the named colorfile control
+displays its measured unavailable reason. No client palette or annotation store
+is added. Energy stays exactly **6 -> 6**, topology unchanged. Qt font
+rasterization is a rendering approximation.
+
+The [initial gate](validation/21ah1-native/initial-gate-checks.txt) retains four
+failures: hidden launch, a pixel crop including rotated geometry, and topology
+comparison including caption-ID variables. Final checks expose the window,
+crop outside the surface and compare the five topology counts. The first
+65-route batch also retains a display preview failure: the new file picker's
+default is empty. Its test now chooses a real map fixture and retains the
+assertion for every action; final display passes **74/74**.
+
+The [final 65-route batch](validation/21ah1-native/regressions-final.txt) retains
+acceptance's **111.2 ms** isolated off-desktop retry (**125.4 ms** concurrently).
+The final build's dedicated minimized [acceptance](validation/21ah1-native/acceptance-final-build-checks.txt)
+passes **48/48 at 87.5 ms**, with unchanged code and threshold. All other routes
+pass or retain roundtrip's 11 known CRLF checks; source is **27/27** in the
+short evidence directory. Failures, earlier passes and commands remain in the
+[summary](validation/21ah1-native/summary.txt).
+
+Native GUI/CLI/engine builds, V01 **1290/1290**, current-tally V14 (empty
+source-only tally), real-engine protocol **45 groups**, CTest **2/2**, native
+CLI smoke **6 -> 4.90465376266204** and diff checks pass. Optional additive v1
+state fields only; no parser, required-field, encoding or limit change. No WSL
+check was run. Operational coverage is **159/196**, visual **80/80**. Parent
+21ah, phase 21 and release remain open; next **21ah2**. Stopped here.
+
+## 21ah2 and 21ai - Backend arrays and camera commands (2026-10-03)
+
+The user authorized the next two continuations, 21ah2 then 21ai. Background
+phases 09/17, 21ag and the display-entry record were read first. Parent 21ah
+is now closed. Phase 21 and full release remain open; stopped before 21aj.
+
+The final exposed off-desktop [backend gate](validation/21ah2-display-backend/checks.txt)
+passes **67/67** against the real engine and an independent typed engine on the
+NVIDIA RTX 4080 SUPER, GL 4.6.0 NVIDIA 591.86. Native close commands are measured
+no-ops with published unavailable reasons. Parity is unavailable (2381 reads,
+2380 indexed writes); the registered integer color array accepts indexed
+writes despite READONLY/manual text. The form checks current allocation and
+session/generation; stale gestures cannot mutate a fresh model. Actual oriented
+primitive colors change while energy stays exactly **6 -> 6** and topology
+stays unchanged. Period/color values equal independent interpreter reads
+exactly. Complete period matrices are read-only controls with explicit budget
+omissions. Reload, invalid indexes, recovery and NO_MODEL pass. See the
+[summary and retained initial failures](validation/21ah2-native/summary.txt).
+
+The final exposed off-desktop [camera gate](validation/21ai-camera-commands/checks.txt)
+passes **180/180**. Every graphics spelling matches the independent engine's
+typed graphics-prompt matrix, maximum difference **0** against **1e-12**.
+Current owner view publication works without redisplay and preserves local
+previews. Graphics navigation leaves energy exactly **6 -> 6**, topology
+unchanged. Separately labeled surface isolation zoom/Z deletes the same
+geometry in both engines and yields energy **1.5**, equal digit for digit;
+invalid vertex/radius recover without further topology changes. Manuals,
+reload and NO_MODEL pass. No parser/renderer/ownership/required-v1 change.
+
+The [first 67-route batch](validation/21ai-native/regressions.txt) retains three
+failures: a workspace assertion superseded by current owner view, a shell
+placement assertion incompatible with intentional off-desktop exposure, and
+internals' CLI timeout at memory_used. The assertions now test current camera
+confirmation and full frame size at actual DPI. Internals passes **18/18**
+isolated and in the [second batch](validation/21ai-native/regressions-final.txt).
+That batch has one failure: a printable octal arrow source is not interpreted
+by the legacy string reducer. The correction sends real native control bytes,
+displayed in hex by the form. The final [affected-route run](validation/21ai-native/affected-routes-final.txt)
+passes all **10 routes**; the camera gate has all zero differences. Other
+earlier routes pass or retain roundtrip's 11 known CRLF checks. Display-text's
+transient exit -1073740940 after 82/82 checks and passing isolated retry are
+retained; its cause is unassigned. No failed run is reclassified as passing.
+
+Final acceptance is **48/48 at 63.0 ms**, unchanged code/100 ms target, with an
+empty source-only tally. Builds, V01 **1287/1287**, current-tally V14, protocol
+**46 groups**, CTest **2/2**, native CLI smoke **6 -> 4.90465376266204** and diff
+checks pass. WSL was not repeated. Operational coverage is **162/196**, visual
+authoring **80/80**. [Full summary and commands](validation/21ai-native/summary.txt).
+
+## Phase 21aj - Jiggle controls (2026-10-03)
+
+[Session result](sessions/21aj.md), D-111. The one-family bound closes jiggle;
+gravity and optimization/motion remain on 21aj1 and 21aj2.
+The real Qt/NVIDIA, exposed off-desktop [gate](validation/21aj-jiggle/checks.txt)
+passes 135/135. At p1, explicit/default/random one-shot and per-iteration
+perturbations match an independent typed engine and fresh CLI replay on cube
+and mound. Printed energies and every coordinate/fixed flag are exactly equal,
+and published body values/residuals and topology agree. No engine numerical
+change or new protocol field. Longj intentionally does not recalculate energy.
+The first 117/135 run is retained in
+[initial-gate-checks.txt](validation/21aj-native/initial-gate-checks.txt):
+report redirection needed >>>, and NO_MODEL needed its file-name boundary.
+The passing gate requires nonempty reports.
+
+[Summary](validation/21aj-native/summary.txt) records final builds, regression
+routes, V01, current-tally V14, protocol, CTest, smoke and diff checks, including
+all remaining failures. Coverage is operational 163/196 and visual 80/80.
+
+## Continuation 21aj1 - Gravity (2026-10-03)
+
+Decision D-112. The [real-window gate](validation/21aj1-gravity/checks.txt)
+passes 272/272 on the NVIDIA GPU, exposed off desktop, using two isolated p1
+engines and a fresh p1 CLI. All 26 nonempty reports match digit for digit:
+energy, gravity flag/constant, coordinates and fixed flags. Body/residual and
+count snapshots also match exactly. Both fixtures receive nonzero body density.
+Cube energy 6.5 -> 5.3555927118824469; mound 5.5 -> 4.2523044429764791 at
+constant 0.75 after the assignment/evolution sample. Fixed-body volumes are
+0.99999896489417794 and 0.99999958222926377, residuals -1.03510582206e-6
+and -4.1777073623e-7. These are exact route equality checks, with no numerical
+tolerance; no solver changed and these are not convergence targets.
+
+Four production dock/menu forms cover constant with explicit recalc, on/off,
+prompted built-in G and direct gravity_constant assignment. They show exact
+commands/replies and reachable local manuals. The previous `set gravity value`
+fails 2532; assignment plus recalc matches typed G value. Quoted G with an
+argument silently ignores the argument, so prompted quoted G is the built-in
+route. Direct assignment retains stale energy; on/off preserves the constant.
+Tests cover blank/negative/zero, expressions, redefined G, invalid reply limits,
+recovery, inert refresh, NO_MODEL, simplex capability refusal and reopening.
+
+The first run's 253/268 result is retained in
+[initial checks](validation/21aj1-native/initial-gate-checks.txt). It found the
+invalid pre-existing setter; harness CRLF suffix checks and wrong `::=`
+redefinition spelling were also corrected. The final gate additionally
+requires no engine ERROR in any parity route and verifies G is truly redefined.
+Builds and all validation outcomes are in the
+[summary](validation/21aj1-native/summary.txt). Operational coverage 164/196,
+visual authoring 80/80. Parent 21aj remains open; next 21aj2; stop here.
+
+### 21aj2 - Optimization and explicit motion (2026-10-03, D-113)
+
+Real off-desktop Qt/NVIDIA gate: **230/230**, with two p1 engines and a fresh
+p1 CLI replay. Cube/mound energy, scale, bound and coordinates agree digit
+for digit in 22 nonempty reports; published bodies/residuals and topology
+match exactly. Controls exercise optimize/optimise, move, recalc after stale
+coordinate edits, pause/continue/break, Burchard's restored modes, seeded
+Ritz and topology-changing notch. Recovery, invalid input/overflow, inert
+refresh, NO_MODEL and simplex capability refusal pass.
+
+Evidence: [gate](validation/21aj2-optimization/checks.txt), paired reports,
+state snapshots, replay and screenshot; [checks summary](validation/21aj2-native/summary.txt).
+Operational 165/196, visual authoring 80/80. Parent 21aj closed; next 21ak.
+
+### 21ak - Automatic topology settings (2026-10-03, D-114)
+
+Exposed off-desktop Qt/NVIDIA real-engine gate **275/275**. Two p1 engines
+and fresh p1 CLI replay match all 16 nonempty energy/scale/bound/cutoff and
+coordinate/fixed-flag reports exactly; published bodies, counts and settings
+also match. No tolerance is used. On cube ordinary auto evolution yields
+energy 5.9985680417777854, volume 0.99999999999995981; on mound it yields
+4.9990592504246658, volume 0.99999999999998068. These residuals are about
+-4.02e-14 and -1.93e-14 against target 1, with exact route equality rather
+than convergence claims. Engine consistency counts after ordinary and quartic
+runs are zero. Cutoff 0.3 gives actual bisections; flag and expression forms,
+refinement halving, unknown state, recovery, NO_MODEL and reopening pass.
+
+The first gate (234/239) found invalid manual setter syntax (1414), invalid
+harness scale syntax and the NO_MODEL wait. The real setter `autochop := value`
+preserves the flag; the manual is corrected, with no parser/solver changes.
+Retained failures, builds and full regression outcomes are in the
+[summary](validation/21ak-native/summary.txt). Evidence: [gate](validation/21ak-topology-settings/checks.txt),
+paired reports, owner snapshots, consistency reports, replay and screenshot.
+Operational 166/196; visual 80/80. Parent remains open; next 21ak1; stop here.
+
+Final validation: 71-route batch, zero unexpected failures; internals 18/18
+on isolated retry after the retained 17/18 first run, roundtrip 11 known CRLF
+checks. Acceptance 48/48 at 89.7 ms; V01 1292/1292, current-tally V14,
+protocol 47 groups, CTest 2/2, native smoke, local links and diff checks pass.
+
+## Phase 21ak1 - Remaining topology toggles
+
+D-115 closes `toggle.topology` and parent 21ak. Nine named registry forms and
+Evolution dock controls expose exact previews, local manuals and owner flags,
+including engine-owned coupled pop settings. Optional absence is unknown;
+NO_MODEL refuses commands and refresh sends nothing. No parser or algorithm edits.
+
+Real off-desktop Qt/NVIDIA GPU gate: **770/770**, 42 nonempty cube/mound/octa
+reports exactly equal across two p1 engines and fresh p1 CLI replay, including
+all coordinates/fixed flags, energy, scale and cutoff. Published volumes/residuals,
+counts and settings also match. Both octa configurations actually pop the central
+vertex and evolve five steps; energy 23.972175293501806, check_count zero.
+Initial flag gate 674/674 is retained, along with the Windows executable-lock
+rebuild failure and corrected successful build. Full checks and commands:
+[summary](validation/21ak1-native/summary.txt); [gate](validation/21ak1-topology-toggles/checks.txt).
+Operational 167/196, visual 80/80. Next 21al; stopped before implementing it.
+The 72-route batch has zero unexpected failures; roundtrip retains 11 known
+CRLF checks. Acceptance 48/48 at 81.2 ms, V01 1291/1291, current-tally V14,
+protocol 47 groups, CTest 2/2, native smoke, links and diff checks pass.
+## Phase 21al - Torus duplication period
+
+The Mesh form now supplies a validated one-based period through the existing
+matched prompt plan, previews built-in `'y'` and its reply, and refuses an index
+outside the published dimension. Real off-desktop NVIDIA gate **137/137**:
+all three twointor periods and the 2D 100grain second period match an independent
+p1 engine and fresh CLI on exact energy and complete element lists. Refined
+duplicates evolve with changed energy, viewport updates and zero connectivity
+counts. Operational **168/196**, visual **80/80**. Parent 21al stays open for
+21al1 and 21al2; no engine/parser/protocol change. Full validation and retained
+failures: [summary](validation/21al-native/summary.txt);
+[gate](validation/21al-torus-duplicate/checks.txt). Stopped before 21al1.
+The 73-route batch retains internals 17/18 after repeated CLI memory_used
+timeouts; earlier-route validation remains incomplete. V01/V14, protocol,
+CTest, smoke and the new-family links/diff checks pass.
+
+## 21al1 - Selection merge, rebody and orientation
+
+The [real exposed off-desktop gate](validation/21al1-merge-rebody/checks.txt)
+passes 185/185 on NVIDIA, with exact independent p1 engine and fresh CLI
+energy/complete-list parity for all five named operations. Actual merges,
+orientation changes, foam display, disconnected body splitting, zero engine
+consistency counts and captured-identity refusals are demonstrated.
+Operational coverage 169/196; visual 80/80. Numerical details, builds,
+regressions and retained initial/interrupted failures are in the
+[summary](validation/21al1-native/summary.txt). Parent 21al remains open for
+21al2. No engine, topology, parser or protocol change; stop before 21al2.
+
+## 21al2 - Guided delete and dissolve predicates
+
+The [real exposed off-desktop gate](validation/21al2-delete-dissolve/checks.txt)
+passes 156/156 on NVIDIA. Guided whole-model and captured-selection delete and
+dissolve forms match an independent p1 engine and fresh CLI on exact energy
+and complete lists, including empty matches, with zero consistency counts and
+stale-capture refusals. Operational 170/196; visual 80/80. Parent 21al closes.
+Retained actions schema failure, fix and reruns:
+[summary](validation/21al2-native/summary.txt). Stop before 21am.
+
+## 21am - Model order spellings and the M prompt
+
+The [real exposed off-desktop gate](validation/21am-model-order/checks.txt)
+passes 329/329 on NVIDIA. Linear, quadratic, Lagrange and M-prompt forms
+match an independent p1 engine and fresh CLI on exact energy and complete
+lists for cube, mound and simplex3, including form quadratic and lagrange 2
+against typed conversions. Consistency counts are zero, or one per facet at
+Lagrange order >= 3 (legacy check) in both engines. Operational 171/196;
+visual 80/80. model.attributes and model.create_elements move to 21am1 and
+21am2; parent 21am stays open. Retained initial failures:
+[summary](validation/21am-native/summary.txt). Stop before 21am1.
+
+## 21am1 - General attribute set/unset and runtime declaration
+
+The [real exposed off-desktop gate](validation/21am1-attributes/checks.txt)
+passes 231/231 on NVIDIA. Set, unset and define attribute forms match an
+independent p1 engine and fresh CLI on exact energy, complete lists and
+`print` read-backs, including a declared vector attribute, an unset fixed
+flag, an empty match and stale-capture refusals. Operational 172/196; visual
+80/80. Internals passes 18/18 alone after the known batch timeout. Parent
+21am stays open for 21am2:
+[summary](validation/21am1-native/summary.txt). Stop before 21am2.
+
+## 21am2 - Run-time element creation
+
+The [real exposed off-desktop gate](validation/21am2-element-creation/checks.txt)
+passes 219/219 on NVIDIA. Create vertex, edge, facet and body forms make
+both p1 engines and a fresh CLI print the same new IDs, with exact energy and
+complete-list parity on cube and simplex3, a captured loop with a reversed
+edge, a triangulated quad, zero consistency counts, engine refusals of a
+missing vertex and a broken loop that change nothing, and stale, forged and
+unconfirmed capture refusals. Operational 173/196; visual 80/80. Parent 21am
+closes: [summary](validation/21am2-native/summary.txt). Stop before 21an.

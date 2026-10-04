@@ -1,0 +1,73 @@
+21ak - Automatic topology settings, 2026-10-03, D-114
+
+PASS exposed off-desktop real-window gate 275/275. Qt 6.8.3 / MinGW;
+NVIDIA GeForce RTX 4080 SUPER, GL 4.6.0 NVIDIA 591.86.
+Real window at 1400x900+-4000+-4000, two engines at p1 and fresh CLI replay.
+16 nonempty reports agree digit for digit: energy, scale, bound, cutoff,
+every vertex coordinate and fixed flag. Published body volumes, residuals,
+counts and topology settings match exactly. No numerical tolerance used.
+Evidence: ../21ak-topology-settings/ (reports, owner JSON, replay, screenshot).
+
+Ordinary automatic evolution at fixed scale 0.0001, cutoff 0.3:
+Cube energy 5.9985680417777854, body volume 0.99999999999995981,
+residual about -4.02e-14, counts 260 vertices / 774 edges / 516 facets.
+Mound energy 4.9990592504246658, volume 0.99999999999998068,
+residual about -1.93e-14, counts 265 vertices / 757 edges / 494 facets.
+Quartic evolution at fixed scale 1e-10:
+Cube energy 5.9985680407604596, volume 0.99999999999999989;
+mound energy 4.9990592497481678, volume 1, counts 553/1573/1022.
+Engine check_count is zero after ordinary and quartic evolution on both.
+These are exact parity measurements, not convergence targets.
+
+Four production registry forms / named Evolution controls expose on/off,
+quartic modifier, chopping and separate length. Each has exact preview and
+local manual. Enable autopop can immediately pop; it preserves scale mode.
+Set cutoff via autochop := expression, preserving the flag. r halves the
+cutoff, and the dock follows it. Unknown state, invalid arguments, recoverable
+expression errors, inert refresh, NO_MODEL and reopening pass. New optional
+owner-state topology_settings reads globals only; v1 remains unchanged.
+No solver, topology algorithm or parser edits.
+
+PASS GUI builds (gui-build.txt, gui-build-final.txt); engine/CLI build
+(engine-build.txt). Initial engine build without the cache's Qt compiler
+bin directory on PATH failed with make Error 1 (engine-build-initial.txt).
+Correct PATH and rebuild succeed; no build-system change was required.
+Initial gate FAIL 234/239 (checks-initial.txt, gate-initial.txt,
+cli-stderr-initial.txt): manual setter autochop_length := expr is rejected
+1414; correct production setter to autochop := expr and correct HTML manual.
+Harness also corrected scale syntax to set scale and NO_MODEL wait to state
+transition. Intermediate PASS 241/241 (gate.txt). Final strengthened gate
+PASS 275/275 (gate-final.txt); every parity route requires no engine errors.
+Initial V01 1291/1292 (contracts-initial.txt) found the new card's scope label;
+correcting to Scope bound yields PASS 1292/1292 (contracts.txt).
+PASS current-tally V14 (coverage.txt, source-only-tally.csv).
+Operational 166/196, visual authoring 80/80.
+PASS protocol 47 groups (protocol.txt), CTest 2/2 (ctest.txt), native smoke
+(smoke.txt), energy 6 -> 4.90465376266204.
+
+PASS final-build 71-route batch, 0 unexpected failures, 259 s, parallel 4
+(regressions.txt). Internals passes 18/18 on isolated retry; its first run
+17/18 at 185 s is retained in the report. Roundtrip retains its 11 known
+CRLF checks. Topology-settings passes 275/275 again in the full batch.
+Acceptance passes 48/48; largest kept-text gesture 89.7 ms, with checks
+retained in ../21ak-acceptance/. V14 uses this run's current source-only tally.
+PASS local paths / manual anchors, 207 checked (links.txt); final git diff
+--check exits 0 (diff-check.txt), existing line-ending advisories only.
+
+Commands (Qt/MinGW on PATH, EVOLVERPATH=fe;doc):
+cmake --build build-v14-native --parallel 2
+cmake --build build-21-gui --parallel 2
+planning/gui/validation/regressions.ps1 -Routes topology-settings -Retry 0
+  -Out build-21-gui/r21ak-final -Summary planning/gui/validation/21ak-native/gate-final.txt
+planning/gui/validation/regressions.ps1 -Out build-21-gui/r21ak-regress
+  -Summary planning/gui/validation/21ak-native/regressions.txt
+py -3 planning/gui/validation/V01-check-contracts.py
+py -3 planning/gui/validation/V14-coverage.py --tally planning/gui/validation/21ak-native/source-only-tally.csv
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+cmake -P scripts/smoke.cmake
+git diff --check
+
+Existing worktree edits and Claude configuration preserved. Native real-window
+GPU gate used; WSL was not repeated. Remaining topology toggles are 21ak1;
+parent 21ak and phase 21 remain open. Stop before implementing 21ak1.

@@ -1,0 +1,28 @@
+﻿cmake : CMake Warning (deprecated) at CMakeLists.txt:1 (cmake_minimum_required):
+At line:1 char:464
++ ... | Out-Null; cmake --build build-21-gui --parallel 4 *> planning/gui/v ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (CMake Warning (...imum_required)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+This warning is for project developers.  Use -Wno-author or -Wno-deprecated
+to suppress it.
+
+-- Could NOT find WrapVulkanHeaders (missing: Vulkan_INCLUDE_DIR) 
+-- Could NOT find WrapVulkanHeaders (missing: Vulkan_INCLUDE_DIR) 
+-- Configuring done (0.2s)
+-- Generating done (0.1s)
+-- Build files have been written to: C:/Users/Henry/Documents/evolver/build-21-gui
+[  0%] Building CXX object gui/CMakeFiles/evolver-gui.dir/main.cpp.obj
+[  0%] Building CXX object gui/CMakeFiles/evolver-gui.dir/actions.cpp.obj
+[  1%] Building CXX object gui/CMakeFiles/evolver-gui.dir/actionform.cpp.obj
+[  2%] Building CXX object gui/CMakeFiles/evolver-gui.dir/actionshell.cpp.obj
+[  3%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_modelorder.cpp.obj
+[  4%] Linking CXX executable bin\evolver-gui.exe
+[100%] Built target evolver-gui

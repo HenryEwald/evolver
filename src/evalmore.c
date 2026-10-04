@@ -116,7 +116,12 @@ struct locallist_t *localbase;
 
     case PAUSE_:
        outstring("Paused; hit RETURN to continue, b to break: ");
-       my_fgets(msg,msgmax,stdin);
+#ifdef EVOLVER_BRIDGE
+       if ( bridge_input(msg,msgmax,"other",
+           "Paused; hit RETURN to continue, b to break: ") == EOF ) my_exit(0);
+#else
+       if ( my_fgets(msg,msgmax,stdin) == NULL ) msg[0] = 0;
+#endif
        if ( msg[0] == 'b' ) 
           breakflag = BREAKFULL;
        break;

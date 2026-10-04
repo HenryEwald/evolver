@@ -1,0 +1,2 @@
+﻿internals PASS 18/18 5s
+TOTAL 1 routes, 0 FAIL, 5s, parallel 1, evidence build-21-gui/i21ai (not committed)

@@ -14,9 +14,9 @@ by the phase-21 coordinator ([session 21](sessions/21.md)).
 
 | Class | Rows | Share of denominator |
 | --- | --- | --- |
-| implemented | 157 | 80.1% |
-| partial | 14 | 7.1% |
-| not started | 25 | 12.8% |
+| implemented | 173 | 88.3% |
+| partial | 7 | 3.6% |
+| not started | 16 | 8.2% |
 | **denominator** | **196** | 100% |
 | reviewed exclusions (not counted) | 2 | - |
 | language constructs counted in the authoring inventory (not counted here) | 2 | - |
@@ -27,34 +27,25 @@ by the phase-21 coordinator ([session 21](sessions/21.md)).
 | --- | --- | --- | --- | --- |
 | analysis | 33 | 4 | 6 | 0 |
 | diagnostics | 0 | 0 | 2 | 0 |
-| display | 47 | 0 | 5 | 0 |
-| evolution | 14 | 3 | 1 | 0 |
+| display | 52 | 0 | 0 | 0 |
+| evolution | 18 | 0 | 0 | 0 |
 | export | 4 | 0 | 0 | 0 |
 | external_io | 1 | 0 | 0 | 0 |
 | files | 7 | 0 | 0 | 2 |
 | help | 1 | 0 | 0 | 0 |
-| mesh | 16 | 2 | 1 | 0 |
-| model | 21 | 2 | 3 | 0 |
+| mesh | 19 | 0 | 0 | 0 |
+| model | 24 | 0 | 2 | 0 |
 | parallel | 0 | 0 | 1 | 0 |
 | program | 0 | 1 | 0 | 0 |
 | selection | 1 | 0 | 0 | 0 |
 | session | 1 | 0 | 0 | 0 |
 | startup | 9 | 0 | 0 | 0 |
-| toggles | 2 | 2 | 6 | 0 |
+| toggles | 3 | 2 | 5 | 0 |
 
 ## Outstanding rows
 
 | Row | Category | Status | Card |
 | --- | --- | --- | --- |
-| `evolve.jiggle` | evolution | implemented_partial | [21aj](sessions/21aj.md) |
-| `evolve.gravity` | evolution | implemented_partial | [21aj](sessions/21aj.md) |
-| `evolve.autopop_chop` | evolution | planned | [21ak](sessions/21ak.md) |
-| `mesh.delete_dissolve` | mesh | implemented_partial | [21al](sessions/21al.md) |
-| `mesh.merge_rebody` | mesh | planned | [21al](sessions/21al.md) |
-| `mesh.torus_duplicate` | mesh | implemented_partial | [21al](sessions/21al.md) |
-| `model.attributes` | model | implemented_partial | [21am](sessions/21am.md) |
-| `model.create_elements` | model | planned | [21am](sessions/21am.md) |
-| `model.order` | model | implemented_partial | [21am](sessions/21am.md) |
 | `analysis.element_lists` | analysis | implemented_partial | [21ap](sessions/21ap.md) |
 | `analysis.energy_force` | analysis | planned | [21ap](sessions/21ap.md) |
 | `analysis.quantities` | analysis | implemented_partial | [21ao](sessions/21ao.md) |
@@ -63,11 +54,7 @@ by the phase-21 coordinator ([session 21](sessions/21.md)).
 | `analysis.metis` | analysis | implemented_partial | [21ba](sessions/21ba.md) |
 | `analysis.profiling` | analysis | planned | [21ay](sessions/21ay.md) |
 | `program.execute` | program | implemented_partial | [21aw](sessions/21aw.md) |
-| `display.open` | display | planned | [21ah](sessions/21ah.md) |
-| `display.rotate` | display | planned | [21ai](sessions/21ai.md) |
-| `display.zoom_fit_center` | display | planned | [21ai](sessions/21ai.md) |
 | `toggle.solver` | toggles | implemented_partial | [21at](sessions/21at.md) |
-| `toggle.topology` | toggles | planned | [21ak](sessions/21ak.md) |
 | `toggle.numeric` | toggles | inventory | [21av](sessions/21av.md) |
 | `toggle.output` | toggles | planned | [21aw](sessions/21aw.md) |
 | `debug.memory` | diagnostics | inventory | [21ay](sessions/21ay.md) |
@@ -75,11 +62,8 @@ by the phase-21 coordinator ([session 21](sessions/21.md)).
 | `analysis.extrapolation` | analysis | planned | [21av](sessions/21av.md) |
 | `analysis.geometry_queries` | analysis | inventory | [21ar](sessions/21ar.md) |
 | `analysis.info_queries` | analysis | inventory | [21aq](sessions/21aq.md) |
-| `evolve.optimize` | evolution | implemented_partial | [21aj](sessions/21aj.md) |
 | `model.orientation_and_wrap` | model | inventory | [21an](sessions/21an.md) |
 | `model.quantity_conversion` | model | inventory | [21ao](sessions/21ao.md) |
-| `display.text` | display | inventory | [21ah](sessions/21ah.md) |
-| `display.backend` | display | inventory | [21ah](sessions/21ah.md) |
 | `debug.interpreter` | diagnostics | inventory | [21ax](sessions/21ax.md) |
 | `toggle.curvature` | toggles | planned | [21as](sessions/21as.md) |
 | `toggle.hessian_modes` | toggles | implemented_partial | [21at](sessions/21at.md) |
@@ -90,12 +74,6 @@ by the phase-21 coordinator ([session 21](sessions/21.md)).
 
 | Card | Rows |
 | --- | --- |
-| [21ah](sessions/21ah.md) | `display.open`, `display.text`, `display.backend` |
-| [21ai](sessions/21ai.md) | `display.rotate`, `display.zoom_fit_center` |
-| [21aj](sessions/21aj.md) | `evolve.jiggle`, `evolve.gravity`, `evolve.optimize` |
-| [21ak](sessions/21ak.md) | `evolve.autopop_chop`, `toggle.topology` |
-| [21al](sessions/21al.md) | `mesh.delete_dissolve`, `mesh.merge_rebody`, `mesh.torus_duplicate` |
-| [21am](sessions/21am.md) | `model.attributes`, `model.create_elements`, `model.order` |
 | [21an](sessions/21an.md) | `model.orientation_and_wrap` |
 | [21ao](sessions/21ao.md) | `analysis.quantities`, `model.quantity_conversion` |
 | [21ap](sessions/21ap.md) | `analysis.element_lists`, `analysis.energy_force` |

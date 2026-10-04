@@ -192,6 +192,10 @@ void Shell::pumpPromptPlan()
         promptPlan.clear(); promptPlanName.clear(); renderFiles(); return;
     }
     const auto context=engine->inputContext();
+    if(context.isEmpty() && engine->ready && !engine->busy()) {
+        transcript->appendPlainText("["+promptPlanName+" abandoned: execution returned to the main boundary before all planned prompts]");
+        promptPlan.clear(); promptPlanName.clear(); renderFiles(); return;
+    }
     if(context.isEmpty()) return;
     const auto text=engine->promptFor();
     // Only a prompt the plan recognises is answered. Anything else ends the
@@ -209,7 +213,7 @@ void Shell::pumpPromptPlan()
         break;
     }
     transcript->appendPlainText("["+promptPlanName+" abandoned: the engine asked \""+
-        text.trimmed()+"\", which this export did not plan for. Answer it in the "
+        text.trimmed()+"\", which this operation did not plan for. Answer it in the "
         "console.]");
     promptPlan.clear(); promptPlanName.clear(); renderFiles();
 }
@@ -397,10 +401,9 @@ QJsonObject Shell::workspaceDocument() const
     // recorded is the last matrix the engine published, not a local preview,
     // so a workspace never claims a camera the engine never had.
     QJsonObject camera;
-    // Assigning view_matrix[][] does not make the engine redisplay, so a
-    // camera this client has already committed is the one the engine holds
-    // even though it has not published it back yet. The newer of the two is
-    // recorded and the record says which it is.
+    // Current owner view state confirms assignments without a redisplay.
+    // Before that state arrives (or with an older engine), a newly committed
+    // camera is the one the engine holds. Record which source is current.
     const bool committedIsNewer=!viewport->committed.isEmpty() &&
         viewport->committed.differsFrom(viewport->published,0);
     const Camera &held=committedIsNewer?viewport->committed:viewport->published;
@@ -413,7 +416,7 @@ QJsonObject Shell::workspaceDocument() const
         camera.insert("source",committedIsNewer?
             QString("committed to the engine as view_matrix assignments; the "
                     "engine has not published a snapshot since"):
-            QString("engine view_matrix at the last published snapshot"));
+            QString("engine view_matrix at the current published owner state"));
     }
     // A local preview that has not been committed is not the engine's camera
     // and is never recorded as one.

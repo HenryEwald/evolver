@@ -247,6 +247,31 @@ static void add_capabilities(cJSON *values,int loaded)
   cJSON *caps=cJSON_AddObjectToObject(values,"capabilities");
   int simplex=loaded && web.representation==SIMPLEX;
   cJSON_AddBoolToObject(caps,"model_loaded",loaded?1:0);
+  cJSON_AddBoolToObject(caps,"close_native_display",0);
+  cJSON_AddBoolToObject(caps,"transform_parity_array",0);
+  cJSON_AddStringToObject(caps,"transform_parity_array_reason",
+    "view_transform_parity is unavailable in this engine: its lexer keyword "
+    "is disabled and no global array replaces it. Reads give syntax error "
+    "2381; indexed assignments give 2380.");
+  cJSON_AddBoolToObject(caps,"transform_color_array",loaded &&
+    globals(view_transform_swap_colors_global)->attr.arrayptr->datacount>0);
+  cJSON_AddStringToObject(caps,"transform_color_array_reason",
+    "No allocated view_transform_swap_colors entries in this model. "
+    "Declare view transforms or generate them first.");
+  cJSON_AddStringToObject(caps,"close_native_display_reason",
+    "Unavailable in the isolated engine: close_show/show_off call the null "
+    "native-window callback. There is no native graphics window to close; "
+    "these commands do not close the integrated snapshot viewport.");
+  cJSON_AddBoolToObject(caps,"surface_zoom",loaded &&
+    !(web.bodycount && web.representation==SOAPFILM));
+  cJSON_AddStringToObject(caps,"surface_zoom_reason",
+    "The engine's zoom/Z removes geometry outside a vertex radius; it is "
+    "not implemented for soap films with bodies (error 1540).");
+  cJSON_AddBoolToObject(caps,"display_colormap",0);
+  cJSON_AddStringToObject(caps,"display_colormap_reason",
+    "Unavailable in the integrated viewport: colorfile selects a backend "
+    "colormap resource; the snapshot carries color indices, not that palette. "
+    "The engine retains the filename, but this renderer cannot apply the file.");
   cJSON_AddBoolToObject(caps,"external_shell",0);
   cJSON_AddStringToObject(caps,"external_shell_reason",
     "Unavailable in the isolated engine: shell requires an interactive terminal; "
@@ -433,6 +458,26 @@ static void add_solver(cJSON *values,int loaded)
   cJSON_AddBoolToObject(s,"homothety",web.homothety?1:0);
   /* iterate.c: total_time += web.scale after each accepted move. */
   add_real(s,"total_time",total_time);
+}
+/* 21ak: topology settings read at the owner boundary. No recalc or poll. */
+static void add_topology_settings(cJSON *values,int loaded)
+{
+  cJSON *s;
+  if(!loaded) return;
+  s=cJSON_AddObjectToObject(values,"topology_settings");
+  cJSON_AddBoolToObject(s,"autopop",autopop_flag?1:0);
+  cJSON_AddBoolToObject(s,"autopop_quartic",autopop_quartic_flag?1:0);
+  cJSON_AddBoolToObject(s,"autochop",autochop_flag?1:0);
+  add_real(s,"autochop_length",autochop_length);
+  cJSON_AddBoolToObject(s,"immediate_autopop",immediate_autopop_flag?1:0);
+  cJSON_AddBoolToObject(s,"star_finagling",star_finagling?1:0);
+  cJSON_AddBoolToObject(s,"force_deletion",force_deletion?1:0);
+  cJSON_AddBoolToObject(s,"pop_disjoin",pop_disjoin_flag?1:0);
+  cJSON_AddBoolToObject(s,"pop_enjoin",pop_enjoin_flag?1:0);
+  cJSON_AddBoolToObject(s,"pop_to_edge",pop_to_edge_flag?1:0);
+  cJSON_AddBoolToObject(s,"pop_to_face",pop_to_face_flag?1:0);
+  cJSON_AddBoolToObject(s,"kraynikpopvertex",kraynikpopvertex_flag?1:0);
+  cJSON_AddBoolToObject(s,"kraynikpopedge",kraynikpopedge_flag?1:0);
 }
 /* Mesh operation counters (phase 14).  These are exactly the counters the
    interpreter itself keeps and prints ("Edges switched in equiangulation: n"),
@@ -1087,13 +1132,48 @@ static void add_second_order(cJSON *values,int loaded)
    limit or state semantic changes, and a client that ignores it behaves
    exactly as before.  It is published only while a model is loaded; its
    absence means unknown, never a default. */
-static void add_display(cJSON *values,int loaded)
+static void add_display(cJSON *values,int loaded,struct bridge_budget *budget)
 {
   cJSON *d,*rows,*row;
   int i,j,sdim;
   if(!loaded) return;
   d=cJSON_AddObjectToObject(values,"display");
   sdim=SDIM;
+  /* 21ai: current view at the owner boundary, independent of redisplay.
+     Ordinary view_matrix stores need not produce a new geometry snapshot. */
+  add_count(d,"view_dimension",(long)HOMDIM);
+  rows=cJSON_AddArrayToObject(d,"view_matrix");
+  for(i=0;i<HOMDIM;i++) for(j=0;j<HOMDIM;j++) {
+    char text[64];
+    bridge_real_text(view[i][j],text,sizeof(text));
+    cJSON_AddItemToArray(rows,cJSON_CreateString(text));
+  }
+  /* 21ah1: owner text IDs and window coordinates, never client annotations.
+     Spend the shared detail budget before other lists. Escaping may cost six
+     bytes per input byte; omit whole entries rather than truncate a string. */
+  rows=cJSON_AddArrayToObject(d,"texts");
+  {
+    int omitted=0;
+    char filename[sizeof(cmapname)+1];
+    memcpy(filename,cmapname,sizeof(cmapname));
+    filename[sizeof(cmapname)]=0;
+    cJSON_AddStringToObject(d,"colorfile",filename);
+    add_count(d,"text_count",(long)display_text_count);
+    add_count(d,"text_id_limit",(long)MAXTEXTS);
+    for(i=0;i<MAXTEXTS;i++) {
+      if(!text_chunks[i].text) continue;
+      if(!bridge_spend(budget,12,240+6*(long)strlen(text_chunks[i].text))) {
+        omitted=1; continue;
+      }
+      row=cJSON_CreateObject();
+      add_count(row,"id",(long)i+1);
+      add_real(row,"x",text_chunks[i].start_x);
+      add_real(row,"y",text_chunks[i].start_y);
+      cJSON_AddStringToObject(row,"text",text_chunks[i].text);
+      cJSON_AddItemToArray(rows,row);
+    }
+    cJSON_AddBoolToObject(d,"texts_truncated",omitted);
+  }
   /* --- clipping and slicing (graphgen.c clip_facet/slice_facet) --------- */
   cJSON_AddBoolToObject(d,"clip_view",clip_view_flag?1:0);
   cJSON_AddBoolToObject(d,"slice_view",slice_view_flag?1:0);
@@ -1130,6 +1210,40 @@ static void add_display(cJSON *values,int loaded)
   cJSON_AddStringToObject(d,"transform_expr",transform_expr);
   add_count(d,"transform_generator_count",(long)transform_gen_count);
   cJSON_AddBoolToObject(d,"transform_swap_colors",transform_colors_flag?1:0);
+  rows=cJSON_AddArrayToObject(d,"view_transform_swap_colors");
+  {
+    int count=globals(view_transform_swap_colors_global)->attr.arrayptr->datacount;
+    add_count(d,"transform_color_count",(long)count);
+    for(i=0;i<count;i++) {
+      char text[32];
+      if(!bridge_spend(budget,2,48)) break;
+      sprintf(text,"%d",transform_colors[i]);
+      cJSON_AddItemToArray(rows,cJSON_CreateString(text));
+    }
+    cJSON_AddBoolToObject(d,"transform_colors_truncated",i<count);
+  }
+  /* 21ah2: whole read-only period matrices or explicit budget omissions. */
+  cJSON_AddBoolToObject(d,"periods_available",web.torus_flag &&
+    web.torus_period && web.inverse_periods);
+  if(web.torus_flag && web.torus_period && web.inverse_periods) {
+    const char *names[2]={"torus_periods","inverse_periods"};
+    int a,complete=bridge_spend(budget,4*sdim*sdim+8,
+      160*sdim*sdim+160);
+    cJSON_AddBoolToObject(d,"periods_truncated",!complete);
+    if(complete) for(a=0;a<2;a++) {
+      rows=cJSON_AddArrayToObject(d,names[a]);
+      for(i=0;i<sdim;i++) {
+        row=cJSON_CreateArray();
+        for(j=0;j<sdim;j++) {
+          char text[64];
+          bridge_real_text(a?web.inverse_periods[i][j]:web.torus_period[i][j],
+            text,sizeof(text));
+          cJSON_AddItemToArray(row,cJSON_CreateString(text));
+        }
+        cJSON_AddItemToArray(rows,row);
+      }
+    }
+  }
   /* --- element visibility (grapher.c view_transform, reachable by
          show_trans "..." from the ordinary command prompt) --------------- */
   cJSON_AddBoolToObject(d,"edges_shown",edgeshow_flag?1:0);
@@ -1230,6 +1344,7 @@ static void snapshot_locked(const char *state,uint64_t query)
     add_real(values,"constraint_tolerance",web.tolerance);
     cJSON_AddBoolToObject(values,"volumes_current",web.vol_flag?1:0);
     cJSON_AddBoolToObject(values,"values_stale",bridge_values_stale());
+    add_display(values,loaded,&budget);
     add_bodies(values,&budget);
     add_parameters(values,&budget);
     add_symbols(values,&budget);
@@ -1256,9 +1371,9 @@ static void snapshot_locked(const char *state,uint64_t query)
     cJSON_AddBoolToObject(logs,"legacy_commands_active",logfd?1:0);
   }
   add_solver(values,loaded);
+  add_topology_settings(values,loaded);
   add_second_order(values,loaded);
   add_mesh_counts(values,loaded);
-  add_display(values,loaded);
   /* An element page is published only in answer to the query that asked for
      one, never on an ordinary boundary snapshot. */
   if(query) add_element_page(values,loaded,&budget);

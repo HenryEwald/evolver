@@ -1051,10 +1051,32 @@ int verifyAcceptance(Shell &shell,Engine &active,const QString &engineExecutable
                 keptExact=joined && final==kept.model().emitCanonical().source &&
                     kept.undo() && kept.undo() && kept.source()==original &&
                     kept.redo() && kept.redo() && kept.source()==final;
+                // Source links must cover the same token boundaries after
+                // nearby forward searches, primary-line backtracking and
+                // distant fallback. Check their neighbors, outside timing.
+                const auto linked=SourceDocument::importRoot(final,{},&kept.model());
+                const auto &tokens=linked.rootFile().tokens;
+                bool linksExact=linked.currentTextValid();
+                auto boundary=[&](int index,qsizetype byte) {
+                    return index>=0 && index<=tokens.size() &&
+                        (index==0 || tokens[index-1].byteEnd<=byte) &&
+                        (index==tokens.size() || tokens[index].byteEnd>byte);
+                };
+                auto links=[&](const AuthorId &owner) {
+                    const auto spans=linked.links(owner);
+                    linksExact&=!spans.isEmpty();
+                    for(const auto &span:spans)
+                        linksExact&=boundary(span.tokenBegin,span.byteBegin) &&
+                                    boundary(span.tokenEnd,span.byteEnd);
+                };
+                links(linked.document().authorId);
+                for(const auto &item:linked.document().vertices) links(item.authorId);
+                for(const auto &item:linked.document().edges) links(item.authorId);
+                check(linksExact,"large kept-text source links retain exact token boundaries for every field and line");
                 // Exercise the append path's byte ownership independently
                 // of timing: CRLF, no annotations, and a continued qualifier.
                 for(const QByteArray ending:{QByteArray("\n"),QByteArray("\r\n")}) {
-                    const QByteArray before=QByteArray("string\nvertices\n1 0 0 0\n2 1 0 0 fixed\n")+
+                    const QByteArray before=QByteArray("string\nvertices\n\t1 0 0 0\n \t2 1 0 0 fixed\n")+
                         "// belongs to vertex 2\nfixed\n\nedges\n1 1 2\n";
                     auto bytes=before; bytes.replace("\n",ending);
                     const auto base=SourceDocument::importRoot(bytes);
@@ -1065,8 +1087,10 @@ int verifyAcceptance(Shell &shell,Engine &active,const QString &engineExecutable
                     expected.replace(QByteArray("fixed")+ending+ending+"edges",
                         QByteArray("fixed")+ending+"3  2  0  0"+ending+ending+"edges");
                     keptExact&=base.currentTextValid() && patch && *patch==expected;
-                    changed.vertices.last().coordinates[0]="(";
-                    keptExact&=!SourceDocument::patchModel(bytes,base.document(),changed,&why,&base);
+                    for(const QString invalid:{QString("("),QString("1+")}) {
+                        changed.vertices.last().coordinates[0]=invalid;
+                        keptExact&=!SourceDocument::patchModel(bytes,base.document(),changed,&why,&base);
+                    }
                 }
             }
             perf<<"author gesture (vertex + edge) at 5000 vertices, kept text (preserving patch): "

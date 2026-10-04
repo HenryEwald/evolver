@@ -193,12 +193,14 @@ sparse constraints, as in a foam.  The default state is unset
 
 Evolver <a href="#toggle commands">toggle command</a>.
 Evolver toggle command. Do automatic refining of long edges each iteration. Use
-"autochop_length := <em>expr</em>" to set autochop length. Each iteration, any edge that
+"autochop := <em>expr</em>" to set autochop length. Each iteration, any edge that
 projected to become longer than the cutoff is bisected. If any bisections
 are done, the motion calculation is redone.  The autochop length may
-be accessed by the read/write internal variable autochop_length;
-but note that simply assigning a value to autochop_length does not
-toggle autochop on.
+be read by the internal variable autochop_length. In version 2.30c,
+assignment to autochop_length is rejected by the command parser; use
+"autochop := <em>expr</em>" or "autochop <em>expr</em>" to set it.
+Setting the length does not toggle autochop on. Whole-model refinement
+halves the stored length to keep the same relative scale.
 
 <hr>
 <a name="autodisplay"></a><h2>AUTODISPLAY</h2>

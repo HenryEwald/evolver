@@ -1,0 +1,17 @@
+﻿gravity FAIL 253/268 24s exit 1
+    FAIL cube: nonzero constant enables gravity
+    FAIL cube: off keeps constant and changes energy
+    FAIL cube: negative constant enables gravity
+    FAIL cube: zero disables gravity
+    FAIL cube: explicit on keeps zero constant
+    FAIL cube: assignment updates constant and flag
+    FAIL cube: setter zero disables gravity
+    FAIL mound: nonzero constant enables gravity
+    FAIL mound: off keeps constant and changes energy
+    FAIL mound: negative constant enables gravity
+    FAIL mound: zero disables gravity
+    FAIL mound: explicit on keeps zero constant
+    FAIL mound: assignment updates constant and flag
+    FAIL mound: setter zero disables gravity
+    FAIL fresh CLI replay exits successfully
+TOTAL 1 routes, 1 FAIL, 24s, parallel 4, evidence build-21-gui/r21aj1-gate (not committed)
