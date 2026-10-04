@@ -623,6 +623,76 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
     runLayout->addWidget(runStatus);
     layout->addWidget(runBox);
 
+    // ---- 21ax: breakpoints on the blocks of the last Run ---------------------------
+    auto debugBox=new QGroupBox("Debugging");
+    debugBox->setObjectName("programDebugging");
+    auto debugLayout=new QVBoxLayout(debugBox);
+    debugStatus=new QLabel; debugStatus->setObjectName("programDebugStatus"); debugStatus->setWordWrap(true);
+    debugLayout->addWidget(debugStatus);
+    auto debugRow=new QHBoxLayout;
+    breakpointButton=new QPushButton("Breakpoint on selected block..."); breakpointButton->setObjectName("programBreakpoint");
+    breakpointButton->setToolTip("Set a breakpoint on the selected block's line in the file the last Run read");
+    unsetBreakpointButton=new QPushButton("Unset its breakpoint..."); unsetBreakpointButton->setObjectName("programUnsetBreakpoint");
+    unsetAllBreakpoints=new QPushButton("Unset all"); unsetAllBreakpoints->setObjectName("programUnsetBreakpoints");
+    exprintButton=new QPushButton("Print procedure source..."); exprintButton->setObjectName("programExprint");
+    debugRow->addWidget(breakpointButton); debugRow->addWidget(unsetBreakpointButton);
+    debugRow->addWidget(unsetAllBreakpoints); debugRow->addWidget(exprintButton);
+    // Reading the program again redefines its procedures, which clears their
+    // breakpoints (measured), so a breakpoint is hit by calling the procedure.
+    debugCall=new QPushButton("Call procedure..."); debugCall->setObjectName("programDebugCall");
+    debugCall->setToolTip("Call the selected procedure or command with exec, keeping its breakpoints");
+    debugRow->addWidget(debugCall);
+    debugLayout->addLayout(debugRow);
+    auto promptRow=new QHBoxLayout;
+    debugStep=new QPushButton("Step (n)"); debugStep->setObjectName("programDebugStep");
+    debugContinue=new QPushButton("Continue (q)"); debugContinue->setObjectName("programDebugContinue");
+    debugAbort=new QPushButton("Abort command"); debugAbort->setObjectName("programDebugAbort");
+    debugWhereami=new QPushButton("Where am I"); debugWhereami->setObjectName("programDebugWhereami");
+    promptRow->addWidget(debugStep); promptRow->addWidget(debugContinue);
+    promptRow->addWidget(debugAbort); promptRow->addWidget(debugWhereami);
+    debugLayout->addLayout(promptRow);
+    auto debugManual=new QLabel("<a href=\""+Actions::manualUrl(*Actions::find("debug.breakpoint"),Actions::documentationRoot())+"\">Manual: breakpoints</a>");
+    debugManual->setOpenExternalLinks(true); debugLayout->addWidget(debugManual);
+    layout->addWidget(debugBox);
+    auto breakpointForm=[this](const QString &id) {
+        QString procedure,why; int line=0;
+        if(!breakpointTarget(&procedure,&line,&why)) { debugNote="Not prepared: "+why; updateDebugStatus(); return; }
+        debugNote.clear(); updateDebugStatus();
+        if(auto form=shell->openActionForm(id)) {
+            form->setValue("procedure",procedure); form->setValue("line",QString::number(line));
+        }
+    };
+    connect(breakpointButton,&QPushButton::clicked,this,[breakpointForm] { breakpointForm("debug.breakpoint"); });
+    connect(unsetBreakpointButton,&QPushButton::clicked,this,[breakpointForm] { breakpointForm("debug.unset_breakpoint"); });
+    connect(unsetAllBreakpoints,&QPushButton::clicked,this,[this] { shell->runAction("debug.unset_breakpoints",{},"Program: Debugging"); });
+    connect(exprintButton,&QPushButton::clicked,this,[this] {
+        QString procedure,why; int line=0;
+        if(!breakpointTarget(&procedure,&line,&why)) {
+            // A selected procedure block itself names the procedure too.
+            const auto *st=editor.program().find(selectedBlock());
+            const auto *v=st && (st->kind==Statement::Kind::Procedure || st->kind==Statement::Kind::Function ||
+                                 st->kind==Statement::Kind::Command)?
+                editor.program().variable(st->variable):nullptr;
+            if(!v) { debugNote="Not prepared: select a procedure or a block inside one"; updateDebugStatus(); return; }
+            procedure=v->name;
+        }
+        if(auto form=shell->openActionForm("debug.exprint")) form->setValue("procedure",procedure);
+    });
+    connect(debugCall,&QPushButton::clicked,this,[this] {
+        const auto *st=editor.program().find(selectedBlock());
+        const Statement *owner=st && (st->kind==Statement::Kind::Procedure || st->kind==Statement::Kind::Command)?st:nullptr;
+        if(!owner) for(const auto *a : editor.program().ancestors(selectedBlock()))
+            if(a->kind==Statement::Kind::Procedure || a->kind==Statement::Kind::Command) owner=a;
+        const auto *v=owner?editor.program().variable(owner->variable):nullptr;
+        if(!v) { debugNote="Not prepared: select a procedure or command, or a block inside one"; updateDebugStatus(); return; }
+        if(auto form=shell->openActionForm("program.exec")) form->setValue("command",v->name);
+    });
+    for(const auto &pair : {std::make_pair(debugStep,"debug.step"),std::make_pair(debugContinue,"debug.continue"),
+                            std::make_pair(debugAbort,"debug.abort"),std::make_pair(debugWhereami,"debug.whereami")}) {
+        const QString id=pair.second;
+        connect(pair.first,&QPushButton::clicked,this,[this,id] { shell->runAction(id,{},"Program: Debug prompt"); refresh(); });
+    }
+
     // ---- V13: author -> apply -> run, history, checkpoints, CLI ------------------
     auto sessionBox=new QGroupBox("Model, program and session");
     auto sessionLayout=new QVBoxLayout(sessionBox);
@@ -2343,8 +2413,26 @@ void ProgramPanel::selectBlock(const AuthorId &id)
     if(row>=0) blocks->setCurrentRow(row);
 }
 
+void ProgramPanel::updateDebugStatus()
+{
+    if(debugStatus && shell) {
+        // 21ax: the engine's breakpoints and, at a breakpoint, its Debug prompt.
+        QStringList lines;
+        for(const auto &item : shell->publishedValues().value("breakpoints").toArray()) {
+            const auto b=item.toObject();
+            lines << b.value("procedure").toString()+" line "+b.value("line").toString()+
+                (b.value("active").toBool()?QString():QString(" (inactive: the procedure was redefined)"));
+        }
+        const auto prompt=shell->engine?shell->engine->promptFor().trimmed():QString();
+        debugStatus->setText((lines.isEmpty()?QString("No breakpoints published."):"Breakpoints: "+lines.join(", "))+
+            (prompt.startsWith("Debug")?"\nStopped at "+prompt:QString())+
+            (debugNote.isEmpty()?QString():"\n"+debugNote));
+    }
+}
+
 void ProgramPanel::refresh()
 {
+    updateDebugStatus();
     refreshing=true;
     const auto &program=editor.program();
     const auto previous=blocks->currentRow();
@@ -2747,6 +2835,35 @@ bool ProgramPanel::runProgram(QString *why)
     return dispatchRun(why);
 }
 
+bool ProgramPanel::breakpointTarget(QString *procedure,int *line,QString *why) const
+{
+    if(runEmission.source.isEmpty()) {
+        if(why) *why="Run the program first: a breakpoint names a line of the file the Run read";
+        return false;
+    }
+    if(editor.emission().source!=runEmission.source) {
+        if(why) *why="the program changed after its Run; Run it again so the lines match";
+        return false;
+    }
+    const auto id=selectedBlock();
+    const Statement *owner=nullptr;
+    for(const auto *a : editor.program().ancestors(id))
+        if(a->kind==Statement::Kind::Procedure || a->kind==Statement::Kind::Function ||
+           a->kind==Statement::Kind::Command) owner=a;
+    const auto *v=owner?editor.program().variable(owner->variable):nullptr;
+    if(id.isEmpty() || !v) {
+        if(why) *why="select a block inside a procedure, function or command";
+        return false;
+    }
+    int first=0;
+    for(const auto &span : runEmission.spans)
+        if(span.authorId==id && span.role=="statement" && (!first || span.line<first)) first=span.line;
+    if(!first) { if(why) *why="the selected block has no statement line"; return false; }
+    if(procedure) *procedure=v->name;
+    if(line) *line=first;
+    return true;
+}
+
 bool ProgramPanel::dispatchRun(QString *why)
 {
     if(!runDirectory) runDirectory=std::make_unique<QTemporaryDir>();
@@ -2997,6 +3114,7 @@ void ProgramPanel::pump()
         const auto text=transitionText();
         if(transitions->text()!=text) transitions->setText(text);
     }
+    updateDebugStatus();
     if(!awaitingCheckpoint || !shell || shell->checkpointPending) return;
     awaitingCheckpoint=false;
     const auto manifest=pendingRunCheckpoint;

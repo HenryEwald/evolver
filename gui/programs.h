@@ -80,6 +80,15 @@ public:
     // expression builder's element scopes.
     QVector<QPair<QString,QString>> builderScopes() const;
     void selectBlock(const Authoring::AuthorId &id);
+    // 21ax: the procedure and file line of the selected block in the file the
+    // last Run read, for breakpoint; false with `why` set otherwise.
+    bool breakpointTarget(QString *procedure,int *line,QString *why) const;
+    QPushButton *breakpointButton=nullptr,*unsetBreakpointButton=nullptr,*unsetAllBreakpoints=nullptr,
+                *exprintButton=nullptr,*debugStep=nullptr,*debugContinue=nullptr,*debugAbort=nullptr,
+                *debugWhereami=nullptr,*debugCall=nullptr;
+    QLabel *debugStatus=nullptr;
+    void updateDebugStatus();
+    QString debugNote; // the last refusal of a Debugging control
     // The block the form fields describe.  Empty with `why` set when the
     // fields are not a block yet.
     std::optional<Authoring::Statement> formStatement(QString *why);

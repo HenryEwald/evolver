@@ -1,0 +1,70 @@
+21ao - Quantity tools (2026-10-03, D-123)
+
+PASS final real exposed Qt window off desktop, NVIDIA GeForce RTX 4080 SUPER,
+OpenGL 4.6.0 NVIDIA 591.86, real isolated engine. Gate 161/161
+(../21ao-quantity-tools/checks.txt). The first gate run failed 6 of 161: the
+new actions named a "Quantities" menu, which the menu bar does not have, so
+no QAction was created. They moved to Analysis (and Model for the
+conversion); route and registry then passed 161/161 and in the full batch.
+The window screenshot was inspected: converted, evolved cube at READY_MAIN,
+Q output in the console, V/E/F 14/36/24.
+
+Seven registry actions, each with a local manual anchor checked in the gate:
+analysis.quantity_report (single.htm#Q), analysis.list_quantity and
+analysis.list_method_instance (commands.htm#list), analysis.on_quantity and
+analysis.on_method_instance (elements.htm), model.convert_to_quantities
+(toggle.htm#convert_to_quantities), display.showq (commands.htm#showq).
+Classified: everything_quantities = datafile keyword and read-only variable,
+published as state; ignore_constraints / ignore_fixed = method-instance
+declaration options (bare: ERROR 3988), shown from published instance flags;
+quantity, method, method_instance, global_method, scalar/vector/form_integrand
+= declaration words, aliases of authoring data.quantities / data.methods
+(21p) and data.integrand_aliases (21d).
+
+Engine change (additive, rebuilt build-v14-native): state values publish
+everything_quantities. schema.json and protocol.md updated.
+doc/commands.htm lists LIST QUANTITY and LIST METHOD_INSTANCE.
+
+Measured engine rules (bin/evolver.exe -p1):
+- Unknown names: on_quantity ERROR 4004, on_method_instance ERROR 3813,
+  list quantity / method_instance ERROR 1899.
+- convert_to_quantities twice prints "Everything already quantities."
+- define quantity qi ... ignore_fixed ignore_constraints global names its
+  inline instance qi1_edge_length; both listings print the options.
+- A global instance applies to no element, so on_quantity lists nothing.
+
+Each control and the typed command print the same stdout in two p1 engines.
+After the control's conversion, show_all_quantities on + Q equals the -q
+startup engine and the everything_quantities keyword model byte for byte
+(list quantities is ERROR 1899, as in 21ad). Three complete-list/energy
+reports (cube-before, cube-converted, cube-evolved energy
+5.1124931277273982) and six redirected reports match a fresh p1 CLI byte for
+byte; check_count 0 after g 5. Fresh CLI stderr holds exactly ERROR 3988
+(the bare ignore_fixed).
+
+Regressions (regressions.txt): 80 routes, 0 FAIL; roundtrip retains its 11
+known CRLF checks; actions 70/70, internals 18/18, analysis 40/40,
+quantities 62/62. Acceptance failed 47/48 in the parallel batch and passed
+48/48 on its automatic serial retry; the failing line of the first run was
+not retained (the retry overwrote it). 21am1 measured the same route missing
+its kept-text 100 ms target only under concurrent load.
+PASS protocol 47 groups (protocol.txt), CTest 2/2 (ctest.txt).
+PASS V01 1294/1294 (contracts.txt).
+PASS V14 current tally (coverage.txt): operational 176/196, visual 80/80.
+PASS native CLI smoke (smoke.txt).
+PASS git diff --check (CRLF advisories only).
+
+Commands (repository root; Qt/MinGW on PATH, EVOLVERPATH=fe;doc):
+cmake --build build-v14-native --parallel 8
+cmake --build build-21-gui --parallel 8
+planning/gui/validation/regressions.ps1 -Routes quantity-tools,actions -Retry 0 -Out build-21-gui/r21ao-gate2
+planning/gui/validation/regressions.ps1 -Out build-21-gui/r21ao-regress
+  -Summary planning/gui/validation/21ao-native/regressions.txt
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+py -3 planning/gui/validation/V01-check-contracts.py
+py -3 planning/gui/validation/V14-coverage.py --tally planning/gui/validation/21ao-native/source-only-tally.csv
+cmake -P scripts/smoke.cmake
+git diff --check
+
+Phase 21 and full release remain open. Next 21ap; stopped.

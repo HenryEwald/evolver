@@ -15,6 +15,7 @@
 #include <QJsonObject>
 #include <QList>
 #include <QMap>
+#include <QPair>
 #include <QString>
 #include <QStringList>
 #include <functional>
@@ -42,6 +43,7 @@ struct ParamSpec
     bool directory=false;                // FilePath: an existing directory (21ae)
     bool optional=false;                 // empty is valid and adds no text (21ae)
     bool multiline=false;                // Quoted: positioned caption text (21ah1)
+    bool orientedReference=false;        // SelectedElement: signed ordinal in typed reference (21aq)
     // A parameter that only applies when another parameter has a given value.
     // 21am1: dependsValue may list alternatives separated by '|', and a
     // leading '!' makes the parameter apply when the value is none of them.
@@ -108,6 +110,11 @@ QString substitute(const ParamSpec &,const QString &value);
 // set when some parameter is not yet valid.
 QString preview(const ActionSpec &,const QMap<QString,QString> &values,QString *error);
 bool applies(const ParamSpec &,const QMap<QString,QString> &values);
+// 21at: the ordered (expected prompt, reply) plan of a hessian_menu.* form,
+// ending with the 0 that exits the menu; empty with `error` set when a reply
+// is not valid.
+QList<QPair<QString,QString>> hessianMenuReplies(const ActionSpec &,
+    const QMap<QString,QString> &values,QString *error=nullptr);
 // 21am2: top-level comma-separated arguments of a function call.
 QStringList splitArguments(const QString &);
 QMap<QString,QString> defaults(const ActionSpec &);
@@ -156,12 +163,13 @@ public:
     bool blockMode() const { return bool(blockUse); }
 private:
     std::function<void(const QMap<QString,QString> &)> blockUse;
-    const ActionSpec &spec;
+    const ActionSpec spec;
     Shell *shell;
     QMap<QString,QWidget *> fields;
     QMap<QString,QWidget *> rowLabels;
     QLabel *previewLabel=nullptr,*errorLabel=nullptr,*disclosureLabel=nullptr;
     QLabel *availabilityLabel=nullptr;
+    QLabel *currentLabel=nullptr; // 21an: captured element's published value
     QCheckBox *useDefinition=nullptr;
     QDialogButtonBox *buttons=nullptr;
     QString previewText;

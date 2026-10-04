@@ -209,6 +209,7 @@ int verifyReferences(Shell &shell,Engine &active,const QString &engineExecutable
     known.quantities={"qarea","qvol"}; known.methodInstances={"elen"}; known.parameters={"side21"};
     known.extraAttributes=extraAttributesIn(QString::fromLatin1(modelText));
     known.spaceDimension=3;
+    known.representation="soapfilm";
 
     // ---- 1. catalogs against the grammar and the lexer -----------------------------------------
     {

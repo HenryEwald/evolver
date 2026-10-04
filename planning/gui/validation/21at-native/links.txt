@@ -1,0 +1,12 @@
+ok commands.htm#hessian_menu
+ok commands.htm#saddle
+ok commands.htm#lanczos
+ok commands.htm#sobolev
+ok commands.htm#sobolev_seek
+ok commands.htm#dirichlet
+ok commands.htm#dirichlet_seek
+ok toggle.htm#metric_conversion
+ok toggle.htm#blas_flag
+ok toggle.htm#bunch_kauffman
+ok toggle.htm#ysmp
+ok toggle.htm#squared_gradient

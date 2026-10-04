@@ -196,7 +196,7 @@ const QList<AttributeInfo> &attributes()
         a("tetra_point",all,"1 for a tetra point","TETRA_POINT_","","tetra_point"),
         a("mpi_task",all,"MPI task owning the element (0 in this build)","MPI_TASK_ATTR_","","attr values",{},0,
           "always 0 without MPI","syntax.htm"),
-        a("dihedral",{"edge"},"dihedral angle between the edge's facets","DIHEDRAL_","1465","dihedral"),
+        a("dihedral",{"vertex","edge"},"soap-film edge angle or string vertex angle","DIHEDRAL_","1465/1466/1467","dihedral"),
         a("orientation",{"edge","facet"},"orientation sign","ORIENTATION_","1461","orientation"),
         a("show",{"edge","facet"},"1 when the element passes the show criterion","SHOW_","2243","show"),
         a("color",{"edge","facet"},"display color","COLOR_","1459","facet color"),
@@ -2450,6 +2450,14 @@ struct Validator {
             else if(isCoordinate(e.text) && context.spaceDimension>0 && coordinateIndex(e.text)>context.spaceDimension)
                 error(e,"coordinate_dimension","'"+e.text+"' is coordinate "+QString::number(coordinateIndex(e.text))+
                       " but the model has "+QString::number(context.spaceDimension)+" (engine error 2475)");
+            else if(info->name=="dihedral" && !context.representation.isEmpty()) {
+                if(context.representation=="simplex")
+                    error(e,"attribute_model","dihedral requires STRING or SOAPFILM (engine error 1467)");
+                else if(context.representation=="soapfilm" && element!="edge")
+                    error(e,"attribute_element","soap-film dihedral requires an edge (engine error 1465)");
+                else if(context.representation=="string" && element!="vertex")
+                    error(e,"attribute_element","string dihedral requires a vertex (engine error 1466)");
+            }
             else if(info->name=="midv")
                 error(e,"attribute_model","midv exists only in the quadratic model; in a linear or Lagrange model "
                       "the engine reports ERROR 2066",Diagnostic::Warning);

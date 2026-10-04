@@ -1,0 +1,77 @@
+21an - Element orientation, wrap and flags (2026-10-03, D-122)
+
+PASS final real exposed Qt window off desktop, NVIDIA GeForce RTX 4080 SUPER,
+OpenGL 4.6.0 NVIDIA 591.86, real isolated engine. Gate 306/306
+(../21an-element-orientation/checks.txt), passed on its third run and again
+after the registry template fix. Run 1 crashed after 47/47 checks (the route closed a
+form that Run had already accepted and deleted). Run 2 failed 4 of 291:
+body 0 (the spin box cannot hold 0; now checked that way plus a dispatcher
+refusal), two consistency counts of 12 caused by the route's own partial
+body edits on the refined cube (now restored before checking), and a
+function attribute read (now through an aggregate). Route fixes only. The cube-window screenshot was visually
+inspected: refined, evolved cube with captured edge 7 in the Selection panel;
+V/E/F 46/132/88, bodies 2.
+
+Nine Model registry forms, each with a local manual anchor checked in the gate:
+model.reverse_orientation (commands.htm#reverse_orientation),
+model.wrap_vertex (commands.htm#wrap_vertex), model.frontbody and
+model.backbody (elements.htm#frontbody, #backbody), model.bare (misc.htm#bare),
+model.hit_partner (elements.htm#hit_partner, new section),
+model.no_refine, model.noncontent, model.nodisplay (elements.htm).
+Each shows the captured element's current published value.
+Classified: no_display = lexer synonym of nodisplay (gate parity);
+self = expression word in attribute function bodies, ERROR 2400 elsewhere.
+
+Engine change (additive, rebuilt build-v14-native): element page entries
+publish bare, hit_partner, no_refine, noncontent, nodisplay, orientation
+(edges, facets) and wrap (edges, symmetry models); token estimates
+64/102/150. schema.json and protocol.md updated.
+
+Measured engine rules (bin/evolver.exe -p1):
+- set facet frontbody 9 (no body 9) silently clears the facet's body;
+  frontbody 0 installs another body. Only published bodies are sent.
+- wrap_vertex(999,1) reports nothing; wrap_vertex without a symmetry group
+  does nothing; Lagrange models are ERROR 4323.
+- Flag/type errors: 1265 (nodisplay), 1395 (no_refine), 2902 (noncontent),
+  3001 (hit_partner), 1308 (frontbody on edges); set facet bare is silent.
+- reverse_orientation facet[5]: front body 1 -> back body 1, orientation -1,
+  body volume stays 1 (the manual's compensation). The card expected a
+  volume sign change; the gate checks the facet changing sides instead.
+- print edge[k].attr of a function attribute returns the stored value; an
+  aggregate (sum(edges where id == k, attr)) runs the function.
+
+Ten complete-list/energy reports and eleven print read-backs agree byte for
+byte in the form engine, the typed engine and a fresh p1 CLI: cube-before,
+cube-flags, cube-refined, cube-bodies-set, cube-bodies, cube-reversed,
+cube-evolved (energy 4.9952646546764825), torus-before, torus-wrapped,
+torus-evolved (3.3480762113533178). check_count 0 after cube-bodies,
+cube-reversed, cube-evolved, torus-wrapped and torus-evolved. Fresh CLI
+stderr holds exactly ERROR 2400 (print self).
+
+Regressions (regressions.txt): 79 routes, 0 FAIL; roundtrip retains its 11
+known CRLF checks; actions 70/70, acceptance 48/48, internals 18/18.
+Retained first batch (regressions-first.txt): actions 69/70, "every registry
+action has a title, a summary and a used schema" - the wrap_vertex template
+did not name {transform} and {shifts}. Fixed in the template; actions and
+the gate then passed and the full batch above was rerun.
+PASS protocol 47 groups (protocol.txt), CTest 2/2 (ctest.txt).
+PASS V01 1296/1296 (contracts.txt).
+PASS V14 current tally (coverage.txt): operational 174/196, visual 80/80.
+PASS native CLI smoke (smoke.txt).
+PASS git diff --check (CRLF advisories only).
+
+Commands (repository root; Qt/MinGW on PATH, EVOLVERPATH=fe;doc):
+cmake --build build-v14-native --parallel 4
+cmake --build build-21-gui --parallel 8
+planning/gui/validation/regressions.ps1 -Routes element-orientation -Retry 0 -Out build-21-gui/r21an-gate3
+planning/gui/validation/regressions.ps1 -Routes actions,element-orientation -Retry 0 -Out build-21-gui/r21an-gate4
+planning/gui/validation/regressions.ps1 -Out build-21-gui/r21an-regress2
+  -Summary planning/gui/validation/21an-native/regressions.txt
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+py -3 planning/gui/validation/V01-check-contracts.py
+py -3 planning/gui/validation/V14-coverage.py --tally planning/gui/validation/21an-native/source-only-tally.csv
+cmake -P scripts/smoke.cmake
+git diff --check
+
+Phase 21 and full release remain open. Next 21ao; stopped.

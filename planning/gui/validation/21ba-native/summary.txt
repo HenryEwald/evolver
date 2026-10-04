@@ -1,0 +1,29 @@
+21ba - Optional builds: METIS and MPI (2026-10-04, D-136)
+
+PASS real exposed Qt window off desktop, real isolated p1 engine,
+NVIDIA GeForce RTX 4080 SUPER, OpenGL 4.6.0 NVIDIA 591.86.
+Final gate 58/58 (../21ba/optional-builds/checks.txt).
+
+This build has no METIS library (cmake/FindMetis.cmake found none) and is not
+the MPI build; the published capabilities say so with reasons.
+metis, kmetis, body_metis, metis_readjust, ometis and metis_factor forms are
+disabled with the METIS reason and refused before dispatch; typed in the
+independent engine each reports "This Evolver not compiled with METIS"
+(6345, 6345, 3778, 1624, 1626, 2055), and each control sends the same
+command word. The phase-16 metis_factor template "metis_factor on" was a
+syntax error (2333); it now sends the grammar's bare metis_factor.
+repartition is disabled with the MPI reason; typed it gives warning 5005.
+parallel_exec and task_exec 0 forms print what exec prints in both engines
+and the fresh CLI; task_exec 1 gives 3169. mpi_task is the expression
+builder attribute and reads 0. doc/commands.htm gains METIS_READJUST and
+REPARTITION. No METIS-build partition parity could be run (no library).
+
+PASS GUI build; protocol 47 groups; CTest 2/2; V01 1277/1277; current-tally
+V14: operational 196/196, visual 80/80; CLI smoke; anchors; diff check.
+Earlier routes: regressions.txt, 93 routes, 0 FAIL (see 21az for the first
+batch's actions failure and its fix).
+Retained initial attempt (build-21-gui/r21az-try): 52/52 passed although
+metis_factor on was a syntax error; the check now requires the engine's
+not-compiled message (58/58).
+21ba closes analysis.metis and parallel.mpi. Phase 21 operational and
+visual denominators close. Next 22.

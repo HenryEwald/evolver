@@ -286,6 +286,7 @@ struct Context {
                  MethodIntegrand, QuantityFunction } where=Command;
     QStringList parameters;        // declared user symbols in scope
     bool allowUnknownSymbols=false; // report an unknown name as a warning only
+    QString representation;       // empty: unknown; string, soapfilm or simplex
     int spaceDimension=0;          // coordinates x1..xN exist when N>0 (0: unchecked)
     int boundaryParameters=0;      // BoundaryComponent: p1..pk are in scope
     int integrandCoordinates=0;    // MethodIntegrand: coordinates in scope (0: spaceDimension)

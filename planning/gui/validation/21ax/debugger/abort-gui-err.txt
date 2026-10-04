@@ -1,0 +1,3 @@
+ERROR 3234: Command aborted.
+(source file stdin, line 10)
+

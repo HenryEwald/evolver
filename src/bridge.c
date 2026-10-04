@@ -242,11 +242,76 @@ void bridge_system(const char *command_line)
   outstring(result);
 }
 
+/* 21at: second-order flows and build-only solver flags.  sobolev() and
+   dirichlet() (hessian2.c) refuse fixed constraints with 2082/2081, but they
+   test fixed_constraint_flag, which fixvol.c only sets while iterating; the
+   same body and quantity test is therefore made here directly.  Nothing is
+   evaluated or recalculated. */
+static void add_metric_flow_capabilities(cJSON *caps,int loaded)
+{
+  int constrained=0,n;
+  body_id b_id;
+  if(loaded)
+  {
+    if(!web.pressure_flag && !everything_quantities_flag)
+      FOR_ALL_BODIES(b_id)
+        if(get_battr(b_id) & (FIXEDVOL|PRESSURE)) constrained=1;
+    for(n=0;n<gen_quant_count;n++)
+    {
+      struct gen_quant *q=GEN_QUANT(n);
+      if(!(q->flags & Q_DELETED) && (q->flags & (Q_FIXED|Q_CONSERVED)))
+        constrained=1;
+    }
+  }
+  /* sobolev() itself tests the possibly stale flag: after a load it keeps
+     the previous model's value until an iteration recomputes it. */
+  cJSON_AddBoolToObject(caps,"sobolev_flow",loaded && !constrained &&
+      !fixed_constraint_flag &&
+      web.representation==SOAPFILM && web.modeltype==LINEAR);
+  cJSON_AddStringToObject(caps,"sobolev_flow_reason",
+    "sobolev and sobolev_seek work only on area in a linear soap film with a "
+    "fixed boundary: no volume, pressure or fixed-quantity constraints "
+    "(hessian2.c, error 2082; commands.htm#sobolev). After loading a model "
+    "the engine keeps the previous constraint flag until an iteration (g) "
+    "recomputes it.");
+  cJSON_AddBoolToObject(caps,"dirichlet_flow",0);
+  cJSON_AddStringToObject(caps,"dirichlet_flow_reason",
+    "Unavailable in this engine: dirichlet() in hessian2.c clears its "
+    "assembled linear system before factoring it, so dirichlet and "
+    "dirichlet_seek fail with 1839/1837 (empty linear system) under minimal "
+    "degree factoring and are unsafe under YSMP.");
+  /* iterate.c: with a metric, metric_convert_flag runs FOR_ALL_VERTICES
+     inside the vertex loop that uses the same v_id, so g never returns;
+     without a metric the flag is not read.  Switching it off stays open. */
+  cJSON_AddBoolToObject(caps,"metric_conversion",loaded && metric_convert_flag);
+  cJSON_AddStringToObject(caps,"metric_conversion_reason",
+    "Unavailable in this engine: with a Riemannian metric defined, metric "
+    "conversion makes g loop forever (iterate.c reuses the vertex loop "
+    "variable in a nested FOR_ALL_VERTICES); without a metric it has no "
+    "effect. Only switching it off is offered.");
+#ifdef BLAS
+  cJSON_AddBoolToObject(caps,"blas",loaded?1:0);
+#else
+  cJSON_AddBoolToObject(caps,"blas",0);
+  cJSON_AddStringToObject(caps,"blas_reason",
+    "Unavailable: this engine is not compiled with -DBLAS (warning 2472). "
+    "In such a build the blas_flag evaluator also continues into the ritz "
+    "case (evalmore.c), so it is never sent.");
+#endif
+}
 static void add_capabilities(cJSON *values,int loaded)
 {
   cJSON *caps=cJSON_AddObjectToObject(values,"capabilities");
   int simplex=loaded && web.representation==SIMPLEX;
   cJSON_AddBoolToObject(caps,"model_loaded",loaded?1:0);
+  cJSON_AddBoolToObject(caps,"vertex_mean_curvature",loaded && !simplex);
+  cJSON_AddBoolToObject(caps,"vertex_force_dump",loaded && (SDIM==2 || SDIM==3));
+  cJSON_AddStringToObject(caps,"vertex_force_dump_reason",
+    "E prints coordinate and force components only in space dimensions 2 "
+    "and 3; its legacy dump_force routine has no component output for other dimensions.");
+  cJSON_AddStringToObject(caps,"vertex_mean_curvature_reason",
+    "mean_curvature is defined for string and soapfilm vertices; the legacy "
+    "routine has no simplex curvature implementation (elements.htm#mean_curvature).");
   cJSON_AddBoolToObject(caps,"close_native_display",0);
   cJSON_AddBoolToObject(caps,"transform_parity_array",0);
   cJSON_AddStringToObject(caps,"transform_parity_array_reason",
@@ -304,6 +369,11 @@ static void add_capabilities(cJSON *values,int loaded)
   cJSON_AddBoolToObject(caps,"metis_partitioning",loaded?1:0);
 #else
   cJSON_AddBoolToObject(caps,"metis_partitioning",0);
+  /* 21ba: cmake/FindMetis.cmake found no METIS library for this build. */
+  cJSON_AddStringToObject(caps,"metis_partitioning_reason",
+    "Unavailable: this engine is built without the optional METIS library "
+    "(no -DMETIS; cmake/FindMetis.cmake found none). metis, kmetis, ometis, "
+    "body_metis, metis_readjust and metis_factor need it.");
 #endif
 #if defined(PTHREADS) || defined(WINTHREADS)
   cJSON_AddBoolToObject(caps,"threads",1);
@@ -332,6 +402,7 @@ static void add_capabilities(cJSON *values,int loaded)
   cJSON_AddBoolToObject(caps,"named_quantities",loaded && gen_quant_count>0);
   cJSON_AddBoolToObject(caps,"method_instances",loaded && meth_inst_count>LOW_INST);
   cJSON_AddBoolToObject(caps,"hessian",loaded?1:0);
+  add_metric_flow_capabilities(caps,loaded);
   cJSON_AddBoolToObject(caps,"histograms",loaded?1:0);
   cJSON_AddBoolToObject(caps,"diagnostics",loaded?1:0);
   cJSON_AddBoolToObject(caps,"body_volumes",loaded && web.bodycount>0);
@@ -479,6 +550,259 @@ static void add_topology_settings(cJSON *values,int loaded)
   cJSON_AddBoolToObject(s,"kraynikpopvertex",kraynikpopvertex_flag?1:0);
   cJSON_AddBoolToObject(s,"kraynikpopedge",kraynikpopedge_flag?1:0);
 }
+/* 21as: inert legacy curvature state and applicability. Declaration indexes
+   must belong to this model; stale globals after load are not capabilities. */
+static void add_curvature_settings(cJSON *values,int loaded)
+{
+  cJSON *s,*caps;
+  int film,square,mean,gauss,i,k,j,named_boundary=0;
+  const char *names[]={"boundary_curvature","normal_curvature","mean_curvature_integral","sqgauss","conf_edge","div_normal_curvature","kusner","effective_area"};
+  int flags[]={boundary_curvature_flag,normal_curvature_flag,mean_curv_int_flag,sqgauss_flag,conf_edge_curv_flag,div_normal_curvature_flag,kusner_flag,effective_area_flag};
+  int applies[8];
+  if(!loaded) return;
+  caps=cJSON_GetObjectItemCaseSensitive(values,"capabilities");
+  film=web.representation==SOAPFILM && web.modeltype==LINEAR && SDIM==3
+       && !quantities_only_flag;
+  square=film && square_curvature_flag;
+  mean=film && lookup_global("mean_curvature_modulus")==mean_curvature_param
+       && lookup_global("mean_curvature_modulus")>=0;
+  gauss=film && lookup_global("square_gauss_modulus")==sqgauss_param
+       && lookup_global("square_gauss_modulus")>=0;
+  /* These named methods also consult boundary_curvature_flag. Other
+     curvature formula toggles do not choose a named method. */
+  if(web.representation==SOAPFILM && web.modeltype==LINEAR)
+    for(k=0;k<gen_quant_count;k++)
+    {
+      struct gen_quant *q=GEN_QUANT(k);
+      if(!(q->flags & Q_ENERGY) || (q->flags & Q_DELETED)) continue;
+      for(j=0;j<q->method_count;j++)
+      {
+        struct method_instance *mi=METH_INSTANCE(abs(q->meth_inst[j]));
+        const char *name=basic_gen_methods[mi->gen_method].name;
+        if(!strcmp(name,"sq_mean_curvature") ||
+           !strcmp(name,"normal_sq_mean_curvature") ||
+           !strcmp(name,"eff_area_sq_mean_curvature") ||
+           !strcmp(name,"mix_sq_mean_curvature")) named_boundary=1;
+      }
+    }
+  applies[0]=square || mean || named_boundary; applies[1]=square;
+  applies[2]=mean; applies[3]=gauss; applies[4]=square;
+  applies[5]=square; applies[6]=square; applies[7]=square;
+  s=cJSON_AddObjectToObject(values,"curvature_settings");
+  for(i=0;i<8;i++)
+  {
+    char key[100];
+    cJSON_AddBoolToObject(s,names[i],flags[i]?1:0);
+    sprintf(key,"curvature_%s",names[i]);
+    cJSON_AddBoolToObject(caps,key,applies[i] && i!=5);
+    strcat(key,"_reason");
+    cJSON_AddStringToObject(caps,key,i==5 ?
+      "div_normal_curvature has no force implementation (errors 1646/1761); g cannot evolve this energy." :
+      i==0 ? "Requires a linear soapfilm curvature energy using vertex-star areas (legacy or sq_mean_curvature family methods)." :
+      "Requires the corresponding legacy curvature declaration in a linear 3D soapfilm, outside quantities_only mode. Named quantities use their method settings instead.");
+    sprintf(key,"%s_applicable",names[i]);
+    cJSON_AddBoolToObject(s,key,applies[i]);
+  }
+}
+/* 21au: evolution flow model switches, read from the globals iterate.c,
+   calcforc.c and method2.c branch on.  Coefficients that are user globals
+   are published only when the model defines them.  Nothing is evaluated. */
+static void add_flow_settings(cJSON *values,int loaded)
+{
+  cJSON *s,*caps;
+  int g,film,bodies;
+  if(!loaded) return;
+  caps=cJSON_GetObjectItemCaseSensitive(values,"capabilities");
+  film=web.representation==SOAPFILM;
+  bodies=web.skel[BODY].count>0;
+  s=cJSON_AddObjectToObject(values,"flow_settings");
+  cJSON_AddBoolToObject(s,"sobolev_mode",sobolev_flag?1:0);
+  cJSON_AddBoolToObject(s,"dirichlet_mode",dirichlet_flag?1:0);
+  cJSON_AddBoolToObject(s,"deturck",unit_normal_flag?1:0);
+  add_real(s,"deturck_factor",deturck_factor);
+  cJSON_AddBoolToObject(s,"zener_drag",zener_drag_flag?1:0);
+  if((g=lookup_global(ZENER_COEFF_NAME))>=0)
+    add_real(s,"zener_coeff",globals(g)->value.real);
+  cJSON_AddBoolToObject(s,"pinning",check_pinning_flag?1:0);
+  cJSON_AddBoolToObject(s,"self_similar",self_similar_flag?1:0);
+  if((g=lookup_global(SELFSIM_NAME))>=0)
+    add_real(s,"self_sim_coeff",globals(g)->value.real);
+  cJSON_AddBoolToObject(s,"ambient_pressure",web.pressure_flag?1:0);
+  add_real(s,"ambient_pressure_value",web.pressure);
+  cJSON_AddBoolToObject(s,"volgrads_every",volgrads_every_flag?1:0);
+  cJSON_AddBoolToObject(s,"homothety",web.homothety?1:0);
+  add_real(s,"homothety_target",homothety_target);
+  /* evalmore.c SOBOLEV_MODE_ flips dirichlet_flag and then clears it. */
+  cJSON_AddBoolToObject(caps,"flow_sobolev_mode",0);
+  cJSON_AddStringToObject(caps,"flow_sobolev_mode_reason",
+    "Unavailable in this engine: sobolev_mode flips the Dirichlet flag and "
+    "then clears it (evalmore.c), so sobolev_flag never changes; the command "
+    "only converts the model to named quantities.");
+  cJSON_AddBoolToObject(caps,"flow_dirichlet_mode",film && web.modeltype==LINEAR);
+  cJSON_AddStringToObject(caps,"flow_dirichlet_mode_reason",
+    "dirichlet_mode changes the facet area Hessian of a linear soap film "
+    "(method2.c, error 2144); switching it on converts the model to named quantities.");
+  cJSON_AddBoolToObject(caps,"flow_deturck",film);
+  cJSON_AddStringToObject(caps,"flow_deturck_reason",
+    "DeTurck unit normal motion adds facet vertex normals to the force "
+    "(calcforc.c); soap film models only.");
+  cJSON_AddBoolToObject(caps,"flow_zener_drag",1);
+  cJSON_AddBoolToObject(caps,"flow_pinning",1);
+  cJSON_AddBoolToObject(caps,"flow_self_similar",1);
+  cJSON_AddBoolToObject(caps,"flow_volgrads_every",1);
+  cJSON_AddBoolToObject(caps,"flow_ambient_pressure",bodies);
+  cJSON_AddStringToObject(caps,"flow_ambient_pressure_reason",
+    "Ambient pressure replaces body volume constraints; this model has no bodies.");
+  cJSON_AddBoolToObject(caps,"flow_homothety",bodies);
+  cJSON_AddStringToObject(caps,"flow_homothety_reason",
+    "Cannot do homothety without bodies (error 1233).");
+}
+/* 21av: numeric iteration switches.  approx_curv and stability_test share
+   the mobility matrix code (mobility_setup), which crashes this engine on
+   fixed vertices, volume constraints, constraints and strings (measured on
+   fe/cube.fe, fe/mound.fe, fe/knotty.fe, fe/cat.fe and fe/quad.fe), so only
+   switching approx_curv off is offered and stability_test is never sent. */
+static void add_numeric_settings(cJSON *values,int loaded)
+{
+  cJSON *s,*caps;
+  if(!loaded) return;
+  caps=cJSON_GetObjectItemCaseSensitive(values,"capabilities");
+  s=cJSON_AddObjectToObject(values,"numeric_settings");
+  cJSON_AddBoolToObject(s,"estimate",estimate_flag?1:0);
+  cJSON_AddBoolToObject(s,"post_project",post_project_flag?1:0);
+  cJSON_AddBoolToObject(s,"normal_motion",normal_motion_flag?1:0);
+  cJSON_AddBoolToObject(s,"old_area",old_area_flag?1:0);
+  cJSON_AddBoolToObject(s,"approx_curv",approx_curve_flag?1:0);
+  cJSON_AddBoolToObject(caps,"numeric_approx_curv",approx_curve_flag?1:0);
+  cJSON_AddStringToObject(caps,"numeric_approx_curv_reason",
+    "Unavailable in this engine: with approx_curv on, g crashes on models with "
+    "fixed vertices, volume constraints, constraints or strings (mobility_setup; "
+    "measured on cube, mound and knotty). Only switching it off is offered.");
+  cJSON_AddBoolToObject(caps,"stability_test",0);
+  cJSON_AddStringToObject(caps,"stability_test_reason",
+    "Unavailable in this engine: stability_test crashes or corrupts memory on "
+    "models with fixed or boundary vertices (mobility_setup; measured on cat, "
+    "quad, mound and cube with a fixed vertex).");
+  cJSON_AddBoolToObject(caps,"utest",web.representation==SIMPLEX);
+  cJSON_AddStringToObject(caps,"utest_reason",
+    "utest tests whether a simplex triangulation is Delaunay; simplex model only (misc.htm#utest).");
+}
+/* 21aw: console output switches, read from the globals outstring(), go
+   and the loader test.  warning_messages itself is read only by an explicit
+   print; its new-message count is published. */
+static void add_output_settings(cJSON *values,int loaded)
+{
+  cJSON *s;
+  if(!loaded) return;
+  s=cJSON_AddObjectToObject(values,"output_settings");
+  cJSON_AddBoolToObject(s,"quiet",quiet_flag?1:0);
+  cJSON_AddBoolToObject(s,"quietgo",quiet_go_flag?1:0);
+  cJSON_AddBoolToObject(s,"verbose",verbose_flag?1:0);
+  cJSON_AddBoolToObject(s,"quietload",quiet_load_flag?1:0);
+  cJSON_AddBoolToObject(s,"break_after_warning",break_after_warning?1:0);
+  cJSON_AddBoolToObject(s,"show_all_quantities",show_all_quantities?1:0);
+  add_count(s,"warning_messages_new",(long)warning_messages_new);
+}
+/* 21ax: the breakpoints evaltree.c records (its breaklist/breakcount; the
+   same layout is declared here, since evaltree.c keeps no header), and the
+   capability of whereami, whose WHEREAMI_COMMAND_ reads a null return node
+   at every breakpoint (measured segfault). */
+struct bridge_breakinfo { int name_id; int line; };
+extern struct bridge_breakinfo breaklist[];
+extern int breakcount;
+static void add_breakpoints(cJSON *values,int loaded)
+{
+  cJSON *list,*caps;
+  int i;
+  if(!loaded) return;
+  caps=cJSON_GetObjectItemCaseSensitive(values,"capabilities");
+  list=cJSON_AddArrayToObject(values,"breakpoints");
+  for(i=0;i<breakcount;i++)
+  {
+    cJSON *b=cJSON_CreateObject();
+    struct expnode *proc=&(globals(breaklist[i].name_id)->value.proc);
+    struct treenode *n;
+    int live=0;
+    /* Redefining the procedure (reading its file again) replaces its nodes;
+       the engine's list keeps the entry, but no node carries the flag. */
+    if((globals(breaklist[i].name_id)->flags & (SUBROUTINE|FUNCTION_NAME|PROCEDURE_NAME)) &&
+       proc->start && proc->root)
+      for(n=proc->start;n!=proc->root;n++)
+        if(n->line_no==breaklist[i].line && (n->flags & BREAKPOINT_NODE)) live=1;
+    cJSON_AddStringToObject(b,"procedure",globals(breaklist[i].name_id)->name);
+    add_count(b,"line",(long)breaklist[i].line);
+    cJSON_AddBoolToObject(b,"active",live);
+    cJSON_AddItemToArray(list,b);
+  }
+  /* command.yac has only "UNSET_ BREAKPOINT_" (all breakpoints); the
+     manual's "unset breakpoint name line" is a syntax error (2333). */
+  cJSON_AddBoolToObject(caps,"unset_one_breakpoint",0);
+  cJSON_AddStringToObject(caps,"unset_one_breakpoint_reason",
+    "Unavailable in this engine: the grammar accepts only unset breakpoints, "
+    "which removes every breakpoint; unset breakpoint name line is a syntax "
+    "error (2333). Use Unset all.");
+  cJSON_AddBoolToObject(caps,"whereami",0);
+  cJSON_AddStringToObject(caps,"whereami_reason",
+    "Unavailable in this engine: whereami crashes at a breakpoint (evaltree.c "
+    "WHEREAMI_COMMAND_ reads a null return node) and prints nothing at the main "
+    "prompt. The Debug prompt itself names the procedure and line.");
+}
+/* 21ay: which diagnostic builds this engine has.  T prints elapsed times
+   only with PROFILING_ENABLED (extern.h: 32-bit x86 GCC or MSVC with
+   PROFILING); print profiling counts cycles only with PROF_EVALS; and
+   dump_memlist names source lines only with MEMSTRINGS. */
+static void add_diagnostic_builds(cJSON *values,int loaded)
+{
+  cJSON *caps=cJSON_GetObjectItemCaseSensitive(values,"capabilities");
+  if(!caps) return;
+#ifdef PROFILING_ENABLED
+  cJSON_AddBoolToObject(caps,"time_profiling",1);
+#else
+  cJSON_AddBoolToObject(caps,"time_profiling",0);
+#endif
+  cJSON_AddStringToObject(caps,"time_profiling_reason",
+    "This build has no processor-cycle timers (PROFILING_ENABLED needs 32-bit x86 GCC or MSVC with PROFILING); T prints \"Profiling not enabled on this system.\"");
+#ifdef PROF_EVALS
+  cJSON_AddBoolToObject(caps,"evaluation_profiling",1);
+#else
+  cJSON_AddBoolToObject(caps,"evaluation_profiling",0);
+#endif
+  cJSON_AddStringToObject(caps,"evaluation_profiling_reason",
+    "This build is not compiled with PROF_EVALS; print profiling prints \"Evaluation profiling not enabled; compile with PROF_EVALS.\"");
+#ifdef MEMSTRINGS
+  cJSON_AddBoolToObject(caps,"memory_strings",1);
+#else
+  cJSON_AddBoolToObject(caps,"memory_strings",0);
+#endif
+  cJSON_AddStringToObject(caps,"memory_strings_reason",
+    "Without MEMSTRINGS, dump_memlist lists block sizes and addresses but not their source files and lines.");
+  (void)loaded;
+}
+/* 21az: platform and developer switches, read from their owner globals.
+   mpi_debug has an effect only in the MPI build (MPI_EVOLVER). */
+static void add_platform_settings(cJSON *values,int loaded)
+{
+  cJSON *s,*caps;
+  if(!loaded) return;
+  caps=cJSON_GetObjectItemCaseSensitive(values,"capabilities");
+  s=cJSON_AddObjectToObject(values,"platform_settings");
+  cJSON_AddBoolToObject(s,"big_endian",big_endian_flag?1:0);
+  cJSON_AddBoolToObject(s,"little_endian",little_endian_flag?1:0);
+  cJSON_AddBoolToObject(s,"debug",yydebug?1:0);
+  cJSON_AddBoolToObject(s,"itdebug",itdebug?1:0);
+  cJSON_AddBoolToObject(s,"memdebug",memdebug?1:0);
+  cJSON_AddBoolToObject(s,"assume_oriented",assume_oriented_flag?1:0);
+  cJSON_AddBoolToObject(s,"autorecalc",autorecalc_flag?1:0);
+  cJSON_AddBoolToObject(s,"mpi_debug",mpi_debug?1:0);
+#ifdef MPI_EVOLVER
+  cJSON_AddBoolToObject(caps,"mpi",1);
+#else
+  cJSON_AddBoolToObject(caps,"mpi",0);
+  cJSON_AddStringToObject(caps,"mpi_reason",
+    "Unavailable: this engine is not the MPI build (MPI_EVOLVER); mpi_debug, "
+    "mpi_task, parallel_exec and task_exec need it.");
+#endif
+}
 /* Mesh operation counters (phase 14).  These are exactly the counters the
    interpreter itself keeps and prints ("Edges switched in equiangulation: n"),
    read where web.h declares them.  Nothing here computes, resets or reports
@@ -612,6 +936,9 @@ static void add_element_entry(cJSON *list,int type,element_id id)
         cJSON_AddItemToArray(coords,cJSON_CreateString(text));
       }
       cJSON_AddBoolToObject(e,"fixed",(attr & FIXED)?1:0);
+      /* 21an: the vertex flags `set` and `unset` change (evaltree.c). */
+      cJSON_AddBoolToObject(e,"bare",(attr & BARE_NAKED)?1:0);
+      cJSON_AddBoolToObject(e,"hit_partner",(attr & HIT_PARTNER)?1:0);
       add_count(e,"valence",(long)get_vertex_valence(v_id));
       if(attr & BOUNDARY) {
         /* A vertex on a parametric boundary is stored as its boundary
@@ -640,6 +967,15 @@ static void add_element_entry(cJSON *list,int type,element_id id)
       add_int(e,"color",(long)get_edge_color(e_id));
       cJSON_AddBoolToObject(e,"fixed",(attr & FIXED)?1:0);
       cJSON_AddBoolToObject(e,"wrapped",(attr & WRAPPED)?1:0);
+      /* 21an: the edge flags, the orientation reverse_orientation toggles
+         (NEGBOUNDARY, which dump.c lists as `orientation -1`) and, in a
+         torus or symmetry group model, the group element wrap_vertex
+         composes into it. */
+      cJSON_AddBoolToObject(e,"bare",(attr & BARE_NAKED)?1:0);
+      cJSON_AddBoolToObject(e,"no_refine",(attr & NO_REFINE)?1:0);
+      cJSON_AddBoolToObject(e,"noncontent",(attr & NONCONTENT)?1:0);
+      add_int(e,"orientation",(attr & NEGBOUNDARY)?-1L:1L);
+      if(web.symmetry_flag) add_int(e,"wrap",(long)get_edge_wrap(e_id));
       if(attr & BOUNDARY) {
         add_count(e,"boundary",(long)get_edge_boundary_num(e_id));
         cJSON_AddBoolToObject(e,"boundary_negative",(attr & NEGBOUNDARY)?1:0);
@@ -656,6 +992,11 @@ static void add_element_entry(cJSON *list,int type,element_id id)
       add_int(e,"color",(long)get_facet_color(f_id));
       add_int(e,"back_color",(long)get_facet_backcolor(f_id));
       cJSON_AddBoolToObject(e,"fixed",(attr & FIXED)?1:0);
+      /* 21an: the facet flags and orientation, as for edges. */
+      cJSON_AddBoolToObject(e,"no_refine",(attr & NO_REFINE)?1:0);
+      cJSON_AddBoolToObject(e,"noncontent",(attr & NONCONTENT)?1:0);
+      cJSON_AddBoolToObject(e,"nodisplay",(attr & NODISPLAY)?1:0);
+      add_int(e,"orientation",(attr & NEGBOUNDARY)?-1L:1L);
       add_ref(e,"front_body",get_facet_body(f_id));
       add_ref(e,"back_body",get_facet_body(facet_inverse(f_id)));
       if(attr & BOUNDARY) {
@@ -724,11 +1065,12 @@ static void add_element_entry(cJSON *list,int type,element_id id)
 static long bridge_entry_tokens(int type)
 {
   switch(type) {
-    case FACET: return 140;
-    case EDGE: case FACETEDGE: return 90;
+    case FACET: return 150;   /* 21an: + flags and orientation */
+    case EDGE: return 102;
+    case FACETEDGE: return 90;
     case BODY: return 45;
   }
-  return 60;   /* vertex */
+  return 64;   /* vertex */
 }
 static void add_element_page(cJSON *values,int loaded,
                              struct bridge_budget *budget)
@@ -1110,6 +1452,11 @@ static void add_second_order(cJSON *values,int loaded)
       ysmp_flag==MINDEG_FACTORING?"minimal_degree":"ysmp");
   add_real(s,"epsilon",hessian_epsilon);
   add_real(s,"slant_cutoff",hessian_slant_cutoff);
+  /* 21at: metric_convert/metric_conversion, the hessian_menu M toggle, and
+     the eigenvalue the menu, eigenprobe and saddle last stored. */
+  cJSON_AddBoolToObject(s,"metric_convert",metric_convert_flag?1:0);
+  cJSON_AddBoolToObject(s,"move_constraints",hess_move_con_flag?1:0);
+  add_real(s,"last_eigenvalue",last_eigenvalue);
 }
 /* Display settings (phase 17, D-055).  Every field is read straight from the
    global the graphics pipeline itself branches on: `graphgen.c` for clipping,
@@ -1344,6 +1691,10 @@ static void snapshot_locked(const char *state,uint64_t query)
     add_real(values,"constraint_tolerance",web.tolerance);
     cJSON_AddBoolToObject(values,"volumes_current",web.vol_flag?1:0);
     cJSON_AddBoolToObject(values,"values_stale",bridge_values_stale());
+    /* 21ao: set by convert_to_quantities, -q or the everything_quantities
+       datafile keyword (the read-only internal variable of that name). */
+    cJSON_AddBoolToObject(values,"everything_quantities",
+        everything_quantities_flag?1:0);
     add_display(values,loaded,&budget);
     add_bodies(values,&budget);
     add_parameters(values,&budget);
@@ -1372,6 +1723,13 @@ static void snapshot_locked(const char *state,uint64_t query)
   }
   add_solver(values,loaded);
   add_topology_settings(values,loaded);
+  add_curvature_settings(values,loaded);
+  add_flow_settings(values,loaded);
+  add_numeric_settings(values,loaded);
+  add_output_settings(values,loaded);
+  add_breakpoints(values,loaded);
+  add_diagnostic_builds(values,loaded);
+  add_platform_settings(values,loaded);
   add_second_order(values,loaded);
   add_mesh_counts(values,loaded);
   /* An element page is published only in answer to the query that asked for
@@ -1397,7 +1755,13 @@ static int emit_chunk_locked(const unsigned char *data,size_t n,
     uint64_t snapshot,unsigned index,unsigned count)
 {
   unsigned char *frame; uint64_t seq; int i;
-  while(bridge.count>=96 && !bridge.failed && !bridge.closing) WAIT();
+  /* Phase 22: wait for byte room too.  96 full chunks are 6 MB, more than
+     the 4 MB queue budget, and a control frame queued after them (the
+     geometry_end or the next snapshot) then failed the session closed:
+     a ~24k facet surface with autodisplay ended the engine with code 3.
+     Two control frames of headroom stay free for what follows. */
+  while((bridge.count>=96 || bridge.queued_bytes+32+n>4*1024*1024-2*EVG_CONTROL_MAX) &&
+        !bridge.failed && !bridge.closing) WAIT();
   if(bridge.failed || bridge.closing) return 0;
   frame=(unsigned char *)cJSON_malloc(32+n);
   if(!frame) { fail_locked(); return 0; }

@@ -441,6 +441,7 @@ Context ExpressionPanel::context() const
         const auto &model=shell->authorDocument->model();
         for(const auto &parameter: model.parameters) result.parameters<<parameter.name;
         result.spaceDimension=model.settings.spaceDimension;
+        result.representation=model.settings.representation;
         // 21i: the model's quantities and named method instances, and the
         // extra attributes its text defines.
         for(const auto &q: model.quantities) if(!q.name.isEmpty()) result.quantities<<q.name;

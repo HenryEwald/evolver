@@ -1,0 +1,273 @@
+PASS real engine ready
+PASS real Qt window exposed off desktop
+PASS real GPU context
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+PASS independent engine at identical thread count
+PASS both engines run -p1
+PASS squared curvature fixture
+PASS dirichlet_mode: both engines load the sample
+PASS dirichlet_mode: setup r
+PASS dirichlet_mode: setup g 10
+PASS dirichlet_mode: independent baseline without the switch, then resynchronized
+PASS dirichlet_mode on: enabled dock control with reachable manual
+PASS dirichlet_mode on: production form opens
+PASS dirichlet_mode on: exact preview
+PASS dirichlet_mode on: control and typed complete
+PASS dirichlet_mode on: owner flag published in both
+PASS dirichlet_mode: dock shows published on
+PASS dirichlet_mode on converted to named quantities
+PASS dirichlet_mode on: hessian_seek in both
+PASS dirichlet_mode-on: all published flow settings equal
+PASS dirichlet_mode-on: energy, bodies and topology equal
+PASS dirichlet_mode-on: reports read
+PASS dirichlet_mode-on: energy and coordinates equal all printed digits
+PASS dirichlet_mode: the switch changes energy or coordinates on this sample
+PASS dirichlet_mode off: enabled dock control with reachable manual
+PASS dirichlet_mode off: production form opens
+PASS dirichlet_mode off: exact preview
+PASS dirichlet_mode off: control and typed complete
+PASS dirichlet_mode off: owner flag published in both
+PASS dirichlet_mode: dock shows published off
+PASS dirichlet_mode off: hessian_seek in both
+PASS dirichlet_mode-off: all published flow settings equal
+PASS dirichlet_mode-off: energy, bodies and topology equal
+PASS dirichlet_mode-off: reports read
+PASS dirichlet_mode-off: energy and coordinates equal all printed digits
+PASS deturck: both engines load the sample
+PASS deturck: independent baseline without the switch, then resynchronized
+PASS deturck on: enabled dock control with reachable manual
+PASS deturck on: production form opens
+PASS deturck on: exact preview
+PASS deturck: prompt reply previewed
+PASS deturck on: control and typed complete
+PASS deturck on: owner flag published in both
+PASS deturck: published deturck_factor 0.5
+PASS deturck: dock shows published on
+PASS deturck on: g 10 in both
+PASS deturck-on: all published flow settings equal
+PASS deturck-on: energy, bodies and topology equal
+PASS deturck-on: reports read
+PASS deturck-on: energy and coordinates equal all printed digits
+PASS deturck: the switch changes energy or coordinates on this sample
+PASS deturck off: enabled dock control with reachable manual
+PASS deturck off: production form opens
+PASS deturck off: exact preview
+PASS deturck off: control and typed complete
+PASS deturck off: owner flag published in both
+PASS deturck: dock shows published off
+PASS deturck off: g 10 in both
+PASS deturck-off: all published flow settings equal
+PASS deturck-off: energy, bodies and topology equal
+PASS deturck-off: reports read
+PASS deturck-off: energy and coordinates equal all printed digits
+PASS zener_drag: both engines load the sample
+PASS zener_drag: setup zener_coeff := 0.1
+PASS zener_drag: independent baseline without the switch, then resynchronized
+PASS zener_drag on: enabled dock control with reachable manual
+PASS zener_drag on: production form opens
+PASS zener_drag on: exact preview
+PASS zener_drag on: control and typed complete
+PASS zener_drag on: owner flag published in both
+PASS zener_drag: published zener_coeff 0.10000000000000001
+PASS zener_drag: dock shows published on
+PASS zener_drag on: g 10 in both
+PASS zener_drag-on: all published flow settings equal
+PASS zener_drag-on: energy, bodies and topology equal
+PASS zener_drag-on: reports read
+PASS zener_drag-on: energy and coordinates equal all printed digits
+PASS zener_drag: the switch changes energy or coordinates on this sample
+PASS zener_drag off: enabled dock control with reachable manual
+PASS zener_drag off: production form opens
+PASS zener_drag off: exact preview
+PASS zener_drag off: control and typed complete
+PASS zener_drag off: owner flag published in both
+PASS zener_drag: dock shows published off
+PASS zener_drag off: g 10 in both
+PASS zener_drag-off: all published flow settings equal
+PASS zener_drag-off: energy, bodies and topology equal
+PASS zener_drag-off: reports read
+PASS zener_drag-off: energy and coordinates equal all printed digits
+PASS pinning: both engines load the sample
+PASS pinning: independent baseline without the switch, then resynchronized
+PASS pinning on: enabled dock control with reachable manual
+PASS pinning on: production form opens
+PASS pinning on: exact preview
+PASS pinning on: control and typed complete
+PASS pinning on: owner flag published in both
+PASS pinning: dock shows published on
+PASS pinning on: g 10 in both
+PASS pinning-on: all published flow settings equal
+PASS pinning-on: energy, bodies and topology equal
+PASS pinning-on: reports read
+PASS pinning-on: energy and coordinates equal all printed digits
+NOTE pinning: no observable effect on this sample; equality with the baseline holds
+PASS pinning off: enabled dock control with reachable manual
+PASS pinning off: production form opens
+PASS pinning off: exact preview
+PASS pinning off: control and typed complete
+PASS pinning off: owner flag published in both
+PASS pinning: dock shows published off
+PASS pinning off: g 10 in both
+PASS pinning-off: all published flow settings equal
+PASS pinning-off: energy, bodies and topology equal
+PASS pinning-off: reports read
+PASS pinning-off: energy and coordinates equal all printed digits
+PASS self_similar: both engines load the sample
+PASS self_similar: setup self_sim_coeff := 0.1
+PASS self_similar: independent baseline without the switch, then resynchronized
+PASS self_similar on: enabled dock control with reachable manual
+PASS self_similar on: production form opens
+PASS self_similar on: exact preview
+PASS self_similar on: control and typed complete
+PASS self_similar on: owner flag published in both
+PASS self_similar: published self_sim_coeff 0.10000000000000001
+PASS self_similar: dock shows published on
+PASS self_similar on: g 10 in both
+PASS self_similar-on: all published flow settings equal
+PASS self_similar-on: energy, bodies and topology equal
+PASS self_similar-on: reports read
+PASS self_similar-on: energy and coordinates equal all printed digits
+PASS self_similar: the switch changes energy or coordinates on this sample
+PASS self_similar off: enabled dock control with reachable manual
+PASS self_similar off: production form opens
+PASS self_similar off: exact preview
+PASS self_similar off: control and typed complete
+PASS self_similar off: owner flag published in both
+PASS self_similar: dock shows published off
+PASS self_similar off: g 10 in both
+PASS self_similar-off: all published flow settings equal
+PASS self_similar-off: energy, bodies and topology equal
+PASS self_similar-off: reports read
+PASS self_similar-off: energy and coordinates equal all printed digits
+PASS ambient_pressure: both engines load the sample
+PASS ambient_pressure: independent baseline without the switch, then resynchronized
+PASS ambient_pressure on: enabled dock control with reachable manual
+PASS ambient_pressure on: production form opens
+PASS ambient_pressure on: exact preview
+PASS ambient_pressure on: control and typed complete
+PASS ambient_pressure on: owner flag published in both
+PASS ambient_pressure: published ambient_pressure_value 0
+PASS ambient_pressure: dock shows published on
+PASS ambient_pressure on: g 10 in both
+PASS ambient_pressure-on: all published flow settings equal
+PASS ambient_pressure-on: energy, bodies and topology equal
+PASS ambient_pressure-on: reports read
+PASS ambient_pressure-on: energy and coordinates equal all printed digits
+PASS ambient_pressure: the switch changes energy or coordinates on this sample
+PASS ambient_pressure off: enabled dock control with reachable manual
+PASS ambient_pressure off: production form opens
+PASS ambient_pressure off: exact preview
+PASS ambient_pressure off: control and typed complete
+PASS ambient_pressure off: owner flag published in both
+PASS ambient_pressure: dock shows published off
+PASS ambient_pressure off: g 10 in both
+PASS ambient_pressure-off: all published flow settings equal
+PASS ambient_pressure-off: energy, bodies and topology equal
+PASS ambient_pressure-off: reports read
+PASS ambient_pressure-off: energy and coordinates equal all printed digits
+PASS volgrads_every: both engines load the sample
+PASS volgrads_every: independent baseline without the switch, then resynchronized
+PASS volgrads_every on: enabled dock control with reachable manual
+PASS volgrads_every on: production form opens
+PASS volgrads_every on: exact preview
+PASS volgrads_every on: control and typed complete
+PASS volgrads_every on: owner flag published in both
+PASS volgrads_every: dock shows published on
+PASS volgrads_every on: g 10 in both
+PASS volgrads_every-on: all published flow settings equal
+PASS volgrads_every-on: energy, bodies and topology equal
+PASS volgrads_every-on: reports read
+PASS volgrads_every-on: energy and coordinates equal all printed digits
+PASS volgrads_every: the switch changes energy or coordinates on this sample
+PASS volgrads_every off: enabled dock control with reachable manual
+PASS volgrads_every off: production form opens
+PASS volgrads_every off: exact preview
+PASS volgrads_every off: control and typed complete
+PASS volgrads_every off: owner flag published in both
+PASS volgrads_every: dock shows published off
+PASS volgrads_every off: g 10 in both
+PASS volgrads_every-off: all published flow settings equal
+PASS volgrads_every-off: energy, bodies and topology equal
+PASS volgrads_every-off: reports read
+PASS volgrads_every-off: energy and coordinates equal all printed digits
+PASS homothety: both engines load the sample
+PASS homothety: independent baseline without the switch, then resynchronized
+PASS homothety on: enabled dock control with reachable manual
+PASS homothety on: production form opens
+PASS homothety on: exact preview
+PASS homothety: prompt reply previewed
+PASS homothety on: control and typed complete
+PASS homothety on: owner flag published in both
+PASS homothety: published homothety_target 1.5
+PASS homothety: dock shows published on
+PASS homothety on: g 10 in both
+PASS homothety-on: all published flow settings equal
+PASS homothety-on: energy, bodies and topology equal
+PASS homothety-on: reports read
+PASS homothety-on: energy and coordinates equal all printed digits
+PASS homothety: the switch changes energy or coordinates on this sample
+PASS homothety off: enabled dock control with reachable manual
+PASS homothety off: production form opens
+PASS homothety off: exact preview
+PASS homothety off: control and typed complete
+PASS homothety off: owner flag published in both
+PASS homothety: dock shows published off
+PASS homothety off: g 10 in both
+PASS homothety-off: all published flow settings equal
+PASS homothety-off: energy, bodies and topology equal
+PASS homothety-off: reports read
+PASS homothety-off: energy and coordinates equal all printed digits
+PASS homothety on: enabled dock control with reachable manual
+PASS homothety on: production form opens
+PASS homothety on: exact preview
+PASS homothety: prompt reply previewed
+PASS homothety on with blank target
+PASS blank target keeps published 1.5
+PASS homothety off: enabled dock control with reachable manual
+PASS homothety off: production form opens
+PASS homothety off: exact preview
+PASS homothety off again
+PASS sobolev_mode disabled with published reason
+PASS sobolev_mode refused before dispatch
+PASS typed sobolev_mode on: flag stays off, model converted
+PASS independent engine reloads
+PASS bodiless catenoid
+PASS homothety: disabled without bodies
+PASS homothety: refused without bodies
+PASS ambient_pressure: disabled without bodies
+PASS ambient_pressure: refused without bodies
+PASS typed homothety without bodies: engine error 1233
+PASS string sample
+PASS string model: deturck and dirichlet_mode refused
+PASS quadratic sample
+PASS quadratic model: dirichlet_mode refused (2144)
+PASS cube for screenshot
+PASS refresh inert
+PASS publish real surface for visual evidence
+PASS flow model controls screenshot saved
+PASS independent engine survived every command
+PASS CLI replay saved
+PASS fresh CLI at identical p1
+PASS fresh CLI replay successful
+PASS dirichlet_mode-on: CLI parity digit for digit
+PASS dirichlet_mode-off: CLI parity digit for digit
+PASS deturck-on: CLI parity digit for digit
+PASS deturck-off: CLI parity digit for digit
+PASS zener_drag-on: CLI parity digit for digit
+PASS zener_drag-off: CLI parity digit for digit
+PASS pinning-on: CLI parity digit for digit
+PASS pinning-off: CLI parity digit for digit
+PASS self_similar-on: CLI parity digit for digit
+PASS self_similar-off: CLI parity digit for digit
+PASS ambient_pressure-on: CLI parity digit for digit
+PASS ambient_pressure-off: CLI parity digit for digit
+PASS volgrads_every-on: CLI parity digit for digit
+PASS volgrads_every-off: CLI parity digit for digit
+PASS homothety-on: CLI parity digit for digit
+PASS homothety-off: CLI parity digit for digit
+PASS NO_MODEL reached
+PASS NO_MODEL has no invented flow settings
+PASS reopen usable
+checks 268
+RESULT PASS

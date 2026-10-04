@@ -1,0 +1,13 @@
+Quantities and instances:
+(showing internal quantities also; to suppress, do "show_all_quantities off")
+ 1. default_length                        28.9705627484771  info_only quantity
+                            modulus       1.00000000000000
+ 2. default_area                          6.00000000000000  energy quantity
+                            modulus       1.00000000000000
+ 3. body_1_vol                            1.00000000000000  fixed quantity
+                             target       1.00000000000000
+                            modulus       1.00000000000000
+    body_1_vol_meth                       1.00000000000000  method instance
+                            modulus       1.00000000000000
+ 4. gravity_quant                         0.00000000000000  energy quantity
+                            modulus       0.00000000000000

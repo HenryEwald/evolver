@@ -1,0 +1,16 @@
+ERROR 6345: This Evolver not compiled with METIS library.
+
+ERROR 6345: This Evolver not compiled with METIS library.
+
+ERROR 3778: This Evolver not compiled with METIS library.
+
+ERROR 1624: This Evolver not compiled with METIS library.
+
+ERROR 1626: This Evolver not compiled with METIS library.
+
+ERROR 2055: This Evolver not compiled with METIS.
+
+WARNING 5005: 'Repartition' command only implemented in MPI Evolver.
+
+ERROR 3169: Node_exec node number must be 0 for non-MPI Evolver.
+

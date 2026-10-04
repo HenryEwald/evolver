@@ -30,6 +30,38 @@ QJsonObject secondOrder(Engine *engine)
     return engine && engine->haveState
         ? engine->stateValues.value("second_order").toObject() : QJsonObject();
 }
+QStringList optionalBuildActions()
+{
+    return {"analysis.metis","analysis.kmetis","analysis.body_metis","analysis.metis_readjust",
+            "analysis.ometis","hessian.metis_factor","parallel.repartition","parallel.parallel_exec",
+            "parallel.task_exec"};
+}
+QStringList platformWords()
+{
+    return {"big_endian","little_endian","debug","itdebug","memdebug","assume_oriented","autorecalc","mpi_debug"};
+}
+QStringList diagnosticActions()
+{
+    return {"diag.free_discards","diag.dump_memlist","diag.flush_counts","diag.reset_counts",
+            "diag.reorder_storage","diag.renumber_all","analysis.profiling_times",
+            "analysis.print_profiling","analysis.reset_profiling"};
+}
+QStringList outputActions()
+{
+    return {"output.quiet","output.quietgo","output.verbose","output.quietload",
+            "output.break_after_warning","output.show_all_quantities","output.warning_messages",
+            "program.exec","program.exec_sprintf","program.subcommand"};
+}
+QStringList secondOrderFlowActions()
+{
+    QStringList ids={"analysis.saddle","analysis.saddle_limit","analysis.lanczos",
+        "analysis.lanczos_count","analysis.sobolev","analysis.sobolev_seek",
+        "analysis.dirichlet","analysis.dirichlet_seek","hessian.metric_convert",
+        "hessian.blas_flag"};
+    for(const auto &action : Actions::all())
+        if(action.id.startsWith("hessian_menu.")) ids << action.id;
+    return ids;
+}
 }
 
 void Shell::buildAnalysisPanel()
@@ -71,6 +103,100 @@ void Shell::buildAnalysisPanel()
     });
     outer->addWidget(quantities);
 
+    auto information=new QGroupBox("Information");
+    information->setObjectName("informationPanel");
+    auto informationBox=new QVBoxLayout(information);
+    auto informationNote=new QLabel("Read current engine reports in the Console, or captured element values in Selection. Each form shows the exact command and its local manual. History and date/time reflect the instant you read them.");
+    informationNote->setWordWrap(true); informationBox->addWidget(informationNote);
+    for(const auto &id : QStringList{"history","list_procedures","datafilename","date_and_time","topinfo","bottominfo","total","length","area","valence","oid"}) {
+        const auto action=Actions::find("analysis."+id);
+        auto button=new QPushButton(action->title);
+        button->setObjectName("information_"+id);
+        button->setToolTip(action->summary);
+        connect(button,&QPushButton::clicked,this,[this,id] { openActionForm("analysis."+id); });
+        informationBox->addWidget(button);
+    }
+    outer->addWidget(information);
+
+    auto curvature=new QGroupBox("Curvature energy settings");
+    curvature->setObjectName("curvatureSettingsPanel");
+    auto curvatureBox=new QFormLayout(curvature);
+    for(const auto &word : QStringList{"boundary_curvature","normal_curvature","mean_curvature_integral","sqgauss","conf_edge","div_normal_curvature","kusner","effective_area"}) {
+        auto button=new QPushButton(word); button->setObjectName("curvatureControl_"+word);
+        auto state=new QLabel("unknown"); state->setObjectName("curvatureState_"+word);
+        connect(button,&QPushButton::clicked,this,[this,word] { openActionForm("curvature."+word); });
+        curvatureBox->addRow(button,state);
+    }
+    outer->addWidget(curvature);
+
+    // 21aw: console output switches and string execution.
+    auto output=new QGroupBox("Console output and execution");
+    output->setObjectName("outputSettingsPanel");
+    auto outputBox=new QFormLayout(output);
+    for(const auto &id : outputActions()) {
+        const auto action=Actions::find(id);
+        auto button=new QPushButton(action->title); button->setObjectName("outputControl_"+id);
+        connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
+        auto state=new QLabel(id.startsWith("output.") && id!="output.warning_messages"?"unknown":"");
+        state->setObjectName("outputState_"+id.section('.',1));
+        outputBox->addRow(button,state);
+    }
+    outer->addWidget(output);
+
+    // 21ay: memory and profiling diagnostics.
+    auto diagnostics=new QGroupBox("Memory and profiling diagnostics");
+    diagnostics->setObjectName("memoryDiagnosticsPanel");
+    auto diagnosticsBox=new QVBoxLayout(diagnostics);
+    auto diagnosticsNote=new QLabel("Developer diagnostics. renumber_all and reorder_storage change element ids or order; "
+        "every selection must be captured again afterwards.");
+    diagnosticsNote->setWordWrap(true); diagnosticsBox->addWidget(diagnosticsNote);
+    for(const auto &id : diagnosticActions()) {
+        const auto action=Actions::find(id);
+        auto button=new QPushButton(action->title); button->setObjectName("diagnosticControl_"+id);
+        connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
+        diagnosticsBox->addWidget(button);
+    }
+    outer->addWidget(diagnostics);
+
+    // 21az: platform and developer switches with published state.
+    auto platform=new QGroupBox("Platform and developer toggles");
+    platform->setObjectName("platformTogglesPanel");
+    auto platformBox=new QFormLayout(platform);
+    for(const auto &word : platformWords()) {
+        const auto action=Actions::find("platform."+word);
+        auto button=new QPushButton(action->title); button->setObjectName("platformControl_"+word);
+        connect(button,&QPushButton::clicked,this,[this,word] { openActionForm("platform."+word); });
+        auto state=new QLabel("unknown"); state->setObjectName("platformState_"+word);
+        platformBox->addRow(button,state);
+    }
+    outer->addWidget(platform);
+
+    // 21ba: optional METIS and MPI builds; disabled controls name the reason.
+    auto optional=new QGroupBox("Optional builds: METIS and MPI");
+    optional->setObjectName("optionalBuildsPanel");
+    auto optionalBox=new QVBoxLayout(optional);
+    for(const auto &id : optionalBuildActions()) {
+        const auto action=Actions::find(id);
+        auto button=new QPushButton(action->title); button->setObjectName("optionalControl_"+id);
+        connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
+        optionalBox->addWidget(button);
+    }
+    outer->addWidget(optional);
+
+    auto geometry=new QGroupBox("Geometry queries");
+    geometry->setObjectName("geometryQueriesPanel");
+    auto geometryBox=new QVBoxLayout(geometry);
+    auto geometryNote=new QLabel("Capture a confirmed element in Selection, then read explicitly. midv requires a quadratic edge; dihedral uses soap-film edges or string vertices. sqcurve reads the engine curvature routine; star-method curvature is separate.");
+    geometryNote->setWordWrap(true); geometryBox->addWidget(geometryNote);
+    for(const auto &id : QStringList{"mid_edge","mid_facet","midv","tetra_point","triple_point","axial_point","dihedral","sqcurve"}) {
+        const auto action=Actions::find("analysis."+id);
+        auto button=new QPushButton(action->title); button->setObjectName("geometryQuery_"+id);
+        button->setToolTip(action->summary);
+        connect(button,&QPushButton::clicked,this,[this,id] { openActionForm("analysis."+id); });
+        geometryBox->addWidget(button);
+    }
+    outer->addWidget(geometry);
+
     auto operations=new QGroupBox("Second-order operations and diagnostics");
     auto opgrid=new QGridLayout(operations);
     auto hessian=new QPushButton("Hessian step"); hessian->setObjectName("analysisHessian");
@@ -104,6 +230,22 @@ void Shell::buildAnalysisPanel()
     });
     opgrid->addWidget(selector,2,0); opgrid->addWidget(expression,2,1); opgrid->addWidget(histogram,2,2);
     outer->addWidget(operations);
+
+    // 21at: the remaining second-order commands, metric flows and the
+    // hessian_menu choices, each a registry form with its exact preview.
+    auto flows=new QGroupBox("Saddle, Lanczos, metric flows and Hessian menu");
+    flows->setObjectName("secondOrderFlowsPanel");
+    auto flowsBox=new QVBoxLayout(flows);
+    auto flowsNote=new QLabel("Hessian menu forms answer only their listed prompts and exit the menu. "
+        "Unavailable controls show the engine's published reason.");
+    flowsNote->setWordWrap(true); flowsBox->addWidget(flowsNote);
+    for(const auto &id : secondOrderFlowActions()) {
+        const auto action=Actions::find(id);
+        auto button=new QPushButton(action->title); button->setObjectName("secondOrder_"+id);
+        connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
+        flowsBox->addWidget(button);
+    }
+    outer->addWidget(flows);
 
     auto settings=new QGroupBox("Published Hessian settings");
     auto settingsBox=new QVBoxLayout(settings);
@@ -175,15 +317,20 @@ void Shell::renderAnalysis()
             mchoice->addItem(mn); ++methods;
             mlist->addItem(mn+" -> "+m.value("method").toString()+" on "+
                 m.value("element_type").toString()+"  value "+m.value("value").toString()+
-                "  modulus "+m.value("modulus").toString());
+                "  modulus "+m.value("modulus").toString()+
+                // 21ao: the method options the declaration listing prints.
+                (m.value("global").toBool()?"  global":"")+
+                (m.value("ignore_constraints").toBool()?"  ignore_constraints":"")+
+                (m.value("ignore_fixed").toBool()?"  ignore_fixed":""));
         }
     }
     if(qchoice->findText(oldq)>=0) qchoice->setCurrentText(oldq);
     if(mchoice->findText(oldm)>=0) mchoice->setCurrentText(oldm);
     findChild<QLabel *>("analysisQuantitySummary")->setText(!have?
-        "No model state published.":QString("%1 quantities, %2 attached method instances%3")
+        "No model state published.":QString("%1 quantities, %2 attached method instances%3; everything_quantities %4")
         .arg(quantities.size()).arg(methods)
-        .arg(engine->stateValues.value("detail_truncated").toBool()?"; detail truncated":""));
+        .arg(engine->stateValues.value("detail_truncated").toBool()?"; detail truncated":"")
+        .arg(engine->stateValues.value("everything_quantities").toBool()?1:0));
     qchoice->setEnabled(!quantities.isEmpty()); mchoice->setEnabled(methods>0);
     findChild<QPushButton *>("analysisQuantityApply")->setEnabled(!quantities.isEmpty());
     findChild<QPushButton *>("analysisMethodApply")->setEnabled(methods>0);
@@ -193,13 +340,27 @@ void Shell::renderAnalysis()
         "Factorizer: "+so.value("factorizer").toString()+
         " | augmented: "+so.value("augmented_hessian").toString()+
         " | epsilon "+so.value("epsilon").toString()+
-        " | slant cutoff "+so.value("slant_cutoff").toString());
+        " | slant cutoff "+so.value("slant_cutoff").toString()+
+        (so.contains("metric_convert")?QString(" | metric_convert ")+(so.value("metric_convert").toBool()?"on":"off"):QString())+
+        (so.contains("move_constraints")?QString(" | menu M projection ")+(so.value("move_constraints").toBool()?"on":"off"):QString())+
+        (so.contains("last_eigenvalue")?" | last_eigenvalue "+so.value("last_eigenvalue").toString():QString()));
+    for(const auto &id : secondOrderFlowActions()) {
+        const auto action=Actions::find(id);
+        const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
+        if(auto button=findChild<QPushButton *>("secondOrder_"+id)) {
+            button->setEnabled(status.usable());
+            button->setToolTip(status.usable()?action->summary:status.explanation);
+        }
+    }
     const QStringList keys={"normal","normal_one","normal_perp","finite_difference","quiet",
         "linear_metric","inverse_metric","quantities_only","bunch_kaufman","squared_gradient",
         "force_positive_definite","sparse_constraints","function_quantity_sparse"};
     for(const auto &key : keys) {
         auto box=findChild<QCheckBox *>("analysisToggle_"+key);
-        box->setChecked(so.value(key).toBool()); box->setEnabled(!so.isEmpty());
+        box->setChecked(so.value(key).toBool());
+        const auto status=Actions::availability(*Actions::find("hessian."+key),publishedValues(),haveEngineState());
+        box->setEnabled(!so.isEmpty() && status.usable());
+        box->setToolTip(status.usable()?QString():status.explanation);
     }
     auto metis=findChild<QPushButton *>("analysisMetisFactor");
     metis->setEnabled(caps.value("metis_partitioning").toBool());
@@ -207,5 +368,69 @@ void Shell::renderAnalysis()
         "Unavailable: capability metis_partitioning is false for this build.");
     for(const auto &name : {"analysisHessian","analysisSeek","analysisConsistency","analysisHistogram"})
         if(auto button=findChild<QPushButton *>(name)) button->setEnabled(have);
+    for(const auto &id : QStringList{"mid_edge","mid_facet","midv","tetra_point","triple_point","axial_point","dihedral","sqcurve"}) {
+        const auto action=Actions::find("analysis."+id);
+        const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
+        auto button=findChild<QPushButton *>("geometryQuery_"+id);
+        if(button) { button->setEnabled(status.usable()); button->setToolTip(status.usable()?action->summary:status.explanation); }
+    }
+    for(const auto &id : QStringList{"history","list_procedures","datafilename","date_and_time","topinfo","bottominfo","total","length","area","valence","oid"}) {
+        const auto action=Actions::find("analysis."+id);
+        const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
+        auto button=findChild<QPushButton *>("information_"+id);
+        button->setEnabled(status.usable());
+        button->setToolTip(status.usable()?action->summary:status.explanation);
+    }
+    const auto curvature=publishedValues().value("curvature_settings").toObject();
+    bool anyCurvature=false;
+    for(const auto &word : QStringList{"boundary_curvature","normal_curvature","mean_curvature_integral","sqgauss","conf_edge","div_normal_curvature","kusner","effective_area"}) {
+        const auto action=Actions::find("curvature."+word);
+        const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
+        auto button=findChild<QPushButton *>("curvatureControl_"+word);
+        auto label=findChild<QLabel *>("curvatureState_"+word);
+        const bool applicable=curvature.value(word+"_applicable").toBool();
+        anyCurvature |= applicable;
+        button->setVisible(applicable); label->setVisible(applicable);
+        button->setEnabled(status.usable()); button->setToolTip(status.usable()?action->summary:status.explanation);
+        label->setText(!curvature.contains(word)?"unknown":curvature.value(word).toBool()?"on":"off");
+        label->setToolTip(status.explanation);
+    }
+    findChild<QGroupBox *>("curvatureSettingsPanel")->setVisible(anyCurvature);
+    for(const auto &id : diagnosticActions()) {
+        const auto action=Actions::find(id);
+        const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
+        if(auto button=findChild<QPushButton *>("diagnosticControl_"+id)) {
+            button->setEnabled(status.usable()); button->setToolTip(status.usable()?action->summary:status.explanation);
+        }
+    }
+    for(const auto &id : optionalBuildActions()) {
+        const auto action=Actions::find(id);
+        const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
+        if(auto button=findChild<QPushButton *>("optionalControl_"+id)) {
+            button->setEnabled(status.usable()); button->setToolTip(status.usable()?action->summary:status.explanation);
+        }
+    }
+    const auto platformState=publishedValues().value("platform_settings").toObject();
+    for(const auto &word : platformWords()) {
+        const auto action=Actions::find("platform."+word);
+        const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
+        auto button=findChild<QPushButton *>("platformControl_"+word);
+        button->setEnabled(status.usable()); button->setToolTip(status.usable()?action->summary:status.explanation);
+        findChild<QLabel *>("platformState_"+word)->setText(!platformState.contains(word)?"unknown":platformState.value(word).toBool()?"on":"off");
+    }
+    const auto outputState=publishedValues().value("output_settings").toObject();
+    for(const auto &id : outputActions()) {
+        const auto action=Actions::find(id);
+        const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
+        auto button=findChild<QPushButton *>("outputControl_"+id);
+        button->setEnabled(status.usable()); button->setToolTip(status.usable()?action->summary:status.explanation);
+        const QString word=id.section('.',1);
+        auto label=findChild<QLabel *>("outputState_"+word);
+        if(id=="output.warning_messages")
+            label->setText(outputState.contains("warning_messages_new")?
+                outputState.value("warning_messages_new").toString()+" new":QString());
+        else if(id.startsWith("output."))
+            label->setText(!outputState.contains(word)?"unknown":outputState.value(word).toBool()?"on":"off");
+    }
     analysisRefreshing=false;
 }

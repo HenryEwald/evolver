@@ -1721,8 +1721,13 @@ Syntax:
    LIST <em>boundaryname</em>
    LIST BOUNDARY <em>boundarynumber</em>
    LIST <em>quantityname</em>
+   LIST QUANTITY <em>quantityname</em>
    LIST <em>instancename</em>
-</pre>   
+   LIST METHOD_INSTANCE <em>instancename</em>
+</pre>
+A quantity or method instance listing prints its declaration, including
+any <tt>global</tt>, <tt>ignore_constraints</tt> and <tt>ignore_fixed</tt>
+options.
 On unix systems, piping to <tt>more</tt> can be used for long displays. Examples:
 <pre>
    list edges where id &lt;= 12  
@@ -1844,6 +1849,19 @@ Example:
   set facet color (fpart imod 15) + 1;
 </pre>
 For partitioning bodies, see <a href="#body_metis">body_metis</a>.
+<hr>
+<a name="metis_readjust"></a><h2>METIS_READJUST</h2>
+<a href="#command language">Main prompt command</a>.
+Like <a href="#metis">metis</a>, but partitions the facets with the
+METIS dual-graph method.  Needs the METIS library.  Syntax:
+<pre>
+  <tt>METIS_READJUST</tt> <i>n</i>
+</pre>
+<hr>
+<a name="repartition"></a><h2>REPARTITION</h2>
+<a href="#command language">Main prompt command</a>.
+In the MPI version of the Evolver, redistributes the elements among the
+tasks.  In other versions it prints warning 5005 and does nothing.
 <hr>
 <a name="longj"></a><h2>LONGJ</h2>
 <a href="#command language">Main prompt command</a>.

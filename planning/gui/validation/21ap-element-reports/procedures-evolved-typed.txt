@@ -1,0 +1,6 @@
+// Procedures without arguments:
+procedure gogo
+procedure gogo2
+procedure report_command
+// Procedures and functions with argument lists:
+procedure report_proc(real arg);

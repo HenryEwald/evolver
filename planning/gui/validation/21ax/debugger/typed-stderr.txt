@@ -1,0 +1,9 @@
+ERROR 3234: Command aborted.
+(source file stdin, line 9)
+
+syntax error
+
+ERROR 2333: Missing semicolon?
+  Input line so far: 
+unset breakpoint pp 
+

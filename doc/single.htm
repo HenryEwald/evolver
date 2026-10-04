@@ -184,6 +184,17 @@ show_all_quantities</a> is toggled on.
  of the command.  Useful for checking your input is being read correctly,
  for saving current configuration, and for debugging.<P>
 
+<hr><a name="E"> </a>
+<h2>E</h2>
+<a href="#single letter">Single letter</a> main command.
+Dumps vertex coordinates, constraints and stored forces to the
+file named in the prompt. An empty reply cancels the dump. An existing file
+is overwritten. This command does not recalculate the forces; use
+<a href="commands.htm#recalc">recalc</a> or evolve first when needed.
+Coordinate and force components are printed only in space dimensions 2 and 3.
+The quoted command <code>'E'</code> invokes the built-in operation even if
+the letter has been redefined.
+
 <hr><a name="e"> </a> <a name="extrapolate"></a>
 <h2>e</h2>
 <a href="#single letter">Single letter</a> main command.
@@ -561,6 +572,15 @@ Edges and facets with the no_refine attribute set are not refined.
   you hit RETURN without a value, nothing will happen.  Some edges may
   not be eliminable due to being FIXED or endpoints having different
   attrtibutes from the edge.<P>
+
+<hr><a name="T"> </a>
+<h2>T</h2>
+<a href="#single letter">Single letter</a> main command.
+  Prints the elapsed times of the timed phases of the program (iteration,
+  energy and force calculation, Hessian work, parsing).  The timers need
+  processor cycle counters, available only in some builds; elsewhere T
+  prints "Profiling not enabled on this system."  See also
+<a href="profiling.htm#profiling">profiling</a>.<P>
 
 <hr><a name="U"> </a>
 <h2>U</h2>

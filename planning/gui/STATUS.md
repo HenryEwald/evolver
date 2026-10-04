@@ -1,8 +1,304 @@
 # Integrated GUI implementation status
 
-Updated: 2026-10-03
+Updated: 2026-10-04
 
 ## Current state
+
+**Phase 22 (Usability and performance) is complete** (D-137/D-138).
+D-137 names the hardware, the fixtures (cube.fe at 24, 6144 and 98304
+facets) and the section 6 targets. The real gate
+[`--verify-usability`](validation/22/usability/checks.txt) passes **68/68**
+in three runs on NVIDIA:
+- Keyboard-only journeys pass (action search, F10, F5, Shift+F5, Ctrl+R,
+  Ctrl+L), and every toolbar operation and menu has a key.
+- DPI and layout pass at scale factors 1, 1.5 and 2.
+- Stop is handled in under 5 ms.
+- The event-loop gap stays at or under 78 ms during a long solve and heavy
+  output.
+- Small-model state arrives within 27 ms.
+- Orbit runs at 74 frames/s or more on 6144 facets.
+Cancellation, CLI against bridge timing and memory are
+[reported](validation/22/usability/measurements.txt). Three measured issues
+were fixed: the bridge geometry byte budget (a 24k-facet autodisplay had
+killed the engine), console output layout (603 ms down to 76 ms), and
+elided dock tabs. The 94-route batch has 0 FAIL. Protocol 47 groups, CTest
+2/2, V01 1277/1277, V14 196/196 and 80/80, smoke and diff check pass.
+Validation: [summary](validation/22-native/summary.txt).
+**Next: phase 23 (Packaging and clean-machine install).** Stopped at the
+user's request after phase 22. Phase 23 needs a clean Windows machine
+without developer tools.
+
+Previous session results:
+
+**Phase 21 is complete.** Card [21ba](sessions/21ba.md) closes
+`analysis.metis` and `parallel.mpi` (D-136), after
+[21az](sessions/21az.md) closed `toggle.platform_debug` (D-135). Operational
+coverage is **196/196** (0 partial, 0 not started, 2 reviewed exclusions)
+and visual authoring **80/80**; no continuation card is open
+([coordinator gate](sessions/21.md)). This build has no METIS and is not
+the MPI build: those controls are visible and disabled with the published
+reasons, and the typed commands confirm them. parallel_exec, task_exec 0
+and mpi_task work on task 0. Real-engine gates:
+[21az](validation/21az/platform-toggles/checks.txt) **144/144** and
+[21ba](validation/21ba/optional-builds/checks.txt) **58/58** on NVIDIA. The
+93-route batch has 0 FAIL (roundtrip retains 11 known). V01 1277/1277, V14,
+protocol 47 groups, CTest 2/2, smoke and diff check pass.
+Validation: [21az](validation/21az-native/summary.txt),
+[21ba](validation/21ba-native/summary.txt).
+**Next: phase 22 (Usability and performance).**
+
+Previous session results:
+
+Card [21ay](sessions/21ay.md) closes `debug.memory` and
+`analysis.profiling` (D-134) without an exclusion. Advanced Analysis >
+Memory and profiling diagnostics has nine forms. renumber_all and
+reorder_storage refuse captures made before them. The build facts (no cycle
+timers, no PROF_EVALS, no MEMSTRINGS) are published capabilities.
+The exposed off-desktop [real-engine gate](validation/21ay/memory-diagnostics/checks.txt)
+passes **109/109** on NVIDIA. Operational **193/196**, visual **80/80**. The
+91-route batch has 0 FAIL. V01 1280/1280, V14, protocol 47 groups, CTest
+2/2, smoke and diff check pass.
+Validation: [summary](validation/21ay-native/summary.txt).
+**Next: 21az.** Stopped before platform and developer toggles.
+
+Previous session results:
+
+Card [21ax](sessions/21ax.md) closes `debug.interpreter` (D-133), after
+[21aw](sessions/21aw.md) closed `toggle.output` and `program.execute`
+(D-132). Program dock > Debugging sets a breakpoint on a block's line of the
+last Run, hits it with Call procedure, answers the Debug prompt (Step,
+Continue, Abort) and publishes live/inactive breakpoints. exprint and alice
+are forms. whereami (crash) and the single unset (grammar) are accurately
+unavailable. Advanced Analysis has the console output switches, warning
+messages, exec, exec sprintf and the subcommand prompt.
+Real-engine gates: [21aw](validation/21aw/output-settings/checks.txt)
+**197/197** and [21ax](validation/21ax/debugger/checks.txt) **91/91** on
+NVIDIA. Operational **191/196**, visual **80/80**. The 90-route batch has 0
+FAIL (roundtrip retains 11 known). V01 1282/1282, current-tally V14, protocol
+47 groups, CTest 2/2, smoke and diff check pass.
+Validation: [21aw](validation/21aw-native/summary.txt),
+[21ax](validation/21ax-native/summary.txt).
+**Next: 21ay.** Stopped before memory and profiling diagnostics.
+
+Previous session results:
+
+Card [21av](sessions/21av.md) closes `toggle.numeric` and
+`analysis.extrapolation` (D-131). Evolution > Numeric settings and
+extrapolation has estimate, post_project, normal_motion and old_area forms
+with published `numeric_settings`. Extrapolate energy (letter e alias) and
+utest (simplex) are registry forms. check_increase, effective_area and
+metric_conversion alias demonstrated forms. approx_curv on and stability_test
+crash this engine (mobility matrix), so approx_curv offers only off and
+stability_test is unavailable; both crashes are demonstrated.
+The exposed off-desktop [real-engine gate](validation/21av/numeric-settings/checks.txt)
+passes **218/218** on NVIDIA. Operational **188/196**, visual **80/80**. The
+88-route batch has 0 FAIL (roundtrip retains 11 known). V01 1285/1285,
+current-tally V14, protocol 47 groups, CTest 2/2, smoke and diff check pass.
+Validation: [summary](validation/21av-native/summary.txt).
+**Next: 21aw.** Stopped before console output settings and exec.
+
+Previous session results:
+
+Card [21au](sessions/21au.md) closes `toggle.flow_models` (D-130).
+Evolution > Flow models has nine registry forms with exact on/off previews,
+local manuals, and the engine's published flags and coefficients
+(`flow_settings`, additive v1). deturck and homothety answer their prompt
+through the prompt plan. sobolev_mode is accurately unavailable: its
+evaluator never sets the Sobolev flag.
+The exposed off-desktop [real-engine gate](validation/21au/flow-models/checks.txt)
+passes **268/268** on NVIDIA, with parity against an independent p1 engine and
+a fresh p1 CLI after g 10. pinning showed no observable effect on any sample;
+this is recorded as a note. Operational **186/196**, visual **80/80**. The
+87-route batch has 0 FAIL (roundtrip retains 11 known). V01 1287/1287,
+current-tally V14, protocol 47 groups, CTest 2/2, smoke and diff check pass.
+Validation: [summary](validation/21au-native/summary.txt).
+**Next: 21av.** Stopped before numeric settings and extrapolation.
+
+Previous session results:
+
+Card [21at](sessions/21at.md) closes `analysis.hessian`, `toggle.solver`,
+`toggle.hessian_modes` and `analysis.metric_flows` (D-129). Advanced Analysis
+has saddle, lanczos, sobolev and eleven named hessian_menu forms. The menu
+forms answer only their planned prompts and exit the menu. Y, U and G alias
+the explicit forms. Measured engine defects are accurately unavailable, with
+published reasons: dirichlet (1839/1837), metric conversion with a metric
+(g never returns), the metric_convert spelling (1329), blas_flag (2472),
+menu F (crash) and squared_gradient with hessian_normal (crash).
+The exposed off-desktop [real-engine gate](validation/21at/second-order/checks.txt)
+passes **344/344** on NVIDIA. Stdout, energies, settings and coordinates
+equal an independent p1 engine and a fresh p1 CLI on the refined cube.
+Operational **185/196**, visual **80/80**. The 86-route batch has 0 FAIL;
+roundtrip retains 11 known CRLF checks. V01 1288/1288, current-tally V14,
+protocol 47 groups, CTest 2/2, native builds, smoke, links and diff check pass.
+Validation: [summary](validation/21at-native/summary.txt).
+**Next: 21au.** Stopped before evolution flow models.
+
+Previous session results:
+
+Card [21as](sessions/21as.md) closes `toggle.curvature` (D-128).
+Advanced Analysis has eight named curvature settings with exact on/off previews,
+local manuals and engine-published flags and applicability. Irrelevant controls
+are hidden. boundary_curvature also applies to the configured named
+sq_mean_curvature family. div_normal_curvature is accurately unavailable:
+its force is not implemented (1646/1761), with a published explanation and real
+engine recovery demonstrated. Coupled edge-formula and effective-area effects
+are preserved. No numerical method or parser change; state fields are additive v1.
+The exposed off-desktop [real-engine gate](validation/21as/curvature-settings/checks.txt)
+passes **403/403** on NVIDIA. Control/independent p1 engine/fresh CLI owner state,
+energies, residuals and coordinates match exactly through g 5, including
+constrained boundary and converted named-method cases.
+Operational **181/196**, visual **80/80**. The 85-route batch has zero final
+FAIL: roundtrip retains 11 known CRLF checks; internals, quantity-tools and
+info-queries pass on isolated retry with first failures retained. Acceptance
+48/48 at 64.1 ms; V01 1292/1292, current-tally V14, protocol 47 groups,
+CTest 2/2, native builds, CLI smoke, local links and diff checks pass.
+Validation and retained initial attempts: [summary](validation/21as-native/summary.txt).
+**Next: 21at.** Stopped before second-order and metric flows.
+
+Previous session results:
+
+Card [21ar](sessions/21ar.md) closes `analysis.geometry_queries` (D-127).
+Analysis forms, Advanced Analysis > Geometry queries and Selection expose
+explicit confirmed-element reads of all eight attributes, with exact previews,
+printed digits and local manuals. All spellings alias demonstrated Expression
+builder nodes; its catalog now includes string vertex dihedral. midv requires
+a quadratic edge; dihedral requires a soap-film edge or string vertex.
+Stale, forged and wrong-type captures are refused and later revisions clear
+results. No engine/protocol/numerical change. The exposed off-desktop
+[real-engine gate](validation/21ar/geometry-queries/checks.txt) passes **330/330**
+on NVIDIA. Twenty-four readings match same-engine typed prints, an independent
+p1 engine and fresh p1 CLI exactly, including quadratic/Lagrange control points,
+soap-film/string dihedral and configured non-star curvature.
+Operational **180/196**, visual **80/80**. The 84-route batch retains
+roundtrip's 11 known CRLF failures and a references failure resolved by the
+representation validator. All eight final affected routes pass; acceptance
+48/48 at 92.9 ms. V01 1293/1293, current-tally V14, protocol 47 groups,
+CTest 2/2, native GUI build, CLI smoke, local links and diff checks pass.
+Validation and retained fixture failures: [summary](validation/21ar-native/summary.txt).
+**Next: 21as.** Stopped before curvature energy settings.
+
+Previous session results:
+
+Card [21aq](sessions/21aq.md) closes `analysis.info_queries` (D-126).
+Advanced Analysis > Information and matching Analysis forms expose history,
+procedure names, datafilename, date_and_time, topinfo, bottominfo and named
+quantity totals. Selection and Information offer explicit captured length,
+area, valence and oid reads with exact printed digits; signed oid retains the
+confirmed orientation. Expression-only spellings alias demonstrated builder
+nodes, and procedures uses the existing List procedures action. Reads are
+explicit; later revisions clear inspector results. No engine/protocol or
+numerical change. The exposed off-desktop [real-engine gate](validation/21aq-info-queries/checks.txt)
+passes **291/291** on NVIDIA, with same-engine typed reports, independent p1
+and fresh CLI parity, signed-ID and stale/forged/wrong-type capture checks.
+History preserves every earlier byte while adding its new read; date/time
+matches within a clock second and advances across rollover.
+Operational **179/196**, visual **80/80**. All 82 earlier routes pass or retain
+roundtrip's 11 known CRLF failures; acceptance passes after an isolated retry.
+The batch used the pre-fix signed-ID validator for the new route; the final
+rebuilt gate and six affected routes pass with zero unresolved failures.
+Acceptance **48/48**, 90.4 ms; V01 **1294/1294**, current-tally V14, protocol
+47 groups, CTest 2/2, native builds, CLI smoke, local links and diff checks pass.
+Validation and retained failures: [summary](validation/21aq-native/summary.txt).
+**Next: 21ar.** Stopped before geometry queries.
+
+Previous session results:
+
+Card [21ap1](sessions/21ap1.md) closes `analysis.energy_force` and parent
+[21ap](sessions/21ap.md) (D-125). Analysis has built-in i information and E
+stored-force dumps with a filename reply plan. Analysis and Selection have
+explicit mean_curvature and vertexnormal reads using confirmed vertex
+captures, exact command previews and printed digits in the inspector.
+They run through the interpreter; automatic state refresh remains inert.
+Results clear on a later revision, and recoverable errors retire pending
+files/results. Forms own their immutable metadata. Additive v1 capabilities
+explain no simplex curvature implementation and E's component output only in
+space dimensions 2/3; energy aliases the 21p quantity-role authoring keyword.
+The exposed off-desktop [real-engine gate](validation/21ap1-energy-force/checks.txt)
+passes **167/167** on NVIDIA. Same-engine i/E reports and inspector digits
+match exactly; eleven force/attribute reports also equal an independent p1
+engine and a fresh CLI. Constrained, periodic and four-space normal samples,
+stale/forged captures and zero special-normal recovery are demonstrated.
+Operational **178/196**, visual **80/80**. All 82 regression routes have zero
+unresolved failures: internals passes on retry after the known memory_used
+timeout; roundtrip retains 11 known CRLF failures. Acceptance 48/48 at
+72.1 ms, V01 **1295/1295**, V14 current tally, protocol 47 groups, CTest 2/2,
+CLI smoke and diff checks pass. Final targeted actions/selection and gate pass.
+Validation: [summary](validation/21ap1-native/summary.txt).
+**Next: 21aq.** Stopped before information queries.
+
+Previous session results:
+
+Card [21ap](sessions/21ap.md) closes `analysis.element_lists` (D-124).
+Analysis > List attributes and List procedures have exact previews and their
+own local manual sections. Existing List elements accepts a generator or
+Use selection from the confirmed browser. show and showq are aliases of the
+demonstrated View controls (21ah, 21ao). The exposed off-desktop
+[real-engine gate](validation/21ap-element-reports/checks.txt) passes
+**187/187** on NVIDIA: reports equal typed commands in the same engine,
+an independent p1 engine and fresh CLI byte for byte, including user
+attributes and procedures, empty matches and a confirmed selection.
+No engine/protocol/numerical change. All 81 regression routes have zero
+unexpected failures; roundtrip retains 11 known CRLF checks. Acceptance
+48/48 at 89.2 ms, V01 1296/1296, V14 current tally, protocol 47 groups,
+CTest 2/2, CLI smoke and diff checks pass. Operational **177/196**, visual
+**80/80**. Under the card's one-family bound, energy/force inspection moves
+to [21ap1](sessions/21ap1.md); parent 21ap remains open.
+Validation: [summary](validation/21ap-native/summary.txt).
+**Next: 21ap1.** Stopped before energy/force inspection.
+
+Previous session results:
+
+Card [21ao](sessions/21ao.md) closes `analysis.quantities` and
+`model.quantity_conversion` (D-123). Seven registry actions, each with its
+own local manual anchor: Analysis > Report quantities (Q), List quantity
+declaration, List method instance declaration, List elements on quantity and
+on method instance; Model > Convert to named quantities; View > Publish
+display (showq). The listing and query forms show the published quantity or
+instance, including its global, ignore_constraints and ignore_fixed options;
+unknown quantity names are refused. The convert form shows the new additive
+state field `everything_quantities` (protocol v1 unchanged; engine rebuilt)
+and is disabled once converted. everything_quantities is classified as the
+datafile keyword and read-only variable; ignore_constraints and ignore_fixed
+as method-instance declaration options (ERROR 3988 alone); the declaration
+words as aliases of the 21p/21d authoring rows. The exposed off-desktop
+[real-engine gate](validation/21ao-quantity-tools/checks.txt) passes
+**161/161** on NVIDIA: each control and the typed command print the same
+report in two p1 engines, and Q after the control's conversion equals the -q
+startup conversion and the everything_quantities keyword byte for byte.
+Fresh-CLI parity is exact and the consistency count is zero. Operational
+**176/196**, visual **80/80**. The 80-route batch has zero failures
+(acceptance passed on its automatic retry). Roundtrip retains 11 known CRLF
+checks. Protocol 47 groups, CTest 2/2, V01 **1294/1294**, current-tally V14
+and CLI smoke pass. Details: [summary](validation/21ao-native/summary.txt).
+**Next: 21ap.** Stopped before element reports and energy.
+
+Previous session results:
+
+Card [21an](sessions/21an.md) closes `model.orientation_and_wrap` (D-122).
+Nine Model forms, each with its own local manual anchor: Reverse orientation,
+Wrap vertex, Set facet front body and back body, and set/clear forms for the
+bare, hit_partner, no_refine, noncontent and nodisplay flags. A form whose
+operand is a confirmed selection capture shows that element's current value
+from the published state. For this, element pages gain optional additive
+fields: the flags, edge and facet `orientation` and an edge's torus `wrap`
+(protocol v1 unchanged; engine rebuilt). Only published bodies are sent, because
+a missing body or 0 silently changes the facet. Wrap takes only a captured
+vertex, as torus period shifts or a group element code. `no_display` is the
+synonym of nodisplay; `self` is an expression word (ERROR 2400 elsewhere).
+doc/elements.htm gains a hit_partner section. The exposed off-desktop
+[real-engine gate](validation/21an-element-orientation/checks.txt) passes
+**306/306** on NVIDIA: ten complete-list/energy reports and eleven read-backs
+on cube and twointor match an independent p1 engine and a fresh CLI byte for
+byte, with zero consistency counts. Reversing a facet keeps the body volume,
+as the manual states; the gate checks the facet changing sides. Operational
+**174/196**, visual **80/80**. The 79-route batch has zero failures after a
+registry template fix (first batch: actions 69/70, retained). Roundtrip
+retains 11 known CRLF checks. Protocol 47 groups, CTest 2/2, V01
+**1296/1296**, current-tally V14 and CLI smoke pass.
+Details: [summary](validation/21an-native/summary.txt).
+**Next: 21ao.** Stopped before quantity tools.
+
+Previous session results:
 
 Card [21am2](sessions/21am2.md) closes `model.create_elements` (D-121) and
 parent [21am](sessions/21am.md). Model > Create vertex, Create edge, Create
@@ -858,8 +1154,7 @@ card's own gate directory. See the procedure in [session 21](sessions/21.md).
 
 ## Exact next task
 
-Implement **[21al2](sessions/21al2.md)**, guided delete and dissolve predicates.
-21al1 closes merge/rebody/orientation; 21al closes torus duplication. Parent
-21al remains open for 21al2 only. Stop after the bounded 21al2 gate.
+Implement **[21at](sessions/21at.md)**, second order and metric flows.
+21as closes curvature energy settings. Stop after the bounded 21at real-engine gate.
 
-Copy/paste prompt: `Implement continuation 21al2 from planning/gui/sessions/21al2.md. Read its background phases first; run its real-engine gate, update coverage/status, and stop.`
+Copy/paste prompt: `Implement continuation 21at from planning/gui/sessions/21at.md. Read its background phases first; run its real-engine gate, update coverage/status, and stop.`

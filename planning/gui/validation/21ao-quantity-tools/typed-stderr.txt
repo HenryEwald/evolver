@@ -1,0 +1,6 @@
+syntax error
+
+ERROR 3988: Illegal command syntax.
+  Input line so far: 
+ignore_fixed
+

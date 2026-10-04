@@ -1,0 +1,156 @@
+PASS real engine ready
+PASS private inspection directory available: 
+PASS real Qt window exposed off desktop
+PASS real GPU context
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+PASS independent p1 engine ready
+PASS analysis.information: registry action exists
+PASS analysis.information: local manual anchor exists
+PASS analysis.force_dump: registry action exists
+PASS analysis.force_dump: local manual anchor exists
+PASS analysis.mean_curvature: registry action exists
+PASS analysis.mean_curvature: local manual anchor exists
+PASS analysis.vertexnormal: registry action exists
+PASS analysis.vertexnormal: local manual anchor exists
+PASS cube loaded identically
+PASS initial-info: built-in i preview
+PASS initial-info: information control finishes
+PASS initial-info: typed i finishes in same engine
+PASS initial-info: identical information text in same engine
+PASS initial-info: energy and area reported
+PASS initial-forces: E preview and raw filename reply visible
+PASS initial-forces: control completes ordinary filename prompt
+PASS initial-forces: force components and magnitude present
+PASS initial-forces: identical force bytes with typed E in same engine
+PASS initial-forces: identical force bytes in independent p1 engine
+PASS vertex browser page available
+PASS vertex identity confirmed by engine
+PASS initial-curvature: confirmed selection at current revision
+PASS initial-curvature: inspector control enabled
+PASS initial-curvature: confirmed vertex and exact redirect preview
+PASS initial-curvature: complete command visible
+PASS initial-curvature: explicit inspector read completes
+PASS initial-curvature: printed value visible in inspector
+PASS initial-curvature: inspector equals typed print in SAME engine to printed digits
+PASS initial-curvature: inspector equals independent p1 engine
+PASS initial-curvature: intervening revision clears displayed result
+PASS initial-normal: confirmed selection at current revision
+PASS initial-normal: inspector control enabled
+PASS initial-normal: confirmed vertex and exact redirect preview
+PASS initial-normal: complete command visible
+PASS initial-normal: explicit inspector read completes
+PASS initial-normal: printed value visible in inspector
+PASS initial-normal: inspector equals typed print in SAME engine to printed digits
+PASS initial-normal: inspector equals independent p1 engine
+PASS initial-normal: intervening revision clears displayed result
+PASS inspection preserves initial energy and topology
+PASS evolve both p1 engines
+PASS stale captured vertex refused
+PASS forged captured vertex refused
+PASS evolved-info: built-in i preview
+PASS evolved-info: information control finishes
+PASS evolved-info: typed i finishes in same engine
+PASS evolved-info: identical information text in same engine
+PASS evolved-info: energy and area reported
+PASS evolved-forces: E preview and raw filename reply visible
+PASS evolved-forces: control completes ordinary filename prompt
+PASS evolved-forces: force components and magnitude present
+PASS evolved-forces: identical force bytes with typed E in same engine
+PASS evolved-forces: identical force bytes in independent p1 engine
+PASS vertex browser page available
+PASS vertex identity confirmed by engine
+PASS evolved-curvature: confirmed selection at current revision
+PASS evolved-curvature: inspector control enabled
+PASS evolved-curvature: confirmed vertex and exact redirect preview
+PASS evolved-curvature: complete command visible
+PASS evolved-curvature: explicit inspector read completes
+PASS evolved-curvature: printed value visible in inspector
+PASS evolved-curvature: inspector equals typed print in SAME engine to printed digits
+PASS evolved-curvature: inspector equals independent p1 engine
+PASS evolved-curvature: intervening revision clears displayed result
+PASS evolved-normal: confirmed selection at current revision
+PASS evolved-normal: inspector control enabled
+PASS evolved-normal: confirmed vertex and exact redirect preview
+PASS evolved-normal: complete command visible
+PASS evolved-normal: explicit inspector read completes
+PASS evolved-normal: printed value visible in inspector
+PASS evolved-normal: inspector equals typed print in SAME engine to printed digits
+PASS evolved-normal: inspector equals independent p1 engine
+PASS evolved-normal: intervening revision clears displayed result
+PASS mound loaded identically
+PASS vertex browser page available
+PASS vertex identity confirmed by engine
+PASS mound-curvature: confirmed selection at current revision
+PASS mound-curvature: inspector control enabled
+PASS mound-curvature: confirmed vertex and exact redirect preview
+PASS mound-curvature: complete command visible
+PASS mound-curvature: explicit inspector read completes
+PASS mound-curvature: printed value visible in inspector
+PASS mound-curvature: inspector equals typed print in SAME engine to printed digits
+PASS mound-curvature: inspector equals independent p1 engine
+PASS mound-curvature: intervening revision clears displayed result
+PASS mound-normal: confirmed selection at current revision
+PASS mound-normal: inspector control enabled
+PASS mound-normal: confirmed vertex and exact redirect preview
+PASS mound-normal: complete command visible
+PASS mound-normal: explicit inspector read completes
+PASS mound-normal: printed value visible in inspector
+PASS mound-normal: inspector equals typed print in SAME engine to printed digits
+PASS mound-normal: inspector equals independent p1 engine
+PASS mound-normal: intervening revision clears displayed result
+PASS torus loaded identically
+PASS vertex browser page available
+PASS vertex identity confirmed by engine
+PASS torus-curvature: confirmed selection at current revision
+PASS torus-curvature: inspector control enabled
+FAIL torus-curvature: inspector opens guided form
+PASS torus-normal: confirmed selection at current revision
+PASS torus-normal: inspector control enabled
+FAIL torus-normal: inspector opens guided form
+PASS simplex loaded identically
+PASS published simplex curvature restriction explained
+PASS published four-dimensional E restriction explained
+PASS typed four-dimensional E produces no force components
+PASS vertex browser page available
+PASS vertex identity confirmed by engine
+PASS simplex-normal: confirmed selection at current revision
+PASS simplex-normal: inspector control enabled
+PASS simplex-normal: confirmed vertex and exact redirect preview
+PASS simplex-normal: complete command visible
+PASS simplex-normal: explicit inspector read completes
+PASS simplex-normal: printed value visible in inspector
+PASS simplex-normal: inspector equals typed print in SAME engine to printed digits
+PASS simplex-normal: inspector equals independent p1 engine
+PASS simplex-normal: intervening revision clears displayed result
+PASS cube reloaded and consistency checked
+PASS zero consistency count
+PASS energy is a keyword, not a standalone command (ERROR 3988)
+PASS energy is not a standalone numeric expression (ERROR 2385)
+PASS zero special-normal model loaded
+PASS vertex browser page available
+PASS vertex identity confirmed by engine
+PASS zero special normal recovers through ordinary ERROR 2212
+PASS failed inspector report retires pending file and result
+PASS stdout redirection restored after recoverable inspector error
+PASS engine remains usable after failed inspection
+PASS multiline E filename refused before sending
+PASS overlong E filename refused before sending
+PASS fresh p1 CLI starts
+PASS fresh CLI replay completes without engine errors
+PASS initial-forces: exact fresh CLI parity
+PASS initial-curvature: exact fresh CLI parity
+PASS initial-normal: exact fresh CLI parity
+PASS evolved-forces: exact fresh CLI parity
+PASS evolved-curvature: exact fresh CLI parity
+PASS evolved-normal: exact fresh CLI parity
+PASS mound-curvature: exact fresh CLI parity
+PASS mound-normal: exact fresh CLI parity
+PASS simplex-normal: exact fresh CLI parity
+PASS close reaches NO_MODEL
+PASS analysis.information: NO_MODEL refusal
+PASS analysis.force_dump: NO_MODEL refusal
+PASS analysis.mean_curvature: NO_MODEL refusal
+PASS analysis.vertexnormal: NO_MODEL refusal
+checks 152
+RESULT FAIL

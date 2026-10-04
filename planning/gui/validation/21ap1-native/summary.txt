@@ -1,0 +1,106 @@
+21ap1 - Energy and force inspection (2026-10-03, D-125)
+
+PASS exposed Qt window off desktop, NVIDIA GeForce RTX 4080 SUPER,
+OpenGL 4.6.0 NVIDIA 591.86, real isolated p1 engine. Final gate 167/167
+(../21ap1-energy-force/checks.txt). Screenshot inspected: evolved cube,
+READY_MAIN, confirmed vertex[1], energy 5.1124931277273973 and the exact
+normal {-0.577350269189626,-0.577350269189626,-0.577350269189626}.
+No numerical method, parser or topology change.
+
+Four Analysis registry actions, each with its own local manual anchor:
+analysis.information (single.htm#i), analysis.force_dump (single.htm#E),
+analysis.mean_curvature and analysis.vertexnormal (elements.htm anchors).
+The missing E manual section now documents the actual stored-force dump.
+i invokes the built-in meaning; E uses the existing filename prompt/reply
+plan, with overwrite disclosure, canonical absolute paths and one-line,
+399-byte filename validation. Relative and absolute paths are exercised.
+
+Curvature and normals are explicit interpreter reads on engine-confirmed
+vertex captures, offered in Analysis and Selection. Automatic refresh and
+element pages stay inert: constraint and special-normal expressions can
+evaluate or raise recoverable errors. Exact previews include private report
+redirection. The engine closes that file before command_finished, so the
+client reads the exact printed digits without a stdout-pipe timing guess.
+Results appear in Selection and Console and clear on a later revision or
+session/identity change. Open stale forms refresh their explanation and
+disable Send. Forms own their immutable metadata, including customized
+report specifications; cancelled reports and engine success/error retire
+their files inside an owned temporary directory. Inspector labels put
+each normal component on its own line, preserving all printed digits.
+
+Measured restrictions are published as optional additive v1 capabilities:
+vertex_mean_curvature (string/soapfilm, no simplex routine) and
+vertex_force_dump (force-component output only in space dimensions 2/3),
+with _reason strings. Typed four-dimensional E writes no force components.
+Protocol v1 message types, required fields, limits and state semantics stay
+unchanged. The energy spelling is a quantity-role keyword, alias of the
+demonstrated data.quantities authoring row (21p); bare energy and print
+energy yield ERROR 3988 and 2385. No exclusion.
+
+i control text equals typed 'i' in the SAME engine byte for byte before and
+after g 5. E file bytes equal typed 'E' with the same filename, in the same
+engine, an independent p1 engine and a fresh p1 CLI. Nine vertex readings
+equal typed print to every printed digit in the same engine, the independent
+engine and the fresh CLI: cube initial/evolved, constrained mound, periodic
+twointor, and simplex3 four-space normal. Initial inspection preserves energy
+and topology. check_count is zero. Stale/forged captures and NO_MODEL are
+refused. A zero special-normal fixture recovers with ERROR 2212, retires its
+pending file/result, restores stdout and leaves the interpreter usable.
+
+PASS GUI and engine builds (MinGW/Qt; existing warnings retained).
+PASS real-engine protocol 47 groups (protocol.txt), CTest 2/2 (ctest.txt).
+PASS V01 1295/1295 (contracts.txt).
+PASS V14 current acceptance tally (coverage.txt): operational 178/196,
+visual 80/80. Acceptance 48/48, kept-text latency 72.1 ms.
+PASS native CLI smoke (smoke.txt), energy 6 -> 4.90465376266204.
+PASS git diff --check (diff-check.txt; CRLF advisories only).
+PASS 27 local planning/manual links and anchors (links.txt).
+
+Earlier-route batch: 82 routes, zero unresolved FAIL (regressions.txt).
+Roundtrip KNOWN 61/72 retains its 11 documented CRLF failures. Internals
+initially failed 17/18 at its intermittent memory_used CLI timeout (186 s);
+the runner's isolated retry passes 18/18 (5 s). Other routes pass without a
+retry. Total 305 s. After final filename/lifecycle/stale-form changes,
+targeted actions 70/70, selection 84/84 and energy-force 167/167 pass
+(final-routes.txt). Final wrapping/screenshot follow-up passes energy-force
+167/167 again (final-gate.txt). No required check remains blocked.
+
+Retained failed attempts:
+- An early GUI configure registered the verifier before its source file was
+  created. A compile then rejected findChild<ActionForm> because that class
+  has no Q_OBJECT; corrected to a QDialog lookup and dynamic_cast.
+- First runtime invocation: inspector forms unavailable, exit 3; raw checks
+  retained in initial-gate1-checks.txt. Second: 37/45, heap-corruption exit;
+  initial-gate2-checks.txt. The customized form borrowed a stack ActionSpec,
+  and setValue did not set the captured identity property. Forms now own the
+  spec and use the existing Capture control to populate both value/token.
+- A completed intermediate gate passed 163/163. Adding the measured E
+  dimension restriction extended it; the next run failed 150/152 because
+  synthetic mouse clicks did not activate scrolled inspector buttons.
+  initial-gate4-checks.txt retained. The harness activates the real button's
+  click signal; the real exposed GPU window/engine requirement is unchanged.
+- V01 initially 1294/1295 (initial-contracts.txt): operational coverage used
+  implemented_21ap1, while that inventory requires implemented. The CSV was
+  corrected; no checker rule was relaxed.
+
+Commands (repository root, Qt/MinGW on PATH; EVOLVERPATH=fe;doc):
+cmake --build build-v14-native --parallel 8
+cmake --build build-21-gui --parallel 8
+planning/gui/validation/regressions.ps1 -Out build-21-gui/r21ap1-regress
+  -Summary planning/gui/validation/21ap1-native/regressions.txt
+planning/gui/validation/regressions.ps1 -Routes energy-force,actions,selection
+  -Retry 0 -Out build-21-gui/r21ap1-final2
+  -Summary planning/gui/validation/21ap1-native/final-routes.txt
+planning/gui/validation/regressions.ps1 -Routes energy-force -Retry 0
+  -Out build-21-gui/r21ap1-final4
+  -Summary planning/gui/validation/21ap1-native/final-gate.txt
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+py -3 planning/gui/validation/V01-check-contracts.py
+py -3 planning/gui/validation/V14-coverage.py
+  --tally planning/gui/validation/21ap1-native/source-only-tally.csv
+cmake -P scripts/smoke.cmake
+git diff --check
+
+21ap1 closes analysis.energy_force and parent 21ap. Phase 21/full release
+remain open. Next 21aq. Stopped before information queries.

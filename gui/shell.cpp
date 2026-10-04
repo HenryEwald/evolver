@@ -123,7 +123,7 @@ Shell::Shell()
     });
     auto file = menuBar()->addMenu("&File");
     file->addAction("E&xit",QKeySequence::Quit,this,&QWidget::close);
-    for (const auto &name : {"Model","Evolve","Mesh","View","Analysis","Scripts"}) {
+    for (const auto &name : {"&Model","&Evolve","M&esh","&View","&Analysis","&Scripts"}) {
         auto menu = menuBar()->addMenu(name);
         auto action = menu->addAction("Provisional shell — available in later phases");
         action->setEnabled(false);
@@ -423,7 +423,19 @@ void Shell::attachEngine(Engine *controller)
         if(dispatch(text,engine->inputContext().isEmpty()?QString("Console"):
                          "Reply ("+engine->inputContext()+")")) input->clear();
     });
-    engine->output=[this](const QString &text) {
+    engine->output=[this](const QString &incoming) {
+        // Phase 22: the console keeps its last 2000 blocks, so lines of one
+        // chunk beyond that would be laid out only to be discarded at once;
+        // measured, a 12k-line list blocked the event loop for 600 ms.
+        QString text=incoming;
+        const int limit=transcript->maximumBlockCount();
+        const QLatin1Char newline(char(10));
+        if(limit>0 && text.count(newline)>limit) {
+            int at=text.size();
+            for(int lines=0; lines<limit && at>0; ++lines) at=text.lastIndexOf(newline,at-1);
+            if(at>0) text=text.mid(at+1);
+        }
+        transcript->setUpdatesEnabled(false);
         auto cursor=transcript->textCursor(); cursor.movePosition(QTextCursor::End);
         cursor.insertText(text);
         const int excess=transcript->document()->characterCount()-2*1024*1024;
@@ -434,6 +446,7 @@ void Shell::attachEngine(Engine *controller)
             cursor.movePosition(QTextCursor::End);
         }
         transcript->setTextCursor(cursor);
+        transcript->setUpdatesEnabled(true);
     };
     // 21ae: Command help shows the text its own request printed.
     engine->printed=[this](const QString &text) { if(outputTap) outputTap(text); };
@@ -441,10 +454,12 @@ void Shell::attachEngine(Engine *controller)
         statusBar()->showMessage(text);
         if(engine->failed || engine->finished)
             findChild<QLabel *>("engineLabel")->setText(text);
+        if(engine->failed || engine->finished) finishVertexInspection("error");
         updateWorkflow();
     };
     engine->commandFinished=[this](const QString &outcome,const QString &at) {
         finishHistory(outcome,at);
+        finishVertexInspection(outcome);
         // V13: a program Run learns its outcome from the same record.
         if(programPanel) programPanel->commandFinished(outcome,at);
         // A boundary snapshot arrives before the engine is ready again, so a
@@ -510,6 +525,7 @@ void Shell::attachEngine(Engine *controller)
         buildWorkflow();
         auto refresh=findChild<QToolBar *>("workspace")->addAction("Refresh state");
         refresh->setObjectName("refreshStateAction");
+        refresh->setShortcut(QKeySequence(Qt::CTRL|Qt::SHIFT|Qt::Key_R));
         refresh->setToolTip("Query authoritative engine state at a safe boundary");
         connect(refresh,&QAction::triggered,this,[this] {
             if(!engine->queryState()) transcript->appendPlainText(
@@ -530,7 +546,7 @@ void Shell::attachEngine(Engine *controller)
         // the graphics command of the same name (src/grapher.c view_transform).
         QMenu *view=nullptr;
         for(auto action : menuBar()->actions())
-            if(action->menu() && action->text()=="View") view=action->menu();
+            if(action->menu() && QString(action->text()).remove('&')=="View") view=action->menu();
         if(view) {
             view->clear();
             auto fit=view->addAction("&Fit model",QKeySequence("Ctrl+F"),this,[this] {
@@ -541,6 +557,7 @@ void Shell::attachEngine(Engine *controller)
         }
         auto restart=findChild<QToolBar *>("workspace")->addAction("Restart engine");
         restart->setObjectName("restartEngineAction");
+        restart->setShortcut(QKeySequence(Qt::CTRL|Qt::SHIFT|Qt::Key_N));
         connect(restart,&QAction::triggered,this,[this] {
             if((engine->failed || engine->finished) && restartRequested) restartRequested();
             else transcript->appendPlainText("[Stop or close the current engine before restarting]");
@@ -549,6 +566,7 @@ void Shell::attachEngine(Engine *controller)
         // controls; applying them restarts the engine.
         auto startup=findChild<QToolBar *>("workspace")->addAction("Startup options...");
         startup->setObjectName("startupOptionsAction");
+        startup->setShortcut(QKeySequence(Qt::CTRL|Qt::SHIFT|Qt::Key_O));
         startup->setToolTip("Choose the engine's startup options (-f, -x, -w, -e, -q, -a, "
                             "developer flags) and restart the engine with them");
         connect(startup,&QAction::triggered,this,[this] { showStartupOptions(); });

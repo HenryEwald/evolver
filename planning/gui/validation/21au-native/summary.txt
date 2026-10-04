@@ -1,0 +1,63 @@
+21au - Evolution flow models (2026-10-04, D-130)
+
+PASS real exposed Qt window off desktop, real isolated p1 engine,
+NVIDIA GeForce RTX 4080 SUPER, OpenGL 4.6.0 NVIDIA 591.86.
+Final gate 268/268 (../21au/flow-models/checks.txt).
+Screenshot inspected: Evolution > Flow models with published flags and
+coefficients beside the real cube at READY_MAIN (flow-models-window.png).
+
+Nine registry forms (flow.<name>) with exact on/off previews and local
+toggle.htm anchors; deturck/homothety on answer their weight/target prompt
+through the prompt plan. Optional additive v1 values.flow_settings and
+capabilities flow_<name> (+ _reason). No interpreter, parser or numerical change.
+
+For dirichlet_mode (refined cube, hessian_seek), deturck 0.5, zener_drag
+(zener_coeff 0.1), pinning, self_similar (squared curvature cube,
+self_sim_coeff 0.1), ambient_pressure, volgrads_every (mound) and homothety
+1.5: on then off through the production form, typed in an independent p1
+engine, then g 10. Flags, coefficients, energy, bodies, counts and every
+coordinate are equal; the fresh p1 CLI replay is equal digit for digit. An
+independent baseline without the switch differs for every switch except
+pinning. pinning showed no observable effect on any shipped sample or on a
+two-constraint fixture (projection re-imposes the constraints); the gate
+records this as a NOTE, and its parity still holds.
+
+Blank homothety reply keeps the current target (1.5). sobolev_mode is
+unavailable: typed in the independent engine it converts to named
+quantities and leaves sobolev_mode 0. Bodiless catenoid refuses homothety and
+ambient_pressure (typed homothety gives 1233); string model refuses deturck
+and dirichlet_mode; quadratic model refuses dirichlet_mode (2144).
+Refresh is inert; NO_MODEL publishes no flow settings.
+
+PASS GUI build (gui-build.txt); protocol 47 groups (protocol.txt);
+CTest 2/2 (ctest.txt); V01 1287/1287 (contracts.txt); current-tally V14
+(coverage.txt): operational 186/196, visual 80/80; CLI smoke 6 ->
+4.90465376266204 (smoke.txt); local manual anchors (links.txt);
+git diff --check (diff-check.txt, empty).
+Earlier routes: regressions.txt, 87 routes, 0 FAIL; roundtrip retains its
+11 known CRLF checks.
+
+Retained initial attempt (build-21-gui/r21au-try, not committed): 271/276.
+pinning showed no effect; homothety_target resets to 1 on load; reason text
+check; a source misreading claimed diffusion fell through into
+ambient_pressure (it does not; the claim was withdrawn); quad.fe is linear,
+so the quadratic check now converts the cube.
+
+Commands (repository root, Qt 6.8.3 / MinGW 13.1 on PATH):
+cmake --build build-native --parallel 8
+Copy-Item build-native/bin/evolver-engine.exe bin/evolver-engine.exe
+cmake --build build-21-gui --parallel 8
+planning/gui/validation/regressions.ps1 -Routes flow-models -Retry 0
+  -Out planning/gui/validation/21au
+  -Summary planning/gui/validation/21au-native/gate.txt
+planning/gui/validation/regressions.ps1 -Out build-21-gui/r21au-regress
+  -Summary planning/gui/validation/21au-native/regressions.txt
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+py -3 planning/gui/validation/V01-check-contracts.py
+py -3 planning/gui/validation/V14-coverage.py
+  --tally planning/gui/validation/21au-native/source-only-tally.csv
+cmake -P scripts/smoke.cmake
+git diff --check
+
+21au closes toggle.flow_models. Phase 21 remains open. Next 21av.

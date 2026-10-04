@@ -1,0 +1,9 @@
+WARNING 1825: Hessian not positive definite. Index: 1
+
+WARNING 1825: Hessian not positive definite. Index: 1
+
+WARNING 1825: Hessian not positive definite. Index: 1
+
+ERROR 1233: Cannot do homothety without bodies.
+(source file stdin, line 113)
+

@@ -1,0 +1,91 @@
+21ar - Geometry queries (2026-10-04, D-127)
+
+PASS real exposed Qt window off desktop, real isolated p1 engine,
+NVIDIA GeForce RTX 4080 SUPER, OpenGL 4.6.0 NVIDIA 591.86.
+Final gate 330/330 (../21ar/geometry-queries/checks.txt).
+Screenshots inspected: confirmed Lagrange vertex[51], mid_facet 1 in
+Selection and Console, real Lagrange surface and READY_MAIN.
+No engine/protocol/parser/numerical method change. Existing uncommitted
+21an/21ao/21ap/21ap1/21aq work and Claude configuration were preserved.
+
+Analysis registry forms, Advanced Analysis Geometry queries and Selection
+share explicit confirmed-element reads of eight expression attributes.
+Local manual sections and exact previews; printed digits are retained by the
+existing temporary-report lifecycle and retired after a later revision.
+Stale, forged and wrong-type captures are refused. Automatic state refresh
+never evaluates these attributes.
+mid_edge/mid_facet/tetra_point/triple_point/axial_point/sqcurve read vertices;
+midv requires quadratic edges (2066) and prints their midpoint vertex ID;
+dihedral requires soap-film edges or string vertices (1465/1466), with
+simplex unavailable (1467). String forms link to the vertex dihedral manual.
+The expression catalog includes string vertex dihedral. Expression validation
+uses the author model representation or explicit caller context. The earlier
+references gate keeps its independent CLI oracle and now supplies its measured
+soap-film representation; 240/240 attribute comparisons agree again.
+
+Twenty-four inspector readings equal typed prints in the SAME engine,
+an independent p1 engine and fresh p1 CLI to all printed digits. No tolerance
+or GUI numerical calculation. Film/string dihedral before/after evolution,
+quadratic film AND string midpoint IDs and mid_edge 1, Lagrange facet-interior
+mid_facet 1, an isolated axial datafile vertex and a configured non-star
+sq_mean_curvature quantity are demonstrated. Triple/tetra reads are zero on
+these samples; no working setter or nonzero case is claimed. sqcurve reads
+the engine routine, not star-method curvature; meaningful curvature requires
+the energy/quantity setup described by the manual. Same-engine stable reads
+preserve initial energy/topology on film and string; check_count is zero.
+All eight spellings are demonstrated typed expression nodes. Real Geometry
+panel buttons execute the film reads; Selection buttons execute later reads.
+
+PASS incremental native GUI builds (gui-build.txt, gui-build-final.txt).
+The broad header rebuild emits existing missing-initializer warnings.
+PASS protocol 47 groups (protocol.txt), CTest 2/2 (ctest.txt).
+PASS V01 1293/1293 (contracts.txt), current-tally V14 (coverage.txt):
+operational 180/196; visual 80/80. Final acceptance 48/48, 92.9 ms.
+PASS existing native CLI smoke (smoke.txt): 6 -> 4.90465376266204.
+PASS local link/manual paths and git diff --check (links.txt, diff-check.txt).
+
+Earlier routes: regressions.txt retains the entire 84-route batch.
+Every route passes or has the 11 known roundtrip CRLF failures, except
+references 20/21 (vertex dihedral erroneously accepted in soap-film context).
+The production validator now uses representation; the CLI oracle was retained.
+Final targeted routes (final-routes.txt): geometry-queries 330/330, references
+21/21, expressions 71/71, actions 70/70, selection 84/84, info-queries 291/291,
+element-values 27/27, acceptance 48/48; zero failures. Thus the one unexpected
+batch failure is resolved. The first concurrent acceptance missed its 100 ms
+kept-text target at 123.3 ms (initial-acceptance-checks.txt); its automatic
+isolated retry passed 48/48 at 96.5 ms. The final targeted run passes as well.
+No required validation remains blocked.
+
+Retained initial attempts:
+- initial-gate-checks.txt: cancelled outdated fixture run. Browser selection
+  could consume an older page; the harness now waits for the exact offset.
+  Legacy set triple_point/tetra_point/axial_point produces interpreter errors.
+- fixture-gate-checks.txt: 304/306; triple_point and tetra_point are not
+  accepted vertex declaration options (warnings 2328/2105), so their reads
+  stay zero. Nonzero flags are not invented. axial_point is demonstrated on
+  an isolated datafile vertex, avoiding the invalid edge orientation fixture.
+- A GUI link attempt while the old gate executable was running failed with
+  ld.exe: cannot open output file bin\evolver-gui.exe: Permission denied.
+  After stopping that obsolete test process, the rebuilt GUI and gate pass.
+
+Commands (repository root; Qt 6.8.3/MinGW 13.1 on PATH):
+cmake --build build-21-gui --parallel 8
+planning/gui/validation/regressions.ps1 -Routes geometry-queries -Retry 0
+  -Out planning/gui/validation/21ar
+  -Summary planning/gui/validation/21ar-native/gate.txt
+planning/gui/validation/regressions.ps1 -Out build-21-gui/r21ar-regress
+  -Summary planning/gui/validation/21ar-native/regressions.txt
+planning/gui/validation/regressions.ps1
+  -Routes geometry-queries,references,expressions,actions,selection,info-queries,element-values,acceptance
+  -Parallel 2 -Retry 0 -Out build-21-gui/r21ar-final
+  -Summary planning/gui/validation/21ar-native/final-routes.txt
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+py -3 planning/gui/validation/V01-check-contracts.py
+py -3 planning/gui/validation/V14-coverage.py
+  --tally planning/gui/validation/21ar-native/source-only-tally.csv
+cmake -P scripts/smoke.cmake
+git diff --check
+
+21ar closes analysis.geometry_queries; phase 21 and full release remain open.
+Next 21as. Stopped before curvature energy settings.

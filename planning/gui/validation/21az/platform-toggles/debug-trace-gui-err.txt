@@ -1,0 +1,57 @@
+Starting parse
+Entering state 0
+Reading a token: Next token is token COMMAND_START_ ()
+Shifting token COMMAND_START_ ()
+Entering state 2
+Reading a token: Next token is token PRINT_ ()
+Reducing stack by rule 2 (line 160), -> @1
+Stack now 0 2
+Entering state 5
+Next token is token PRINT_ ()
+Shifting token PRINT_ ()
+Entering state 185
+Reading a token: Next token is token INTEGER_ ()
+Reducing stack by rule 475 (line 1767), PRINT_ -> print
+Stack now 0 2 5
+Entering state 314
+Next token is token INTEGER_ ()
+Shifting token INTEGER_ ()
+Entering state 8
+Reducing stack by rule 730 (line 2612), INTEGER_ -> rexpr
+Stack now 0 2 5 314
+Entering state 752
+Reading a token: Next token is token '+' ()
+Shifting token '+' ()
+Entering state 391
+Reading a token: Next token is token INTEGER_ ()
+Shifting token INTEGER_ ()
+Entering state 8
+Reducing stack by rule 730 (line 2612), INTEGER_ -> rexpr
+Stack now 0 2 5 314 752 391
+Entering state 830
+Reading a token: Now at end of input.
+Reducing stack by rule 743 (line 2636), rexpr '+' rexpr -> rexpr
+Stack now 0 2 5 314
+Entering state 752
+Now at end of input.
+Reducing stack by rule 483 (line 1781), print rexpr -> vcommand
+Stack now 0 2 5
+Entering state 288
+Reducing stack by rule 5 (line 164), vcommand -> command
+Stack now 0 2 5
+Entering state 287
+Now at end of input.
+Reducing stack by rule 40 (line 273), command -> commandlist
+Stack now 0 2 5
+Entering state 293
+Reducing stack by rule 26 (line 239), commandlist -> commands
+Stack now 0 2 5
+Entering state 289
+Reducing stack by rule 4 (line 162), commands -> commandline
+Stack now 0 2 5
+Entering state 286
+Reducing stack by rule 3 (line 159), COMMAND_START_ @1 commandline -> whole
+Stack now 0
+Entering state 3
+Now at end of input.
+Cleanup: popping nterm whole ()

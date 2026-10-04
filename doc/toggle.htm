@@ -256,7 +256,7 @@ for quantities such as
 
 Evolver <a href="#toggle commands">toggle command</a>.
 Toggles automatic recalculation of the surface whenever adjustable
-parameters or energy quantity moduli are changed.  Default is OFF.
+parameters or energy quantity moduli are changed.  The engine sets it ON when a datafile is loaded.
 
 <hr>
 <a name="backcull"></a><h2>BACKCULL</h2>
@@ -706,6 +706,13 @@ Also, each allocation or freeing of memory is printed.  Causes heap checking
 to be done on some systems at each memory operation.
 
 <hr>
+<a name="mpi_debug"></a><h2>MPI_DEBUG</h2>
+Evolver <a href="#toggle commands">toggle command</a>.
+In the MPI version of the Evolver, prints debugging messages about the
+communication between tasks, for example while graphics data is gathered
+from the tasks.  It has no effect in other versions.
+
+<hr>
 <a name="metis_factor"></a><h2>METIS_FACTOR</h2>
 Evolver <a href="#toggle commands">toggle command</a>.
 Computes and uses an ordering for Hessian factoring using the 
@@ -1127,5 +1134,17 @@ Toggles Zener drag feature, in which the velocity of the surface is
 <hr>
 <a href="evolver.htm#doc top">Back to top of Surface Evolver documentation.</a>
 <a href="index.htm">Index.</a>
+<hr>
+<a name="mean_curvature_integral"></a><h2>MEAN_CURVATURE_INTEGRAL</h2>
+Enable the declared legacy integral of mean curvature. Requires a mean_curvature_integral modulus declaration. The toggle does not recalculate; the next evolution evaluates it.
+
+<hr>
+<a name="sqgauss"></a><h2>SQGAUSS</h2>
+Enable the declared legacy squared Gaussian curvature energy. Requires a squared_gaussian_curvature modulus declaration; this switch does not create the modulus.
+
+<hr>
+<a name="div_normal_curvature"></a><h2>DIV_NORMAL_CURVATURE</h2>
+Select the divergence normal curvature formula. The legacy force is not implemented (errors 1646 and 1761), so this formula cannot be used for gradient evolution.
+
 </body>
 </html>

@@ -1,0 +1,95 @@
+21as - Curvature energy settings (2026-10-04, D-128)
+
+PASS real exposed Qt window off desktop, real isolated p1 engine,
+NVIDIA GeForce RTX 4080 SUPER, OpenGL 4.6.0 NVIDIA 591.86.
+Final gate 403/403: ../21as/curvature-settings/checks.txt.
+Screenshot inspected: relevant owner flags and disabled div_normal control
+beside the real published cube surface at READY_MAIN (curvature-window.png).
+
+Eight named registry forms and the Advanced Analysis curvature group have
+exact on/off previews, local manuals, owner flags and energy applicability.
+Irrelevant controls hide; capabilities refuse unsupported dispatch.
+Optional additive v1 curvature_settings/capability fields are inert reads.
+No force, energy, interpreter or parser changes. Existing unrelated work and
+Claude configuration retained. Native engine and GUI are separate processes.
+
+Seven supported switches each run on and off, with owner flags, energy,
+body residuals and every coordinate equal to an independent p1 engine and
+fresh p1 CLI to all printed digits before and after g 5. Scale is exactly the
+engine's printed 9.9999999999999995e-07. Equality is exact, with no tolerance,
+GUI arithmetic or hidden rounding. All sample reports have finite values.
+Constrained mound boundary-curvature and converted named sq_mean_curvature
+boundary controls also match exactly. Every linear square/Gaussian/mean
+sample consistency count is zero.
+Representative energies after g 5 (also exactly equal in all three runs):
+normal_curvature on 6.359903230224063;
+effective_area on 6.3596888765585717;
+sqgauss on 6.0394192064049177;
+constrained boundary_curvature on 5.0749598996150977.
+Mean integral fixture declares both squared and integral curvature: the
+legacy calcforc.c evaluation path consults square_curvature_param for the
+mean flag. This task does not repair or reinterpret that numerical path.
+
+boundary_curvature also applies to configured named sq_mean_curvature,
+normal_sq_mean_curvature, eff_area_sq_mean_curvature and mix_sq_mean_curvature
+energy methods, which read the global flag. Other legacy formula toggles
+do not choose a named method. Legacy controls require linear 3D soapfilm
+curvature declarations outside quantities_only mode. div_normal_curvature
+is accurately unavailable for evolution, with a published explanation:
+force is unimplemented (1646/1761). A real direct command/g 5 demonstrates
+1646, then switching off allows evolution again. No scope exclusion.
+Kusner/conf_edge commands clear the other edge-formula flag even on off;
+effective_area on enables area_normalization, and off leaves it enabled.
+Inert refresh, irrelevant/simplex/NO_MODEL refusals and recovery checked.
+
+PASS native GUI builds (gui-build.txt, gui-build-final.txt).
+PASS native TDM-GCC engine/CLI build (engine-build.txt); existing legacy
+warnings include trirevis undefined-behavior and _stklen/__STDC__ warnings.
+The existing build-native cache emits build-native/bin; rebuilt CLI/engine
+were copied to bin before the final validation. No build-system change.
+PASS real-engine protocol 47 groups (protocol.txt), CTest 2/2 (ctest.txt).
+PASS V01 contracts 1292/1292 (contracts.txt), current-tally V14 (coverage.txt):
+operational 181/196, visual authoring 80/80. Acceptance 48/48,
+kept-text 5000-vertex gesture 64.1 ms (target 100 ms).
+PASS native CLI smoke (smoke.txt): 6 -> 4.90465376266204.
+PASS local manuals/planning links and git diff --check.
+
+Earlier routes: regressions.txt records all 85 routes, zero final FAIL.
+Roundtrip retains its 11 known CRLF failures. Internals passed on isolated
+retry after 17/18 first run (memory_used probe and subsequent CLI readings).
+Quantity-tools and info-queries passed on isolated retry after first runs
+had all assertions pass but process exit -1073740940. First results remain
+in regressions.txt; they are not counted as initially passing.
+The final own gate additionally publishes a real curvature surface and
+saves curvature-window.png for inspection; earlier route implementations
+were unchanged by that evidence addition.
+
+Retained initial attempts:
+initial-old-engine-checks.txt: 268/328; first run used the old bin engine,
+while the configured native build had emitted to build-native/bin.
+initial-fixture-checks.txt: 352/364; fixture assumed the manual's sqgauss
+header synonym. The lexer only accepts square_gaussian_curvature or
+squared_gaussian_curvature there; sqgauss is the runtime toggle. Fixture
+and manual now use the actual spellings. No lexer/parser modification.
+
+Commands (repository root, Qt 6.8.3 / MinGW 13.1 on PATH):
+cmake --build build-native --parallel 2
+Copy-Item build-native/bin/evolver-engine.exe bin/evolver-engine.exe
+Copy-Item build-native/bin/evolver.exe bin/evolver.exe
+cmake --build build-21-gui --parallel 8
+planning/gui/validation/regressions.ps1 -Routes curvature-settings -Retry 0
+  -Out planning/gui/validation/21as
+  -Summary planning/gui/validation/21as-native/gate.txt
+planning/gui/validation/regressions.ps1 -Out build-21-gui/r21as-regress
+  -Summary planning/gui/validation/21as-native/regressions.txt
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+py -3 planning/gui/validation/V01-check-contracts.py
+py -3 planning/gui/validation/V14-coverage.py
+  --tally planning/gui/validation/21as-native/source-only-tally.csv
+cmake -P scripts/smoke.cmake
+git diff --check
+
+21as closes toggle.curvature. Phase 21 and full release remain open.
+No required validation remains blocked.
+Next 21at; stopped before second-order and metric flows.

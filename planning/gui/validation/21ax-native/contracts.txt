@@ -1,0 +1,7 @@
+V01 authoring contract gate: 1282/1282 checks passed
+coverage rows: 81; grammar families: 26; action rows: 200
+lexer table entries: datafile_keywords=179, mathfunc_keywords=22, mathfunc2_keywords=7, command_keywords=270, togglenames=115, colornames=22, internal_variables=104
+grammar nonterminals: 76; continuation cards: 79
+PASS: every authoring row has a visual representation and concrete fixture mapping
+PASS: required IR/identity/source-map/lossless/synchronization/undo/authority contracts are present
+PASS: lexer/datafile/program families map to coverage and bounded continuation cards

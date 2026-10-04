@@ -649,6 +649,9 @@
                 "values_stale": {
                   "type": "boolean"
                 },
+                "everything_quantities": {
+                  "type": "boolean"
+                },
                 "bodies": {
                   "type": "array",
                   "items": {
@@ -1009,7 +1012,10 @@
                     "augmented_hessian": { "enum": ["automatic", "on", "off"] },
                     "factorizer": { "enum": ["ysmp", "minimal_degree", "metis"] },
                     "epsilon": { "type": "string" },
-                    "slant_cutoff": { "type": "string" }
+                    "slant_cutoff": { "type": "string" },
+                    "metric_convert": { "type": "boolean", "$comment": "21at: metric_convert_flag (metric_conversion)" },
+                    "move_constraints": { "type": "boolean", "$comment": "21at: hessian_menu M, hess_move_con_flag" },
+                    "last_eigenvalue": { "type": "string", "$comment": "21at: the last_eigenvalue internal variable" }
                   },
                   "additionalProperties": true
                 },
@@ -1122,6 +1128,131 @@
                     "inverse_periods": {"type": "array", "items": {"type": "array", "items": {"type": "string"}}}
                   },
                   "additionalProperties": true
+                },
+                "platform_settings": {
+                  "$comment": "21az. Optional additive platform and developer switches read from their owner globals.",
+                  "type": "object",
+                  "properties": {
+                    "big_endian": { "type": "boolean" },
+                    "little_endian": { "type": "boolean" },
+                    "debug": { "type": "boolean" },
+                    "itdebug": { "type": "boolean" },
+                    "memdebug": { "type": "boolean" },
+                    "assume_oriented": { "type": "boolean" },
+                    "autorecalc": { "type": "boolean" },
+                    "mpi_debug": { "type": "boolean" }
+                  },
+                  "additionalProperties": true
+                },
+                "breakpoints": {
+                  "$comment": "21ax. Optional additive list of the breakpoints the engine records; active is false when the procedure was redefined and no node carries the flag.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": { "procedure": { "type": "string" }, "line": { "type": "string" }, "active": { "type": "boolean" } },
+                    "additionalProperties": true
+                  }
+                },
+                "output_settings": {
+                  "$comment": "21aw. Optional additive console output switches read from their owner globals, and the count of new accumulated warnings.",
+                  "type": "object",
+                  "properties": {
+                    "quiet": { "type": "boolean" },
+                    "quietgo": { "type": "boolean" },
+                    "verbose": { "type": "boolean" },
+                    "quietload": { "type": "boolean" },
+                    "break_after_warning": { "type": "boolean" },
+                    "show_all_quantities": { "type": "boolean" },
+                    "warning_messages_new": { "type": "string" }
+                  },
+                  "additionalProperties": true
+                },
+                "numeric_settings": {
+                  "$comment": "21av. Optional additive numeric iteration switches read from their owner globals.",
+                  "type": "object",
+                  "properties": {
+                    "estimate": { "type": "boolean" },
+                    "post_project": { "type": "boolean" },
+                    "normal_motion": { "type": "boolean" },
+                    "old_area": { "type": "boolean" },
+                    "approx_curv": { "type": "boolean" }
+                  },
+                  "additionalProperties": true
+                },
+                "flow_settings": {
+                  "$comment": "21au. Optional additive flow model switches read from their owner globals; zener_coeff and self_sim_coeff only when the model defines them.",
+                  "type": "object",
+                  "properties": {
+                    "sobolev_mode": { "type": "boolean" },
+                    "dirichlet_mode": { "type": "boolean" },
+                    "deturck": { "type": "boolean" },
+                    "deturck_factor": { "type": "string" },
+                    "zener_drag": { "type": "boolean" },
+                    "zener_coeff": { "type": "string" },
+                    "pinning": { "type": "boolean" },
+                    "self_similar": { "type": "boolean" },
+                    "self_sim_coeff": { "type": "string" },
+                    "ambient_pressure": { "type": "boolean" },
+                    "ambient_pressure_value": { "type": "string" },
+                    "volgrads_every": { "type": "boolean" },
+                    "homothety": { "type": "boolean" },
+                    "homothety_target": { "type": "string" }
+                  },
+                  "additionalProperties": true
+                },
+                "curvature_settings": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "boundary_curvature": {
+                      "type": "boolean"
+                    },
+                    "normal_curvature": {
+                      "type": "boolean"
+                    },
+                    "mean_curvature_integral": {
+                      "type": "boolean"
+                    },
+                    "sqgauss": {
+                      "type": "boolean"
+                    },
+                    "conf_edge": {
+                      "type": "boolean"
+                    },
+                    "div_normal_curvature": {
+                      "type": "boolean"
+                    },
+                    "kusner": {
+                      "type": "boolean"
+                    },
+                    "effective_area": {
+                      "type": "boolean"
+                    },
+                    "boundary_curvature_applicable": {
+                      "type": "boolean"
+                    },
+                    "normal_curvature_applicable": {
+                      "type": "boolean"
+                    },
+                    "mean_curvature_integral_applicable": {
+                      "type": "boolean"
+                    },
+                    "sqgauss_applicable": {
+                      "type": "boolean"
+                    },
+                    "conf_edge_applicable": {
+                      "type": "boolean"
+                    },
+                    "div_normal_curvature_applicable": {
+                      "type": "boolean"
+                    },
+                    "kusner_applicable": {
+                      "type": "boolean"
+                    },
+                    "effective_area_applicable": {
+                      "type": "boolean"
+                    }
+                  }
                 },
                 "topology_settings": {
                   "$comment": "21ak/21ak1, D-114/D-115. Optional additive owner-state reads; absent without a model and unknown when absent. No implicit recalc. Refinement can change autochop_length. Enabling pop_disjoin/pop_enjoin or pop_to_edge/pop_to_face clears the counterpart in the engine.",
@@ -1264,6 +1395,13 @@
                               "type": "string"
                             }
                           },
+                          "bare": {"type": "boolean"},
+                          "hit_partner": {"type": "boolean"},
+                          "no_refine": {"type": "boolean"},
+                          "noncontent": {"type": "boolean"},
+                          "nodisplay": {"type": "boolean"},
+                          "orientation": {"type": "string", "enum": ["1", "-1"]},
+                          "wrap": {"type": "string", "pattern": "^-?(0|[1-9][0-9]{0,19})$"},
                           "corners": {
                             "type": "array",
                             "items": {
@@ -1289,6 +1427,71 @@
                   "properties": {
                     "permload": {"type": "boolean"},
                     "permload_reason": {"type": "string"},
+                    "curvature_boundary_curvature": {"type": "boolean"},
+                    "curvature_boundary_curvature_reason": {"type": "string"},
+                    "curvature_normal_curvature": {"type": "boolean"},
+                    "curvature_normal_curvature_reason": {"type": "string"},
+                    "curvature_mean_curvature_integral": {"type": "boolean"},
+                    "curvature_mean_curvature_integral_reason": {"type": "string"},
+                    "curvature_sqgauss": {"type": "boolean"},
+                    "curvature_sqgauss_reason": {"type": "string"},
+                    "curvature_conf_edge": {"type": "boolean"},
+                    "curvature_conf_edge_reason": {"type": "string"},
+                    "curvature_div_normal_curvature": {"type": "boolean"},
+                    "curvature_div_normal_curvature_reason": {"type": "string"},
+                    "curvature_kusner": {"type": "boolean"},
+                    "curvature_kusner_reason": {"type": "string"},
+                    "curvature_effective_area": {"type": "boolean"},
+                    "curvature_effective_area_reason": {"type": "string"},
+                    "vertex_mean_curvature": {"type": "boolean"},
+                    "vertex_mean_curvature_reason": {"type": "string"},
+                    "vertex_force_dump": {"type": "boolean"},
+                    "flow_sobolev_mode": {"type": "boolean"},
+                    "flow_sobolev_mode_reason": {"type": "string"},
+                    "flow_dirichlet_mode": {"type": "boolean"},
+                    "flow_dirichlet_mode_reason": {"type": "string"},
+                    "flow_deturck": {"type": "boolean"},
+                    "flow_deturck_reason": {"type": "string"},
+                    "flow_zener_drag": {"type": "boolean"},
+                    "flow_zener_drag_reason": {"type": "string"},
+                    "flow_pinning": {"type": "boolean"},
+                    "flow_pinning_reason": {"type": "string"},
+                    "flow_self_similar": {"type": "boolean"},
+                    "flow_self_similar_reason": {"type": "string"},
+                    "flow_ambient_pressure": {"type": "boolean"},
+                    "flow_ambient_pressure_reason": {"type": "string"},
+                    "flow_volgrads_every": {"type": "boolean"},
+                    "flow_volgrads_every_reason": {"type": "string"},
+                    "flow_homothety": {"type": "boolean"},
+                    "flow_homothety_reason": {"type": "string"},
+                    "numeric_approx_curv": {"type": "boolean"},
+                    "numeric_approx_curv_reason": {"type": "string"},
+                    "stability_test": {"type": "boolean"},
+                    "stability_test_reason": {"type": "string"},
+                    "utest": {"type": "boolean"},
+                    "utest_reason": {"type": "string"},
+                    "whereami": {"type": "boolean"},
+                    "whereami_reason": {"type": "string"},
+                    "unset_one_breakpoint": {"type": "boolean"},
+                    "unset_one_breakpoint_reason": {"type": "string"},
+                    "time_profiling": {"type": "boolean"},
+                    "time_profiling_reason": {"type": "string"},
+                    "evaluation_profiling": {"type": "boolean"},
+                    "evaluation_profiling_reason": {"type": "string"},
+                    "memory_strings": {"type": "boolean"},
+                    "memory_strings_reason": {"type": "string"},
+                    "mpi": {"type": "boolean"},
+                    "mpi_reason": {"type": "string"},
+                    "metis_partitioning_reason": {"type": "string"},
+                    "sobolev_flow": {"type": "boolean"},
+                    "sobolev_flow_reason": {"type": "string"},
+                    "dirichlet_flow": {"type": "boolean"},
+                    "dirichlet_flow_reason": {"type": "string"},
+                    "metric_conversion": {"type": "boolean"},
+                    "metric_conversion_reason": {"type": "string"},
+                    "blas": {"type": "boolean"},
+                    "blas_reason": {"type": "string"},
+                    "vertex_force_dump_reason": {"type": "string"},
                     "model_loaded": {
                       "type": "boolean"
                     },

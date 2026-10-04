@@ -1,6 +1,6 @@
 # GUI validation evidence
 
-Updated: 2026-10-03 (phase 21, card 21ah). Values below are measured unless
+Updated: 2026-10-04 (phase 21, card 21ar). Values below are measured unless
 explicitly labeled as a target. Raw stdout and stderr are retained; no mock
 substitutes for engine or graphics results.
 
@@ -4088,3 +4088,243 @@ edge, a triangulated quad, zero consistency counts, engine refusals of a
 missing vertex and a broken loop that change nothing, and stale, forged and
 unconfirmed capture refusals. Operational 173/196; visual 80/80. Parent 21am
 closes: [summary](validation/21am2-native/summary.txt). Stop before 21an.
+
+
+## 21an - Element orientation, wrap and flags
+
+The [real exposed off-desktop gate](validation/21an-element-orientation/checks.txt)
+passes 306/306 on NVIDIA. Reverse orientation, wrap vertex, facet front/back
+body and the bare, hit_partner, no_refine, noncontent and nodisplay forms
+match an independent p1 engine and fresh CLI on exact energy, complete lists
+and `print` read-backs for cube and twointor. Each captured element's current
+value is shown from new additive element-page fields before and after the
+change. Consistency counts are zero; `no_display` and `self` are classified
+by parity and by ERROR 2400. Missing or zero bodies, bad torus shifts, typed
+wrap vertices and stale, forged and unconfirmed captures are refused.
+Operational 174/196; visual 80/80:
+[summary](validation/21an-native/summary.txt). Stop before 21ao.
+
+
+## 21ao - Quantity tools
+
+The [real exposed off-desktop gate](validation/21ao-quantity-tools/checks.txt)
+passes 161/161 on NVIDIA. Report quantities (Q), the quantity and method
+instance declaration listings, the on_quantity and on_method_instance
+queries, Convert to named quantities and Publish display (showq) each print
+the same report as the typed command in an independent p1 engine. After the
+control's conversion, Q with show_all_quantities on equals the -q startup
+conversion and the everything_quantities datafile keyword byte for byte.
+Complete-list/energy reports and redirected reports match a fresh p1 CLI;
+the consistency count is zero. The new additive state field
+everything_quantities is shown before and after the conversion; unknown
+quantity names, a repeated conversion and NO_MODEL are refused.
+Operational 176/196; visual 80/80:
+[summary](validation/21ao-native/summary.txt). Stop before 21ap.
+
+## 21ap - Element reports (2026-10-03, D-124)
+
+The bounded element-report family closes analysis.element_lists; energy/force
+inspection moves to 21ap1. Exposed off-desktop NVIDIA real-window gate
+**187/187** ([checks](validation/21ap-element-reports/checks.txt)).
+List attributes and List procedures have their own registry forms, exact
+previews and existing local manual anchors. The existing generator/selection
+listing is exercised, and show/showq are demonstrated aliases of View
+controls. Reports equal typed commands in the same engine, a second p1
+engine and sixteen fresh CLI reports byte for byte, including user
+attributes/procedures, filtered and empty matches and a confirmed browser
+selection. check_count 0 after g 5; displays publish geometry; NO_MODEL
+refusals pass. No engine/protocol/numerical change or exclusion.
+
+81-route regression batch: zero unexpected failures, no retries; roundtrip
+retains 11 known CRLF checks. Acceptance 48/48 at 89.2 ms, V01 1296/1296,
+V14 current tally (177/196 operational, 80/80 visual), real-engine protocol
+47 groups, CTest 2/2, native smoke and diff checks pass. Retained initial
+no-checks invocation, incorrect coordinate-name assertion and missing split
+card catalog entry are documented in the
+[summary](validation/21ap-native/summary.txt). Parent 21ap remains open.
+Next 21ap1; stopped before energy/force inspection.
+
+## 21ap1 - Energy and force inspection (2026-10-03, D-125)
+
+[Session](sessions/21ap1.md) closes analysis.energy_force and parent 21ap.
+The exposed off-desktop NVIDIA real-engine gate passes **167/167**:
+[checks](validation/21ap1-energy-force/checks.txt),
+[summary and retained failures](validation/21ap1-native/summary.txt).
+Four registry actions have exact previews and local manuals: built-in i,
+built-in E with its filename prompt, confirmed-vertex mean_curvature and
+vertexnormal. Explicit interpreter reads show exact printed digits in the
+Selection inspector and Console; state queries remain inert. Stale forms
+are disabled and results clear on revision. Zero special normal recovers
+with ERROR 2212 and retires the pending file/result with stdout restored.
+Form metadata is owned, fixing customized-spec lifetime. Additive v1
+capabilities explain missing simplex curvature and E's force-component
+output only in dimensions 2/3. energy aliases quantity-role authoring (21p).
+
+i/E match typed controls in the same engine; eleven force/attribute reports
+match an independent p1 engine and a fresh CLI. Samples: cube before/after
+g 5, constrained mound, periodic twointor and simplex3 four-space normals.
+Initial reports preserve energy/topology; check_count is zero.
+Operational **178/196**, visual **80/80**, no exclusion or numerical change.
+All 82 routes have zero unresolved failures; internals passes on isolated
+retry after its existing memory_used CLI timeout; roundtrip keeps 11 known
+CRLF failures. Final gate/actions/selection pass 167/167, 70/70 and 84/84.
+Acceptance 48/48 at 72.1 ms, V01 1295/1295, V14 current tally, protocol 47
+groups, CTest 2/2, native builds, CLI smoke (6 -> 4.90465376266204), local
+manuals and git diff --check pass. Next 21aq; stopped before information queries.
+# 21aq - Information queries (2026-10-03, D-126)
+
+Background phases 16 and 18 read first. Information reports, explicit
+confirmed-element inspector reads and demonstrated expression aliases close
+analysis.info_queries. No engine/protocol/numerical change in this card.
+
+- [Real exposed off-desktop NVIDIA gate](validation/21aq-info-queries/checks.txt):
+  **291/291**. Exact stable same-engine reports and inspector digits; 20 stable
+  reports/readings equal an independent p1 engine and fresh p1 CLI. Dynamic
+  history preserves the earlier bytes and appends its newly executed read;
+  date/time matches within a clock second and advances across rollover.
+  Signed oid, stale/forged/wrong-type capture refusals, zero consistency count.
+- All 82 earlier routes pass or retain roundtrip's 11 known CRLF failures.
+  Acceptance passes on isolated retry; initial 111.6 ms target miss retained.
+  The batch used the pre-fix signed-ID validator on the new route. Final
+  rebuilt gate and six affected routes pass, zero unresolved failures.
+- Native builds, protocol 47 groups, CTest 2/2, CLI smoke, V01 **1294/1294**,
+  current-tally V14, local links and diff check pass. Final acceptance **48/48**,
+  90.4 ms. Operational **179/196**, visual **80/80**.
+- Commands, retained failures, screenshots and results:
+  [summary](validation/21aq-native/summary.txt),
+  [batch](validation/21aq-native/regressions.txt),
+  [final routes](validation/21aq-native/final-routes.txt).
+
+Stopped before [21ar](sessions/21ar.md).
+
+# 21ar - Geometry queries (2026-10-04, D-127)
+
+The [real exposed off-desktop NVIDIA gate](validation/21ar/geometry-queries/checks.txt)
+passes 330/330. Twenty-four explicit captured readings equal same-engine typed
+prints, an independent p1 engine and fresh p1 CLI to their printed digits.
+Film/string dihedral, quadratic midpoint/Lagrange interior control points,
+non-star curvature setup and capture refusals are demonstrated. Initial reads
+preserve energy/topology and check_count is zero. All spellings alias demonstrated
+expression nodes; operational 180/196 and visual 80/80. No numerical change.
+Earlier-route results, other checks and failed fixtures:
+[summary](validation/21ar-native/summary.txt),
+[regressions](validation/21ar-native/regressions.txt).
+Next 21as; stopped before curvature energy settings.
+
+
+## 21as - Curvature energy settings (2026-10-04, D-128)
+
+The real exposed off-desktop Qt/GPU gate `--verify-curvature-settings` passes
+403/403. Each supported registry form executes explicit on/off commands;
+owner curvature flags and exact energy/coordinates/residuals match an
+independent p1 engine and fresh p1 CLI through g 5. Constrained mound and
+converted named boundary-curvature cases are included. Coupled switches,
+inert refresh, irrelevant/NO_MODEL refusals and real missing-force recovery
+are checked. div_normal_curvature is unavailable with published errors
+1646/1761. No numerical method or parser changes. Additive v1 owner fields.
+
+[Gate](validation/21as/curvature-settings/checks.txt),
+[complete validation and retained initial attempts](validation/21as-native/summary.txt).
+Operational 181/196, visual authoring 80/80. Next 21at; stopped before it.
+
+## 21at - Second order and metric flows (2026-10-04, D-129)
+
+The real exposed off-desktop Qt/GPU gate `--verify-second-order` passes
+344/344. On fe/cube.fe after g 5; r; g 5, the saddle, lanczos and eleven
+named hessian_menu forms print stdout identical to an independent p1 engine
+that types the same commands and replies. Energies, bodies, second-order
+settings and coordinates match exactly, and the fresh p1 CLI prints every
+line and digit. sobolev and sobolev_seek match on the catenoid. Dirichlet,
+metric conversion with a metric, metric_convert (1329), blas_flag, menu F and
+squared_gradient with hessian_normal are refused with published reasons, and
+the gate demonstrates each one. No numerical change.
+
+[Gate](validation/21at/second-order/checks.txt),
+[complete validation and retained initial attempts](validation/21at-native/summary.txt).
+Operational 185/196, visual authoring 80/80. Next 21au.
+
+## 21au - Evolution flow models (2026-10-04, D-130)
+
+The real exposed off-desktop Qt/GPU gate `--verify-flow-models` passes
+268/268. Each flow model switch, on and off, runs through its production form
+and is typed in an independent p1 engine. Published flags, coefficients,
+energy and every coordinate after g 10 are equal, and the fresh p1 CLI is
+equal as well. Baselines without the switch show each effect except for
+pinning (a measured note). sobolev_mode is unavailable, and the bodiless,
+string and quadratic refusals are checked. No numerical change.
+
+[Gate](validation/21au/flow-models/checks.txt),
+[validation](validation/21au-native/summary.txt). Operational 186/196,
+visual authoring 80/80. Next 21av.
+
+## 21av - Numeric settings and extrapolation (2026-10-04, D-131)
+
+The real exposed off-desktop Qt/GPU gate `--verify-numeric-settings` passes
+218/218. Each numeric switch, on and off, gives the same printed lines, state
+and coordinates after g 10 as an independent p1 engine and a fresh p1 CLI.
+extrapolate and e print the same report. Aliases, approx_curv off and utest
+match their typed commands. The approx_curv and stability_test crashes are
+demonstrated in throwaway CLIs. No numerical change.
+
+[Gate](validation/21av/numeric-settings/checks.txt),
+[validation](validation/21av-native/summary.txt). Operational 188/196,
+visual authoring 80/80. Next 21aw.
+
+## 21aw - Console output settings and exec (2026-10-04, D-132)
+
+The real gate `--verify-output-settings` passes 197/197: each output switch,
+an exec string and the sprintf builder, warning_messages and the subcommand
+prompt match an independent p1 engine and a fresh p1 CLI transcript.
+[Gate](validation/21aw/output-settings/checks.txt),
+[validation](validation/21aw-native/summary.txt). Operational 190/196.
+
+## 21ax - Interpreter control and breakpoints (2026-10-04, D-133)
+
+The real gate `--verify-debugger` passes 91/91. A breakpoint set on a Program
+block stops both engines at the same Debug prompt as the typed breakpoint.
+Step, Continue and Abort end the command identically, and exprint and alice
+match. whereami and the single unset are demonstrated as unavailable.
+[Gate](validation/21ax/debugger/checks.txt),
+[validation](validation/21ax-native/summary.txt). Operational 191/196,
+visual 80/80. Next 21ay.
+
+## 21ay - Memory and profiling diagnostics (2026-10-04, D-134)
+
+The real gate `--verify-memory-diagnostics` passes 109/109. Each diagnostic
+form prints the same output as the typed command in two engines and in a
+fresh CLI; only dump_memlist's process-specific sizes and addresses are not
+compared. Captures made before renumber_all or reorder_storage are refused.
+[Gate](validation/21ay/memory-diagnostics/checks.txt),
+[validation](validation/21ay-native/summary.txt). Operational 193/196,
+visual 80/80. Next 21az.
+
+## 21az - Platform and developer toggles (2026-10-04, D-135)
+
+The real gate `--verify-platform-toggles` passes 144/144. Each toggle matches
+the typed command in two engines and a fresh CLI, including the
+binary_printf byte order and the autorecalc effect.
+[Gate](validation/21az/platform-toggles/checks.txt),
+[validation](validation/21az-native/summary.txt).
+
+## 21ba - Optional builds: METIS and MPI (2026-10-04, D-136)
+
+The real gate `--verify-optional-builds` passes 58/58. The capabilities match
+this build, which has neither METIS nor MPI. Every disabled control names
+its reason, and the typed commands show the same reason. parallel_exec and
+task_exec 0 match exec.
+[Gate](validation/21ba/optional-builds/checks.txt),
+[validation](validation/21ba-native/summary.txt). Phase 21 closes:
+operational 196/196, visual authoring 80/80. Next 22.
+
+## Phase 22 - Usability and performance (2026-10-04, D-137/D-138)
+
+The real gate `--verify-usability` passes 68/68 in three runs. It covers
+keyboard-only journeys, DPI and layout at scale factors 1, 1.5 and 2, Stop
+handling in under 5 ms, an event loop under 100 ms during a long solve and
+heavy output, small-model state within 27 ms, and orbit at 74 frames/s or
+more on 6144 facets. Cancellation latency, CLI against bridge timing and
+memory are reported. The fixes are the bridge chunk byte budget, the console
+output trimming and the dock tab titles.
+[Gate](validation/22/usability/checks.txt),
+[measurements](validation/22/usability/measurements.txt),
+[validation](validation/22-native/summary.txt). Next 23.

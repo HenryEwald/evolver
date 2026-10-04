@@ -14,9 +14,9 @@ by the phase-21 coordinator ([session 21](sessions/21.md)).
 
 | Class | Rows | Share of denominator |
 | --- | --- | --- |
-| implemented | 173 | 88.3% |
-| partial | 7 | 3.6% |
-| not started | 16 | 8.2% |
+| implemented | 196 | 100.0% |
+| partial | 0 | 0.0% |
+| not started | 0 | 0.0% |
 | **denominator** | **196** | 100% |
 | reviewed exclusions (not counted) | 2 | - |
 | language constructs counted in the authoring inventory (not counted here) | 2 | - |
@@ -25,8 +25,8 @@ by the phase-21 coordinator ([session 21](sessions/21.md)).
 
 | Category | Implemented | Partial | Not started | Excluded |
 | --- | --- | --- | --- | --- |
-| analysis | 33 | 4 | 6 | 0 |
-| diagnostics | 0 | 0 | 2 | 0 |
+| analysis | 43 | 0 | 0 | 0 |
+| diagnostics | 2 | 0 | 0 | 0 |
 | display | 52 | 0 | 0 | 0 |
 | evolution | 18 | 0 | 0 | 0 |
 | export | 4 | 0 | 0 | 0 |
@@ -34,57 +34,20 @@ by the phase-21 coordinator ([session 21](sessions/21.md)).
 | files | 7 | 0 | 0 | 2 |
 | help | 1 | 0 | 0 | 0 |
 | mesh | 19 | 0 | 0 | 0 |
-| model | 24 | 0 | 2 | 0 |
-| parallel | 0 | 0 | 1 | 0 |
-| program | 0 | 1 | 0 | 0 |
+| model | 26 | 0 | 0 | 0 |
+| parallel | 1 | 0 | 0 | 0 |
+| program | 1 | 0 | 0 | 0 |
 | selection | 1 | 0 | 0 | 0 |
 | session | 1 | 0 | 0 | 0 |
 | startup | 9 | 0 | 0 | 0 |
-| toggles | 3 | 2 | 5 | 0 |
+| toggles | 10 | 0 | 0 | 0 |
 
 ## Outstanding rows
 
 | Row | Category | Status | Card |
 | --- | --- | --- | --- |
-| `analysis.element_lists` | analysis | implemented_partial | [21ap](sessions/21ap.md) |
-| `analysis.energy_force` | analysis | planned | [21ap](sessions/21ap.md) |
-| `analysis.quantities` | analysis | implemented_partial | [21ao](sessions/21ao.md) |
-| `analysis.hessian` | analysis | implemented_partial | [21at](sessions/21at.md) |
-| `analysis.metric_flows` | analysis | planned | [21at](sessions/21at.md) |
-| `analysis.metis` | analysis | implemented_partial | [21ba](sessions/21ba.md) |
-| `analysis.profiling` | analysis | planned | [21ay](sessions/21ay.md) |
-| `program.execute` | program | implemented_partial | [21aw](sessions/21aw.md) |
-| `toggle.solver` | toggles | implemented_partial | [21at](sessions/21at.md) |
-| `toggle.numeric` | toggles | inventory | [21av](sessions/21av.md) |
-| `toggle.output` | toggles | planned | [21aw](sessions/21aw.md) |
-| `debug.memory` | diagnostics | inventory | [21ay](sessions/21ay.md) |
-| `parallel.mpi` | parallel | inventory | [21ba](sessions/21ba.md) |
-| `analysis.extrapolation` | analysis | planned | [21av](sessions/21av.md) |
-| `analysis.geometry_queries` | analysis | inventory | [21ar](sessions/21ar.md) |
-| `analysis.info_queries` | analysis | inventory | [21aq](sessions/21aq.md) |
-| `model.orientation_and_wrap` | model | inventory | [21an](sessions/21an.md) |
-| `model.quantity_conversion` | model | inventory | [21ao](sessions/21ao.md) |
-| `debug.interpreter` | diagnostics | inventory | [21ax](sessions/21ax.md) |
-| `toggle.curvature` | toggles | planned | [21as](sessions/21as.md) |
-| `toggle.hessian_modes` | toggles | implemented_partial | [21at](sessions/21at.md) |
-| `toggle.flow_models` | toggles | inventory | [21au](sessions/21au.md) |
-| `toggle.platform_debug` | toggles | inventory | [21az](sessions/21az.md) |
 
 ## Continuation cards (phase 21 must close)
 
 | Card | Rows |
 | --- | --- |
-| [21an](sessions/21an.md) | `model.orientation_and_wrap` |
-| [21ao](sessions/21ao.md) | `analysis.quantities`, `model.quantity_conversion` |
-| [21ap](sessions/21ap.md) | `analysis.element_lists`, `analysis.energy_force` |
-| [21aq](sessions/21aq.md) | `analysis.info_queries` |
-| [21ar](sessions/21ar.md) | `analysis.geometry_queries` |
-| [21as](sessions/21as.md) | `toggle.curvature` |
-| [21at](sessions/21at.md) | `analysis.hessian`, `analysis.metric_flows`, `toggle.solver`, `toggle.hessian_modes` |
-| [21au](sessions/21au.md) | `toggle.flow_models` |
-| [21av](sessions/21av.md) | `toggle.numeric`, `analysis.extrapolation` |
-| [21aw](sessions/21aw.md) | `program.execute`, `toggle.output` |
-| [21ax](sessions/21ax.md) | `debug.interpreter` |
-| [21ay](sessions/21ay.md) | `analysis.profiling`, `debug.memory` |
-| [21az](sessions/21az.md) | `toggle.platform_debug` |
-| [21ba](sessions/21ba.md) | `analysis.metis`, `parallel.mpi` |

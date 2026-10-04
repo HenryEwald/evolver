@@ -1,0 +1,14 @@
+warning: in the working copy of 'gui/CMakeLists.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'gui/actionform.cpp', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'gui/actions.h', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'gui/commands/coverage.csv', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'gui/main.cpp', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'gui/protocol/schema.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'gui/shell.cpp', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'planning/gui/coverage-authoring.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'planning/gui/coverage-operational.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'planning/gui/sessions/21an.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'planning/gui/sessions/21ao.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'planning/gui/sessions/21aq.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'planning/gui/validation/V01-check-contracts.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'planning/gui/validation/regression-routes.txt', LF will be replaced by CRLF the next time Git touches it

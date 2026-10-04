@@ -66,6 +66,20 @@ QString boolWord(const QJsonObject &solver,const char *key)
 
 }
 
+// 21au: the flow model switches in dock order.
+static QStringList flowModelWords()
+{
+    return {"sobolev_mode","dirichlet_mode","deturck","zener_drag","pinning",
+            "self_similar","ambient_pressure","volgrads_every","homothety"};
+}
+
+// 21av: numeric switches and extrapolation reports in dock order.
+static QStringList numericActions()
+{
+    return {"numeric.estimate","numeric.post_project","numeric.normal_motion","numeric.old_area",
+            "numeric.approx_curv","analysis.extrapolate","analysis.stability_test","analysis.utest"};
+}
+
 void Shell::buildEvolutionPanel()
 {
     auto page=new QWidget;
@@ -135,6 +149,39 @@ void Shell::buildEvolutionPanel()
         manual->setOpenExternalLinks(true); topologyLayout->addRow(manual);
     }
     outer->addWidget(topology);
+
+    // 21au: flow model switches with the engine's published state.
+    auto flows=new QGroupBox("Flow models");
+    flows->setObjectName("flowModelsPanel");
+    auto flowsLayout=new QFormLayout(flows);
+    for(const auto &word : flowModelWords()) {
+        const QString id="flow."+word;
+        const auto spec=Actions::find(id);
+        auto button=new QPushButton(spec->title); button->setObjectName("solverControl_"+id);
+        connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
+        auto published=new QLabel("unknown"); published->setObjectName("flowState_"+word);
+        published->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        flowsLayout->addRow(button,published);
+        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
+        manual->setOpenExternalLinks(true); flowsLayout->addRow(manual);
+    }
+    outer->addWidget(flows);
+
+    // 21av: numeric switches and extrapolation.
+    auto numeric=new QGroupBox("Numeric settings and extrapolation");
+    numeric->setObjectName("numericSettingsPanel");
+    auto numericLayout=new QFormLayout(numeric);
+    for(const auto &id : numericActions()) {
+        const auto spec=Actions::find(id);
+        auto button=new QPushButton(spec->title); button->setObjectName("solverControl_"+id);
+        connect(button,&QPushButton::clicked,this,[this,id] { openActionForm(id); });
+        auto published=new QLabel(id.startsWith("numeric.")?"unknown":""); published->setObjectName("numericState_"+id.section('.',1));
+        published->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        numericLayout->addRow(button,published);
+        auto manual=new QLabel("<a href=\""+Actions::manualUrl(*spec,Actions::documentationRoot())+"\">Manual</a>");
+        manual->setOpenExternalLinks(true); numericLayout->addRow(manual);
+    }
+    outer->addWidget(numeric);
 
     auto gravity=new QGroupBox("Gravity");
     auto gravityLayout=new QVBoxLayout(gravity);
@@ -431,6 +478,34 @@ void Shell::renderSolver()
         const auto text=value.isUndefined()?QString("unknown"):
             value.isBool()?(value.toBool()?QString("on"):QString("off")):value.toString();
         findChild<QLabel *>("topologyState_"+id)->setText(text);
+    }
+    const auto flow=publishedValues().value("flow_settings").toObject();
+    for(const auto &word : flowModelWords()) {
+        const QString id="flow."+word;
+        const auto spec=Actions::find(id);
+        const auto status=Actions::availability(*spec,publishedValues(),haveEngineState());
+        auto button=findChild<QPushButton *>("solverControl_"+id);
+        button->setEnabled(status.usable()); button->setToolTip(status.usable()?spec->summary:status.explanation);
+        const auto value=flow.value(word);
+        QString text=value.isUndefined()?QString("unknown"):value.toBool()?QString("on"):QString("off");
+        // The coefficient each switch uses, where the engine publishes one.
+        const QString coefficient=word=="deturck"?"deturck_factor":word=="zener_drag"?"zener_coeff":
+            word=="self_similar"?"self_sim_coeff":word=="ambient_pressure"?"ambient_pressure_value":
+            word=="homothety"?"homothety_target":QString();
+        if(!value.isUndefined() && !coefficient.isEmpty())
+            text+=" ("+coefficient+" "+(flow.contains(coefficient)?flow.value(coefficient).toString():QString("not defined"))+")";
+        findChild<QLabel *>("flowState_"+word)->setText(text);
+    }
+    const auto numericState=publishedValues().value("numeric_settings").toObject();
+    for(const auto &id : numericActions()) {
+        const auto spec=Actions::find(id);
+        const auto status=Actions::availability(*spec,publishedValues(),haveEngineState());
+        auto button=findChild<QPushButton *>("solverControl_"+id);
+        button->setEnabled(status.usable()); button->setToolTip(status.usable()?spec->summary:status.explanation);
+        if(!id.startsWith("numeric.")) continue;
+        const auto value=numericState.value(id.section('.',1));
+        findChild<QLabel *>("numericState_"+id.section('.',1))->setText(
+            value.isUndefined()?QString("unknown"):value.toBool()?QString("on"):QString("off"));
     }
     solverRefreshing=true;
     for(const auto &id : {"evolve.optimize","analysis.ritz","evolve.move","evolve.recalc","evolve.pause","evolve.notch","evolve.burchard","evolve.jiggle_once","evolve.longj","evolve.gravity","evolve.gravity_toggle","evolve.gravity_prompt","evolve.gravity_assign"}) {

@@ -171,9 +171,13 @@ info_only with the "<tt>fix</tt> <i>quantityname</i>" and
 <p>
 <a name="quantity value"></a>
 <a name="value"></a>
+<a name="total"></a>
 The value of a quantity may be displayed with the 
 <a href="single.htm#A">A</a> or <a href="single.htm#v">v</a> commands,
-or as an expression "quantityname.value".  Furthermore, using the
+or as an expression "quantityname.value" or "total quantityname".
+For example, <tt>print total vol</tt> prints the same stored quantity value
+as <tt>print vol.value</tt>; <tt>total</tt> takes a named quantity, not an
+element or method instance.  Furthermore, using the
 quantity name as an element attribute evaluates to the sum of all
 the applicable component instance values on that element.  For example,
 supposing there is a quantity named <tt>vol</tt>, one could do

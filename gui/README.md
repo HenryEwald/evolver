@@ -750,3 +750,175 @@ extra attribute at run time, as a single value or a vector. Each form
 previews the exact command and links its manual entry. The native
 --verify-runtime-attributes gate compares the forms with an independent p1
 engine and fresh CLI on cube, mound and cat.
+
+## Element orientation, wrap and flags (21an)
+
+Model > Reverse orientation reverses edges or facets. Model > Set facet front
+body and Set facet back body install a facet on a body the engine has
+published, or clear it. Model > Set bare, hit_partner, no_refine, noncontent
+and nodisplay flag set or clear one flag on the element types that take it.
+Each works on every element of a type, with the shared where choices, or on
+the captured confirmed selection, and shows that element's current published
+value. Model > Wrap vertex moves a captured vertex by torus period shifts or a
+symmetry group element code. The native --verify-element-orientation gate
+compares the forms with an independent p1 engine and fresh CLI on cube and
+twointor.
+
+## Quantity tools (21ao)
+
+Analysis > Report quantities sends Q. Analysis > List quantity declaration
+and List method instance declaration print one declaration, including its
+global, ignore_constraints and ignore_fixed options, and show the published
+values first. Analysis > List elements on quantity and on method instance
+list the vertices, edges or facets that do or do not contribute. Model >
+Convert to named quantities shows the published everything_quantities mode
+and is disabled once converted. View > Publish display sends showq. The
+native --verify-quantity-tools gate compares the forms with an independent p1
+engine, a -q engine, the everything_quantities datafile keyword and a fresh
+CLI on cube.
+
+21ap adds Analysis > List attributes and List procedures, each with an exact
+preview and its own local manual section. List elements accepts a generator
+or Use selection from the confirmed element browser. `show` and `showq` use
+the existing View controls. `--verify-element-reports DIR` checks reports in
+the real window against typed commands in the same engine, an independent
+engine and a fresh CLI.
+
+21ap1 adds built-in i energy/model information and E force dumps to Analysis.
+E uses its ordinary filename prompt; the form shows the reply and overwrite
+behavior. The Selection inspector and Analysis menu offer explicit reads of
+mean_curvature and vertexnormal for an engine-confirmed vertex. Each form
+previews the exact print and temporary report redirection; its printed digits
+appear in Selection and Console. Results clear on a later revision. These
+reads can evaluate model expressions and are never automatic refresh queries.
+The engine publishes that mean_curvature has no simplex implementation and
+E prints force components only in space dimensions 2 and 3. The energy spelling
+is a quantity-role keyword, authored in the existing quantity editor (21p).
+--verify-energy-force DIR exercises real GPU/engine reports, same-engine and
+fresh-CLI parity, capability explanations and recoverable normal errors.
+
+21aq adds an Information group in Advanced Analysis and matching Analysis
+actions for engine command history, the current datafile name and date/time,
+the datafile header (topinfo), definitions/toggles (bottominfo), procedure
+names and named quantity totals. Reports appear in Console. The existing
+List procedures action serves the procedures spelling. total name is an
+expression alias of name.value; the form requires a published quantity.
+The existing expression builder also represents datafilename, date_and_time,
+length, area, valence, oid and total as typed nodes.
+
+Selection and Information offer explicit length (edge), area (facet),
+valence (vertex/edge/facet/body) and oid (all element types) reads on
+confirmed captures. Facetedge valence is refused because the legacy engine
+reports internal error 1298. Oriented-ID captures retain a signed ordinal;
+forms refuse stale, forged and wrong-type operands. Exact previews include
+the temporary report path, and printed digits clear on a later revision.
+Automatic refresh does not evaluate these expressions.
+--verify-info-queries DIR runs the real GPU/engine gate. Stable reports and
+digits match same-engine typed commands, an independent p1 engine and fresh
+CLI. History gains the new read itself before evaluation, so a second read
+preserves the earlier bytes and appends one entry. Date/time reads are compared
+within one clock second and then checked across a deliberate clock rollover.
+
+Card 21ar: Analysis > Inspect element geometry attributes, Advanced Analysis >
+Geometry queries and Selection share explicit confirmed-element reads. midv
+requires a quadratic edge; dihedral requires a soap-film edge or string vertex.
+All eight attributes also have expression nodes; dihedral validation uses the
+author model representation. sqcurve uses the engine's
+non-star curvature routine; meaningful values require the energy/quantity
+setup described in the local manual. Results retain printed digits and clear
+on the next revision. Gate: `--verify-geometry-queries DIR` (real engine/window).
+
+
+`--verify-curvature-settings DIR` (21as) drives the real Advanced Analysis
+curvature forms, with exact command previews and local manuals. The dock
+shows only settings used by the published energy setup and displays owner
+flags. Legacy curvature switches have same-engine state, independent p1
+engine and fresh p1 CLI energy/coordinate parity after g 5; boundary_curvature
+also covers constrained and named-method samples. div_normal_curvature is
+accurately unavailable because the engine has no force implementation.
+
+`--verify-second-order DIR` (21at) drives the Advanced Analysis group
+"Saddle, Lanczos, metric flows and Hessian menu". The cube is refined with
+g 5; r; g 5. The saddle, lanczos and named hessian_menu forms then print the
+same lines, energies, settings and coordinates as an independent p1 engine
+that types the same commands and replies, and as a fresh p1 CLI. sobolev runs
+on the catenoid. Unavailable engine paths are refused with the published
+reason and demonstrated: dirichlet, blas_flag, metric conversion with a
+metric, hessian_menu F, and squared_gradient with hessian_normal.
+
+`--verify-flow-models DIR` (21au) drives Evolution > Flow models. For eight
+switches it loads a sample that the switch affects. It runs on and then off
+through the production form, typed in an independent p1 engine, and replayed
+in a fresh p1 CLI, followed by g 10 (hessian_seek for dirichlet_mode). Flags,
+coefficients, energy and every coordinate are compared digit for digit, and
+an independent baseline without the switch shows its effect. pinning shows no
+observable effect, which is recorded as a note. The route also checks the
+blank reply, the unavailable sobolev_mode, and the bodiless, string and
+quadratic refusals.
+
+`--verify-numeric-settings DIR` (21av) drives Evolution > Numeric settings
+and extrapolation. estimate, post_project, normal_motion and old_area each
+run on and then off through their forms and are typed in an independent p1
+engine. The printed lines of the following g 10, published settings, energy
+and coordinates are equal in both engines and in a fresh p1 CLI. The route
+also checks extrapolate and the letter e alias over three refinement levels,
+the check_increase, effective_area and metric_conversion aliases, approx_curv
+off, utest on simplex3, and the stability_test refusal. Throwaway CLIs
+demonstrate the approx_curv and stability_test crashes.
+
+`--verify-output-settings DIR` (21aw) drives Advanced Analysis > Console
+output and execution. Each output switch, on and then off, runs through its
+form and is typed in an independent p1 engine. A fixed script then runs in
+both engines, and its stdout and stderr transcripts must be identical; only
+the verbose memory report is masked. A fresh p1 CLI prints every line. The
+route measures the effect of each switch, checks print warning_messages,
+exec with a string literal and with sprintf running the same procedure, and
+the subcommand prompt answered in both engines.
+
+`--verify-debugger DIR` (21ax) applies a program text with pp and qq to the
+Program dock and runs it in the simulation. An independent p1 engine reads
+the same file. The route sets a breakpoint on pp's second printf block, on
+the file line it finds in the text, and calls qq. It checks that both
+engines stop at the same Debug prompt and that Step, Continue and Abort give
+identical output, then checks exprint, Unset all, the inactive breakpoint
+after a re-Run, and alice. whereami and the single unset are refused, and
+their failures are demonstrated. A fresh p1 CLI prints every line.
+
+`--verify-memory-diagnostics DIR` (21ay) drives Advanced Analysis > Memory
+and profiling diagnostics. Each form and the command typed in an independent
+p1 engine print the same output, and a fresh p1 CLI prints it too. The
+exception is dump_memlist, whose process-specific sizes and addresses are
+not compared; only its sections are. The route checks that reorder_storage
+(with all five order keys) and renumber_all change the storage walk and the
+ids, and that captures made before either command are refused, whether the
+command came from the control or was typed.
+
+`--verify-platform-toggles DIR` (21az) checks each platform and developer
+toggle against the typed command in an independent p1 engine and in a fresh
+p1 CLI. It covers the binary_printf byte order, the parse trace,
+itdebug/memdebug runs, assume_oriented on a curvature sample, and autorecalc
+with a tension change. It also checks the ysmp, ribiere and blas_flag
+aliases and the unavailable mpi_debug.
+`--verify-optional-builds DIR` (21ba) checks that the METIS and MPI
+capabilities match this build. Each disabled control names its reason, and
+the typed command shows it. parallel_exec and task_exec 0 print what exec
+prints, and mpi_task reads 0.
+
+`--verify-usability DIR` (phase 22) runs the keyboard-only journeys and
+measures the GUI_PLAN section 6 targets on the D-137 fixtures. It writes
+them to `measurements.txt`. It also starts child GUIs with
+`--verify-layout DIR` at QT_SCALE_FACTOR 1, 1.5 and 2, which check clipped
+buttons, elided dock tabs, the console line, the menu bar and the viewport.
+It runs serially, because it needs keyboard focus. Shortcuts:
+
+| Operation | Shortcut |
+| --- | --- |
+| Step | F10 |
+| Run | F5 |
+| Stop | Shift+F5 |
+| Refine | Ctrl+R |
+| Refresh state | Ctrl+Shift+R |
+| Restart engine | Ctrl+Shift+N |
+| Startup options | Ctrl+Shift+O |
+| Action search | Ctrl+Shift+A |
+| Console | Ctrl+L |

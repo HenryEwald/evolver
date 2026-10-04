@@ -1,0 +1,43 @@
+21ax - Interpreter control and breakpoints (2026-10-04, D-133)
+
+PASS real exposed Qt window off desktop, real isolated p1 engine,
+NVIDIA GeForce RTX 4080 SUPER, OpenGL 4.6.0 NVIDIA 591.86.
+Final gate 91/91 (../21ax/debugger/checks.txt).
+Screenshot inspected: Program dock with the applied pp/qq program, its Run
+status and the Debugging group.
+
+The program text (pp with three printfs and two g steps; qq calling pp) is
+applied in the Program dock and Run in the simulation; an independent p1
+engine reads the same file. Before a Run the breakpoint control refuses.
+After it, the breakpoint form from pp's second printf block previews
+"breakpoint pp 5", which is the line the gate finds in the file text. Both
+engines publish the live breakpoint. Call procedure (exec "qq") and the typed
+exec stop both engines at Debug ("pp" line 5); Step stops both at line 6;
+Continue prints third and outer done identically; a second hit and Abort
+ends the whole command with 3234 in both. Step/Continue/Abort are refused at
+the main prompt. exprint prints the original text. Unset all clears both.
+After a second Run the redefined pp's breakpoint is published inactive and
+qq runs through. alice answers its three prompts identically in both. Every
+printed line also appears in a fresh p1 CLI replay ("source file stdin, line
+N" counts each engine's own input and is masked).
+
+Unavailable, with published reasons and demonstrations:
+- whereami: a throwaway CLI at the breakpoint terminates abnormally.
+- unset breakpoint name line: typed gives syntax error 2333 and the
+  breakpoint stays (the grammar has only unset breakpoints).
+phase is an alias of the demonstrated expression attribute; on/off are the
+toggle forms' state choices. No interpreter, parser or numerical change.
+
+PASS GUI build (gui-build.txt); protocol 47 groups; CTest 2/2; V01
+1282/1282; current-tally V14: operational 191/196, visual 80/80; CLI smoke;
+local anchors (links.txt); git diff --check.
+Earlier routes: regressions.txt, 90 routes, 0 FAIL; roundtrip retains its 11
+known CRLF checks. After the batch, the Debugging refusal note was kept
+across dock refreshes (one intermittent gate check, 90/91); the final gate
+passes 91/91. The recorded binaries also hold the 21ay sources, which do not
+touch the Program dock.
+Retained initial attempts (build-21-gui/r21ax-try): 94/96 (stdin line in
+the abort message; single unset is a syntax error), 95/96, 89/89, 91/91.
+
+Commands: as 21av, with -Routes debugger, -Out planning/gui/validation/21ax.
+21ax closes debug.interpreter. Next 21ay.

@@ -8,7 +8,9 @@
 #include "engine.h"
 #include "shell.h"
 #include <QAction>
+#include <QJsonArray>
 #include <QJsonObject>
+#include <QFileInfo>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -39,8 +41,10 @@ QString Shell::captureMeshOperand(const ParamSpec &parameter,QString *value)
     // Bound retained captures. An evicted form refuses; it cannot retarget.
     if(meshOperands.size()>=64) meshOperands.clear();
     const auto token=QUuid::createUuid().toString();
-    meshOperands.insert(token,{selection,engine->session});
-    *value=parameter.choices.size()>1?selection.reference():
+    meshOperands.insert(token,{selection,engine->session,selectionEntry});
+    *value=parameter.orientedReference?
+        selection.typeWord()+"["+(selection.inverted?"-":"")+QString::number(selection.ordinal)+"]":
+        parameter.choices.size()>1?selection.reference():
         (selection.inverted && selection.type!=ElementKey::Vertex?"-":"")+QString::number(selection.ordinal);
     return token;
 }
@@ -58,10 +62,15 @@ QString Shell::meshOperandProblem(const ActionSpec &action,const QMap<QString,QS
         if(it->session!=engine->session || key.generation!=engine->stateGeneration ||
            key.revision!=engine->stateRevision)
             return "A captured operand is stale. Select and capture each element again.";
-        const auto expected=parameter.choices.size()>1?key.reference():
+        const auto expected=parameter.orientedReference?
+            key.typeWord()+"["+(key.inverted?"-":"")+QString::number(key.ordinal)+"]":
+            parameter.choices.size()>1?key.reference():
             (key.inverted && key.type!=ElementKey::Vertex?"-":"")+QString::number(key.ordinal);
         if(!parameter.choices.contains(key.typeWord()) || values.value(parameter.id)!=expected)
             return "The operand does not match its confirmed typed, oriented identity.";
+        if(action.id=="analysis.dihedral" &&
+           key.typeWord()!=(publishedValues().value("representation").toString()=="string"?"vertex":"edge"))
+            return "dihedral requires a string vertex (ERROR 1466) or soap-film edge (ERROR 1465).";
         operands << key;
     }
     for(int i=0;i<operands.size();++i)
@@ -108,6 +117,154 @@ QString Shell::elementCreationProblem(const ActionSpec &action,const QMap<QStrin
     return QString();
 }
 
+// 21an. Measured with bin/evolver.exe -p1 on fe/cube.fe: `set facet frontbody
+// 9` with no body 9 silently clears the facet's body and `frontbody 0` makes
+// it some other body, so only a published body is sent. Period shifts need
+// the torus model, one shift per period (space dimension).
+QString Shell::elementFlagProblem(const ActionSpec &action,const QMap<QString,QString> &values) const
+{
+    if(action.coverageRow!="model.orientation_and_wrap" || !haveEngineState()) return QString();
+    const auto published=publishedValues();
+    if((action.id=="model.frontbody" || action.id=="model.backbody") && values.value("operation")=="set") {
+        const auto body=values.value("body").trimmed();
+        for(const auto &v : published.value("bodies").toArray())
+            if(v.toObject().value("ordinal").toString()==body) return QString();
+        const auto listed=published.value("bodies_listed").toString().toLongLong();
+        const auto total=published.value("counts").toObject().value("bodies").toString().toLongLong();
+        return listed<total?
+            QString("Body %1 is not in the engine's published body list, which is truncated; it cannot be confirmed.").arg(body):
+            QString("There is no body %1 in this model. Create one with Create body.").arg(body);
+    }
+    if(action.id=="model.wrap_vertex" && values.value("transform")=="torus period shifts") {
+        if(!published.value("capabilities").toObject().value("torus").toBool())
+            return "Period shifts need a torus model; use a group element code.";
+        const auto dimension=published.value("space_dimension").toString().toLongLong();
+        const auto given=values.value("shifts").split(QRegularExpression("[\\s,]+"),Qt::SkipEmptyParts).size();
+        if(given!=dimension)
+            return QString("Enter exactly %1 period shifts, one per period.").arg(dimension);
+    }
+    return QString();
+}
+
+// 21ao. The published quantity entry with this name, or the quantity whose
+// attached method instance has it.
+static QJsonObject publishedQuantity(const QJsonObject &published,const QString &name,
+                                     bool instance,QJsonObject *method=nullptr)
+{
+    for(const auto &item : published.value("quantities").toArray()) {
+        const auto q=item.toObject();
+        if(!instance) { if(q.value("name").toString()==name) return q; continue; }
+        for(const auto &m : q.value("methods").toArray())
+            if(m.toObject().value("name").toString()==name) {
+                if(method) *method=m.toObject();
+                return q;
+            }
+    }
+    return QJsonObject();
+}
+
+// 21ao. Measured with bin/evolver.exe -p1 on fe/cube.fe: an unknown name is
+// ERROR 4004 (on_quantity), 3813 (on_method_instance) or 1899 (list), so a
+// quantity is checked against the published list. Method instances are
+// published only when attached to a quantity, and `define method_instance`
+// can add others, so an unpublished instance name is left to the engine.
+QString Shell::quantityToolProblem(const ActionSpec &action,const QMap<QString,QString> &values) const
+{
+    if((action.id!="analysis.list_quantity" && action.id!="analysis.on_quantity" &&
+        action.id!="analysis.total") || !haveEngineState())
+        return QString();
+    const auto published=publishedValues();
+    const auto name=values.value("name").trimmed();
+    if(!publishedQuantity(published,name,false).isEmpty()) return QString();
+    const auto listed=published.value("quantities_listed").toString().toLongLong();
+    const auto total=published.value("counts").toObject().value("quantities").toString().toLongLong();
+    return listed<total?
+        QString("Quantity %1 is not in the engine's published quantity list, which is truncated; it cannot be confirmed.").arg(name):
+        QString("There is no quantity %1 in this model.").arg(name);
+}
+
+// 21an. What the engine last published for the captured element, so the form
+// shows the value its command changes.
+QString Shell::operandCurrentValue(const ActionSpec &action,const QMap<QString,QString> &values) const
+{
+    // 21at: the published owner flag the toggle changes.
+    if(action.id=="hessian.metric_convert" || action.id=="hessian_menu.project_constraints") {
+        if(!haveEngineState()) return QString();
+        const auto so=publishedValues().value("second_order").toObject();
+        const QString key=action.id=="hessian.metric_convert"?"metric_convert":"move_constraints";
+        if(!so.contains(key)) return "Current: not published by this engine";
+        const bool on=so.value(key).toBool();
+        return action.id=="hessian.metric_convert"?
+            QString("Current: metric_convert %1").arg(on?"on":"off"):
+            QString("Current: projecting global constraints in move %1; M changes it to %2")
+                .arg(on?"on":"off",on?"off":"on");
+    }
+    // 21ao: the published quantity, method instance or quantity mode.
+    if(action.id=="model.convert_to_quantities") {
+        if(!haveEngineState()) return QString();
+        return publishedValues().value("everything_quantities").toBool()?
+            "Current: everything_quantities 1 (already named quantities)":
+            "Current: everything_quantities 0 (old-style energies)";
+    }
+    if(action.id.startsWith("analysis.") && action.coverageRow!="model.orientation_and_wrap") {
+        if(!haveEngineState()) return QString();
+        const bool instance=action.id.endsWith("method_instance");
+        const auto name=values.value("name").trimmed();
+        QJsonObject m;
+        const auto q=publishedQuantity(publishedValues(),name,instance,&m);
+        if(q.isEmpty())
+            return instance?"Current: "+name+" is not a published method instance (only "
+                            "instances attached to a quantity are published)":
+                            "Current: "+name+" is not a published quantity";
+        if(!instance)
+            return QString("Current: %1 %2 quantity, value %3, %4 method instance%5")
+                .arg(name,q.value("kind").toString(),q.value("value").toString())
+                .arg(q.value("method_count").toString()).arg(q.value("method_count").toString()=="1"?"":"s");
+        QStringList options;
+        if(m.value("global").toBool()) options << "global";
+        if(m.value("ignore_constraints").toBool()) options << "ignore_constraints";
+        if(m.value("ignore_fixed").toBool()) options << "ignore_fixed";
+        return QString("Current: %1 method %2 on %3 of quantity %4, value %5%6")
+            .arg(name,m.value("method").toString(),m.value("element_type").toString(),
+                 q.value("name").toString(),m.value("value").toString())
+            .arg(options.isEmpty()?QString():", "+options.join(", "));
+    }
+    if(action.coverageRow!="model.orientation_and_wrap") return QString();
+    const auto id=action.id=="model.wrap_vertex"?QString("vertex"):QString("operand");
+    if(action.id!="model.wrap_vertex" && values.value("scope")!="confirmed selection")
+        return "Whole model: every "+values.value("element")+
+               " the where condition selects. Capture a selection to see one element's current value.";
+    const auto it=meshOperands.constFind(values.value(id+".identity"));
+    if(it==meshOperands.cend() || it->entry.isEmpty()) return "Capture an element to see its current value.";
+    const auto &e=it->entry;
+    const auto name=it->key.reference();
+    auto yes=[&](const char *key) {
+        return e.contains(key)?QString(e.value(key).toBool()?"yes":"no"):QString("not published");
+    };
+    auto body=[&](const char *key) {
+        const auto ref=e.value(key).toObject();
+        return ref.value("null").toBool()?QString("none"):"body "+ref.value("ordinal").toString();
+    };
+    const auto word=action.id.section('.',1);
+    if(action.id=="model.wrap_vertex") {
+        QStringList x;
+        for(const auto &c : e.value("coordinates").toArray()) x << c.toString();
+        return "Current: "+name+" at ("+x.join(", ")+")";
+    }
+    if(action.id=="model.reverse_orientation") {
+        const auto orientation=e.value("orientation").toString();
+        if(it->key.typeWord()=="edge")
+            return "Current: "+name+" from vertex "+e.value("tail").toObject().value("ordinal").toString()+
+                   " to vertex "+e.value("head").toObject().value("ordinal").toString()+
+                   ", orientation "+(orientation.isEmpty()?"not published":orientation);
+        return "Current: "+name+" front "+body("front_body")+", back "+body("back_body")+
+               ", orientation "+(orientation.isEmpty()?"not published":orientation);
+    }
+    if(word=="frontbody" || word=="backbody")
+        return "Current: "+name+" front "+body("front_body")+", back "+body("back_body");
+    return "Current: "+name+" "+word+" "+yes(word.toUtf8().constData());
+}
+
 bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &values,
                       const QString &origin,bool useLetterDefinition)
 {
@@ -127,6 +284,12 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
         transcript->appendPlainText("["+action.title+" not sent: "+creationProblem+"]");
         return false;
     }
+    auto flagProblem=elementFlagProblem(action,values);
+    if(flagProblem.isEmpty()) flagProblem=quantityToolProblem(action,values);
+    if(!flagProblem.isEmpty()) {
+        transcript->appendPlainText("["+action.title+" not sent: "+flagProblem+"]");
+        return false;
+    }
     ActionSpec effective=action;
     if(useLetterDefinition && !action.letterTemplate.isEmpty())
         effective.commandTemplate=action.letterTemplate;
@@ -135,6 +298,15 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
     if(command.isEmpty()) {
         transcript->appendPlainText("["+action.title+" not sent: "+problem+"]");
         return false;
+    }
+    // 21ax: a Debug prompt answer goes out only while the engine asks at a
+    // breakpoint's Debug prompt; anywhere else it would mean something else.
+    if(action.id=="debug.step" || action.id=="debug.continue" || action.id=="debug.abort") {
+        if(!engine || engine->inputContext().isEmpty() || !engine->promptFor().startsWith("Debug")) {
+            transcript->appendPlainText("["+action.title+" not sent: the engine is not stopped at a breakpoint's Debug prompt]");
+            return false;
+        }
+        return dispatch(command,origin);
     }
     // `load` is the one action with two engine routes: the startup file-name
     // prompt takes the bare path, READY_MAIN takes this `load` command. The
@@ -154,7 +326,7 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
             consent.move(pos()+QPoint(30,30));
         if(consent.exec()!=QMessageBox::Yes) return false;
     }
-    if(action.id=="evolve.jiggle_once" || action.id=="evolve.longj" || action.id=="evolve.gravity_prompt" || action.id=="mesh.torus_duplicate" || action.id=="model.order_prompt") {
+    if(action.id=="evolve.jiggle_once" || action.id=="evolve.longj" || action.id=="evolve.gravity_prompt" || action.id=="mesh.torus_duplicate" || action.id=="model.order_prompt" || action.id=="analysis.force_dump" || action.id=="flow.deturck" || action.id=="flow.homothety" || action.id=="debug.alice") {
         if(!engine || !engine->ready || engine->busy() || !engine->inputContext().isEmpty() || !promptPlan.isEmpty()) return false;
         if(action.id=="mesh.torus_duplicate" && values.value("period").toLongLong()>
            publishedValues().value("space_dimension").toString().toLongLong()) {
@@ -179,10 +351,32 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
             }
         }
         for(const auto &p : action.parameters) if(!p.prompt.isEmpty() && Actions::applies(p,values))
-            promptPlan.append({p.prompt,values.value(p.id).trimmed(),false});
+            promptPlan.append({p.prompt,p.kind==ParamSpec::FilePath?
+                QFileInfo(values.value(p.id).trimmed()).absoluteFilePath():values.value(p.id).trimmed(),false});
         promptPlanName=action.title;
         if(dispatch(command,origin)) return true;
         promptPlan.clear(); promptPlanName.clear(); return false;
+    }
+    // 21at: hessian_menu answers only its planned menu letters and replies.
+    if(action.id.startsWith("hessian_menu.")) {
+        if(!engine || !engine->ready || engine->busy() || !engine->inputContext().isEmpty() || !promptPlan.isEmpty()) return false;
+        for(const auto &reply : Actions::hessianMenuReplies(action,values))
+            promptPlan.append({reply.first,reply.second,false});
+        promptPlanName=action.title;
+        if(dispatch(command,origin)) return true;
+        promptPlan.clear(); promptPlanName.clear(); return false;
+    }
+    // Read-back files belong to the exact reviewed form, not a raw command.
+    const auto path=vertexInspectionPaths.value(action.commandTemplate);
+    if(!path.isEmpty()) {
+        if(!vertexInspectionPendingPath.isEmpty()) return false;
+        vertexInspectionPendingPath=path;
+        vertexInspectionPendingAttribute=action.id.section('.',1);
+        vertexInspectionPendingKey=meshOperands.value(values.value("operand.identity")).key;
+        vertexInspectionSession=engine->session;
+        if(dispatch(command,origin)) return true;
+        vertexInspectionPendingPath.clear();
+        return false;
     }
     return dispatch(command,origin);
 }
@@ -201,6 +395,9 @@ ActionForm *Shell::openActionForm(const QString &id)
     // text and its published working directory next to the same command.
     if(id=="session.help") { showCommandHelp(); return nullptr; }
     if(id=="session.chdir") { showWorkingDirectory(); return nullptr; }
+    if(id=="analysis.mean_curvature" || id=="analysis.vertexnormal" ||
+       id=="analysis.length" || id=="analysis.area" || id=="analysis.valence" ||
+       id=="analysis.oid" || (Actions::find(id) && Actions::find(id)->coverageRow=="analysis.geometry_queries")) return openVertexInspection(id);
     auto action=Actions::find(id);
     if(!action) return nullptr;
     auto form=new ActionForm(*action,this,this);

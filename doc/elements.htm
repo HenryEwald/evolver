@@ -64,6 +64,7 @@ with <a href="syntax.htm#attr values">commands</a>.
 <li>            <a href="#vertex boundary">boundary</a>
 <li>            <a href="#on_boundary">on_boundary</a>
 <li>            <a href="#bare vertex">bare</a>
+<li>            <a href="#hit_partner">hit_partner</a>
 <li>            <a href="#vertex edges">edges</a>
 <li>            <a href="#vertex facets">facets</a>
 <li>            <a href="#vertex valence">valence</a>
@@ -582,6 +583,23 @@ or an adjacent facet (<a href="model.htm#soapfilm model">soapfilm model</a>).
 Example:
 <pre>
    list vertex where bare
+</pre>
+
+<hr>
+<a name="hit_partner"></a><h2>Hit_partner</h2>
+<a href="#vertices">Vertex</a> read-write Boolean attribute.
+Used with a parametric boundary declared <tt>partner_hitting</tt>, on which
+each vertex may name a partner vertex in an integer extra attribute
+<tt>bdryhit_partner</tt> (the partner's id, its sign giving the side).
+When two partners collide along the boundary, the Evolver moves both to
+their average boundary parameter and sets hit_partner on both; while it
+is set, their velocities are averaged.  It may be given on the
+<a href="datafile.htm#vertices section">datafile</a> line for a vertex,
+and changed with the <a href="commands.htm#set">set</a> and
+<a href="commands.htm#unset">unset</a> commands.  It applies only to
+vertices.  Examples:
+<pre>  list vertex where hit_partner
+  unset vertex[3] hit_partner
 </pre>
 
 <hr>

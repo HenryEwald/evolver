@@ -951,3 +951,153 @@ or implied operation. Enabling disjoin/enjoin clears its counterpart; enabling
 to-edge/to-face clears its counterpart. The GUI refreshes both from owner state.
 All additions are optional, absent without a model and unknown when omitted;
 protocol v1 and its required fields remain unchanged.
+
+### 21an: element flags, orientation and wrap (D-122)
+
+Element page entries gain optional booleans for the flags `set` and `unset`
+change (`src/evaltree.c`): a vertex's `bare` and `hit_partner`; an edge's
+`bare`, `no_refine` and `noncontent`; a facet's `no_refine`, `noncontent` and
+`nodisplay` (the one flag the lexer also spells `no_display`). Edges and
+facets carry `orientation`, `"1"` or `"-1"`: the `NEGBOUNDARY` attribute that
+`reverse_orientation` toggles and `list` prints as `orientation -1`. In a
+torus or symmetry group model (`web.symmetry_flag`) an edge also carries
+`wrap`, the stored group element `wrap_vertex` composes into it, as a decimal
+string. They are read from stored attributes, with no recalculation. The
+per-entry token estimates rise to 64 (vertex), 102 (edge) and 150 (facet), so
+a page still fits the v1 token ceiling. All are optional and additive;
+protocol v1 and its required fields are unchanged.
+
+### 21ao: quantity mode (D-123)
+
+State `values` gain an optional boolean `everything_quantities`, present with a
+loaded model: the engine's `everything_quantities_flag`, the value the
+read-only internal variable `everything_quantities` prints. `-q`, the
+`everything_quantities` datafile keyword and `convert_to_quantities` set it;
+reloading a datafile without them clears it. It is read from the stored flag
+with no recalculation. Each method entry of `quantities[].methods[]` already
+carries `ignore_constraints` and `ignore_fixed` (phase 16). Optional and
+additive; protocol v1 and its required fields are unchanged.
+
+
+### 21ap1: explicit energy/force inspection (D-125)
+
+Optional additive capabilities vertex_mean_curvature and vertex_force_dump,
+with corresponding _reason strings, describe the legacy routines: curvature
+supports string/soapfilm, not simplex; E emits force components only for space
+dimension 2 or 3. No required fields, message types or limits change.
+
+Inspector curvature and normals are explicit print commands on a confirmed
+vertex capture, through the ordinary dispatcher/interpreter. They are not
+computed during query_state or element-page publication: constraint and special
+normal expressions may evaluate or raise recoverable errors. A form owns its
+reviewed ActionSpec and previews the temporary output redirection. The engine
+closes the report before command_finished; the client reads the exact printed
+digits there, retires the file on success/error, and shows a result only for
+the same session/generation/packed identity and completed revision. A later
+revision clears the result. Private temporary files live inside one owned
+directory, removed on shell destruction. Engine failure retires pending reads.
+
+
+### Curvature energy settings (21as, additive v1)
+
+Optional `values.curvature_settings` is published only with a model loaded.
+It contains booleans for boundary_curvature, normal_curvature,
+mean_curvature_integral, sqgauss, conf_edge, div_normal_curvature, kusner and
+effective_area, read directly from their owner globals. Each has a boolean
+`<name>_applicable` indicating the configured energy path uses that setting.
+Missing fields mean unknown. The corresponding optional capability
+`curvature_<name>` and string `curvature_<name>_reason` describe dispatch
+availability. div_normal_curvature is unavailable for evolution: its force
+is unimplemented (1646/1761). Applicability is distinct from dispatch support.
+Legacy formula controls require a linear 3D soapfilm with its corresponding
+header declaration, outside quantities_only mode. boundary_curvature also
+applies to the named sq_mean_curvature family, which reads this global.
+Kusner and conf_edge commands clear each other's flags; effective_area on also
+enables area_normalization, and off does not undo it. All effects are engine
+owned. Publication and GUI refresh call no evaluator and never recalculate.
+No required v1 field, frame, message, limit or numerical routine changes.
+
+### Second-order flows and Hessian menu (21at, additive v1)
+
+Optional `values.second_order` gains `metric_convert` (metric_convert_flag,
+set by metric_conversion), `move_constraints` (hess_move_con_flag, the
+hessian_menu M toggle) and `last_eigenvalue` (the internal variable, as a REAL
+string). Optional capabilities have matching string `_reason` fields:
+- `sobolev_flow` requires a linear soap film with no volume, pressure or
+  fixed-quantity constraints, and also the engine's own fixed_constraint_flag
+  clear. That flag keeps the previous model's value after a load until an
+  iteration.
+- `dirichlet_flow` is false in this engine: the system is cleared before
+  factoring (1839/1837).
+- `metric_conversion` is true only while the flag is on: with a metric, g
+  never returns.
+- `blas` is false without -DBLAS (2472).
+
+hessian_menu forms use the ordinary prompt-reply route. The client answers
+only prompts in its plan. An unexpected prompt abandons the plan and leaves
+that prompt to the user. Publication evaluates nothing and allocates no
+Hessian. No required field, message, limit or frame changes.
+
+### Flow model settings (21au, additive v1)
+
+Optional `values.flow_settings` is published only with a model loaded. It
+holds booleans for sobolev_mode, dirichlet_mode, deturck, zener_drag,
+pinning, self_similar, ambient_pressure, volgrads_every and homothety. The
+coefficients are REAL strings: deturck_factor, ambient_pressure_value,
+homothety_target, and zener_coeff and self_sim_coeff when the model defines
+those globals. Optional capabilities `flow_<name>` describe dispatch, with
+`_reason` strings where a switch can be refused:
+- sobolev_mode is always false (the evaluator never sets its flag).
+- dirichlet_mode needs a linear soap film.
+- deturck needs a soap film.
+- ambient_pressure and homothety need bodies.
+Publication evaluates nothing. No required field, message or limit changes.
+
+### Numeric settings (21av, additive v1)
+
+Optional `values.numeric_settings` is published only with a model loaded. It
+holds booleans for estimate, post_project, normal_motion, old_area and
+approx_curv, read from their owner globals. There are three optional
+capabilities, each with a `_reason` string:
+- `numeric_approx_curv` is true only while approx_curv is on, so only
+  switching it off is offered.
+- `stability_test` is false: the mobility matrix code crashes this engine.
+- `utest` is true for the simplex model only.
+No required field, message or limit changes.
+
+### Console output settings (21aw, additive v1)
+
+Optional `values.output_settings` is published only with a model loaded. It
+holds booleans for quiet, quietgo, verbose, quietload, break_after_warning
+and show_all_quantities, read from their owner globals, and
+`warning_messages_new`, the engine's count of new accumulated warnings, as a
+count string. The warning text itself is read only by an explicit print. The
+stdout and stderr transcript channels are unchanged.
+
+### Breakpoints (21ax, additive v1)
+
+Optional `values.breakpoints` is published only with a model loaded. It is
+the engine's breakpoint list: one object per entry, with `procedure`, `line`
+(a count string) and `active`. `active` is false when the procedure was
+redefined after the breakpoint was set, so no node carries the flag any
+more. There are two optional capabilities, each with a `_reason`:
+- `whereami` is false (it crashes at a breakpoint).
+- `unset_one_breakpoint` is false (its syntax is not in the grammar, 2333).
+Debug prompt answers use the ordinary prompt reply route. No required field,
+message or limit changes.
+
+### Diagnostic builds (21ay, additive v1)
+
+Three optional capabilities, `time_profiling`, `evaluation_profiling` and
+`memory_strings`, each with a `_reason` string, say whether this engine was
+built with cycle timers, with PROF_EVALS and with MEMSTRINGS. The commands
+run either way; without these builds they print their not-enabled message,
+or a listing that names no source lines. No required field changes.
+
+### Platform settings and optional builds (21az/21ba, additive v1)
+
+Optional `values.platform_settings` holds booleans for big_endian,
+little_endian, debug, itdebug, memdebug, assume_oriented, autorecalc and
+mpi_debug. Optional capabilities: `mpi` with `mpi_reason` (whether this is
+the MPI build), and `metis_partitioning_reason` beside the existing
+`metis_partitioning`. No required field, message or limit changes.

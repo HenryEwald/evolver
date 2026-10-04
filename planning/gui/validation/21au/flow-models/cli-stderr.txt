@@ -1,0 +1,4 @@
+WARNING 1825: Hessian not positive definite. Index: 1
+
+WARNING 1825: Hessian not positive definite. Index: 1
+

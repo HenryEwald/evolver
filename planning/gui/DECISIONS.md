@@ -2128,3 +2128,420 @@ a new user decision.
   off-desktop GPU gate 219/219 with identical printed IDs, exact
   independent-engine and fresh-CLI list/energy parity and zero consistency
   counts. Operational 173/196; visual 80/80. Next 21an; stop here.
+
+- **D-122 (2026-10-03): Element orientation, wrap and flags (21an).**
+  Close model.orientation_and_wrap with nine Model registry forms, each with
+  its own local manual anchor: model.reverse_orientation, model.wrap_vertex,
+  model.frontbody, model.backbody and set/clear forms for the bare,
+  hit_partner, no_refine, noncontent and nodisplay flags. Scope and where
+  choices are the 21am1 helpers; a single-type capture is sent as
+  `type[n]`. Each form shows the captured element's current value from the
+  published state. To make that possible, element page entries gain
+  optional additive fields: the flags, `orientation` for edges and facets
+  (NEGBOUNDARY) and an edge's `wrap` in a symmetry model; per-entry token
+  estimates rise to 64/102/150. Protocol v1 is unchanged. Flags are offered
+  only for the element types the engine takes. Only published bodies are
+  sent, because a missing body or 0 silently changes the facet's body. The
+  wrap form takes only a captured vertex, because the engine does not check
+  a typed ID there. It needs the symmetry_group capability and a linear or
+  quadratic model (ERROR 4323). Torus shifts are packed into the 6-bit wrap
+  fields. `no_display` is classified as the lexer synonym of nodisplay, shown
+  by parity. `self` is classified as an expression word inside attribute
+  function bodies (ERROR 2400 elsewhere), not an operation. doc/elements.htm
+  gains the first hit_partner section. Measured: reversing a facet keeps the
+  body volume, as the manual states, so the gate checks the facet changing
+  sides, not the volume changing sign. No parser or topology change; no
+  exclusion. Real off-desktop GPU gate 306/306 with exact independent-engine
+  and fresh-CLI parity and zero consistency counts. Operational 174/196;
+  visual 80/80. Next 21ao; stop here.
+
+- **D-123 (2026-10-03): Quantity tools (21ao).**
+  Close analysis.quantities and model.quantity_conversion with seven registry
+  actions, each with its own local manual anchor: analysis.quantity_report
+  (Q), analysis.list_quantity and analysis.list_method_instance (`list
+  quantity` / `list method_instance`), analysis.on_quantity and
+  analysis.on_method_instance (vertices, edges or facets; facetedges not
+  offered), model.convert_to_quantities and display.showq. Quantity names
+  are checked against the published list; method instance names are not,
+  because only attached instances are published and `define
+  method_instance` can add others. Forms show the published quantity,
+  instance and quantity mode. To make the mode visible, state values gain
+  the optional additive boolean `everything_quantities`; protocol v1 is
+  unchanged. The conversion control is disabled once converted.
+  Classified: everything_quantities as the datafile keyword and the
+  read-only variable; ignore_constraints and ignore_fixed as method-instance
+  declaration options (ERROR 3988 alone), authored by 21p/21l and shown
+  from published instance flags; quantity, method, method_instance,
+  global_method and the integrand words as aliases of the authoring rows
+  data.quantities, data.methods (21p) and data.integrand_aliases (21d).
+  Applying an instance to elements (`set ... method_instance`) is not part
+  of these rows. No parser or topology change; no exclusion. Real
+  off-desktop GPU gate 161/161: control and typed reports equal in two
+  engines; Q after the control's conversion equals -q and the
+  everything_quantities keyword byte for byte; exact fresh-CLI parity.
+  Operational 176/196; visual 80/80. Next 21ap; stop here.
+
+- **D-124 (2026-10-03): Element reports (bounded 21ap).**
+  Close analysis.element_lists with two named Analysis registry actions,
+  analysis.list_attributes and analysis.list_procedures, each with its own
+  local manual section and exact preview. The existing generator/selection
+  listing stays the report path. show is an alias of the demonstrated 21ah
+  View controls, and showq an alias of 21ao's Publish display. The gate
+  passes 187/187 in the exposed off-desktop GPU window: reports equal typed
+  commands in the same engine, a second p1 engine and fresh CLI byte for
+  byte, including empty matches, declared attributes and procedure names.
+  No engine/protocol/numerical change or exclusion. Under the card's
+  one-family scope bound, energy/force inspection moves to 21ap1 and
+  parent 21ap remains open. Operational 177/196, visual 80/80. Stop here.
+
+- **D-125 (2026-10-03): Energy/force inspection (21ap1).**
+  Close analysis.energy_force and parent 21ap. Analysis registry controls
+  invoke built-in 'i' and 'E'; E uses the existing filename reply plan, with
+  overwrite disclosure and bounded one-line replies. The missing single.htm#E
+  manual section now documents the actual stored-force dump and its dimensions.
+  Analysis and Selection offer mean_curvature and vertexnormal reads using
+  confirmed captured vertices. They run explicit interpreter print commands,
+  never in inert state queries: model expressions can fail or have effects.
+  Exact previews include private temporary report paths; command_finished reads
+  the closed file, avoiding any timing assumption across the stdout pipe.
+  Printed digits are shown in Selection and Console and cleared on revision,
+  session or identity changes. Failed reads retire their files and results.
+  ActionForm now owns its immutable metadata, fixing the lifetime of a form
+  built from a customized report specification. No alternate parser is added.
+  Optional additive v1 capabilities explain no simplex mean_curvature routine
+  and E's component output limited to space dimension 2 or 3. energy is a
+  quantity-role keyword, alias of data.quantities (21p); standalone energy and
+  print energy fail with ERROR 3988 and 2385. No exclusion or numerical change.
+  Exposed off-desktop NVIDIA gate 167/167: exact same-engine i/E reports and
+  inspector digits, independent p1/fresh CLI parity, constrained/periodic/
+  simplex normal samples, four-dimensional E limitation, stale/forged capture
+  refusals and recovery from zero special normal (ERROR 2212).
+  Operational 178/196; visual 80/80. Next 21aq; stop here.
+
+- **D-126 (2026-10-03): Information queries (21aq).**
+  Close analysis.info_queries with an Information group in Advanced Analysis
+  and matching registry forms for history, datafilename, date_and_time,
+  list topinfo, list bottominfo and total name. procedures aliases the
+  demonstrated List procedures action. Reports appear in Console. Explicit
+  captured length, area, valence and oid reads reuse 21ap1's reviewed temporary
+  reports and exact-digit inspector lifecycle; no automatic evaluation.
+  Oid captures preserve a signed ordinal in their typed reference. The
+  capture validator and dispatcher agree on that reference and refuse stale,
+  forged or wrong-type operands. Facetedge valence remains refused because
+  its evaluator reports internal error 1298. All expression-only spellings
+  alias demonstrated expression-builder nodes (21h/21i and this gate).
+  total name is the quantity.value alias, with a published quantity required;
+  quants.htm#total documents it. No exclusion or engine/protocol/numerical change.
+  Exposed off-desktop NVIDIA gate 291/291: stable reports and printed values
+  equal same-engine typed commands, independent p1 engine and fresh CLI.
+  History adds its current read before evaluation; a repeat retains the
+  earlier bytes and adds one entry. Date/time comparisons run within one
+  second, then prove clock rollover. Signed oid, capture refusals, inert
+  initial energy/topology and zero consistency count are demonstrated.
+  Operational 179/196; visual 80/80. Next 21ar; stop here.
+
+- **D-127 (2026-10-04): Geometry queries (21ar).**
+  Close analysis.geometry_queries with Analysis registry forms, Geometry
+  queries in Advanced Analysis and explicit confirmed-element Selection reads.
+  All eight spellings alias demonstrated expression attribute nodes; catalog
+  dihedral includes string vertices. midv requires quadratic edges (2066);
+  dihedral requires soap-film edges or string vertices (1465/1466/1467).
+  Capture validation, temporary reports, exact digits and revision retirement
+  reuse 21ap1. No automatic evaluation, exclusion, engine/protocol/parser or
+  numerical method change. sqcurve uses the non-star engine curvature routine;
+  no nonzero triple_point/tetra_point or working setters are claimed.
+  Exposed off-desktop NVIDIA gate 330/330: 24 exact same-engine, independent p1
+  and fresh CLI comparisons on film/string and quadratic/Lagrange control
+  points, configured curvature, capture refusals and zero check_count.
+  Operational 180/196; visual 80/80. Next 21as; stop here.
+
+
+## D-128 - Curvature energy controls follow owner applicability (2026-10-04)
+
+Card 21as closes toggle.curvature with eight named registry forms and an
+Advanced Analysis group. Exact on/off previews and local manual anchors;
+the engine publishes the eight flags and separate applicability/capability
+booleans. Irrelevant controls are hidden; missing capabilities refuse dispatch.
+Legacy formula settings use the linear 3D soapfilm curvature declarations,
+outside quantities_only mode; boundary_curvature also applies to the named
+sq_mean_curvature family that reads this flag. Named formula selection remains
+with the method settings. No interpreter, force, energy or parser change.
+
+div_normal_curvature has no implemented force (1646/1761). Its capability is
+false with that published reason; the applicable control explains the refusal.
+This is an accurately unavailable operation, not a scope exclusion. The native
+gate demonstrates the real recoverable diagnostic and subsequent evolution.
+Kusner/conf_edge clear the other flag even for off; effective_area on enables
+area_normalization and off leaves it enabled. UI reports both engine effects.
+The header spelling for squared Gaussian curvature is
+squared_gaussian_curvature (or square_gaussian_curvature), not sqgauss; the
+manual's erroneous header synonym is corrected without changing the lexer.
+
+Real exposed off-desktop NVIDIA gate: 403/403, exact owner state and every
+printed energy/coordinate versus independent p1 engine and fresh p1 CLI,
+through g 5. Constrained boundary and converted named-method cases included.
+Evidence: [checks](validation/21as/curvature-settings/checks.txt).
+Operational 181/196; visual authoring 80/80. Stop before 21at.
+
+## D-129 - Second-order forms answer only planned prompts; broken engine paths are unavailable (2026-10-04)
+
+Card 21at closes analysis.hessian, toggle.solver, toggle.hessian_modes and
+analysis.metric_flows. saddle, saddle expr, lanczos expr and
+lanczos(expr,expr) are registry forms. Each documented hessian_menu choice
+that works in this engine is a named form (Newton solve 1-2-3, E, L, R,
+Z with X, P, V, B, C, D and M). The form sends the bare hessian_menu command
+and answers only its planned prompts through the existing prompt plan and
+input route. It may move (4), seek (S) or make a trial move (4 then 7), and
+it always exits with 0. The menu reads replies with atof/atoi into 30-byte
+buffers, so only numeric literals of at most 29 characters are accepted.
+Y, U and G change the same owners as the explicit ysmp, bunch_kaufman and
+squared_gradient forms. They are aliases and have no separate form.
+
+Measured engine defects are published as unavailable, not as exclusions:
+- hessian_menu F (conjugate-gradient lowest eigenvalue) segfaults; it has no
+  form. 9 (debug printf; the manual says not to use it) and = (a nested
+  subshell) are not offered. The console remains for them.
+- dirichlet and dirichlet_seek: dirichlet() zeroes its assembled system before
+  factoring it (1839/1837), and it is unsafe under YSMP. Capability
+  dirichlet_flow is false.
+- sobolev and sobolev_seek run on linear soap films without volume, pressure
+  or fixed-quantity constraints (2082). The capability also reflects the
+  engine's stale fixed_constraint_flag after a load, until the next iteration.
+- metric_convert fails with ERROR 1329 (yexparse.c has no case for it). Its
+  synonym metric_conversion works. With a metric, metric conversion makes g
+  loop forever (iterate.c reuses v_id in a nested FOR_ALL_VERTICES), so only
+  switching it off is offered.
+- blas_flag: this build has no -DBLAS (warning 2472), and its evaluator then
+  continues into the ritz case. It is never sent.
+- squared_gradient with hessian_normal on segfaults at the next recalc
+  (square_grad reads Hessian projections). Each switch is refused while the
+  other is on, and turning the enabled one off stays available.
+
+The new state fields are additive v1: second_order.metric_convert,
+move_constraints and last_eigenvalue, plus the capabilities sobolev_flow,
+dirichlet_flow, metric_conversion and blas with their reasons. There is no
+change to the interpreter, the parser or any numerical routine.
+
+## D-130 - Flow model switches publish owner flags; sobolev_mode is unavailable (2026-10-04)
+
+Card 21au closes toggle.flow_models. Nine registry forms are in Evolution >
+Flow models: sobolev_mode, dirichlet_mode, deturck, zener_drag, pinning,
+self_similar, ambient_pressure, volgrads_every and homothety. Each form has
+an exact on/off preview and a local manual anchor. The engine publishes each
+owner flag with its coefficient in the optional additive
+`values.flow_settings`. zener_coeff and self_sim_coeff are published only
+when the model defines them. "deturck on" and "homothety on" ask for a
+weight or target. The form answers that one prompt through the prompt plan.
+A blank reply keeps the current value; load resets the target to 1.
+
+sobolev_mode is accurately unavailable. Its evaluator flips dirichlet_flag
+and then clears it, so sobolev_flag never changes; the command only converts
+the model to named quantities. The capability flow_sobolev_mode is false and
+publishes that reason. dirichlet_mode requires a linear soap film (2144) and
+switching it on converts the model to named quantities. deturck requires a
+soap film. homothety and ambient_pressure require bodies (1233).
+
+pinning gives equal state and energy against the typed command. No shipped
+sample and no two-constraint fixture showed an observable effect, because
+the projection after each move re-imposes the constraints. The record keeps
+this as a measured note, not as a claimed effect.
+
+There is no change to the interpreter, the parser or any numerical routine.
+
+## D-131 - Numeric switches and extrapolation; mobility-matrix paths are unavailable (2026-10-04)
+
+Card 21av closes toggle.numeric and analysis.extrapolation. Evolution >
+Numeric settings and extrapolation has forms for estimate, post_project,
+normal_motion and old_area, with exact on/off previews. The engine publishes
+their owner flags in the optional additive `values.numeric_settings`.
+check_increase, effective_area and metric_conversion are aliases of the
+demonstrated evolve.check_increase, curvature.effective_area and
+hessian.metric_convert forms. "Extrapolate energy" sends extrapolate; the
+single letter e prints the same report. utest applies to the simplex model.
+
+approx_curv and stability_test share the mobility matrix code, and both
+crash this engine. We measured these crashes:
+- approx_curv on, then g: crashes with fixed vertices, volume constraints,
+  constraints or strings.
+- stability_test: crashes or corrupts memory with fixed or boundary vertices.
+For that reason only an off form exists for approx_curv (capability
+numeric_approx_curv is true only while the flag is on), and stability_test
+is unavailable with its published reason. The gate shows both crashes in
+throwaway CLIs. There is no change to the interpreter, the parser or any
+numerical routine.
+
+## D-132 - Console output switches and string execution (2026-10-04)
+
+Card 21aw closes toggle.output and program.execute. Advanced Analysis >
+Console output and execution has registry forms for quiet, quietgo, verbose,
+quietload, break_after_warning and show_all_quantities. The engine publishes
+their owner flags in the optional additive `values.output_settings`, together
+with the count of new accumulated warnings. "Print warning messages" sends
+print warning_messages. Execute command string sends exec with a string
+literal. Execute built command string sends exec sprintf format, arguments,
+which is the string builder. Start subcommand interpreter opens the nested
+Subcommand: prompt. The user answers it in the console, and q returns to the
+main prompt. The transcript channels stay separate.
+
+Two engine facts shape the forms and the gate. First, load resets quiet,
+quietgo and verbose (lexinit.c), so the gate sets each switch after loading
+the model. Second, verbose prints a memory report of the process: heap
+address, heap size and allocated blocks. These values differ between
+processes, so the gate masks them, and every other byte is compared.
+break_after_warning aborts only the command that warned (3109). After a
+warning raised inside sobolev, the CLI exits with 127; the gate therefore
+uses a Hessian warning. There is no change to the interpreter, the parser or
+any numerical routine.
+
+## D-133 - Breakpoints on Program blocks; whereami and single unset are unavailable (2026-10-04)
+
+Card 21ax closes debug.interpreter. Program dock > Debugging sets a
+breakpoint on the selected block. The block must sit inside a procedure,
+function or user command. Its line is taken from the file the last Run read,
+through the emission's statement spans; the gate checks that line against
+the file text itself. The command is "breakpoint name line". If no Run has
+happened yet, or the program changed since the Run, the control refuses.
+
+Reading the program again redefines its procedures. This clears their
+breakpoint flags, even though the engine keeps its list (measured). So a
+breakpoint is hit by calling the procedure. "Call procedure" sends
+exec "name". The optional additive `values.breakpoints` lists each recorded
+breakpoint with `active`, which tells whether a node still carries the flag.
+The dock marks a redefined breakpoint as inactive.
+
+At the Debug ("name" line N) prompt, Step (n), Continue (q) and Abort command
+are sent as replies to that prompt only. Anywhere else they are refused.
+Abort ends the whole command (3234). Print procedure source sends exprint.
+alice is a real command in alice.c: it integrates a test bump over soap-film
+facets. It is a form that answers its three prompts. The manual's text at
+misc.htm#alice describes burchard instead; that is recorded, not changed.
+phase is an alias of the demonstrated expression-builder attribute. on and
+off are the state choices of every demonstrated toggle form.
+
+Two items are unavailable, each with a published reason and a real
+demonstration:
+- whereami crashes at every breakpoint (WHEREAMI_COMMAND_ reads a null return
+  node). At the main prompt it prints nothing.
+- "unset breakpoint name line" is a syntax error (2333). The grammar has only
+  "unset breakpoints", which removes all of them.
+There is no change to the interpreter, the parser or any numerical routine.
+
+## D-134 - Memory and profiling diagnostics are controls with their build facts (2026-10-04)
+
+Card 21ay closes debug.memory and analysis.profiling. It needs no scope
+exclusion. Advanced Analysis > Memory and profiling diagnostics has registry
+forms for:
+- free_discards, dump_memlist, flush_counts, reset_counts, reorder_storage
+  and renumber_all;
+- Profiling times (T, single-letter alias), print profiling and
+  reset_profiling.
+Each summary states what the command changes. renumber_all and
+reorder_storage change element ids or order. Every command completion
+advances state_revision, so a capture made before either one is refused,
+whether the command came from the control or was typed.
+
+These are build facts, published as optional additive capabilities with
+reasons:
+- time_profiling is false: no cycle timers on 64-bit MinGW, so T prints
+  "Profiling not enabled on this system."
+- evaluation_profiling is false: no PROF_EVALS.
+- memory_strings is false: dump_memlist names no source lines.
+dump_memlist describes the memory of each process, so the gate compares its
+sections, not its sizes or addresses. reorder_storage needs all five
+*_order_key attributes; a missing one gives ERROR 2188. doc/single.htm gains
+the missing T section. There is no change to the interpreter, the parser or
+any numerical routine.
+
+## D-135 - Platform and developer toggles; the build-only switches show their reason (2026-10-04)
+
+Card 21az closes toggle.platform_debug without an exclusion. Advanced
+Analysis > Platform and developer toggles has registry forms for
+big_endian, little_endian, debug, itdebug, memdebug, assume_oriented and
+autorecalc. The engine publishes their owner flags in the optional additive
+`values.platform_settings`. ysmp, blas_flag and ribiere are aliases of the
+demonstrated hessian.factorizer, hessian.blas_flag (unavailable without BLAS)
+and evolve.ribiere forms. mpi_debug is accurately unavailable: this is not
+the MPI build, and the capability mpi is false with its reason.
+doc/toggle.htm gains an MPI_DEBUG section.
+
+What we measured:
+- binary_printf writes 258 as 00 00 01 02 under big_endian and as
+  02 01 00 00 under little_endian.
+- The debug trace goes to stderr.
+- autorecalc is set on at every load (lexinit.c), although the manual said
+  the default is off. With it on, a command that sets recalc_flag (for
+  example set facet tension) recalculates at once; with it off, the energy
+  waits for recalc. A .modulus assignment does not set the flag.
+  doc/toggle.htm now states the default the engine sets.
+- memdebug output describes the memory of each process, so the gate does
+  not compare it.
+
+## D-136 - METIS and MPI in a build without either; phase 21 operational coverage closes (2026-10-04)
+
+Card 21ba closes analysis.metis and parallel.mpi. cmake/FindMetis.cmake
+finds no METIS library for this build. So metis, kmetis, body_metis,
+metis_readjust, ometis and metis_factor are visible and disabled with the
+published `metis_partitioning_reason`. In the independent engine, each typed
+command reports that this Evolver is not compiled with METIS. No METIS-build
+partition parity could be run, and that is recorded rather than claimed.
+
+The phase-16 metis_factor control sent "metis_factor on", which is a syntax
+error. It now sends the grammar's bare metis_factor. repartition is disabled
+with the mpi reason (warning 5005 when typed). parallel_exec and task_exec 0
+are available: without MPI they run on task 0, the only task, and print what
+exec prints. task_exec with any other task gives 3169. mpi_task is an alias
+of the demonstrated expression attribute (0 in this build). doc/commands.htm
+gains METIS_READJUST and REPARTITION sections.
+
+With 21az and 21ba, every outstanding operational row is closed:
+operational 196/196 and visual authoring 80/80, with the two reviewed
+exclusions unchanged.
+
+## D-137 - Phase 22 names its hardware, fixtures and targets (2026-10-04)
+
+The GUI_PLAN section 6 targets had never been calibrated. Phase 22 names them
+for this workstation and records each one as a target, not as a claim. The
+user may revise these choices.
+
+The hardware is Windows 11 Home, NVIDIA GeForce RTX 4080 SUPER with OpenGL
+4.6.0 NVIDIA 591.86, a 32-thread processor and a 1.5 desktop scale. The
+engine and CLI run at -p1.
+
+| Fixture | Model | Size |
+| --- | --- | --- |
+| Small | fe/cube.fe | 24 facets |
+| Typical | fe/cube.fe refined 4 times | 6144 facets |
+| Large | fe/cube.fe refined 6 times | 98304 facets |
+
+| Measure | Target |
+| --- | --- |
+| GUI handling of input and Stop during long solves | under 100 ms |
+| Longest event-loop gap during a long solve or heavy output | under 100 ms |
+| Small-model state after each completed command | within 250 ms |
+| Orbit on the typical dataset | 30 frames/s or better |
+| Engine cancellation latency | reported |
+| CLI versus bridge g 20 timing | reported |
+| Working sets, transcript bound, element page bound | reported |
+
+Keyboard: every toolbar operation has a shortcut, every menu an Alt
+mnemonic, and the action search (Ctrl+Shift+A) reaches every registry
+action. The shortcuts are Step F10, Run F5, Stop Shift+F5, Refine Ctrl+R,
+Refresh state Ctrl+Shift+R, Restart engine Ctrl+Shift+N and Startup options
+Ctrl+Shift+O. DPI and layout are checked at QT_SCALE_FACTOR 1, 1.5 and 2.
+
+## D-138 - Fixes for the bottlenecks phase 22 measured (2026-10-04)
+
+The measurements found three defects, and each now has a targeted fix:
+- The bridge's geometry chunks had a count bound only. 96 full chunks are
+  6 MB, which is more than the 4 MB queue budget, so the next control frame
+  failed the session closed. With autodisplay, refining the 6144-facet
+  surface ended the engine with code 3. `emit_chunk_locked` now also waits
+  for byte room, and keeps two control frames of headroom. The queue stays
+  bounded; only the idle owner waits.
+- A 12k-line list blocked the GUI event loop for 603 ms. The console keeps
+  only 2000 blocks, so lines of one chunk beyond that are no longer laid out
+  before being discarded, and painting is suspended during the insert. The
+  gap is now 76 ms, and the transcript is unchanged.
+- Tabbed dock titles were elided ("I...", "E...") at every scale. They now
+  scroll at full width.
+The protocol v1 limits are unchanged, and no numerical routine changes.

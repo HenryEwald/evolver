@@ -1,0 +1,95 @@
+PASS real engine ready
+PASS real Qt window exposed off desktop
+PASS real GPU context
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+PASS independent engine at identical thread count
+PASS both engines run -p1
+PASS Program dock carries the Debugging controls
+PASS program text applied as blocks
+PASS pp, qq and pp's second printf are blocks
+PASS breakpoint before Run is refused with its reason
+PASS Run in simulation completes
+PASS Run wrote its command file
+PASS independent engine reads the same file
+PASS second printf found on file line 5
+PASS debug.breakpoint: form from the selected block previews breakpoint pp 5
+PASS debug.breakpoint: identical stdout and stderr
+PASS breakpoint control and typed complete
+PASS both engines publish the live breakpoint
+PASS dock shows the published breakpoint
+PASS hit: Call procedure previews exec "qq"
+PASS hit: typed exec in the independent engine
+PASS hit: both engines stop at the Debug prompt
+PASS hit: same place: Debug ("pp" line 5):
+PASS dock shows where the engine stopped
+PASS hit: identical stdout and stderr
+PASS step: both stop again
+PASS step: next line Debug ("pp" line 6):
+PASS step: identical stdout and stderr
+PASS continue: both commands finish
+PASS continue: identical stdout and stderr
+PASS continue runs the rest of the command
+PASS abort: Call procedure previews exec "qq"
+PASS abort: typed exec in the independent engine
+PASS abort: both engines stop at the Debug prompt
+PASS abort: same place: Debug ("pp" line 5):
+PASS abort: both return to the main prompt
+PASS abort: identical stdout and stderr
+PASS abort ends the command (3234), outer done not printed
+PASS debug.step: refused at the main prompt
+PASS debug.continue: refused at the main prompt
+PASS debug.abort: refused at the main prompt
+PASS whereami refused with the published reason
+PASS whereami: throwaway CLI starts
+PASS whereami at a breakpoint terminates the engine abnormally
+PASS exprint: form from the selected procedure
+PASS exprint control and typed complete
+PASS exprint: identical stdout and stderr
+PASS exprint prints the original text
+PASS unset one breakpoint refused with the published reason
+PASS typed unset breakpoint name line: syntax error 2333, breakpoint kept
+PASS unset all control and typed
+PASS unset-all: identical stdout and stderr
+PASS no breakpoints published after unset all
+PASS debug.breakpoint: form from the selected block previews breakpoint pp 5
+PASS debug.breakpoint: identical stdout and stderr
+PASS breakpoint set before a second Run
+PASS second Run in both
+PASS after the second Run the breakpoint is published inactive
+PASS dock marks the redefined breakpoint inactive
+PASS qq runs through without stopping
+PASS after-rerun: identical stdout and stderr
+PASS clean up breakpoints
+PASS alice form with manual
+PASS alice: exact command and ordered replies
+PASS alice control completes
+PASS alice typed with the same replies
+PASS alice: identical stdout and stderr
+PASS alice prints its integral
+PASS on/off are the state choices of the demonstrated toggle forms
+PASS string model
+PASS alice refused outside soap films
+PASS cube for screenshot
+PASS publish real surface for visual evidence
+PASS dock follows the published state after unset and load
+PASS debugging controls screenshot saved
+PASS independent engine survived every command
+PASS CLI replay saved
+PASS fresh CLI at identical p1
+PASS fresh CLI replay successful
+PASS debug.breakpoint: every printed line (0) also printed by fresh CLI
+PASS hit: every printed line (4) also printed by fresh CLI
+PASS step: every printed line (1) also printed by fresh CLI
+PASS continue: every printed line (3) also printed by fresh CLI
+PASS abort: every printed line (5) also printed by fresh CLI
+PASS exprint: every printed line (7) also printed by fresh CLI
+PASS unset-all: every printed line (0) also printed by fresh CLI
+PASS debug.breakpoint: every printed line (0) also printed by fresh CLI
+PASS after-rerun: every printed line (8) also printed by fresh CLI
+PASS alice: every printed line (1) also printed by fresh CLI
+PASS NO_MODEL reached
+PASS NO_MODEL has no invented breakpoints
+PASS reopen usable
+checks 91
+RESULT PASS

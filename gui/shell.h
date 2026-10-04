@@ -7,6 +7,7 @@
 #include <QMainWindow>
 #include <QMap>
 #include <QString>
+#include <QTemporaryDir>
 #include <functional>
 namespace Authoring { class EditorDocument; class DisposableValidation; struct FileResolution; }
 class ExpressionPanel;
@@ -263,12 +264,28 @@ public:
     // inside one model generation, stamped with the revision it was last
     // confirmed at (D-011, D-042). Every property shown comes from an
     // on-demand engine query, and every edit goes out through `dispatch`.
-    struct MeshOperand { ElementKey key; QString session; };
+    // 21an: `entry` is the element's published properties at capture time.
+    struct MeshOperand { ElementKey key; QString session; QJsonObject entry; };
     QMap<QString,MeshOperand> meshOperands;
+    // 21ap1: explicit interpreter read-backs, never automatic snapshot work.
+    QTemporaryDir vertexInspectionDirectory;
+    QMap<QString,QString> vertexInspectionPaths;
+    QString vertexInspectionPendingPath,vertexInspectionPendingAttribute;
+    ElementKey vertexInspectionPendingKey,vertexInspectionResultKey;
+    QString vertexInspectionResultAttribute,vertexInspectionResult;
+    QString vertexInspectionSession;
+    ActionForm *openVertexInspection(const QString &);
+    void finishVertexInspection(const QString &);
     QString captureMeshOperand(const ParamSpec &,QString *value);
     QString meshOperandProblem(const ActionSpec &,const QMap<QString,QString> &) const;
     // 21am2: element creation checks that need the published model.
     QString elementCreationProblem(const ActionSpec &,const QMap<QString,QString> &) const;
+    // 21an: orientation, wrap and flag checks that need the published model,
+    // and the captured element's current published value in words.
+    QString elementFlagProblem(const ActionSpec &,const QMap<QString,QString> &) const;
+    QString operandCurrentValue(const ActionSpec &,const QMap<QString,QString> &) const;
+    // 21ao: quantity tool names checked against the published quantities.
+    QString quantityToolProblem(const ActionSpec &,const QMap<QString,QString> &) const;
     ElementKey selection;
     QJsonObject selectionEntry;      // the engine's last published properties
     bool selectionStale=false;       // the revision moved; awaiting an answer

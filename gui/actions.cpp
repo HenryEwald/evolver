@@ -198,6 +198,71 @@ QList<ParamSpec> scopeParameters(const QStringList &plural,const QStringList &si
     return scope;
 }
 
+// 21at: hessian_menu choices (src/hessian.c hessian_menu). Every reply field
+// names the engine prompt it answers; Actions::hessianMenuReplies orders the
+// fixed menu letters around them. Measured with bin/evolver.exe -p1 on
+// fe/cube.fe after g 5; r; g 5: F (conjugate gradient lowest eigenvalue)
+// crashes this engine, so it has no form.
+struct MenuOperation
+{
+    QString id,title,summary,keywords;
+    QList<ParamSpec> parameters;
+    bool direction=false; // the choice leaves a motion direction for 4/S
+};
+
+ParamSpec menuReply(ParamSpec p,const QString &prompt)
+{
+    p.prompt=prompt; return p;
+}
+
+QList<MenuOperation> hessianMenuOperations()
+{
+    const auto probe=menuReply(numberParam("probe","Probe value",
+        "A numeric literal: the menu reads it with atof, not as an expression.","0"),
+        "Enter probe value");
+    QList<MenuOperation> ops={
+        {"newton","Newton solve","Fill the Hessian (1) and right side (2), then solve for the Newton motion (3).",
+         "newton solve fill right side",{},true},
+        {"lowest_eigenvalue","Lowest eigenvalue","Fill the Hessian (1), then find the lowest eigenvalue and its eigenvector by factoring (E).",
+         "lowest eigenvalue eigenvector factoring",{},true},
+        {"lanczos","Lanczos","Fill the Hessian (1), then list Lanczos eigenvalues near the probe value (L).",
+         "lanczos eigenvalues",{},false},
+        {"selective_lanczos","Selective Lanczos","Fill the Hessian (1), then Lanczos with selective reorthogonalization (R).",
+         "lanczos selective reorthogonalization eigenvalues",{},false},
+        {"ritz","Ritz vector","Fill the Hessian (1), run Ritz subspace iteration (Z) and pick one Ritz vector as the motion direction (X).",
+         "ritz subspace iteration eigenvector",
+         {menuReply(numberParam("probe","Ritz probe value",
+              "A numeric literal: the menu reads it with atof, not as an expression.","0"),"Ritz probe value"),
+          menuReply(countParam("count","Number of eigenvalues","Ritz subspace dimension.","5",1,100),"Number of eigenvalues"),
+          menuReply(countParam("vector","Eigenvector number","The Ritz vector used as the direction, 1 to the number of eigenvalues.","1",1,100),"Eigenvector number")},true},
+        {"eigenprobe","Eigenvalue probe","Fill the Hessian (1) and report the eigencounts below, at and above one probe value by factoring (P).",
+         "eigenprobe inertia eigencounts",{probe},false},
+        {"inverse_iteration","Probe with eigenvector","Fill the Hessian (1), then inverse iteration for the eigenvector nearest the probe value (V).",
+         "inverse iteration eigenvector probe",
+         {probe,menuReply(countParam("iterations","Maximum iterations","Inverse iteration limit.","50",1,100000),"Enter maximum iterations")},true},
+        {"chebyshev_solution","Chebyshev solution","Fill the Hessian (1), then Chebyshev iteration for the Hessian solution (B).",
+         "chebyshev chebychev solution",{},true},
+        {"chebyshev_eigenvector","Chebyshev eigenvector","Fill the Hessian (1), then Chebyshev iteration for the most negative eigenvalue (C). The second Max iterations reply is 0, which ends it.",
+         "chebyshev chebychev negative eigenvalue",
+         {menuReply(countParam("iterations","Max iterations","Chebyshev iterations before the engine reports.","100",1,100000),"Max iterations")},true},
+        {"dump","Dump Hessian","Fill the Hessian (1) and write its upper triangle to <base>_H.dat (D). Factor files need a factored Hessian in minimal degree mode.",
+         "dump hessian matrix file",
+         {menuReply(fileParam("base","Base name","Path and base name; the engine appends _H.dat and overwrites it.",false),
+              "Enter path and base name of Hessian dump files")},false},
+        {"project_constraints","Toggle constraint projection","Toggle projecting to global constraints in move (M). The manual says to leave this alone.",
+         "project global constraints move toggle",{},false}};
+    for(auto &op : ops) if(op.direction) {
+        op.parameters << menuReply(enumParam("motion","Then","What to do with the direction before exiting: "
+            "nothing, move by a step (4), seek along it (S), or move and restore the original coordinates (4, 7).",
+            {"none","move","seek","trial move"}),"Choice(");
+        ParamSpec step=menuReply(numberParam("step","Step size",
+            "A numeric literal: the menu reads it with atof, not as an expression.","1"),"Step size");
+        step.dependsOn="motion"; step.dependsValue="move|trial move";
+        op.parameters << step;
+    }
+    return ops;
+}
+
 ActionSpec make(const QString &id,const QString &title,const QString &menu,
                 const QString &summary,const QString &keywords,
                 const QString &manualFile,const QString &manualAnchor,
@@ -276,6 +341,224 @@ QList<ActionSpec> build()
         {numberParam("value","Scale",
                      "A number, or any Evolver expression that evaluates to one.",
                      "0.1")});
+
+    // 21as: exact legacy commands; owner capabilities prevent irrelevant use.
+    for(const auto &word : QStringList{"boundary_curvature","normal_curvature","mean_curvature_integral","sqgauss","conf_edge","div_normal_curvature","kusner","effective_area"}) {
+        list << make("curvature."+word,word,"Analysis",
+            word=="effective_area"?"Use projected star area for curvature. Enabling also enables area_normalization; disabling does not reset it.":
+            word=="kusner" || word=="conf_edge"?"Choose an edge curvature formula. Either command clears the other edge formula, even when switching off.":
+            word=="div_normal_curvature"?"Unavailable for evolution: the legacy engine has no force implementation.":
+            "Set the legacy curvature energy switch explicitly. Values below come from the engine; named quantities use method settings.",
+            word,"toggle.htm",word,"curvature_"+word,"",word+" {state}",
+            {enumParam("state","State","Explicit engine switch.",{"on","off"})});
+        list.last().coverageRow="toggle.curvature";
+    }
+
+    // 21au: evolution flow models. Exact engine toggles; deturck and
+    // homothety on also answer the prompt that follows (evalmore.c).
+    {
+        const QList<std::tuple<QString,QString,QString,QString>> flows={
+            {"sobolev_mode","Sobolev area mode","Unavailable in this engine: the toggle never sets the Sobolev flag.","toggle.htm"},
+            {"dirichlet_mode","Dirichlet area mode","Use the Dirichlet approximation of the facet area Hessian (linear soap films). Switching on converts the model to named quantities.","toggle.htm"},
+            {"deturck","DeTurck unit normal motion","Add a weighted unit normal to each vertex force. On also asks for the weight factor.","toggle.htm"},
+            {"zener_drag","Zener drag","Reduce motion by the zener_coeff variable's drag (iterate.c).","toggle.htm"},
+            {"pinning","Constraint pinning","Check vertices on constraints for pinning before they move.","toggle.htm"},
+            {"self_similar","Self-similar motion","Add self-similar motion to squared curvature energies, scaled by self_sim_coeff.","toggle.htm"},
+            {"ambient_pressure","Ambient pressure","Treat body volumes as pressure against the ambient pressure instead of constraints. Switching on recalculates energy.","toggle.htm"},
+            {"volgrads_every","Volume gradients every projection","Recalculate volume gradients at every constraint projection step.","toggle.htm"},
+            {"homothety","Homothety","Scale the surface after each iteration to keep the total body volume at the target. On also asks for the target size.","toggle.htm"}};
+        for(const auto &[word,title,summary,page] : flows) {
+            list << make("flow."+word,title+"...","Evolve",summary,
+                word+" flow model evolution toggle",page,word,"flow_"+word,"",word+" {state}",
+                {enumParam("state","State","Explicit engine switch.",{"on","off"})});
+            list.last().coverageRow="toggle.flow_models";
+            if(word=="deturck" || word=="homothety") {
+                ParamSpec reply=numberParam(word=="deturck"?"weight":"target",
+                    word=="deturck"?"Weight factor":"Target size",
+                    "Number or expression the engine evaluates; blank keeps the current value.",
+                    word=="deturck"?"1":"1");
+                reply.optional=true; reply.dependsOn="state"; reply.dependsValue="on";
+                reply.prompt=word=="deturck"?"Enter unit normal weight factor":"Enter target size";
+                list.last().parameters << reply;
+            }
+        }
+    }
+
+    // 21av: numeric iteration switches and extrapolation. check_increase,
+    // effective_area and metric_conversion alias evolve.check_increase,
+    // curvature.effective_area and hessian.metric_convert.
+    for(const auto &entry : {std::make_pair("estimate","Print the estimated and actual energy change of each iteration."),
+                            std::make_pair("post_project","Project to quantity constraints after each motion."),
+                            std::make_pair("normal_motion","Project vertex motion onto the surface normal."),
+                            std::make_pair("old_area","Use the old effective area for area normalization of strings.")}) {
+        const QString word=entry.first;
+        list << make("numeric."+word,word+"...","Evolve",entry.second,
+            word+" numeric iteration toggle","toggle.htm",word,"model_loaded","",word+" {state}",
+            {enumParam("state","State","Explicit engine switch.",{"on","off"})});
+        list.last().coverageRow="toggle.numeric";
+    }
+    list << make("numeric.approx_curv","Switch approx_curv off","Evolve",
+        "Switch off approximate polyhedral curvature. Switching it on is not offered: "
+        "g then crashes this engine on many models.",
+        "approx_curv approximate curvature polyhedral","toggle.htm","approx_curv",
+        "numeric_approx_curv","","approx_curv off");
+    list.last().coverageRow="toggle.numeric";
+    list << make("analysis.extrapolate","Extrapolate energy","Analysis",
+        "Print the energy at each refinement level and its Richardson extrapolation.",
+        "e extrapolate refinement energy","single.htm","extrapolate","model_loaded","e","extrapolate");
+    list.last().coverageRow="analysis.extrapolation"; list.last().letterTemplate="e";
+    list << make("analysis.stability_test","Stability test","Analysis",
+        "Find the largest eigenvalue of the mobility matrix.",
+        "stability_test mobility eigenvalue","misc.htm","stability_test","stability_test","","stability_test");
+    list.last().coverageRow="analysis.extrapolation";
+    list << make("analysis.utest","Delaunay test (utest)","Analysis",
+        "Report vertices inside the void of a simplex facet (Delaunay test).",
+        "utest delaunay simplex test","misc.htm","utest","utest","","utest");
+    list.last().coverageRow="analysis.extrapolation";
+
+    // 21aw: console output switches, accumulated warnings and string
+    // execution. The transcript channels stay separate (protocol v1).
+    for(const auto &entry : {std::make_pair("quiet","Suppress normal command output."),
+                            std::make_pair("quietgo","Suppress the per-iteration lines of g."),
+                            std::make_pair("verbose","Print extra progress messages."),
+                            std::make_pair("quietload","Suppress output while a datafile's read section runs."),
+                            std::make_pair("break_after_warning","Stop the running command and return to the prompt after any warning (as option -y)."),
+                            std::make_pair("show_all_quantities","List default (internal) quantities too, as in Q.")}) {
+        const QString word=entry.first;
+        list << make("output."+word,word+"...","View",entry.second,
+            word+" console output toggle","toggle.htm",word,"model_loaded","",word+" {state}",
+            {enumParam("state","State","Explicit engine switch.",{"on","off"})});
+        list.last().coverageRow="toggle.output";
+    }
+    list << make("output.warning_messages","Print warning messages","View",
+        "Print the warning messages the engine has accumulated.",
+        "warning_messages print warnings","commands.htm","warning_messages","model_loaded","",
+        "print warning_messages");
+    list.last().coverageRow="toggle.output";
+    list << make("program.exec","Execute command string...","Scripts",
+        "Run a command given as a string, through the interpreter (exec).",
+        "exec execute string command","commands.htm","exec","model_loaded","","exec {command}",
+        {quotedParam("command","Command text","The command, sent as an Evolver string literal.","print total_energy")});
+    list.last().coverageRow="program.execute";
+    {
+        ParamSpec arguments; arguments.kind=ParamSpec::Text; arguments.id="arguments";
+        arguments.label="Arguments"; arguments.defaultValue="total_energy";
+        arguments.help="Comma-separated expressions for the format's conversions.";
+        list << make("program.exec_sprintf","Execute built command string...","Scripts",
+            "Build the command with sprintf and run it (exec sprintf format, arguments).",
+            "exec sprintf string builder command","commands.htm","exec","model_loaded","",
+            "exec sprintf {format},{arguments}",
+            {quotedParam("format","Format","A C format string, sent as an Evolver string literal.","print %.17g"),arguments});
+        list.last().coverageRow="program.execute";
+    }
+    list << make("program.subcommand","Start subcommand interpreter","Scripts",
+        "Open a nested command prompt (Subcommand:). Answer it in the console; q, quit or exit returns.",
+        "subcommand subshell nested prompt","commands.htm","subcommand","model_loaded","","subcommand");
+    list.last().coverageRow="program.execute";
+
+    // 21ax: breakpoints on procedure lines (debugging.htm), the Debug prompt
+    // answers, abort and exprint. A Debug prompt answer is sent only while
+    // the engine asks at that prompt (Shell::debugPromptProblem).
+    {
+        ParamSpec procedure=nameParam("procedure","Procedure","A loaded procedure or function name.","pp");
+        ParamSpec line=countParam("line","Line","The line in the file that defined it; it must hold executable code.","1",1,100000000);
+        list << make("debug.breakpoint","Set breakpoint...","Scripts",
+            "Stop at the first instruction on a line of a loaded procedure and open the Debug prompt.",
+            "breakpoint debug stop line procedure","debugging.htm","breakpoints","model_loaded","",
+            "breakpoint {procedure} {line}",{procedure,line});
+        list.last().coverageRow="debug.interpreter";
+        list << make("debug.unset_breakpoint","Unset breakpoint...","Scripts",
+            "Remove one breakpoint.","unset breakpoint debug","debugging.htm","breakpoints","unset_one_breakpoint","",
+            "unset breakpoint {procedure} {line}",{procedure,line});
+        list.last().coverageRow="debug.interpreter";
+    }
+    list << make("debug.unset_breakpoints","Unset all breakpoints","Scripts",
+        "Remove every breakpoint.","unset breakpoints debug all","debugging.htm","breakpoints","model_loaded","",
+        "unset breakpoints");
+    list.last().coverageRow="debug.interpreter";
+    list << make("debug.step","Step to next line (n)","Scripts",
+        "At the Debug prompt: continue to the next line, then stop again.",
+        "n step single debug","debugging.htm","single-stepping","model_loaded","","n");
+    list.last().coverageRow="debug.interpreter";
+    list << make("debug.continue","Continue (q)","Scripts",
+        "At the Debug prompt: leave it and continue the command.",
+        "q continue debug","debugging.htm","breakpoints","model_loaded","","q");
+    list.last().coverageRow="debug.interpreter";
+    list << make("debug.abort","Abort command","Scripts",
+        "At the Debug prompt: end the whole executing command and return to the main prompt (error 3234).",
+        "abort stop command debug","commands.htm","abort","model_loaded","","abort");
+    list.last().coverageRow="debug.interpreter";
+    list << make("debug.whereami","Where am I","Scripts",
+        "Print the stack trace at a breakpoint.","whereami stack trace debug","commands.htm","whereami",
+        "whereami","","whereami");
+    list.last().coverageRow="debug.interpreter";
+    // alice (alice.c): integrate a test bump over the soap-film facets; it
+    // asks for the bump's center, vector and size. misc.htm#alice's text
+    // describes burchard, a manual error; the command itself is alice().
+    list << make("debug.alice","Smoothed curvature test (alice)...","Analysis",
+        "Integrate a fourth-order test bump over the facets (Alice Underwood's smoothed curvature test). "
+        "Blank replies keep the engine's current values.",
+        "alice smoothed curvature test bump","misc.htm","alice","model_loaded","","alice",
+        {[] { ParamSpec p; p.kind=ParamSpec::Text; p.id="center"; p.label="Center"; p.defaultValue="0 0 0";
+              p.help="Space-separated numbers; blank keeps the current center."; p.optional=true;
+              p.prompt="Enter center of test function"; return p; }(),
+         [] { ParamSpec p; p.kind=ParamSpec::Text; p.id="vector"; p.label="Vector"; p.defaultValue="0 0 1";
+              p.help="Space-separated numbers; blank keeps the current vector."; p.optional=true;
+              p.prompt="Enter vector of test function"; return p; }(),
+         [] { ParamSpec p; p.kind=ParamSpec::Text; p.id="size"; p.label="Characteristic size"; p.defaultValue="0.5";
+              p.help="A number; blank keeps the current size."; p.optional=true;
+              p.prompt="Enter characteristic size of test function"; return p; }()});
+    list.last().coverageRow="debug.interpreter";
+    list << make("debug.exprint","Print procedure source...","Scripts",
+        "Print the original text defining a user command, including comments (exprint).",
+        "exprint procedure source text","commands.htm","exprint","model_loaded","","exprint {procedure}",
+        {nameParam("procedure","Procedure","A user-defined command, procedure or function name.","pp")});
+    list.last().coverageRow="debug.interpreter";
+
+    // 21ay: memory and profiling diagnostics. Each runs the engine command;
+    // the summary says what it changes and what this build prints.
+    for(const auto &entry : QList<std::tuple<QString,QString,QString>>{
+            {"free_discards","Free deleted elements","Free the storage of deleted elements now instead of when the command completes."},
+            {"dump_memlist","List memory blocks","Developer listing of the engine's allocated memory blocks. Sizes and addresses describe this process; without MEMSTRINGS no source lines are named."},
+            {"flush_counts","Print internal counters","Print the internal operation counters that have become nonzero."},
+            {"reset_counts","Reset internal counters","Set the internal operation counters to zero."},
+            {"reorder_storage","Reorder element storage","Reorder element storage by the vertex_order_key, edge_order_key, ... extra attributes. Element order changes; selections must be captured again."},
+            {"renumber_all","Renumber all elements","Reassign every element id in storage order. Ids change; earlier selections and captures are refused."}}) {
+        const auto &[word,title,summary]=entry;
+        list << make("diag."+word,title,"Analysis",summary,word+" memory diagnostics developer",
+            "commands.htm",word,"model_loaded","",word);
+        list.last().coverageRow="debug.memory";
+    }
+    list << make("analysis.profiling_times","Profiling times (T)","Analysis",
+        "Print elapsed times of the engine's timed phases. This build has no cycle timers and prints that profiling is not enabled.",
+        "T profiling times elapsed","single.htm","T","model_loaded","T","'T'");
+    list.last().coverageRow="analysis.profiling"; list.last().letterTemplate="T";
+    list << make("analysis.print_profiling","Print evaluation profiling","Analysis",
+        "Print the cycles spent in each expression (needs PROF_EVALS; this build prints that it is not enabled).",
+        "print profiling cycles expressions","profiling.htm","profiling","model_loaded","","print profiling");
+    list.last().coverageRow="analysis.profiling";
+    list << make("analysis.reset_profiling","Reset profiling","Analysis",
+        "Reset the expression profiling counters to zero.",
+        "reset_profiling profiling reset","profiling.htm","reset_profiling","model_loaded","","reset_profiling");
+    list.last().coverageRow="analysis.profiling";
+
+    // 21az: platform and developer switches. ysmp, blas_flag and ribiere
+    // alias hessian.factorizer, hessian.blas_flag and evolve.ribiere.
+    for(const auto &entry : QList<std::tuple<QString,QString,QString,QString>>{
+            {"big_endian","Big-endian binary output","Most significant byte first in binary_printf output. Switching on clears little_endian.","model_loaded"},
+            {"little_endian","Little-endian binary output","Least significant byte first in binary_printf output. Switching on clears big_endian.","model_loaded"},
+            {"debug","Parser trace (debug)","Developer: print the YACC parse trace of every command. Very verbose.","model_loaded"},
+            {"itdebug","Iteration debugging","Developer: print debugging information during g.","model_loaded"},
+            {"memdebug","Memory debugging","Developer: memory usage statistics in c, and allocation messages on some systems.","model_loaded"},
+            {"assume_oriented","Assume oriented surface","Let squared mean curvature routines assume a locally consistently oriented surface.","model_loaded"},
+            {"autorecalc","Automatic recalculation","Recalculate at the end of a command that changes surface data, such as set facet tension. On after every load.","model_loaded"},
+            {"mpi_debug","MPI debugging","MPI build only: debugging messages of the MPI tasks.","mpi"}}) {
+        const auto &[word,title,summary,capability]=entry;
+        list << make("platform."+word,title+"...","Analysis",summary,word+" platform developer toggle",
+            "toggle.htm",word,capability,"",word+" {state}",
+            {enumParam("state","State","Explicit engine switch.",{"on","off"})});
+        list.last().coverageRow="toggle.platform_debug";
+    }
 
     // 21ak: automatic topology changes. Enabling autopop itself can pop.
     for(const auto &entry : {std::make_pair("autopop","Automatic popping"),
@@ -605,6 +888,91 @@ QList<ActionSpec> build()
                        "`facets where color == 1`, or `body[1]`.",
                        "vertices")});
 
+    // 21ap: named reports are separate actions, with their own manual sections.
+    list << make("analysis.list_attributes","List attributes","Analysis",
+        "Print the extra attributes of each element type, including the "
+        "variable-size built-in attributes currently in use. Fixed-size "
+        "attributes such as color and fixedness are not listed.",
+        "list attributes extra coordinates parameters forces velocities",
+        "commands.htm","list attributes","model_loaded","","list attributes");
+    list.last().coverageRow="analysis.element_lists";
+    list << make("analysis.list_procedures","List procedures","Analysis",
+        "Print the names of the current user-defined commands and procedures.",
+        "list procedures user defined commands functions names",
+        "commands.htm","list procedures","model_loaded","","list procedures");
+    list.last().coverageRow="analysis.element_lists";
+
+    list << make("analysis.information","Report energy and model information","Analysis",
+        "Print built-in i information, including stored total energy and area. Does not recalculate.",
+        "i information energy area", "single.htm","i","model_loaded","i","'i'");
+    list.last().coverageRow="analysis.energy_force"; list.last().letterTemplate="i";
+    list << make("analysis.force_dump","Dump vertex forces...","Analysis",
+        "Run built-in E and reply with the output filename. Writes stored forces, without recalculation; overwrites that file.",
+        "E force energy gradient dump", "single.htm","E","vertex_force_dump","E","'E'",
+        {fileParam("path","Force dump file","Output filename for the engine's E prompt. An existing file is overwritten.",false)});
+    list.last().coverageRow="analysis.energy_force";
+    list.last().parameters[0].prompt="Enter name of dump file:";
+    for(const auto &attribute : QStringList{"mean_curvature","vertexnormal"}) {
+        ParamSpec vertex; vertex.id="operand"; vertex.label="Selected vertex";
+        vertex.kind=ParamSpec::SelectedElement; vertex.choices={"vertex"};
+        vertex.help="Capture a vertex confirmed by the engine. A later revision requires capturing again.";
+        list << make("analysis."+attribute,"Inspect vertex "+attribute+"...","Analysis",
+            "Explicitly evaluate the vertex attribute through the interpreter and show its printed digits in the Selection inspector. Model expressions may be evaluated; this is never part of an automatic refresh.",
+            attribute+" energy force normal curvature vertex", "elements.htm",attribute,
+            attribute=="mean_curvature"?"vertex_mean_curvature":"model_loaded","",
+            "print vertex[{operand}]."+attribute,{vertex});
+        list.last().coverageRow="analysis.energy_force";
+    }
+
+    // 21ar: geometry attributes are explicit interpreter reads.
+    for(const auto &attribute : QStringList{"mid_edge","mid_facet","midv","tetra_point","triple_point","axial_point","dihedral","sqcurve"}) {
+        ParamSpec operand; operand.id="operand"; operand.label="Selected element";
+        operand.kind=ParamSpec::SelectedElement;
+        operand.choices=attribute=="midv"?QStringList{"edge"}:
+            attribute=="dihedral"?QStringList{"vertex","edge"}:QStringList{"vertex"};
+        operand.help="Capture a confirmed element. midv requires a quadratic edge; dihedral requires a soap-film edge or string vertex. Capture again after a revision.";
+        list << make("analysis."+attribute,"Inspect element "+attribute+"...","Analysis",
+            "Explicitly print the captured geometry attribute in Selection. mid_edge/mid_facet identify control points; midv prints a vertex ID. sqcurve uses the engine's squared mean curvature routine (not star-method curvature). No automatic evaluation.",
+            attribute+" geometry query","elements.htm",attribute,"model_loaded","",
+            "print "+(operand.choices.size()==1?operand.choices.first()+"[{operand}]":QString("{operand}"))+"."+attribute,{operand});
+        list.last().coverageRow="analysis.geometry_queries";
+    }
+
+    // 21aq: explicit information reports and expression values.
+    for(const auto &item : QList<QStringList>{
+        {"history","Command history","commands.htm","history","history"},
+        {"topinfo","Datafile header","commands.htm","list topinfo","list topinfo"},
+        {"bottominfo","Definitions and toggle states","commands.htm","list bottominfo","list bottominfo"},
+        {"datafilename","Current datafile name","syntax.htm","datafilename","print datafilename"},
+        {"date_and_time","Current engine date and time","syntax.htm","date_and_time","print date_and_time"}}) {
+        list << make("analysis."+item[0],item[1],"Analysis",
+            "Print the engine's current information in the Console. Read explicitly; date and time changes with the clock and history reflects commands already executed.",
+            item[0]+" information query",item[2],item[3],"model_loaded","",item[4]);
+        list.last().coverageRow="analysis.info_queries";
+    }
+    for(const auto &attribute : QStringList{"length","area","valence","oid"}) {
+        ParamSpec operand; operand.id="operand"; operand.label="Selected element";
+        operand.kind=ParamSpec::SelectedElement;
+        operand.orientedReference=attribute=="oid";
+        operand.choices=attribute=="length"?QStringList{"edge"}:
+            attribute=="area"?QStringList{"facet"}:
+            attribute=="valence"?QStringList{"vertex","edge","facet","body"}:
+                QStringList{"vertex","edge","facet","body","facetedge"};
+        operand.help="Capture a confirmed element. Valence is unavailable on facetedges (engine internal error 1298). A later revision requires capturing again.";
+        list << make("analysis."+attribute,"Inspect element "+attribute+"...","Analysis",
+            "Explicitly print the captured element's expression value and show its exact digits in Selection. No automatic evaluation.",
+            attribute+" information element query","elements.htm",
+            attribute=="length"?"edge length":attribute=="area"?"facet area":
+                attribute=="valence"?"vertex valence":"oid","model_loaded","",
+            "print "+(operand.choices.size()==1?operand.choices.first()+"[{operand}]":QString("{operand}"))+"."+attribute,{operand});
+        list.last().coverageRow="analysis.info_queries";
+    }
+    list << make("analysis.total","Print named quantity total...","Analysis",
+        "Print total name, the expression alias of a named quantity's value. Choose a published quantity; this does not recalculate it.",
+        "total quantity value information","quants.htm","total","named_quantities","",
+        "print total {name}",{nameParam("name","Quantity","Published quantity name.","quantity_name")});
+    list.last().coverageRow="analysis.info_queries";
+
     list << make("analysis.volumes","Show body volumes","Analysis",
         "Print each body's volume, target and pressure.",
         "volume body pressure show_vol v",
@@ -649,6 +1017,65 @@ QList<ActionSpec> build()
         "method_instances","", "set {name} modulus {value}",
         {nameParam("name","Method instance","A method-instance name published by the engine.","method_name"),
          numberParam("value","Modulus","A number or Evolver expression.","1")});
+
+    // 21ao: runtime quantity tools. The Q report, the declaration listings
+    // (which print ignore_constraints and ignore_fixed), on_quantity and
+    // on_method_instance element queries, convert_to_quantities and showq.
+    // Quantity names are checked against the published list (Shell::
+    // quantityToolProblem); a form shows the published value it reports.
+    list << make("analysis.quantity_report","Report quantities (Q)","Analysis",
+        "Print the current value of every named quantity and attached method "
+        "instance. Internal quantities appear only with show_all_quantities on.",
+        "Q quantities report method instances values","single.htm","Q","model_loaded","Q","Q");
+    list.last().letterTemplate="Q";
+    list.last().coverageRow="analysis.quantities";
+    list << make("analysis.list_quantity","List quantity declaration...","Analysis",
+        "Print one named quantity's declaration as the engine holds it: type, "
+        "methods and their ignore_constraints and ignore_fixed options.",
+        "list quantity declaration method ignore_constraints ignore_fixed","commands.htm","list",
+        "named_quantities","","list quantity {name}",
+        {nameParam("name","Quantity","A quantity name published by the engine.","quantity_name")});
+    list.last().coverageRow="analysis.quantities";
+    list << make("analysis.list_method_instance","List method instance declaration...","Analysis",
+        "Print one method instance's declaration: method, modulus and its "
+        "ignore_constraints and ignore_fixed options.",
+        "list method_instance declaration ignore_constraints ignore_fixed","commands.htm","list",
+        "method_instances","","list method_instance {name}",
+        {nameParam("name","Method instance","A method-instance name; instances "
+                   "attached to a quantity are published.","method_name")});
+    list.last().coverageRow="model.quantity_conversion";
+    for(const auto &word : QStringList{"on_quantity","on_method_instance"}) {
+        const bool quantity=word=="on_quantity";
+        QList<ParamSpec> p;
+        p << enumParam("element","Elements","The element type to test. Facetedges are "
+            "not offered: a facetedge on_quantity ends the CLI.",{"vertices","edges","facets"});
+        p << nameParam("name",quantity?"Quantity":"Method instance",quantity?
+            "A quantity name published by the engine.":"A method-instance name; instances "
+            "attached to a quantity are published.",quantity?"quantity_name":"method_name");
+        p << enumParam("test","Test",quantity?"Elements on any of the quantity's method "
+            "instances, or the others. Global instances apply to no element in particular.":
+            "Elements the instance applies to, or the others.",{"contributes","does not contribute"});
+        list << make("analysis."+word,quantity?"List elements on quantity...":
+                "List elements on method instance...","Analysis",
+            quantity?"List the elements that contribute to a named quantity (on_quantity).":
+                "List the elements that contribute to a named method instance (on_method_instance).",
+            word+" list elements contribute quantity method instance",
+            "elements.htm",word,quantity?"named_quantities":"method_instances","",
+            "list {element} where {test}"+word+" {name}",p);
+        list.last().coverageRow="analysis.quantities";
+    }
+    list << make("model.convert_to_quantities","Convert to named quantities","Model",
+        "Convert old-style energies, areas and volumes to named quantities and "
+        "method instances, as -q or the everything_quantities datafile keyword "
+        "would at load. It cannot be undone except by reloading.",
+        "convert_to_quantities everything_quantities named quantities -q",
+        "toggle.htm","convert_to_quantities","model_loaded","","convert_to_quantities");
+    list.last().coverageRow="model.quantity_conversion";
+    list << make("display.showq","Publish display (showq)","View",
+        "Display the surface without entering Graphics command: the engine "
+        "publishes the snapshot and returns to the main prompt.",
+        "showq show display graphics snapshot","commands.htm","showq","model_loaded","","showq");
+    list.last().coverageRow="analysis.quantities";
 
     list << make("analysis.hessian","Hessian step","Analysis",
         "Take one Newton step using the engine's energy Hessian.",
@@ -719,7 +1146,78 @@ QList<ActionSpec> build()
     list << make("hessian.metis_factor","Use METIS Hessian ordering","Analysis",
         "Use METIS ordering for Hessian factorization when compiled in.",
         "metis factor hessian ordering", "toggle.htm","metis_factor",
-        "metis_partitioning","", "metis_factor on");
+        "metis_partitioning","", "metis_factor");
+
+    // 21at: the rest of the second-order family. saddle and lanczos are main
+    // prompt commands; their optional argument forms are separate entries so
+    // each preview is exactly one grammar form (evalmore.c HESSIAN_SADDLE_,
+    // LANCZOS_ use 100 and krydim 100 when the argument is absent).
+    list << make("analysis.saddle","Saddle step","Analysis",
+        "Seek to minimum energy along the eigenvector of the lowest negative Hessian "
+        "eigenvalue. With no negative eigenvalue the surface is unchanged.",
+        "saddle negative eigenvalue unstable hessian","commands.htm","saddle",
+        "hessian","","saddle");
+    list.last().coverageRow="analysis.hessian";
+    list << make("analysis.saddle_limit","Saddle step with limit...","Analysis",
+        "Saddle step whose step size is limited to the given value.",
+        "saddle negative eigenvalue limit step hessian","commands.htm","saddle",
+        "hessian","","saddle {maxscale}",
+        {numberParam("maxscale","Maximum step","Upper limit of the step size.","0.1")});
+    list.last().coverageRow="analysis.hessian";
+    list << make("analysis.lanczos","Lanczos eigenvalues...","Analysis",
+        "Report eigencounts and approximate Hessian eigenvalues nearest a probe value. "
+        "The start vector is random: repeat to judge accuracy.",
+        "lanczos eigenvalues probe spectrum hessian","commands.htm","lanczos",
+        "hessian","","lanczos {probe}",
+        {numberParam("probe","Probe value","Eigenvalues nearest this value are reported.","0")});
+    list.last().coverageRow="analysis.hessian";
+    list << make("analysis.lanczos_count","Lanczos eigenvalues with count...","Analysis",
+        "Lanczos with an explicit number of eigenvalues (the Krylov subspace dimension).",
+        "lanczos eigenvalues probe count spectrum hessian","commands.htm","lanczos",
+        "hessian","","lanczos({probe},{count})",
+        {numberParam("probe","Probe value","Eigenvalues nearest this value are reported.","0"),
+         countParam("count","Eigenvalues","The number of eigenvalues desired.","15",1,1000)});
+    list.last().coverageRow="analysis.hessian";
+    for(const auto &word : QStringList{"sobolev","sobolev_seek","dirichlet","dirichlet_seek"}) {
+        const bool sobolev=word.startsWith("sobolev"),seek=word.endsWith("_seek");
+        list << make("analysis."+word,word,"Analysis",
+            QString(sobolev?"Newton step with a positive definite approximation of the area Hessian (Renka-Neuberger). The engine warns that it is not working properly.":
+                            "One step minimizing the Dirichlet integral (Polthier-Pinkall).")+
+            (seek?" The step is used as a direction for an energy line search.":"")+
+            " Area with a fixed boundary only: no volume or other constraints.",
+            word+" metric flow area fixed boundary newton","commands.htm",word,
+            sobolev?"sobolev_flow":"dirichlet_flow","",word);
+        list.last().coverageRow="analysis.metric_flows";
+    }
+    // The manual's metric_convert spelling fails in this engine with
+    // ERROR 1329 (no METRIC_CONVERT_ node in yexparse.c makenode); its
+    // documented synonym metric_conversion sets the same metric_convert_flag.
+    // With a metric, the flag makes g loop forever (iterate.c), so only
+    // switching it off is available (capability metric_conversion).
+    list << make("hessian.metric_convert","Switch metric conversion off","Analysis",
+        "With a Riemannian metric defined, metric conversion converts gradient forms "
+        "to vectors with the metric; in this engine g then never returns. Sends the "
+        "synonym metric_conversion: the metric_convert spelling fails (ERROR 1329).",
+        "metric_convert metric_conversion riemannian metric form vector",
+        "toggle.htm","metric_conversion","metric_conversion","","metric_conversion off");
+    list.last().coverageRow="toggle.hessian_modes";
+    list << make("hessian.blas_flag","Set blas_flag...","Analysis",
+        "Use BLAS versions of some matrix routines, in an engine compiled with -DBLAS. "
+        "Developer use only.",
+        "blas_flag blas matrix routines developer","toggle.htm","blas_flag",
+        "blas","","blas_flag {state}",
+        {enumParam("state","State","The engine toggle state.",{"on","off"})});
+    list.last().coverageRow="toggle.solver";
+    // hessian_menu (hessian.c): one form per documented choice. Each sends
+    // the bare command and answers only the prompts its plan names, in order
+    // (hessianMenuReplies). Debugging (9) and the subshell (=) are not offered.
+    for(const auto &op : hessianMenuOperations()) {
+        list << make("hessian_menu."+op.id,"Hessian menu: "+op.title+"...","Analysis",
+            op.summary+" Runs hessian_menu, answers its prompts and exits with 0.",
+            "hessian_menu menu "+op.keywords,"commands.htm","hessian_menu",
+            "hessian","","hessian_menu",op.parameters);
+        list.last().coverageRow="analysis.hessian";
+    }
 
     list << make("model.order","Model order","Model",
         "Switch the surface between linear, quadratic and Lagrange elements.",
@@ -930,6 +1428,110 @@ QList<ActionSpec> build()
             "commands.htm","new_body","model_loaded","",
             "print new_body");
         list.last().coverageRow="model.create_elements";
+    }
+
+    // 21an: element orientation, wrap and flags. Each spelling has its own
+    // manual section; the scope and where choices are the 21am1 helpers, and
+    // the form shows the captured element's published value (Shell::
+    // operandCurrentValue). `no_display` is the lexer's synonym of nodisplay
+    // and `self` an expression word, so neither has a form of its own.
+    {
+        QList<ParamSpec> reverse=scopeParameters({"edges","facets"},{"edge","facet"},"");
+        reverse << whereParameters();
+        list << make("model.reverse_orientation","Reverse orientation...","Model",
+            "Reverse the internal orientation of edges or facets, as if the "
+            "datafile had listed them the other way round. Oriented integrals "
+            "compensate, so energy and volumes stay the same; a facet's front "
+            "and back bodies change places.",
+            "reverse_orientation reverse orientation flip edge facet direction",
+            "commands.htm","reverse_orientation","model_loaded","",
+            "reverse_orientation {scope}{element}{operand} where {test}{attribute}"
+                "{comparison}{value}{constraint}{boundary}",reverse);
+        list.last().coverageRow="model.orientation_and_wrap";
+
+        QList<ParamSpec> wrap;
+        ParamSpec vertex; vertex.kind=ParamSpec::SelectedElement; vertex.id="vertex";
+        vertex.label="Vertex"; vertex.choices={"vertex"};
+        vertex.help="Select the vertex in the browser or viewport, then capture it. "
+            "The engine does not check a typed vertex ID here, so only a capture is taken.";
+        wrap << vertex;
+        wrap << enumParam("transform","Transform","Shift the vertex by whole torus "
+            "periods, or apply a symmetry group element by its integer code.",
+            {"torus period shifts","group element code"});
+        ParamSpec shifts; shifts.kind=ParamSpec::Text; shifts.id="shifts";
+        shifts.label="Period shifts"; shifts.defaultValue="1 0 0";
+        shifts.help="One whole number from -15 to 15 per period, separated by spaces: "
+            "how many periods to move the vertex along each one.";
+        shifts.dependsOn="transform"; shifts.dependsValue="torus period shifts";
+        wrap << shifts;
+        ParamSpec code=countParam("code","Group element","The symmetry group "
+            "element's integer code, as edges' wraps are written for this group "
+            "(model.htm#symmetry groups); 0, the identity, does nothing.","1",1,INT_MAX);
+        code.dependsOn="transform"; code.dependsValue="group element code";
+        wrap << code;
+        list << make("model.wrap_vertex","Wrap vertex...","Model",
+            "Move one vertex to its image under a torus or symmetry group "
+            "element, adjusting the wraps of its edges so the surface is unchanged.",
+            "wrap_vertex wrap vertex torus period symmetry group move",
+            "commands.htm","wrap_vertex","symmetry_group","",
+            "wrap_vertex({vertex},{transform}{shifts}{code})",wrap);
+        list.last().coverageRow="model.orientation_and_wrap";
+
+        for(const auto &side : {QString("frontbody"),QString("backbody")}) {
+            QList<ParamSpec> body;
+            body << enumParam("operation","Operation","Set installs the facet on the "
+                "body's boundary; clear removes it from that side.",{"set","clear"});
+            body << scopeParameters({"facets"},{"facet"},"");
+            auto id=countParam("body","Body ID","The ID of a body the engine has "
+                "published. 0 or a missing body is refused: the engine would "
+                "silently change the facet's body.","1",1,INT_MAX);
+            id.dependsOn="operation"; id.dependsValue="set";
+            body << id << whereParameters();
+            const bool front=side=="frontbody";
+            list << make("model."+side,front?"Set facet front body...":"Set facet back body...","Model",
+                QString("Set or clear the body on the %1 side of facets; useful after "
+                        "Create body.").arg(front?"positively oriented (front)":"negatively oriented (back)"),
+                side+" body facet install boundary set unset",
+                "elements.htm",side,"model_loaded","",
+                "{operation} {scope}{element}{operand} "+side+" {body} where {test}"
+                    "{attribute}{comparison}{value}{constraint}{boundary}",body);
+            list.last().coverageRow="model.orientation_and_wrap";
+        }
+
+        struct Flag { const char *word,*title,*file,*anchor,*summary; QStringList plural,singular; };
+        const QList<Flag> flags={
+            {"bare","Set bare flag...","misc.htm","bare",
+             "Mark vertices or edges as bare: not expected to have an adjacent "
+             "facet (or edge, in the string model), which avoids warnings.",
+             {"vertices","edges"},{"vertex","edge"}},
+            {"hit_partner","Set hit_partner flag...","elements.htm","hit_partner",
+             "Mark vertices as having hit their partner on a partner_hitting "
+             "boundary, so their velocities are averaged.",
+             {"vertices"},{"vertex"}},
+            {"no_refine","Set no_refine flag...","elements.htm","no_refine",
+             "Keep edges from being refined; facets pass the flag to edges "
+             "refining creates inside them.",
+             {"edges","facets"},{"edge","facet"}},
+            {"noncontent","Set noncontent flag...","elements.htm","noncontent",
+             "Leave edges or facets out of body volume (soapfilm) or facet area "
+             "(string) calculations. Not in everything_quantities mode (ERROR 2484).",
+             {"edges","facets"},{"edge","facet"}},
+            {"nodisplay","Set nodisplay flag...","elements.htm","nodisplay",
+             "Hide facets in graphics. no_display is the same flag.",
+             {"facets"},{"facet"}}};
+        for(const auto &flag : flags) {
+            QList<ParamSpec> p;
+            p << enumParam("operation","Operation","Set the flag, or clear it with unset.",{"set","clear"});
+            p << scopeParameters(flag.plural,flag.singular,"");
+            p << whereParameters();
+            const QString word=flag.word;
+            list << make("model."+word,flag.title,"Model",flag.summary,
+                word+" flag set unset clear "+flag.plural.join(' '),
+                flag.file,flag.anchor,"model_loaded","",
+                "{operation} {scope}{element}{operand} "+word+" where {test}{attribute}"
+                    "{comparison}{value}{constraint}{boundary}",p);
+            list.last().coverageRow="model.orientation_and_wrap";
+        }
     }
 
     list << make("mesh.pop","Pop non-minimal edges","Mesh",
@@ -1181,6 +1783,43 @@ QList<ActionSpec> build()
         "metis {parts}",
         {countParam("parts","Partitions","How many partitions METIS should make.",
                     "2",2,1024)});
+
+    list.last().coverageRow="analysis.metis";
+    // 21ba: the other METIS commands, the MPI commands and their non-MPI forms.
+    list << make("analysis.kmetis","KMETIS partition","Mesh",
+        "Partition the facets (edges in the string model) with METIS's k-way method.",
+        "kmetis metis partition","commands.htm","kmetis","metis_partitioning","","kmetis {parts}",
+        {countParam("parts","Partitions","How many partitions.","2",2,1024)});
+    list.last().coverageRow="analysis.metis";
+    list << make("analysis.body_metis","Partition bodies (METIS)","Mesh",
+        "Partition the bodies with METIS.","body_metis metis partition bodies","commands.htm","body_metis",
+        "metis_partitioning","","body_metis {parts}",
+        {countParam("parts","Partitions","How many partitions.","2",2,1024)});
+    list.last().coverageRow="analysis.metis";
+    list << make("analysis.metis_readjust","Readjust partition (METIS)","Mesh",
+        "Partition again with METIS's dual-graph method.","metis_readjust metis partition","commands.htm","metis_readjust",
+        "metis_partitioning","","metis_readjust {parts}",
+        {countParam("parts","Partitions","How many partitions.","2",2,1024)});
+    list.last().coverageRow="analysis.metis";
+    list << make("analysis.ometis","Hessian ordering (OMETIS)","Analysis",
+        "Compute an ordering for Hessian factoring with METIS.","ometis metis ordering hessian","commands.htm","ometis",
+        "metis_partitioning","","ometis {size}",
+        {countParam("size","Smallest partition","Smallest partition size of the nested dissection.","100",1,1000000)});
+    list.last().coverageRow="analysis.metis";
+    list << make("parallel.repartition","Repartition MPI tasks","Mesh",
+        "MPI build only: move elements between tasks to rebalance them.","repartition mpi tasks","commands.htm","repartition",
+        "mpi","","repartition");
+    list.last().coverageRow="parallel.mpi";
+    list << make("parallel.parallel_exec","Execute on all tasks...","Scripts",
+        "Run a command string on all MPI tasks; without MPI it runs on task 0, the only task.",
+        "parallel_exec mpi exec tasks","commands.htm","parallel_exec","model_loaded","","parallel_exec {command}",
+        {quotedParam("command","Command text","The command, sent as an Evolver string literal.","print total_energy")});
+    list.last().coverageRow="parallel.mpi";
+    list << make("parallel.task_exec","Execute on task 0...","Scripts",
+        "Run a command string on one MPI task; this build has only task 0 (3169 for any other).",
+        "task_exec mpi exec task","commands.htm","task_exec","model_loaded","","task_exec 0,{command}",
+        {quotedParam("command","Command text","The command, sent as an Evolver string literal.","print total_energy")});
+    list.last().coverageRow="parallel.mpi";
 
     // ---- phase 15: parameters, bodies, constraints and boundaries ---------
     // Each entry is one runtime command. None of them writes a declaration:
@@ -1877,6 +2516,16 @@ Status availability(const ActionSpec &action,const QJsonObject &values,bool have
             return status;
         }
     }
+    if(action.id=="analysis.midv" && values.value("model_type").toString()!="quadratic") {
+        status.state=Availability::Disabled;
+        status.explanation="midv requires a quadratic edge (engine ERROR 2066).";
+        return status;
+    }
+    if(action.id=="analysis.dihedral" && values.value("representation").toString()=="simplex") {
+        status.state=Availability::Disabled;
+        status.explanation="dihedral requires STRING vertices or SOAPFILM edges (engine ERROR 1467).";
+        return status;
+    }
     const auto capabilities=values.value("capabilities").toObject();
     if(!capabilities.contains(action.capability)) {
         status.state=Availability::Unknown;
@@ -1890,8 +2539,52 @@ Status availability(const ActionSpec &action,const QJsonObject &values,bool have
         status.explanation="The engine reports the capability \""+action.capability+
             "\" as unavailable for this build and model.";
         const auto reason=capabilities.value(action.capability+"_reason").toString();
-        if(!reason.isEmpty()) status.explanation=reason;
+        if(!reason.isEmpty()) status.explanation=reason+" (capability \""+action.capability+"\")";
         return status;
+    }
+    // 21ax: alice() integrates over triangular soap-film facets.
+    if(action.id=="debug.alice" && values.value("representation").toString()!="soapfilm") {
+        status.state=Availability::Disabled;
+        status.explanation="alice integrates a test function over soap-film facets (alice.c); this model is not a soap film.";
+        return status;
+    }
+    // 21at: square_grad() (hessian.c) reads Hessian normal projections that
+    // exist only inside a Hessian, so with hessian_normal on every recalc
+    // after squared_gradient on crashes this engine (measured: segfault on
+    // fe/cube.fe; hessian_normal off works). Either side is refused while the
+    // other is on; turning the enabled one off stays available.
+    if(action.id=="hessian.squared_gradient" || action.id=="hessian.normal") {
+        const auto so=values.value("second_order").toObject();
+        const bool square=so.value("squared_gradient").toBool(),normal=so.value("normal").toBool();
+        if(action.id=="hessian.squared_gradient" && normal && !square) {
+            status.state=Availability::Disabled;
+            status.explanation="Turn hessian_normal off first: squared_gradient with hessian_normal on "
+                "crashes this engine at the next recalculation (square_grad reads Hessian normal "
+                "projections outside a Hessian).";
+            return status;
+        }
+        if(action.id=="hessian.normal" && square && !normal) {
+            status.state=Availability::Disabled;
+            status.explanation="Turn squared_gradient off first: hessian_normal on with squared_gradient "
+                "on crashes this engine at the next recalculation.";
+            return status;
+        }
+    }
+    // 21ao: evalmore.c only prints "Everything already quantities." again.
+    if(action.id=="model.convert_to_quantities" && values.value("everything_quantities").toBool()) {
+        status.state=Availability::Disabled;
+        status.explanation="Already converted: the engine publishes everything_quantities 1 "
+            "(convert_to_quantities, -q or the everything_quantities datafile keyword).";
+        return status;
+    }
+    // 21an: utility.c wrap_vertex refuses other models (ERROR 4323).
+    if(action.id=="model.wrap_vertex") {
+        const auto model=values.value("model_type").toString();
+        if(model!="linear" && model!="quadratic") {
+            status.state=Availability::Disabled;
+            status.explanation="The engine wraps vertices only in linear and quadratic models (utility.c, ERROR 4323).";
+            return status;
+        }
     }
     status.state=Availability::Available;
     return status;
@@ -1906,7 +2599,8 @@ QString validate(const ParamSpec &parameter,const QString &value,
     case ParamSpec::SelectedElement: {
         static const QRegularExpression id("^-?[1-9][0-9]*$");
         if(parameter.choices.size()>1)
-            return QRegularExpression("^("+parameter.choices.join('|')+")\\[[1-9][0-9]*\\]$").match(text).hasMatch()?
+            return QRegularExpression("^("+parameter.choices.join('|')+")\\["+
+                (parameter.orientedReference?QString("-?"):QString())+"[1-9][0-9]*\\]$").match(text).hasMatch()?
                 QString():parameter.choices==QStringList{"edge","facet"}?QString("Capture an edge or facet."):
                 QString("Capture one of: "+parameter.choices.join(", ")+".");
         bool ok=false; const auto n=text.toLongLong(&ok);
@@ -2050,6 +2744,13 @@ static bool scopedWhere(const ActionSpec &action,const QMap<QString,QString> &va
     }
     const bool selected=values.value("scope")=="confirmed selection";
     *generator=selected?values.value("operand").trimmed():values.value("element").trimmed();
+    // 21an: a capture of a single-type operand is the bare ordinal; the
+    // generator names the type, without the orientation sign.
+    if(selected && !generator->isEmpty() && !generator->contains('['))
+        for(const auto &parameter : action.parameters)
+            if(parameter.id=="operand" && parameter.choices.size()==1)
+                *generator=parameter.choices.first()+"["+
+                    (generator->startsWith('-')?generator->mid(1):*generator)+"]";
     *type=Authoring::Expressions::elementOfGenerator(generator->section('[',0,0));
     static const QMap<QString,QStringList> attributes={
         {"vertex",{"id","original","valence","fixed","x","y","z"}},
@@ -2247,16 +2948,144 @@ static QString creationPreview(const ActionSpec &action,const QMap<QString,QStri
     return "print "+action.id.section('.',1)+"("+arguments.join(',')+")";
 }
 
+// 21an. reverse_orientation, set/unset of frontbody, backbody and the element
+// flags over the shared scope and where choices, and wrap_vertex. Checks
+// against the published model (bodies, torus) are Shell::elementFlagProblem.
+static QString orientationPreview(const ActionSpec &action,const QMap<QString,QString> &values,
+                                  QString *error)
+{
+    auto fail=[&](const QString &why) { if(error) *error=why; return QString(); };
+    if(action.id=="model.wrap_vertex") {
+        for(const auto &parameter : action.parameters) {
+            if(!applies(parameter,values)) continue;
+            const auto problem=validate(parameter,values.value(parameter.id),values);
+            if(!problem.isEmpty()) return fail(parameter.label+": "+problem);
+        }
+        qlonglong code=0;
+        if(values.value("transform")=="torus period shifts") {
+            // torus.c: each period's wrap is a TWRAPBITS (6) field holding a
+            // 5-bit two's complement count (WRAPMASK, WRAPNUM).
+            static const QRegularExpression whole("^-?[0-9]{1,2}$");
+            const auto parts=values.value("shifts").split(QRegularExpression("[\\s,]+"),Qt::SkipEmptyParts);
+            if(parts.isEmpty() || parts.size()>4)
+                return fail("Period shifts: one whole number per period, at most 4.");
+            bool moved=false;
+            for(int k=0;k<parts.size();++k) {
+                const int n=parts[k].toInt();
+                if(!whole.match(parts[k]).hasMatch() || n< -15 || n>15)
+                    return fail("Period shifts: "+parts[k]+" is not a whole number from -15 to 15.");
+                code|=qlonglong(n & 31)<<(6*k);
+                moved|=n!=0;
+            }
+            if(!moved) return fail("Period shifts: all zero is the identity; the engine would do nothing.");
+        } else code=values.value("code").trimmed().toLongLong();
+        if(error) error->clear();
+        return QString("wrap_vertex(%1,%2)").arg(values.value("vertex").trimmed()).arg(code);
+    }
+    QString generator,type,where;
+    if(!scopedWhere(action,values,&generator,&type,&where,error)) return QString();
+    QString command;
+    if(action.id=="model.reverse_orientation") command="reverse_orientation "+generator;
+    else {
+        const auto word=action.id.section('.',1);
+        const bool set=values.value("operation")=="set";
+        command=QString(set?"set ":"unset ")+generator+" "+word;
+        if(set && (word=="frontbody" || word=="backbody")) command+=" "+values.value("body").trimmed();
+    }
+    if(error) error->clear();
+    return squeeze(command+(where.isEmpty()?QString():" where "+where));
+}
+
+QList<QPair<QString,QString>> hessianMenuReplies(const ActionSpec &action,
+    const QMap<QString,QString> &values,QString *error)
+{
+    QList<QPair<QString,QString>> plan;
+    if(error) error->clear();
+    const QString op=action.id.section('.',1);
+    auto fail=[&](const QString &why) {
+        if(error) *error=why;
+        return QList<QPair<QString,QString>>();
+    };
+    // hessian_menu's response buffer is 30 bytes, bk.c's 100; atof/atoi read
+    // a reply, so only a numeric literal means what the form shows.
+    for(const auto &p : action.parameters) {
+        if(!applies(p,values) || p.kind==ParamSpec::Enum || p.kind==ParamSpec::FilePath) continue;
+        const auto v=values.value(p.id).trimmed();
+        if(!looksNumeric(v) || v.toUtf8().size()>29)
+            return fail(p.label+": enter a numeric literal of at most 29 characters; the menu does not evaluate expressions.");
+    }
+    const auto value=[&](const QString &id) { return values.value(id).trimmed(); };
+    const QString choice="Choice(";
+    auto add=[&](const QString &expect,const QString &answer) { plan.append(qMakePair(expect,answer)); };
+    if(op!="project_constraints") add(choice,"1");
+    if(op=="newton") { add(choice,"2"); add(choice,"3"); }
+    else if(op=="lowest_eigenvalue") add(choice,"E");
+    else if(op=="lanczos") add(choice,"L");
+    else if(op=="selective_lanczos") add(choice,"R");
+    else if(op=="ritz") {
+        if(value("vector").toLongLong()>value("count").toLongLong())
+            return fail("Eigenvector number: at most the number of eigenvalues.");
+        add(choice,"Z"); add("Ritz probe value",value("probe"));
+        add("Number of eigenvalues",value("count"));
+        add(choice,"X"); add("Eigenvector number",value("vector"));
+    }
+    else if(op=="eigenprobe") {
+        // bk_eigenprobe asks again until an empty reply or q.
+        add(choice,"P"); add("Enter probe value",value("probe"));
+        add("Enter probe value","q");
+    }
+    else if(op=="inverse_iteration") {
+        add(choice,"V"); add("Enter probe value",value("probe"));
+        add("Enter maximum iterations",value("iterations"));
+    }
+    else if(op=="chebyshev_solution") add(choice,"B");
+    else if(op=="chebyshev_eigenvector") {
+        // chebychev_ev repeats Max iterations until a pass of zero iterations.
+        add(choice,"C"); add("Max iterations",value("iterations"));
+        add("Max iterations","0");
+    }
+    else if(op=="dump") {
+        const auto path=value("base");
+        const auto absolute=QFileInfo(path).absoluteFilePath();
+        if(path.isEmpty() || absolute.contains('\n') || absolute.contains('\r') ||
+           absolute.contains(QChar(0)) || absolute.toUtf8().size()>190)
+            return fail("Base name: one line of at most 190 UTF-8 bytes (the engine appends _H.dat to a 200-byte buffer).");
+        add(choice,"D");
+        add("Enter path and base name of Hessian dump files",absolute);
+    }
+    else if(op=="project_constraints") add(choice,"M");
+    else return fail("Unknown hessian_menu operation.");
+    const auto motion=value("motion");
+    if(motion=="move" || motion=="trial move") {
+        add(choice,"4"); add("Step size",value("step"));
+        if(motion=="trial move") add(choice,"7");
+    }
+    else if(motion=="seek") add(choice,"S");
+    add(choice,"0");
+    return plan;
+}
+
 QString preview(const ActionSpec &action,const QMap<QString,QString> &values,
                 QString *error)
 {
-    if(action.id=="evolve.longj" || action.id=="evolve.jiggle_once" || action.id=="evolve.gravity_prompt") {
+    if(action.id=="analysis.force_dump") {
+        const auto entered=values.value("path").trimmed();
+        const auto path=QFileInfo(entered).absoluteFilePath();
+        if(path.contains('\n') || path.contains('\r') || path.contains(QChar(0)) || path.toUtf8().size()>399) {
+            if(error) *error="The E filename reply must be one line of at most 399 UTF-8 bytes.";
+            return QString();
+        }
+    }
+    if(action.id=="evolve.longj" || action.id=="evolve.jiggle_once" || action.id=="evolve.gravity_prompt" ||
+       action.id=="flow.deturck" || action.id=="flow.homothety" || action.id=="debug.alice") {
         if(action.id=="evolve.longj" && values.value("wave").trimmed()=="r") {
             const auto problem=validate(action.parameters[1],values.value("seed"),values);
             if(!problem.isEmpty()) { if(error) *error=problem; return QString(); }
         }
         const QStringList replyKeys=action.id=="evolve.longj"?QStringList{"wave","phase","amplitude"}:
-            action.id=="evolve.gravity_prompt"?QStringList{"value"}:QStringList{"temperature"};
+            action.id=="evolve.gravity_prompt"?QStringList{"value"}:
+            action.id=="flow.deturck"?QStringList{"weight"}:action.id=="flow.homothety"?QStringList{"target"}:
+            action.id=="debug.alice"?QStringList{"center","vector","size"}:QStringList{"temperature"};
         for(const auto &key : replyKeys) {
             const auto value=values.value(key).trimmed();
             if(value.toUtf8().size()>90 || value.contains('\n') || value.contains('\r') || value.contains(QChar(0))) {
@@ -2295,6 +3124,11 @@ QString preview(const ActionSpec &action,const QMap<QString,QString> &values,
             return QString();
         }
     }
+    if(action.id.startsWith("hessian_menu.")) {
+        QString problem;
+        hessianMenuReplies(action,values,&problem);
+        if(!problem.isEmpty()) { if(error) *error=problem; return QString(); }
+    }
     if(action.id=="mesh.delete_where" || action.id=="mesh.dissolve_where")
         return wherePreview(action,values,error);
     if(action.id=="model.set_attribute" || action.id=="model.unset_attribute")
@@ -2303,6 +3137,21 @@ QString preview(const ActionSpec &action,const QMap<QString,QString> &values,
         return defineAttributePreview(action,values,error);
     if(action.coverageRow=="model.create_elements" && !action.parameters.isEmpty())
         return creationPreview(action,values,error);
+    if(action.coverageRow=="model.orientation_and_wrap")
+        return orientationPreview(action,values,error);
+    // 21ao: the test choice is `not` or nothing before the attribute.
+    if(action.id=="analysis.on_quantity" || action.id=="analysis.on_method_instance") {
+        const auto test=values.value("test");
+        if(test!="contributes" && test!="does not contribute") {
+            if(error) *error="Test: choose contributes or does not contribute.";
+            return QString();
+        }
+        auto spec=action;
+        spec.id.clear();   // expanded once; the generic substitution follows
+        spec.commandTemplate.replace("{test}",test=="does not contribute"?"not ":"");
+        spec.parameters.removeIf([](const ParamSpec &p) { return p.id=="test"; });
+        return preview(spec,values,error);
+    }
     QString text=action.commandTemplate;
     for(const auto &parameter : action.parameters) {
         const QString token="{"+parameter.id+"}";

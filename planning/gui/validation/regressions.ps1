@@ -45,7 +45,7 @@ if(-not $Routes){
 }
 # Known failures: route -> file whose FAIL lines are expected on this checkout.
 $known=@{ roundtrip="$here/21-native/roundtrip-checks-crlf-worktree.txt" }
-$serial='bridge','workflow','shell'
+$serial='bridge','workflow','shell','usability'
 $style=if($Minimized){'Minimized'}else{'Normal'}
 $place=if($Minimized){@()}else{@('-qwindowgeometry','1400x900+-4000+-4000')}
 $engine="$PWD\bin\evolver-engine.exe"

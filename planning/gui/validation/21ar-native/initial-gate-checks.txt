@@ -1,0 +1,167 @@
+PASS real engine ready
+PASS real Qt window exposed off desktop
+PASS real GPU context
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+PASS independent p1 engine ready
+PASS mid_edge: registry action exists
+PASS mid_edge: Geometry panel control exists
+PASS mid_edge: local manual anchor exists
+PASS mid_facet: registry action exists
+PASS mid_facet: Geometry panel control exists
+PASS mid_facet: local manual anchor exists
+PASS midv: registry action exists
+PASS midv: Geometry panel control exists
+PASS midv: local manual anchor exists
+PASS tetra_point: registry action exists
+PASS tetra_point: Geometry panel control exists
+PASS tetra_point: local manual anchor exists
+PASS triple_point: registry action exists
+PASS triple_point: Geometry panel control exists
+PASS triple_point: local manual anchor exists
+PASS axial_point: registry action exists
+PASS axial_point: Geometry panel control exists
+PASS axial_point: local manual anchor exists
+PASS dihedral: registry action exists
+PASS dihedral: Geometry panel control exists
+PASS dihedral: local manual anchor exists
+PASS sqcurve: registry action exists
+PASS sqcurve: Geometry panel control exists
+PASS sqcurve: local manual anchor exists
+PASS cube loaded identically
+PASS vertex[1].mid_edge: demonstrated expression-builder node
+PASS vertex[1].mid_facet: demonstrated expression-builder node
+PASS edge[1].midv: demonstrated expression-builder node
+PASS vertex[1].tetra_point: demonstrated expression-builder node
+PASS vertex[1].triple_point: demonstrated expression-builder node
+PASS vertex[1].axial_point: demonstrated expression-builder node
+PASS edge[1].dihedral: demonstrated expression-builder node
+PASS vertex[1].dihedral: demonstrated expression-builder node
+PASS vertex[1].sqcurve: demonstrated expression-builder node
+PASS typed element browser page available
+PASS film-mid_edge: selection confirmed by engine
+PASS film-mid_edge: inspector control enabled
+PASS film-mid_edge: exact captured preview
+PASS film-mid_edge: explicit inspector read finishes
+PASS film-mid_edge: exact printed digits visible
+PASS film-mid_edge: SAME engine typed print digits equal
+PASS film-mid_edge: independent engine digits equal
+PASS film-mid_edge: later revision clears result
+PASS typed element browser page available
+PASS film-mid_facet: selection confirmed by engine
+PASS film-mid_facet: inspector control enabled
+PASS film-mid_facet: exact captured preview
+PASS film-mid_facet: explicit inspector read finishes
+PASS film-mid_facet: exact printed digits visible
+PASS film-mid_facet: SAME engine typed print digits equal
+PASS film-mid_facet: independent engine digits equal
+PASS film-mid_facet: later revision clears result
+PASS typed element browser page available
+PASS film-tetra_point: selection confirmed by engine
+PASS film-tetra_point: inspector control enabled
+PASS film-tetra_point: exact captured preview
+PASS film-tetra_point: explicit inspector read finishes
+PASS film-tetra_point: exact printed digits visible
+PASS film-tetra_point: SAME engine typed print digits equal
+PASS film-tetra_point: independent engine digits equal
+PASS film-tetra_point: later revision clears result
+PASS typed element browser page available
+PASS film-triple_point: selection confirmed by engine
+PASS film-triple_point: inspector control enabled
+PASS film-triple_point: exact captured preview
+PASS film-triple_point: explicit inspector read finishes
+PASS film-triple_point: exact printed digits visible
+PASS film-triple_point: SAME engine typed print digits equal
+PASS film-triple_point: independent engine digits equal
+PASS film-triple_point: later revision clears result
+PASS typed element browser page available
+PASS film-axial_point: selection confirmed by engine
+PASS film-axial_point: inspector control enabled
+PASS film-axial_point: exact captured preview
+PASS film-axial_point: explicit inspector read finishes
+PASS film-axial_point: exact printed digits visible
+PASS film-axial_point: SAME engine typed print digits equal
+PASS film-axial_point: independent engine digits equal
+PASS film-axial_point: later revision clears result
+PASS typed element browser page available
+PASS film-sqcurve: selection confirmed by engine
+PASS film-sqcurve: inspector control enabled
+PASS film-sqcurve: exact captured preview
+PASS film-sqcurve: explicit inspector read finishes
+PASS film-sqcurve: exact printed digits visible
+PASS film-sqcurve: SAME engine typed print digits equal
+PASS film-sqcurve: independent engine digits equal
+PASS film-sqcurve: later revision clears result
+PASS typed element browser page available
+PASS film-dihedral: selection confirmed by engine
+PASS film-dihedral: inspector control enabled
+PASS film-dihedral: exact captured preview
+PASS film-dihedral: explicit inspector read finishes
+PASS film-dihedral: exact printed digits visible
+PASS film-dihedral: SAME engine typed print digits equal
+PASS film-dihedral: independent engine digits equal
+PASS film-dihedral: later revision clears result
+PASS film reads preserve energy and topology
+PASS linear midv refused with ERROR 2066 guidance
+PASS typed element browser page available
+PASS wrong-type vertex confirmed
+PASS film vertex dihedral refused before send
+PASS typed element browser page available
+PASS capture for stale refusal
+PASS intervening revision published
+PASS stale capture refused
+PASS forged capture refused
+PASS nonzero flags set identically
+PASS typed element browser page available
+PASS set-triple_point: selection confirmed by engine
+PASS set-triple_point: inspector control enabled
+PASS set-triple_point: exact captured preview
+PASS set-triple_point: explicit inspector read finishes
+PASS set-triple_point: exact printed digits visible
+PASS set-triple_point: SAME engine typed print digits equal
+PASS set-triple_point: independent engine digits equal
+PASS set-triple_point: later revision clears result
+FAIL triple_point: nonzero flag read
+PASS typed element browser page available
+PASS set-tetra_point: selection confirmed by engine
+PASS set-tetra_point: inspector control enabled
+PASS set-tetra_point: exact captured preview
+PASS set-tetra_point: explicit inspector read finishes
+PASS set-tetra_point: exact printed digits visible
+PASS set-tetra_point: SAME engine typed print digits equal
+PASS set-tetra_point: independent engine digits equal
+PASS set-tetra_point: later revision clears result
+FAIL tetra_point: nonzero flag read
+PASS typed element browser page available
+PASS set-axial_point: selection confirmed by engine
+PASS set-axial_point: inspector control enabled
+PASS set-axial_point: exact captured preview
+PASS set-axial_point: explicit inspector read finishes
+PASS set-axial_point: exact printed digits visible
+PASS set-axial_point: SAME engine typed print digits equal
+PASS set-axial_point: independent engine digits equal
+PASS set-axial_point: later revision clears result
+FAIL axial_point: nonzero flag read
+PASS quadratic film loaded identically
+PASS typed element browser page available
+PASS quadratic-midv: selection confirmed by engine
+PASS quadratic-midv: inspector control enabled
+PASS quadratic-midv: exact captured preview
+PASS quadratic-midv: explicit inspector read finishes
+PASS quadratic-midv: exact printed digits visible
+PASS quadratic-midv: SAME engine typed print digits equal
+PASS quadratic-midv: independent engine digits equal
+PASS quadratic-midv: later revision clears result
+PASS typed element browser page available
+PASS quadratic-mid-edge: selection confirmed by engine
+PASS quadratic-mid-edge: inspector control enabled
+PASS quadratic-mid-edge: exact captured preview
+PASS quadratic-mid-edge: explicit inspector read finishes
+PASS quadratic-mid-edge: exact printed digits visible
+PASS quadratic-mid-edge: SAME engine typed print digits equal
+PASS quadratic-mid-edge: independent engine digits equal
+PASS quadratic-mid-edge: later revision clears result
+PASS actual quadratic midpoint identified
+PASS Lagrange film converted identically
+PASS interior control point located by engine
+PASS typed element browser page available

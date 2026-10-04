@@ -1,0 +1,295 @@
+PASS real engine ready
+PASS real Qt window exposed off desktop
+PASS real GPU context
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+PASS independent p1 engine ready
+PASS history: registry action exists
+PASS history: Information panel control exists
+PASS history: local manual anchor exists
+PASS list_procedures: registry action exists
+PASS list_procedures: Information panel control exists
+PASS list_procedures: local manual anchor exists
+PASS datafilename: registry action exists
+PASS datafilename: Information panel control exists
+PASS datafilename: local manual anchor exists
+PASS date_and_time: registry action exists
+PASS date_and_time: Information panel control exists
+PASS date_and_time: local manual anchor exists
+PASS topinfo: registry action exists
+PASS topinfo: Information panel control exists
+PASS topinfo: local manual anchor exists
+PASS bottominfo: registry action exists
+PASS bottominfo: Information panel control exists
+PASS bottominfo: local manual anchor exists
+PASS total: registry action exists
+PASS total: Information panel control exists
+PASS total: local manual anchor exists
+PASS length: registry action exists
+PASS length: Information panel control exists
+PASS length: local manual anchor exists
+PASS area: registry action exists
+PASS area: Information panel control exists
+PASS area: local manual anchor exists
+PASS valence: registry action exists
+PASS valence: Information panel control exists
+PASS valence: local manual anchor exists
+PASS oid: registry action exists
+PASS oid: Information panel control exists
+PASS oid: local manual anchor exists
+PASS cube loaded identically
+PASS live procedure, command and quantity defined
+PASS datafilename: demonstrated expression-builder node and exact emission
+PASS date_and_time: demonstrated expression-builder node and exact emission
+PASS edge[1].length: demonstrated expression-builder node and exact emission
+PASS facet[1].area: demonstrated expression-builder node and exact emission
+PASS vertex[1].valence: demonstrated expression-builder node and exact emission
+PASS edge[-1].oid: demonstrated expression-builder node and exact emission
+PASS total info_total: demonstrated expression-builder node and exact emission
+PASS filename: Information control enabled
+PASS filename: exact preview
+PASS filename: preview visible
+PASS filename: real control completes
+PASS filename: typed command in same engine completes
+PASS filename: identical report in SAME engine
+PASS filename: independent engine report completes
+PASS filename: exact report redirected
+PASS filename: independent p1 engine bytes equal
+PASS procedures: Information control enabled
+PASS procedures: exact preview
+PASS procedures: preview visible
+PASS procedures: real control completes
+PASS procedures: typed command in same engine completes
+PASS procedures: identical report in SAME engine
+PASS procedures: independent engine report completes
+PASS procedures: exact report redirected
+PASS procedures: independent p1 engine bytes equal
+PASS procedures alias lists live definition
+PASS header: Information control enabled
+PASS header: exact preview
+PASS header: preview visible
+PASS header: real control completes
+PASS header: typed command in same engine completes
+PASS header: identical report in SAME engine
+PASS header: independent engine report completes
+PASS header: exact report redirected
+PASS header: independent p1 engine bytes equal
+PASS definitions: Information control enabled
+PASS definitions: exact preview
+PASS definitions: preview visible
+PASS definitions: real control completes
+PASS definitions: typed command in same engine completes
+PASS definitions: identical report in SAME engine
+PASS definitions: independent engine report completes
+PASS definitions: exact report redirected
+PASS definitions: independent p1 engine bytes equal
+PASS bottominfo contains live command definition
+PASS quantity-total: Information control enabled
+PASS quantity-total: exact preview
+PASS quantity-total: preview visible
+PASS quantity-total: real control completes
+PASS quantity-total: typed command in same engine completes
+PASS quantity-total: identical report in SAME engine
+PASS quantity-total: independent engine report completes
+PASS quantity-total: exact report redirected
+PASS quantity-total: independent p1 engine bytes equal
+PASS total is exactly the quantity.value expression alias
+PASS unpublished quantity refused before send
+PASS history: Information control enabled
+PASS history: exact preview
+PASS history: preview visible
+PASS history: real control completes
+PASS history: typed command in same engine completes
+PASS history: exact historical prefix plus newly executed typed history entry
+PASS history: new entry names the typed history read
+PASS date: Information control enabled
+PASS date: exact preview
+PASS date: preview visible
+PASS date: real control completes
+PASS date: typed command in same engine completes
+PASS date: identical report in SAME engine
+PASS date_and_time advances after clock rollover
+PASS typed element browser page available
+PASS edge-length: selection confirmed by engine
+PASS edge-length: inspector control enabled
+PASS edge-length: exact captured preview
+PASS edge-length: explicit inspector read finishes
+PASS edge-length: exact printed digits visible
+PASS edge-length: SAME engine typed print digits equal
+PASS edge-length: independent engine digits equal
+PASS edge-length: later revision clears result
+PASS typed element browser page available
+PASS facet-area: selection confirmed by engine
+PASS facet-area: inspector control enabled
+PASS facet-area: exact captured preview
+PASS facet-area: explicit inspector read finishes
+PASS facet-area: exact printed digits visible
+PASS facet-area: SAME engine typed print digits equal
+PASS facet-area: independent engine digits equal
+PASS facet-area: later revision clears result
+PASS typed element browser page available
+PASS vertex-valence: selection confirmed by engine
+PASS vertex-valence: inspector control enabled
+PASS vertex-valence: exact captured preview
+PASS vertex-valence: explicit inspector read finishes
+PASS vertex-valence: exact printed digits visible
+PASS vertex-valence: SAME engine typed print digits equal
+PASS vertex-valence: independent engine digits equal
+PASS vertex-valence: later revision clears result
+PASS typed element browser page available
+PASS vertex-oid: selection confirmed by engine
+PASS vertex-oid: inspector control enabled
+PASS vertex-oid: exact captured preview
+PASS vertex-oid: explicit inspector read finishes
+PASS vertex-oid: exact printed digits visible
+PASS vertex-oid: SAME engine typed print digits equal
+PASS vertex-oid: independent engine digits equal
+PASS vertex-oid: later revision clears result
+PASS typed element browser page available
+PASS edge-valence: selection confirmed by engine
+PASS edge-valence: inspector control enabled
+PASS edge-valence: exact captured preview
+PASS edge-valence: explicit inspector read finishes
+PASS edge-valence: exact printed digits visible
+PASS edge-valence: SAME engine typed print digits equal
+PASS edge-valence: independent engine digits equal
+PASS edge-valence: later revision clears result
+PASS typed element browser page available
+PASS edge-oid: selection confirmed by engine
+PASS edge-oid: inspector control enabled
+PASS edge-oid: exact captured preview
+PASS edge-oid: explicit inspector read finishes
+PASS edge-oid: exact printed digits visible
+PASS edge-oid: SAME engine typed print digits equal
+PASS edge-oid: independent engine digits equal
+PASS edge-oid: later revision clears result
+PASS typed element browser page available
+PASS facet-valence: selection confirmed by engine
+PASS facet-valence: inspector control enabled
+PASS facet-valence: exact captured preview
+PASS facet-valence: explicit inspector read finishes
+PASS facet-valence: exact printed digits visible
+PASS facet-valence: SAME engine typed print digits equal
+PASS facet-valence: independent engine digits equal
+PASS facet-valence: later revision clears result
+PASS typed element browser page available
+PASS facet-oid: selection confirmed by engine
+PASS facet-oid: inspector control enabled
+PASS facet-oid: exact captured preview
+PASS facet-oid: explicit inspector read finishes
+PASS facet-oid: exact printed digits visible
+PASS facet-oid: SAME engine typed print digits equal
+PASS facet-oid: independent engine digits equal
+PASS facet-oid: later revision clears result
+PASS typed element browser page available
+PASS body-valence: selection confirmed by engine
+PASS body-valence: inspector control enabled
+PASS body-valence: exact captured preview
+PASS body-valence: explicit inspector read finishes
+PASS body-valence: exact printed digits visible
+PASS body-valence: SAME engine typed print digits equal
+PASS body-valence: independent engine digits equal
+PASS body-valence: later revision clears result
+PASS typed element browser page available
+PASS body-oid: selection confirmed by engine
+PASS body-oid: inspector control enabled
+PASS body-oid: exact captured preview
+PASS body-oid: explicit inspector read finishes
+PASS body-oid: exact printed digits visible
+PASS body-oid: SAME engine typed print digits equal
+PASS body-oid: independent engine digits equal
+PASS body-oid: later revision clears result
+PASS typed element browser page available
+PASS facetedge-oid: selection confirmed by engine
+PASS facetedge-oid: inspector control enabled
+PASS facetedge-oid: exact captured preview
+PASS facetedge-oid: explicit inspector read finishes
+PASS facetedge-oid: exact printed digits visible
+PASS facetedge-oid: SAME engine typed print digits equal
+PASS facetedge-oid: independent engine digits equal
+PASS facetedge-oid: later revision clears result
+PASS facetedge valence refused (internal error 1298)
+PASS typed element browser page available
+PASS inverted-edge-oid: selection confirmed by engine
+PASS inverted-edge-oid: inspector control enabled
+PASS inverted-edge-oid: exact captured preview
+PASS inverted-edge-oid: explicit inspector read finishes
+PASS inverted-edge-oid: exact printed digits visible
+PASS inverted-edge-oid: SAME engine typed print digits equal
+PASS inverted-edge-oid: independent engine digits equal
+PASS inverted-edge-oid: later revision clears result
+PASS oriented ID preserves confirmed negative orientation
+PASS typed element browser page available
+PASS capture for stale and forged refusal
+PASS intervening revision published
+PASS stale captured identity refused
+PASS forged capture refused
+PASS typed element browser page available
+PASS wrong type confirmed
+PASS length refuses a vertex capture
+PASS information preserves energy and topology
+PASS explicit evolution in both engines
+PASS typed element browser page available
+PASS evolved-length: selection confirmed by engine
+PASS evolved-length: inspector control enabled
+PASS evolved-length: exact captured preview
+PASS evolved-length: explicit inspector read finishes
+PASS evolved-length: exact printed digits visible
+PASS evolved-length: SAME engine typed print digits equal
+PASS evolved-length: independent engine digits equal
+PASS evolved-length: later revision clears result
+PASS typed element browser page available
+PASS evolved-area: selection confirmed by engine
+PASS evolved-area: inspector control enabled
+PASS evolved-area: exact captured preview
+PASS evolved-area: explicit inspector read finishes
+PASS evolved-area: exact printed digits visible
+PASS evolved-area: SAME engine typed print digits equal
+PASS evolved-area: independent engine digits equal
+PASS evolved-area: later revision clears result
+PASS evolved-total: Information control enabled
+PASS evolved-total: exact preview
+PASS evolved-total: preview visible
+PASS evolved-total: real control completes
+PASS evolved-total: typed command in same engine completes
+PASS evolved-total: identical report in SAME engine
+PASS evolved-total: independent engine report completes
+PASS evolved-total: exact report redirected
+PASS evolved-total: independent p1 engine bytes equal
+PASS zero consistency count
+PASS fresh p1 CLI starts
+PASS fresh CLI replay finishes without errors
+PASS filename: exact fresh CLI parity
+PASS procedures: exact fresh CLI parity
+PASS header: exact fresh CLI parity
+PASS definitions: exact fresh CLI parity
+PASS quantity-total: exact fresh CLI parity
+PASS edge-length: exact fresh CLI parity
+PASS facet-area: exact fresh CLI parity
+PASS vertex-valence: exact fresh CLI parity
+PASS vertex-oid: exact fresh CLI parity
+PASS edge-valence: exact fresh CLI parity
+PASS edge-oid: exact fresh CLI parity
+PASS facet-valence: exact fresh CLI parity
+PASS facet-oid: exact fresh CLI parity
+PASS body-valence: exact fresh CLI parity
+PASS body-oid: exact fresh CLI parity
+PASS facetedge-oid: exact fresh CLI parity
+PASS inverted-edge-oid: exact fresh CLI parity
+PASS evolved-length: exact fresh CLI parity
+PASS evolved-area: exact fresh CLI parity
+PASS evolved-total: exact fresh CLI parity
+PASS close reaches NO_MODEL
+PASS history: NO_MODEL refusal
+PASS list_procedures: NO_MODEL refusal
+PASS datafilename: NO_MODEL refusal
+PASS date_and_time: NO_MODEL refusal
+PASS topinfo: NO_MODEL refusal
+PASS bottominfo: NO_MODEL refusal
+PASS total: NO_MODEL refusal
+PASS length: NO_MODEL refusal
+PASS area: NO_MODEL refusal
+PASS valence: NO_MODEL refusal
+PASS oid: NO_MODEL refusal
+checks 291
+RESULT PASS

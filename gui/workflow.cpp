@@ -28,6 +28,7 @@
 #include <QPlainTextEdit>
 #include <QSettings>
 #include <QSpinBox>
+#include <QTabBar>
 #include <QStatusBar>
 #include <QTimer>
 #include <QToolBar>
@@ -85,7 +86,9 @@ void Shell::buildWorkflow()
 
     auto stepAction=bar->addAction("Step");
     stepAction->setObjectName("stepAction");
-    stepAction->setToolTip("One iteration through the shared action registry");
+    // Phase 22: the core workflow without the mouse.
+    stepAction->setShortcut(QKeySequence(Qt::Key_F10));
+    stepAction->setToolTip("One iteration through the shared action registry (F10)");
     connect(stepAction,&QAction::triggered,this,[this] {
         runAction("evolve.go",{{"count","1"}},"Step");
     });
@@ -103,8 +106,9 @@ void Shell::buildWorkflow()
 
     auto runAction=bar->addAction("Run");
     runAction->setObjectName("runAction");
+    runAction->setShortcut(QKeySequence(Qt::Key_F5));
     runAction->setToolTip("Runs the registry action \"Run iterations\" with the "
-                          "count beside it");
+                          "count beside it (F5)");
     connect(runAction,&QAction::triggered,this,[this] {
         // The spin box is the registry's `count` parameter, validated by the
         // same schema the generated form uses.
@@ -114,7 +118,8 @@ void Shell::buildWorkflow()
 
     stopAction=bar->addAction("Stop");
     stopAction->setObjectName("stopAction");
-    stopAction->setToolTip("Request a safe stop of the running engine command");
+    stopAction->setShortcut(QKeySequence(Qt::SHIFT|Qt::Key_F5));
+    stopAction->setToolTip("Request a safe stop of the running engine command (Shift+F5)");
     connect(stopAction,&QAction::triggered,this,[this] { requestStop(); });
 
     forceAction=bar->addAction("Force terminate");
@@ -128,8 +133,9 @@ void Shell::buildWorkflow()
     bar->addSeparator();
     auto refineAction=bar->addAction("Refine");
     refineAction->setObjectName("refineAction");
+    refineAction->setShortcut(QKeySequence("Ctrl+R"));
     refineAction->setToolTip("Subdivide the whole mesh through the shared action "
-                             "registry");
+                             "registry (Ctrl+R)");
     connect(refineAction,&QAction::triggered,this,[this] {
         this->runAction("mesh.refine",QMap<QString,QString>(),"Refine");
     });
@@ -350,6 +356,10 @@ void Shell::pumpStop()
 void Shell::updateWorkflow()
 {
     if(!stateLabel) return;
+    // Phase 22: tabbed dock titles scroll instead of eliding to "I..."; the
+    // layout check found them unreadable at every scale factor.
+    for(auto *tabs : findChildren<QTabBar *>(Qt::FindDirectChildrenOnly))
+        if(tabs->elideMode()!=Qt::ElideNone) { tabs->setElideMode(Qt::ElideNone); tabs->setUsesScrollButtons(true); }
     pumpStop();
     // Phase 19: an export that goes through the engine's own output menu is
     // waiting on a prompt the engine publishes, and a loaded workspace is

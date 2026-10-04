@@ -8,10 +8,12 @@
 //     source ID the geometry snapshot already carries, never by re-deriving a
 //     coordinate, and a primitive from a periodic or symmetry copy resolves to
 //     the source element it was made from.
-//  2. Properties are queried, never inferred. Every number shown is a decimal
-//     string the engine published in answer to a bounded `element_page` query
+//  2. Properties are queried, never inferred. Stored properties are decimal
+//     strings the engine published in answer to a bounded `element_page` query
 //     at a safe boundary (D-042); the display floats in the snapshot are for
 //     drawing only.
+//     21ap1 curvature/normal reads explicitly run interpreter commands on a
+//     confirmed capture; their printed digits clear at the next revision.
 //  3. Edits are commands. Every edit goes out through `Shell::dispatch`, the
 //     single dispatcher (D-031), shows the command it sends, and sends nothing
 //     when the field still holds the published value.
@@ -44,6 +46,9 @@
 #include <QMenuBar>
 #include <QMenu>
 #include <QAction>
+#include <QFile>
+#include <QScreen>
+#include <QUuid>
 
 void Shell::buildSelectionPanel()
 {
@@ -416,11 +421,67 @@ void Shell::renderBrowser()
         .arg(browsePage.value("more").toBool() ? " - more pages follow" : ""));
 }
 
+ActionForm *Shell::openVertexInspection(const QString &id)
+{
+    auto action=Actions::find(id);
+    if(!action || !vertexInspectionDirectory.isValid()) return nullptr;
+    ActionSpec report=*action;
+    if(id=="analysis.dihedral" && publishedValues().value("representation").toString()=="string")
+        report.manualAnchor="vertex dihedral";
+    const auto path=vertexInspectionDirectory.filePath(QUuid::createUuid().toString(QUuid::WithoutBraces)+".txt");
+    report.commandTemplate+=" >>> "+Actions::quoteString(path);
+    vertexInspectionPaths.insert(report.commandTemplate,path);
+    auto form=new ActionForm(report,this,this);
+    form->setAttribute(Qt::WA_DeleteOnClose);
+    connect(form,&QDialog::finished,this,[this,command=report.commandTemplate,path](int) {
+        vertexInspectionPaths.remove(command);
+        if(vertexInspectionPendingPath!=path) QFile::remove(path);
+    });
+    form->findChild<QPushButton *>("capture_operand")->click();
+    form->refresh();
+    if(screen() && !screen()->availableGeometry().intersects(frameGeometry()))
+        form->move(pos()+QPoint(30,30));
+    form->show(); form->raise();
+    return form;
+}
+
+void Shell::finishVertexInspection(const QString &outcome)
+{
+    if(vertexInspectionPendingPath.isEmpty()) return;
+    // The engine closes a redirected report before command_finished. Reading
+    // it here avoids guessing when the independent stdout pipe has drained.
+    QFile report(vertexInspectionPendingPath);
+    vertexInspectionResult.clear();
+    if(outcome=="ok" && engine && engine->session==vertexInspectionSession &&
+       engine->stateGeneration==vertexInspectionPendingKey.generation &&
+       report.open(QIODevice::ReadOnly)) {
+        vertexInspectionResult=QString::fromUtf8(report.readAll()).trimmed();
+        vertexInspectionResultKey=vertexInspectionPendingKey;
+        vertexInspectionResultKey.revision=engine->stateRevision;
+        vertexInspectionResultAttribute=vertexInspectionPendingAttribute;
+        const auto reference=vertexInspectionResultAttribute=="oid"?
+            vertexInspectionResultKey.typeWord()+"["+(vertexInspectionResultKey.inverted?"-":"")+
+                QString::number(vertexInspectionResultKey.ordinal)+"]":vertexInspectionResultKey.reference();
+        transcript->appendPlainText("["+reference+"."+
+            vertexInspectionResultAttribute+"] "+vertexInspectionResult);
+    }
+    report.close(); QFile::remove(vertexInspectionPendingPath);
+    vertexInspectionPendingPath.clear();
+    renderSelection();
+}
+
 void Shell::renderSelection()
 {
     for(auto dialog : findChildren<QDialog *>())
         if(auto form=dynamic_cast<ActionForm *>(dialog))
-            if(form->objectName().startsWith("actionForm_mesh.")) form->refresh();
+            if(form->objectName().startsWith("actionForm_mesh.") ||
+               form->objectName()=="actionForm_analysis.mean_curvature" ||
+               form->objectName()=="actionForm_analysis.vertexnormal" ||
+               form->objectName()=="actionForm_analysis.length" ||
+               form->objectName()=="actionForm_analysis.area" ||
+               form->objectName()=="actionForm_analysis.valence" ||
+               form->objectName()=="actionForm_analysis.oid" ||
+               (Actions::find(form->objectName().mid(11)) && Actions::find(form->objectName().mid(11))->coverageRow=="analysis.geometry_queries")) form->refresh();
     if (!selectionForm) return;
     auto summary = findChild<QLabel *>("selectionSummary");
     auto note = findChild<QLabel *>("selectionNote");
@@ -492,6 +553,33 @@ void Shell::renderSelection()
         row("Picked copy:", QString::number(selection.transformIndex), "selectionCopy");
 
     const auto word = entry.value("type").toString();
+    for(const auto &attribute : QStringList{"length","area","valence","oid","mean_curvature","vertexnormal","mid_edge","mid_facet","midv","tetra_point","triple_point","axial_point","dihedral","sqcurve"}) {
+        const auto action=Actions::find("analysis."+attribute);
+        if(!action->parameters.first().choices.contains(word)) continue;
+        if(attribute=="dihedral" && word!=(publishedValues().value("representation").toString()=="string"?"vertex":"edge")) continue;
+        const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
+        const bool current=engine && vertexInspectionSession==engine->session &&
+            vertexInspectionResultKey.generation==selection.generation &&
+            vertexInspectionResultKey.packedId==selection.packedId &&
+            vertexInspectionResultKey.inverted==selection.inverted &&
+            vertexInspectionResultKey.revision==engine->stateRevision &&
+            vertexInspectionResultAttribute==attribute && !selectionStale;
+        auto displayed=current?vertexInspectionResult:QString("Read explicitly");
+        if(current && attribute=="vertexnormal") displayed.replace(",",",\n");
+        auto value=new QLabel(displayed);
+        value->setObjectName("selection_"+attribute);
+        value->setWordWrap(true); value->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        value->setMinimumWidth(0);
+        value->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+        selectionForm->addRow(attribute+":",value);
+        auto button=new QPushButton("Read "+attribute+"...");
+        button->setObjectName("inspect_"+attribute);
+        button->setEnabled(status.usable() && !selectionStale && engine && engine->ready && !engine->busy());
+        button->setToolTip(status.usable()?action->summary:status.explanation);
+        connect(button,&QPushButton::clicked,this,[this,attribute] { openActionForm("analysis."+attribute); });
+        selectionForm->addRow(button);
+    }
+
     if (word == "vertex") {
         const auto coordinates = entry.value("coordinates").toArray();
         static const char *names[] = {"x", "y", "z"};

@@ -1,0 +1,9 @@
+ok commands.htm#free_discards
+ok commands.htm#dump_memlist
+ok commands.htm#flush_counts
+ok commands.htm#reset_counts
+ok commands.htm#reorder_storage
+ok commands.htm#renumber_all
+ok single.htm#T
+ok profiling.htm#profiling
+ok profiling.htm#reset_profiling

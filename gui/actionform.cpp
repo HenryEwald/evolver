@@ -211,6 +211,19 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
     disclosureLabel->setWordWrap(true);
     layout->addWidget(disclosureLabel);
 
+    // 21an: the captured element's current published value, where the
+    // action changes one.
+    // 21ao: and the published quantity, instance or quantity mode a quantity
+    // tool reports on.
+    if(action.coverageRow=="model.orientation_and_wrap" || action.id=="analysis.list_quantity" ||
+       action.id=="analysis.list_method_instance" || action.id=="analysis.on_quantity" ||
+       action.id=="analysis.on_method_instance" || action.id=="model.convert_to_quantities" ||
+       action.id=="hessian.metric_convert" || action.id=="hessian_menu.project_constraints") {
+        currentLabel=new QLabel;
+        currentLabel->setObjectName("currentValue");
+        currentLabel->setWordWrap(true);
+        layout->addWidget(currentLabel);
+    }
     previewLabel=new QLabel;
     previewLabel->setObjectName("commandPreview");
     previewLabel->setWordWrap(true);
@@ -370,17 +383,29 @@ void ActionForm::refresh()
         if(!why.isEmpty()) { previewText.clear(); problem=why; }
     }
     if(!blockUse && shell && !previewText.isEmpty()) {
-        const auto why=shell->elementCreationProblem(spec,values);
+        auto why=shell->elementCreationProblem(spec,values);
+        if(why.isEmpty()) why=shell->elementFlagProblem(spec,values);
+        if(why.isEmpty()) why=shell->quantityToolProblem(spec,values);
         if(!why.isEmpty()) { previewText.clear(); problem=why; }
     }
+    if(currentLabel) currentLabel->setText(shell?shell->operandCurrentValue(spec,values):QString());
     const QString verb=blockUse?"Block emits":"Command to send";
     previewLabel->setText(previewText.isEmpty()?
         verb+": (not valid yet)":verb+":  "+previewText);
-    if(spec.id=="evolve.jiggle_once" || spec.id=="evolve.longj" || spec.id=="evolve.gravity_prompt" || spec.id=="mesh.torus_duplicate" || spec.id=="model.order_prompt") {
+    if(spec.id=="evolve.jiggle_once" || spec.id=="evolve.longj" || spec.id=="evolve.gravity_prompt" || spec.id=="mesh.torus_duplicate" || spec.id=="model.order_prompt" || spec.id=="analysis.force_dump" || spec.id=="flow.deturck" || spec.id=="flow.homothety" || spec.id=="debug.alice") {
         QStringList replies;
         for(const auto &p : spec.parameters) if(Actions::applies(p,values))
-            replies << p.label+": "+(values.value(p.id).isEmpty()?"<empty reply>":values.value(p.id));
+            replies << p.label+": "+(values.value(p.id).isEmpty()?"<empty reply>":
+                p.kind==ParamSpec::FilePath?QFileInfo(values.value(p.id).trimmed()).absoluteFilePath():values.value(p.id));
         previewLabel->setText("Command to send: "+previewText+"\nPrompt replies in order:\n"+replies.join("\n"));
+        if(blockUse) { previewText.clear(); problem="Prompted operations run from their guided forms; they cannot be emitted as a single program block."; }
+    }
+    if(spec.id.startsWith("hessian_menu.")) {
+        QStringList replies;
+        for(const auto &reply : Actions::hessianMenuReplies(spec,values))
+            replies << reply.first.trimmed()+" -> "+reply.second;
+        previewLabel->setText(previewText.isEmpty()?verb+": (not valid yet)":
+            "Command to send: "+previewText+"\nPrompt replies in order:\n"+replies.join("\n"));
         if(blockUse) { previewText.clear(); problem="Prompted operations run from their guided forms; they cannot be emitted as a single program block."; }
     }
     if(spec.id=="display.navigate" && !previewText.isEmpty()) {

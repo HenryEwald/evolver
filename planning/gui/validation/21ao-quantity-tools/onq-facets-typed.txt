@@ -1,0 +1,25 @@
+// Id    edges
+  1   -16 -9 13 /*area 0.25*/
+  2   -20 -10 17 /*area 0.25*/
+  3   -24 -11 21 /*area 0.25*/
+  4   -28 -12 25 /*area 0.25*/
+  5   -32 8 29 /*area 0.25*/
+  6   -36 -1 33 /*area 0.25*/
+  7   1 14 -13 /*area 0.25*/ original 1
+  8   10 15 -14 /*area 0.25*/ original 1
+  9   -5 16 -15 /*area 0.25*/ original 1
+ 10   2 18 -17 /*area 0.25*/ original 2
+ 11   11 19 -18 /*area 0.25*/ original 2
+ 12   -6 20 -19 /*area 0.25*/ original 2
+ 13   3 22 -21 /*area 0.25*/ original 3
+ 14   12 23 -22 /*area 0.25*/ original 3
+ 15   -7 24 -23 /*area 0.25*/ original 3
+ 16   4 26 -25 /*area 0.25*/ original 4
+ 17   9 27 -26 /*area 0.25*/ original 4
+ 18   -8 28 -27 /*area 0.25*/ original 4
+ 19   5 30 -29 /*area 0.25*/ original 5
+ 20   6 31 -30 /*area 0.25*/ original 5
+ 21   7 32 -31 /*area 0.25*/ original 5
+ 22   -4 34 -33 /*area 0.25*/ original 6
+ 23   -3 35 -34 /*area 0.25*/ original 6
+ 24   -2 36 -35 /*area 0.25*/ original 6
