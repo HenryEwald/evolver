@@ -1,6 +1,6 @@
 # This directory is intentionally independent of the engine's C flags and ABI.
 cmake_minimum_required(VERSION 3.21)
-find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Widgets OpenGLWidgets Test Network)
+find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Widgets OpenGLWidgets Test Network Svg)
 if (WIN32 AND NOT (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
                   CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL "13.1.0"))
   message(FATAL_ERROR "The phase-03 Windows GUI kit is Qt 6.8.3 / MinGW-w64 GCC 13.1.0")
@@ -40,3 +40,11 @@ target_sources(evolver-gui-unit PRIVATE tests/test_presentation.cpp)
 target_sources(evolver-gui PRIVATE presentation.cpp)
 target_sources(evolver-gui-unit PRIVATE presentation.cpp)
 target_sources(evolver-gui PRIVATE scenerenderer.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_theme.cpp)
+
+target_sources(evolver-gui PRIVATE theme.cpp)
+target_sources(evolver-gui-unit PRIVATE theme.cpp)
+target_link_libraries(evolver-gui PRIVATE Qt6::Svg)
+target_link_libraries(evolver-gui-unit PRIVATE Qt6::Svg Qt6::Widgets)
+file(GLOB EVOLVER_ICON_FILES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} resources/icons/*/*.svg)
+qt_add_resources(evolver-gui icons PREFIX "/" BASE resources FILES ${EVOLVER_ICON_FILES})

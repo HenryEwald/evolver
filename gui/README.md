@@ -508,7 +508,7 @@ real-window gate with `--verify-checkpoints <directory>`.
 
 ## Pinned Windows kit
 
-- Qt **6.8.3**, open-source desktop `win64_mingw`, `qtbase` archive.
+- Qt **6.8.3**, open-source desktop `win64_mingw`, `qtbase` and `qtsvg` archives.
 - MinGW-w64 **GCC 13.1.0**, Qt tool `tools_mingw1310`, 64-bit POSIX/SEH.
 - CMake **4.3.1** used for validation; GUI directory requires CMake >= 3.21.
 - C++17, Windows desktop OpenGL 2.1 or newer with depth buffer.
@@ -524,7 +524,7 @@ Install the kit with Qt's installer, or use this development-only helper
 ```powershell
 python -m venv build-tools
 build-tools/Scripts/python.exe -m pip install aqtinstall==3.3.0
-build-tools/Scripts/python.exe -m aqt install-qt windows desktop 6.8.3 win64_mingw -O C:/Qt --archives qtbase
+build-tools/Scripts/python.exe -m aqt install-qt windows desktop 6.8.3 win64_mingw -O C:/Qt --archives qtbase qtsvg
 build-tools/Scripts/python.exe -m aqt install-tool windows desktop tools_mingw1310 -O C:/Qt
 ```
 

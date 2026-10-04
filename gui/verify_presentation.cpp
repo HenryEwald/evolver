@@ -1,6 +1,7 @@
 #include "engine.h"
 #include "shell.h"
 #include "viewport.h"
+#include "theme.h"
 #include <QApplication>
 #include <QDir>
 #include <QFile>
@@ -39,6 +40,11 @@ int verifyPresentation(Shell &shell, Engine &engine, const QString &directory)
     check(shell.viewport->grantedSamples >= 0, "granted sample count recorded");
     check(shell.viewport->grantedSamples > 0 || shell.findChild<QLabel *>("displayAntialiasNotice") != nullptr,
           "no multisampling is announced in the Display panel");
+    if (shell.viewport->grantedSamples == 0) {
+        const auto *notice = shell.findChild<QLabel *>("displayAntialiasNotice");
+        check(notice && !notice->isHidden() && notice->text().contains("Antialiasing unavailable"),
+              "antialias fallback notice is enabled");
+    }
     shell.viewport->setPresentation(ViewPresentation::legacy());
     check(shell.viewport->presentation == ViewPresentation::legacy(), "Legacy presentation pinned");
     // Wait for cube.fe's first snapshot, then put the camera in a fixed state:
@@ -89,5 +95,32 @@ int verifyPresentation(Shell &shell, Engine &engine, const QString &directory)
     }
     frame.save(directory + "/presentation.png");
 
+    // Check every registered bitmap source, not just the four illustrative names.
+    QStringList iconNames;
+    for (const auto &folder : {":/icons/lucide", ":/icons/evolver"})
+        for (const auto &file : QDir(folder).entryList({"*.svg"}, QDir::Files))
+            iconNames.append(QFileInfo(file).completeBaseName());
+    check(iconNames.size() == 53, "all 53 viewport icons registered");
+    const QPalette oldPalette = qApp->palette();
+    const QString oldSheet = qApp->styleSheet();
+    for (auto scheme : {Theme::Scheme::Dark, Theme::Scheme::Light}) {
+        Theme::setOverride(scheme);
+        Theme::apply(*qApp);
+        const QString label = scheme == Theme::Scheme::Dark ? "dark" : "light";
+        const auto &tokens = Theme::tokens(scheme);
+        check(Theme::current() == scheme && qApp->palette().color(QPalette::Window) == tokens.window &&
+              qApp->palette().color(QPalette::Text) == tokens.text, label + " theme applies");
+        for (const QString &name : iconNames)
+            for (qreal dpr : {1.0, 1.5, 2.0}) {
+                const QImage image = Theme::icon(name).pixmap(QSize(24, 24), dpr).toImage();
+                bool drawn = false;
+                for (int y = 0; y < image.height() && !drawn; ++y)
+                    for (int x = 0; x < image.width() && !drawn; ++x) drawn = image.pixelColor(x, y).alpha() > 0;
+                check(!image.isNull() && drawn, QString("%1 icon %2 renders at DPR %3").arg(label, name).arg(dpr));
+            }
+    }
+    Theme::setOverride(std::nullopt);
+    qApp->setPalette(oldPalette);
+    qApp->setStyleSheet(oldSheet);
     return passed ? 0 : 1;
 }
