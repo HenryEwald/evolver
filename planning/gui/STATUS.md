@@ -4,6 +4,14 @@ Updated: 2026-10-04
 
 ## Current state
 
+**Post-release plans approved (D-142, D-143), not started.** The
+[viewport design](../viewport/2026-10-04-modeling-viewport-design.md) and
+[fluid modeler design](../fluid/2026-10-04-fluid-modeler-design.md) have
+implementation plans beside them; sessions run in the order of
+[MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md),
+with per-phase summaries in `planning/viewport/validation/` and
+`planning/fluid/validation/`. Last completed: none. **Next: VP1.**
+
 **Phase 24 audit is complete for the selected release matrix.** Cards
 [24a](sessions/24a.md) and [24b](sessions/24b.md) are closed: the legacy
 Windows verbose heap traversal and heavy console insertion are fixed.

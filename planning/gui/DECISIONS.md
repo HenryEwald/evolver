@@ -2658,3 +2658,30 @@ phase VP1-VP7 adds one real-window `--verify-*` route to
 one summary in `planning/viewport/validation/`. No session cards or per-card
 STATUS entries; STATUS.md carries a pointer. Real-engine and real-graphics
 requirements are unchanged.
+
+## D-143 - Fluid modeler for capillary engineering (2026-10-04)
+
+The user clarified that "meshing" means creating bodies interactively, as in
+Fusion or ANSYS modeling (for example a liquid cube on a plate), with tools for
+fluids engineering, in addition to the D-142 scope. They approved the
+[fluid modeler design](../fluid/2026-10-04-fluid-modeler-design.md).
+
+Accepted choices: solids are walls modelled as constraints, never meshed;
+wetting, omitted-face volume and omitted-face gravity always use contact-line
+integrals, as doc/mound.htm recommends; the generator derives those fields
+exactly for plane, cylinder, sphere and cone walls and refuses other cases
+(including contact lines crossing wall corners) with a diagnostic; all four
+scenario families (drops, bridges, containers, multiple fluids and bubbles);
+parametric primitives plus sketches with extrude and revolve, solved by an
+in-house 2D solver; no booleans; design-time expressions are evaluated with
+the existing advisory evaluator to build the initial mesh, while runtime
+physical inputs are engine PARAMETERs; gravity is a generated
+`facet_vector_integral` energy for any direction; designs are `.evfd` files;
+mapbox `earcut.hpp` (ISC) is vendored; the Design camera is GUI-local.
+
+Outputs set up automatically: geometry measures, pressure and wall forces,
+units with a cited fluid library and Bond number, and an on-request stability
+check through the existing eigenvalue tools. No engine, bridge or protocol
+change. Gate policy is D-142's, with known-solution physics gates listed in
+the design. Execution order interleaves FM1-FM7 with VP1-VP7; see
+`MODELING_IMPLEMENTATION_PROMPTS.md`.

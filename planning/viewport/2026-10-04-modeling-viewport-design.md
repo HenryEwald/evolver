@@ -1,7 +1,10 @@
 # Modeling-grade viewport and desktop polish: design
 
-Status: approved design, 2026-10-04. Implementation plan: written next, in
-this directory. Decision record: [D-142](../gui/DECISIONS.md).
+Status: approved design, 2026-10-04. Implementation plan:
+[2026-10-04-modeling-viewport-plan.md](2026-10-04-modeling-viewport-plan.md). The companion
+[fluid modeler design](../fluid/2026-10-04-fluid-modeler-design.md) reuses this
+renderer, navigation, cube and HUD in its Design workspace (MD-7: GUI-local camera).
+Decision record: [D-142](../gui/DECISIONS.md).
 
 This plan follows the completed desktop GUI (phases 01-24, V01-V14; see
 [STATUS](../gui/STATUS.md)). It raises the viewport and the application chrome
@@ -318,7 +321,9 @@ rebuild must not regress the phase-22 state-arrival measurement by more than
   Standard views (menu), Perspective, Visual style (menu), Lighting (menu),
   Section, X-ray, Grid and Display options (edge classes, vertices, shrink,
   orientation tint). It can collapse to one button. The HUD is hidden in Author
-  mode, which keeps its own X/Y workplane.
+  mode, which keeps its own X/Y workplane. In the fluid modeler's Design mode the
+  cube, triad, HUD and `NavigationController` run on a GUI-local camera that is
+  never committed (fluid design MD-7).
 
 ### Theme
 
