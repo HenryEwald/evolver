@@ -1,0 +1,61 @@
+#pragma once
+#include <QOpenGLFunctions>
+#include <QOpenGLShaderProgram>
+#include <QOpenGLBuffer>
+#include <QStringList>
+#include "camera.h"
+#include "snapshot.h"
+#include "presentation.h"
+struct DisplayState
+{
+    bool known = false;
+    bool facetColors = true;     // facet_colors: off paints every facet white
+    bool shading = true;         // shading: orientation-dependent brightness
+    bool backcull = false;       // backcull: drop back-facing triangles
+    bool interpNormals = false;  // interp_normals: use the published normals
+    bool hiddenSurface = true;   // web.hide_flag: paint facet interiors at all
+    bool edgesShown = true;      // edgeshow_flag: draw INVISIBLE_EDGE segments
+    bool thicken = false;        // thicken
+    double thickness = 0.0;      // thickness, the back-face offset
+    QString labels = "unset";    // labelflag: unset / none / id / original
+    // How this engine packs an element ID, so a label shows the index the
+    // interpreter itself prints rather than a guess (capabilities).
+    int idOffsetBits = 0, idValidBit = 0;
+    struct Text { int id; QString text; double x,y; };
+    QVector<Text> texts;         // engine display_text entries, window units
+    bool textsTruncated = false;
+};
+
+// GPU ownership is separate from input and overlays (VD-1). Snapshot storage
+// stays in Viewport; setScene borrows it until the next setScene or destroy.
+class SceneRenderer : protected QOpenGLFunctions {
+public:
+    struct Label { QString text; double point[3]; };
+    bool initialize(QString *failure);
+    void destroy();
+    void setScene(const Snapshot &, const DisplayState &, const ViewPresentation &, int highlightType, quint64 highlightId);
+    void markDirty();
+    void paint(const Camera &, const QMatrix4x4 &projection, const ViewPresentation &);
+    int paintedTriangles() const { return facetFloats / (3 * kVertexFloats); }
+    int paintedSegments() const { return edgeFloats / (2 * kVertexFloats); }
+    const QVector<Label> &labels() const { return labels_; }
+    // The provisional fixture shares the shader, never the engine scene.
+    void paintFixture(QOpenGLBuffer &, const QMatrix4x4 &);
+private:
+    static constexpr int kVertexFloats = 10;
+    QOpenGLShaderProgram program;
+    QOpenGLBuffer sceneBuffer;
+    const Snapshot *snapshot_ = nullptr;
+    DisplayState settings;
+    QVector<float> facetVertices, edgeVertices, highlightVertices;
+    QVector<Label> labels_;
+    int facetFloats = 0, edgeFloats = 0, highlightFloats = 0;
+    int highlight = -1;
+    quint64 highlightId = 0;
+    bool sceneDirty = true;
+    QString elementIndexText(quint64) const;
+    void rebuild();
+    void draw(int offsetFloats, int count, unsigned mode);
+    void begin();
+    void end();
+};

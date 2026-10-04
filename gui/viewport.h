@@ -8,31 +8,12 @@
 #include <functional>
 #include "camera.h"
 #include "snapshot.h"
+#include "scenerenderer.h"
 
 // The engine's own display settings, as published in the state snapshot's
 // `display` block (phase 17, D-055). The viewport reads them; it never assumes
 // one. `known` stays false until the engine has published a block, and until
 // then the widget draws exactly the way phase 09 did.
-struct DisplayState
-{
-    bool known = false;
-    bool facetColors = true;     // facet_colors: off paints every facet white
-    bool shading = true;         // shading: orientation-dependent brightness
-    bool backcull = false;       // backcull: drop back-facing triangles
-    bool interpNormals = false;  // interp_normals: use the published normals
-    bool hiddenSurface = true;   // web.hide_flag: paint facet interiors at all
-    bool edgesShown = true;      // edgeshow_flag: draw INVISIBLE_EDGE segments
-    bool thicken = false;        // thicken
-    double thickness = 0.0;      // thickness, the back-face offset
-    QString labels = "unset";    // labelflag: unset / none / id / original
-    // How this engine packs an element ID, so a label shows the index the
-    // interpreter itself prints rather than a guess (capabilities).
-    int idOffsetBits = 0, idValidBit = 0;
-    struct Text { int id; QString text; double x,y; };
-    QVector<Text> texts;         // engine display_text entries, window units
-    bool textsTruncated = false;
-};
-
 // The integrated viewport (phase 09). It renders the engine's own complete
 // geometry snapshots and shares the engine's camera; it never re-derives a
 // coordinate and never repeats a transformation the manifest says graphgen
@@ -47,6 +28,9 @@ public:
     QString renderer, version, failure;
     QString notice = "No engine connected";
     int frames = 0;
+    ViewPresentation presentation;
+    void setPresentation(const ViewPresentation &);
+    QMatrix4x4 projectionMatrix() const;
 
     // Adopt one complete published snapshot, including the camera the engine
     // published with it. A local preview in progress is not overwritten.
@@ -62,9 +46,9 @@ public:
     // What the last rebuild actually emitted, for acceptance evidence: the
     // triangles painted (a two-sided facet contributes two), the wireframe
     // segments, and the labels the engine's label flags asked for.
-    int paintedTriangles() const { return facetFloats/(3*kVertexFloats); }
-    int paintedSegments() const { return edgeFloats/(2*kVertexFloats); }
-    int paintedLabels() const { return int(labels.size()); }
+    int paintedTriangles() const { return sceneRenderer.paintedTriangles(); }
+    int paintedSegments() const { return sceneRenderer.paintedSegments(); }
+    int paintedLabels() const { return int(sceneRenderer.labels().size()); }
     QStringList labelTexts() const;
     static constexpr int kVertexFloats = 10;
     void clearSnapshot(const QString &why);
@@ -167,21 +151,13 @@ protected:
     void keyPressEvent(QKeyEvent *) override;
 
 private:
-    QOpenGLShaderProgram program;
-    QOpenGLBuffer fixtureBuffer, sceneBuffer;
+    SceneRenderer sceneRenderer;
+    QOpenGLBuffer fixtureBuffer;
     QPoint last;
     float yaw = 25, pitch = 20;     // provisional fixture only
     Snapshot scene;
     DisplayState settings;
-    QVector<float> facetVertices, edgeVertices, highlightVertices;
     bool sceneDirty = false;
-    int facetFloats = 0, edgeFloats = 0, highlightFloats = 0;
-    // One label the engine's label flags asked for: its text and the model
-    // display-space point it is drawn at. Built with the scene, painted with
-    // the camera, so a label lands where its primitive landed.
-    struct Label { QString text; double point[3]; };
-    QVector<Label> labels;
-    QString elementIndexText(quint64 packedId) const;
     int highlight = -1;
     quint64 highlightId = 0;
     QPoint pressed;
@@ -194,6 +170,4 @@ private:
     QVector<QString> authorCopyLabels;
     QVector<QVector3D> authorCell;
     QPointF authorPixel(const QVector3D &) const;
-    void rebuild();
-    void draw(int offsetFloats, int count, unsigned mode);
 };
