@@ -1,0 +1,3 @@
+﻿usability FAIL 67/68 28s exit 1
+    FAIL large_output_stress: GUI event loop never blocked 100 ms
+TOTAL 1 routes, 1 FAIL, 28s, parallel 1, evidence build-21-gui/r24b-baseline (not committed)

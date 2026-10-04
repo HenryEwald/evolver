@@ -9,6 +9,8 @@ declaration is not an operational row, and an operation is not an authoring row.
 A guided form or control counts; a raw-command box does not. Every
 outstanding row names its numbered card (column `continuation_card`), generated
 by the phase-21 coordinator ([session 21](sessions/21.md)).
+Coverage closure alone does not certify a release: the clean-install and
+release-audit gates are tracked in [STATUS.md](STATUS.md).
 
 ## Denominator
 

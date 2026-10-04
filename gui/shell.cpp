@@ -430,14 +430,18 @@ void Shell::attachEngine(Engine *controller)
         QString text=incoming;
         const int limit=transcript->maximumBlockCount();
         const QLatin1Char newline(char(10));
+        bool replace=false;
         if(limit>0 && text.count(newline)>limit) {
             int at=text.size();
             for(int lines=0; lines<limit && at>0; ++lines) at=text.lastIndexOf(newline,at-1);
-            if(at>0) text=text.mid(at+1);
+            if(at>0) { text=text.mid(at+1); replace=true; }
         }
         transcript->setUpdatesEnabled(false);
+        // Every old block would be evicted by this chunk. Replacing the
+        // document avoids laying out and removing those blocks one by one.
+        if(replace) transcript->setPlainText(text);
         auto cursor=transcript->textCursor(); cursor.movePosition(QTextCursor::End);
-        cursor.insertText(text);
+        if(!replace) cursor.insertText(text);
         const int excess=transcript->document()->characterCount()-2*1024*1024;
         if(excess>0) {
             cursor.setPosition(0); cursor.setPosition(excess,QTextCursor::KeepAnchor);

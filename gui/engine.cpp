@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "install.h"
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -93,13 +94,10 @@ void Engine::launch(const QString &executable,const QString &model,const QString
                           .arg(QRandomGenerator::system()->generate64(),16,16,QChar('0'));
     if(!server.listen(QHostAddress::LocalHost,0)) { failure(server.errorString()); return; }
     auto env=QProcessEnvironment::systemEnvironment();
-#ifdef Q_OS_WIN
-    const auto separator=";";
-#else
-    const auto separator=":";
-#endif
-    env.insert("EVOLVERPATH",QDir::toNativeSeparators(QDir(directory).filePath("fe"))+separator+
-               QDir::toNativeSeparators(QDir(directory).filePath("doc")));
+    // Phase 23: a packaged GUI also gives the engine its installed samples
+    // and manual, so nothing depends on the caller's own EVOLVERPATH.
+    searchPathValue=Install::evolverPath(directory);
+    env.insert("EVOLVERPATH",searchPathValue);
     process.setProcessEnvironment(env); process.setWorkingDirectory(this->directory);
     QStringList args{"--bridge",QString::number(server.serverPort()),session};
     args<<options;

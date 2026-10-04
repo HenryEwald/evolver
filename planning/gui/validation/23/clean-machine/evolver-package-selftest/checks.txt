@@ -1,0 +1,58 @@
+DEVELOPER-MACHINE PRE-CHECK (not the phase-23 gate)
+NOTE date 2026-10-04 15:05:15 -04:00
+NOTE computer DESKTOP user Henry
+NOTE os Microsoft Windows 11 Home 10.0.26200 build 26200 64-bit
+NOTE ansi code page 1252
+NOTE gpu NVIDIA GeForce RTX 4080 SUPER (driver 32.0.15.9186); AMD Radeon(TM) Graphics (driver 32.0.21036.18)
+NOTE installer C:\Users\Henry\Documents\evolver-install\SurfaceEvolver-2.30c-win64-setup.exe
+NOTE installer sha256 450034ed018895a9b410cf6be879129bad03423729f59f4bf19fb769f2038b38
+NOTE install directory C:\Users\Henry\AppData\Local\Programs\Surface Evolver Ü 测试 (self-test)
+NOTE developer tools on PATH: cmake=C:\Program Files\CMake\bin\cmake.exe
+NOTE Qt directories: C:\Qt
+NOTE WSL distributions: 2
+NOTE EVOLVERPATH: not set
+PASS silent per-user install exits 0 (got 0)
+PASS the GUI is installed in a directory with spaces and non-ASCII characters
+PASS all 182 manifest files are installed with their recorded SHA-256 (0 differ)
+PASS the uninstall entry is registered for the current user
+PASS the Start menu shortcut exists
+PASS the installed GUI's package self-test passes (exit 0)
+NOTE gui: install root C:\Users\Henry\AppData\Local\Programs\Surface Evolver Ü 测试 (self-test)
+NOTE gui: working directory C:\Users\Henry\Documents\Surface Evolver
+NOTE gui: engine EVOLVERPATH C:\Users\Henry\Documents\Surface Evolver\fe;C:\Users\Henry\Documents\Surface Evolver\doc;C:\Users\Henry\AppData\Local\Programs\Surface Evolver Ü 测试 (self-test)\fe;C:\Users\Henry\AppData\Local\Programs\Surface Evolver Ü 测试 (self-test)\doc
+NOTE gui: GUI EVOLVERPATH ""
+  gui: PASS the GUI recognizes its install directory (engine, fe/cube.fe and doc/commands.htm beside it)
+  gui: PASS the GUI was started without an EVOLVERPATH of its own
+  gui: PASS the engine is the installed evolver-engine.exe
+  gui: PASS the engine's EVOLVERPATH holds the installed fe and doc directories
+  gui: PASS the engine works outside the install directory
+  gui: PASS the working directory is writable
+  gui: PASS the GUI's own directory is the engine working directory
+  gui: PASS the GUI's manual is the installed doc directory
+  gui: PASS a manual link opens the installed page at its anchor: file:///C:/Users/Henry/AppData/Local/Programs/Surface Evolver Ü 测试 (self-test)/doc/commands.htm#quit
+  gui: PASS Open model starts in the installed samples unless the working directory has datafiles
+  gui: PASS the engine waits at its file-name prompt with no model
+  gui: PASS the bare name cube.fe is sent
+  gui: PASS cube.fe resolves through the installed EVOLVERPATH (energy 6)
+  gui: PASS a real OpenGL context shows the published geometry
+NOTE gui: energy after g 5 5.1124931277273973
+  gui: PASS g 5 lowers the energy
+  gui: PASS the engine's help reads the installed manual
+  gui: PASS Save snapshot writes C:\Users\Henry\Documents\Surface Evolver\package self-test ü测.dmp
+  gui: PASS Open reloads the snapshot
+NOTE gui: energy after reload 5.1124931277273946
+  gui: PASS the reloaded energy equals the saved one within 1e-12 relative
+  gui: PASS window screenshot saved
+  gui: PASS File > Exit closes the window
+  gui: PASS the engine ended itself with exit code 0
+NOTE gui: RESULT PASS 22 checks
+PASS gui\checks.txt reads RESULT PASS
+PASS the snapshot was saved in Documents\Surface Evolver
+PASS no installed GUI or engine process is left
+NOTE command line not run: the install path is not representable in ANSI code page 1252 (known CLI limitation)
+PASS silent uninstall exits 0 (got 0)
+PASS the install directory is removed
+PASS the uninstall entry is removed
+PASS the Start menu folder is removed
+PASS the user's saved snapshot in Documents\Surface Evolver is kept
+RESULT PASS 14 checks

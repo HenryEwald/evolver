@@ -1,0 +1,84 @@
+[New Thread 16036.0x5848]
+[New Thread 16036.0x97a8]
+[New Thread 16036.0xa178]
+[New Thread 16036.0x8754]
+[New Thread 16036.0x1e0c]
+[New Thread 16036.0x55c0]
+[New Thread 16036.0x47c0]
+
+Thread 8 (Thread 16036.0x47c0):
+#0  0x00007ffaa70c3ab1 in ntdll!DbgBreakPoint () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffaa70d5bde in ntdll!DbgUiRemoteBreakin () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#2  0x00007ffaa618cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#3  0x00007ffaa704caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#4  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 7 (Thread 16036.0x55c0):
+#0  0x00007ffaa7100e44 in ntdll!ZwWaitForSingleObject () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffaa434be9f in WaitForSingleObjectEx () from C:\WINDOWS\System32\KernelBase.dll
+#2  0x00007ff645660567 in winthread_worker ()
+#3  0x00007ffaa618cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#4  0x00007ffaa704caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#5  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 6 (Thread 16036.0x1e0c):
+#0  0x00007ffaa7104a14 in ntdll!ZwWaitForAlertByThreadId () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffaa6fb137b in ntdll!RtlSleepConditionVariableCS () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#2  0x00007ffaa4353ac8 in SleepConditionVariableCS () from C:\WINDOWS\System32\KernelBase.dll
+#3  0x00007ff6456ae252 in writer ()
+#4  0x00007ffaa618cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#5  0x00007ffaa704caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#6  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 5 (Thread 16036.0x8754):
+#0  0x00007ffaa7100e44 in ntdll!ZwWaitForSingleObject () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffaa353951a in ?? () from C:\WINDOWS\system32\mswsock.dll
+#2  0x00007ffaa35391f2 in ?? () from C:\WINDOWS\system32\mswsock.dll
+#3  0x00007ffaa57c19b1 in select () from C:\WINDOWS\System32\ws2_32.dll
+#4  0x00007ff6456ae134 in receiver ()
+#5  0x00007ffaa618cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#6  0x00007ffaa704caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#7  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 4 (Thread 16036.0xa178):
+#0  0x00007ffaa7104a74 in ntdll!ZwWaitForWorkViaWorkerFactory () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffaa6fba65e in ntdll!TpCallbackMayRunLong () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#2  0x00007ffaa618cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#3  0x00007ffaa704caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#4  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 3 (Thread 16036.0x97a8):
+#0  0x00007ffaa7104a74 in ntdll!ZwWaitForWorkViaWorkerFactory () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffaa6fba65e in ntdll!TpCallbackMayRunLong () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#2  0x00007ffaa618cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#3  0x00007ffaa704caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#4  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 2 (Thread 16036.0x5848):
+#0  0x00007ffaa7104a74 in ntdll!ZwWaitForWorkViaWorkerFactory () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffaa6fba65e in ntdll!TpCallbackMayRunLong () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#2  0x00007ffaa618cd87 in KERNEL32!BaseThreadInitThunk () from C:\WINDOWS\System32\kernel32.dll
+#3  0x00007ffaa704caec in ntdll!RtlUserThreadStart () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#4  0x0000000000000000 in ?? ()
+Backtrace stopped: previous frame inner to this frame (corrupt stack?)
+
+Thread 1 (Thread 16036.0x8db0):
+#0  0x00007ffaa6fda14e in ntdll!RtlReleaseSRWLockExclusive () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#1  0x00007ffaa7042152 in ntdll!TpTrimPools () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#2  0x00007ffaa7041551 in ntdll!TpTrimPools () from C:\WINDOWS\SYSTEM32\ntdll.dll
+#3  0x00007ffaa4352903 in KERNELBASE!HeapWalk () from C:\WINDOWS\System32\KernelBase.dll
+#4  0x00007ffaa5bfd381 in msvcrt!_heapwalk () from C:\WINDOWS\System32\msvcrt.dll
+#5  0x00007ff64564c7d6 in memory_report ()
+#6  0x00007ff64545f701 in letter_command ()
+#7  0x00007ff6454a1b49 in eval ()
+#8  0x00007ff64560e072 in command ()
+#9  0x00007ff64545c9a3 in old_menu ()
+#10 0x00007ff64565fd18 in exec_commands ()
+#11 0x00007ff6456de713 in main ()
+[Inferior 1 (process 16036) detached]

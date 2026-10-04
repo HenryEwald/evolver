@@ -1,0 +1,50 @@
+Session 24 prerequisite check (2026-10-04)
+
+BLOCKED BEFORE IMPLEMENTATION: phase 23 has no clean-machine result.
+The phase-24 release gate was NOT RUN. No full release claim is made.
+GUI_PLAN.md section 7 requires phase order; sessions/24.md requires the
+packaged clean install and all prior gates. Phase 23 remains open (D-139).
+
+Background read: sessions/21.md, sessions/22.md, sessions/23.md,
+GUI_PLAN.md sections 5-7, DECISIONS.md D-137 through D-139,
+validation/23-native/summary.txt, packaging/windows/selftest.ps1.
+The requested singular session/24.md resolves to sessions/24.md.
+
+No validation/23/clean-machine/checks.txt exists. The available phase-23
+install evidence is precheck-ascii and precheck-unicode. This workstation
+has CMake at C:/Program Files/CMake/bin/cmake.exe, C:/Qt, and the Ubuntu
+and docker-desktop WSL distributions. It cannot count as a clean machine.
+
+Checks actually run against the EXISTING native binaries (no rebuild):
+PASS real-engine.txt: 47 real-interpreter integration groups, including
+     error recovery, cancellation, state/geometry and clean shutdown.
+PASS ctest.txt: protocol codec and adversarial tests, 2/2.
+PASS smoke.txt: cube g 10; r; g 10; q; q, energy 6 -> 4.90465376266204.
+PASS contracts.txt: V01 contracts 1277/1277.
+PASS coverage.txt: V14 operational 196/196, visual authoring 80/80,
+     two reviewed operational exclusions; no outstanding inventory cards.
+     Uses the previously recorded phase-23 source-only tally, not a fresh
+     corpus import. Regenerated again after the report wording change.
+PASS git diff --check and local Markdown target checks.
+
+Changes: record this prerequisite check in sessions/24.md, STATUS.md and
+validation.md; correct the coverage generator's stale release wording and
+regenerate both coverage reports. No GUI or engine implementation changed
+in this session. Existing phase-23 working-tree changes were preserved.
+
+Not run: phase-24 full acceptance matrix, fresh GUI/GPU journeys,
+performance measurements, clean-machine installation. User guide and final
+release checklist remain pending. These prerequisite checks do not close
+phase 24, and no scope reduction was approved or applied.
+
+Commands (repository root):
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol --output-on-failure
+$env:EVOLVERPATH="$PWD\fe;$PWD\doc"; cmake -P scripts/smoke.cmake
+py -3 planning/gui/validation/V01-check-contracts.py
+py -3 planning/gui/validation/V14-coverage.py --tally planning/gui/validation/23-native/source-only-tally.csv
+git diff --check
+
+Next: run packaging/windows/selftest.ps1 on a clean Windows machine using
+sessions/23.md#clean-machine-run-the-gate; record it and close phase 23.
+Then implement session 24 and run its full release matrix. Stopped here.

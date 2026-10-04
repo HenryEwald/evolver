@@ -1,0 +1,3 @@
+﻿output-settings PASS 197/197 35s
+usability PASS 68/68 29s
+TOTAL 2 routes, 0 FAIL, 65s, parallel 1, evidence build-21-gui/r24-verified2 (not committed)

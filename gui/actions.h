@@ -131,7 +131,8 @@ QString letterDisclosure(const ActionSpec &,const QJsonObject &stateValues,
 // directory; empty when the file is not there.
 QString manualPath(const ActionSpec &,const QString &docRoot);
 QString manualUrl(const ActionSpec &,const QString &docRoot);
-// The documentation directory: EVOLVERPATH's `doc` entry, else <cwd>/doc.
+// The documentation directory: the packaged doc/ of an installed GUI, else
+// EVOLVERPATH's `doc` entry, else <cwd>/doc.
 QString documentationRoot();
 
 }

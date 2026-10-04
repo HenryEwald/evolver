@@ -1,0 +1,2 @@
+﻿usability PASS 68/68 28s
+TOTAL 1 routes, 0 FAIL, 28s, parallel 1, evidence build-21-gui/r24b-fixed1 (not committed)

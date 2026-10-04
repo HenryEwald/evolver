@@ -1,0 +1,44 @@
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+keyboard_stop_gui_handling 4.54 ms  target < 100
+keyboard_stop_engine_cancellation 167.01 ms  target reported
+small_state_command_finished_median 25.54 ms
+small_state_published_median 25.54 ms  target < 250
+small_state_published_max 31.66 ms  target < 250
+small_geometry_published_median 25.54 ms
+small_painted_median 37.72 ms
+small_painted_max 45.76 ms
+typical_facets 6144
+typical_orbit_fps 71.87 frames/s  target >= 30
+typical_triangles 6144
+bridge_g20_typical_autodisplay_on 474.43 ms  target reported
+bridge_g20_typical_autodisplay_off 144.79 ms  target reported
+cli_g20_typical 113.16 ms  target reported
+large_facets 98304
+large_long_solve_event_loop_max_gap 31.78 ms  target < 100
+large_long_solve_event_loop_median_gap 15.69 ms
+large_long_solve_wall 1634.58 ms  target reported
+large_long_solve_console_insert_max 0.20 ms  target reported
+large_long_solve_console_insert_total 0.85 ms  target reported
+large_long_solve_stop_gui_handling 5.34 ms  target < 100
+large_long_solve_engine_cancellation 124.43 ms  target reported
+large_output_stress_event_loop_max_gap 73.25 ms  target < 100
+large_output_stress_event_loop_median_gap 31.12 ms
+large_output_stress_wall 577.94 ms  target reported
+large_output_stress_console_insert_max 46.61 ms  target reported
+large_output_stress_console_insert_total 471.02 ms  target reported
+transcript_blocks 2000 (maximum 2000)
+engine_stdout_bytes 2097152 dropped 1027622
+element_page_entries 10 (page size 50)
+large_gui_working_set 309.18 MB  target reported
+large_engine_working_set 64.37 MB  target reported
+geometry_bytes 16777024
+layout 1: scale 1 devicePixelRatio 1.5 window 1280x1109
+layout 1: visible text buttons 21 clipped 0
+layout 1: dock tabs 12 elided 0
+layout 1.5: scale 1.5 devicePixelRatio 2.25 window 1280x1109
+layout 1.5: visible text buttons 21 clipped 0
+layout 1.5: dock tabs 12 elided 0
+layout 2: scale 2 devicePixelRatio 3 window 1240x1109
+layout 2: visible text buttons 20 clipped 0
+layout 2: dock tabs 12 elided 0

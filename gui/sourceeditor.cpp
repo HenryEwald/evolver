@@ -436,6 +436,7 @@ QString Shell::sourceHelpPath(const QString &word) const
     QStringList roots;
     if(engine) roots<<engine->workingDirectory();
     roots<<QDir::currentPath()
+         <<QCoreApplication::applicationDirPath()
          <<QDir(QCoreApplication::applicationDirPath()).absoluteFilePath("../../..");
     for(const auto &root:roots) {
         const auto path=QDir(root).filePath("doc/"+page);

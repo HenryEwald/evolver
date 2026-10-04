@@ -1,5 +1,68 @@
 # GUI validation evidence
 
+## Phase 24 final audit (2026-10-04): complete on the selected matrix
+
+The final rebuilt native Qt/NVIDIA matrix passes **94/94 routes**, zero FAIL,
+no retries or expected-failure whitelist. Three isolated output-settings gates
+pass 197/197 and usability passes 68/68 each. Heavy-output gaps are
+71.91/73.25/65.09 ms against the unchanged under-100-ms target; exact final
+console blocks and DPI 1/1.5/2 pass. Full-matrix output gap is 55.83 ms.
+
+Rebuilt numerical fixtures match at 17 digits, tolerance zero (nine fixtures,
+body values, ambient coordinates and consistency counts). Protocol 47 groups,
+CTest 2/2, V01 1277/1277, CLI smoke and fresh coverage inventories pass.
+Matching candidate installer: Unicode 14/14, ASCII 17/17 including CLI,
+installed GUI 22/22 each, all 183 manifest hashes match. Local links/anchors
+and git diff --check pass. D-140 developer-machine acceptance is retained;
+no independent clean-machine result or broader platform coverage is claimed.
+
+The Windows verbose diagnostic heap walk and console insertion are fixed;
+no numerical method, parser or protocol change. The verifier waits through
+final stdout drain, records component timings and asserts exact console tail.
+[Detailed fixes and measurements](validation/24-fixed/summary.md),
+[full matrix](validation/24-native/regressions-complete.txt),
+[matching build and hashes](validation/24-native/fixed-package-build.txt),
+[release checklist](release-checklist.md). No checklist blockers remain before
+the final build; distribution has not been published.
+
+## Initial phase 24 release audit (2026-10-04): open gates, superseded above
+
+The full exposed native NVIDIA/Qt matrix passes 91 of 94 routes initially.
+Output-settings stalls during verbose-on g 3; r; g 2 in both the batch and
+an isolated run; both attempts were explicitly terminated after repeated
+timeout checks. Usability passes 67/68 twice, with heavy-output event-loop
+maxima 117.50/119.72 ms against the under-100-ms target. Original checks
+and measurements are retained under validation/24-native/initial and isolated.
+
+Nine fresh p1 CLI/bridge numerical fixtures pass exact energy/count/body/all
+coordinate comparison at 17 digits, consistency counts zero. Protocol 47
+groups, CTest 2/2, CLI smoke and V01 1277/1277 pass. Round-trip assertions
+now honor CRLF and a canonical new-block separator preserves the source
+newline convention. The guide, terminal reference and release checklist
+are written. Installation is accepted under D-140 only; other gates remain
+required. [Checklist](release-checklist.md), [24a](sessions/24a.md),
+[24b](sessions/24b.md). Phase 24 is not complete.
+
+## Phase 23 accepted closure (2026-10-04, D-140)
+
+The user accepted the submitted install result as a pass and waived the
+separate clean-machine run. Phase 23 is closed by acceptance. Submitted
+results are 14/14 (GUI 22/22), with matching installer hash; the earlier
+spaces-only pre-check is 17/17 including CLI. The raw evidence continues
+to identify a developer-machine pre-check. No clean-machine measurement
+is claimed. Phase 24 is next; its other release gates remain required.
+This supersedes the prerequisite blocker recorded below.
+
+## Phase 24 prerequisite check (2026-10-04): release gate not run
+
+Phase 23 lacks its clean-machine result, so phase 24 has not started.
+Current checks against existing native binaries pass: real-engine protocol
+47 groups, CTest 2/2, CLI smoke, V01 1277/1277 and V14 coverage operational
+196/196 and visual authoring 80/80. The prior phase-23 corpus tally is reused.
+These checks do not substitute for the phase-24 matrix or the install gate.
+[Summary and commands](validation/24-prerequisite/summary.txt),
+[handoff](sessions/24.md). Next: the phase-23 clean-machine gate.
+
 Updated: 2026-10-04 (phase 21, card 21ar). Values below are measured unless
 explicitly labeled as a target. Raw stdout and stderr are retained; no mock
 substitutes for engine or graphics results.
@@ -4328,3 +4391,16 @@ output trimming and the dock tab titles.
 [Gate](validation/22/usability/checks.txt),
 [measurements](validation/22/usability/measurements.txt),
 [validation](validation/22-native/summary.txt). Next 23.
+
+## Phase 23 - Packaging and clean-machine install (2026-10-04, D-139)
+
+`packaging/windows/stage.ps1` builds the installer and records the
+toolchain and hashes in [build.txt](validation/23/build.txt).
+`packaging/windows/selftest.ps1` is the gate. It installs per user and runs
+the installed GUI's `--verify-package` with no EVOLVERPATH and only Windows
+on PATH. It opens cube.fe by name, runs g 5 and help, saves and reloads a
+snapshot under a non-ASCII name, and checks File > Exit. It also runs the
+CLI, uninstalls, and checks what is removed and what is kept. Developer
+pre-checks (not the gate): [spaces and non-ASCII](validation/23/precheck-unicode/checks.txt)
+14/14, [spaces only](validation/23/precheck-ascii/checks.txt) 17/17. The
+clean-machine run is open; see [session 23](sessions/23.md).

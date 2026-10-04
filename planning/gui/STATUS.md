@@ -4,6 +4,90 @@ Updated: 2026-10-04
 
 ## Current state
 
+**Phase 24 audit is complete for the selected release matrix.** Cards
+[24a](sessions/24a.md) and [24b](sessions/24b.md) are closed: the legacy
+Windows verbose heap traversal and heavy console insertion are fixed.
+Three isolated native Qt/NVIDIA runs pass output-settings 197/197 and
+usability 68/68; output gaps are 71.91/73.25/65.09 ms (target under 100).
+The [final 94-route matrix](validation/24-native/regressions-complete.txt)
+passes every route without retries or expected failures. Original failed
+attempts remain archived. No additional scope reduction is approved.
+
+Nine fresh p1 CLI/bridge numerical fixtures match exactly at 17 digits,
+including every ambient coordinate and zero consistency counts. Protocol,
+CTest 2/2, CLI smoke and V01 1277/1277 pass. The offline guide and
+terminal reference are written and included by the package staging script.
+The round-trip verifier now accounts for preserved CRLF, and a measured
+new-block separator defect is fixed in the program patcher; LF and CRLF
+validation and final affected-route evidence are recorded with the audit.
+Coverage remains operational 196/196 and visual 80/80 on the fresh final tally.
+The matching candidate installer passes Unicode 14/14, ASCII 17/17 including
+CLI, and installed GUI 22/22 in both paths. All 183 manifest hashes match.
+Local links, HTML anchors and whitespace checks pass.
+**No checklist blockers remain before the final build.** Distribution has
+not been published; the matching candidate is in `build-package-24-fixed`.
+[Release checklist](release-checklist.md), [session 24](sessions/24.md).
+
+Phase 23 remains accepted as complete by D-140. The developer-machine
+installation evidence is preserved; an independent clean machine is untested.
+
+Previous acceptance and prerequisite checks:
+
+**Phase 23 is accepted as complete by the user (D-140, 2026-10-04).**
+The user explicitly accepted the submitted developer-machine install result
+as a pass and waived the separate clean-machine run. The evidence remains
+labelled as a developer-machine pre-check: install 14/14, GUI 22/22,
+matching installer SHA-256; CLI skipped in the non-ANSI path. The earlier
+spaces-only pre-check passed 17/17 including CLI. No clean-machine result
+is claimed. All-users install and non-ASCII profile remain untested.
+
+**Next: phase 24, release audit and user guide.** Run the complete selected
+acceptance matrix, publish coverage/exclusions and limitations, write
+common-task tutorials and the terminal-to-GUI reference, and finalize the
+release checklist. Phase 24 is not complete. The install criterion uses the
+explicit D-140 acceptance; other gates are unchanged.
+
+Previous prerequisite checks (superseded by D-140):
+
+The phase-24 request checked its prerequisites on 2026-10-04. **Phase 24
+has not started**: phase 23 still lacks its clean-machine gate. Current
+real-engine protocol checks (47 groups), CTest 2/2, CLI smoke, V01 1277/1277
+and V14 coverage 196/196 operational and 80/80 visual pass. These are
+prerequisite checks, not the release matrix. The generated coverage reports
+now point here for release certification.
+[Session 24](sessions/24.md), [evidence](validation/24-prerequisite/summary.txt).
+Next remains the phase-23 clean-machine run, followed by phase 24.
+
+The subsequently added [install results](validation/23/clean-machine/evolver-package-selftest/checks.txt)
+pass 14/14 (GUI 22/22) and match the installer hash, but explicitly identify
+themselves as a developer-machine pre-check: CMake on PATH, `C:\Qt` and two
+WSL distributions. They do not close phase 23. Phase 24 remains pending.
+
+**Phase 23 (Packaging and clean-machine install) is in progress** (D-139).
+The installer is built, but its clean-machine gate has **not** run. The gate
+needs a Windows machine without developer tools.
+`packaging/windows/stage.ps1` builds a per-user Inno Setup 6.7.3 installer
+(19.8 MB, 182 files with SHA-256 manifest). It holds the GUI and its
+Qt/MinGW runtime, the engine, the CLI, the samples, the manual and license
+notices. An installed GUI resolves its engine, samples and manual from its
+install directory without EVOLVERPATH. It works in Documents\Surface
+Evolver when started from its install directory. A build tree is
+unchanged. `selftest.ps1` installs, runs `--verify-package` (22 checks) and
+the CLI, then uninstalls. On this developer machine (pre-check, not the
+gate), it passes **14/14** in a path with spaces and non-ASCII characters
+and **17/17** in a path with spaces only. Save/reload under a non-ASCII
+file name keeps the energy. Uninstall keeps the user's files.
+Known limitation: the legacy CLI cannot run from an install path outside
+the ANSI code page. The 94-route batch has 0 FAIL (display, acceptance
+and internals passed on retry; roundtrip retains 11 known). Protocol,
+CTest 2/2, smoke, V01 1277/1277, V14 196/196 and 80/80 pass.
+[Summary](validation/23-native/summary.txt).
+**Next: run `packaging/windows/selftest.ps1` on a clean machine
+([steps](sessions/23.md#clean-machine-run-the-gate)), record it and close
+phase 23; then phase 24.** Stopped before the clean-machine run.
+
+Previous session results:
+
 **Phase 22 (Usability and performance) is complete** (D-137/D-138).
 D-137 names the hardware, the fixtures (cube.fe at 24, 6144 and 98304
 facets) and the section 6 targets. The real gate
@@ -1154,7 +1238,7 @@ card's own gate directory. See the procedure in [session 21](sessions/21.md).
 
 ## Exact next task
 
-Implement **[21at](sessions/21at.md)**, second order and metric flows.
-21as closes curvature energy settings. Stop after the bounded 21at real-engine gate.
-
-Copy/paste prompt: `Implement continuation 21at from planning/gui/sessions/21at.md. Read its background phases first; run its real-engine gate, update coverage/status, and stop.`
+Prepare the final distribution from the tested source state recorded in the
+[release checklist](release-checklist.md). The phase-24 audit and bounded
+follow-ups are complete. If executable code changes, rerun matching acceptance
+and package checks; retain D-140's installation acceptance and platform limits.

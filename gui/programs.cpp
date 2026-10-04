@@ -3069,7 +3069,9 @@ void ProgramPanel::noteRunLoad(const ProgramRun &run)
                          shell->engine->workingDirectory():QDir::currentPath();
     auto resolve=[&](const QString &name)->QString {
         QStringList places{directory};
-        for(const auto &dir: qEnvironmentVariable("EVOLVERPATH").split(';',Qt::SkipEmptyParts)) places<<dir;
+        const auto search=shell->engine && !shell->engine->searchPath().isEmpty()?
+                          shell->engine->searchPath():qEnvironmentVariable("EVOLVERPATH");
+        for(const auto &dir: search.split(';',Qt::SkipEmptyParts)) places<<dir;
         for(const auto &suffix: {QString(),QString(".fe")})
             for(int i=0;i<places.size();++i) {
                 const QFileInfo info(QDir::isAbsolutePath(name)?name+suffix:QDir(places[i]).filePath(name+suffix));

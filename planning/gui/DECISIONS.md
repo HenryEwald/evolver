@@ -2545,3 +2545,88 @@ The measurements found three defects, and each now has a targeted fix:
 - Tabbed dock titles were elided ("I...", "E...") at every scale. They now
   scroll at full width.
 The protocol v1 limits are unchanged, and no numerical routine changes.
+
+## D-139 - The Windows package: layout, toolchain and self-test (2026-10-04)
+
+Phase 23 ships the GUI as a per-user Inno Setup installer. The toolchain is
+pinned: Qt 6.8.3 with MinGW-w64 GCC 13.1.0 for the GUI (D-014), TDM-GCC
+10.3.0 for the engine and CLI (`build-native`), and Inno Setup 6.7.3.
+`evolver.iss` refuses any other Inno Setup version.
+
+The install directory holds:
+- `evolver-gui.exe` with the Qt and MinGW runtime that windeployqt chose.
+  The TLS and network-information plugins are removed after windeployqt,
+  because the loopback socket never uses them. Software OpenGL and the D3D
+  compiler are left out, because the GUI requires desktop OpenGL.
+- `evolver-engine.exe`, plus `evolver.exe` with `evolver-cli.cmd`, which
+  sets EVOLVERPATH to the installed `fe` and `doc`.
+- `fe/` and `doc/` from the repository, without `AGENTS.md`.
+- `licenses/`: NOTICES.txt, the LGPL-3.0, GPL-3.0 and GCC runtime
+  exception texts, the MinGW-w64 runtime and winpthreads notices, and the
+  cJSON license. Surface Evolver itself has no license file. NOTICES.txt
+  quotes the manual: "freely available" and "free of charge".
+- `MANIFEST.sha256`, with the hash of every staged file.
+
+The GUI treats a directory as an install when `evolver-engine.exe`,
+`fe/cube.fe` and `doc/commands.htm` are beside its executable. Only then:
+- The engine's EVOLVERPATH gets the installed fe and doc after the working
+  directory's entries.
+- The manual comes from the installed doc.
+- A GUI started in its install directory, or in one it cannot write, uses
+  `Documents\Surface Evolver` as the GUI and engine working directory.
+- Open model starts in the samples while the working directory has no
+  datafile.
+A build tree is unchanged, so earlier gates are unaffected. The GUI's file
+resolution (author, program loads) now reads the engine's actual
+EVOLVERPATH instead of rebuilding it or reading the GUI's own environment.
+
+Uninstall removes the install directory, the uninstall entry and the Start
+menu folder. It keeps `Documents\Surface Evolver` and the user's files.
+Installing for all users needs administrator rights and the installer's
+privilege dialog. Only the per-user path is checked.
+
+Known limitation: `evolver.exe` is the legacy CLI. It reads EVOLVERPATH and
+file names in the ANSI code page, so an install path outside that code
+page cannot work for the CLI. The GUI and engine are not affected. The
+self-test records this as a note and skips the CLI in such a path.
+
+The phase-23 gate is `selftest.ps1` on a clean Windows machine. A run that
+finds a compiler, CMake, Qt, a WSL distribution or EVOLVERPATH labels itself
+a developer-machine pre-check. Such a run does not count as the gate.
+
+## D-140 - User accepts the install pre-check as phase-23 closure (2026-10-04)
+
+After reviewing the submitted results and their developer-machine classification,
+the user instructed: "lets count this as a pass". Accept phase 23 as complete
+and waive the separate clean-machine run. This explicitly changes D-139's
+acceptance requirement; it does not change the recorded test environment.
+
+Evidence: `validation/23/clean-machine/evolver-package-selftest/checks.txt`
+passes 14/14 and GUI 22/22 on DESKTOP with CMake, Qt and two WSL distributions.
+The installer SHA-256 matches `validation/23/build.txt`. CLI is skipped for
+the non-ANSI install path; the earlier ASCII-path pre-check passed 17/17
+including CLI. Preserve the original evidence unchanged.
+
+The clean-machine environment remains untested. Existing limitations and
+untested all-users installation/non-ASCII profiles remain explicit. No other
+phase-24 gate or coverage requirement is waived. Next: phase 24 release audit
+and user guide, using this acceptance for its installation criterion.
+
+## D-141 - Release audit defect closure (2026-10-04)
+
+The user requested all release-checklist items fixed, authorizing 24a, 24b
+and the final matrix. The normal Windows verbose memory report uses locked
+native CRT-heap enumeration after a captured owner stall in `_heapwalk`.
+The console replaces its document directly for a chunk that evicts every
+retained block. Smaller chunks still append, and exact final-2000-block and
+raw-stream behavior is preserved. No numerical, parser, protocol, queue-limit
+or performance-target change; HEAPLIST debug behavior is unchanged.
+
+Three isolated native Qt/NVIDIA runs pass output-settings 197/197 and
+usability 68/68; the full rebuilt matrix passes 94/94 without retries or
+expected failures. Matching installer checks pass Unicode 14/14, ASCII
+17/17 and GUI 22/22 each. D-140 is still the only waived requirement; the
+clean-machine and broader-platform limits remain explicit. Checklist and
+audit are complete for the selected matrix, ready for the final build.
+See [release checklist](release-checklist.md) and
+[fix evidence](validation/24-fixed/summary.md).

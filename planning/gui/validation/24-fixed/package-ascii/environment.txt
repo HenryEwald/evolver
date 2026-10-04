@@ -1,0 +1,12 @@
+date 2026-10-04 16:06:53 -04:00
+computer DESKTOP user Henry
+os Microsoft Windows 11 Home 10.0.26200 build 26200 64-bit
+ansi code page 1252
+gpu NVIDIA GeForce RTX 4080 SUPER (driver 32.0.15.9186); AMD Radeon(TM) Graphics (driver 32.0.21036.18)
+installer C:\Users\Henry\Documents\evolver\build-package-24-fixed\SurfaceEvolver-2.30c-win64-setup.exe
+installer sha256 dafd46a90c0f77745f9570b91f94682f826e24ee03a660f72cab121dd67315bf
+install directory C:\Users\Henry\AppData\Local\Programs\Surface Evolver release-checklist self-test
+developer tools on PATH: none
+Qt directories: C:\Qt
+WSL distributions: 2
+EVOLVERPATH: not set

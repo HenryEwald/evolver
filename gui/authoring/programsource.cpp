@@ -2667,6 +2667,7 @@ struct Patcher {
     // comment; new blocks are written canonically on their own line.
     QString container(const ProgramContainerSyntax &c,const QVector<Statement> &na,const QVector<Statement> &nb,
                       bool top,const QString &parentIndent) {
+        const QString lineEnd=src.contains("\r\n")?"\r\n":"\n";
         QString childIndent=parentIndent+"  ";
         if(!nb.isEmpty()) childIndent=indentOf(src,old.syntax[nb.first().authorId].begin);
         else if(top) childIndent=QString();
@@ -2689,7 +2690,7 @@ struct Patcher {
                 piece.trailing=bytes(cs.terminatorEnd,cs.trailingEnd);
                 piece.terminated=cs.terminated;
             } else {
-                piece.lead="\n"+childIndent;
+                piece.lead=lineEnd+childIndent;
                 piece.text=render(child,childIndent);
                 piece.terminator=top?QString():QString(";");
                 piece.terminated=!top;
@@ -2709,11 +2710,11 @@ struct Patcher {
                 if(!top && !previous.terminated) { previous.terminator=";"; previous.terminated=true; }
                 const bool newline=piece.lead.contains('\n');
                 if((lineComment(previous.trailing) && !newline) || (top && !previous.terminated && !newline))
-                    piece.lead="\n"+childIndent+piece.lead.trimmed();
+                    piece.lead=lineEnd+childIndent+piece.lead.trimmed();
             }
         }
         if(!pieces.isEmpty() && lineComment(pieces.last().trailing) && !tail.startsWith('\n') && !tail.startsWith("\r\n"))
-            tail="\n"+tail;
+            tail=lineEnd+tail;
         for(const auto &piece: pieces) out+=piece.lead+piece.text+piece.terminator+piece.trailing;
         return out+tail;
     }

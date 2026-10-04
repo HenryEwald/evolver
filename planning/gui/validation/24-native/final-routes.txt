@@ -1,0 +1,63 @@
+﻿roundtrip KNOWN 71/72 20s 1 known
+output-settings FAIL 102/160 145s exit -1
+    FAIL verbose-on-script: fixed script runs in both
+    FAIL verbose-on-script: identical stdout and stderr transcripts
+    FAIL verbose-off: fresh cube in both
+    FAIL verbose-off: control and typed complete
+    FAIL verbose-off: identical stdout and stderr transcripts
+    FAIL verbose-off: owner flag published in both
+    FAIL verbose-off-script: fixed script runs in both
+    FAIL verbose-off-script: identical stdout and stderr transcripts
+    FAIL quietload-on: fresh cube in both
+    FAIL quietload-on: control and typed complete
+    FAIL quietload-on: identical stdout and stderr transcripts
+    FAIL quietload-on: owner flag published in both
+    FAIL quietload-on-script: fixed script runs in both
+    FAIL quietload-on-script: identical stdout and stderr transcripts
+    FAIL quietload-off: fresh cube in both
+    FAIL quietload-off: control and typed complete
+    FAIL quietload-off: identical stdout and stderr transcripts
+    FAIL quietload-off: owner flag published in both
+    FAIL quietload-off-script: fixed script runs in both
+    FAIL quietload-off-script: identical stdout and stderr transcripts
+    FAIL show_all_quantities-on: fresh cube in both
+    FAIL show_all_quantities-on: control and typed complete
+    FAIL show_all_quantities-on: identical stdout and stderr transcripts
+    FAIL show_all_quantities-on: owner flag published in both
+    FAIL show_all_quantities-on-script: fixed script runs in both
+    FAIL show_all_quantities-on-script: identical stdout and stderr transcripts
+    FAIL show_all_quantities-off: fresh cube in both
+    FAIL show_all_quantities-off: control and typed complete
+    FAIL show_all_quantities-off: identical stdout and stderr transcripts
+    FAIL show_all_quantities-off: owner flag published in both
+    FAIL show_all_quantities-off-script: fixed script runs in both
+    FAIL show_all_quantities-off-script: identical stdout and stderr transcripts
+    FAIL break_after_warning-on: fresh cube in both
+    FAIL break_after_warning-on: control and typed complete
+    FAIL break_after_warning-on: identical stdout and stderr transcripts
+    FAIL break_after_warning-on: owner flag published in both
+    FAIL break_after_warning-on-script: fixed script runs in both
+    FAIL break_after_warning-on-script: identical stdout and stderr transcripts
+    FAIL break_after_warning-off: fresh cube in both
+    FAIL break_after_warning-off: control and typed complete
+    FAIL break_after_warning-off: identical stdout and stderr transcripts
+    FAIL break_after_warning-off: owner flag published in both
+    FAIL break_after_warning-off-script: fixed script runs in both
+    FAIL break_after_warning-off-script: identical stdout and stderr transcripts
+    FAIL warnings accumulated in both
+    FAIL warning-messages: control and typed complete
+    FAIL warning-messages: identical stdout and stderr transcripts
+    FAIL warning_messages prints the accumulated warnings
+    FAIL procedure defined in both
+    FAIL exec: control and typed complete
+    FAIL exec: identical stdout and stderr transcripts
+    FAIL exec-sprintf: control and typed complete
+    FAIL exec-sprintf: identical stdout and stderr transcripts
+    FAIL subcommand typed
+    FAIL both engines at the Subcommand prompt
+    FAIL subcommand answers a command
+    FAIL q leaves the subcommand prompt
+    FAIL subcommand printed its result
+usability FAIL 67/68 27s exit 1
+    FAIL large_output_stress: GUI event loop never blocked 100 ms
+TOTAL 3 routes, 2 FAIL, 193s, parallel 1, evidence build-21-gui/r24-final (not committed)

@@ -1,0 +1,7 @@
+﻿roundtrip PASS 72/72 21s
+programs PASS 41/41 5s
+control PASS 56/56 10s
+procedures PASS 63/63 11s
+integration PASS 50/50 18s
+acceptance PASS 48/48 10s
+TOTAL 6 routes, 0 FAIL, 76s, parallel 1, evidence build-21-gui/r24-source-final (not committed)

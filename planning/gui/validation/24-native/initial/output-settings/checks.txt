@@ -1,0 +1,81 @@
+PASS real engine ready
+PASS real Qt window exposed off desktop
+PASS real GPU context
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+PASS independent engine at identical thread count
+PASS both engines run -p1
+PASS quiet-on: fresh cube in both
+PASS quiet-on: enabled dock control with reachable manual
+PASS quiet-on: production form opens
+PASS quiet-on: exact preview quiet on
+PASS quiet-on: control and typed complete
+PASS quiet-on: identical stdout and stderr transcripts
+PASS quiet-on: owner flag published in both
+PASS quiet-on: panel shows published state
+PASS quiet-on-script: fixed script runs in both
+PASS quiet-on-script: identical stdout and stderr transcripts
+PASS quiet-off: fresh cube in both
+PASS quiet-off: enabled dock control with reachable manual
+PASS quiet-off: production form opens
+PASS quiet-off: exact preview quiet off
+PASS quiet-off: control and typed complete
+PASS quiet-off: identical stdout and stderr transcripts
+PASS quiet-off: owner flag published in both
+PASS quiet-off: panel shows published state
+PASS quiet-off-script: fixed script runs in both
+PASS quiet-off-script: identical stdout and stderr transcripts
+PASS quietgo-on: fresh cube in both
+PASS quietgo-on: enabled dock control with reachable manual
+PASS quietgo-on: production form opens
+PASS quietgo-on: exact preview quietgo on
+PASS quietgo-on: control and typed complete
+PASS quietgo-on: identical stdout and stderr transcripts
+PASS quietgo-on: owner flag published in both
+PASS quietgo-on: panel shows published state
+PASS quietgo-on-script: fixed script runs in both
+PASS quietgo-on-script: identical stdout and stderr transcripts
+PASS quietgo-off: fresh cube in both
+PASS quietgo-off: enabled dock control with reachable manual
+PASS quietgo-off: production form opens
+PASS quietgo-off: exact preview quietgo off
+PASS quietgo-off: control and typed complete
+PASS quietgo-off: identical stdout and stderr transcripts
+PASS quietgo-off: owner flag published in both
+PASS quietgo-off: panel shows published state
+PASS quietgo-off-script: fixed script runs in both
+PASS quietgo-off-script: identical stdout and stderr transcripts
+PASS verbose-on: fresh cube in both
+PASS verbose-on: enabled dock control with reachable manual
+PASS verbose-on: production form opens
+PASS verbose-on: exact preview verbose on
+PASS verbose-on: control and typed complete
+PASS verbose-on: identical stdout and stderr transcripts
+PASS verbose-on: owner flag published in both
+PASS verbose-on: panel shows published state
+FAIL verbose-on-script: fixed script runs in both
+FAIL verbose-on-script: identical stdout and stderr transcripts
+FAIL verbose-off: fresh cube in both
+PASS verbose-off: enabled dock control with reachable manual
+PASS verbose-off: production form opens
+PASS verbose-off: exact preview verbose off
+FAIL verbose-off: control and typed complete
+PASS verbose-off: identical stdout and stderr transcripts
+FAIL verbose-off: owner flag published in both
+FAIL verbose-off: panel shows published state
+FAIL verbose-off-script: fixed script runs in both
+PASS verbose-off-script: identical stdout and stderr transcripts
+FAIL quietload-on: fresh cube in both
+PASS quietload-on: enabled dock control with reachable manual
+PASS quietload-on: production form opens
+PASS quietload-on: exact preview quietload on
+FAIL quietload-on: control and typed complete
+PASS quietload-on: identical stdout and stderr transcripts
+FAIL quietload-on: owner flag published in both
+FAIL quietload-on: panel shows published state
+FAIL quietload-on-script: fixed script runs in both
+PASS quietload-on-script: identical stdout and stderr transcripts
+FAIL quietload-off: fresh cube in both
+PASS quietload-off: enabled dock control with reachable manual
+PASS quietload-off: production form opens
+PASS quietload-off: exact preview quietload off

@@ -1,0 +1,6 @@
+[  0%] Building C object src/CMakeFiles/evolver.dir/storage.c.obj
+[  1%] Building C object src/CMakeFiles/evolver-engine.dir/storage.c.obj
+[  1%] Linking C executable ..\bin\evolver.exe
+[  2%] Linking C executable ..\bin\evolver-engine.exe
+[ 50%] Built target evolver
+[100%] Built target evolver-engine

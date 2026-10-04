@@ -9,6 +9,7 @@
 #include "shell.h"
 #include "actions.h"
 #include "engine.h"
+#include "install.h"
 #include "programs.h"
 #include <QAction>
 #include <QDateTime>
@@ -55,7 +56,7 @@ void Shell::buildWorkflow()
     openAction->setToolTip("Load an Evolver datafile through the engine");
     connect(openAction,&QAction::triggered,this,[this] {
         const auto path=QFileDialog::getOpenFileName(this,"Load Evolver model",
-            QDir::currentPath(),"Evolver datafiles (*.fe);;All files (*)");
+            Install::openDirectory(QDir::currentPath()),"Evolver datafiles (*.fe);;All files (*)");
         if(!path.isEmpty()) openModel(path);
     });
     insert(openAction);

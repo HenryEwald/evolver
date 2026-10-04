@@ -1,5 +1,10 @@
 # Native desktop console and fixture workspace
 
+The offline [desktop user guide](user-guide.html) covers common tasks,
+visual authoring, recovery and the terminal-to-GUI reference. Release
+validation and limits are recorded in
+[the release checklist](../planning/gui/release-checklist.md).
+
 The Qt shell now launches the real isolated C engine and sends console input
 through frozen protocol v1. Completion comes from the outer interpreter boundary,
 with structured request/execution IDs; stdout and stderr remain transcripts.
@@ -546,7 +551,8 @@ For a local runnable folder without the kit on PATH:
 & C:/Qt/6.8.3/mingw_64/bin/windeployqt.exe --release build-gui/gui/bin/evolver-gui.exe
 ```
 
-This is a development deployment, not the final installer/licensing gate.
+This is a development deployment. The installer is built by
+`packaging/windows/stage.ps1` (phase 23, below).
 The normal CLI defaults remain `EVOLVER_BUILD_CLI=ON`, `EVOLVER_BUILD_GUI=OFF`;
 no Qt search occurs in that configuration. Use the phase-02 engine commands in
 `../planning/gui/validation.md` and a separate native/WSL build directory.
@@ -922,3 +928,32 @@ It runs serially, because it needs keyboard focus. Shortcuts:
 | Startup options | Ctrl+Shift+O |
 | Action search | Ctrl+Shift+A |
 | Console | Ctrl+L |
+
+## Windows package (phase 23)
+
+`packaging/windows/stage.ps1` builds the installer from `build-21-gui`
+(GUI) and `build-native` (engine and CLI, TDM-GCC). It runs windeployqt,
+adds `fe/`, `doc/`, `evolver-cli.cmd` and `licenses/`, writes
+`MANIFEST.sha256`, and compiles `packaging/windows/evolver.iss` with
+Inno Setup 6.7.3 into `build-package/SurfaceEvolver-2.30c-win64-setup.exe`.
+The toolchain and hashes go to `build-package/build.txt`.
+
+An installed GUI recognizes its install directory: `evolver-engine.exe`,
+`fe/cube.fe` and `doc/commands.htm` are beside `evolver-gui.exe`
+(`install.cpp`). In that layout:
+- The engine's EVOLVERPATH also lists the installed `fe` and `doc`.
+- The manual links use the installed `doc`.
+- When started in its install directory, or in a directory it cannot write,
+  the GUI and engine work in `Documents\Surface Evolver`.
+- Open model starts in the installed samples when the working directory has
+  no datafile.
+In a build tree nothing changes.
+
+`packaging/windows/selftest.ps1 -Installer <setup.exe>` installs per user
+into a directory with spaces and non-ASCII characters and checks the
+manifest. It runs `--verify-package DIR` in the installed GUI with no
+EVOLVERPATH and only Windows on PATH: open `cube.fe` by name, `g 5`, help,
+save a snapshot under a non-ASCII name, reload it, and File > Exit. It also
+runs the CLI, uninstalls, and checks what is removed and what is kept. Its
+first line says whether the run was a clean-machine gate or a developer
+pre-check.

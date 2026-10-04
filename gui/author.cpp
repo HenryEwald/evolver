@@ -1195,14 +1195,11 @@ void Shell::renderAuthor()
 
 Authoring::FileResolution Shell::engineFileResolution(const QString &spelling,const QString &kind) const
 {
-    // The engine runs in its working directory with EVOLVERPATH set to its
-    // fe and doc directories (engine.cpp); without one, this process's.
-    if(engine && !engine->workingDirectory().isEmpty()) {
-        const QDir root(engine->workingDirectory());
-        return Authoring::resolveEngineFile(spelling,kind,root.absolutePath(),
-            QDir::toNativeSeparators(root.filePath("fe"))+QDir::listSeparator()+
-            QDir::toNativeSeparators(root.filePath("doc")));
-    }
+    // The engine runs in its working directory with the EVOLVERPATH it was
+    // launched with (engine.cpp); without one, this process's.
+    if(engine && !engine->workingDirectory().isEmpty())
+        return Authoring::resolveEngineFile(spelling,kind,QDir(engine->workingDirectory()).absolutePath(),
+                                            engine->searchPath());
     return Authoring::resolveEngineFile(spelling,kind,QDir::currentPath(),qEnvironmentVariable("EVOLVERPATH"));
 }
 

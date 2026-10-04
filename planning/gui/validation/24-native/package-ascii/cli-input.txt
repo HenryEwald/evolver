@@ -1,0 +1,5 @@
+g 5
+print total_energy
+help refine
+q
+q

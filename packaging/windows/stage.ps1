@@ -1,0 +1,143 @@
+# Phase 23: stage the Windows package and build its installer.
+#
+# Collects the GUI (with its Qt and MinGW runtime through windeployqt), the
+# engine and command-line program, the samples, the manual and the license
+# notices into <Out>\stage, writes MANIFEST.sha256 for every staged file, then
+# builds <Out>\SurfaceEvolver-<version>-win64-setup.exe with Inno Setup and
+# records the toolchain, inputs and hashes in <Out>\build.txt.
+#
+# Pinned toolchain (D-139): Qt 6.8.3 with MinGW-w64 GCC 13.1.0 for the GUI,
+# TDM-GCC 10.3.0 for the engine and CLI (build-native), Inno Setup 6.7.3.
+# Run from the repository root in Windows PowerShell after building:
+#   cmake --build build-native --parallel 8
+#   cmake --build build-21-gui --parallel 8
+#   packaging\windows\stage.ps1
+param(
+    [string]$GuiBuild='build-21-gui',
+    [string]$EngineBuild='build-native',
+    [string]$Out='build-package',
+    [string]$Version='2.30c',
+    [string]$Qt='C:\Qt\6.8.3\mingw_64',
+    [string]$MinGW='C:\Qt\Tools\mingw1310_64',
+    [string]$Iscc="$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+)
+$ErrorActionPreference='Stop'
+$repo=(Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+Set-Location $repo
+$utf8=New-Object System.Text.UTF8Encoding($false)
+
+function Need($path,$what) { if(-not (Test-Path -LiteralPath $path)) { throw "$what not found: $path" } }
+$gui=Join-Path $repo "$GuiBuild\gui\bin\evolver-gui.exe"
+$engine=Join-Path $repo "$EngineBuild\bin\evolver-engine.exe"
+$cli=Join-Path $repo "$EngineBuild\bin\evolver.exe"
+$deploy=Join-Path $Qt 'bin\windeployqt.exe'
+Need $gui 'GUI'; Need $engine 'engine'; Need $cli 'command-line program'
+Need $deploy 'windeployqt'; Need $Iscc 'Inno Setup compiler'
+# ISCC.exe carries no version resource; evolver.iss enforces the pin with
+# ISPP's Ver, and the installed version is read back here for the record.
+$isccVersion=$null
+foreach($key in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1',
+                'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1',
+                'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1') {
+    if(-not $isccVersion) { $isccVersion=(Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue).DisplayVersion }
+}
+if(-not $isccVersion) { $isccVersion='unknown (pinned by evolver.iss)' }
+
+$outDir=Join-Path $repo $Out
+$stage=Join-Path $outDir 'stage'
+if(Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $stage | Out-Null
+
+# The GUI and its Qt/MinGW runtime. windeployqt finds the compiler runtime
+# through the MinGW bin directory on PATH. Desktop OpenGL is required
+# (main.cpp), so the software OpenGL and D3D compiler are not deployed; the
+# GUI uses only a loopback socket, so no TLS or network-information plugin.
+Copy-Item -LiteralPath $gui -Destination $stage
+$env:PATH="$MinGW\bin;$Qt\bin;$env:PATH"
+& $deploy --release --no-translations --no-opengl-sw --no-system-d3d-compiler `
+    --verbose 0 (Join-Path $stage 'evolver-gui.exe')
+if($LASTEXITCODE -ne 0) { throw "windeployqt failed ($LASTEXITCODE)" }
+# windeployqt 6.8.3 deploys these for Qt6Network whatever --skip-plugin-types
+# and --exclude-plugins say; they are loaded only for TLS and network
+# reachability, which the loopback engine socket never uses.
+foreach($unused in 'tls','networkinformation') {
+    Remove-Item -LiteralPath (Join-Path $stage $unused) -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+# The engine and the command-line program, with its EVOLVERPATH wrapper.
+Copy-Item -LiteralPath $engine,$cli -Destination $stage
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'evolver-cli.cmd') -Destination $stage
+
+# Samples and manual, without the repository's agent instructions.
+Copy-Item -LiteralPath (Join-Path $repo 'gui\user-guide.html') -Destination $stage
+foreach($dir in 'fe','doc') {
+    $target=Join-Path $stage $dir
+    New-Item -ItemType Directory -Force -Path $target | Out-Null
+    Get-ChildItem -LiteralPath (Join-Path $repo $dir) -File |
+        Where-Object { $_.Name -ne 'AGENTS.md' } |
+        Copy-Item -Destination $target
+}
+
+# License notices.
+$licenses=Join-Path $stage 'licenses'
+New-Item -ItemType Directory -Force -Path $licenses | Out-Null
+$notices=@{
+    'NOTICES.txt'=(Join-Path $PSScriptRoot 'NOTICES.txt')
+    'LGPL-3.0.txt'="$MinGW\licenses\gcc\COPYING3.LIB"
+    'GPL-3.0.txt'="$MinGW\licenses\gcc\COPYING3"
+    'GCC-RUNTIME-EXCEPTION.txt'="$MinGW\licenses\gcc\COPYING.RUNTIME"
+    'MinGW-w64-runtime.txt'="$MinGW\licenses\mingw-w64\COPYING.MinGW-w64-runtime.txt"
+    'winpthreads.txt'="$MinGW\licenses\winpthreads\COPYING"
+    'cJSON-LICENSE.txt'=(Join-Path $repo 'gui\protocol\vendor\LICENSE')
+}
+foreach($name in $notices.Keys) {
+    Need $notices[$name] "license $name"
+    Copy-Item -LiteralPath $notices[$name] -Destination (Join-Path $licenses $name)
+}
+
+# Every staged file must be found here: nothing may come from PATH at run time.
+foreach($exe in 'evolver-gui.exe','evolver-engine.exe','evolver.exe') {
+    $objdump="$MinGW\bin\objdump.exe"
+    $dlls=& $objdump -p (Join-Path $stage $exe) | Select-String 'DLL Name: (.+)$' |
+          ForEach-Object { $_.Matches[0].Groups[1].Value.Trim() }
+    foreach($dll in $dlls) {
+        $system=Test-Path -LiteralPath (Join-Path "$env:WINDIR\System32" $dll)
+        if(-not $system -and -not (Test-Path -LiteralPath (Join-Path $stage $dll))) {
+            throw "$exe imports $dll, which is neither staged nor a Windows system DLL"
+        }
+    }
+}
+
+# Manifest of every staged file.
+$lines=Get-ChildItem -LiteralPath $stage -Recurse -File | Sort-Object FullName | ForEach-Object {
+    $rel=$_.FullName.Substring($stage.Length+1)
+    '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower(),$rel
+}
+[IO.File]::WriteAllLines((Join-Path $stage 'MANIFEST.sha256'),[string[]]$lines,$utf8)
+
+# The installer.
+& $Iscc /Q "/DStage=$stage" "/DOutputDir=$outDir" "/DAppVersion=$Version" (Join-Path $PSScriptRoot 'evolver.iss')
+if($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }
+$installer=Join-Path $outDir "SurfaceEvolver-$Version-win64-setup.exe"
+Need $installer 'installer'
+
+$commit=(git rev-parse HEAD).Trim()
+$dirty=if((git status --porcelain) ){'yes (uncommitted changes)'}else{'no'}
+$size=(Get-ChildItem -LiteralPath $stage -Recurse -File | Measure-Object Length -Sum).Sum
+$report=@(
+    "Surface Evolver Windows package"
+    "built $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz') on $env:COMPUTERNAME"
+    "commit $commit, working tree modified: $dirty"
+    "installer $installer"
+    "installer bytes $((Get-Item -LiteralPath $installer).Length)"
+    "installer sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $installer).Hash.ToLower())"
+    "staged files $($lines.Count), staged bytes $size"
+    "toolchain: Qt 6.8.3 ($Qt), MinGW-w64 $((& "$MinGW\bin\gcc.exe" --version)[0])"
+    "engine/CLI compiler: $(Select-String -LiteralPath (Join-Path $repo "$EngineBuild\CMakeCache.txt") -Pattern '^CMAKE_C_COMPILER:FILEPATH=' | ForEach-Object { $_.Line.Split('=')[1] })"
+    "Inno Setup $isccVersion ($Iscc)"
+    "gui sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $gui).Hash.ToLower())"
+    "engine sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $engine).Hash.ToLower())"
+    "cli sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $cli).Hash.ToLower())"
+)
+[IO.File]::WriteAllLines((Join-Path $outDir 'build.txt'),[string[]]$report,$utf8)
+$report

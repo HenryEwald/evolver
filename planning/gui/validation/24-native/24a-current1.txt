@@ -1,0 +1,2 @@
+﻿output-settings FAIL 53/53 35s exit -1
+TOTAL 1 routes, 1 FAIL, 36s, parallel 1, evidence build-21-gui/r24a-current1 (not committed)

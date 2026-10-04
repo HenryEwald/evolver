@@ -1,0 +1,96 @@
+# Desktop release audit
+
+Phase 24, 2026-10-04. **Checklist complete for the selected matrix; ready for
+the final build.** The runtime and
+performance defects from the first audit are fixed; three isolated repeats and
+the full 94-route matrix pass on the rebuilt files. Installation is
+accepted under [D-140](DECISIONS.md), which waives the separate clean-machine
+run; no other release requirement is waived.
+
+## Selected matrix
+
+Native Windows 11 Home x64, build 26200, NVIDIA RTX 4080 SUPER, desktop
+OpenGL 4.6.0 NVIDIA 591.86, desktop scale 1.5. GUI: Qt 6.8.3/MinGW-w64
+13.1. Engine and CLI: TDM-GCC 10.3, default double precision, `-p1`, no
+METIS and no MPI. This is the hardware/fixture configuration named by D-137.
+Windows 10, other GPUs, all-users installs and non-ASCII user profiles are
+not claimed as tested. DPI factors 1, 1.5 and 2 are exercised on this host.
+
+## Gate checklist
+
+| Requirement | Result | Evidence / remaining work |
+| --- | --- | --- |
+| Native engine/CLI and GUI builds | PASS | [Engine/CLI](validation/24-native/fixed-engine-build.txt) and [GUI](validation/24-native/fixed-gui-build.txt) rebuilt; final routes explicitly select build-native/bin, and root copies match by SHA-256. |
+| Numerical equivalence | PASS | [Nine rebuilt fixtures](validation/24-native/fixed-numerical.txt): identical CLI/bridge commands and every printed report at 17 digits, zero comparison tolerance; consistency counts zero. |
+| CLI smoke | PASS | Cube g 10, r, g 10; energy 6 to 4.90465376266204. |
+| Protocol framing, scheduling and recovery | PASS | [Rebuilt real-engine 47 groups](validation/24-native/fixed-protocol.txt) and [CTest 2/2](validation/24-native/fixed-ctest.txt). |
+| GUI and authoring journeys | PASS | [Final 94-route run](validation/24-native/regressions-complete.txt), 94 PASS, 0 FAIL, no retries or known-failure whitelist. Original failed attempts remain archived. |
+| Real graphics | PASS in selected matrix | Exposed Qt windows report real NVIDIA/OpenGL contexts; viewport, geometry, periodic and higher-dimensional routes pass. |
+| Crash/checkpoint recovery and portable replay | PASS | Checkpoints 113/113 and integration 50/50 in the final full run. |
+| Operational coverage | PASS inventory audit | [196/196](coverage-operational.md), two reviewed exclusions. Inventory closure does not override failed runtime gates. |
+| Visual authoring coverage | PASS inventory audit | [80/80](coverage-authoring.md), separate denominator and current corpus tally. |
+| Usability and performance | PASS | Three isolated runs 68/68; heavy-output gaps 71.91, 73.25 and 65.09 ms, target under 100 ms. Exact last-2000-block preservation and DPI 1/1.5/2 pass. [24b](sessions/24b.md). |
+| Output-settings real-engine parity | PASS | Three isolated runs 197/197 after the Windows heap-report traversal fix; independent p1 engine and fresh CLI parity retained. [24a](sessions/24a.md). |
+| Installation | ACCEPTED / matching candidate PASS | D-140 acceptance retained. Matching rebuilt installer: [Unicode](validation/24-fixed/package-unicode/checks.txt) 14/14 and [ASCII](validation/24-fixed/package-ascii/checks.txt) 17/17 including CLI; GUI 22/22 each. Raw evidence remains labelled developer-machine pre-check. |
+| Tutorials and terminal reference | PASS | [Offline guide](../../gui/user-guide.html), included by Windows staging with a Start menu entry; local navigation anchors and installed manifest verified. |
+| Candidate artifact hashes and package checks | PASS | [Matching build/hashes](validation/24-native/fixed-package-build.txt), 183 files including the guide, installed manifest checks pass in both paths. Installer SHA-256 dafd46a90c0f77745f9570b91f94682f826e24ee03a660f72cab121dd67315bf. |
+| Local links and whitespace | PASS | [Local Markdown and HTML anchors](validation/24-native/fixed-links.txt), plus git diff --check. |
+
+## Numerical matrix
+
+`validation/24-numerical.py` compares fresh single-threaded CLI and bridge
+processes. Every fixture reports initial/final energy, counts, consistency,
+body volumes, targets and pressures, and every final coordinate in all ambient
+dimensions. Output comparison ignores prompt echo and keeps all report digits.
+No random operation is used. GUI form versus typed-command and fresh CLI parity
+is also checked by the operational routes.
+
+| Fixture | Commands between reports |
+| --- | --- |
+| cube.fe, mound.fe | g 10; r; g 10 |
+| knotty.fe, twointor.fe | g 5 |
+| quad.fe, qmound.fe | g 5 |
+| simplex3.fe | Load/count/coordinate capture; existing GUI projection/capability tests cover supported behavior |
+| 100grain.fe | g 1 |
+| cube.fe, Lagrange order 2 | lagrange 2; g 5 |
+
+Body volume/target values are retained in the transcripts; constraint and
+quantity authoring/parity routes additionally test their configured residuals.
+Exact CLI/bridge equality on this matrix is not a cross-toolchain tolerance
+or a promise of identical results with other thread counts.
+
+## Exclusions and limits
+
+- Reviewed exclusions: binary save S is nonfunctional; restore R is
+  discontinued. Use ASCII dump/reload or a validated checkpoint.
+- Legacy CLI file names and EVOLVERPATH require the ANSI code page; the
+  non-ANSI install test skips it. GUI/engine paths use UTF-8.
+- No METIS or MPI in this build; controls publish accurate unavailable reasons.
+- Demonstrated legacy defects stay disabled with explanations. The operational
+  inventory links their family gates and manual references.
+- Rendering uses complete tessellated display snapshots with a 16 MiB cap,
+  and higher-dimensional projection drops components. Published numerical
+  state is authoritative.
+- Checkpoints restore a validated subset, not arbitrary Undo or external side
+  effects. Author/Program Undo affects documents, not the live simulation.
+- Existing round-trip CRLF failures are replaced by exact newline-aware
+  assertions and a separator-preservation fix. Original evidence is retained;
+  [CRLF](validation/24-native/roundtrip-crlf.txt) and
+  [LF](validation/24-native/roundtrip-lf.txt) both pass 72/72. The extra opaque
+  transcript mismatch in the first batch passes on the isolated final runs.
+  The regression runner no longer whitelists the archived CRLF failures.
+
+## Release completion
+
+[24a](sessions/24a.md) and [24b](sessions/24b.md) are closed, and the final
+94-route audit passes on the rebuilt files. The matching installer and final
+handoff checks pass. [Fixes and detailed evidence](validation/24-fixed/summary.md).
+No terminated attempt or expected failure is counted as a passing gate.
+
+**Remaining before the final build: no implementation or validation blockers
+in this checklist.** Produce the final distribution from this tested source
+state; the matching candidate already exists at
+`build-package-24-fixed/SurfaceEvolver-2.30c-win64-setup.exe` (19,776,837 bytes).
+Any later executable change needs matching validation and package hashes.
+Distribution/publishing has not been performed. The exclusions and untested
+platforms above remain explicit; D-140 is the only waived requirement.

@@ -1,5 +1,6 @@
 #include "shell.h"
 #include "engine.h"
+#include "install.h"
 #include <QDir>
 #include <QFileInfo>
 #include <QFileDialog>
@@ -33,6 +34,7 @@ int verifyPlatformToggles(Shell &,Engine &,const QString &,const QString &);
 int verifyOptionalBuilds(Shell &,Engine &,const QString &,const QString &);
 int verifyUsability(Shell &,Engine &,const QString &,const QString &);
 int verifyLayout(Shell &,Engine &,const QString &,const QString &);
+int verifyPackage(Shell &,Engine &,const QString &,const QString &);
 int verifyTopologySettings(Shell &,Engine &,const QString &,const QString &);
 int verifyOptimization(Shell &,Engine &,const QString &,const QString &);
 int verifyGravity(Shell &,Engine &,const QString &,const QString &);
@@ -70,6 +72,8 @@ int main(int argc, char **argv)
         QString verifyOptionalBuildsDir;
         QString verifyUsabilityDir;
         QString verifyLayoutDir;
+        QString verifyPackageDir;
+        bool directoryGiven=false;
         QString verifyTopologySettingsDir;
         QString verifyTopologyTogglesDir;
         QString verifyTorusDuplicateDir;
@@ -91,7 +95,7 @@ int main(int argc, char **argv)
             const auto option=args[i],value=args[++i];
             if(option=="--engine") executable=QFileInfo(value).absoluteFilePath();
             else if(option=="--model") model=QFileInfo(value).absoluteFilePath();
-            else if(option=="--directory") directory=QFileInfo(value).absoluteFilePath();
+            else if(option=="--directory") { directory=QFileInfo(value).absoluteFilePath(); directoryGiven=true; }
             else if(option=="--verify-bridge") verification=value;
             else if(option=="--verify-state") verifyStateDir=value;
             // The phase-08 acceptance run asserts that the engine publishes no
@@ -188,6 +192,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-optional-builds") verifyOptionalBuildsDir=value;
             else if(option=="--verify-usability") verifyUsabilityDir=value;
             else if(option=="--verify-layout") verifyLayoutDir=value;
+            else if(option=="--verify-package") verifyPackageDir=QFileInfo(value).absoluteFilePath();
             else if(option=="--verify-topology-settings") verifyTopologySettingsDir=value;
             else if(option=="--verify-optimization") verifyOptimizationDir=value;
             else if(option=="--verify-gravity") verifyGravityDir=value;
@@ -198,6 +203,13 @@ int main(int argc, char **argv)
             else if(option=="--verify-worker-crash") verifyCrash=value;
             else if(option=="--verify-startup-failure") verifyStartup=value;
             else return 2;
+        }
+        // Phase 23: an installed GUI started in its install directory (or
+        // in one it cannot write) works in <Documents>/Surface Evolver, and
+        // its own file dialogs start there too.
+        if(!directoryGiven) {
+            const auto chosen=Install::defaultWorkingDirectory(directory);
+            if(chosen!=directory && QDir::setCurrent(chosen)) directory=QDir::currentPath();
         }
         auto engine=new Engine(&shell); shell.attachEngine(engine);
         if(!model.isEmpty()) shell.noteModelLoaded(model,-1);
@@ -492,6 +504,9 @@ int main(int argc, char **argv)
         });
         if(!verifyUsabilityDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyUsabilityDir,executable] {
             app.exit(verifyUsability(shell,*shell.engine,executable,verifyUsabilityDir));
+        });
+        if(!verifyPackageDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyPackageDir,executable] {
+            app.exit(verifyPackage(shell,*shell.engine,executable,verifyPackageDir));
         });
         if(!verifyLayoutDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,verifyLayoutDir,executable] {
             app.exit(verifyLayout(shell,*shell.engine,executable,verifyLayoutDir));

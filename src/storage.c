@@ -745,13 +745,17 @@ void memory_report()
     if ( _heapchk() != _HEAPOK )
       kb_error(1317,"Internal error: Corrupt heap! Memory is trashed.\n",WARNING);
     else if ( verbose_flag )
-    { struct _HEAPINFO hinfo;
+    {
+#ifdef HEAPLIST
+      struct _HEAPINFO hinfo;
+#endif
       int b_use=0,b_free=0;
       size_t mem_use=0,mem_free=0;
       char * heaptop = NULL; 
       char * heapstart = NULL;
       MEMORYSTATUS memstat;
 
+#ifdef HEAPLIST
       hinfo._pentry = NULL;
       while ( _heapwalk(&hinfo) == _HEAPOK )
       {   if ( heapstart == NULL )
@@ -771,6 +775,36 @@ void memory_report()
         if ( (char*)hinfo._pentry + hinfo._size > heaptop )
           heaptop = (char*)hinfo._pentry + hinfo._size;
       }
+#else
+      { HANDLE heap = (HANDLE)_get_heap_handle();
+        PROCESS_HEAP_ENTRY entry;
+        DWORD walk_error;
+        /* _heapwalk can spin on modern Windows heaps. Keep the native
+           enumeration state intact,
+           and prevent other threads from changing the heap while walking.
+           Do not allocate, print, or raise an error with the heap locked. */
+        memset(&entry,0,sizeof(entry));
+        if ( !HeapLock(heap) )
+          kb_error(1317,"Cannot lock heap for memory report.\n",WARNING);
+        else
+        { while ( HeapWalk(heap,&entry) )
+          { char *end;
+            if ( entry.wFlags & (PROCESS_HEAP_REGION|PROCESS_HEAP_UNCOMMITTED_RANGE) )
+              continue;
+            if ( heapstart == NULL ) heapstart = (char*)entry.lpData;
+            if ( entry.wFlags & PROCESS_HEAP_ENTRY_BUSY )
+            { b_use++; mem_use += entry.cbData; }
+            else { b_free++; mem_free += entry.cbData; }
+            end = (char*)entry.lpData + entry.cbData;
+            if ( end > heaptop ) heaptop = end;
+          }
+          walk_error = GetLastError();
+          HeapUnlock(heap);
+          if ( walk_error != ERROR_NO_MORE_ITEMS )
+            kb_error(1317,"Cannot enumerate heap for memory report.\n",WARNING);
+        }
+      }
+#endif
       outstring("\n");
       sprintf(errmsg,"blocks in use: %d    memory in use: %ld \n",
                     b_use,mem_use);
@@ -781,7 +815,7 @@ void memory_report()
       sprintf(errmsg,"Heap top: %p\n",heaptop);
       outstring(errmsg);
       sprintf(errmsg,"Heap size: %4.2f MB\n",
-             (heaptop-heapstart)/1024./1024.);
+             heapstart ? ((size_t)heaptop-(size_t)heapstart)/1024./1024. : 0.0);
       outstring(errmsg);
 
       memstat.dwLength = sizeof(memstat);

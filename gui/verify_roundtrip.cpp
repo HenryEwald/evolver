@@ -82,6 +82,15 @@ int opaqueCount(const ProgramDocument &doc)
     return n;
 }
 
+// The pane displays LF, but imports, edits and exports keep the file's
+// newline convention. Compare exact bytes in that convention on Windows too.
+QByteArray fileText(QString text,const QByteArray &reference)
+{
+    text.replace("\r\n","\n");
+    if(reference.contains("\r\n")) text.replace("\n","\r\n");
+    return text.toUtf8();
+}
+
 }
 
 int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,const QString &directory)
@@ -317,7 +326,7 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
         auto current=QString::fromUtf8(doc().emitCommandFile().source);
         current.replace(QRegularExpression(" init [0-9a-f-]{36} step [0-9a-f-]{36}"),QString());
         check(loaded && read && doc().serialize()==json && editor.source()==generated &&
-              current.toUtf8()==generated,
+              fileText(current,generated)==generated,
               "the archived V11 generated text reads as the same document (byte-identical JSON and source); "
               "its only canonical change is 21b's init/step AuthorIds on for headers");
         const auto original=doc();
@@ -344,7 +353,8 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
     panel->openCommandFile(v12Path,&why);
     const auto v12Doc=doc();
     auto top=[&](int index) { return doc().statements.value(index).authorId; };
-    auto lines=[](const QByteArray &b) { return QString::fromUtf8(b).split('\n'); };
+    const QString newline=v12Bytes.contains("\r\n")?"\r\n":"\n";
+    auto lines=[&](const QByteArray &b) { return QString::fromUtf8(b).split(newline); };
     QStringList patchNotes;
     {
         // E1: a field of block 1.
@@ -378,7 +388,7 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
         kind("printf"); panel->format->setText("V12 added %g\\n"); panel->values->setPlainText("running");
         const auto added=add("after");
         patchNotes<<"E3 "+editor.lastPatch;
-        check(!added.isEmpty() && editor.source()==beforeAdd+"printf \"V12 added %g\\n\", running\n",
+        check(!added.isEmpty() && editor.source()==beforeAdd+fileText("printf \"V12 added %g\\n\", running\n",beforeAdd),
               "E3: a printf block added after the last block appends exactly its one line");
         // E4: move g 2 above the foreach.
         const auto beforeMove=editor.source();
@@ -389,7 +399,7 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
         const int gLine=int(moved.indexOf("g 2"));
         if(gLine>0) moved.swapItemsAt(gLine,gLine-1);
         patchNotes<<"E4 "+editor.lastPatch;
-        check(gLine>0 && editor.source()==moved.join('\n').toUtf8() && doc().label(gId)=="17",
+        check(gLine>0 && editor.source()==moved.join(newline).toUtf8() && doc().label(gId)=="17",
               "E4: Move up swaps the 'g 2' line with the foreach line above it; nothing else moves");
         // E5: delete the foreach.
         const auto beforeDelete=editor.source();
@@ -399,7 +409,7 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
         auto deleted=lines(beforeDelete);
         deleted.removeAll("foreach vertex vv where vv.id <= 2 do printf \"V12 v %d %.6f\\n\", vv.id, vv.x");
         patchNotes<<"E5 "+editor.lastPatch;
-        check(foreachText.startsWith("foreach vertex vv") && editor.source()==deleted.join('\n').toUtf8(),
+        check(foreachText.startsWith("foreach vertex vv") && editor.source()==deleted.join(newline).toUtf8(),
               "E5: Delete block removes the foreach's line only");
         // E6: a block added inside the for loop's one-line braces.
         const auto beforeInner=editor.source();
@@ -409,7 +419,7 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
         const auto inner=add("body");
         patchNotes<<"E6 "+editor.lastPatch;
         auto innerExpected=beforeInner;
-        innerExpected.replace("{ bump; show_it(ii) }","{ bump; show_it(ii);\nprintf \"V12 inner %g\\n\", ii; }");
+        innerExpected.replace("{ bump; show_it(ii) }",fileText("{ bump; show_it(ii);\nprintf \"V12 inner %g\\n\", ii; }",beforeInner));
         check(!inner.isEmpty() && doc().label(inner)=="16.3" && editor.source()==innerExpected,
               "E6: a block added inside the for loop's braces is written after its last inner command, which "
               "gains the ';' it now needs; the rest of the line and file is kept");
@@ -477,7 +487,7 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
         const auto *call=doc().find(before.statements.value(3).authorId);
         QStringList unchanged=ids(before);
         check(status.startsWith("Applied") && editor.historyCursor()==cursor+1 && call && call->condition=="4" &&
-              ids(doc())==unchanged && !panel->textPending() && editor.source().contains("bump 4\n"),
+              ids(doc())==unchanged && !panel->textPending() && editor.source().contains(fileText("bump 4\n",v12Bytes)),
               "Apply reads the typed text as one history entry; the edited call keeps its AuthorId with repeat "
               "count 4 and every other block keeps its AuthorId");
         typeReplace("total_v := 0\n","total_v := 0\nprintf \"V12 typed %g\\n\", base\n");
@@ -527,7 +537,7 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
         const auto path=evidence(QString("v12-invalid-%1.cmd").arg(typedIndex));
         const bool saved=panel->exportCommandFile(path,&why);
         QFile file(path);
-        const bool exact=file.open(QIODevice::ReadOnly) && file.readAll()==typed.toUtf8();
+        const bool exact=file.open(QIODevice::ReadOnly) && file.readAll()==fileText(typed,v12Bytes);
         log<<"invalid "<<b.name<<": "<<problems.value(0)<<" | "<<panel->textState->text()<<'\n';
         check(!status.startsWith("Applied") && status.contains("not valid") && panel->sourceView->toPlainText()==typed &&
               doc().serialize()==lastValid && editor.historyCursor()==lastCursor && !panel->typedValid &&

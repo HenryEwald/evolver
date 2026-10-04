@@ -31,9 +31,10 @@
 #
 # Usage (PowerShell, repository root):
 #   planning/gui/validation/regressions.ps1 [-Build build-21-gui] [-Parallel 4]
+#       [-Engine build-native/bin/evolver-engine.exe]
 #       [-Routes a,b] [-Out dir] [-Summary planning/gui/validation/21j-native/regressions.txt]
 param([string]$Build='build-21-gui',[switch]$Minimized,[string[]]$Routes,[string]$Out,
-      [int]$Parallel=4,[string]$Summary,[int]$Retry=1)
+      [int]$Parallel=4,[string]$Summary,[int]$Retry=1,[string]$Engine='bin/evolver-engine.exe')
 $here=Split-Path -Parent $MyInvocation.MyCommand.Path
 $env:PATH='C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;'+$env:PATH
 $env:EVOLVERPATH="$PWD\fe;$PWD\doc"
@@ -43,12 +44,13 @@ if(-not $Out){ $Out="$Build/regressions" }
 if(-not $Routes){
     $Routes=Get-Content "$here/regression-routes.txt" | Where-Object { $_ -and -not $_.StartsWith('#') }
 }
-# Known failures: route -> file whose FAIL lines are expected on this checkout.
-$known=@{ roundtrip="$here/21-native/roundtrip-checks-crlf-worktree.txt" }
+# Phase 24 closes the archived CRLF expectations and separator defect.
+# Keep historical evidence, but every new failure must now fail the batch.
+$known=@{}
 $serial='bridge','workflow','shell','usability'
 $style=if($Minimized){'Minimized'}else{'Normal'}
 $place=if($Minimized){@()}else{@('-qwindowgeometry','1400x900+-4000+-4000')}
-$engine="$PWD\bin\evolver-engine.exe"
+$engine=(Resolve-Path -LiteralPath $Engine).Path
 $workspacePath=[IO.Path]::GetFullPath("$PWD")
 $outputPath=[IO.Path]::GetFullPath($Out)
 if(-not $outputPath.StartsWith($workspacePath+[IO.Path]::DirectorySeparatorChar,

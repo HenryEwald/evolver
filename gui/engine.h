@@ -25,6 +25,8 @@ public:
     void launch(const QString &executable,const QString &model,const QString &directory);
     QString executablePath() const { return launchedExecutable; }
     QString workingDirectory() const { return directory; }
+    // The EVOLVERPATH this engine was launched with.
+    QString searchPath() const { return searchPathValue; }
     // Phase 19: the engine's own command-line options, exactly as `src/tmain.c`
     // parses them, placed before the datafile argument. A workspace records
     // this list and a restart applies it, so a session that was run with `-x`
@@ -97,7 +99,7 @@ public:
     std::function<void(const QString &)> status;
     std::function<void(int)> exited;
 private:
-    QString directory,launchedExecutable;
+    QString directory,launchedExecutable,searchPathValue;
     QProcess process;
     QTcpServer server;
     QTcpSocket *socket=nullptr;

@@ -1,0 +1,4 @@
+output-settings PASS 197/197 36s
+usability FAIL 67/68 29s exit 1
+    FAIL transcript keeps the exact last 2000 blocks under heavy output
+TOTAL 2 routes, 1 FAIL, 65s, parallel 1, evidence build-21-gui/r24-fixed-run1 (not committed)

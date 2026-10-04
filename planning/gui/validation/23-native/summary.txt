@@ -1,0 +1,46 @@
+Phase 23 - Packaging and clean-machine install (2026-10-04, D-139)
+
+GATE NOT RUN: the clean-machine self-test needs a Windows machine without
+developer tools. This workstation has Qt, MinGW, CMake and two WSL
+distributions, so its runs are developer-machine pre-checks only.
+
+Pre-checks (packaging/windows/selftest.ps1, no EVOLVERPATH, Windows-only PATH):
+PASS 14/14 (GUI 22/22) install path with spaces and non-ASCII characters
+     (../23/precheck-unicode/checks.txt); CLI skipped, path outside ANSI
+     code page 1252 (D-139 limitation)
+PASS 17/17 (GUI 22/22) install path with spaces only, CLI energy equals GUI
+     (../23/precheck-ascii/checks.txt)
+Installer build: ../23/build.txt (installer sha256 450034ed...8b38, built
+from the uncommitted working tree on commit b270fbe).
+
+Repository validation:
+PASS GUI build (build-21-gui), engine/CLI build (build-native, unchanged).
+PASS regressions.txt: 94 routes, 0 FAIL; roundtrip retains its 11 known CRLF
+     checks. Three routes passed on their automatic retry: display (first
+     71/74; an earlier transient display failure is recorded at 21ah1),
+     acceptance (first 47/48, the known timing check under parallel load)
+     and internals (first 17/18, the known CLI memory_used timeout). The
+     first-run evidence was overwritten by the retries.
+PASS protocol real-engine harness; CTest 2/2; CLI smoke.
+PASS V01 1277/1277; V14 operational 196/196, visual 80/80.
+PASS git diff --check on tracked changes (new evidence transcripts keep the
+     engine's trailing spaces, as earlier phases' evidence does).
+
+Commands (repository root, Qt 6.8.3 / MinGW 13.1 on PATH):
+cmake --build build-native --parallel 8
+cmake --build build-21-gui --parallel 8
+packaging/windows/stage.ps1
+packaging/windows/selftest.ps1 -Installer build-package/SurfaceEvolver-2.30c-win64-setup.exe
+  -Out planning/gui/validation/23/precheck-unicode -OffDesktop -RemoveTestFiles
+packaging/windows/selftest.ps1 ... -InstallDir "%LOCALAPPDATA%\Programs\Surface Evolver self-test"
+  -Out planning/gui/validation/23/precheck-ascii -OffDesktop -RemoveTestFiles
+planning/gui/validation/regressions.ps1 -Out build-21-gui/r23-regress
+  -Summary planning/gui/validation/23-native/regressions.txt
+py -3 gui/protocol/test_real_engine.py bin/evolver-engine.exe
+ctest --test-dir build-protocol
+py -3 planning/gui/validation/V01-check-contracts.py
+py -3 planning/gui/validation/V14-coverage.py --tally planning/gui/validation/23-native/source-only-tally.csv
+cmake -P scripts/smoke.cmake
+git diff --check
+
+Next: the clean-machine run (sessions/23.md), then close phase 23. Stopped.

@@ -219,7 +219,16 @@ int verifyUsability(Shell &shell,Engine &active,const QString &executable,const 
     const auto largeFacets=active.stateValues.value("counts").toObject().value("facets").toString();
     m<<"large_facets "<<largeFacets<<'\n';
     check(largeFacets=="98304","large dataset has 98304 facets");
+    QString stressConsole;
     auto responsiveness=[&](const QString &name,const QString &command,bool stop) {
+        const auto consoleOutput=active.output;
+        QList<double> consoleTimes;
+        active.output=[&](const QString &text) {
+            if(!stop) stressConsole+=text;
+            QElapsedTimer c; c.start();
+            if(consoleOutput) consoleOutput(text);
+            consoleTimes<<c.nsecsElapsed()/1e6;
+        };
         QList<double> gaps; QElapsedTimer tick; tick.start();
         QTimer timer; timer.setInterval(10);
         QObject::connect(&timer,&QTimer::timeout,[&] { gaps<<tick.nsecsElapsed()/1e6; tick.restart(); });
@@ -235,13 +244,20 @@ int verifyUsability(Shell &shell,Engine &active,const QString &executable,const 
             wait([&] { return !active.busy() && active.ready; },120000);
             cancel=s.nsecsElapsed()/1e6;
         } else wait([&] { return !active.busy() && active.ready; },300000);
-        timer.stop();
         const double total=whole.nsecsElapsed()/1e6;
         settle(active);
+        // stdout and completion use separate channels. Keep measuring and
+        // capturing through the final drain, not just the control boundary.
+        timer.stop();
+        active.output=consoleOutput;
         // A 10 ms timer: the largest gap is the longest the event loop was blocked.
         measure(name+"_event_loop_max_gap",maximum(gaps),"ms","< 100");
         measure(name+"_event_loop_median_gap",median(gaps),"ms","");
         measure(name+"_wall",total,"ms","reported");
+        measure(name+"_console_insert_max",maximum(consoleTimes),"ms","reported");
+        double consoleTotal=0;
+        for(double value : consoleTimes) consoleTotal+=value;
+        measure(name+"_console_insert_total",consoleTotal,"ms","reported");
         if(stop) {
             measure(name+"_stop_gui_handling",handling,"ms","< 100");
             measure(name+"_engine_cancellation",cancel,"ms","reported");
@@ -256,7 +272,17 @@ int verifyUsability(Shell &shell,Engine &active,const QString &executable,const 
         responsiveness("large_output_stress","list vertices",false);
         const auto blocks=shell.transcript->document()->blockCount();
         m<<"transcript_blocks "<<blocks<<" (maximum 2000)\n";
-        check(blocks<=2000 && blocks>=blocks0,"transcript stays bounded at 2000 blocks under heavy output");
+        QPlainTextEdit reference;
+        reference.setMaximumBlockCount(2000);
+        reference.setPlainText(stressConsole);
+        for(const auto &item : {qMakePair(QString("console-expected.txt"),reference.toPlainText()),
+                               qMakePair(QString("console-actual.txt"),shell.transcript->toPlainText())}) {
+            QFile f(out.filePath(item.first));
+            if(f.open(QIODevice::WriteOnly)) f.write(item.second.toUtf8());
+        }
+        check(blocks<=2000 && blocks>=blocks0 &&
+              shell.transcript->toPlainText()==reference.toPlainText(),
+              "transcript keeps the exact last 2000 blocks under heavy output");
         m<<"engine_stdout_bytes "<<active.stdoutBytes.size()<<" dropped "<<active.stdoutDropped<<'\n';
     }
     // Paged element tables and bounded memory.

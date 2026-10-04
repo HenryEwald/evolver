@@ -5,6 +5,7 @@
 // operation into the exact text of an Evolver command, and reports why an
 // operation is not available when it is not. The caller dispatches.
 #include "actions.h"
+#include "install.h"
 #include "selection.h"
 #include "authoring/expression.h"
 #include <QDir>
@@ -3221,6 +3222,9 @@ QString letterDisclosure(const ActionSpec &action,const QJsonObject &values,
 
 QString documentationRoot()
 {
+    // Phase 23: an installed GUI uses its own manual first.
+    const auto packaged=Install::documentationDirectory();
+    if(!packaged.isEmpty()) return packaged;
     const auto path=qEnvironmentVariable("EVOLVERPATH");
     const auto separator=
 #ifdef Q_OS_WIN

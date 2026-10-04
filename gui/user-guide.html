@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Surface Evolver desktop user guide</title>
+<style>
+body{font:17px/1.6 system-ui,sans-serif;max-width:960px;margin:40px auto;padding:0 24px;color:#202830;background:#fff}
+h1,h2,h3{line-height:1.25}h2{margin-top:2.3em}a{color:#075caf}code,pre{font-family:Consolas,monospace}
+pre{padding:16px;background:#f2f5f7;overflow:auto}table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid #cbd4dc;padding:9px;text-align:left;vertical-align:top}nav{padding:16px;background:#f2f5f7}
+@media print{body{font-size:11pt;margin:0;max-width:none}nav{display:none}h2{break-after:avoid}tr{break-inside:avoid}}
+</style>
+<h1>Surface Evolver desktop user guide</h1>
+<p>Surface Evolver 2.30c minimizes constrained surface energies. The desktop
+application offers controls, visual model and program editors, a source editor
+and the usual command language. The isolated Evolver engine owns the simulation
+and its numerical results.</p>
+<nav aria-label="Contents"><a href="#start">Open and evolve</a> &middot;
+<a href="#inspect">Inspect and change a model</a> &middot;
+<a href="#author">Build a model</a> &middot;
+<a href="#program">Build a program</a> &middot;
+<a href="#recover">Save and recover</a> &middot;
+<a href="#reference">Terminal reference</a> &middot;
+<a href="#limits">Limits</a></nav>
+
+<h2 id="start">Open, evolve, refine and save</h2>
+<ol>
+<li>Install the Windows x64 package and open <strong>Surface Evolver</strong>
+from the Start menu. The packaged samples and manual resolve automatically.
+The default working folder is <code>Documents\Surface Evolver</code>.</li>
+<li>Use <strong>File &gt; Open model</strong> (<kbd>Ctrl+O</kbd>) to open
+<code>cube.fe</code> from the sample folder. Wait for the engine to be ready.
+The cube starts at energy 6.</li>
+<li>Set the Workflow toolbar's <strong>Run count</strong> to 10. Press
+<kbd>F5</kbd> or choose <strong>Run</strong>. On the default cube settings the
+energy becomes about 5.11249312772740. <strong>Step</strong> (<kbd>F10</kbd>)
+runs one iteration.</li>
+<li>Choose <strong>Refine</strong> (<kbd>Ctrl+R</kbd>), then run another 10
+iterations. There are now 96 facets and the energy is about 4.90465376266204.
+These are reference values for this sample, rather than convergence targets
+for other models.</li>
+<li>Use <strong>File &gt; Save snapshot</strong> (<kbd>Ctrl+S</kbd>) and choose
+<code>cube-relaxed.dmp</code>. Open that file with <kbd>Ctrl+O</kbd> to reload
+the saved surface. Save snapshots and author documents under different names.</li>
+</ol>
+<p>During a long run, choose <strong>Stop</strong> (<kbd>Shift+F5</kbd>) and
+wait for the engine's ready boundary. Stop is cooperative: cancellation may
+take longer than the GUI's acknowledgment. If a command needs a reply, use its
+displayed prompt; an unrelated model action cannot answer it.</p>
+
+<h2 id="inspect">Inspect elements and use guided operations</h2>
+<ol>
+<li>Open the Selection and Information panels through <strong>Window</strong>.
+Use the element browser to confirm an element, or pick its displayed geometry.
+An ID includes its element type and orientation.</li>
+<li>Read its coordinates, constraints or properties from the published state.
+For a calculated report, choose an explicit Analysis or Selection read.
+The engine prints the result; refreshing state alone does not recalculate it.</li>
+<li>Press <kbd>Ctrl+Shift+A</kbd> for action search. Search for the operation,
+open its form, supply named inputs and inspect the exact command preview
+before sending. Use the form's Manual link for the operation's local help.</li>
+<li>For a scoped operation, choose the intended element type and generator
+or use the confirmed selection. If the engine has changed since the capture,
+confirm the selection again. Reloading cannot silently reuse an old ID.</li>
+</ol>
+<p>Model-dependent controls show their applicability. An unavailable operation
+shows its reason, including absent optional builds and demonstrated engine
+defects. The viewport is an approximation of the engine's display primitives;
+use the reported coordinates and quantities for numerical work.</p>
+
+<h2 id="author">Build a closed cube visually</h2>
+<p>Switch to <strong>Author</strong> and show its dock. Author edits change a
+document; <strong>Apply to simulation</strong> is the explicit transition that
+loads it into the engine. <strong>Author Undo/Redo</strong> affects the document.</p>
+<ol>
+<li>Choose <strong>New empty</strong>, a linear soap-film model in three
+dimensions. Place these eight vertices with the Coordinates field and
+<strong>Place vertex</strong>, in this order:<pre>0,0,0    1,0,0    1,1,0    0,1,0
+0,0,1    1,0,1    1,1,1    0,1,1</pre></li>
+<li>Select pairs of vertex rows and choose <strong>Connect selected vertices</strong>.
+Connect the following twelve pairs in order, using the displayed vertex
+numbers:<pre>1-2  2-3  3-4  4-1
+5-6  6-7  7-8  8-5
+1-5  2-6  3-7  4-8</pre></li>
+<li>Select the corresponding edge rows and choose <strong>Make facet</strong>
+for each loop:<pre>1,2,3,4       5,6,7,8
+1,10,5,9      2,11,6,10
+3,12,7,11     4,9,8,12</pre>Read the validity report and normals. Reverse a facet whose normal points
+into the cube. Correct disconnected loops or invalid incidence before proceeding.</li>
+<li>Select all six facet rows, set the body's target volume to 1 and choose
+<strong>Make body</strong>. The report must describe a valid closed body.
+The body gesture orients a closed shell outward.</li>
+<li>Choose <strong>Save model .fe</strong>, then <strong>Preview in disposable
+engine</strong>. Resolve diagnostics before <strong>Apply to simulation</strong>.
+Run 10 iterations to evolve your cube.</li>
+</ol>
+<p>For constraints, declare a named parameter or constraint in the Constraints
+and boundaries dock. Build its formula in Expression builder, select only the
+intended Author rows and assign the declaration. Clear selections in other
+element tables first. Preview checks the result with a disposable engine.</p>
+<p>To edit an existing datafile visually, use Author's <strong>Open .fe</strong>.
+The file's text is kept. A visual edit rewrites the relevant region; an invalid
+text edit stays visible while the last valid document remains protected.
+Use <strong>Apply text</strong> to commit a valid text edit. Save an
+<strong>author document</strong> to retain editor identity metadata as well.</p>
+
+<h2 id="program">Build and run a reusable program</h2>
+<ol>
+<li>Apply your Author model, then show the <strong>Program</strong> dock and
+choose <strong>New program</strong>.</li>
+<li>Add an operation block for Run iterations with count 10; add a Refine
+operation; add another Run iterations block with count 10. Use
+<strong>Parameters</strong> to configure operation blocks and inspect their
+generated Evolver text.</li>
+<li>Add a Print value block. Use Expression builder's internal-variable
+catalog to choose <code>total_energy</code>, then commit it to the block's
+expression field.</li>
+<li>Choose <strong>Check in disposable engine</strong>. When valid, choose
+<strong>Run in simulation</strong>. The session area identifies the model it
+was checked against; apply or recheck if that model has changed.</li>
+<li>Save the program document to retain AuthorIds, and use <strong>Export
+.cmd</strong> for a portable command file. The source editor can also open
+and run an existing <code>.cmd</code>.</li>
+</ol>
+<p>Use compound, repeat, conditional and loop blocks to build larger programs,
+and definition/call blocks for procedures and functions. Breakpoint on selected
+block uses a line of the last Run. At a Debug prompt use Step, Continue or
+Abort command. A runtime diagnostic selects its block and source line.</p>
+<p>Program text and blocks share one document. After typing, use
+<strong>Apply text</strong> or <strong>Discard text edits</strong>. Invalid text
+can be exported without losing it; block edits and execution wait for a valid
+document. <strong>Format</strong> intentionally replaces kept text with its
+canonical form. Ordinary edits retain the file's newline convention.</p>
+
+<h2 id="recover">Checkpoints, recovery and portable files</h2>
+<ol>
+<li>Before a risky operation, open Checkpoints and choose <strong>Create
+checkpoint</strong>. A checkpoint contains an ASCII dump and a manifest for
+the validated state subset.</li>
+<li>Select a saved entry and choose <strong>Restore selected</strong>. Check
+the engine's reported energy, volumes and counts after reload.</li>
+<li>After an engine crash, use <strong>Restore the newest valid checkpoint</strong>
+or <strong>Reload the recorded model only</strong>. Restart engine is
+<kbd>Ctrl+Shift+N</kbd>. Force terminate becomes available ten seconds after
+a pending Stop; use it for recovery when cooperative cancellation cannot finish.</li>
+</ol>
+<p>A checkpoint is not general simulation Undo. It cannot undo external file
+writes or shell effects, and it does not recreate a generator from an evolved
+surface. Read the checkpoint panel's state/dependency limitations. Keep the
+original <code>.fe</code>, included files and <code>.cmd</code> beside your
+editor documents. Uninstall keeps your working files.</p>
+
+<h2 id="reference">Terminal-to-GUI reference</h2>
+<table>
+<thead><tr><th>Terminal operation</th><th>Desktop route</th></tr></thead><tbody>
+<tr><td>Load a datafile</td><td>File &gt; Open model, Ctrl+O</td></tr>
+<tr><td><code>g</code>, <code>g 10</code></td><td>Step F10; set Run count then Run F5</td></tr>
+<tr><td>Interrupt a long command</td><td>Stop, Shift+F5</td></tr>
+<tr><td><code>r</code></td><td>Refine, Ctrl+R; Mesh forms for scoped operations</td></tr>
+<tr><td><code>dump "name.dmp"</code></td><td>File &gt; Save snapshot, Ctrl+S</td></tr>
+<tr><td><code>q</code> at the main prompt</td><td>Close model form; File &gt; Exit closes the application</td></tr>
+<tr><td><code>help</code></td><td>Operation form's Manual link; installed HTML manual</td></tr>
+<tr><td><code>read "file.cmd"</code></td><td>Source editor &gt; Run file; Program &gt; Run in simulation</td></tr>
+<tr><td><code>Q</code>, <code>i</code>, list/report commands</td><td>Analysis forms; action search Ctrl+Shift+A</td></tr>
+<tr><td>Set parameters, constraints, solver switches</td><td>Model and Evolve forms, with current engine values and command preview</td></tr>
+<tr><td>Selected-element edits</td><td>Confirmed Selection plus scoped forms</td></tr>
+<tr><td>Write a new <code>.fe</code></td><td>Author tables and declaration docks; Save model .fe</td></tr>
+<tr><td>Write a new <code>.cmd</code></td><td>Program blocks, Expression builder and editable text</td></tr>
+<tr><td>Type a command directly</td><td>Focus console, Ctrl+L; Enter submits at the current input context</td></tr>
+<tr><td>Choose launch flags</td><td>Startup options, Ctrl+Shift+O; apply through an engine restart</td></tr>
+<tr><td>Query current published state</td><td>Refresh state, Ctrl+Shift+R; this does not run recalc</td></tr>
+</tbody></table>
+
+<h2 id="limits">Release scope and limits</h2>
+<p>The audited configuration is native Windows 11 x64 with Qt 6.8.3,
+an NVIDIA RTX 4080 SUPER desktop OpenGL driver and the single-threaded engine.
+Performance is measured on cube models with 24, 6144 and 98304 facets, with
+DPI scale checks at factors 1, 1.5 and 2. Other GPUs and Windows 10 are not
+claimed as tested release configurations.</p>
+<p>The installation test was accepted by the user on a developer machine;
+an independently clean Windows machine was not tested. All-users installs
+and non-ASCII user profiles were not tested. The GUI and engine accept UTF-8
+paths, but the legacy CLI requires paths representable in its ANSI code page.
+The build has no METIS or MPI. Binary save <code>S</code> is nonfunctional and
+restore <code>R</code> is discontinued; use ASCII snapshots and checkpoints.</p>
+<p>Some legacy operations have demonstrated engine defects and are disabled
+with explanations. Coverage measures guided operations and visual constructs,
+not a promise that every historical command works in every model. Geometry is
+tessellated and may project higher-dimensional coordinates into three axes.
+Author and Program Undo restore documents; simulation restore uses checkpoints.</p>
+<p>For the complete inventory, measured results and exclusions, see the
+repository's <code>planning/gui/release-checklist.md</code>,
+<code>coverage-operational.md</code> and <code>coverage-authoring.md</code>.</p>
+</html>
