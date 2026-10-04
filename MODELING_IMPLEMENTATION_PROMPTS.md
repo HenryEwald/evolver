@@ -100,7 +100,7 @@ Read first: AGENTS.md, gui/AGENTS.md, CLAUDE.md "Desktop GUI and the engine brid
 
 Run `git status` first and preserve unrelated changes. Work on a feature branch.
 
-Prerequisites: VP1 and FM1 are complete (their validation summaries exist). Check whether the working tree still carries an uncommitted change to the vertical orbit direction in gui/viewport.cpp (`camera.tip(-verticalPixels * degrees)`); ask the user which direction is intended before writing route checks that depend on it.
+Prerequisites: VP1 and FM1 are complete (their validation summaries exist). The vertical orbit direction was flipped deliberately in commit 865d289 (`camera.tip(-verticalPixels * degrees)` in gui/viewport.cpp); keep that direction in NavigationController and in every route check.
 
 Execute tasks VP2.1 to VP2.6 in order, test first, one commit per task. Every navigation operation must compose into view_matrix and commit once per gesture or transition; perspective is display-only and is never committed.
 
