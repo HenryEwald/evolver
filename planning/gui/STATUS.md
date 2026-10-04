@@ -1238,7 +1238,10 @@ card's own gate directory. See the procedure in [session 21](sessions/21.md).
 
 ## Exact next task
 
-Prepare the final distribution from the tested source state recorded in the
-[release checklist](release-checklist.md). The phase-24 audit and bounded
-follow-ups are complete. If executable code changes, rerun matching acceptance
-and package checks; retain D-140's installation acceptance and platform limits.
+The final local distribution is complete at
+`build-release/SurfaceEvolver-2.30c-win64/`, including the audited installer,
+checksums, payload manifest, release notes and build provenance. Both Release
+builds are current, package hashes match, and the fresh smoke check passes.
+See the [release checklist](release-checklist.md). Public publishing has not
+been requested. If executable code changes, rerun matching acceptance and
+package checks; retain D-140's installation acceptance and platform limits.

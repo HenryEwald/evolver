@@ -1,7 +1,7 @@
 # Desktop release audit
 
-Phase 24, 2026-10-04. **Checklist complete for the selected matrix; ready for
-the final build.** The runtime and
+Phase 24, 2026-10-04. **Final local distribution complete for the selected
+matrix.** The runtime and
 performance defects from the first audit are fixed; three isolated repeats and
 the full 94-route matrix pass on the rebuilt files. Installation is
 accepted under [D-140](DECISIONS.md), which waives the separate clean-machine
@@ -87,10 +87,21 @@ or a promise of identical results with other thread counts.
 handoff checks pass. [Fixes and detailed evidence](validation/24-fixed/summary.md).
 No terminated attempt or expected failure is counted as a passing gate.
 
-**Remaining before the final build: no implementation or validation blockers
-in this checklist.** Produce the final distribution from this tested source
-state; the matching candidate already exists at
-`build-package-24-fixed/SurfaceEvolver-2.30c-win64-setup.exe` (19,776,837 bytes).
+**Finalized locally on 2026-10-04:**
+`build-release/SurfaceEvolver-2.30c-win64/SurfaceEvolver-2.30c-win64-setup.exe`
+(19,776,837 bytes), copied without modification from the matching audited
+candidate. SHA-256 remains
+`dafd46a90c0f77745f9570b91f94682f826e24ee03a660f72cab121dd67315bf`.
+The distribution folder includes release notes, build provenance, the installed
+payload manifest and distribution checksums.
+
+At finalization both native Release builds succeeded with no rebuild needed;
+GUI, engine and CLI hashes still matched the audit. All 183 staged files
+matched the manifest with no extra payload files. A fresh CLI smoke check
+passed (energy 6 to 4.90465376266204), and `git diff --check` passed. The
+existing numerical, installation and 94-route results apply to these identical
+executables; those gates were not rerun. No executable source was changed.
+
 Any later executable change needs matching validation and package hashes.
-Distribution/publishing has not been performed. The exclusions and untested
-platforms above remain explicit; D-140 is the only waived requirement.
+Public distribution/publishing has not been performed. The exclusions and
+untested platforms above remain explicit; D-140 is the only waived requirement.
