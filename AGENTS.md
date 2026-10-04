@@ -1,14 +1,23 @@
 # Working on Surface Evolver
 
 Surface Evolver 2.30c is a legacy C application for minimizing constrained surface
-energies. This repository builds one executable, not a web application.
+energies. This repository builds the CLI `evolver`; optionally the headless
+`evolver-engine` process; the native Windows Qt desktop GUI `evolver-gui`, which
+drives that engine over a private protocol; and a Windows installer. It is not a
+web application.
 
 ## Start here
 
 - Preserve `CLAUDE.md` and any Claude configuration. It remains the detailed
   architecture reference; read the relevant sections for unfamiliar subsystems.
-- Before editing a directory, read its `AGENTS.md`: `src/` for C code, `fe/` for
-  models and scripts, and `doc/` for the manual.
+- Before editing a directory, read its `AGENTS.md`: `src/` for C code, `gui/` for
+  the desktop application and protocol, `fe/` for models and scripts, and `doc/`
+  for the manual.
+- GUI and engine-bridge work also follows `GUI_PLAN.md` and `planning/gui/`:
+  `STATUS.md` (current state and next task), `DECISIONS.md` (accepted decisions,
+  cited as D-nnn), `protocol.md` (frozen protocol v1 and its additive fields) and
+  `validation.md`. Do not redesign an accepted decision without evidence of a
+  concrete incompatibility; record a new one in `DECISIONS.md`.
 - Keep changes focused and follow the surrounding legacy style. Avoid sweeping
   formatting, compiler modernization, or parser regeneration in unrelated tasks.
 - Search specific source files and HTML manual pages with `rg`. Generated parser
@@ -34,9 +43,15 @@ cmake -P scripts/smoke.cmake
   modernize the build. Older CMake may report the variable as unused.
 - The executable always goes in `bin/evolver`, even with an out-of-source build.
   The compilation database goes in `build/compile_commands.json`.
-- Native Windows/MSVC is not configured by the current CMake files. In PowerShell,
-  use `wsl -d Ubuntu` (or your installed distribution), change to this checkout's
-  Linux path, and run the commands there. Do not mix Windows and Linux CMake caches.
+- MSVC is not configured. Native Windows uses MinGW: the engine and CLI build
+  with TDM-GCC 10.3 (`build-native`, `-G "MinGW Makefiles"`,
+  `-DEVOLVER_HEADLESS=ON -DEVOLVER_BUILD_ENGINE=ON -DEVOLVER_BUILD_GUI=OFF`), and
+  the GUI builds with Qt 6.8.3 and MinGW-w64 GCC 13.1.0 exactly
+  (`-DEVOLVER_BUILD_CLI=OFF -DEVOLVER_BUILD_GUI=ON`). `gui/README.md` has the
+  exact PowerShell commands. For the Unix CLI path from PowerShell, use
+  `wsl -d Ubuntu` (or your installed distribution) at this checkout's Linux path.
+- Keep one CMake cache per toolchain (`build-native`, a GUI build directory,
+  `build` under WSL). Never mix Windows and Linux caches or the two Windows kits.
   If configuration or compilation fails, capture the actual diagnostic before
   proposing build-system changes; this old code may expose toolchain issues.
 - The historical `README` refers to `src/Makefile`, which is absent. Use CMake.
@@ -52,6 +67,10 @@ cmake -P scripts/smoke.cmake
 - For a custom session: `printf 'g 10\nr\ng 10\nq\nq\n' | bin/evolver -x fe/cube.fe`.
   Send `q` twice: once leaves the surface and once exits the datafile prompt.
   Avoid graphics commands during unattended validation.
+- For GUI, protocol or bridge changes, follow `gui/AGENTS.md`: build both native
+  targets, run the feature's real-window `--verify-*` route and the affected
+  regression routes, and record evidence under `planning/gui/validation/`. A
+  bridge change must also leave the CLI smoke check and its output unchanged.
 - Documentation-only changes need link/path and diff checks, not a rebuild.
 - Run `git diff --check`; report what changed, checks actually run, and any missing
   tools or failed checks. Do not describe blocked validation as passing.
@@ -60,4 +79,7 @@ cmake -P scripts/smoke.cmake
 
 Prioritize numerical correctness, topology/orientation validity, cleanup across
 recoverable errors, parser/source consistency, and compatibility with existing
-datafiles. See `src/AGENTS.md` for concrete invariants.
+datafiles. See `src/AGENTS.md` for concrete invariants. For GUI changes, also
+check that the engine stays the single source of truth, every model change goes
+through the shared dispatcher, and protocol additions stay optional and additive
+(`gui/AGENTS.md`).

@@ -30,6 +30,7 @@
 #include <QTimer>
 #include <QJsonObject>
 #include <QJsonArray>
+#include <QComboBox>
 
 Shell::Shell()
 {
@@ -352,15 +353,11 @@ void Shell::requestDisplay()
 
 void Shell::resetLayout()
 {
+    if(auto mode=findChild<QComboBox *>("workspaceMode")) mode->setCurrentIndex(0);
+    if(authorDock) setAuthorMode(false);
     restoreState(initialLayout);
-    for (auto dock : {modelDock,inspectorDock,consoleDock}) dock->show();
-    if (selectionDock) selectionDock->show();
-    if (evolutionDock) evolutionDock->show();
-    if (meshDock) meshDock->show();
-    if (modelPanelDock) modelPanelDock->show();
-    if (analysisDock) analysisDock->show();
-    if (displayDock) displayDock->show();
-    if (sourceDock) sourceDock->show();
+    for(auto dock : {modelDock,inspectorDock,consoleDock}) { dock->show(); dock->raise(); }
+    input->setFocus();
 }
 
 void Shell::attachEngine(Engine *controller)
@@ -575,6 +572,12 @@ void Shell::attachEngine(Engine *controller)
                             "developer flags) and restart the engine with them");
         connect(startup,&QAction::triggered,this,[this] { showStartupOptions(); });
         buildSessionControls();
+        // Capture the complete default workspace, after every panel and
+        // toolbar exists. The constructor's snapshot is only the fixture shell.
+        QTimer::singleShot(0,this,[this] {
+            for(auto dock : {modelDock,inspectorDock,consoleDock}) dock->raise();
+            initialLayout=saveState();
+        });
     }
     updateWorkflow();
 }

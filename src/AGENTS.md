@@ -12,7 +12,8 @@ unfamiliar subsystem. The main routes are:
 | Energies and quantities | `quantity.c`, `method*.c`, `calcforc.c` |
 | Iteration, constraints, Hessians | `iterate.c`, `cnstrnt.c`, `fixvol.c`, `hessian*.c` |
 | Element storage and connectivity | `storage.h`, `skeleton.h`, `web.h`, `storage.c` |
-| Graphics | `graphgen.c`, `glutgraph.c`, `geomgraph.c` |
+| Graphics | `graphgen.c`, `glutgraph.c`, `geomgraph.c`, `nulgraph.c` (headless) |
+| GUI engine bridge (`EVOLVER_BRIDGE` only) | `bridge.c`, `bridge.h`, `geomsnap.c`; contract in `../planning/gui/protocol.md` |
 
 ## Invariants
 
@@ -31,6 +32,30 @@ unfamiliar subsystem. The main routes are:
 - Register new energy methods in `basic_gen_methods[]` in `quantity.c`, keeping
   value, gradient, and Hessian implementations consistent.
 - Add new C files explicitly to `CMakeLists.txt`; the build does not glob sources.
+
+## Engine bridge
+
+`evolver-engine` compiles the same sources as `evolver` with `-DEVOLVER_BRIDGE
+-DEVOLVER_HEADLESS`, plus `bridge.c`, `geomsnap.c`, `nulgraph.c` and
+`../gui/protocol/`. `bridge.h` turns every hook into nothing in a CLI build.
+
+- Keep the CLI unchanged. Guard bridge-only behavior with `#ifdef EVOLVER_BRIDGE`
+  at an existing call site. Do not add hook call sites lightly; the current set
+  is listed in `../CLAUDE.md`.
+- Input reaches the interpreter only through the legacy prompt, `getstring`,
+  MOREIN and file-stack route. Do not add a second parser or input path.
+- Publish state and geometry only at the `READY_MAIN`/`NO_MODEL` owner boundary.
+  A capture or snapshot unwound by `kb_error` is discarded, never published.
+- New state fields are optional additive v1 fields computed read-only from
+  `web`. Do not evaluate user expressions or call anything that changes solver
+  state (such as `recalc`) to fill them. Document each field in
+  `../planning/gui/protocol.md` and `../gui/protocol/schema.json`.
+- The geometry encoding (`evolver-primitives-v2`) declares its record sizes in
+  the manifest and header. Changing a record means a new encoding name that the
+  GUI accepts beside the old one, not a silent layout change.
+- Validate bridge changes with the CLI smoke check, the protocol tests, the
+  real-engine harness (`../gui/protocol/test_real_engine.py`) and the affected
+  GUI routes (`../gui/AGENTS.md`).
 
 ## Parser changes
 

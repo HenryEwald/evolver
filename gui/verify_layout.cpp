@@ -19,6 +19,7 @@
 #include <QToolBar>
 #include <QToolButton>
 #include <QWindow>
+#include <QComboBox>
 #include <QtTest/QTest>
 
 int verifyLayout(Shell &shell,Engine &active,const QString &,const QString &directory)
@@ -37,6 +38,43 @@ int verifyLayout(Shell &shell,Engine &active,const QString &,const QString &dire
     const double ratio=shell.devicePixelRatioF();
     log<<"scale "<<qgetenv("QT_SCALE_FACTOR")<<" devicePixelRatio "<<ratio<<" window "<<shell.width()<<"x"<<shell.height()<<'\n';
     QTest::qWait(500);
+    const auto docks=shell.findChildren<QDockWidget *>();
+    QMap<QDockWidget *,Qt::DockWidgetArea> areas;
+    QMap<QDockWidget *,QList<QDockWidget *>> originalTabs;
+    QMap<QDockWidget *,bool> hidden;
+    for(auto dock : docks) {
+        areas.insert(dock,shell.dockWidgetArea(dock));
+        originalTabs.insert(dock,shell.tabifiedDockWidgets(dock));
+        hidden.insert(dock,dock->isHidden());
+    }
+    auto mode=shell.findChild<QComboBox *>("workspaceMode");
+    if(mode) mode->setCurrentIndex(1);
+    shell.consoleDock->setFloating(true);
+    shell.consoleDock->hide();
+    shell.inspectorDock->setFloating(true);
+    shell.modelDock->hide();
+    auto toolbar=shell.findChild<QToolBar *>("workflow");
+    if(toolbar) toolbar->hide();
+    shell.resetLayout(); QTest::qWait(200);
+    bool restored=true;
+    for(auto dock : docks) {
+        const auto actual=shell.tabifiedDockWidgets(dock);
+        bool sameTabs=actual.size()==originalTabs.value(dock).size();
+        for(auto tab : actual) sameTabs &= originalTabs.value(dock).contains(tab);
+        const bool same=!dock->isFloating() && shell.dockWidgetArea(dock)==areas.value(dock) &&
+                        dock->isHidden()==hidden.value(dock) && sameTabs;
+        if(!same) log<<"dock "<<dock->objectName()<<" area "<<shell.dockWidgetArea(dock)
+            <<" expected "<<areas.value(dock)<<" hidden "<<dock->isHidden()
+            <<" expected "<<hidden.value(dock)<<" tabs match "<<sameTabs<<'\n';
+        restored &= same;
+    }
+    check(restored,"reset restores every dock's original area, tabs and visibility");
+    check(!mode || mode->currentIndex()==0,"reset returns to Explore / Evolve");
+    check(toolbar && toolbar->isVisible(),"reset restores the workflow toolbar");
+    check(shell.input->isVisible() && !shell.input->visibleRegion().isEmpty(),
+          "reset exposes the command terminal instead of the History tab");
+    shell.resetLayout(); QTest::qWait(100);
+    check(shell.input->isVisible(),"repeated reset keeps the terminal visible");
     // Visible text buttons in the main window, toolbars and docked panels:
     // a button narrower than its text needs is clipped.
     int buttons=0,clipped=0;

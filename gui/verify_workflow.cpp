@@ -13,6 +13,8 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QFileDialog>
+#include <QTimer>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QLabel>
@@ -108,7 +110,31 @@ int verifyWorkflow(Shell &shell, Engine &engine, const QString &directory)
 
     // ---- 1. Open cube.fe ---------------------------------------------------
     const auto cube = QFileInfo("fe/cube.fe").absoluteFilePath();
-    check(shell.openModel(cube), "Open submits the model through the dispatcher");
+    const auto spacedDirectory=QFileInfo(directory+"/model files Ω").absoluteFilePath();
+    QDir().mkpath(spacedDirectory);
+    const auto spacedCube=spacedDirectory+"/cube model.fe";
+    QFile::remove(spacedCube);
+    check(QFile::copy(cube,spacedCube),"model fixture has spaces and Unicode in its path");
+    // Exercise the File/toolbar handler, including its modal dialog. The
+    // non-native dialog exposes Qt controls for this automated selection.
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs,true);
+    bool selected=false;
+    QTimer picker;
+    QObject::connect(&picker,&QTimer::timeout,&shell,[&] {
+        auto dialog=qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+        if(!dialog) return;
+        if(!selected) {
+            dialog->setDirectory(spacedDirectory);
+            dialog->selectFile(spacedCube);
+            selected=true;
+        } else QMetaObject::invokeMethod(dialog,"accept",Qt::QueuedConnection);
+    });
+    picker.start(200);
+    action("openModelAction")->trigger();
+    picker.stop();
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs,false);
+    check(selected && shell.lastDispatched==QDir::fromNativeSeparators(spacedCube),
+          "Open dialog submits the complete selected startup path");
     check(wait([&] { return engine.ready; }), "the model loads and reaches READY_MAIN");
     check(wait([&] { return engine.haveState &&
                             engine.stateValues.value("model_present").toBool(); }),
@@ -118,13 +144,13 @@ int verifyWorkflow(Shell &shell, Engine &engine, const QString &directory)
           "the published counts are the cube's");
     check(value("total_energy") == "6", "the loaded cube's published energy is 6");
     check(awaitSnapshot(0), "the viewport shows the opened model");
-    check(historyText(0).contains("cube.fe") && historyText(0).contains("[Open"),
+    check(historyText(0).contains("cube model.fe") && historyText(0).contains("[Open"),
           "History records the Open with the command actually sent");
     log << "history row 0: " << historyText(0) << '\n';
-    check(shell.recentModels.contains(cube), "the opened model is in the recent list");
+    check(shell.recentModels.contains(spacedCube), "the opened model is in the recent list");
     if (auto recent = shell.findChild<QMenu *>("recentModelsMenu"))
         check(!recent->actions().isEmpty() &&
-              recent->actions().first()->text().contains("cube.fe"),
+              recent->actions().first()->text().contains("cube model.fe"),
               "the recent-models menu offers it");
     else check(false, "the recent-models menu exists");
     shell.screen()->grabWindow(shell.winId()).save(directory + "/01-opened.png");

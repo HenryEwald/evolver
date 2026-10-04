@@ -771,7 +771,11 @@ void startup ARGS1((file_name),
 char *file_name)  /* NULL if need to ask for name */
 {
   char *name = file_name;
+#ifdef EVOLVER_BRIDGE
+  char response[PATHSIZE];
+#else
   char response[100];
+#endif
   FILE *newfd;
 
   /* be sure graphics thread is ok before loading new file */
@@ -800,8 +804,11 @@ file_retry:
 #endif
     c = strchr(response,'\n');
     if ( c ) *c = 0;
+#ifndef EVOLVER_BRIDGE
+    /* A GUI file-name reply is the full path, including any spaces. */
     c = strchr(response,' ');
     if ( c ) *c = 0;
+#endif
     if ( (strcmp(response,"q") == 0) || (strcmp(response,"quit")==0)
            || (strcmp(response,"bye")==0) || (strcmp(response,"exit")==0))
              my_exit(0);

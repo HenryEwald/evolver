@@ -252,6 +252,32 @@ int verifyViewport(Shell &shell, Engine &engine, const QString &directory)
     check(committed <= 1e-9,
           "the engine's own camera after the drag equals the one the typed r produced");
 
+    // Vertical input must move toward the pointer/key direction on screen.
+    // With an identity camera, positive model x is the near-facing depth axis.
+    const Camera beforeVertical=shell.viewport->camera;
+    Camera vertical;
+    vertical.setIdentity(4);
+    shell.viewport->camera=vertical;
+    const double front[3]={1,0,0};
+    QPointF beforePixel,afterPixel;
+    check(shell.viewport->projectPoint(front,&beforePixel),"vertical rotation reference projects");
+    shell.viewport->orbit(0,12);
+    check(shell.viewport->projectPoint(front,&afterPixel) && afterPixel.y()>beforePixel.y(),
+          "downward drag moves the front of the model downward on screen");
+    shell.viewport->camera=vertical;
+    QTest::keyClick(shell.viewport,Qt::Key_Up);
+    check(wait([&] { return engine.ready; }),"Up arrow camera commit completes");
+    check(shell.viewport->projectPoint(front,&afterPixel) && afterPixel.y()<beforePixel.y(),
+          "Up arrow rotates the front of the model upward on screen");
+    QTest::keyClick(shell.viewport,Qt::Key_Down);
+    check(wait([&] { return engine.ready; }),"Down arrow camera commit completes");
+    check(cameraDifference(shell.viewport->camera,vertical)<=1e-12,
+          "Down arrow reverses the Up arrow rotation");
+    shell.viewport->camera=beforeVertical;
+    shell.viewport->previewing=true;
+    check(shell.viewport->commitCamera() && wait([&] { return engine.ready; }),
+          "restore camera after vertical direction checks");
+
     // Zoom agrees too: one wheel notch is the graphics 'z' step.
     const Camera beforeZoom = readView("prezoom");
     Camera expectedZoom = beforeZoom;

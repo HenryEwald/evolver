@@ -627,7 +627,7 @@ void Viewport::orbit(double horizontalPixels, double verticalPixels)
     if (camera.isEmpty()) return;
     const double degrees = 3.14159265358979323846 / 180 * degreesPerPixel;
     camera.spin(horizontalPixels * degrees);
-    camera.tip(verticalPixels * degrees);
+    camera.tip(-verticalPixels * degrees);
     previewing = true;
     update();
     if (cameraChanged) cameraChanged();
