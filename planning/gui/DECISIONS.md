@@ -2630,3 +2630,31 @@ clean-machine and broader-platform limits remain explicit. Checklist and
 audit are complete for the selected matrix, ready for the final build.
 See [release checklist](release-checklist.md) and
 [fix evidence](validation/24-fixed/summary.md).
+
+## D-142 - Modeling-grade viewport and desktop polish plan (2026-10-04)
+
+After the release audit, the user asked for 3D view and interface improvements
+toward the quality of modeling programs such as Fusion and ANSYS, and approved
+the [viewport design](../viewport/2026-10-04-modeling-viewport-design.md).
+
+Scope: navigation and orientation (view cube, triad, standard views, pivot
+orbit, zoom to cursor, mouse presets), rendering and display modes including
+mesh display, and app-wide polish (icons, toolbars, viewport HUD, theme, live
+Model tree, context menus, hover). Mesh quality analytics, result contours and
+multi-selection are deferred; when analytics are taken up, their values come
+from optional additive read-only engine fields, not display floats.
+
+Accepted choices: everything the engine camera can express stays
+`view_matrix` (D-029 unchanged) and perspective is display-only; identity
+camera is FRONT, viewed from +X with +Z up; the cube is for space dimension 3
+only; default presentation is Engine style with Studio lighting, and a Legacy
+preset reproduces the phase-17 picture; the section plane drives the engine's
+`clip_coeff`/`clip_view`; Lucide SVG icons with Qt6::Svg join the pinned kit
+and the installer. No engine, bridge or protocol change is planned.
+
+Gate policy for this plan only (the user's choice of lighter gates): each
+phase VP1-VP7 adds one real-window `--verify-*` route to
+`validation/regression-routes.txt`, runs the full regression batch and writes
+one summary in `planning/viewport/validation/`. No session cards or per-card
+STATUS entries; STATUS.md carries a pointer. Real-engine and real-graphics
+requirements are unchanged.
