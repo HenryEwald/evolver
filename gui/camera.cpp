@@ -173,3 +173,86 @@ bool Camera::differsFrom(const Camera &other, double tolerance) const
         if (std::fabs(view.at(i) - other.view.at(i)) > tolerance) return true;
     return false;
 }
+
+void Camera::apply(const QVector<double> &m) { leftMultiply(m); }
+
+QVector<double> Camera::translationMatrix(int dimension, const double q[3])
+{
+    QVector<double> m(dimension * dimension, 0.0);
+    for (int i = 0; i < dimension; ++i) m[i * dimension + i] = 1.0;
+    for (int i = 0; i < qMin(3, dimension - 1); ++i) m[i * dimension + (dimension - 1)] = q[i];
+    return m;
+}
+
+CameraParts Camera::decompose() const
+{
+    CameraParts p;
+    if (dimension != 4 || isEmpty()) { p.similarity = false; return p; }
+    double m[3][3];
+    for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) m[i][j] = at(i, j);
+    const double det = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+                     - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+                     + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    p.scale = std::cbrt(det);
+    if (!(p.scale > 0) || !std::isfinite(p.scale)) { p.similarity = false; p.scale = 1; }
+    for (int i = 0; i < 3; ++i) {
+        for (int j = 0; j < 3; ++j) p.rotation[i][j] = m[i][j] / p.scale;
+        p.translation[i] = at(i, 3);
+    }
+    for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j) {
+        double d = 0;
+        for (int k = 0; k < 3; ++k) d += p.rotation[i][k] * p.rotation[j][k];
+        if (std::fabs(d - (i == j ? 1.0 : 0.0)) > 1e-9) p.similarity = false;
+    }
+    return p;
+}
+
+void Camera::compose(const CameraParts &p)
+{
+    if (dimension != 4) return;
+    view = identity();
+    for (int i = 0; i < 3; ++i) {
+        for (int j = 0; j < 3; ++j) view[i * 4 + j] = p.scale * p.rotation[i][j];
+        view[i * 4 + 3] = p.translation[i];
+    }
+}
+
+void Camera::viewPoint(const double model[3], double out[3]) const
+{
+    const int last = dimension - 1, axes = qMin(3, last);
+    for (int i = 0; i < 3; ++i) {
+        out[i] = 0;
+        if (i >= last) continue;
+        for (int j = 0; j < axes; ++j) out[i] += at(i, j) * model[j];
+        out[i] += at(i, last);
+    }
+}
+
+void Camera::viewPointAtPixel(double px, double py, int width, int height, double out[3]) const
+{
+    // Inverse of projection(): pixel -> NDC -> ortho window -> axis rotation.
+    const double aspect = double(qMax(1, height)) / qMax(1, width);
+    const double h = kScreenHalfWidth;
+    const double hx = aspect >= 1.0 ? h : h / aspect, hy = aspect >= 1.0 ? aspect * h : h;
+    const double xn = 2 * px / qMax(1, width) - 1, yn = 1 - 2 * py / qMax(1, height);
+    if (dimension == 3) {            // vt2: diag(2,-2,2) under the swapped ortho
+        out[0] = xn * hx / 2; out[1] = yn * hy / 2; out[2] = 0;
+    } else {                         // vt3: screen x = view y, screen up = view z
+        out[0] = 0; out[1] = xn * hx; out[2] = yn * hy;
+    }
+}
+
+QMatrix4x4 Camera::perspectiveProjection(double aspect, double fovDegrees) const
+{
+    // Frames the same +-1.4 window at view depth 0 as projection(): the eye
+    // sits at distance D in front of depth 0, and y is flipped the same way.
+    if (aspect <= 0) aspect = 1;
+    const double h = kScreenHalfWidth;
+    const double halfHeight = aspect >= 1.0 ? aspect * h : h;
+    const double D = halfHeight / std::tan(fovDegrees * M_PI / 360.0);
+    QMatrix4x4 m;
+    m.perspective(float(fovDegrees), float(1.0 / aspect), float(qMax(0.01, D - 20)), float(D + 20));
+    m.scale(1, -1, 1);
+    m.translate(0, 0, float(-D));
+    return m * axisRotation();
+}

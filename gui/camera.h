@@ -15,12 +15,28 @@
 // Nothing here is authoritative geometry. The camera is display state; the
 // engine still owns it, and a local change is a preview until it is committed
 // as ordinary `view_matrix[i][j] := value` commands at a ready boundary.
+struct CameraParts {
+    double scale = 1;              // cube root of the 3x3 block determinant
+    double rotation[3][3] = {{1,0,0},{0,1,0},{0,0,1}};   // block / scale
+    double translation[3] = {0,0,0};                      // rows 0..2 of the last column
+    bool similarity = true;        // block == scale * orthonormal within 1e-9
+};
 class Camera
 {
 public:
     // HOMDIM: the engine's SDIM+1. Zero means no camera has been published.
     int dimension = 0;
     QVector<double> view;           // dimension x dimension, row major
+
+    void apply(const QVector<double> &m);                     // view := m * view (public leftMultiply)
+    CameraParts decompose() const;                            // dimension 4 only; otherwise similarity=false
+    void compose(const CameraParts &parts);                   // dimension 4 only
+    static QVector<double> translationMatrix(int dimension, const double q[3]);
+    void viewPoint(const double model[3], double out[3]) const; // view * [p;1], rows 0..2
+    // The view-space point under a pixel at view depth 0 (view x = 0 in 3D),
+    // through exactly projection(aspect).
+    void viewPointAtPixel(double px, double py, int width, int height, double out[3]) const;
+    QMatrix4x4 perspectiveProjection(double aspect, double fovDegrees = 30) const;
 
     void setIdentity(int dimension);
     bool isEmpty() const { return dimension <= 0 || view.size() != dimension * dimension; }
