@@ -15,6 +15,7 @@ public:
     void wheel(QWheelEvent *);
     void animateTo(const CameraParts &);
     void cancelAnimation();
+    bool isDragging() const { return dragging; }
     bool animating() const { return timer.isActive(); }
     void paint(QPainter &);
     std::function<void()> afterCommit;

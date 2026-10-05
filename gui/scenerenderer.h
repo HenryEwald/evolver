@@ -6,6 +6,8 @@
 #include "camera.h"
 #include "snapshot.h"
 #include "presentation.h"
+#include "renderrules.h"
+#include <QMap>
 #include "fluid/designscene.h"
 struct DisplayState
 {
@@ -36,16 +38,33 @@ public:
     void destroy();
     void setScene(const Snapshot &, const DisplayState &, const ViewPresentation &, int highlightType, quint64 highlightId);
     void markDirty();
-    void paint(const Camera &, const QMatrix4x4 &projection, const ViewPresentation &);
+    void paint(const Camera &, const QMatrix4x4 &projection, const ViewPresentation &, bool dragging = false, double dpr = 1);
     void paintDesign(const Fluid::DesignScene &,const Camera &,const QMatrix4x4 &);
     int paintedTriangles() const { return facetFloats / (3 * kVertexFloats); }
-    int paintedSegments() const { return edgeFloats / (2 * kVertexFloats); }
+    int paintedSegments() const { return (edgeFloats + classFloats) / (2 * kVertexFloats); }
+    QString studioFailure;
+    double gridStep = 0;
+    QMap<RenderRules::EdgeClass, int> classCounts;
+    int paintedPoints() const { return pointFloats / kVertexFloats; }
+    int gridSegments() const { return gridFloats / (2*kVertexFloats); }
+    const QVector<float> &fillVertices() const { return facetVertices; }
     const QVector<Label> &labels() const { return labels_; }
     // The provisional fixture shares the shader, never the engine scene.
     void paintFixture(QOpenGLBuffer &, const QMatrix4x4 &);
 private:
     static constexpr int kVertexFloats = 10;
-    QOpenGLShaderProgram program;
+    QOpenGLShaderProgram program, studioProgram;
+    QOpenGLShaderProgram *drawing = &program;
+    QOpenGLBuffer backgroundBuffer;
+    ViewPresentation presentation;
+    Theme::Scheme sceneTheme = Theme::Scheme::Dark;
+    QVector<float> classVertices, pointVertices, gridVertices;
+    int classFloats = 0, pointFloats = 0, gridFloats = 0;
+    QMatrix4x4 sortedView;
+    bool sortValid = false;
+    void upload();
+    void sortFills(const Camera &);
+    void background();
     QOpenGLBuffer sceneBuffer;
     const Snapshot *snapshot_ = nullptr;
     DisplayState settings;

@@ -215,7 +215,7 @@ void Viewport::paintGL()
             sceneDirty = false;
         }
         if(cameraMode==CameraMode::Local) sceneRenderer.paintDesign(designGeometry,camera,projectionMatrix());
-        else if (live) sceneRenderer.paint(camera, projectionMatrix(), presentation);
+        else if (live) sceneRenderer.paint(camera, projectionMatrix(), presentation, navigation.isDragging() || navigation.animating(), devicePixelRatioF());
         else {
             QMatrix4x4 matrix;
             matrix.perspective(40, float(width()) / qMax(1, height()), .1f, 100);
@@ -244,6 +244,18 @@ void Viewport::paintGL()
             setProperty("triadPainted",true);setProperty("planarTriad",activeScene().spaceDimension==2);
         }
         navigation.paint(painter);
+        int row=height()-28;
+        auto legend=[&](QColor color,const QString &name) {
+            const int x=width()-145;
+            painter.fillRect(QRect(x,row-10,16,8),color);painter.setPen(tokens.text);
+            painter.drawText(x+23,row,name);row-=18;
+        };
+        if(presentation.edgeClasses)for(auto i=sceneRenderer.classCounts.cbegin();i!=sceneRenderer.classCounts.cend();++i)
+            legend(RenderRules::edgeClassColor(i.key(),tokens),RenderRules::edgeClassName(i.key()));
+        if(presentation.orientationTint) {legend(tokens.frontTint,"front orientation");legend(tokens.backTint,"back orientation");}
+        if(sceneRenderer.gridStep>0 && presentation.grid) {
+            painter.setPen(tokens.text);painter.drawText(16,28,QString("Grid spacing: %1 (display only)").arg(sceneRenderer.gridStep,0,'g',12));
+        }
         if(presentation.perspective) {
             painter.setPen(tokens.text);painter.drawText(rect().adjusted(16,16,-16,-16),Qt::AlignBottom|Qt::AlignRight,"Perspective - display only");
         }
@@ -836,4 +848,21 @@ void Viewport::activateCube(const ViewCube::Hit &hit)
         Navigation::rollAbout(target,q,hit.kind==ViewCube::HitKind::RollLeft?-M_PI/2:M_PI/2);
         navigation.animateTo(target.decompose());
     }
+}
+
+QString Viewport::presentationNotice() const
+{
+    QStringList notes;
+    if(!sceneRenderer.studioFailure.isEmpty())notes<<sceneRenderer.studioFailure;
+    const auto rules=RenderRules::rules(presentation.style,settings.hiddenSurface);
+    if(presentation.style!=ViewPresentation::Style::Engine) {
+        if(rules.fills!=settings.hiddenSurface || rules.fillsAsBackground)
+            notes<<QString("Display style %1 overrides the engine's hidden_surface %2 for this window only")
+                .arg(styleName(presentation.style),settings.hiddenSurface?"on":"off");
+        if(rules.allEdges || !rules.engineEdges)
+            notes<<"Local edge visibility overrides the engine's edgeshow for this window only; CLEAR and UNSHOWN remain respected";
+    }
+    if(presentation.grid)notes<< (scene.spaceDimension==3 ? QString("Grid spacing: %1 (display only)").arg(sceneRenderer.gridStep,0,'g',12)
+                                                          : QString("Ground grid requires space dimension 3"));
+    return notes.join("\n");
 }

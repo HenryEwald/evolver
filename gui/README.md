@@ -1011,3 +1011,22 @@ comparisons into DIR. Run it with `-qwindowgeometry 1400x900+-4000+-4000`.
 Evidence and the fluid-library source audit are in `planning/fluid/validation/`.
 Runtime angle and gravity parameters occur in integrands, since method
 moduli are load-time scalars (D-144).
+
+## VP3 visual styles and mesh display
+
+Display > Local presentation controls affect this window only. Studio uses
+per-pixel hemisphere, key and fill lighting with a vertical background gradient;
+Legacy keeps the phase-17 headlight and flat background. Engine follows published
+hidden_surface and edge rules. Shaded hides regular edges, Shaded with edges and
+Wireframe show all non-CLEAR edges, and Hidden line uses unlit background fills to
+occlude rear edges. CLEAR, UNSHOWN, show predicates, backcull, shading and
+interp_normals retain the engine meanings. Hidden line deliberately replaces
+facet colours with background colour. The panel explains local flag overrides.
+
+Edge classes add named colour swatches and emphasized lines; vertex markers
+use published identities and transform indices. Shrink (0?0.3) moves tessellated
+triangles toward their shared source facet centre. Orientation tint shows front
+and back winding; turning it off restores engine colours. X-ray draws fills at
+alpha 0.3, sorting at rest and after a drag. Ground grid is available for space
+dimension 3 and reports its display spacing. These settings neither change the
+model nor enter History; engine display commands still use the shared dispatcher.

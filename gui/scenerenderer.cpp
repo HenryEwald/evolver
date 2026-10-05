@@ -2,6 +2,9 @@
 #include "selection.h"
 #include <cmath>
 #include <algorithm>
+#include <QHash>
+#include <QSet>
+#include <QVector3D>
 
 static constexpr int kStride = 10;
 
@@ -12,7 +15,7 @@ bool SceneRenderer::initialize(QString *failure)
     // only shading input. Lines carry shaded = 0 and keep their flat colour.
     if (!program.addShaderFromSourceCode(QOpenGLShader::Vertex,
             "attribute vec3 position; attribute vec3 normal; attribute vec3 color;"
-            "attribute float shaded; varying vec3 rgb;"
+            "attribute float shaded; varying vec3 rgb; varying float brightness; uniform float pointSize;"
             "uniform mat4 projection; uniform mat4 modelview; uniform mat4 normals;"
             "void main(){"
             "  vec4 eye = modelview*vec4(position,1.0);"
@@ -24,15 +27,42 @@ bool SceneRenderer::initialize(QString *failure)
             // every lit colour NaN, so an unusable normal faces the viewer.
             "  vec3 n = (len > 0.0) ? raw/len : vec3(0.0,0.0,1.0);"
             "  float lambert = abs(n.z);"
+            "  brightness = mix(1.0,0.35+0.65*lambert,shaded);"
             "  rgb = mix(color, color*(0.35+0.65*lambert), shaded);"
+            "  gl_PointSize = pointSize;"
             "  gl_Position = projection*eye;}") ||
         !program.addShaderFromSourceCode(QOpenGLShader::Fragment,
-            "varying vec3 rgb; uniform float opacity; void main(){gl_FragColor=vec4(rgb,opacity);}") ||
+            "varying vec3 rgb; varying float brightness; uniform float opacity;"
+            "uniform float tint; uniform vec3 frontTint; uniform vec3 backTint;"
+            "void main(){vec3 base = tint > 0.5 ? (gl_FrontFacing ? frontTint : backTint)*brightness : rgb;"
+            "gl_FragColor=vec4(base,opacity);}") ||
         !program.link()) {
         *failure = "Shader program failed: " + program.log();
         return false;
     }
-    if (!sceneBuffer.create()) {
+    // VD-5: Studio is optional; the unchanged headlight remains the fallback.
+    if (!studioProgram.addShaderFromSourceCode(QOpenGLShader::Vertex,
+        "attribute vec3 position; attribute vec3 normal; attribute vec3 color; attribute float shaded;"
+        "uniform mat4 projection; uniform mat4 modelview; uniform mat4 normals; uniform float pointSize;"
+        "varying vec3 rgb; varying vec3 eyeNormal; varying float lit; varying vec3 modelPos;"
+        "void main(){vec4 eye=modelview*vec4(position,1.0);vec3 raw=(normals*vec4(normal,0.0)).xyz;"
+        "float len=length(raw);eyeNormal=len>0.0?raw/len:vec3(0.0,0.0,1.0);"
+        "rgb=color;lit=shaded;modelPos=position;gl_PointSize=pointSize;gl_Position=projection*eye;}") ||
+        !studioProgram.addShaderFromSourceCode(QOpenGLShader::Fragment,
+        "varying vec3 rgb; varying vec3 eyeNormal; varying float lit; varying vec3 modelPos;"
+        "uniform vec3 skyColor; uniform vec3 groundColor; uniform vec3 keyDirection; uniform vec3 fillDirection;"
+        "uniform float opacity; uniform vec4 clipPlane; uniform float clipping;"
+        "uniform float tint; uniform vec3 frontTint; uniform vec3 backTint;"
+        "void main(){if(clipping>0.5 && dot(clipPlane.xyz,modelPos)>clipPlane.w)discard;"
+        "vec3 base=tint>0.5?(gl_FrontFacing?frontTint:backTint):rgb;"
+        "vec3 n=normalize(eyeNormal)*(gl_FrontFacing?1.0:-1.0);float up=0.5-0.5*n.y;"
+        "vec3 ambient=mix(groundColor,skyColor,up);float key=max(dot(n,keyDirection),0.0);"
+        "float fill=max(dot(n,fillDirection),0.0);vec3 h=normalize(keyDirection+vec3(0.0,0.0,1.0));"
+        "float spec=pow(max(dot(n,h),0.0),32.0)*0.15;"
+        "vec3 shadedColor=base*(0.35*ambient+0.65*key+0.195*fill)+vec3(spec);"
+        "gl_FragColor=vec4(mix(base,shadedColor,lit),opacity);}") || !studioProgram.link())
+        studioFailure = "Studio lighting unavailable; using Legacy: " + studioProgram.log();
+    if (!backgroundBuffer.create() || !sceneBuffer.create()) {
         *failure = "Cannot create GPU geometry buffer";
         return false;
     }
@@ -62,6 +92,21 @@ void SceneRenderer::rebuild()
     facetVertices.clear();
     edgeVertices.clear();
     highlightVertices.clear();
+    classVertices.clear(); pointVertices.clear(); gridVertices.clear(); classCounts.clear(); gridStep=0;
+    sortValid=false;
+    sceneTheme=Theme::current();
+    const auto &tokens=Theme::tokens(sceneTheme);
+    const auto style=RenderRules::rules(presentation.style,settings.hiddenSurface);
+    using FacetKey=QPair<quint64,qint32>;
+    struct Centre { double p[3]={0,0,0}; int corners=0; };
+    QHash<FacetKey,Centre> centres;
+    if(presentation.shrink>0) for(const auto &f:scene.facets) {
+        auto &c=centres[{f.facetId,f.transformIndex}];
+        for(const auto &p:f.point) {for(int k=0;k<3;++k)c.p[k]+=p[k];++c.corners;}
+    }
+    for(auto &c:centres)for(double &x:c.p)x/=c.corners;
+    QSet<FacetKey> vertices;
+
     auto push = [](QVector<float> &into, const double *p, const double *n,
                    const float rgb[3], float shaded) {
         for (int k = 0; k < 3; ++k) into.append(float(p[k]));
@@ -94,7 +139,27 @@ void SceneRenderer::rebuild()
         if (!evolverColor(index, rgb))
             for (int k = 0; k < 3; ++k) rgb[k] = defaultFacet[k];
     };
-    for (const auto &f : scene.facets) {
+    auto marker=[&](quint64 id,qint32 transform,const double *p) {
+        if(!presentation.vertexMarkers || !id || vertices.contains({id,transform}))return;
+        vertices.insert({id,transform});
+        const float rgb[3]={float(tokens.text.redF()),float(tokens.text.greenF()),float(tokens.text.blueF())};
+        push(pointVertices,p,nullptr,rgb,0.f);
+    };
+    auto wireRange=[&](qint32 type,float rgb[3]) -> QVector<float> * {
+        const auto c=RenderRules::edgeClass(type);
+        ++classCounts[c];
+        if(presentation.edgeClasses && c!=RenderRules::EdgeClass::Regular) {
+            const auto color=RenderRules::edgeClassColor(c,tokens);
+            rgb[0]=color.redF();rgb[1]=color.greenF();rgb[2]=color.blueF();
+            return &classVertices;
+        }
+        return style.engineEdges || style.allEdges ? &edgeVertices : nullptr;
+    };
+    for (const auto &source : scene.facets) {
+        auto f=source; // Display-only shrink; published snapshot remains immutable.
+        if(presentation.shrink>0)for(auto &p:f.point)
+            RenderRules::shrinkToward(centres.value({f.facetId,f.transformIndex}).p,presentation.shrink,p);
+        if(f.color!=clear && f.color!=unshown)for(int i=0;i<3;++i)marker(f.vertexId[i],f.transformIndex,f.point[i]);
         // graphgen only fills in normals when the `normals` toggle is on or a
         // facet's two sides differ, so most captures carry none. The legacy
         // screen backend computes the flat triangle normal itself in exactly
@@ -117,13 +182,14 @@ void SceneRenderer::rebuild()
         if (length > 0) for (int k = 0; k < 3; ++k) flat[k] /= length;
         // Oglz_facet: the interior is painted only while hidden-surface mode
         // is on and the facet is not UNSHOWN; CLEAR is transparent.
-        const bool paint = settings.hiddenSurface && f.color != unshown &&
+        const bool paint = style.fills && f.color != unshown &&
                            f.color != clear;
         if (paint) {
             float rgb[3];
             facetColour(f.color, rgb);
+            if(style.fillsAsBackground) {rgb[0]=tokens.viewportBottom.redF();rgb[1]=tokens.viewportBottom.greenF();rgb[2]=tokens.viewportBottom.blueF();}
             for (int i = 0; i < 3; ++i)
-                push(facetVertices, f.point[i], perVertex ? f.normal[i] : flat, rgb, shaded);
+                push(facetVertices, f.point[i], perVertex ? f.normal[i] : flat, rgb, style.fillsAsBackground ? 0.f : shaded);
             // The back of a two-sided facet is a second, reversed triangle in
             // its own colour, offset along the reversed normal by `thickness`,
             // exactly as Oglz_facet draws it. A backcolor equal to the front,
@@ -131,6 +197,7 @@ void SceneRenderer::rebuild()
             if (f.backColor != f.color && f.backColor != clear) {
                 float back[3];
                 facetColour(f.backColor, back);
+                if(style.fillsAsBackground)for(int k=0;k<3;++k)back[k]=rgb[k];
                 double backnorm[3];
                 for (int k = 0; k < 3; ++k) backnorm[k] = -flat[k];
                 for (int i = 2; i >= 0; --i) {
@@ -139,7 +206,7 @@ void SceneRenderer::rebuild()
                         x[k] = f.point[i][k] + settings.thickness * backnorm[k];
                     for (int k = 0; k < 3; ++k)
                         n[k] = perVertex ? -f.normal[i][k] : backnorm[k];
-                    push(facetVertices, x, n, back, shaded);
+                    push(facetVertices, x, n, back, style.fillsAsBackground ? 0.f : shaded);
                 }
             }
         }
@@ -149,13 +216,16 @@ void SceneRenderer::rebuild()
             if (f.edgeColor[i] == clear) continue;
             // Oglz_facet: an INVISIBLE_EDGE is drawn only while edgeshow is on
             // and the facet is not UNSHOWN.
-            if (!settings.edgesShown || f.color == unshown)
+            if ((style.engineEdges && !settings.edgesShown) || f.color == unshown)
                 if ((f.edgeType[i] & edgeTypeBits) == invisibleEdge) continue;
             float wire[3];
             if (!evolverColor(f.edgeColor[i], wire))
                 for (int k = 0; k < 3; ++k) wire[k] = defaultEdge[k];
-            push(edgeVertices, f.point[i], nullptr, wire, 0.f);
-            push(edgeVertices, f.point[(i + 1) % 3], nullptr, wire, 0.f);
+            auto range=wireRange(f.edgeType[i],wire);
+            if(range) {
+                push(*range,f.point[i],nullptr,wire,0.f);
+                push(*range,f.point[(i+1)%3],nullptr,wire,0.f);
+            }
             if (wantLabels && (f.flags & labelEdge)) {
                 // psgraph.c places an edge label two fifths along it, from the
                 // tail, and swaps the ends for a reversed segment.
@@ -183,12 +253,13 @@ void SceneRenderer::rebuild()
     }
     for (const auto &e : scene.edges) {
         if (e.color == clear) continue;
-        if (!settings.edgesShown && (e.type & edgeTypeBits) == invisibleEdge) continue;
+        if (style.engineEdges && !settings.edgesShown && (e.type & edgeTypeBits) == invisibleEdge) continue;
         float rgb[3];
         if (!evolverColor(e.color, rgb))
             for (int k = 0; k < 3; ++k) rgb[k] = defaultEdge[k];
-        push(edgeVertices, e.point[0], nullptr, rgb, 0.f);
-        push(edgeVertices, e.point[1], nullptr, rgb, 0.f);
+        auto range=wireRange(e.type,rgb);
+        if(range)for(int i=0;i<2;++i)push(*range,e.point[i],nullptr,rgb,0.f);
+        for(int i=0;i<2;++i)marker(e.vertexId[i],e.transformIndex,e.point[i]);
         if (wantLabels) {
             if (e.flags & labelTail) label(elementIndexText(e.vertexId[0]), e.point[0]);
             if (e.flags & labelHead) label(elementIndexText(e.vertexId[1]), e.point[1]);
@@ -255,17 +326,50 @@ void SceneRenderer::rebuild()
             }
         }
     }
-    facetFloats = int(facetVertices.size());
-    edgeFloats = int(edgeVertices.size());
-    highlightFloats = int(highlightVertices.size());
-    if (sceneBuffer.isCreated() && sceneBuffer.bind()) {
-        QVector<float> joined = facetVertices;
-        joined.append(edgeVertices);
-        joined.append(highlightVertices);
-        sceneBuffer.allocate(joined.constData(), int(joined.size() * sizeof(float)));
-        sceneBuffer.release();
+    if(presentation.grid && scene.spaceDimension==3) {
+        double low[3],high[3];
+        if(scene.bounds(low,high)) {
+            double extent=0,c[3];for(int k=0;k<3;++k){extent=qMax(extent,high[k]-low[k]);c[k]=(low[k]+high[k])/2;}
+            gridStep=RenderRules::gridSpacing(extent);
+            if(gridStep>0)for(int axis=0;axis<2;++axis) {
+                const int first=int(std::ceil((c[axis]-extent)/gridStep)),last=int(std::floor((c[axis]+extent)/gridStep));
+                for(int i=first;i<=last;++i) {
+                    double a[3]={c[0]-extent,c[1]-extent,low[2]},b[3]={c[0]+extent,c[1]+extent,low[2]};
+                    a[axis]=b[axis]=i*gridStep;
+                    const auto col=i%5==0?tokens.gridMajor:tokens.gridMinor;
+                    const float rgb[3]={float(col.redF()),float(col.greenF()),float(col.blueF())};
+                    push(gridVertices,a,nullptr,rgb,0);push(gridVertices,b,nullptr,rgb,0);
+                }
+            }
+        }
     }
-    sceneDirty = false;
+    facetFloats=int(facetVertices.size()); edgeFloats=int(edgeVertices.size());
+    classFloats=int(classVertices.size()); pointFloats=int(pointVertices.size()); gridFloats=int(gridVertices.size());
+    highlightFloats=int(highlightVertices.size());
+    upload();sceneDirty=false;
+}
+void SceneRenderer::upload()
+{
+    if(sceneBuffer.isCreated() && sceneBuffer.bind()) {
+        QVector<float> joined=facetVertices;
+        joined.append(edgeVertices);joined.append(classVertices);joined.append(pointVertices);joined.append(gridVertices);joined.append(highlightVertices);
+        sceneBuffer.allocate(joined.constData(),int(joined.size()*sizeof(float)));sceneBuffer.release();
+    }
+}
+void SceneRenderer::sortFills(const Camera &camera)
+{
+    const auto view=camera.modelView();
+    if(sortValid && view==sortedView)return;
+    struct Triangle { int offset; float depth; };
+    QVector<Triangle> order;
+    for(int i=0;i<facetFloats;i+=3*kStride) {
+        QVector3D c;for(int v=0;v<3;++v)c+=QVector3D(facetVertices[i+v*kStride],facetVertices[i+v*kStride+1],facetVertices[i+v*kStride+2])/3;
+        order.append({i,(view*QVector4D(c,1)).x()});
+    }
+    std::stable_sort(order.begin(),order.end(),[](auto a,auto b){return a.depth<b.depth;});
+    QVector<float> sorted;sorted.reserve(facetFloats);
+    for(auto t:order)for(int i=0;i<3*kStride;++i)sorted.append(facetVertices[t.offset+i]);
+    facetVertices=std::move(sorted);upload();sortedView=view;sortValid=true;
 }
 
 void SceneRenderer::draw(int offsetFloats, int count, unsigned mode)
@@ -274,29 +378,29 @@ void SceneRenderer::draw(int offsetFloats, int count, unsigned mode)
     const int stride = kStride * int(sizeof(float));
     const int base = offsetFloats * int(sizeof(float));
     const int f = int(sizeof(float));
-    program.setAttributeBuffer("position", GL_FLOAT, base, 3, stride);
-    program.setAttributeBuffer("normal", GL_FLOAT, base + 3 * f, 3, stride);
-    program.setAttributeBuffer("color", GL_FLOAT, base + 6 * f, 3, stride);
-    program.setAttributeBuffer("shaded", GL_FLOAT, base + 9 * f, 1, stride);
+    drawing->setAttributeBuffer("position", GL_FLOAT, base, 3, stride);
+    drawing->setAttributeBuffer("normal", GL_FLOAT, base + 3 * f, 3, stride);
+    drawing->setAttributeBuffer("color", GL_FLOAT, base + 6 * f, 3, stride);
+    drawing->setAttributeBuffer("shaded", GL_FLOAT, base + 9 * f, 1, stride);
     glDrawArrays(mode, 0, count / kStride);
 }
 
 void SceneRenderer::destroy()
 {
-    sceneBuffer.destroy();
+    sceneBuffer.destroy();backgroundBuffer.destroy();studioProgram.removeAllShaders();studioFailure.clear();drawing=&program;
     program.removeAllShaders();
     snapshot_ = nullptr;
     sceneDirty = true;
 }
 
 void SceneRenderer::setScene(const Snapshot &scene, const DisplayState &display,
-                             const ViewPresentation &, int type, quint64 id)
+                             const ViewPresentation &p, int type, quint64 id)
 {
     snapshot_ = &scene;
-    settings = display;
+    settings = display;presentation=p;
     highlight = type; highlightId = id;
     if (!scene.valid) {
-        facetFloats = edgeFloats = highlightFloats = 0;
+        facetFloats = edgeFloats = classFloats = pointFloats = gridFloats = highlightFloats = 0;classCounts.clear();gridStep=0;
         labels_.clear();
     }
     markDirty();
@@ -306,54 +410,85 @@ void SceneRenderer::markDirty() { sceneDirty = true; }
 
 void SceneRenderer::begin()
 {
-    glEnable(GL_DEPTH_TEST);
-    program.bind();
-    program.setUniformValue("opacity",1.f);
-    for (const char *name : {"position", "normal", "color", "shaded"}) program.enableAttributeArray(name);
+    glEnable(GL_DEPTH_TEST);drawing->bind();
+    drawing->setUniformValue("opacity",1.f);drawing->setUniformValue("tint",0.f);drawing->setUniformValue("pointSize",1.f);
+    for(const char *name:{"position","normal","color","shaded"})drawing->enableAttributeArray(name);
 }
-
 void SceneRenderer::end()
 {
-    for (const char *name : {"position", "normal", "color", "shaded"}) program.disableAttributeArray(name);
-    program.release();
+    for(const char *name:{"position","normal","color","shaded"})drawing->disableAttributeArray(name);
+    drawing->release();
 }
-
-void SceneRenderer::paint(const Camera &camera, const QMatrix4x4 &projection, const ViewPresentation &)
+void SceneRenderer::background()
 {
-    if (!program.isLinked()) return;
-    if (sceneDirty) rebuild();
+    const auto &t=Theme::tokens(Theme::current());
+    QVector<float> quad;
+    for(auto p:{QPointF(-1,-1),QPointF(1,-1),QPointF(1,1),QPointF(-1,-1),QPointF(1,1),QPointF(-1,1)}) {
+        const auto c=p.y()>0?t.viewportTop:t.viewportBottom;
+        quad<<float(p.x())<<float(p.y())<<0.f<<0.f<<0.f<<0.f<<float(c.redF())<<float(c.greenF())<<float(c.blueF())<<0.f;
+    }
+    drawing=&program;begin();glDisable(GL_DEPTH_TEST);glDepthMask(GL_FALSE);
+    backgroundBuffer.bind();backgroundBuffer.allocate(quad.constData(),int(quad.size()*sizeof(float)));
+    program.setUniformValue("projection",QMatrix4x4());program.setUniformValue("modelview",QMatrix4x4());program.setUniformValue("normals",QMatrix4x4());
+    draw(0,int(quad.size()),GL_TRIANGLES);backgroundBuffer.release();
+    glDepthMask(GL_TRUE);glEnable(GL_DEPTH_TEST);end();
+}
+void SceneRenderer::paint(const Camera &camera,const QMatrix4x4 &projection,const ViewPresentation &p,bool dragging,double dpr)
+{
+    if(!program.isLinked())return;
+    if(!(presentation==p) || sceneTheme!=Theme::current()) {presentation=p;markDirty();}
+    if(sceneDirty)rebuild();
+    if(p.gradientBackground && p.lighting==ViewPresentation::Lighting::Studio)background();
+    if(p.xray && !dragging)sortFills(camera);
+    drawing=p.lighting==ViewPresentation::Lighting::Studio && studioProgram.isLinked()?&studioProgram:&program;
     begin();
-    program.setUniformValue("projection", projection);
-    program.setUniformValue("modelview", camera.modelView());
-    program.setUniformValue("normals", camera.axisRotation() * camera.modelView());
-    // backcull: the engine drops back-facing triangles itself
-    // (glutgraph.c enables GL_CULL_FACE for exactly this flag).
-    if (settings.backcull) glEnable(GL_CULL_FACE);
-    else glDisable(GL_CULL_FACE);
-    if (sceneBuffer.bind()) {
-        // The wireframe lies exactly on the facet boundaries, so push
-        // the fill back a fraction rather than let it fight the lines.
-        glEnable(GL_POLYGON_OFFSET_FILL);
-        glPolygonOffset(1.f, 1.f);
-        draw(0, facetFloats, GL_TRIANGLES);
-        glDisable(GL_POLYGON_OFFSET_FILL);
-        draw(facetFloats, edgeFloats, GL_LINES);
-        if (highlightFloats > 0) {
-            // The marker has to be visible on a facet it lies exactly
-            // on, so it is drawn last and unoccluded.
-            glDisable(GL_DEPTH_TEST);
-            glLineWidth(3.f);
-            draw(facetFloats + edgeFloats, highlightFloats, GL_LINES);
-            glLineWidth(1.f);
-            glEnable(GL_DEPTH_TEST);
+    const auto &t=Theme::tokens(Theme::current());
+    auto color=[](QColor c){return QVector3D(c.redF(),c.greenF(),c.blueF());};
+    drawing->setUniformValue("projection",projection);drawing->setUniformValue("modelview",camera.modelView());
+    drawing->setUniformValue("normals",camera.axisRotation()*camera.modelView());
+    drawing->setUniformValue("frontTint",color(t.frontTint));drawing->setUniformValue("backTint",color(t.backTint));
+    drawing->setUniformValue("pointSize",float(5*dpr));
+    if(drawing==&studioProgram) {
+        drawing->setUniformValue("skyColor",QVector3D(1,1,1));drawing->setUniformValue("groundColor",QVector3D(.45f,.45f,.5f));
+        drawing->setUniformValue("keyDirection",QVector3D(-.4f,-.5f,.75f).normalized());
+        drawing->setUniformValue("fillDirection",QVector3D(.5f,.3f,.6f).normalized());drawing->setUniformValue("clipping",0.f);
+    }
+    if(settings.backcull)glEnable(GL_CULL_FACE);else glDisable(GL_CULL_FACE);
+    if(sceneBuffer.bind()) {
+        const bool backgroundFill=RenderRules::rules(p.style,settings.hiddenSurface).fillsAsBackground;
+        const bool transparent=p.xray && !backgroundFill;
+        auto fills=[&] {
+            drawing->setUniformValue("tint",p.orientationTint && !backgroundFill?1.f:0.f);
+            glEnable(GL_POLYGON_OFFSET_FILL);glPolygonOffset(1.f,1.f);
+            draw(0,facetFloats,GL_TRIANGLES);glDisable(GL_POLYGON_OFFSET_FILL);
+            drawing->setUniformValue("tint",0.f);
+        };
+        if(!transparent)fills();
+        glDisable(GL_CULL_FACE);
+        draw(facetFloats,edgeFloats,GL_LINES);
+        float range[2];glGetFloatv(GL_ALIASED_LINE_WIDTH_RANGE,range);glLineWidth(qBound(range[0],2.f,range[1]));
+        draw(facetFloats+edgeFloats,classFloats,GL_LINES);glLineWidth(1.f);
+        const int pointOffset=facetFloats+edgeFloats+classFloats;
+        glEnable(0x8642);draw(pointOffset,pointFloats,GL_POINTS);glDisable(0x8642);
+        draw(pointOffset+pointFloats,gridFloats,GL_LINES);
+        if(transparent) {
+            if(settings.backcull)glEnable(GL_CULL_FACE);
+            glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(GL_FALSE);
+            drawing->setUniformValue("opacity",.3f);fills();drawing->setUniformValue("opacity",1.f);
+            glDepthMask(GL_TRUE);glDisable(GL_BLEND);glDisable(GL_CULL_FACE);
+        }
+        if(highlightFloats>0) {
+            glDisable(GL_DEPTH_TEST);glLineWidth(qBound(range[0],3.f,range[1]));
+            draw(pointOffset+pointFloats+gridFloats,highlightFloats,GL_LINES);
+            glLineWidth(1.f);glEnable(GL_DEPTH_TEST);
         }
         sceneBuffer.release();
     }
-    glDisable(GL_CULL_FACE);
-    end();
+    glDisable(GL_CULL_FACE);end();drawing=&program;
 }
 void SceneRenderer::paintFixture(QOpenGLBuffer &buffer, const QMatrix4x4 &projection)
 {
+    drawing=&program;
     if (!program.isLinked()) return;
     begin();
     if (buffer.bind()) {
@@ -369,6 +504,7 @@ void SceneRenderer::paintFixture(QOpenGLBuffer &buffer, const QMatrix4x4 &projec
 
 void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &camera,const QMatrix4x4 &projection)
 {
+    drawing=&program;
     if(!program.isLinked()) return;
     QVector<const Fluid::DesignTriangle *> ordered;
     for(const auto &t:scene.triangles)ordered<<&t;

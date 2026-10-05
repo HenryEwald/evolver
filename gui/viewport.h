@@ -64,6 +64,8 @@ public:
     // segments, and the labels the engine's label flags asked for.
     int paintedTriangles() const { return sceneRenderer.paintedTriangles(); }
     int paintedSegments() const { return sceneRenderer.paintedSegments(); }
+    const SceneRenderer &renderEvidence() const { return sceneRenderer; }
+    QString presentationNotice() const;
     int paintedLabels() const { return int(sceneRenderer.labels().size()); }
     QStringList labelTexts() const;
     static constexpr int kVertexFloats = 10;
