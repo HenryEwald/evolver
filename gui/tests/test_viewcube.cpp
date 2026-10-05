@@ -24,6 +24,8 @@ UNIT_SUITE(viewCube)
     // top edge of the front face is the FRONT/TOP edge.
     double identity[3][3] = {{1,0,0},{0,1,0},{0,0,1}};
     const auto l = ViewCube::layout(QRectF(0, 0, 800, 600));
+    u.near(l.cube.top(),16,0,"cube has the specified top margin");
+    u.near(800-l.cube.right(),16,0,"cube has the specified right margin");
     auto hit = ViewCube::hitTest(identity, l, l.cube.center());
     u.check(hit.kind == ViewCube::HitKind::Target && hit.direction[0] > 0.99, "centre click is FRONT");
     const QPointF nearTop = l.cube.center() - QPointF(0, 0.8 * l.pixelsPerUnit);

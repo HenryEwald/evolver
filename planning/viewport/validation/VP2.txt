@@ -1,0 +1,117 @@
+VP2 Navigation and orientation - 2026-10-04
+
+Branch: viewport-vp2-navigation. Scope: VP2.1-VP2.6 only; next phase FM2.
+VP1 and FM1 validation summaries were present before implementation.
+The two pre-existing edits to the fluid/viewport plan headers are retained
+and excluded from commits. CLAUDE.md and Claude configuration are unchanged.
+No engine, bridge or protocol source changed. The deliberately negative
+vertical tip from 865d289 remains in NavigationController and route checks.
+
+TASK COMMITS
+VP2.1 ba294c1 Standard bases, 26 cube directions, geometry and hit testing.
+VP2.2 8163ffa Pivot/point camera composition, double slerp, gesture presets.
+VP2.3 11a1b69 Controller, picking points, gestures, transitions, viewport keys.
+VP2.4 7f93326 Cube/triad, Home, saved views, preferences/workspaces, perspective.
+VP2.5 389d423 Explicit camera Commit chip, including a real prompt refusal gate.
+VP2.6 Gate, final review fixes and evidence (the commit containing this file).
+
+BUILD AND UNIT GATE
+PASS pinned native GUI: Qt 6.8.3 / MinGW-w64 GCC 13.1.0 / Release,
+cmake --build build-21-gui --parallel 2.
+PASS native TDM-GCC 10.3 CLI and engine: cmake --build build-native --parallel 2.
+PASS CLI smoke: cmake -P scripts/smoke.cmake; positive energy
+6 -> 4.90465376266204, EVOLVER_SMOKE_OK.
+PASS ctest --test-dir build-21-gui -R gui-unit --output-on-failure: 1/1.
+PASS evolver-gui-unit: 18 suites, 494 checks, 0 failed. The tests exercise
+all target midpoint orthonormality, exact double endpoints, geometric scale,
+linear translation, shear scale/note, presets and presentation persistence.
+Window controls cannot emit unresolved camera placeholders into an engine
+program; Program retains the engine graphics commands and History replay.
+
+REAL WINDOW GATES
+All windows exposed off desktop; actual NVIDIA GeForce RTX 4080 SUPER,
+OpenGL 4.6.0 NVIDIA 591.86. No offscreen/minimal platform or software renderer.
+VP2.3 first run: viewport 53/53, selection 84/84, camera-commands 180/180,
+usability 68/68. VP2.4: presentation 337/337 (Legacy 224/224), files 84/84,
+actions 70/70. VP2.5 final viewport 59/59, including refusal at a graphics
+prompt, no auto-send on return to Ready, and one explicit Commit.
+Navigation development gate PASS 140/140 in build-21-gui/vp2-6-gate.
+Final navigation route PASS 141/141 in build-21-gui/vp2-regressions-final.
+Final full batch: 97/97 PASS after one isolated acceptance retry, 0 unresolved
+FAIL. VP2-regressions-final-first.txt retains the original 47/48 failure;
+VP2-isolated-retry.txt records acceptance 48/48 and usability 68/68.
+VP2-regressions.txt combines the batch with that explicitly labelled retry.
+
+NAVIGATION EVIDENCE
+Each of the 26 independently projected cube cell centres was clicked with
+QTest. Maximum camera matrix error was zero (tolerance 1e-12), with exactly
+one view_matrix command per target. Keys 1/3/7, Ctrl opposites, 0 and H,
+both cube roll arrows and cube Home reached exact targets and committed once.
+A separately launched engine received the committed command text; the printed
+view_matrix bytes and state matrices agreed at 1e-12.
+Development pivot drift: 0.0000195801 pixels; cursor drift: zero; limit 1 px.
+Perspective changed no History, correctly picked a projected source vertex,
+and exported byte-identical PostScript. Both exports used the same destination
+because the engine embeds its pathname in %%Title; no bytes were normalized.
+Each preset's drag, wheel, select and context rows exercised production events.
+ANSYS drag zoom changes scale while keeping translation/rotation fixed.
+Busy go 2000 refused the drag commit, showed the chip and left History alone;
+production Stop then explicit Commit sent one command. A typed shear retained
+determinant scale 2 and its note across owner status updates. Reload cancelled
+TOP mid-transition without committing against the new model. A named view
+saved through the real dialog round-tripped exactly through .evw. The 2D
+slidestr cube was hidden, X/Y triad drawn and key 7 inert; a mismatched saved
+view was refused. The 4D simplex3 cube was disabled with the projection reason,
+clicks and standard keys inert, and orbit/pan/zoom available in both dimensions.
+Zoom to selection refuses no/stale selection, uses all published copies of
+the highlighted source ID, keeps rotation and frames by the engine fit rule.
+
+PERFORMANCE AND LIMITS
+Development Studio/ShadedEdges FPS: 210.300 on the 6144-facet model and
+215.001 on the 98304-facet model (floors 60 and 30). At 98304 model facets,
+the existing engine snapshot ceiling publishes 69904 display facets. The
+route logs both authoritative model size and published size; rendering every
+98304 facet is not claimed. The ceiling and protocol are unchanged.
+First full batch state-arrival median 24.72 ms vs phase-22 23.00 ms:
++7.48 percent, within the unchanged <=10 percent requirement.
+First full batch: 97/97 PASS, 0 FAIL, no retries, 525 seconds. Preserved in
+VP2-regressions-first.txt; raw build-21-gui/vp2-regressions.
+Final navigation FPS: 240.393 at 6144 facets and 128.302 on the 98304-facet
+model (69904 display facets), both above the unchanged floors.
+Final batch state arrival was 25.93 ms (+12.74 percent, above the 10 percent
+limit), preserved in VP2-state-arrival-first.txt. Isolated usability retry:
+25.04 ms (+8.87 percent against 23.00 ms), within the unchanged limit;
+VP2-state-arrival.txt preserves its complete measurements. No tolerance changed.
+
+FAILURES KEPT AS FOUND
+VP2-attempts.txt records test-first failures, corrections and the registry
+review failure. VP2-navigation-first/second/third.txt preserve every check
+from the failed navigation gates (128/135, 133/135, 136/137). Raw prompt
+red/green evidence is in build-21-gui/vp2-5-red and vp2-5-green. No failure
+was whitelisted, tolerance loosened or engine change used to make a check pass.
+
+PACKAGE
+Matching local installer: build-package-vp2/SurfaceEvolver-2.30c-win64-setup.exe.
+SHA-256 4a6738603bdaf53706fb2ef31d55fbd70ceb3c58fd4265b3cf436f00dd79ca00
+GUI SHA-256 efec0a47ff8654c4988cfa88ea793c894e106236c9e007d1b8312a27110ffce4
+Engine SHA-256 c4332fb81b1e407de0779fef8547c55dcf61043f099e64f00b094f9feb2239e7
+CLI SHA-256 1ea7b3f1ed5171634aede35e287b3263af2b691f3891fcc4e05cfdc3399abae8
+All 184 staged file hashes match; packaged GUI equals the validated build.
+Fresh staged-package gate PASS 22/22 with Windows-only PATH, no EVOLVERPATH,
+real desktop OpenGL and an off-desktop window; VP2-package.txt.
+Install/uninstall selftest BLOCKED by its existing per-user install guard;
+VP2-package-selftest.txt preserves the FAIL. Existing installation left intact;
+no new install/uninstall or clean-machine pass is claimed. Nothing published.
+
+CHANGED FILES
+VP2.6: gui/verify_navigation.cpp, CMakeLists.txt, main.cpp, shell.h register the
+route. gui/navigationcontroller.cpp, viewcube.cpp, viewport.cpp, shell.cpp and
+files.cpp contain gate-driven fixes for gestures, layout, notes and warnings.
+gui/actions.cpp, actionform.cpp and programs.cpp prevent unresolved window
+camera templates entering engine programs; unit suites cover that boundary
+and navigation interpolation/layout. Regression route list and runner add the
+serial navigation gate. STATUS.md and release-checklist.md link final evidence;
+README.md and user-guide.html were updated in VP2.4/VP2.5.
+Fresh completion checks: both native builds, CTest 1/1, unit 494/494, CLI smoke,
+package gate 22/22, payload hashes 184/184 and git diff --check PASS.
+VP2.1-VP2.6 complete. Next phase FM2; no FM2 work started.

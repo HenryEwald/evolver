@@ -17,7 +17,10 @@ NavigationController::NavigationController(Viewport &viewport):v(viewport)
 }
 void NavigationController::preview() {v.previewing=true;v.update();if(v.cameraChanged)v.cameraChanged();}
 void NavigationController::commit() {v.commitCamera();if(afterCommit)afterCommit();}
-void NavigationController::cancelAnimation() {timer.stop();}
+void NavigationController::cancelAnimation()
+{
+    timer.stop();dragging=changed=false;gesture=Navigation::Gesture::None;
+}
 void NavigationController::animateTo(const CameraParts &parts)
 {
     cancelAnimation();start=v.camera.decompose();target=parts;
@@ -28,6 +31,7 @@ void NavigationController::animateTo(const CameraParts &parts)
 void NavigationController::press(QMouseEvent *e)
 {
     cancelAnimation();pressed=last=current=e->position().toPoint();dragging=changed=false;
+    v.setProperty("navigationNote",QString());
     gesture=Navigation::classifyDrag(v.presentation.preset,e->buttons(),e->modifiers());
     cubePress=v.cubeHit(pressed).kind!=ViewCube::HitKind::None;
     if(cubePress&&v.snapshot().spaceDimension==3)gesture=Navigation::Gesture::Orbit;
@@ -35,6 +39,11 @@ void NavigationController::press(QMouseEvent *e)
     const auto pick=v.pickAt(pressed);
     double centre[3];v.sceneCentre(centre);
     v.camera.viewPoint(pick.hit&&!cubePress?pick.point:centre,pivot);
+    // ANSYS drag zoom changes scale without adding a pan. Unlike cursor
+    // wheel zoom, its fixed point is the model origin (the last column).
+    if(gesture==Navigation::Gesture::Zoom) {
+        const double origin[3]={0,0,0};v.camera.viewPoint(origin,pivot);
+    }
 }
 void NavigationController::move(QMouseEvent *e)
 {
@@ -81,6 +90,7 @@ void NavigationController::wheel(QWheelEvent *e)
 {
     if(!v.hasSnapshot()||v.camera.isEmpty()||!e->angleDelta().y())return;
     cancelAnimation();double q[3];
+    v.setProperty("navigationNote",QString());
     v.camera.viewPointAtPixel(e->position().x(),e->position().y(),v.width(),v.height(),q);
     // In perspective, use the displayed pick depth so the point stays fixed.
     if(v.presentation.perspective) {auto p=v.pickAt(e->position().toPoint());if(p.hit)v.camera.viewPoint(p.point,q);}

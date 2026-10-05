@@ -10,7 +10,15 @@ Updated: 2026-10-04
 implementation plans beside them; sessions run in the order of
 [MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md),
 with per-phase summaries in `planning/viewport/validation/` and
-`planning/fluid/validation/`. Last completed: FM1. **Next: VP2.**
+`planning/fluid/validation/`. Last completed: VP2. **Next: FM2.**
+VP2 navigation and orientation pass 494 unit checks and the real-window
+navigation gate (141/141). The final 97-route matrix passes with one isolated
+acceptance retry; original failures are preserved. Orbit measures 240.393 FPS
+at 6144 facets and 128.302 FPS on the 98304-facet model (69904 published display
+facets). Isolated state arrival is 25.04 ms, +8.87 percent against phase 22.
+The matching package passes 22/22 and all 184 payload hashes match; the
+install/uninstall pre-check remains blocked by the existing per-user install.
+See [VP2 evidence](../viewport/validation/VP2.txt).
 FM1 document, fields, primitive mesher and planar-wall generator pass 145 unit
 checks and the real-window fluid-core gate (102/102). Plane integrals meet
 1e-9, both sessile and mound comparisons meet 0.5 percent, and all four CLI

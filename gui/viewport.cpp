@@ -124,6 +124,7 @@ void Viewport::clearSnapshot(const QString &why)
 {
     navigation.cancelAnimation();
     loadedCamera=Camera();
+    setProperty("navigationNote",QString());
     scene = Snapshot();
     sceneRenderer.setScene(scene, settings, presentation, highlight, highlightId);
     sceneDirty = true;
@@ -641,6 +642,7 @@ void Viewport::standardView(const double direction[3])
     if(scene.spaceDimension!=3) {if(navigationStatus)navigationStatus("Standard views need a three-dimensional model");return;}
     double centre[3];sceneCentre(centre);QString note;
     const auto target=Navigation::standardTarget(camera,centre,direction,&note);
+    setProperty("navigationNote",note);
     navigation.animateTo(target);
     if(!note.isEmpty()&&navigationStatus)navigationStatus(note);
 }
@@ -697,7 +699,11 @@ ViewCube::Hit Viewport::cubeHit(const QPointF &pixel) const
 }
 void Viewport::activateCube(const ViewCube::Hit &hit)
 {
-    if(scene.spaceDimension!=3) {if(navigationStatus)navigationStatus("The engine projects this model; orientation views are unavailable");return;}
+    if(scene.spaceDimension!=3) {
+        setToolTip("The engine projects this model; orientation views are unavailable");
+        if(navigationStatus)navigationStatus(toolTip());
+        return;
+    }
     if(hit.kind==ViewCube::HitKind::Target)standardView(hit.direction);
     else if(hit.kind==ViewCube::HitKind::Home)homeView();
     else if(hit.kind==ViewCube::HitKind::RollLeft||hit.kind==ViewCube::HitKind::RollRight) {

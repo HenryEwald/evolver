@@ -365,6 +365,9 @@ ProgramPanel::ProgramPanel(Shell *owner,QWidget *parent) : QWidget(parent), shel
 
     actionChoice=new QComboBox; actionChoice->setObjectName("programAction");
     for(const auto &a: Actions::all()) {
+        // VP2 window controls need the current camera/selection; an engine
+        // program uses the concrete view_matrix commands recorded in History.
+        if(a.id.startsWith("viewport.")) continue;
         if(a.id=="export.graphics_menu" || a.id=="startup.load") continue;
         bool prompted=false;
         for(const auto &p : a.parameters) prompted |= !p.prompt.isEmpty();

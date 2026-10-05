@@ -672,6 +672,7 @@ int verifyState(Shell &,Engine &,const QString &);
 int verifyGeometry(Shell &,Engine &,const QString &);
 int verifyViewport(Shell &,Engine &,const QString &);
 int verifyPresentation(Shell &,Engine &,const QString &);
+int verifyNavigation(Shell &,Engine &,const QString &);
 int verifyFluidCore(Shell &,Engine &,const QString &);
 int verifyWorkflow(Shell &,Engine &,const QString &);
 int verifyActions(Shell &,Engine &,const QString &);

@@ -3174,6 +3174,10 @@ QString preview(const ActionSpec &action,const QMap<QString,QString> &values,
         spec.parameters.removeIf([](const ParamSpec &p) { return p.id=="test"; });
         return preview(spec,values,error);
     }
+    if(action.id.startsWith("viewport.")) {
+        if(error)*error="Use the View menu for viewport navigation.";
+        return QString();
+    }
     QString text=action.commandTemplate;
     for(const auto &parameter : action.parameters) {
         const QString token="{"+parameter.id+"}";

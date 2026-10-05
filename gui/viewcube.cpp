@@ -32,11 +32,11 @@ QVector<std::array<double,3>> ViewCube::targets()
 }
 ViewCube::Layout ViewCube::layout(const QRectF &w)
 {
-    Layout l; l.cube=QRectF(w.right()-112,w.top()+40,96,96);
+    Layout l; l.cube=QRectF(w.right()-112,w.top()+16,96,96);
     l.pixelsPerUnit=96/(2*std::sqrt(3.0))*0.95;
     l.home=QRectF(l.cube.left(),w.top()+16,20,20);
-    l.rollLeft=QRectF(l.cube.right()-44,w.top()+16,20,20);
-    l.rollRight=QRectF(l.cube.right()-20,w.top()+16,20,20);
+    l.rollLeft=QRectF(l.cube.right()-20,w.top()+16,20,20);
+    l.rollRight=QRectF(l.cube.right()-20,w.top()+40,20,20);
     return l;
 }
 namespace {
@@ -79,12 +79,13 @@ ViewCube::Hit ViewCube::hitTest(const double r[3][3],const Layout &l,const QPoin
 void ViewCube::paint(QPainter &p,const double r[3][3],const Layout &l,const Theme::Tokens &t,const Hit &hover)
 {
     p.save();p.setRenderHint(QPainter::Antialiasing);
+    const QFont buttonsFont=p.font();QFont faceFont=buttonsFont;faceFont.setPixelSize(9);p.setFont(faceFont);
     const char *names[3][2]={{"BACK","FRONT"},{"LEFT","RIGHT"},{"BOTTOM","TOP"}};
     for(const auto &c:cells(r,l)) {
         p.setPen(t.border);p.setBrush(same(c.hit,hover)?t.hover:t.raised);p.drawPolygon(c.polygon);
         if(std::fabs(c.hit.direction[c.axis])>0.99) {p.setPen(t.text);p.drawText(QRectF(c.centre-QPointF(24,8),QSizeF(48,16)),Qt::AlignCenter,names[c.axis][c.sign>0]);}
     }
-    p.setPen(t.text);p.drawText(l.home,Qt::AlignCenter,"⌂");p.drawText(l.rollLeft,Qt::AlignCenter,"↶");p.drawText(l.rollRight,Qt::AlignCenter,"↷");p.restore();
+    p.setFont(buttonsFont);p.setPen(t.text);p.drawText(l.home,Qt::AlignCenter,"⌂");p.drawText(l.rollLeft,Qt::AlignCenter,"↶");p.drawText(l.rollRight,Qt::AlignCenter,"↷");p.restore();
 }
 void ViewCube::paintTriad(QPainter &p,const double r[3][3],const QRectF &w,const Theme::Tokens &t,bool planar)
 {

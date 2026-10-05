@@ -465,6 +465,8 @@ ActionSearch::ActionSearch(Shell *owner,QWidget *parent)
         const auto published=shell?shell->publishedValues():QJsonObject();
         const bool haveState=shell && shell->haveEngineState();
         const auto status=Actions::availability(action,published,haveState);
+        if(action.id.startsWith("viewport."))
+            return QString("%1 - %2\n%3").arg(action.title,availabilityWord(status.state),action.summary);
         QString error;
         const auto preview=Actions::preview(action,Actions::defaults(action),&error);
         return QString("%1  -  %2\n%3\n%4")
@@ -484,7 +486,7 @@ ActionSearch::ActionSearch(Shell *owner,QWidget *parent)
             const auto preview=Actions::preview(*action,Actions::defaults(*action),&error);
             auto item=new QListWidgetItem(QString("%1   [%2]   %3")
                 .arg(action->title,availabilityWord(status.state),
-                     preview.isEmpty()?action->commandTemplate:preview));
+                     action->id.startsWith("viewport.")?action->summary:preview.isEmpty()?action->commandTemplate:preview));
             item->setData(Qt::UserRole,action->id);
             item->setToolTip(describe(*action));
             results->addItem(item);

@@ -308,6 +308,8 @@ void Shell::renderState()
         " revision "+QString::number(engine->stateRevision)+
         (pendingEdits.isEmpty()?QString():QString(" | %1 pending edit(s)")
             .arg(pendingEdits.size())));
+    if(!viewport->property("navigationNote").toString().isEmpty())
+        statusBar()->showMessage(viewport->property("navigationNote").toString());
     // The permanent status widgets carry the published summary, so a transient
     // engine message cannot hide the numbers the workflow is judged by.
     if(energyLabel) energyLabel->setText("Energy "+values.value("total_energy").toString());
@@ -466,7 +468,8 @@ void Shell::attachEngine(Engine *controller)
     // 21ae: Command help shows the text its own request printed.
     engine->printed=[this](const QString &text) { if(outputTap) outputTap(text); };
     engine->status=[this](const QString &text) {
-        statusBar()->showMessage(text);
+        const auto note=viewport->property("navigationNote").toString();
+        statusBar()->showMessage(text+(note.isEmpty()?QString():" | "+note));
         if(engine->failed || engine->finished)
             findChild<QLabel *>("engineLabel")->setText(text);
         if(engine->failed || engine->finished) finishVertexInspection("error");

@@ -105,3 +105,18 @@ executables; those gates were not rerun. No executable source was changed.
 Any later executable change needs matching validation and package hashes.
 Public distribution/publishing has not been performed. The exclusions and
 untested platforms above remain explicit; D-140 is the only waived requirement.
+
+## VP2 local package refresh (2026-10-04)
+
+The post-release VP2 navigation build is staged separately in
+`build-package-vp2/SurfaceEvolver-2.30c-win64-setup.exe` (19,985,848 bytes).
+Installer SHA-256:
+`4a6738603bdaf53706fb2ef31d55fbd70ceb3c58fd4265b3cf436f00dd79ca00`.
+GUI SHA-256:
+`efec0a47ff8654c4988cfa88ea793c894e106236c9e007d1b8312a27110ffce4`.
+Engine and CLI hashes are unchanged. All 184 payload hashes match, and the
+packaged GUI matches the validated build. The real-window staged package gate
+passes 22/22 with Windows-only PATH and no EVOLVERPATH. Install/uninstall
+selftest is blocked by its existing per-user installation guard; no new
+installation pass is claimed. The original distribution remains preserved.
+[VP2 checks, regression retries and package evidence](../viewport/validation/VP2.txt).

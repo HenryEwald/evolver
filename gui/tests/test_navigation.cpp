@@ -1,7 +1,43 @@
 #include "unit.h"
 #include "navigation.h"
 #include "viewcube.h"
+#include "actions.h"
+
+UNIT_SUITE(navigationRegistry)
+{
+    QString error;
+    const auto *front=Actions::find("viewport.front");
+    u.check(front && Actions::preview(*front,{},&error).isEmpty() && error.contains("View"),
+        "window navigation cannot emit unresolved camera placeholders into an engine program");
+}
 static Camera start() { Camera c; c.setIdentity(4); c.spin(0.4); c.zoom(1.3); c.translate(1, 0.2); return c; }
+UNIT_SUITE(navigationTransitions)
+{
+    Camera c=start();const double centre[3]={0.5,0.5,0.5};
+    const auto a=c.decompose();
+    for(const auto &d:ViewCube::targets()) {
+        const auto b=Navigation::standardTarget(c,centre,d.data(),nullptr);
+        const auto mid=Navigation::interpolate(a,b,0.5);
+        for(int i=0;i<3;++i)for(int j=0;j<3;++j) {
+            double dot=0;for(int k=0;k<3;++k)dot+=mid.rotation[i][k]*mid.rotation[j][k];
+            u.near(dot,i==j?1:0,1e-12,"all target midpoints remain orthonormal");
+        }
+        Camera endpoint=c;endpoint.compose(Navigation::interpolate(a,b,1));Camera expected=c;expected.compose(b);
+        u.check(!endpoint.differsFrom(expected,0),"all transition endpoints exact, no float quaternion roundoff");
+    }
+    auto b=a;b.scale=5.2;b.translation[1]=4;
+    auto mid=Navigation::interpolate(a,b,0.5);
+    u.near(mid.scale,2.6,1e-14,"scale interpolates geometrically");
+    u.near(mid.translation[1],(a.translation[1]+4)/2,1e-14,"translation interpolates linearly");
+    Camera shear;shear.setIdentity(4);shear.zoom(2);shear.view[1]=0.5;
+    const double front[3]={1,0,0};QString note;
+    auto fixed=Navigation::standardTarget(shear,centre,front,&note);
+    u.near(fixed.scale,2,1e-14,"sheared target uses cube root determinant scale");
+    u.check(note.contains("scale"),"sheared target discloses scale in note");
+    using P=ViewPresentation::NavPreset;using G=Navigation::Gesture;
+    for(auto preset:{P::Evolver,P::Fusion,P::Ansys})
+        u.check(Navigation::classifyDrag(preset,Qt::LeftButton|Qt::MiddleButton,Qt::AltModifier)==G::None,"unspecified combined gestures are inert");
+}
 UNIT_SUITE(navigationMath)
 {
     Camera c = start();

@@ -558,6 +558,7 @@ bool Shell::loadWorkspace(const QString &path)
     viewport->setPresentation(ViewPresentation::fromJson(document.value("presentation").toObject(),&warnings));
     if(!warnings.isEmpty()) {
         workspaceNote+=" "+warnings.join("; ");
+        pendingWorkspace.insert("presentation_warnings"," "+warnings.join("; "));
         transcript->appendPlainText("[Workspace presentation: "+warnings.join("; ")+"]");
     }
     renderFiles();
@@ -568,6 +569,7 @@ bool Shell::loadWorkspace(const QString &path)
 void Shell::pumpWorkspace()
 {
     if(pendingWorkspace.isEmpty() || !engine) return;
+    const QString presentationWarnings=pendingWorkspace.value("presentation_warnings").toString();
     if(engine->failed || engine->finished) return;
     if(!engine->ready || engine->busy() || !engine->inputContext().isEmpty()) {
         // The startup file-name prompt is a ready place to load the model.
@@ -584,7 +586,7 @@ void Shell::pumpWorkspace()
         workspaceNote="Workspace loaded, but no model was restored: "+
             (model.isEmpty()?QString("the workspace recorded none."):
                              QString("%1 is not there.").arg(model));
-        renderFiles(); return;
+        workspaceNote+=presentationWarnings;renderFiles(); return;
     }
     const auto camera=pendingWorkspace.value("camera").toObject();
     const int dimension=camera.value("dimension").toInt();
@@ -593,11 +595,12 @@ void Shell::pumpWorkspace()
     if(dimension<=0 || view.size()!=dimension*dimension) {
         workspaceNote="Workspace loaded; it recorded no camera, so the engine's "
                       "own view matrix is left alone.";
-        renderFiles(); return;
+        workspaceNote+=presentationWarnings;renderFiles(); return;
     }
     Camera restored;
     if(dimension!=viewport->camera.dimension) {
         workspaceNote="View saved for a different model dimension";
+        workspaceNote+=presentationWarnings;
         renderFiles();return;
     }
     restored.dimension=dimension;
@@ -616,6 +619,7 @@ void Shell::pumpWorkspace()
         workspaceNote="Workspace loaded; the recorded camera could not be "
                       "committed at this boundary.";
     }
+    workspaceNote+=presentationWarnings;
     renderFiles();
 }
 
