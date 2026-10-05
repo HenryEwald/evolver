@@ -391,6 +391,10 @@ enabled. Run the real-window gate with `--verify-analysis <directory>`.
 
 ## Advanced display (phase 17)
 
+The viewport requests 4x antialiasing automatically. If the graphics context
+reports no multisampling, the Display panel shows "Antialiasing unavailable on
+this graphics context" and rendering continues.
+
 The Display dock closes the display families: clipping and slicing with their
 `clip_coeff[][]` / `slice_coeff[]` entries, the periodic display mode, view
 transform depth and expression, element visibility through the engine's own

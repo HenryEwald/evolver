@@ -1,0 +1,273 @@
+VP1 Foundations validation — 2026-10-04
+
+Branch: viewport-vp1-foundations. Scope: VP1.1–VP1.8 only; next phase FM1.
+The requested superpowers:executing-plans skill was absent after searching
+the checkout and local skill/configuration directories. The user authorized
+continuing. Tasks were executed sequentially with seven task commits before
+the VP1.8 gate commit. No FM1 or VP2 implementation was started.
+
+GATE
+Build PASS: Qt 6.8.3, MinGW-w64 GCC 13.1.0, Release, build-21-gui;
+cmake --build build-21-gui --parallel 2. Native engine/CLI build PASS with
+TDM-GCC 10.3.0 in build-native; the existing engine prerequisite was present.
+Unit PASS: ctest --test-dir build-21-gui -R gui-unit --output-on-failure,
+1/1 CTest tests; evolver-gui-unit: 4 suites, 33 passed, 0 failed.
+Route PASS: presentation 337/337, Legacy probes equal the baseline 224/224.
+Batch PASS: 95 PASS, 0 failing routes, 720s, parallel 2; default one isolated
+retry, models and info-queries passed on retry. No failures were whitelisted.
+Summary: VP1-regressions.txt. Raw: build-21-gui/vp1-regressions-complete.
+Orbit frame rate: usability 73.57 frames/s, phase 22 75.31 frames/s,
+97.69% of baseline; minimum 67.779 frames/s (90%) — PASS.
+Presentation orbit: 236.096 frames/s, same 6144-facet cube r4 fixture — PASS.
+State-arrival median: 24.69 ms vs phase 22 23.00 ms, +7.35%; <=10% — PASS.
+Off-desktop frame assertion PASS in the final presentation route.
+Granted samples: request 4, granted 0 on this Qt/NVIDIA configuration;
+the visible Advanced display fallback notice passes its route check.
+Hardware: native windows platform; NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2,
+OpenGL 4.6.0 NVIDIA 591.86. No mock engine, software GL, offscreen or minimal
+Qt platform was used for graphics/real-engine checks.
+
+BASELINE PROVENANCE
+VP1.2 captured VP1-baseline/probes.json before VP1.5 renderer extraction.
+The renderer blob at capture and at the initial viewport-plan branch was
+identical: adc4af93f5ef433ecf850bfb626c226fda4e1808.
+224 flat 5x5 probes were captured. git diff --quiet d07fff7 --
+planning/viewport/validation/VP1-baseline/probes.json exits 0: the baseline
+has never been regenerated after renderer extraction or MSAA changes.
+Baseline capture and comparison evidence: build-21-gui/routes/vp1-2-first,
+vp1-2-repeat and vp1-2-final/presentation. Final VP1.2 comparison PASS 8/8.
+
+TASK CHECKS AND RED/GREEN EVIDENCE
+VP1.1: initial missing executable/build target; after harness implementation,
+unknown-suite negative invocation exits 1 with zero suites. Supplied camera
+basics were already correct, so no camera assertion failure is claimed.
+cameraBasics PASS 6/6; CTest PASS 1/1.
+VP1.2: missing baseline comparison failed intentionally after capture;
+initial hidden launch also failed exposure. A repeat exposed launch compared
+224/224 probes but failed an invalid assumption that fit() must change an
+already-fitted camera. Changed the test to assert a committed fit, then PASS
+8/8. Original failed checks remain in the two first-attempt directories.
+VP1.3: cameraParts test compilation failed on absent interfaces; implementing
+the plan's camera decomposition/composition/unprojection/perspective helpers
+gave cameraParts PASS 13/13, all unit checks PASS 19/19.
+VP1.4: test compilation failed on absent presentation.h; ViewPresentation
+implementation gave presentationJson PASS 7/7, all unit checks PASS 26/26.
+VP1.5: presentation route compilation failed on absent setPresentation;
+renderer extraction and delegation gave unit PASS 26/26. Real-engine routes
+PASS: presentation 9/9, viewport 53/53, display 74/74, selection 84/84,
+geometry 28/28, torus-display 52/52, camera-commands 180/180.
+Evidence: build-21-gui/routes/vp1-5 and routes/vp1-5-summary.txt.
+VP1.6: route compilation failed on absent grantedSamples; accessor, 4-sample
+request and fallback notice implemented. Unit PASS 26/26; presentation PASS
+11/11, Legacy 224/224, granted 0. Evidence: routes/vp1-6/presentation.
+VP1.7: theme test compilation failed on absent theme.h; contrast tests PASS
+7/7 and all unit checks PASS 33/33. Pinned Lucide 0.468.0 npm archive SHA512
+verified against its published integrity metadata:
+sha512-JvpWui2umxRyEVMoETfMzb+qKqibV/sdoqJbKmW1JLdkuhXluJKoO6NqCbvCK/vAbUuH5bTEFD4T6uECsrNcnA==
+All 48 required Lucide names existed; no substitutes. Five custom icons also
+included. Presentation PASS 333/333: all 53 icons render in both themes at
+DPR 1, 1.5 and 2; theme application and Legacy probes pass.
+Evidence: routes/vp1-7/presentation.
+VP1.8: initial source check failed all seven missing Legacy pins; pins added
+to authoring, display-entry, display-text, periodic, simplex, viewport and
+workflow. Existing probes compare images/regions rather than fixed edge
+colours, so no near-edge probe coordinates required alteration. Presentation
+adds the same cube r4 (6144 facets) orbit fixture as phase 22, and a check
+that the whole window frame lies off desktop.
+
+OFF-DESKTOP VERIFICATION REPAIRS AND PRESERVED FAILURES
+The original main.cpp explicit centring overrode -qwindowgeometry. This was
+discovered during workflow validation; that window was immediately moved
+off desktop. Earlier launches cannot be claimed as correctly placed.
+Verification mode now moves the shell and modal/floating windows off desktop
+and establishes the Qt focus fixture. Native layered windows (opacity 0.99)
+receive Qt exposure even without desktop WM_PAINT; GL framebuffer pixels
+remain unchanged. This is a native hardware window, not an offscreen Qt
+platform. Relevant pinned Qt source: qwindowswindow.cpp::setVisible,
+https://github.com/qt/qtbase/blob/v6.8.3/src/plugins/platforms/windows/qwindowswindow.cpp
+Normal interactive launches retain their window/focus/dialog behaviour.
+The workflow picker now fills its production filename input after asynchronous
+directory loading, then invokes the real modal acceptance handler. No workflow
+assertions were removed. The shell drag now ends outside docking targets and
+asserts the dock remains floating before the double-click redock test.
+
+First full batch: 93 PASS, 2 FAIL, 620s (no retries). Bridge 40/48 failed
+typing-focus checks; workflow stalled at its modal picker and was terminated.
+Preserved summary: VP1-regressions-first.txt; raw: build-21-gui/vp1-regressions.
+Bridge retry reproduced 40/48; window-setup trials exposed the picker/focus
+issues. True off-desktop, non-layered trial: bridge 47/48, workflow 62/63,
+presentation 334/336 failed exposure and orbit (0 fps). Those are failures.
+Layered trial: bridge 48/48, workflow 63/63, presentation 336/336 PASS.
+Raw trials/summaries: build-21-gui/vp1-retry-bridge, vp1-window-setup,
+vp1-window-setup2, vp1-window-setup4, vp1-window-setup5 and matching summaries.
+One trial relink failed Permission denied because a prior verification process
+held evolver-gui.exe. Only this checkout's verification processes were stopped;
+relink then passed. Evidence: vp1-window-setup3 trial and build output.
+
+Second full batch: 93 PASS, 2 FAIL, 372s (no retries). Shell failed its redock
+assertion. Display-text passed 82/82 assertions but exited -1073740940
+(0xC0000374, Windows heap corruption); its isolated retry passed 82/82.
+The shutdown crash remains an intermittent failure as found; no speculative
+production fix or numerical change was made.
+Preserved summary: VP1-regressions-offdesktop-first.txt; raw:
+build-21-gui/vp1-regressions-final. Isolated retry: vp1-offdesktop-retry.
+Floating-window opacity and a direct drag-event trial each retained the same
+shell failure (vp1-floating-window, vp1-dock-gesture, vp1-dock-diagnostic).
+The diagnostic showed the short drag had already docked the panel before the
+second double-click. After correcting its end point, affected routes PASS:
+shell 25/25 and display-text 82/82, vp1-dock-final (no retries).
+
+Third full batch: 92 PASS, 3 FAIL, 377s (no retries). Acceptance measured
+106.0 ms against its 100 ms authoring target. Display-text (82/82 assertions)
+and info-queries (291/291 assertions) exited 0xC0000374 after their checks.
+Preserved summary: VP1-regressions-offdesktop-second.txt; raw:
+build-21-gui/vp1-regressions-gate. Usability orbit 217.27 fps and presentation
+240.262 fps passed; state median 26.84 ms exceeded phase 22's 10% ceiling.
+These are failed attempts, not passing gate evidence. The next full run uses
+two concurrent routes and the existing default isolated retry policy. The
+runner now archives a failed route's directory before retrying it instead of
+deleting that evidence.
+
+Final full batch: 95 PASS, 0 failing routes, 720s, parallel 2. Models first
+attempt failed 85/86: generated Lagrange-film-2 logged load and final energy,
+while handwritten logged only the load energy. Isolated retry PASS 86/86.
+Info-queries first attempt passed 291 assertions but exited 0xC0000374;
+isolated retry PASS 291/291, exit 0. Original evidence remains in
+vp1-regressions-complete/models-attempt-1 and info-queries-attempt-1.
+The existing default retry policy was used, with no exclusions or weakened
+assertions. Display-text passed 82/82, exit 0 on this final run. The recurring
+shutdown heap corruption is retained as found, not claimed fixed by retries.
+
+ADDITIONAL CHECKS
+Native cmake build PASS; optional METIS is absent (unchanged diagnostic).
+CLI smoke PASS with cmake -P scripts/smoke.cmake and the explicit native CLI
+invocation. Both outputs are identical, energy 6 -> 4.90465376266204.
+Evidence: build-21-gui/vp1-native-build.txt, vp1-cli-smoke.txt,
+vp1-native-cli-smoke.txt. No engine, bridge, protocol or Claude file diff.
+Pinned Qt/compiler queries PASS. Resource names, generated qrc paths, local
+documentation references, baseline immutability and git diff --check PASS.
+An optional Python-based local helper failed because the WindowsApps Python
+shim is not an installed interpreter; equivalent checks used PowerShell.
+
+PACKAGE
+Package build PASS: packaging/windows/stage.ps1 -Out build-package-vp1,
+Qt 6.8.3 / MinGW 13.1.0 / Inno Setup 6.7.3. Qt6Svg.dll and full Lucide
+license are staged; manifest verification PASS 184 files, 0 mismatches.
+Installer SHA256:
+18c93b3df5603d890fa648e7af5efc2fa34d17fe472136c94245cf19d13cc6b4
+GUI SHA256:
+df167b13f005c1c5a3d105d5a8209f6794377c918a6ca158f6baa606cf0901ea
+Build provenance: build-package-vp1/build.txt (includes uncommitted VP1.8
+source), build-21-gui/vp1-package-build-repeat.txt.
+First redirected build failed because PowerShell promoted windeployqt's
+dxcompiler.dll/dxil.dll warning to a terminating stderr error. Running with
+Start-Transcript preserved the warning and completed successfully. Desktop GL
+deployment uses neither DLL. Failed log: vp1-package-build.txt.
+Staged package real-window route PASS 22/22, exit 0; raw:
+build-package-vp1/stage-check. A developer-machine check, not a clean install.
+packaging/windows/selftest.ps1 -Installer <new installer> -OffDesktop:
+BLOCKED/FAIL before install, because a per-user Surface Evolver installation
+already exists. It was preserved. No new install/uninstall or clean-machine
+pass is claimed. Raw: build-package-vp1/selftest/checks.txt.
+
+Unrelated edits to the fluid and viewport plan headers were preserved and
+excluded from all VP1 commits. Claude configuration was preserved.
+
+CHANGED FILES (97)
+CMakeLists.txt
+gui/camera.cpp
+gui/camera.h
+gui/CMakeLists.txt
+gui/display.cpp
+gui/main.cpp
+gui/presentation.cpp
+gui/presentation.h
+gui/README.md
+gui/resources/icons/evolver/style-hidden-line.svg
+gui/resources/icons/evolver/style-shaded.svg
+gui/resources/icons/evolver/style-shaded-edges.svg
+gui/resources/icons/evolver/style-wireframe.svg
+gui/resources/icons/evolver/view-cube.svg
+gui/resources/icons/lucide/box.svg
+gui/resources/icons/lucide/camera.svg
+gui/resources/icons/lucide/chevron-down.svg
+gui/resources/icons/lucide/chevron-up.svg
+gui/resources/icons/lucide/circle-dot.svg
+gui/resources/icons/lucide/copy.svg
+gui/resources/icons/lucide/droplet.svg
+gui/resources/icons/lucide/droplets.svg
+gui/resources/icons/lucide/eye.svg
+gui/resources/icons/lucide/focus.svg
+gui/resources/icons/lucide/folder-open.svg
+gui/resources/icons/lucide/ghost.svg
+gui/resources/icons/lucide/grid-2x2.svg
+gui/resources/icons/lucide/grid-3x3.svg
+gui/resources/icons/lucide/hand.svg
+gui/resources/icons/lucide/house.svg
+gui/resources/icons/lucide/image.svg
+gui/resources/icons/lucide/info.svg
+gui/resources/icons/lucide/layers.svg
+gui/resources/icons/lucide/layout-dashboard.svg
+gui/resources/icons/lucide/LICENSE
+gui/resources/icons/lucide/list-tree.svg
+gui/resources/icons/lucide/maximize.svg
+gui/resources/icons/lucide/move-3d.svg
+gui/resources/icons/lucide/octagon-x.svg
+gui/resources/icons/lucide/pen-line.svg
+gui/resources/icons/lucide/pin.svg
+gui/resources/icons/lucide/play.svg
+gui/resources/icons/lucide/power.svg
+gui/resources/icons/lucide/refresh-cw.svg
+gui/resources/icons/lucide/rotate-3d.svg
+gui/resources/icons/lucide/rotate-ccw.svg
+gui/resources/icons/lucide/rotate-cw.svg
+gui/resources/icons/lucide/ruler.svg
+gui/resources/icons/lucide/save.svg
+gui/resources/icons/lucide/scan.svg
+gui/resources/icons/lucide/scissors.svg
+gui/resources/icons/lucide/search.svg
+gui/resources/icons/lucide/settings-2.svg
+gui/resources/icons/lucide/sliders-horizontal.svg
+gui/resources/icons/lucide/square.svg
+gui/resources/icons/lucide/square-dashed.svg
+gui/resources/icons/lucide/step-forward.svg
+gui/resources/icons/lucide/sun.svg
+gui/resources/icons/lucide/terminal.svg
+gui/resources/icons/lucide/triangle-alert.svg
+gui/resources/icons/lucide/VERSION
+gui/resources/icons/lucide/x.svg
+gui/resources/icons/lucide/zoom-in.svg
+gui/resources/icons/lucide/zoom-out.svg
+gui/scenerenderer.cpp
+gui/scenerenderer.h
+gui/shell.h
+gui/tests/test_camera.cpp
+gui/tests/test_presentation.cpp
+gui/tests/test_theme.cpp
+gui/tests/unit.h
+gui/tests/unit_main.cpp
+gui/theme.cpp
+gui/theme.h
+gui/user-guide.html
+gui/verify.cpp
+gui/verify_authoring.cpp
+gui/verify_displayentry.cpp
+gui/verify_displaytext.cpp
+gui/verify_periodic.cpp
+gui/verify_presentation.cpp
+gui/verify_simplex.cpp
+gui/verify_viewport.cpp
+gui/verify_workflow.cpp
+gui/viewport.cpp
+gui/viewport.h
+packaging/windows/NOTICES.txt
+packaging/windows/stage.ps1
+planning/gui/STATUS.md
+planning/gui/validation/regression-routes.txt
+planning/gui/validation/regressions.ps1
+planning/viewport/validation/VP1.txt
+planning/viewport/validation/VP1-baseline/probes.json
+planning/viewport/validation/VP1-regressions.txt
+planning/viewport/validation/VP1-regressions-first.txt
+planning/viewport/validation/VP1-regressions-offdesktop-first.txt
+planning/viewport/validation/VP1-regressions-offdesktop-second.txt

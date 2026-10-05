@@ -12,6 +12,7 @@
 #include <QElapsedTimer>
 #include <QWindow>
 #include <QLabel>
+#include <QRegularExpression>
 #include <QtTest/QTest>
 
 int verifyPresentation(Shell &shell, Engine &engine, const QString &directory)
@@ -31,6 +32,10 @@ int verifyPresentation(Shell &shell, Engine &engine, const QString &directory)
     };
     check(QGuiApplication::platformName() == "windows" && shell.windowHandle()->isExposed(),
           "real native Windows window exposed");
+    const QRect window = shell.frameGeometry();
+    log << "NOTE window geometry " << window.x() << ',' << window.y() << ','
+        << window.width() << ',' << window.height() << '\n';
+    check(window.right() < 0 && window.bottom() < 0, "verification window stays offdesktop");
     const QString gpu = shell.viewport->renderer.toLower();
     check(shell.viewport->isValid() && shell.viewport->failure.isEmpty() && !gpu.isEmpty() &&
           !gpu.contains("software") && !gpu.contains("llvmpipe") && !gpu.contains("gdi generic"),
@@ -122,5 +127,29 @@ int verifyPresentation(Shell &shell, Engine &engine, const QString &directory)
     Theme::setOverride(std::nullopt);
     qApp->setPalette(oldPalette);
     qApp->setStyleSheet(oldSheet);
+    // D-137's same cube r4 fixture and the same orbit loop as phase 22.
+    auto run = [&](const QString &command) {
+        return shell.dispatch(command, "Viewport verification") && wait([&] { return engine.ready; });
+    };
+    bool refined = true;
+    for (int i = 0; i < 4; ++i) refined = run("'r'") && refined;
+    check(refined && engine.stateValues.value("counts").toObject().value("facets").toString() == "6144",
+          "orbit fixture has 6144 facets");
+    const auto beforeGeometry = engine.geometrySnapshots;
+    check(run("showq") && wait([&] { return engine.geometrySnapshots > beforeGeometry; }), "orbit fixture displayed");
+    QTest::qWait(300);
+    const int beforeFrames = shell.viewport->frames;
+    QElapsedTimer orbit; orbit.start();
+    while (orbit.elapsed() < 3000) { shell.viewport->orbit(4, 1); QTest::qWait(1); }
+    const double fps = (shell.viewport->frames - beforeFrames) / (orbit.nsecsElapsed() / 1e9);
+    QFile phase22("planning/gui/validation/22/usability/measurements.txt");
+    double baselineFps = 0;
+    if (phase22.open(QIODevice::ReadOnly)) {
+        const auto match = QRegularExpression("typical_orbit_fps ([0-9.]+) frames/s").match(QString::fromUtf8(phase22.readAll()));
+        baselineFps = match.captured(1).toDouble();
+    }
+    log << "NOTE typical_orbit_fps " << fps << " frames/s phase22 " << baselineFps
+        << " minimum " << 0.9 * baselineFps << '\n';
+    check(baselineFps > 0 && fps >= 0.9 * baselineFps, "orbit at least 90 percent of phase 22");
     return passed ? 0 : 1;
 }

@@ -75,6 +75,8 @@ bool hasCode(const QList<Diagnostic> &diagnostics, const QString &code,
 int verifyAuthoring(Shell &shell, Engine &active, const QString &engineExecutable,
                     const QString &directory)
 {
+    // Pixel evidence is compared in the phase-17 Legacy picture (viewport design VD-5).
+    shell.viewport->setPresentation(ViewPresentation::legacy());
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
     if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) return 2;

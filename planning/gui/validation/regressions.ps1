@@ -47,7 +47,8 @@ if(-not $Routes){
 # Phase 24 closes the archived CRLF expectations and separator defect.
 # Keep historical evidence, but every new failure must now fail the batch.
 $known=@{}
-$serial='bridge','workflow','shell','usability'
+# Keep the VP1 orbit benchmark isolated, like phase 22's usability measurement.
+$serial='bridge','workflow','shell','usability','presentation'
 $style=if($Minimized){'Minimized'}else{'Normal'}
 $place=if($Minimized){@()}else{@('-qwindowgeometry','1400x900+-4000+-4000')}
 $engine=(Resolve-Path -LiteralPath $Engine).Path
@@ -106,6 +107,15 @@ foreach($route in $Routes | Where-Object { $serial -contains $_ }){ $results[$ro
 foreach($route in @($Routes | Where-Object { $results[$_].Status -eq 'FAIL' })){
     for($i=0; $i -lt $Retry -and $results[$route].Status -eq 'FAIL'; $i++){
         $first=$results[$route].Lines[0]
+        # Start-Route requires an empty directory. Preserve the failed attempt
+        # before its retry, including crashes after the final PASS assertion.
+        $attemptPath=[IO.Path]::GetFullPath("$Out/$route-attempt-$($i+1)")
+        $failedPath=[IO.Path]::GetFullPath("$Out/$route")
+        foreach($path in $attemptPath,$failedPath){
+            if(-not $path.StartsWith($outputPath+[IO.Path]::DirectorySeparatorChar,
+                [StringComparison]::OrdinalIgnoreCase)){ throw "Retry path must be inside Out" }
+        }
+        if(Test-Path -LiteralPath $failedPath){ Move-Item -LiteralPath $failedPath -Destination $attemptPath }
         $again=Get-Result (Start-Route $route)
         if($again.Status -ne 'FAIL'){ $again.Lines[0]+=" (passed on retry; first run: $first)" }
         $results[$route]=$again

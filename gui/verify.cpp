@@ -70,10 +70,14 @@ int verifyShell(Shell &shell, const QString &directory)
     const auto floatingPosition = shell.inspectorDock->pos();
     auto title = shell.inspectorDock->titleBarWidget();
     QTest::mousePress(title,Qt::LeftButton,Qt::NoModifier,QPoint(80,12));
-    QTest::mouseMove(title,QPoint(130,62),50);
-    QTest::mouseRelease(title,Qt::LeftButton,Qt::NoModifier,QPoint(130,62));
+    // Move outside the main window's docking targets. A short move over the
+    // off-desktop shell can dock the panel on release, making the following
+    // double-click float it again instead of exercising a redock.
+    QTest::mouseMove(title,QPoint(580,-288),50);
+    QTest::mouseRelease(title,Qt::LeftButton,Qt::NoModifier,QPoint(580,-288));
     QTest::qWait(100);
     check(shell.inspectorDock->pos() != floatingPosition, "mouse drag moves floating dock");
+    check(shell.inspectorDock->isFloating(), "drag ends outside docking targets");
     check(shell.grab().save(directory + "/floating.png"), "floating screenshot saved");
     QTest::mouseDClick(shell.inspectorDock->titleBarWidget(),Qt::LeftButton,Qt::NoModifier,QPoint(80,12));
     QTest::qWait(250);

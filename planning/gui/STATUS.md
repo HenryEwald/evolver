@@ -4,13 +4,16 @@ Updated: 2026-10-04
 
 ## Current state
 
-**Post-release plans approved (D-142, D-143), not started.** The
+**Post-release plans approved (D-142, D-143), in progress.** The
 [viewport design](../viewport/2026-10-04-modeling-viewport-design.md) and
 [fluid modeler design](../fluid/2026-10-04-fluid-modeler-design.md) have
 implementation plans beside them; sessions run in the order of
 [MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md),
 with per-phase summaries in `planning/viewport/validation/` and
-`planning/fluid/validation/`. Last completed: none. **Next: VP1.**
+`planning/fluid/validation/`. Last completed: VP1. **Next: FM1.**
+VP1 foundations pass the unit, Legacy presentation and full regression gates;
+see [VP1 evidence](../viewport/validation/VP1.txt). The final 95-route batch
+passes with two isolated retries; original failures are preserved.
 
 **Phase 24 audit is complete for the selected release matrix.** Cards
 [24a](sessions/24a.md) and [24b](sessions/24b.md) are closed: the legacy

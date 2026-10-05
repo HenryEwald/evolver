@@ -89,6 +89,7 @@ $notices=@{
     'MinGW-w64-runtime.txt'="$MinGW\licenses\mingw-w64\COPYING.MinGW-w64-runtime.txt"
     'winpthreads.txt'="$MinGW\licenses\winpthreads\COPYING"
     'cJSON-LICENSE.txt'=(Join-Path $repo 'gui\protocol\vendor\LICENSE')
+    'Lucide-LICENSE.txt'=(Join-Path $repo 'gui\resources\icons\lucide\LICENSE')
 }
 foreach($name in $notices.Keys) {
     Need $notices[$name] "license $name"

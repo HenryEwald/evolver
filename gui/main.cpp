@@ -8,6 +8,32 @@
 #include <QSurfaceFormat>
 #include <QTimer>
 #include <QScreen>
+#include <QDialog>
+#include <QEvent>
+#include <QLineEdit>
+
+// Real-window verification still uses production controls. Qt centres modal
+// dialogs on the desktop when their parent is outside its available screen.
+// Place those dialogs before Show so the unattended routes stay off-desktop.
+class VerificationWindows : public QObject
+{
+public:
+    explicit VerificationWindows(QWidget &root) : root(root) {}
+protected:
+    bool eventFilter(QObject *object, QEvent *event) override
+    {
+        if (event->type() == QEvent::Show || event->type() == QEvent::Move)
+            if (auto window = qobject_cast<QWidget *>(object))
+                if (window->isWindow()) {
+                    if (event->type() == QEvent::Show) window->setWindowOpacity(0.99);
+                    if (window->pos().x() >= 0 || window->pos().y() >= 0)
+                        window->move(&root == window ? QPoint(-4000, -4000) : root.pos() + QPoint(80, 80));
+                }
+        return QObject::eventFilter(object, event);
+    }
+private:
+    QWidget &root;
+};
 
 int verifyJiggle(Shell &,Engine &,const QString &,const QString &);
 int verifyTopologyToggles(Shell &,Engine &,const QString &,const QString &);
@@ -44,6 +70,12 @@ int main(int argc, char **argv)
 {
     // Desktop OpenGL is required for the native feasibility gate.
     QCoreApplication::setAttribute(Qt::AA_UseDesktopOpenGL);
+    bool verifying = false;
+    for (int i = 1; i < argc; ++i)
+        if (QString::fromLocal8Bit(argv[i]).startsWith("--verify")) verifying = true;
+    // Set before QApplication so the verification pickers use Qt widgets and
+    // their existing QTimer automation, rather than a native modal loop.
+    if (verifying) QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QSurfaceFormat format;
     format.setVersion(2,1);
     format.setDepthBufferSize(24);
@@ -51,10 +83,29 @@ int main(int argc, char **argv)
     QSurfaceFormat::setDefaultFormat(format);
     QApplication app(argc,argv);
     Shell shell;
+    VerificationWindows verificationWindows(shell);
+    if (verifying) app.installEventFilter(&verificationWindows);
     const auto available = shell.screen()->availableGeometry();
     shell.resize(qMin(1280,available.width()-40),qMin(800,available.height()-60));
     shell.move(available.center() - QPoint(shell.width()/2,shell.height()/2));
+    // The shell's explicit move overrides Qt's command-line geometry. Real
+    // verification windows must stay off the user's desktop, including popups.
+    if (verifying) {
+        shell.move(-4000, -4000);
+        // Qt 6.8.3 qwindowswindow.cpp::setVisible fires full exposure for
+        // native layered windows, which do not rely on desktop WM_PAINT.
+        // Global compositor opacity leaves the hardware GL framebuffer intact.
+        shell.setWindowOpacity(0.99);
+    }
     shell.show();
+    if (verifying) QTimer::singleShot(250, &shell, [&shell] {
+        shell.activateWindow();
+        shell.raise();
+        // Establish the Qt focus fixture even when Windows refuses foreground
+        // activation of an entirely off-desktop unattended window.
+        QApplication::setActiveWindow(&shell);
+        shell.input->setFocus();
+    });
     const auto args = app.arguments();
     if (args.size() == 3 && args[1] == "--verify") {
         QTimer::singleShot(1000,&shell,[&] { app.exit(verifyShell(shell,args[2])); });

@@ -43,4 +43,5 @@ cJSON 1.7.19
 The installer is built with Inno Setup 6.7.3 (https://jrsoftware.org/).
 
 Lucide icons (ISC License; portions from Feather, MIT License), pinned tag 0.468.0
-  Vendored SVG sources and full license: gui/resources/icons/lucide/LICENSE.
+  Full license: Lucide-LICENSE.txt. Vendored SVG sources:
+  gui/resources/icons/lucide/ (https://github.com/lucide-icons/lucide).

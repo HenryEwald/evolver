@@ -32,6 +32,8 @@
 
 int verifyWorkflow(Shell &shell, Engine &engine, const QString &directory)
 {
+    // Pixel evidence is compared in the phase-17 Legacy picture (viewport design VD-5).
+    shell.viewport->setPresentation(ViewPresentation::legacy());
     QDir().mkpath(directory);
     QFile checks(directory + "/checks.txt");
     if (!checks.open(QIODevice::WriteOnly | QIODevice::Text)) return 2;
@@ -127,7 +129,14 @@ int verifyWorkflow(Shell &shell, Engine &engine, const QString &directory)
             dialog->setDirectory(spacedDirectory);
             dialog->selectFile(spacedCube);
             selected=true;
-        } else QMetaObject::invokeMethod(dialog,"accept",Qt::QueuedConnection);
+        } else {
+            // A shown picker can clear selectFile's initial selection during
+            // its asynchronous directory load. Use its production filename
+            // input, as a user does, before accepting the real modal handler.
+            if (auto name = dialog->findChild<QLineEdit *>("fileNameEdit"))
+                name->setText(QFileInfo(spacedCube).fileName());
+            QMetaObject::invokeMethod(dialog,"accept",Qt::QueuedConnection);
+        }
     });
     picker.start(200);
     action("openModelAction")->trigger();

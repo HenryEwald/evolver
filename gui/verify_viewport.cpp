@@ -66,6 +66,8 @@ int engineWindows(qint64) { return -1; }
 
 int verifyViewport(Shell &shell, Engine &engine, const QString &directory)
 {
+    // Pixel evidence is compared in the phase-17 Legacy picture (viewport design VD-5).
+    shell.viewport->setPresentation(ViewPresentation::legacy());
     // Phase 09: the real GUI renders the real engine's real captured geometry
     // in the same window as its console, and the camera it navigates is the
     // engine's own view_matrix.
