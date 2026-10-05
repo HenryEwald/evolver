@@ -1,7 +1,5 @@
 # Modeling-grade viewport and desktop polish Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Give the desktop GUI a Fusion/ANSYS-grade viewport (view cube, triad, standard views, pivot orbit, presets, perspective display, visual styles, mesh display, section plane) and polished chrome (icons, HUD, theme, live Model tree, context menus, hover), with no engine change.
 
 **Architecture:** `Viewport` stays the `QOpenGLWidget` and delegates to new focused units: `ViewPresentation` (local display settings), `SceneRenderer` (GPU passes), `NavigationController` + camera math (all navigation composed into the engine's `view_matrix`), `ViewCube` (pure geometry and hit-testing), `SectionTool`, `ViewportHud` and `Theme`. Pure logic is tested by a new no-window `evolver-gui-unit` executable; every phase also adds one real-window `--verify-*` route.

@@ -1,7 +1,5 @@
 # Fluid modeler Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** A Design workspace where a fluids engineer builds capillary problems from parametric primitives and sketches, and a generator that emits ordinary Evolver datafiles with exact contact-line integrals, a solve program and engineering results.
 
 **Architecture:** A GUI-owned `Fluid::FluidDesign` document (`.evfd`) is evaluated into faces with exact surface types, meshed, classified (free, wetted, corner, pinned) and compiled by `Fluid::Generator` into the existing `Authoring::ModelDocument` and `Authoring::ProgramDocument`, so Preview, Apply, source maps and validation are the V02–V13 machinery. Wall fields come from a small symbolic polynomial/Fourier module. The engine stays the numerical authority; physics gates compare against known solutions.
