@@ -15,6 +15,7 @@
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <arpa/inet.h>
+#include <netinet/tcp.h>
 #include <unistd.h>
 #endif
 
@@ -2068,6 +2069,7 @@ static THREAD_RESULT writer(void *unused)
 int bridge_open(int *argc,char ***argv)
 {
   struct sockaddr_in address; uint64_t deadline; cJSON *j,*p;
+  int no_delay=1;
 #ifdef WIN32
   WSADATA wsa; DWORD timeout=2000;
   int wide_argc,i;
@@ -2093,6 +2095,10 @@ int bridge_open(int *argc,char ***argv)
       strlen((*argv)[3])!=32 || strspn((*argv)[3],"0123456789abcdef")!=32) exit(2);
   strcpy(bridge.session,(*argv)[3]);
   bridge.socket=socket(AF_INET,SOCK_STREAM,0);
+  /* D-151: control frames have separate header/payload writes. Do not hold
+     the payload waiting for an acknowledgement of a small header packet. */
+  if(setsockopt(bridge.socket,IPPROTO_TCP,TCP_NODELAY,
+               (const char *)&no_delay,sizeof(no_delay))) exit(2);
   memset(&address,0,sizeof(address)); address.sin_family=AF_INET;
   address.sin_addr.s_addr=htonl(INADDR_LOOPBACK);
   address.sin_port=htons((unsigned short)atoi((*argv)[2]));

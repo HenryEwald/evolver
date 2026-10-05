@@ -126,6 +126,7 @@ bool isSpace(char ch)
 QVector<SourceToken> tokenize(const QByteArray &bytes)
 {
     QVector<SourceToken> result;
+    result.reserve(bytes.size()/6);
     qsizetype at=0;
     auto add=[&](SourceToken::Kind kind,qsizetype begin,qsizetype end) {
         result.append({kind,begin,end});
@@ -425,6 +426,7 @@ AuthorId retainedId(const ModelDocument *previous, const QString &kind,
 QVector<QPair<QByteArray,QPair<qsizetype,qsizetype>>> words(const Line &line)
 {
     QVector<QPair<QByteArray,QPair<qsizetype,qsizetype>>> result;
+    result.reserve(8);
     qsizetype at=0;
     // 21c: commas outside parentheses separate words too (measured:
     // `1  0.0, 0.0, 0.5` and `1  0.0,0.0,0.5` give vertex 1 z = 0.5), while
@@ -656,6 +658,11 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     addLink(result,file,result.document.authorId,0,file.bytes.size(),QStringLiteral("primary"));
     enum Section { Header, Vertices, Edges, Facets, Bodies, Read } section=Header;
     QHash<QString,AuthorId> vertexIds,edgeIds,facetIds,constraintIds,boundaryIds;
+    if(previous) {
+        vertexIds.reserve(previous->vertices.size()+1);
+        edgeIds.reserve(previous->edges.size()+1);
+        facetIds.reserve(previous->facets.size());
+    }
     // V08-01: quantity and named method instance names, lower case (the
     // engine's global symbol lookup ignores case).
     QHash<QString,AuthorId> quantityIds,instanceIds;
@@ -1304,6 +1311,11 @@ ParseResult parse(const SourceFile &file, const ModelDocument *previous,
     QVector<PendingEdge> pendingEdges;
     QVector<PendingFacet> pendingFacets;
     QVector<PendingBody> pendingBodies;
+    if(previous) {
+        pendingEdges.reserve(previous->edges.size()+1);
+        pendingFacets.reserve(previous->facets.size());
+        pendingBodies.reserve(previous->bodies.size());
+    }
     QString unconvertedHeader;   // V14: the row of the last unconverted header line
     QByteArray headerFirst;      // 21o
     QSet<QByteArray> evolutionSeen;   // 21o: evolution settings already read

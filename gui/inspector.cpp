@@ -26,6 +26,7 @@
 #include "shell.h"
 #include "actions.h"
 #include "engine.h"
+#include <QApplication>
 #include "selection.h"
 #include "viewport.h"
 #include <QComboBox>
@@ -377,15 +378,14 @@ void Shell::applyElementPage()
         requestElementPage(browseType, 0);
     pumpElementQueries();
     renderSelection();
-    // The selection's own constraint list, boundary and boundary parameters
-    // are what the Model panel scopes an assignment to.
-    renderModel();
+    // D-154: the sole caller refreshes the Model panel immediately after this
+    // page/selection update; do not rebuild the same controls twice.
 }
 
 void Shell::renderBrowser()
 {
-    auto list = findChild<QListWidget *>("browseList");
-    auto pageLabel = findChild<QLabel *>("browsePageLabel");
+    auto list = persistentControl<QListWidget *>("browseList");
+    auto pageLabel = persistentControl<QLabel *>("browsePageLabel");
     if (!list || !pageLabel) return;
     const QSignalBlocker block(list);
     list->clear();
@@ -474,8 +474,13 @@ void Shell::renderSelection()
 {
     viewport->setProperty("selectionCurrent",selection.isSet() && !selectionStale && engine &&
         selection.generation==engine->stateGeneration && selection.revision==engine->stateRevision);
-    for(auto dialog : findChildren<QDialog *>())
-        if(auto form=dynamic_cast<ActionForm *>(dialog))
+    // ActionForm is a QDialog even when its parent is the Program dock.
+    // Enumerate windows instead of walking every control in the shell.
+    for(auto window : QApplication::topLevelWidgets()) {
+        // A parented QDialog is still a top-level window; QWidget ancestry
+        // stops at that window boundary. QObject ownership includes it.
+        QObject *owner=window;while(owner&&owner!=this)owner=owner->parent();
+        if(auto form=owner?dynamic_cast<ActionForm *>(window):nullptr)
             if(form->objectName().startsWith("actionForm_mesh.") ||
                form->objectName()=="actionForm_analysis.mean_curvature" ||
                form->objectName()=="actionForm_analysis.vertexnormal" ||
@@ -484,9 +489,10 @@ void Shell::renderSelection()
                form->objectName()=="actionForm_analysis.valence" ||
                form->objectName()=="actionForm_analysis.oid" ||
                (Actions::find(form->objectName().mid(11)) && Actions::find(form->objectName().mid(11))->coverageRow=="analysis.geometry_queries")) form->refresh();
+    }
     if (!selectionForm) return;
-    auto summary = findChild<QLabel *>("selectionSummary");
-    auto note = findChild<QLabel *>("selectionNote");
+    auto summary = persistentControl<QLabel *>("selectionSummary");
+    auto note = persistentControl<QLabel *>("selectionNote");
     while (selectionForm->rowCount()) selectionForm->removeRow(0);
 
     // A reload retires every selection: an ID from another generation names

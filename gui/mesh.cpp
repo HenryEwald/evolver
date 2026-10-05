@@ -381,7 +381,7 @@ void Shell::renderMesh()
     const auto mesh=have?flatten(engine->stateValues.value("mesh_counts").toObject())
                         :QMap<QString,QString>();
     auto text=[this](const char *name,const QString &value) {
-        if(auto label=findChild<QLabel *>(name)) label->setText(value);
+        if(auto label=persistentControl<QLabel *>(name)) label->setText(value);
     };
 
     text("meshModelLabel",!loaded?QString("no model loaded"):
@@ -467,7 +467,7 @@ void Shell::renderMesh()
             QMap<QString,QString> values{{"selector",selector}};
             const auto modeName=button->property("meshMode").toString();
             if(!modeName.isEmpty())
-                if(auto combo=findChild<QComboBox *>(modeName))
+                if(auto combo=persistentControl<QComboBox *>(modeName))
                     values.insert("mode",combo->currentText());
             QString problem;
             if(auto spec=Actions::find(id)) {

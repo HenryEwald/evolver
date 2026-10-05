@@ -297,10 +297,10 @@ void Shell::renderAnalysis()
         engine->stateValues.value("model_present").toBool();
     const auto caps=have?engine->stateValues.value("capabilities").toObject():QJsonObject();
     const auto quantities=have?engine->stateValues.value("quantities").toArray():QJsonArray();
-    auto qlist=findChild<QListWidget *>("analysisQuantityList");
-    auto mlist=findChild<QListWidget *>("analysisMethodList");
-    auto qchoice=findChild<QComboBox *>("analysisQuantityChoice");
-    auto mchoice=findChild<QComboBox *>("analysisMethodChoice");
+    auto qlist=persistentControl<QListWidget *>("analysisQuantityList");
+    auto mlist=persistentControl<QListWidget *>("analysisMethodList");
+    auto qchoice=persistentControl<QComboBox *>("analysisQuantityChoice");
+    auto mchoice=persistentControl<QComboBox *>("analysisMethodChoice");
     const auto oldq=qchoice->currentText(),oldm=mchoice->currentText();
     qlist->clear(); mlist->clear(); qchoice->clear(); mchoice->clear();
     int methods=0;
@@ -326,17 +326,17 @@ void Shell::renderAnalysis()
     }
     if(qchoice->findText(oldq)>=0) qchoice->setCurrentText(oldq);
     if(mchoice->findText(oldm)>=0) mchoice->setCurrentText(oldm);
-    findChild<QLabel *>("analysisQuantitySummary")->setText(!have?
+    persistentControl<QLabel *>("analysisQuantitySummary")->setText(!have?
         "No model state published.":QString("%1 quantities, %2 attached method instances%3; everything_quantities %4")
         .arg(quantities.size()).arg(methods)
         .arg(engine->stateValues.value("detail_truncated").toBool()?"; detail truncated":"")
         .arg(engine->stateValues.value("everything_quantities").toBool()?1:0));
     qchoice->setEnabled(!quantities.isEmpty()); mchoice->setEnabled(methods>0);
-    findChild<QPushButton *>("analysisQuantityApply")->setEnabled(!quantities.isEmpty());
-    findChild<QPushButton *>("analysisMethodApply")->setEnabled(methods>0);
+    persistentControl<QPushButton *>("analysisQuantityApply")->setEnabled(!quantities.isEmpty());
+    persistentControl<QPushButton *>("analysisMethodApply")->setEnabled(methods>0);
 
     const auto so=secondOrder(engine);
-    findChild<QLabel *>("analysisFactorizer")->setText(so.isEmpty()?"Factorizer: unknown":
+    persistentControl<QLabel *>("analysisFactorizer")->setText(so.isEmpty()?"Factorizer: unknown":
         "Factorizer: "+so.value("factorizer").toString()+
         " | augmented: "+so.value("augmented_hessian").toString()+
         " | epsilon "+so.value("epsilon").toString()+
@@ -347,7 +347,7 @@ void Shell::renderAnalysis()
     for(const auto &id : secondOrderFlowActions()) {
         const auto action=Actions::find(id);
         const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
-        if(auto button=findChild<QPushButton *>("secondOrder_"+id)) {
+        if(auto button=persistentControl<QPushButton *>("secondOrder_"+id)) {
             button->setEnabled(status.usable());
             button->setToolTip(status.usable()?action->summary:status.explanation);
         }
@@ -356,28 +356,28 @@ void Shell::renderAnalysis()
         "linear_metric","inverse_metric","quantities_only","bunch_kaufman","squared_gradient",
         "force_positive_definite","sparse_constraints","function_quantity_sparse"};
     for(const auto &key : keys) {
-        auto box=findChild<QCheckBox *>("analysisToggle_"+key);
+        auto box=persistentControl<QCheckBox *>("analysisToggle_"+key);
         box->setChecked(so.value(key).toBool());
         const auto status=Actions::availability(*Actions::find("hessian."+key),publishedValues(),haveEngineState());
         box->setEnabled(!so.isEmpty() && status.usable());
         box->setToolTip(status.usable()?QString():status.explanation);
     }
-    auto metis=findChild<QPushButton *>("analysisMetisFactor");
+    auto metis=persistentControl<QPushButton *>("analysisMetisFactor");
     metis->setEnabled(caps.value("metis_partitioning").toBool());
     metis->setToolTip(metis->isEnabled()?"The engine was compiled with METIS.":
         "Unavailable: capability metis_partitioning is false for this build.");
     for(const auto &name : {"analysisHessian","analysisSeek","analysisConsistency","analysisHistogram"})
-        if(auto button=findChild<QPushButton *>(name)) button->setEnabled(have);
+        if(auto button=persistentControl<QPushButton *>(name)) button->setEnabled(have);
     for(const auto &id : QStringList{"mid_edge","mid_facet","midv","tetra_point","triple_point","axial_point","dihedral","sqcurve"}) {
         const auto action=Actions::find("analysis."+id);
         const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
-        auto button=findChild<QPushButton *>("geometryQuery_"+id);
+        auto button=persistentControl<QPushButton *>("geometryQuery_"+id);
         if(button) { button->setEnabled(status.usable()); button->setToolTip(status.usable()?action->summary:status.explanation); }
     }
     for(const auto &id : QStringList{"history","list_procedures","datafilename","date_and_time","topinfo","bottominfo","total","length","area","valence","oid"}) {
         const auto action=Actions::find("analysis."+id);
         const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
-        auto button=findChild<QPushButton *>("information_"+id);
+        auto button=persistentControl<QPushButton *>("information_"+id);
         button->setEnabled(status.usable());
         button->setToolTip(status.usable()?action->summary:status.explanation);
     }
@@ -386,8 +386,8 @@ void Shell::renderAnalysis()
     for(const auto &word : QStringList{"boundary_curvature","normal_curvature","mean_curvature_integral","sqgauss","conf_edge","div_normal_curvature","kusner","effective_area"}) {
         const auto action=Actions::find("curvature."+word);
         const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
-        auto button=findChild<QPushButton *>("curvatureControl_"+word);
-        auto label=findChild<QLabel *>("curvatureState_"+word);
+        auto button=persistentControl<QPushButton *>("curvatureControl_"+word);
+        auto label=persistentControl<QLabel *>("curvatureState_"+word);
         const bool applicable=curvature.value(word+"_applicable").toBool();
         anyCurvature |= applicable;
         button->setVisible(applicable); label->setVisible(applicable);
@@ -395,18 +395,18 @@ void Shell::renderAnalysis()
         label->setText(!curvature.contains(word)?"unknown":curvature.value(word).toBool()?"on":"off");
         label->setToolTip(status.explanation);
     }
-    findChild<QGroupBox *>("curvatureSettingsPanel")->setVisible(anyCurvature);
+    persistentControl<QGroupBox *>("curvatureSettingsPanel")->setVisible(anyCurvature);
     for(const auto &id : diagnosticActions()) {
         const auto action=Actions::find(id);
         const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
-        if(auto button=findChild<QPushButton *>("diagnosticControl_"+id)) {
+        if(auto button=persistentControl<QPushButton *>("diagnosticControl_"+id)) {
             button->setEnabled(status.usable()); button->setToolTip(status.usable()?action->summary:status.explanation);
         }
     }
     for(const auto &id : optionalBuildActions()) {
         const auto action=Actions::find(id);
         const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
-        if(auto button=findChild<QPushButton *>("optionalControl_"+id)) {
+        if(auto button=persistentControl<QPushButton *>("optionalControl_"+id)) {
             button->setEnabled(status.usable()); button->setToolTip(status.usable()?action->summary:status.explanation);
         }
     }
@@ -414,18 +414,18 @@ void Shell::renderAnalysis()
     for(const auto &word : platformWords()) {
         const auto action=Actions::find("platform."+word);
         const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
-        auto button=findChild<QPushButton *>("platformControl_"+word);
+        auto button=persistentControl<QPushButton *>("platformControl_"+word);
         button->setEnabled(status.usable()); button->setToolTip(status.usable()?action->summary:status.explanation);
-        findChild<QLabel *>("platformState_"+word)->setText(!platformState.contains(word)?"unknown":platformState.value(word).toBool()?"on":"off");
+        persistentControl<QLabel *>("platformState_"+word)->setText(!platformState.contains(word)?"unknown":platformState.value(word).toBool()?"on":"off");
     }
     const auto outputState=publishedValues().value("output_settings").toObject();
     for(const auto &id : outputActions()) {
         const auto action=Actions::find(id);
         const auto status=Actions::availability(*action,publishedValues(),haveEngineState());
-        auto button=findChild<QPushButton *>("outputControl_"+id);
+        auto button=persistentControl<QPushButton *>("outputControl_"+id);
         button->setEnabled(status.usable()); button->setToolTip(status.usable()?action->summary:status.explanation);
         const QString word=id.section('.',1);
-        auto label=findChild<QLabel *>("outputState_"+word);
+        auto label=persistentControl<QLabel *>("outputState_"+word);
         if(id=="output.warning_messages")
             label->setText(outputState.contains("warning_messages_new")?
                 outputState.value("warning_messages_new").toString()+" new":QString());

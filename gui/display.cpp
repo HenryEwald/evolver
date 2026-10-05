@@ -434,7 +434,11 @@ void Shell::renderDisplay()
     if(valid) {
         viewport->published=current;
         viewport->committed=current;
-        if(!viewport->previewing) { viewport->camera=current; viewport->update(); }
+        if(!viewport->previewing) {
+            const bool changed=viewport->camera.dimension!=current.dimension || viewport->camera.view!=current.view;
+            viewport->camera=current;
+            if(changed) viewport->update();
+        }
     }
     for(const auto &id : QStringList{"display.open","display.show","display.show_expr",
                                     "display.show_default","display.show_expr_default",
@@ -443,7 +447,7 @@ void Shell::renderDisplay()
                                     "display.rotate_u","display.rotate_d","display.rotate_r","display.rotate_l",
                                     "display.rotate_c","display.rotate_C","display.navigate","display.surface_zoom"}) {
         const auto status=Actions::availability(*Actions::find(id),publishedValues(),haveEngineState());
-        auto button=findChild<QPushButton *>("displayControl_"+id);
+        auto button=persistentControl<QPushButton *>("displayControl_"+id);
         button->setEnabled(status.usable());
         button->setToolTip(status.usable()?Actions::find(id)->summary:status.explanation);
     }
@@ -467,7 +471,7 @@ void Shell::renderDisplay()
             backendLines << cells.join("  ");
         }
     }
-    findChild<QLabel *>("displayBackendValues")->setText(have?backendLines.join("\n"):"No model backend arrays.");
+    persistentControl<QLabel *>("displayBackendValues")->setText(have?backendLines.join("\n"):"No model backend arrays.");
 
     // Hand the renderer exactly what the engine published; a field the engine
     // did not publish is left at its previous value and `known` says so.
@@ -506,9 +510,9 @@ void Shell::renderDisplay()
     if(state.textsTruncated) captions << "Some engine annotations exceed the publication budget and are omitted.";
     captions << "Backend colorfile: "+block.value("colorfile").toString();
     captions << caps.value("display_colormap_reason").toString();
-    findChild<QLabel *>("displayTexts")->setText(have?captions.join("\n"):"No model annotations.");
+    persistentControl<QLabel *>("displayTexts")->setText(have?captions.join("\n"):"No model annotations.");
 
-    auto summary=findChild<QLabel *>("displaySummary");
+    auto summary=persistentControl<QLabel *>("displaySummary");
     if(!have) summary->setText("The engine has published no display state.");
     else summary->setText(QString(
         "Periodic mode %1, %2 view transform(s)%3, clip_view %4, slice_view %5, "
@@ -540,11 +544,11 @@ void Shell::renderDisplay()
         sliceValues << entry.toString();
     if(!sliceValues.isEmpty())
         rows << "slice_coeff = {"+sliceValues.join(", ")+"}";
-    findChild<QLabel *>("displayPlanes")->setText(rows.isEmpty()
+    persistentControl<QLabel *>("displayPlanes")->setText(rows.isEmpty()
         ? "No clipping or slicing coefficients published."
         : rows.join("\n"));
 
-    findChild<QLabel *>("displayCopies")->setText(!have?"-":QString(
+    persistentControl<QLabel *>("displayCopies")->setText(!have?"-":QString(
         "transform_count %1, transform_depth %2, generators %3, expression \"%4\"%5")
         .arg(block.value("transform_count").toString())
         .arg(block.value("transform_depth").toString())
@@ -553,7 +557,7 @@ void Shell::renderDisplay()
         .arg(block.value("transform_swap_colors").toBool()
              ? ", some transforms swap front and back colours" : ""));
 
-    auto mode=findChild<QComboBox *>("displayTorusMode");
+    auto mode=persistentControl<QComboBox *>("displayTorusMode");
     const auto published=block.value("torus_display_mode").toString();
     const QString spelled=published=="raw"?"raw_cells":
         published=="clipped"?"clipped_cells":
@@ -561,26 +565,26 @@ void Shell::renderDisplay()
     if(!spelled.isEmpty() && mode->findText(spelled)>=0) mode->setCurrentText(spelled);
     const bool torus=caps.value("torus").toBool();
     mode->setEnabled(torus);
-    auto modeApply=findChild<QPushButton *>("displayTorusApply");
+    auto modeApply=persistentControl<QPushButton *>("displayTorusApply");
     modeApply->setEnabled(torus);
     modeApply->setToolTip(torus?"Sends the engine's own periodic display command."
         :"Unavailable: capability torus is false for the loaded model.");
 
     if(have) {
-        findChild<QSpinBox *>("displayTransformDepth")
+        persistentControl<QSpinBox *>("displayTransformDepth")
             ->setValue(block.value("transform_depth").toString().toInt());
-        findChild<QLineEdit *>("displayTransformExpr")
+        persistentControl<QLineEdit *>("displayTransformExpr")
             ->setText(block.value("transform_expr").toString());
-        findChild<QLineEdit *>("displayThickness")
+        persistentControl<QLineEdit *>("displayThickness")
             ->setText(block.value("thickness").toString());
-        findChild<QLineEdit *>("displayCurveTolerance")
+        persistentControl<QLineEdit *>("displayCurveTolerance")
             ->setText(block.value("string_curve_tolerance").toString());
-        findChild<QComboBox *>("displayLabels")
+        persistentControl<QComboBox *>("displayLabels")
             ->setCurrentText(block.value("labels").toString()=="id"?"on":"off");
     }
 
     for(const auto &item : checkToggles()) {
-        auto box=findChild<QCheckBox *>("displayToggle_"+item.first);
+        auto box=persistentControl<QCheckBox *>("displayToggle_"+item.first);
         if(!box) continue;
         const auto value=block.value(item.first);
         box->setChecked(value.isBool() && value.toBool());
@@ -592,8 +596,8 @@ void Shell::renderDisplay()
             : status.explanation);
     }
     for(const auto &item : flipKeys()) {
-        auto label=findChild<QLabel *>("displayFlipState_"+item.first);
-        auto button=findChild<QPushButton *>("displayFlip_"+item.first);
+        auto label=persistentControl<QLabel *>("displayFlipState_"+item.first);
+        auto button=persistentControl<QPushButton *>("displayFlip_"+item.first);
         const auto value=block.value(item.first);
         if(label) label->setText(!value.isBool()?"unknown"
             :value.toBool()?"now on":"now off");
@@ -606,6 +610,6 @@ void Shell::renderDisplay()
                             "displayThicknessApply","displayCurveToleranceApply",
                             "displayLabelsApply","displayTransformDepthApply",
                             "displayTransformExprApply","displayCentre"})
-        if(auto button=findChild<QPushButton *>(name)) button->setEnabled(have);
+        if(auto button=persistentControl<QPushButton *>(name)) button->setEnabled(have);
     displayRefreshing=false;
 }

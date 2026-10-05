@@ -613,6 +613,15 @@ zero-filled, and components past the third are dropped. A corner's `ecolor` and
 `etype` describe the facet edge leaving it, which is how the soapfilm model's
 visible wireframe travels with the facet record.
 
+D-146 (VP3 prerequisite closure): the bridge adds the existing
+`CONSTRAINT_EDGE` bit (0x20) to visible source edges with an edge constraint
+whose two endpoints both have active membership in that same constraint.
+Inactive one-sided guards, vertex-only membership, hidden edges, synthetic
+edges and edges of constraint facets do not acquire the bit. This read-only
+classification repairs graphgen's historical edge `HIT_WALL` test, whose bit
+is maintained only on vertices. Record sizes, encoding and all other bits
+remain unchanged; no GUI inference or solver state change is involved.
+
 **When it is published.** Capture runs on the interpreter owner inside the
 ordinary `graphgen()` pipeline, driven by the engine's own `display()`, so it
 is the existing Evolver display route and not a second one. Publication waits

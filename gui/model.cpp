@@ -389,7 +389,7 @@ void Shell::renderModel()
     const auto values=have?engine->stateValues:QJsonObject();
     const bool loaded=have && values.value("model_present").toBool();
     auto text=[this](const char *name,const QString &value) {
-        if(auto label=findChild<QLabel *>(name)) label->setText(value);
+        if(auto label=persistentControl<QLabel *>(name)) label->setText(value);
     };
 
     QString why;
@@ -403,7 +403,7 @@ void Shell::renderModel()
     // One field per published parameter. The published string is the field's
     // value; a field the user changed is pending until the engine publishes
     // the new value, and is said to be.
-    auto parameterHost=findChild<QWidget *>("modelParameterHost");
+    auto parameterHost=persistentControl<QWidget *>("modelParameterHost");
     auto parameterForm=parameterHost?
         qobject_cast<QFormLayout *>(parameterHost->layout()):nullptr;
     if(parameterForm) {
@@ -481,7 +481,7 @@ void Shell::renderModel()
     }
 
     // ---- bodies ------------------------------------------------------------
-    auto bodyHost=findChild<QWidget *>("modelBodyHost");
+    auto bodyHost=persistentControl<QWidget *>("modelBodyHost");
     auto bodyForm=bodyHost?qobject_cast<QFormLayout *>(bodyHost->layout()):nullptr;
     if(bodyForm) {
         while(bodyForm->rowCount()) bodyForm->removeRow(0);
@@ -604,7 +604,7 @@ void Shell::renderModel()
     }
 
     // ---- constraints -------------------------------------------------------
-    auto constraintList=findChild<QListWidget *>("modelConstraintList");
+    auto constraintList=persistentControl<QListWidget *>("modelConstraintList");
     if(constraintList) {
         const QSignalBlocker block(constraintList);
         const auto constraints=values.value("constraints").toArray();
@@ -643,7 +643,7 @@ void Shell::renderModel()
     }
 
     // ---- boundaries --------------------------------------------------------
-    auto boundaryList=findChild<QListWidget *>("modelBoundaryList");
+    auto boundaryList=persistentControl<QListWidget *>("modelBoundaryList");
     QJsonObject currentBoundaryEntry;
     if(boundaryList) {
         const QSignalBlocker block(boundaryList);
@@ -690,7 +690,7 @@ void Shell::renderModel()
     // The boundary parameters of the selected vertex, when it is on one. These
     // are the stored quantities: the coordinates are a function of them, which
     // is why editing them is how such a vertex moves.
-    auto boundaryParameterHost=findChild<QWidget *>("modelBoundaryParameterHost");
+    auto boundaryParameterHost=persistentControl<QWidget *>("modelBoundaryParameterHost");
     auto boundaryParameterForm=boundaryParameterHost?
         qobject_cast<QFormLayout *>(boundaryParameterHost->layout()):nullptr;
     if(boundaryParameterForm) {
@@ -781,7 +781,7 @@ void Shell::renderModel()
 
     auto previewFor=[this,&selector](const char *buttonName,const QString &valueKey,
                                      const QString &value) {
-        auto button=findChild<QPushButton *>(buttonName);
+        auto button=persistentControl<QPushButton *>(buttonName);
         if(!button) return QString();
         const auto spec=Actions::find(button->property("actionId").toString());
         if(!spec) return QString();
@@ -825,7 +825,7 @@ void Shell::renderModel()
          "Commands these buttons would send:\n"+boundaryPreview.join('\n'));
 
     // ---- capability and selection enablement -------------------------------
-    for(auto button : findChildren<QPushButton *>()) {
+    for(auto button : modelPanelDock->findChildren<QPushButton *>()) {
         const auto id=button->property("actionId").toString();
         if(id.isEmpty() || !button->objectName().startsWith("model")) continue;
         const auto spec=Actions::find(id);

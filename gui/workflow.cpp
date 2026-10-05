@@ -285,6 +285,7 @@ bool Shell::openModel(const QString &path)
 
 void Shell::noteModelLoaded(const QString &path,int record)
 {
+    ghostCandidatePath=path;ghostCandidateGeneration=engine?engine->stateGeneration+1:0;
     loadedModelPath=path.isEmpty()?QString():QFileInfo(path).absoluteFilePath();
     // V13: what was loaded, and by which history record. A dump is an evolved
     // surface: it is recorded as a snapshot so nothing later presents it, or

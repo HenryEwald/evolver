@@ -166,6 +166,33 @@ double *out;
 *          declares graph_capabilities 0, so graphgen tessellates them.
 */
 
+/* D-146: graphgen's historical HIT_WALL test reads an edge attribute,
+   although constraint projection maintains that bit on vertices only.
+   The bridge classifies the source edge from its constraint map and both
+   endpoints' active membership. No expression evaluation or solver writes;
+   a shared inactive one-sided guard is not a contact edge. */
+static unsigned int geom_edge_type ARGS((unsigned int,edge_id,facet_id));
+static unsigned int geom_edge_type(type,e_id,f_id)
+unsigned int type;
+edge_id e_id;
+facet_id f_id;
+{
+  conmap_t *map;
+  unsigned int i;
+  vertex_id tail,head;
+  if ( (type & EBITS) == INVISIBLE_EDGE ) return type;
+  if ( !valid_id(e_id) || id_type(e_id) != EDGE ) return type;
+  if ( valid_id(f_id) && (get_fattr(f_id) & CONSTRAINT) ) return type;
+  map = get_e_constraint_map(e_id);
+  tail = get_edge_tailv(e_id);
+  head = get_edge_headv(e_id);
+  for ( i = 1 ; i <= map[0] ; i++ )
+    if ( get_v_constraint_status(tail,map[i]&CONMASK) &&
+         get_v_constraint_status(head,map[i]&CONMASK) )
+      return type | CONSTRAINT_EDGE;
+  return type;
+}
+
 static void geom_edge(g,e_id)
 struct graphdata *g;
 edge_id e_id;
@@ -183,7 +210,7 @@ edge_id e_id;
   geom_u64(&geom_edges,(unsigned long long)g[1].v_id);
   geom_u64(&geom_edges,(unsigned long long)e_id);
   geom_u32(&geom_edges,(unsigned long)(unsigned int)g[0].ecolor);
-  geom_u32(&geom_edges,(unsigned long)(unsigned int)(unsigned short)g[0].etype);
+  geom_u32(&geom_edges,geom_edge_type((unsigned short)g[0].etype,e_id,NULLID));
   geom_u32(&geom_edges,(unsigned long)(unsigned int)g[0].flags);
   geom_u32(&geom_edges,(unsigned long)(unsigned int)graph_transform_index);
   geom_snap.edges++;
@@ -215,7 +242,7 @@ facet_id f_id;
        one without inventing an identity (phase 17). */
     geom_u32(&geom_facets,(unsigned long)(unsigned int)g[i].ecolor);
     geom_u32(&geom_facets,
-        (unsigned long)(unsigned int)(unsigned short)g[i].etype);
+        geom_edge_type((unsigned short)g[i].etype,g[i].id,f_id));
     geom_u64(&geom_facets,(unsigned long long)g[i].id);
   }
   geom_u64(&geom_facets,(unsigned long long)f_id);

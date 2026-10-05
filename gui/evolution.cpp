@@ -472,19 +472,19 @@ void Shell::renderSolver()
         const QString id="evolve."+QString(word);
         const auto spec=Actions::find(id);
         const auto status=Actions::availability(*spec,publishedValues(),haveEngineState());
-        auto button=findChild<QPushButton *>("solverControl_"+id);
+        auto button=persistentControl<QPushButton *>("solverControl_"+id);
         button->setEnabled(status.usable()); button->setToolTip(status.usable()?spec->summary:status.explanation);
         const auto value=topology.value(word);
         const auto text=value.isUndefined()?QString("unknown"):
             value.isBool()?(value.toBool()?QString("on"):QString("off")):value.toString();
-        findChild<QLabel *>("topologyState_"+id)->setText(text);
+        persistentControl<QLabel *>("topologyState_"+id)->setText(text);
     }
     const auto flow=publishedValues().value("flow_settings").toObject();
     for(const auto &word : flowModelWords()) {
         const QString id="flow."+word;
         const auto spec=Actions::find(id);
         const auto status=Actions::availability(*spec,publishedValues(),haveEngineState());
-        auto button=findChild<QPushButton *>("solverControl_"+id);
+        auto button=persistentControl<QPushButton *>("solverControl_"+id);
         button->setEnabled(status.usable()); button->setToolTip(status.usable()?spec->summary:status.explanation);
         const auto value=flow.value(word);
         QString text=value.isUndefined()?QString("unknown"):value.toBool()?QString("on"):QString("off");
@@ -494,27 +494,27 @@ void Shell::renderSolver()
             word=="homothety"?"homothety_target":QString();
         if(!value.isUndefined() && !coefficient.isEmpty())
             text+=" ("+coefficient+" "+(flow.contains(coefficient)?flow.value(coefficient).toString():QString("not defined"))+")";
-        findChild<QLabel *>("flowState_"+word)->setText(text);
+        persistentControl<QLabel *>("flowState_"+word)->setText(text);
     }
     const auto numericState=publishedValues().value("numeric_settings").toObject();
     for(const auto &id : numericActions()) {
         const auto spec=Actions::find(id);
         const auto status=Actions::availability(*spec,publishedValues(),haveEngineState());
-        auto button=findChild<QPushButton *>("solverControl_"+id);
+        auto button=persistentControl<QPushButton *>("solverControl_"+id);
         button->setEnabled(status.usable()); button->setToolTip(status.usable()?spec->summary:status.explanation);
         if(!id.startsWith("numeric.")) continue;
         const auto value=numericState.value(id.section('.',1));
-        findChild<QLabel *>("numericState_"+id.section('.',1))->setText(
+        persistentControl<QLabel *>("numericState_"+id.section('.',1))->setText(
             value.isUndefined()?QString("unknown"):value.toBool()?QString("on"):QString("off"));
     }
     solverRefreshing=true;
     for(const auto &id : {"evolve.optimize","analysis.ritz","evolve.move","evolve.recalc","evolve.pause","evolve.notch","evolve.burchard","evolve.jiggle_once","evolve.longj","evolve.gravity","evolve.gravity_toggle","evolve.gravity_prompt","evolve.gravity_assign"}) {
-        auto button=findChild<QPushButton *>("solverControl_"+QString(id));
+        auto button=persistentControl<QPushButton *>("solverControl_"+QString(id));
         const auto status=Actions::availability(*Actions::find(id),publishedValues(),haveEngineState());
         button->setEnabled(status.usable()); button->setToolTip(status.usable()?Actions::find(id)->summary:status.explanation);
     }
     auto text=[this](const char *name,const QString &value) {
-        if(auto label=findChild<QLabel *>(name)) label->setText(value);
+        if(auto label=persistentControl<QLabel *>(name)) label->setText(value);
     };
     auto word=[&](const char *name,const char *key) {
         text(name,have?boolWord(solver,key):QString("unknown"));
@@ -541,7 +541,7 @@ void Shell::renderSolver()
     // Fields show the engine's own decimal string, so committing one unchanged
     // sends nothing and cannot round a REAL.
     auto field=[this,&solver,have](const char *name,const char *key) {
-        auto edit=findChild<QLineEdit *>(name);
+        auto edit=persistentControl<QLineEdit *>(name);
         if(!edit) return;
         const auto published=have?solver.value(QString::fromLatin1(key)).toString():
                                   QString();
@@ -560,7 +560,7 @@ void Shell::renderSolver()
     field("solverDiffusionField","diffusion_coefficient");
 
     auto box=[this,&solver,have](const char *name,const char *key) {
-        auto check=findChild<QCheckBox *>(name);
+        auto check=persistentControl<QCheckBox *>(name);
         if(!check) return;
         const auto value=solver.value(QString::fromLatin1(key));
         const bool known=have && !value.isUndefined() && !value.isNull();
@@ -579,7 +579,7 @@ void Shell::renderSolver()
     box("solverRungeKuttaBox","runge_kutta");
     box("solverDiffusionBox","diffusion");
 
-    if(auto label=findChild<QLabel *>("solverPlotCount")) {
+    if(auto label=persistentControl<QLabel *>("solverPlotCount")) {
         int residuals=0;
         for(const auto &sample : solverHistory) if(sample.haveResidual) ++residuals;
         label->setText(QString("%1 published boundary samples (%2 with a volume "

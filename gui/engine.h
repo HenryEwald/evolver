@@ -129,6 +129,7 @@ private:
     void finalize();
     qsizetype recordBytes=0;
     bool childExited=false;
+    bool drainScheduled[2]={false,false};
     int childCode=0;
     QProcess::ExitStatus childStatus=QProcess::NormalExit;
 };

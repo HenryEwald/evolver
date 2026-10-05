@@ -1731,6 +1731,9 @@ void EditorDocument::takeImport(State &state,const SourceDocument &imported)
     state.kept=imported.keptSource();
     state.links.clear();
     const auto &d=imported.document();
+    state.links.reserve(d.vertices.size()+d.edges.size()+d.facets.size()+d.bodies.size()+
+                        d.parameters.size()+d.headerArrays.size()+d.constraints.size()+
+                        d.boundaries.size()+d.methodInstances.size()+d.quantities.size()+1);
     auto take=[&](const AuthorId &id) { state.links.insert(id,imported.links(id)); };
     take(d.authorId);
     for(const auto &item:d.parameters) take(item.authorId);

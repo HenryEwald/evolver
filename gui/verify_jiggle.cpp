@@ -150,7 +150,10 @@ int verifyJiggle(Shell &shell,Engine &active,const QString &executable,const QSt
     check(typed(active,"print missing_21aj_name") && shell.promptPlan.isEmpty(),"recoverable error abandons unanswered plan at main boundary");
     check(typed(active,"print 1"),"session remains usable after recovery");
     check(active.submit("quit") && wait([&] { return active.stateName=="NO_MODEL"; }) && !shell.findChild<QPushButton *>("solverControl_evolve.longj")->isEnabled(),"NO_MODEL disables perturbation controls");
-    check(typed(active,root.filePath("fe/cube.fe")),"model reopens after jiggle session");
+    // NO_MODEL is published before command_finished/input_needed. Wait for
+    // the file-name prompt before submitting a reply to that prompt.
+    check(wait([&] { return !active.inputContext().isEmpty(); }) &&
+          typed(active,root.filePath("fe/cube.fe")),"model reopens after jiggle session");
     shell.grab().save(out.filePath("window.png"));
     save("stdout.txt",active.stdoutBytes); save("stderr.txt",active.stderrBytes);
     save("typed-stdout.txt",second.stdoutBytes); save("typed-stderr.txt",second.stderrBytes);

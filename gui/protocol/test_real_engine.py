@@ -127,6 +127,44 @@ class Peer:
 
 p=None
 try:
+    # VP3 prerequisite: the bridge publishes constraint classes from the
+    # engine's edge membership and active endpoint constraint maps.
+    p=Peer(source='fe/mound.fe')
+    snap=p.display()
+    def constraint_edges(snap):
+        return {eid for f in snap.facets for eid,t in zip(f.edge_ids,f.etypes)
+                if t & 0x20}
+    initial=constraint_edges(snap)
+    assert len(initial)==4,('mound contact edges',len(initial))
+    assert p.submit('unset edge constraint 1')['payload']['outcome']=='ok'
+    assert not constraint_edges(p.display()),'vertex membership alone classified an edge'
+    assert p.submit('set edge constraint 1 where id <= 4')['payload']['outcome']=='ok'
+    assert constraint_edges(p.display())==initial,'restored edge membership lost classification'
+    assert not constraint_edges(p.display('show edges where id > 4')),'hidden contact edges became visible'
+    assert p.submit('show edges')['payload']['outcome']=='ok'
+    assert p.submit('unset vertex constraint 1')['payload']['outcome']=='ok'
+    assert not constraint_edges(p.display()),'inactive endpoints classified a constraint edge'
+    p.shutdown()
+    print('PASS engine constraint edge classes require edge membership and active endpoints')
+    with tempfile.TemporaryDirectory() as td:
+        path=Path(td)/'guard.fe'
+        source=(root/'fe/mound.fe').read_text()
+        source=source.replace('vertices\n','constraint 2 nonnegative\nformula: z = -2\n\nvertices\n',1)
+        path.write_text(source)
+        p=Peer(source=str(path))
+        assert p.submit('unset edge constraint 1; unset vertex constraint 1; '
+                        'set vertex constraint 2; set edge constraint 2')['payload']['outcome']=='ok'
+        assert not constraint_edges(p.display()),'inactive one-sided guard classified as contact'
+        assert p.submit('set vertex z z-2; recalc')['payload']['outcome']=='ok'
+        assert constraint_edges(p.display()),'active one-sided guard lost classification'
+        p.shutdown()
+    print('PASS constraint geometry distinguishes inactive and active one-sided guards')
+    p=Peer()
+    assert p.submit('printf "MEMORY_USED %.17g\\n", memory_used')['payload']['outcome']=='ok'
+    p.shutdown()
+    memory=re.search(rb'MEMORY_USED ([0-9.eE+-]+)',bytes(p.output[0]))
+    assert memory and float(memory.group(1))>0,'memory_used did not report allocated bytes'
+    print('PASS memory_used returns allocated bytes and preserves the command boundary')
     p=Peer()
     assert p.submit('')['payload']['outcome']=='ok'
     assert p.submit('   print 11223')['payload']['outcome']=='ok'

@@ -184,7 +184,7 @@ int verifyNumericSettings(Shell &shell,Engine &active,const QString &executable,
     // Throwaway CLIs demonstrate the measured crashes.
     for(const auto &probe : QList<std::pair<QString,std::pair<QString,QByteArray>>>{
             {"approx-curv-crash",{"fe/cube.fe","approx_curv on\ng 1\nprint 12345\nq\nq\n"}},
-            {"stability-test-crash",{"fe/cat.fe","stability_test\nprint 12345\nq\nq\n"}}}) {
+            {"stability-test-crash",{"fe/cube.fe","fix vertex[1]; stability_test\nprint 12345\nq\nq\n"}}}) {
         QProcess crash; crash.setWorkingDirectory(root.absolutePath());
         crash.start(root.filePath("bin/evolver.exe"),{"-p1",root.filePath(probe.second.first)});
         check(crash.waitForStarted(5000),probe.first+": throwaway CLI starts");

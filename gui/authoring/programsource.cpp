@@ -1717,6 +1717,39 @@ struct Parser {
         const auto squeezed=raw.simplified();
         static const QSet<QString> excluded={"model.parameter","model.parameter_text","evolve.converge",
                                              "export.graphics_menu","startup.load"};
+        // D-152: registry templates are immutable. Compile their syntax once;
+        // globals, argument validation and exact read-back remain per command.
+        struct Pattern { QRegularExpression regex; QStringList ids; };
+        static const auto patterns=[] {
+            QHash<QString,Pattern> result;
+            static const QRegularExpression placeholder("\\{([A-Za-z0-9_]+)\\}");
+            for(const auto &spec:Actions::all()) for(const auto &pattern:{spec.commandTemplate,spec.letterTemplate}) {
+                if(pattern.isEmpty() || result.contains(pattern)) continue;
+                QString regex="^"; QStringList ids;
+                auto wordish=[](QChar c){return c.isLetterOrNumber() || c=='_' || c=='{' || c=='}';};
+                auto literal=[&](const QString &chunk,qsizetype at) {
+                    QString out;
+                    for(int k=0;k<chunk.size();++k) {
+                        if(chunk[k]==' ') {
+                            const QChar before=at+k>0?pattern[at+k-1]:QChar(' ');
+                            const QChar after=at+k+1<pattern.size()?pattern[at+k+1]:QChar(' ');
+                            out+=wordish(before)&&wordish(after)?"\\s+":"\\s*";
+                        } else out+=QRegularExpression::escape(QString(chunk[k]));
+                    }
+                    return out;
+                };
+                qsizetype last=0; auto it=placeholder.globalMatch(pattern);
+                while(it.hasNext()) {
+                    const auto m=it.next();
+                    regex+=literal(pattern.mid(last,m.capturedStart()-last),last)+"(.*?)";
+                    ids<<m.captured(1); last=m.capturedEnd();
+                }
+                regex+=literal(pattern.mid(last),last)+"$";
+                QRegularExpression re(regex); re.optimize();
+                result.insert(pattern,{re,ids});
+            }
+            return result;
+        }();
         for(const auto &spec: Actions::all()) {
             if(excluded.contains(spec.id)) continue;
             bool paths=false;
@@ -1729,33 +1762,9 @@ struct Parser {
                 if(form==1 && !spec.letter.isEmpty() && globals.contains(spec.letter.toLower())) continue;
                 // Placeholders become lazy groups; a space between two words or
                 // placeholders needs at least one blank, any other space none.
-                QString regex="^";
-                QStringList ids;
-                static const QRegularExpression placeholder("\\{([A-Za-z0-9_]+)\\}");
-                auto wordish=[](QChar c) { return c.isLetterOrNumber() || c=='_' || c=='{' || c=='}'; };
-                auto literal=[&](const QString &chunk,qsizetype at) {
-                    QString out;
-                    for(int k=0;k<chunk.size();++k) {
-                        if(chunk[k]==' ') {
-                            const QChar before=at+k>0?pattern[at+k-1]:QChar(' ');
-                            const QChar after=at+k+1<pattern.size()?pattern[at+k+1]:QChar(' ');
-                            out+=wordish(before) && wordish(after)?"\\s+":"\\s*";
-                        } else out+=QRegularExpression::escape(QString(chunk[k]));
-                    }
-                    return out;
-                };
-                qsizetype last=0;
-                auto it=placeholder.globalMatch(pattern);
-                while(it.hasNext()) {
-                    const auto m=it.next();
-                    regex+=literal(pattern.mid(last,m.capturedStart()-last),last);
-                    regex+="(.*?)";
-                    ids<<m.captured(1);
-                    last=m.capturedEnd();
-                }
-                regex+=literal(pattern.mid(last),last)+"$";
-                const QRegularExpression re(regex);
-                const auto m=re.match(squeezed);
+                const auto compiled=patterns.constFind(pattern);
+                const auto &ids=compiled->ids;
+                const auto m=compiled->regex.match(squeezed);
                 if(!m.hasMatch()) continue;
                 QMap<QString,QString> arguments=Actions::defaults(spec);
                 for(int i=0;i<ids.size();++i) {

@@ -429,6 +429,7 @@ void Shell::openActionSearch()
 
 void Shell::buildActionMenus()
 {
+    setProperty("availabilitySnapshot",QVariant());
     for(const auto &action : Actions::all()) {
         // Open and Save snapshot already have File-menu entries that run these
         // same registry rows, so they are not added twice. They stay in the
@@ -486,21 +487,40 @@ void Shell::refreshActionAvailability()
     if(registryActions.isEmpty()) return;
     const auto values=publishedValues();
     const bool have=haveEngineState();
+    // D-154: state and command-status callbacks can refresh the same owner
+    // snapshot repeatedly. Reuse only an exactly equal published object and
+    // have-state flag; menu reconstruction invalidates this result.
+    const auto previous=property("availabilitySnapshot");
+    if(previous.isValid() && previous.value<QJsonObject>()==values &&
+       property("availabilityHaveState").toBool()==have) {
+        // renderSession also updates this QAction. Preserve the registry's
+        // final rule after that independent update, even for the same state.
+        if(auto close=registryActions.value("session.quit"))
+            close->setEnabled(Actions::availability(*Actions::find("session.quit"),values,have).usable());
+        return;
+    }
     for(auto entry=registryActions.constBegin();entry!=registryActions.constEnd();++entry) {
         auto action=Actions::find(entry.key());
         if(!action || !entry.value()) continue;
         const auto status=Actions::availability(*action,values,have);
         entry.value()->setEnabled(status.usable());
-        QString error;
-        const auto preview=Actions::preview(*action,Actions::defaults(*action),&error);
-        QString tip=status.usable()?
-            (action->parameters.isEmpty()?
-                 "Sends the engine command \""+preview+"\"":
-                 "Opens a form; sends \""+preview+"\" with these values"):
-            status.explanation;
+        // D-149: the registry's default command text is immutable. Retain
+        // that text; availability and letter disclosure still use this state.
+        auto commandTip=entry.value()->property("defaultCommandTip");
+        if(!commandTip.isValid()) {
+            QString error;
+            const auto preview=Actions::preview(*action,Actions::defaults(*action),&error);
+            commandTip=action->parameters.isEmpty()?
+                "Sends the engine command \""+preview+"\"":
+                "Opens a form; sends \""+preview+"\" with these values";
+            entry.value()->setProperty("defaultCommandTip",commandTip);
+        }
+        QString tip=status.usable()?commandTip.toString():status.explanation;
         if(action->id.startsWith("design."))tip="Edits the local Design document; no engine command";
         const auto disclosure=Actions::letterDisclosure(*action,values,have);
         if(!disclosure.isEmpty()) tip+="\n"+disclosure;
         entry.value()->setToolTip(tip);
     }
+    setProperty("availabilitySnapshot",QVariant::fromValue(values));
+    setProperty("availabilityHaveState",have);
 }

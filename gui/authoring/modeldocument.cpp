@@ -419,6 +419,17 @@ QString wrapSymbol(int value)
 
 std::optional<double> plainNumber(const QString &text)
 {
+    // D-152/D-155: short ASCII integers are exact in double. Other syntax
+    // keeps the existing conversion and finite-value check.
+    if(!text.isEmpty() && text.size()<=6) {
+        int integer=0;
+        bool digits=true;
+        for(const auto ch:text) {
+            if(ch<'0' || ch>'9') { digits=false; break; }
+            integer=10*integer+ch.unicode()-'0';
+        }
+        if(digits) return integer;
+    }
     bool ok=false;
     const double value=text.trimmed().toDouble(&ok);
     if(!ok || !std::isfinite(value)) return std::nullopt;
@@ -450,6 +461,7 @@ template<class T>
 void checkLabels(const QVector<T> &items, const QString &kind, QList<Diagnostic> &out)
 {
     QSet<QString> labels;
+    labels.reserve(items.size());
     for(const auto &item: items) {
         if(!sourceLabel(item.sourceLabel))
             issue(out,"invalid_label",kind+" label '"+item.sourceLabel+
@@ -561,9 +573,12 @@ QList<Diagnostic> ModelDocument::validate() const
               authorId,"space_dimension");
 
     QSet<AuthorId> ids;
-    auto id=[&](const AuthorId &value, const QString &kind) {
+    ids.reserve(1+vertices.size()+edges.size()+facets.size()+bodies.size()+parameters.size()+
+                constraints.size()+boundaries.size()+methodInstances.size()+quantities.size()+
+                warningControls.size()+attributes.size()+headerArrays.size());
+    auto id=[&](const AuthorId &value, const char *kind) {
         if(!isAuthorId(value)) issue(result,"invalid_author_id",
-            kind+" has a non-canonical author ID",value,"author_id");
+            QLatin1String(kind)+" has a non-canonical author ID",value,"author_id");
         if(ids.contains(value)) issue(result,"duplicate_author_id",
             "Author ID "+value+" is used more than once",value,"author_id");
         ids.insert(value);
@@ -1479,6 +1494,7 @@ QList<Diagnostic> ModelDocument::validate() const
     checkLabels(bodies,"body",result);
 
     QHash<AuthorId,const Vertex *> vertexById;
+    vertexById.reserve(vertices.size());
     for(const auto &vertex: vertices) {
         vertexById.insert(vertex.authorId,&vertex);
         const auto *onBoundary=boundaryById.value(vertex.properties.boundary,nullptr);
@@ -1513,7 +1529,10 @@ QList<Diagnostic> ModelDocument::validate() const
                 QString::number(settings.spaceDimension)+" can be independent",
                 vertex.authorId,"constraints"});
     }
-    auto properties=[&](const ElementProperties &value, const AuthorId &owner,const QString &what) {
+    auto properties=[&](const ElementProperties &value, const AuthorId &owner,
+                        const char *kind,const QString &label) {
+        if(value.constraints.isEmpty() && value.quantities.isEmpty() && value.boundary.isEmpty()) return;
+        const QString what=QLatin1String(kind)+label;
         QSet<AuthorId> seen;
         for(const auto &reference: value.constraints) {
             if(!constraintIds.contains(reference)) issue(result,"missing_reference",
@@ -1557,12 +1576,16 @@ QList<Diagnostic> ModelDocument::validate() const
             what+" cannot be on both a constraint and a boundary",owner,"boundary");
     };
     for(const auto &vertex: vertices)
-        properties(vertex.properties,vertex.authorId,"Vertex "+vertex.sourceLabel);
+        properties(vertex.properties,vertex.authorId,"Vertex ",vertex.sourceLabel);
 
     QHash<AuthorId,const Edge *> edgeById;
     QSet<AuthorId> endpoints;
     QHash<AuthorId,AuthorId> midpointOwner;
-    for(const auto &edge: edges) endpoints<<edge.tail<<edge.head;
+    edgeById.reserve(edges.size());
+    if(std::any_of(edges.cbegin(),edges.cend(),[](const Edge &edge) { return !edge.midpoint.isEmpty(); })) {
+        endpoints.reserve(vertices.size());
+        for(const auto &edge: edges) endpoints<<edge.tail<<edge.head;
+    }
     for(const auto &edge: edges) {
         edgeById.insert(edge.authorId,&edge);
         if(!vertexById.contains(edge.tail)) issue(result,"missing_reference",
@@ -1574,7 +1597,7 @@ QList<Diagnostic> ModelDocument::validate() const
         if(edge.tail==edge.head) issue(result,"invalid_incidence",
             "Edge "+edge.sourceLabel+" must have two distinct endpoints",
             edge.authorId,"endpoints");
-        properties(edge.properties,edge.authorId,"Edge "+edge.sourceLabel);
+        properties(edge.properties,edge.authorId,"Edge ",edge.sourceLabel);
         if(!edge.lagrangePoints.isEmpty()) {
             if(settings.order!="lagrange" || edge.lagrangePoints.size()!=settings.lagrangeOrder-1)
                 issue(result,"lagrange_edge_count","Edge "+edge.sourceLabel+" needs "+
@@ -1696,9 +1719,10 @@ QList<Diagnostic> ModelDocument::validate() const
     }
 
     QHash<AuthorId,const Facet *> facetById;
+    facetById.reserve(facets.size());
     for(const auto &facet: facets) {
         facetById.insert(facet.authorId,&facet);
-        properties(facet.properties,facet.authorId,"Facet "+facet.sourceLabel);
+        properties(facet.properties,facet.authorId,"Facet ",facet.sourceLabel);
         if(settings.order!="lagrange" && !facet.lagrangePoints.isEmpty())
             issue(result,"lagrange_facet_order","Facet "+facet.sourceLabel+
                   " has Lagrange points in a non-Lagrange model",facet.authorId,"lagrange_points");
@@ -2036,9 +2060,10 @@ QList<Diagnostic> ModelDocument::validate() const
             }
         }
     }
-    auto extraValues=[&](const QVector<AttributeValue> &extras,const QString &kind,const QString &label,
+    auto extraValues=[&](const QVector<AttributeValue> &extras,const char *elementKind,const QString &label,
                          const AuthorId &owner) {
         if(extras.isEmpty()) return;
+        const QString kind=QLatin1String(elementKind);
         const QString what=kind.left(1).toUpper()+kind.mid(1)+" "+label;
         QSet<AuthorId> seen;
         for(const auto &extra: extras) {
@@ -2105,13 +2130,14 @@ QList<Diagnostic> ModelDocument::validate() const
         if(!ok) issue(result,"invalid_integer",what+" '"+text+"' must be "+(positive?"a positive":"an")+
                       " integer ("+engine+")",owner,field);
     };
-    auto elementValues=[&](const ElementProperties &p,const QString &kind,const QString &label,const AuthorId &owner) {
+    auto elementValues=[&](const ElementProperties &p,const char *elementKind,const QString &label,const AuthorId &owner) {
         // Fixed is allowed on every element; absent values and flags need no
         // diagnostics. Reference and extra-attribute checks run separately.
         if(p.color.isEmpty() && p.frontColor.isEmpty() && p.backColor.isEmpty() &&
            p.density.isEmpty() && p.tag.isEmpty() && p.original.isEmpty() &&
            !p.efixed && !p.noRefine && !p.bare && !p.hitPartner && !p.noncontent &&
            !p.noDisplay && !p.axialPoint) return;
+        const QString kind=QLatin1String(elementKind);
         const QString what=kind+" "+label;
         const bool edge=kind=="Edge",facet=kind=="Facet";
         const QString ignored=kind=="Vertex"?"2105":kind=="Edge"?"2110":"2115";

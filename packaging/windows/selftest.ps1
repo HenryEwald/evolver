@@ -26,6 +26,12 @@ $utf8=New-Object System.Text.UTF8Encoding($false)
 $appId='{7AADD921-AAD7-4914-91CA-7CCB4217D0DB}'
 $uninstallKey="HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\${appId}_is1"
 $startMenu=Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Surface Evolver'
+$priorMenuFiles=@{}
+if(Test-Path -LiteralPath $startMenu) {
+    Get-ChildItem -LiteralPath $startMenu -File -Recurse | ForEach-Object {
+        $priorMenuFiles[$_.FullName]=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
+    }
+}
 # Non-ASCII text is built from code points so this file stays ASCII.
 $nonAscii=[string][char]0x00DC+' '+[char]0x6D4B+[char]0x8BD5
 if(-not $InstallDir) { $InstallDir=Join-Path $env:LOCALAPPDATA "Programs\Surface Evolver $nonAscii (self-test)" }
@@ -161,7 +167,19 @@ if(Test-Path -LiteralPath $uninstaller) {
 } else { Check $false 'the uninstaller is installed' }
 Check (-not (Test-Path -LiteralPath $InstallDir)) 'the install directory is removed'
 Check (-not (Test-Path -LiteralPath $uninstallKey)) 'the uninstall entry is removed'
-Check (-not (Test-Path -LiteralPath $startMenu)) 'the Start menu folder is removed'
+if($priorMenuFiles.Count -eq 0) {
+    Check (-not (Test-Path -LiteralPath $startMenu)) 'the Start menu folder is removed'
+} else {
+    $menuPreserved=$true
+    foreach($entry in $priorMenuFiles.GetEnumerator()) {
+        if(-not (Test-Path -LiteralPath $entry.Key) -or
+           (Get-FileHash -LiteralPath $entry.Key -Algorithm SHA256).Hash -ne $entry.Value) {
+            $menuPreserved=$false
+        }
+    }
+    $remaining=@(Get-ChildItem -LiteralPath $startMenu -File -Recurse -ErrorAction SilentlyContinue)
+    Check ($menuPreserved -and $remaining.Count -eq $priorMenuFiles.Count) 'test shortcuts removed and pre-existing Start menu files preserved byte for byte'
+}
 Check (Test-Path -LiteralPath (Join-Path $userWork $snapshotName)) "the user's saved snapshot in Documents\Surface Evolver is kept"
 
 if($RemoveTestFiles) {

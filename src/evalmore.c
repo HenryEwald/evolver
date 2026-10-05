@@ -5262,12 +5262,24 @@ int vartok; /* token number of variable */
       }
 #else
 #ifdef WIN32
-      { struct _heapinfo hinfo;
-        long mem_use=0,mem_free=0;
-        hinfo._pentry = NULL;
-        while ( _heapwalk(&hinfo) == _HEAPOK )
-           if (hinfo._useflag) { mem_use+= hinfo._size; }
-           else {  mem_free += hinfo._size; }
+      { HANDLE heap = (HANDLE)_get_heap_handle();
+        PROCESS_HEAP_ENTRY entry;
+        DWORD walk_error;
+        size_t mem_use=0;
+        /* D-148: use the native enumeration, as the verbose memory report
+           does. _heapwalk can spin on modern Windows heaps. No allocation,
+           output or recoverable error is allowed while the heap is locked. */
+        memset(&entry,0,sizeof(entry));
+        if ( !HeapLock(heap) )
+          kb_error(1317,"Cannot lock heap for memory_used.\n",RECOVERABLE);
+        while ( HeapWalk(heap,&entry) )
+          if ( (entry.wFlags & PROCESS_HEAP_ENTRY_BUSY) &&
+               !(entry.wFlags & (PROCESS_HEAP_REGION|PROCESS_HEAP_UNCOMMITTED_RANGE)) )
+            mem_use += entry.cbData;
+        walk_error = GetLastError();
+        HeapUnlock(heap);
+        if ( walk_error != ERROR_NO_MORE_ITEMS )
+          kb_error(1317,"Cannot enumerate heap for memory_used.\n",RECOVERABLE);
         return (REAL)(mem_use);
       }          
 

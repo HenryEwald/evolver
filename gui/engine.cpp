@@ -28,6 +28,8 @@ Engine::Engine(QObject *parent) : QObject(parent)
     connect(&server,&QTcpServer::newConnection,this,[this] {
         if(socket) { server.nextPendingConnection()->deleteLater(); return; }
         socket=server.nextPendingConnection(); server.close();
+        // D-151: interactive control frames must not wait for TCP coalescing.
+        socket->setSocketOption(QAbstractSocket::LowDelayOption,1);
         connect(socket,&QTcpSocket::readyRead,this,[this] {
             const auto bytes=socket->readAll();
             if(!evg_tick(&decoder,milliseconds()) || !evg_feed(&decoder,bytes.constData(),
@@ -118,7 +120,12 @@ void Engine::send(const QString &type,QJsonObject payload,QJsonObject fields)
     if(socket->bytesToWrite()+bytes.size()+EVG_HEADER>4*1024*1024) {
         failure("Engine control write queue exceeded"); return;
     }
-    socket->write(reinterpret_cast<const char *>(header),EVG_HEADER); socket->write(bytes);
+    QByteArray frame(reinterpret_cast<const char *>(header),EVG_HEADER);
+    frame.append(bytes);
+    socket->write(frame);
+    // D-156: start the small request's write before refreshing GUI controls.
+    // flush is nonblocking; any unsent suffix remains in Qt's bounded queue.
+    socket->flush();
 }
 bool Engine::submit(const QString &text)
 {
@@ -227,7 +234,16 @@ void Engine::failure(const QString &reason)
 }
 void Engine::drain(bool error)
 {
-    const auto bytes=error?process.readAllStandardError():process.readAllStandardOutput();
+    // D-153: cap each GUI-turn's pipe/console work. QProcess retains unread
+    // bytes; decoder and raw-retention order remain identical for each stream.
+    process.setReadChannel(error?QProcess::StandardError:QProcess::StandardOutput);
+    const auto bytes=process.read(16*1024);
+    if(process.bytesAvailable()>0 && !drainScheduled[error?1:0]) {
+        drainScheduled[error?1:0]=true;
+        QTimer::singleShot(1,this,[this,error] {
+            drainScheduled[error?1:0]=false;drain(error);
+        });
+    }
     auto &retained=error?stderrBytes:stdoutBytes;
     const auto keep=qMin(bytes.size(),2*1024*1024-retained.size());
     retained.append(bytes.left(keep));
@@ -236,12 +252,13 @@ void Engine::drain(bool error)
         dropped+=static_cast<quint64>(bytes.size()-keep);
         if(output) output("[Raw transcript retention truncated; discarded bytes: "+QString::number(dropped)+"]\n");
     }
-    if(bytes.isEmpty()) return;
+    if(bytes.isEmpty()) {finalize();return;}
     const QString text=error?errDecoder(bytes):outDecoder(bytes);
     if(output) output(text);
     // 21ae: the engine's own standard output alone, without the notes the
     // client adds to the console.
     if(!error && printed) printed(text);
+    finalize();
 }
 int Engine::receive(void *ctx,unsigned kind,const unsigned char *bytes,size_t n)
 {
@@ -447,6 +464,12 @@ void Engine::finalize()
     // Socket and process notifications are independent. Consume the protocol
     // through EOF before deciding whether the child's normal exit was clean.
     if(finished || !childExited || (socket && socket->state()!=QTcpSocket::UnconnectedState && !failed)) return;
+    // A child exit must not abandon the final buffered stdout/stderr chunks.
+    const auto channel=process.readChannel();
+    process.setReadChannel(QProcess::StandardOutput);const bool outputPending=process.bytesAvailable()>0;
+    process.setReadChannel(QProcess::StandardError);const bool errorPending=process.bytesAvailable()>0;
+    process.setReadChannel(channel);
+    if(outputPending || errorPending) return;
     finished=true; ready=false;
     startup.stop(); closing.stop(); frameTimer.stop();
     if((!ack && boundary!="STOPPED") || childCode || childStatus!=QProcess::NormalExit) {
