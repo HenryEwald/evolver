@@ -1,0 +1,18 @@
+#pragma once
+#include "fluiddesign.h"
+#include "units.h"
+#include "../authoring/programdocument.h"
+namespace Fluid {
+struct GenerateOptions { bool closeWettedFaces = false; };   // closed variant for the self-check only
+struct GeneratedStudy {
+    Authoring::ModelDocument model;
+    Authoring::ProgramDocument program;
+    Scales scales;
+    double energyConstant = 0;          // dimensionless; Results adds it
+    QStringList errors, warnings;
+    QMap<Id, QString> wallConstraintName;   // wall face key -> constraint label
+    QString provenance;                 // "// evolver-fluid-design <id> sha256 <hex>"
+};
+GeneratedStudy generate(const FluidDesign &, const GenerateOptions & = {});
+QByteArray emitDatafile(const GeneratedStudy &);   // provenance line + ProgramDocument::emitDatafile(model, ...)
+}
