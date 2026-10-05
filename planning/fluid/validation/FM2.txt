@@ -1,0 +1,121 @@
+FM2 Design workspace - 2026-10-04
+
+Branch: fluid-fm2-design-workspace. Base: 8744f98 (VP2 complete).
+Scope: FM2.1-FM2.5 only. Next phase: VP3.
+Prerequisites VP1, FM1 and VP2 were complete in STATUS.md and their validation
+summaries before implementation. Initial git status was checked first.
+Unrelated modifications to the fluid and viewport implementation plans were
+preserved and excluded from every commit. CLAUDE.md and Claude configuration
+are unchanged. No engine, bridge or protocol files changed.
+
+TASK COMMITS
+FM2.1 220ebb4 Design workspace mode with Browser, Properties and Design Undo
+FM2.2 59c1544 Design scene rendering with a local camera
+FM2.3 98b4ae6 Design picking, gizmos and Place on face
+FM2.4 dd532fd Design tool tabs and .evfd files
+FM2.5 Gate commit contains the production route, corrections and this evidence.
+Tasks were executed in order. Scene and gizmo tests were written first;
+the first gizmo compiler invocation lacked the pinned runtime PATH and yielded
+no textual diagnostic. This limitation and all failed attempts are recorded in
+FM2-attempts.txt. The separate Design Undo suite covers exact restoration,
+field merging, distinct documents, clean state and redo branch replacement.
+
+IMPLEMENTATION AND INVARIANTS
+Design has Browser/Properties docks, expression validation, roles/materials,
+visibility, suppression/reordering, local Undo and four Create/Modify/Fluid/Mesh
+tabs. Feature creation, picking, translate/rotate, planar Place on face,
+live scales/warnings and generated mesh preview run entirely in the GUI.
+Study, Results and Sketch tools remain for later phases.
+Design uses a separate local camera and presentation. commitCamera returns
+without dispatch while Local; engine snapshots do not replace the Design
+camera. Leaving Design restores the engine camera. Each drag adds one local
+Undo entry; expression origins are refused with a Properties explanation.
+Author Undo and simulation are independent. No Design action sends commands.
+.evfd kind recognition uses parsed JSON kind, with exact serialization,
+other-kind overwrite refusal, clean markers and unsaved-close protection.
+The OpenGL widget's parent remains stable; tree rebuilds are deferred until
+Qt finishes its change signals, and retired form callbacks are disconnected.
+Mesh contact colouring excludes one-sided guards (24 contacts of 552 edges).
+Bond at the solver capillary scale is labelled separately from geometric Bond;
+the geometry warning therefore remains useful when density units are mistyped.
+
+BUILD AND UNIT CHECKS
+Pinned GUI: Qt 6.8.3 / MinGW-w64 GCC 13.1.0 / Release, build-21-gui.
+cmake --build build-21-gui --parallel 2: PASS (GUI and unit targets).
+evolver-gui-unit: 21 suites, 520 passed, 0 failed.
+ctest --test-dir build-21-gui --output-on-failure: 1/1 PASS.
+Raw unit/CTest logs: build-21-gui/fm2-final-units.txt, fm2-final-ctest.txt.
+Native TDM-GCC build: cmake --build build-native --parallel 2: PASS.
+CLI smoke: cmake -DEVOLVER_EXECUTABLE=<repo>/build-native/bin/evolver.exe
+  -P scripts/smoke.cmake: PASS; energy 6 -> 4.90465376266204, unchanged.
+Coverage using phase-24 source-only tally: authoring 80/80, operational 197/197.
+git diff --check and documentation link/path checks: PASS.
+
+REAL-WINDOW DESIGN GATE
+--verify-design-workspace: 56/56 PASS, FM2-design-workspace.txt.
+Synthetic production clicks create Plate and Box; typed Properties establish
+1 mm Box, Water/Liquid, Plate/Wall and theta 60. Masked-id JSON equals the
+independently constructed expected document. Seven Undo operations restore
+the empty document byte-identically; seven Redo operations restore its bytes.
+Z translation by 50 pixels yields one Undo entry and a plain-number origin;
+Ctrl+Z/Ctrl+Y restore exact bytes. Expression origin dragging is refused.
+Rotate Z ring yields a 90-degree quarter turn and one Undo operation.
+Saving/reloading .evfd preserves bytes; .evw overwrite refusal preserves the
+existing file. L0 Bond is 1; typed density 998200 raises the geometric warning.
+Preview overlays generated triangles and 24 contact edges. The screenshot is
+real OpenGL; navigation never commits or shows a camera-refusal chip.
+Unsaved close protection is exercised through production requestExit.
+Author document stays unchanged; returning to Explore restores its camera.
+History unchanged: no Design engine command during the whole route.
+Graphics: NVIDIA GeForce RTX 4080 SUPER, OpenGL 4.6.0 NVIDIA 591.86.
+Windows are off desktop (-4000,-4000); no software/offscreen graphics used.
+
+FINAL REGRESSION MATRIX
+98 routes, 0 FAIL, 565 seconds, parallel 4. Design 56/56; usability 68/68;
+navigation 141/141; fluid-core 102/102; presentation 337/337; actions 70/70.
+One isolated element-reports retry: original assertions were 187/187 PASS,
+but process exit -1073740940 made that attempt FAIL. Retry 187/187 PASS with
+normal exit. The original directory element-reports-attempt-1 is preserved.
+See FM2-regressions.txt and build-21-gui/fm2-regressions-final for every route.
+The final frozen GUI binary is also the binary in the matching staged package.
+Original failing attempts are retained separately and never counted as passes.
+
+MATCHING LOCAL PACKAGE
+build-package-fm2/SurfaceEvolver-2.30c-win64-setup.exe
+Installer SHA-256:
+1023f8bfa41e869fe0e551e6a5e38b6b5119f3229aaa8c4466dcb0f2a97e0e37
+GUI SHA-256:
+94d07b7c229df013c568aca6a6ac39e273a17cb571eb908ab8c2e4bda1215ff5
+Engine SHA-256 (unchanged):
+c4332fb81b1e407de0779fef8547c55dcf61043f099e64f00b094f9feb2239e7
+CLI SHA-256 (unchanged):
+1ea7b3f1ed5171634aede35e287b3263af2b691f3891fcc4e05cfdc3399abae8
+Staged payload manifest: 184/184 hashes match; GUI matches regression binary.
+Real-window staged package gate: 22/22 PASS, FM2-package.txt; Windows-only PATH,
+no EVOLVERPATH. Existing-install self-test pre-check: BLOCKED/FAIL retained in
+FM2-package-selftest.txt; existing installation untouched. No new installer
+install/uninstall pass is claimed. No publishing performed.
+
+CHANGED FILES (relative to base; unrelated plans excluded)
+gui/CMakeLists.txt; gui/actions.cpp; gui/actionshell.cpp; gui/author.cpp;
+gui/commands/coverage.csv; gui/files.cpp; gui/main.cpp; gui/programs.cpp;
+gui/README.md; gui/scenerenderer.h/.cpp; gui/session.cpp; gui/shell.h/.cpp;
+gui/user-guide.html; gui/verify_actions.cpp; gui/verify_designworkspace.cpp;
+gui/viewport.h/.cpp;
+gui/fluid/designcommands.h/.cpp; gui/fluid/designpanel.cpp;
+gui/fluid/designscene.h/.cpp; gui/fluid/gizmo.h/.cpp;
+gui/tests/test_designcommands.cpp; gui/tests/test_designscene.cpp;
+gui/tests/test_gizmo.cpp;
+planning/gui/STATUS.md; planning/gui/coverage-operational.md;
+planning/gui/release-checklist.md; planning/gui/validation/regression-routes.txt;
+planning/gui/validation/regressions.ps1; planning/fluid/validation/FM2*.txt.
+
+RETAINED FAILURES
+FM2-attempts.txt describes test/build/coverage attempts, initial GL-parent and
+hidden-control failures, missing Design menu mnemonic, rotation assertion
+correction and Browser signal crash correction. FM2-design-first/second/final,
+FM2-rotate-first, FM2-design-gate/gate-2 and FM2-regressions-first retain their
+original summaries. Raw route directories remain under build-21-gui.
+The first batch's usability failure and its failed automatic retry remain
+intact. Numerical/angular tolerances and History assertions were not weakened.
+The package staging warning and blocked existing-install check are retained.

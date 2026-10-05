@@ -15,6 +15,20 @@
 #include <QJsonDocument>
 #include "fluid/vecmath.h"
 
+namespace {
+double designTurn(const Viewport &v,Fluid::Vec3 anchor,int axis,QPointF from,QPointF to)
+{
+    double p[]={anchor.x,anchor.y,anchor.z};QPointF centre;v.projectPoint(p,&centre);
+    const auto a=from-centre,b=to-centre;
+    if(std::hypot(a.x(),a.y())<1||std::hypot(b.x(),b.y())<1)return 0;
+    double angle=std::atan2(b.y(),b.x())-std::atan2(a.y(),a.x());
+    while(angle>M_PI)angle-=2*M_PI;
+    while(angle<-M_PI)angle+=2*M_PI;
+    const auto normal=(v.camera.axisRotation()*v.camera.modelView())*QVector4D(axis==0?1.f:0,axis==1?1.f:0,axis==2?1.f:0,0);
+    return angle*180/M_PI*(normal.z()>=0?-1:1);
+}
+}
+
 
 Viewport::Viewport(QWidget *parent) : QOpenGLWidget(parent), navigation(*this)
 {
@@ -385,12 +399,17 @@ bool Viewport::commitCamera()
 void Viewport::setCameraMode(CameraMode mode)
 {
     if(mode==cameraMode) return;
+    if(designDragAxis>=0){const int axis=designDragAxis;designDragAxis=-1;if(designDragged)designDragged(axis,0,0,true);}
     navigation.cancelAnimation();
     if(mode==CameraMode::Local) {
         engineCamera=camera;camera=localCamera;if(camera.isEmpty())camera.setIdentity(4);
+        enginePresentation=presentation;
+        if(localCamera.isEmpty()) {localPresentation=presentation;localPresentation.home.reset();localPresentation.views.clear();}
+        presentation=localPresentation;
         loadedCamera=camera;
-    } else {localCamera=camera;camera=engineCamera;loadedCamera=published;}
+    } else {localCamera=camera;localPresentation=presentation;presentation=enginePresentation;camera=engineCamera;loadedCamera=published;}
     cameraMode=mode;previewing=false;setProperty("cameraCommitRefused",false);
+    navigationActions[8]->setChecked(presentation.perspective);
     sceneDirty=true;update();if(cameraChanged)cameraChanged();
 }
 
@@ -398,7 +417,7 @@ void Viewport::setDesignScene(const Fluid::DesignScene &geometry)
 {
     designGeometry=geometry;localNavigation=Snapshot();localNavigation.valid=true;localNavigation.spaceDimension=3;
     for(const auto &t:geometry.triangles){Snapshot::Facet f{};for(int i=0;i<3;++i)for(int k=0;k<3;++k)f.point[i][k]=t.p[i][k];localNavigation.facets<<f;}
-    for(const auto &l:geometry.lines){Snapshot::Edge e{};for(int i=0;i<2;++i)for(int k=0;k<3;++k)e.point[i][k]=l[i*3+k];localNavigation.edges<<e;}
+    for(const auto &edge:geometry.pickEdges){const auto &l=edge.p;Snapshot::Edge e{};for(int i=0;i<2;++i)for(int k=0;k<3;++k)e.point[i][k]=l[i*3+k];localNavigation.edges<<e;}
     update();
 }
 
@@ -553,10 +572,11 @@ void Viewport::mousePressEvent(QMouseEvent *event)
         double closest=8;int axis=-1;
         for(int k=0;k<3;++k) {
             const auto end=designAxisPixel(k),delta=end-centre;const double length=QPointF::dotProduct(delta,delta);
-            if(length<100)continue;
-            const double t=QPointF::dotProduct(event->position()-centre,delta)/length;
-            const double distance=std::hypot((event->position()-centre-delta*qBound(0.0,t,1.0)).x(),(event->position()-centre-delta*qBound(0.0,t,1.0)).y());
-            if(t>0.2&&t<1.1&&distance<closest){closest=distance;axis=k;}
+            if(length>=100) {
+                const double t=QPointF::dotProduct(event->position()-centre,delta)/length;
+                const double distance=std::hypot((event->position()-centre-delta*qBound(0.0,t,1.0)).x(),(event->position()-centre-delta*qBound(0.0,t,1.0)).y());
+                if(t>0.2&&t<1.1&&distance<closest){closest=distance;axis=k;}
+            }
             if(designRotate) {
                 double extent=0;for(int i=0;i<3;++i)extent=qMax(extent,designGeometry.high[i]-designGeometry.low[i]);
                 const double radius=qMax(extent*0.2,0.0002);QPointF previous;
@@ -571,7 +591,9 @@ void Viewport::mousePressEvent(QMouseEvent *event)
             }
         }
         if(axis>=0) {
-            if(designDragStarted&&!designDragStarted())return;
+            navigation.cancelAnimation();
+            if(designDragStarted&&!designDragStarted(axis))return;
+            setProperty("designGizmoAxis",axis);
             designDragAxis=axis;designDragAnchor=designAnchor;designDragFrom=event->position();return;
         }
     }
@@ -582,7 +604,7 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
     if(designDragAxis>=0) {
         Fluid::Vec3 axis{designDragAxis==0?1.0:0,designDragAxis==1?1.0:0,designDragAxis==2?1.0:0};
         const double distance=Fluid::axisDragDistance(projectionMatrix()*camera.modelView(),size(),designDragAnchor,axis,designDragFrom,event->position());
-        if(designDragged)designDragged(designDragAxis,distance,(event->position().x()-designDragFrom.x())*0.5,false);
+        if(designDragged)designDragged(designDragAxis,distance,designTurn(*this,designDragAnchor,designDragAxis,designDragFrom,event->position()),false);
         return;
     }
     const QPoint now=event->position().toPoint();
@@ -605,7 +627,7 @@ void Viewport::mouseReleaseEvent(QMouseEvent *event)
         Fluid::Vec3 axis{designDragAxis==0?1.0:0,designDragAxis==1?1.0:0,designDragAxis==2?1.0:0};
         const double distance=Fluid::axisDragDistance(projectionMatrix()*camera.modelView(),size(),designDragAnchor,axis,designDragFrom,event->position());
         const int k=designDragAxis;designDragAxis=-1;
-        if(designDragged)designDragged(k,distance,(event->position().x()-designDragFrom.x())*0.5,true);
+        if(designDragged)designDragged(k,distance,designTurn(*this,designDragAnchor,k,designDragFrom,event->position()),true);
         return;
     }
     if(authorMode) {
@@ -756,6 +778,9 @@ void Viewport::restoreView(const NamedView &view)
 }
 void Viewport::homeView()
 {
+    if(cameraMode==CameraMode::Local&&!presentation.home) {
+        navigation.cancelAnimation();camera.setIdentity(4);fit();return;
+    }
     if(activeScene().spaceDimension!=3) {if(navigationStatus)navigationStatus("Standard views need a three-dimensional model");return;}
     if(presentation.home)restoreView(*presentation.home);
     else restoreView({"Loaded view",loadedCamera.dimension,loadedCamera.view});

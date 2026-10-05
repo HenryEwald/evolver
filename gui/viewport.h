@@ -44,7 +44,7 @@ public:
     Fluid::Vec3 designAnchor;
     bool designRotate=false;
     std::function<void(const Fluid::DesignPick &)> designPicked;
-    std::function<bool()> designDragStarted;
+    std::function<bool(int)> designDragStarted;
     std::function<void(int,double,double,bool)> designDragged;
     QPointF designAxisPixel(int axis) const;
 
@@ -182,6 +182,7 @@ private:
     Snapshot localNavigation;
     Fluid::DesignScene designGeometry;
     Camera engineCamera, localCamera;
+    ViewPresentation enginePresentation, localPresentation;
     int designDragAxis=-1;
     Fluid::Vec3 designDragAnchor;
     QPointF designDragFrom;

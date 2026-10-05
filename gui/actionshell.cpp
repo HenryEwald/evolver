@@ -271,7 +271,7 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
 {
     if(action.id.startsWith("design."))return runDesignAction(action.id);
     const auto status=Actions::availability(action,publishedValues(),haveEngineState());
-    if(!status.usable()) {
+    if(!status.usable()&&!(designMode&&action.id.startsWith("viewport."))) {
         transcript->appendPlainText("["+action.title+" not sent: "+
                                     status.explanation+"]");
         return false;
@@ -446,7 +446,7 @@ void Shell::buildActionMenus()
             auto title=entry->text(); title.remove('&');
             if(title==action.menu) { target=entry->menu(); break; }
         }
-        if(!target && action.menu=="Design")target=menuBar()->addMenu("Design");
+        if(!target && action.menu=="Design")target=menuBar()->addMenu("&Design");
         if(!target) continue;
         // The provisional placeholder is replaced the first time a real action
         // lands in its menu.

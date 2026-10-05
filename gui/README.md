@@ -998,7 +998,8 @@ evaluates design expressions through the authoring advisory evaluator,
 meshes primitives and generates ordinary author model/program documents for
 one liquid on planar walls. Generated datafiles carry a design ID and JSON
 SHA-256 provenance comment and define the editable `fluid_solve` command.
-The Design workspace is a later phase; FM1 exposes no new interactive docks.
+FM1 introduced this core without interactive docks; FM2 now exposes it through
+the Design workspace described above.
 Curved walls and pinned edges report that they arrive in FM3; multiple fluids
 and containers are deferred to FM4, sketches to FM5.
 

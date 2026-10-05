@@ -8,6 +8,7 @@ struct DesignTriangle { float p[3][3]; float n[3]; float rgba[4]; Id feature; in
 struct DesignEdge {std::array<float,6> p;Id feature;int face;};
 struct DesignScene {
     QVector<DesignTriangle> triangles;
+    QVector<DesignTriangle> meshTriangles;
     QVector<std::array<float,6>> lines;
     QVector<std::array<float,6>> pinnedLines, meshLines, contactLines;
     QVector<DesignEdge> pickEdges;

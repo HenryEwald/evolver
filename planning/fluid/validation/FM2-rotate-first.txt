@@ -1,0 +1,3 @@
+﻿design-workspace FAIL 55/56 5s exit 1
+    FAIL view-normal Z rotate ring produces one undo and a quarter turn
+TOTAL 1 routes, 1 FAIL, 5s, parallel 1, evidence build-21-gui/fm2-rotate-first (not committed)

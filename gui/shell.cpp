@@ -42,7 +42,11 @@ Shell::Shell()
     resize(1280,800);
     setDockOptions(AllowNestedDocks | AllowTabbedDocks | AnimatedDocks);
     viewport = new Viewport(this);
-    setCentralWidget(viewport);
+    // Keep the OpenGL widget's parent stable when a workspace adds tool tabs.
+    // Reparenting an exposed QOpenGLWidget destroys its native GL context.
+    auto viewportCentre=new QWidget(this);auto viewportLayout=new QVBoxLayout(viewportCentre);
+    viewportLayout->setContentsMargins(0,0,0,0);viewportLayout->addWidget(viewport);
+    setCentralWidget(viewportCentre);
     auto dock = [this](const QString &title, const QString &name, QWidget *content,
                        Qt::DockWidgetArea area) {
         auto result = new QDockWidget(title,this);
@@ -418,6 +422,10 @@ void Shell::attachEngine(Engine *controller)
     };
     viewport->navigationStatus=[this](const QString &text) {statusBar()->showMessage(text);};
     viewport->cameraChanged=[this] {
+        if(viewport->cameraMode==CameraMode::Local) {
+            if(auto chip=findChild<QWidget *>("cameraCommitChip"))chip->hide();
+            statusBar()->showMessage("Design camera - local viewing");return;
+        }
         if(auto chip=findChild<QWidget *>("cameraCommitChip"))
             chip->setVisible(viewport->previewing && viewport->property("cameraCommitRefused").toBool());
         if(!viewport->previewing) return;
@@ -570,7 +578,7 @@ void Shell::attachEngine(Engine *controller)
         if(view) {
             view->clear();
             auto fit=view->addAction("&Fit model",QKeySequence("Ctrl+F"),this,[this] {
-                if(!viewport->fit()) transcript->appendPlainText(
+                if(!viewport->fit()&&viewport->cameraMode==CameraMode::Engine) transcript->appendPlainText(
                     "[Fit needs a published snapshot and a ready boundary]");
             });
             fit->setObjectName("fitViewAction");

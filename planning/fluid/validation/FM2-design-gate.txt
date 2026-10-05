@@ -1,0 +1,2 @@
+﻿design-workspace FAIL 16/16 4s exit -1073741819
+TOTAL 1 routes, 1 FAIL, 4s, parallel 1, evidence build-21-gui/fm2-design-gate (not committed)

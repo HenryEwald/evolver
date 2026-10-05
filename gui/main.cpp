@@ -113,6 +113,7 @@ int main(int argc, char **argv)
         QString executable=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-engine.exe");
         QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyPresentationDir,verifyNavigationDir,verifyFluidCoreDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir,verifyAcceptanceDir,verifyModelTextDir,verifyBindingDir,verifyLexicalDir,verifyAliasesDir,verifyMacrosDir,verifyInternalsDir,verifySpecialDir,verifyStringsDir,verifyReferencesDir,verifyIntegrandsDir,verifyElementValuesDir,verifyElementFlagsDir,verifyAttributesDir,verifyTolerancesDir,verifyEvolutionSettingsDir,verifyQuantityMethodsDir,verifyLegacyEnergiesDir,verifyPhysicalSettingsDir,verifyTorusDisplayDir,verifyViewTransformsDir,verifyMetricViewDir,verifySelectorsDir,verifyElementOpsDir,verifyVariablesDir,verifyArraysDir,verifyTargetsDir,verifyDefinitionsDir,verifyOutputDir,verifyFileCommandsDir,verifyStartupDir,verifySessionDir,verifySessionFilesDir,verifyExternalIODir,verifyRuntimeDir,verifyGeometryCallsDir,verifyTransformDefsDir;
         QString verifyJiggleDir;
+        QString verifyDesignWorkspaceDir;
         QString verifyCurvatureSettingsDir;
         QString verifySecondOrderDir;
         QString verifyFlowModelsDir;
@@ -157,6 +158,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-viewport") verifyViewportDir=value;
             else if(option=="--verify-presentation") verifyPresentationDir=value;
             else if(option=="--verify-navigation") verifyNavigationDir=value;
+            else if(option=="--verify-design-workspace") verifyDesignWorkspaceDir=value;
             else if(option=="--verify-fluid-core") verifyFluidCoreDir=value;
             else if(option=="--verify-workflow") verifyWorkflowDir=value;
             else if(option=="--verify-actions") verifyActionsDir=value;
@@ -310,6 +312,9 @@ int main(int argc, char **argv)
         });
         if(!verifyPresentationDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyPresentationDir] {
             app.exit(verifyPresentation(shell,*engine,verifyPresentationDir));
+        });
+        if(!verifyDesignWorkspaceDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyDesignWorkspaceDir] {
+            app.exit(verifyDesignWorkspace(shell,*engine,verifyDesignWorkspaceDir));
         });
         if(!verifyNavigationDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyNavigationDir] {
             app.exit(verifyNavigation(shell,*engine,verifyNavigationDir));

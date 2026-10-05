@@ -120,3 +120,19 @@ passes 22/22 with Windows-only PATH and no EVOLVERPATH. Install/uninstall
 selftest is blocked by its existing per-user installation guard; no new
 installation pass is claimed. The original distribution remains preserved.
 [VP2 checks, regression retries and package evidence](../viewport/validation/VP2.txt).
+
+## FM2 local package refresh (2026-10-04)
+
+The Design workspace build is staged separately in
+`build-package-fm2/SurfaceEvolver-2.30c-win64-setup.exe`.
+Installer SHA-256:
+`1023f8bfa41e869fe0e551e6a5e38b6b5119f3229aaa8c4466dcb0f2a97e0e37`.
+GUI SHA-256:
+`94d07b7c229df013c568aca6a6ac39e273a17cb571eb908ab8c2e4bda1215ff5`.
+Engine and CLI hashes are unchanged. All 184 payload hashes match, and the
+packaged GUI matches the validated build. The staged real-window package gate
+passes 22/22 with Windows-only PATH and no EVOLVERPATH. The install/uninstall
+self-test stopped at its existing per-user-install guard; its failure is
+retained, and no new installation pass is claimed. The existing installation
+and original distribution remain preserved. No publishing was performed.
+[FM2 checks, retained attempts and package evidence](../fluid/validation/FM2.txt).

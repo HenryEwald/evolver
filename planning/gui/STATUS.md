@@ -10,7 +10,14 @@ Updated: 2026-10-04
 implementation plans beside them; sessions run in the order of
 [MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md),
 with per-phase summaries in `planning/viewport/validation/` and
-`planning/fluid/validation/`. Last completed: VP2. **Next: FM2.**
+`planning/fluid/validation/`. Last completed: FM2. **Next: VP3.**
+FM2 Design workspace passes 520 unit checks and the real-window Design gate
+(56/56), including byte-identical Undo/Redo and `.evfd` round trips and unchanged
+History. The final 98-route matrix has no FAIL, with one isolated element-reports
+retry after an abnormal exit; the original attempt is preserved. Design commands,
+camera and Undo stay GUI-local. The matching package passes 22/22 and all 184
+payload hashes match; install/uninstall remains blocked by the existing install.
+See [FM2 evidence](../fluid/validation/FM2.txt).
 VP2 navigation and orientation pass 494 unit checks and the real-window
 navigation gate (141/141). The final 97-route matrix passes with one isolated
 acceptance retry; original failures are preserved. Orbit measures 240.393 FPS

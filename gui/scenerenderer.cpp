@@ -372,6 +372,7 @@ void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &ca
     if(!program.isLinked()) return;
     QVector<const Fluid::DesignTriangle *> ordered;
     for(const auto &t:scene.triangles)ordered<<&t;
+    for(const auto &t:scene.meshTriangles)ordered<<&t;
     const auto clip=projection*camera.modelView();
     auto depth=[&](const Fluid::DesignTriangle *t){QVector3D c;for(auto &p:t->p)c+=QVector3D(p[0],p[1],p[2])/3;auto v=clip*QVector4D(c,1);return v.z()/v.w();};
     std::stable_sort(ordered.begin(),ordered.end(),[&](auto a,auto b){
