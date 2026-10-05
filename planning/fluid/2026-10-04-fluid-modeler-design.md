@@ -120,13 +120,13 @@ your material". Users can add and edit fluids in the design.
 
 | Fluid | Tension vs air (mN/m) | Density (kg/m^3) | Source string |
 | --- | --- | --- | --- |
-| Water | 72.8 | 998.2 | CRC Handbook of Chemistry and Physics |
-| Ethanol | 22.3 | 789.3 | CRC Handbook of Chemistry and Physics |
-| Glycerol | 63.4 | 1261 | CRC Handbook of Chemistry and Physics |
-| Mercury (25 C) | 485.5 | 13534 | CRC Handbook of Chemistry and Physics |
+| Water (20 C, 100 kPa) | 72.75 | 998.21 | CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3 |
+| Ethanol | 22.3 | 789.3 | CRC Handbook of Chemistry and Physics, 53rd ed. tension (CRC Applied Engineering Science Table 1-49); 84th ed. density, entry 4800 |
+| Glycerol | 63.0 | 1261.3 | CRC Handbook of Chemistry and Physics, 53rd ed. tension (CRC Applied Engineering Science Table 1-47); 84th ed. density, entry 5561 |
+| Mercury (25 C) | 485.48 | 13533.59 | CRC Handbook of Chemistry and Physics, 84th ed., Surface Tension of Common Liquids; Density of Mercury |
 | Silicone oil, 10 cSt (25 C) | 20.1 | 935 | Typical manufacturer data sheet |
 | Solder (Sn-Pb, molten) | 460 | 8000 | `fe/column.fe` example values |
-| Air (ambient) | - | 1.204 | CRC Handbook of Chemistry and Physics |
+| Air (20 C, dry, 760 torr) | - | 1.204 | CRC Handbook of Chemistry and Physics, 64th ed., p. F-198 (reproduced in Lessons in Industrial Instrumentation) |
 
 The FM1 implementer checks each value against the named source and corrects
 the table and the JSON together if they differ.

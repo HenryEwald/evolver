@@ -1,0 +1,9 @@
+[
+  {"name":"Water","tension":0.07275,"density":998.21,"temperature":"20 C, 100 kPa","source":"CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water in the Range 0-100 C, p. 6-3"},
+  {"name":"Ethanol","tension":0.0223,"density":789.3,"temperature":"20 C","source":"CRC Handbook of Chemistry and Physics, 53rd ed., surface tension (reprinted in CRC Applied Engineering Science, Table 1-49); 84th ed., Physical Constants of Organic Compounds, entry 4800 (density)"},
+  {"name":"Glycerol","tension":0.063,"density":1261.3,"temperature":"20 C","source":"CRC Handbook of Chemistry and Physics, 53rd ed., surface tension (reprinted in CRC Applied Engineering Science, Table 1-47); 84th ed., Physical Constants of Organic Compounds, entry 5561 (density)"},
+  {"name":"Mercury","tension":0.48548,"density":13533.59,"temperature":"25 C","source":"CRC Handbook of Chemistry and Physics, 84th ed., Surface Tension of Common Liquids and Density of Mercury"},
+  {"name":"Silicone oil 10 cSt","tension":0.0201,"density":935,"temperature":"25 C","source":"Typical manufacturer data sheet (reference value; verify for your material)"},
+  {"name":"Solder Sn-Pb","tension":0.46,"density":8000,"temperature":"Molten, example values","source":"fe/column.fe example values, SG=8 g/cm^3, TENS=460 dyn/cm"},
+  {"name":"Air","tension":0,"density":1.204,"temperature":"20 C, dry, 760 torr","source":"CRC Handbook of Chemistry and Physics, 64th ed., p. F-198; dry-air value reproduced in Lessons in Industrial Instrumentation, Unit Conversions and Physical Constants"}
+]

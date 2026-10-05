@@ -14,7 +14,7 @@ FluidDesign FluidDesign::empty() {
     FluidDesign d; d.id=Authoring::newAuthorId(); d.name="Untitled design";
     const QString source="CRC Handbook of Chemistry and Physics";
     d.fluids={{Authoring::newAuthorId(),"Air","0","1.204",source,true},
-              {Authoring::newAuthorId(),"Water","72.8","998.2",source,false}};
+              {Authoring::newAuthorId(),"Water","72.75","998.21",source+", 84th ed., Properties of Water, p. 6-3",false}};
     return d;
 }
 QJsonObject FluidDesign::toJson() const {
