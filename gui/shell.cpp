@@ -34,6 +34,7 @@
 #include <QInputDialog>
 #include <QSettings>
 #include <QScreen>
+#include <QPushButton>
 
 Shell::Shell()
 {
@@ -147,6 +148,13 @@ Shell::Shell()
     auto info = help->addAction("Surface Evolver desktop - Explore/Evolve and Author workspaces");
     info->setEnabled(false);
     statusBar()->showMessage("Fixture ready | Engine disconnected | Energy / volume / counts unavailable");
+    auto cameraChip=new QWidget(this);cameraChip->setObjectName("cameraCommitChip");
+    auto cameraLayout=new QHBoxLayout(cameraChip);cameraLayout->setContentsMargins(4,0,4,0);
+    cameraLayout->addWidget(new QLabel("Camera not committed",cameraChip));
+    auto cameraCommit=new QPushButton("Commit",cameraChip);cameraCommit->setObjectName("cameraCommitButton");
+    cameraCommit->setAccessibleName("Commit camera to engine");cameraLayout->addWidget(cameraCommit);
+    connect(cameraCommit,&QPushButton::clicked,this,[this]{viewport->commitCamera();});
+    statusBar()->addPermanentWidget(cameraChip);cameraChip->hide();
     resizeDocks({modelDock,inspectorDock},{230,290},Qt::Horizontal);
     resizeDocks({consoleDock},{240},Qt::Vertical);
     initialLayout = saveState();
@@ -408,6 +416,8 @@ void Shell::attachEngine(Engine *controller)
     };
     viewport->navigationStatus=[this](const QString &text) {statusBar()->showMessage(text);};
     viewport->cameraChanged=[this] {
+        if(auto chip=findChild<QWidget *>("cameraCommitChip"))
+            chip->setVisible(viewport->previewing && viewport->property("cameraCommitRefused").toBool());
         if(!viewport->previewing) return;
         statusBar()->showMessage("Camera preview - release to commit view_matrix to the engine");
     };

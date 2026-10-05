@@ -11,6 +11,9 @@ the wheel zooms toward the cursor. ANSYS right drag frames a rectangle.
 Preferences persist locally; workspaces include presentation and named views.
 Standard views require 3D. A 2D model has a planar triad; the cube is disabled
 above 3D because the engine owns that projection.
+If the engine is busy or at a prompt, navigation remains a local preview.
+The status bar shows Camera not committed with an explicit Commit button.
+Returning to Ready never sends that preview automatically.
 
 The offline [desktop user guide](user-guide.html) covers common tasks,
 visual authoring, recovery and the terminal-to-GUI reference. Release

@@ -21,6 +21,7 @@
 #include <QVector3D>
 #include <QWindow>
 #include <QtTest/QTest>
+#include <QPushButton>
 #include <cmath>
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -333,6 +334,23 @@ int verifyViewport(Shell &shell, Engine &engine, const QString &directory)
         QTest::qWait(200);
         shell.viewport->grabFramebuffer().save(directory + "/oblique.png");
     }
+
+    mark=engine.records.size();type("s");
+    check(awaitGraphics(mark),"graphics prompt for refused camera commit");
+    const auto promptHistory=shell.historyRecords.size();
+    shell.viewport->orbit(5,2);
+    check(!shell.viewport->commitCamera() && shell.viewport->previewing,
+          "prompt boundary refuses camera and retains preview");
+    auto chip=shell.findChild<QWidget *>("cameraCommitChip");
+    auto commitButton=shell.findChild<QPushButton *>("cameraCommitButton");
+    check(chip && !chip->isHidden() && commitButton,"uncommitted camera chip offers explicit Commit");
+    check(shell.historyRecords.size()==promptHistory,"refused camera sends nothing to History");
+    check(run("q") && shell.viewport->previewing,"leaving prompt never auto-commits camera preview");
+    const auto retryHistory=shell.historyRecords.size();
+    if(commitButton)QTest::mouseClick(commitButton,Qt::LeftButton);
+    check(wait([&]{return engine.ready;}) && !shell.viewport->previewing &&
+          shell.historyRecords.size()==retryHistory+1 && chip && chip->isHidden(),
+          "explicit Commit sends one camera command and hides chip");
 
     // A later ordinary command still works, and the engine still owns truth.
     check(run("print 31416"), "a later console command still completes");

@@ -130,6 +130,8 @@ void Viewport::clearSnapshot(const QString &why)
     previewing = false;
     notice = why;
     committed = Camera();
+    setProperty("cameraCommitRefused",false);
+    if(cameraChanged)cameraChanged();
     update();
 }
 
@@ -352,14 +354,18 @@ bool Viewport::commitCamera()
     const Camera &held = (!committed.isEmpty() && committed.differsFrom(published, 0))
                          ? committed : published;
     const bool known = !camera.differsFrom(held, 0);
-    if (known) { previewing = false; return false; }
-    if (!submitCommand || !submitCommand(camera.commands())) return false;
+    if (known) { previewing = false;setProperty("cameraCommitRefused",false);if(cameraChanged)cameraChanged();return false; }
+    if (!submitCommand || !submitCommand(camera.commands())) {
+        setProperty("cameraCommitRefused",true);if(cameraChanged)cameraChanged();return false;
+    }
     // A refused boundary leaves previewing set, so it stays visible. Assigning
     // view_matrix[][] does not itself make the engine redisplay, so the next
     // snapshot published for any other reason is what confirms this camera.
     committed = camera;
     previewing = false;
     ++commits;
+    setProperty("cameraCommitRefused",false);
+    if(cameraChanged)cameraChanged();
     return true;
 }
 
