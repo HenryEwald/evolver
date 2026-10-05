@@ -1,6 +1,8 @@
 #pragma once
 #include "selection.h"
 #include "viewport.h"
+#include "fluid/fluiddesign.h"
+#include <QUndoStack>
 #include <QDateTime>
 #include <QHash>
 #include <QJsonObject>
@@ -75,6 +77,19 @@ public:
     void setAuthorMode(bool enabled);
     void previewAuthor(bool applyAfterValidation=false);
     bool authorMode=false;
+    // MD-7: Design document and its history are entirely GUI-local.
+    Fluid::FluidDesign design=Fluid::FluidDesign::empty();
+    QUndoStack designUndo;
+    QDockWidget *designDock=nullptr, *propertiesDock=nullptr;
+    QWidget *designTools=nullptr;
+    bool designMode=false;
+    Fluid::Id designSelection;
+    QSet<Fluid::Id> designHidden;
+    QString designPath;
+    void buildDesignWorkspace();
+    void setDesignMode(bool on);
+    void applyDesignEdit(const Fluid::FluidDesign &, const QString &, int mergeId=-1);
+    void renderDesign();
     // ---- V06: visual expression builder (gui/expressions.cpp) ----------
     ExpressionPanel *expressionPanel=nullptr;
     QDockWidget *expressionDock=nullptr;

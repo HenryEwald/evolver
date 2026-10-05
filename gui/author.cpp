@@ -554,9 +554,13 @@ void Shell::buildAuthorPanel()
                                      action->menu()->actions().first(),authorDock->toggleViewAction());
 
     auto mode=new QComboBox;
-    mode->setObjectName("workspaceMode"); mode->addItems({"Explore / Evolve","Author"});
+    mode->setObjectName("workspaceMode"); mode->addItems({"Explore / Evolve","Author","Design"});
     findChild<QToolBar *>("workspace")->addWidget(mode);
-    connect(mode,&QComboBox::currentIndexChanged,this,[this](int index) { setAuthorMode(index==1); });
+    connect(mode,&QComboBox::currentIndexChanged,this,[this](int index) {
+        if(index!=2) setDesignMode(false);
+        setAuthorMode(index==1);
+        if(index==2) setDesignMode(true);
+    });
 
     // V13: a new document never replaces unsaved author edits silently.
     auto keepUnsaved=[this] {
@@ -725,10 +729,12 @@ void Shell::buildAuthorPanel()
         authorDocument->addVertex(values); renderAuthor();
     };
     auto undoShortcut=new QShortcut(QKeySequence::Undo,this);
+    undoShortcut->setObjectName("authorUndoShortcut");
     connect(undoShortcut,&QShortcut::activated,this,[this] {
         if(authorMode && authorDocument->undo()) renderAuthor();
     });
     auto redoShortcut=new QShortcut(QKeySequence::Redo,this);
+    redoShortcut->setObjectName("authorRedoShortcut");
     connect(redoShortcut,&QShortcut::activated,this,[this] {
         if(authorMode && authorDocument->redo()) renderAuthor();
     });
