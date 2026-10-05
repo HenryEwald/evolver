@@ -123,9 +123,20 @@ int verifyFluidPhysics(Shell &shell,Engine &active,const QString &directory) {
     compare(columnEnergy,(energy()+missingDensityEnergy)*1e-7/referenceScale,0.005,"column energy agrees within 0.5 percent");
     double invariance[2]={};
     for(int i=0;i<2;++i){auto drop=sessileDesign(90,true);drop.study.refinements=2;
+        // A uniform inclined plane supplies no tangential support. Use the
+        // same pinned support rim in both frames to obtain an equilibrium.
+        drop.features[1].kind=FeatureKind::SphericalCap;drop.features[1].dims={{"base_radius","1"},{"height","1"}};
+        Feature pin;pin.id=Authoring::newAuthorId();pin.name="Support rim";pin.kind=FeatureKind::Ring;pin.role=Role::PinnedEdge;pin.dims={{"radius","1"}};drop.features.append(pin);
         if(!i)for(auto &f:drop.features){f.rotationAxis={"0","1","0"};f.rotationDegrees="20";}
         else drop.gravity.direction={QString::number(std::sin(20*M_PI/180),'g',17),"0",QString::number(-std::cos(20*M_PI/180),'g',17)};
         const auto file=QString("tilt-%1.fe").arg(i);generateFile(drop,file);check(load(file)&&typed(probe,"fluid_solve",600000),file+" solve");invariance[i]=energy()+generate(drop).energyConstant;
+        const auto start=probe.stdoutBytes.size();
+        check(typed(probe,"printf \"FM3_CONVERGENCE %.17g %.17g\\n\",gui_converge_steps,abs(total_energy-gui_converge_previous)"),file+" convergence report");
+        QRegularExpression convergence("FM3_CONVERGENCE ([-+0-9.eE]+) ([-+0-9.eE]+)");
+        wait([&]{return convergence.match(QString::fromUtf8(probe.stdoutBytes.mid(start))).hasMatch();});
+        const auto result=convergence.match(QString::fromUtf8(probe.stdoutBytes.mid(start)));
+        log<<file<<" convergence steps "<<result.captured(1)<<" energy delta "<<result.captured(2)<<'\n';
+        check(result.hasMatch()&&result.captured(1).toDouble()<2000&&result.captured(2).toDouble()<=drop.study.tolerance.toDouble(),file+" meets energy tolerance before iteration limit");
     }
     compare(invariance[0],invariance[1],0.001,"rigid rotation gravity invariance within 0.1 percent");
     auto sphere=sphereDropDesign();generateFile(sphere,"sphere.fe");check(load("sphere.fe")&&typed(probe,"fluid_solve",600000),"drop on sphere solve");
