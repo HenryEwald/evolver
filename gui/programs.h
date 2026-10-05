@@ -161,6 +161,7 @@ public:
     // checkpoint proceeds, or is refused, here.
     void pump();
     bool awaitingCheckpoint=false;
+    bool checkpointRunQueued=false;
     QString pendingRunCheckpoint;      // the manifest the pending Run waits for
     QString lastRunCheckpoint;         // the valid checkpoint taken before the last Run
     bool restorePreRun(QString *why);

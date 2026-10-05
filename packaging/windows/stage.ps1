@@ -134,7 +134,7 @@ $report=@(
     "installer sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $installer).Hash.ToLower())"
     "staged files $($lines.Count), staged bytes $size"
     "toolchain: Qt 6.8.3 ($Qt), MinGW-w64 $((& "$MinGW\bin\gcc.exe" --version)[0])"
-    "engine/CLI compiler: $(Select-String -LiteralPath (Join-Path $repo "$EngineBuild\CMakeCache.txt") -Pattern '^CMAKE_C_COMPILER:FILEPATH=' | ForEach-Object { $_.Line.Split('=')[1] })"
+    "engine/CLI compiler: $(Select-String -LiteralPath (Join-Path $repo "$EngineBuild\CMakeCache.txt") -Pattern '^CMAKE_C_COMPILER:(FILEPATH|STRING)=' | ForEach-Object { $_.Line.Split('=')[1] })"
     "Inno Setup $isccVersion ($Iscc)"
     "gui sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $gui).Hash.ToLower())"
     "engine sha256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $engine).Hash.ToLower())"

@@ -3120,10 +3120,10 @@ void ProgramPanel::pump()
         if(transitions->text()!=text) transitions->setText(text);
     }
     updateDebugStatus();
-    if(!awaitingCheckpoint || !shell || shell->checkpointPending) return;
-    awaitingCheckpoint=false;
+    if(!awaitingCheckpoint || checkpointRunQueued || !shell || shell->checkpointPending) return;
     const auto manifest=pendingRunCheckpoint;
     if(!Shell::readCheckpoint(manifest).valid) {
+        awaitingCheckpoint=false;
         pendingRunCheckpoint.clear();
         runStatus->setText("Not run: the pre-run checkpoint was not written ("+shell->checkpointNote+").");
         refresh();
@@ -3131,7 +3131,14 @@ void ProgramPanel::pump()
     }
     // Sent from the event loop, not from inside the workflow update that
     // noticed the checkpoint.
-    QTimer::singleShot(0,this,[this] {
+    // D-162: keep the waiting state across the queued dispatch, and let Stop
+    // cancel it. Otherwise this boundary briefly appears idle and a queued
+    // run can survive a cancellation made in that gap.
+    checkpointRunQueued=true;
+    QTimer::singleShot(0,this,[this,manifest] {
+        checkpointRunQueued=false;
+        if(!awaitingCheckpoint||pendingRunCheckpoint!=manifest)return;
+        awaitingCheckpoint=false;
         QString why;
         if(!dispatchRun(&why)) { pendingRunCheckpoint.clear(); runStatus->setText("Not run: "+why); refresh(); }
     });

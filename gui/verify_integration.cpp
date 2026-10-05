@@ -388,6 +388,14 @@ int verifyIntegration(Shell &shell,Engine &active,const QString &engineExecutabl
     click(panel->undo);
     check(editor.source()==p1,"Program Undo removes the two typed lines: the exact P1 text again");
     panel->checkpointFirst->setChecked(false);
+    // D-162: replay the validated checkpoint-to-dispatch boundary, then use
+    // the production Stop control before the queued callback can run.
+    const int queuedRuns=panel->runs.size();
+    panel->pendingRunCheckpoint=panel->lastRunCheckpoint;panel->awaitingCheckpoint=true;
+    panel->pump();panel->refresh();
+    check(panel->awaitingCheckpoint&&panel->checkpointRunQueued,"validated checkpoint stays waiting until queued Program dispatch");
+    panel->stop->click();QTest::qWait(100);
+    check(!panel->awaitingCheckpoint&&!panel->checkpointRunQueued&&panel->runs.size()==queuedRuns&&!active.busy(),"Stop cancels queued Program dispatch without starting a run");
     combo(panel->checkModel,"loaded");
     select(doc().statements.last().authorId);
     kind("call"); combo(panel->callTarget,relaxEntity); panel->callArguments->setPlainText("3");
