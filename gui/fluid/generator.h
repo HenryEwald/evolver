@@ -8,6 +8,7 @@ struct GeneratedStudy {
     Authoring::ModelDocument model;
     Authoring::ProgramDocument program;
     Scales scales;
+    QMap<QString,double> gravityConstants; // unscaled fixed-disk integrals by Bond parameter
     double energyConstant = 0;          // dimensionless; Results adds it
     QStringList errors, warnings;
     QMap<Id, QString> wallConstraintName;   // wall face key -> constraint label

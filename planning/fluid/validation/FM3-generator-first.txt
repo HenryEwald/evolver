@@ -1,0 +1,7 @@
+FAIL fluidCurvedGenerator: sphere drop: sphere walls arrive in FM3
+FAIL fluidCurvedGenerator: sphere constraint generated
+PASS fluidCurvedGenerator: bridge: 
+PASS fluidCurvedGenerator: two bridge contact loops
+FAIL fluidCurvedGenerator: pinned column: pinned edges arrive in FM3; pinned edges arrive in FM3
+FAIL fluidCurvedGenerator: two boundaries, no constraints
+1 suites, 2 passed, 4 failed

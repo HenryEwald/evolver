@@ -22,5 +22,38 @@ UNIT_SUITE(fluidGenerator) {
     for(double theta:{0,180}){d.angles[0].degrees=QString::number(theta);u.check(generate(d).errors.join(" ").contains("strictly between"),"contact angle limits");}
     for(double theta:{5,175}){d.angles[0].degrees=QString::number(theta);auto g=generate(d);u.check(g.errors.isEmpty()&&!g.warnings.isEmpty(),"near-limit contact angle warning");}
     d=sessileDesign();d.features[0].kind=FeatureKind::Sphere;d.features[0].dims={{"radius","10"}};
-    u.check(generate(d).errors.join(" ").contains("sphere walls arrive in FM3"),"curved walls report FM3");
+    u.check(!generate(d).errors.isEmpty(),"unsupported floating drop still refused");
+}
+
+UNIT_SUITE(fluidCurvedGenerator) {
+    auto d=sphereDropDesign();auto sphere=generate(d);u.check(sphere.errors.isEmpty(),"sphere drop: "+sphere.errors.join("; "));
+    bool curved=false;for(const auto &c:sphere.model.constraints)curved|=c.formula.contains("^2")&&!c.nonnegative&&!c.nonpositive;u.check(curved,"sphere constraint generated");
+    if(!sphere.model.constraints.isEmpty())for(const auto &v:sphere.model.vertices)if(v.properties.constraints.contains(sphere.model.constraints[0].authorId)) {
+        const double x=v.coordinates[0].toDouble(),y=v.coordinates[1].toDouble(),z=v.coordinates[2].toDouble()+std::sqrt(3)*0.001/sphere.scales.L0,R=0.002/sphere.scales.L0;
+        u.near(x*x+y*y+z*z-R*R,0,1e-12,"initial sphere contact residual");
+    }
+    auto wide=d;wide.features[1].dims["support_radius"]="1";u.check(generate(wide).errors.join(" ").contains("hemisphere"),"hemisphere-wide wetted support refused");
+    auto convex=d;convex.features[0].convex=true;auto c=generate(convex);u.check(!c.model.constraints.isEmpty()&&c.model.constraints[0].convex&&!c.model.constraints[1].convex,"convex on contact only");
+    for(const auto &order:QStringList{"quadratic","lagrange"}){auto high=sessileDesign();high.mesh.order=order;auto s=generate(high);u.check(s.errors.isEmpty(),"higher order "+order+": "+s.errors.join("; "));}
+    auto bridge=generate(bridgeDesign());u.check(bridge.errors.isEmpty(),"bridge: "+bridge.errors.join("; "));u.check(bridge.wallConstraintName.size()==2,"two bridge contact loops");
+    auto corner=sessileDesign();corner.features[0].dims["width"]="1";
+    u.check(generate(corner).errors.join(" ").contains("contact line on Plate meets the corner with Plate"),"contact reaching another face of the same wall refused");
+    auto pinned=generate(bridgeDesign(true));u.check(pinned.errors.isEmpty(),"pinned column: "+pinned.errors.join("; "));u.check(pinned.model.boundaries.size()==2&&pinned.model.constraints.isEmpty(),"two boundaries, no constraints");
+    if(!pinned.model.bodies.isEmpty())u.near(pinned.model.bodies[0].volconst.toDouble(),2.5132741228718345*M_PI*1e-9/3/std::pow(pinned.scales.L0,3),1e-12,"top disk symmetric content constant");
+    auto gravityColumn=bridgeDesign(true);gravityColumn.gravity.enabled=true;auto g=generate(gravityColumn);
+    const double r=0.001/g.scales.L0,h=0.0025132741228718345/g.scales.L0;
+    u.near(g.gravityConstants.value("bond_Water"),M_PI*r*r*h*h/2,1e-12,"top disk gravity constant independently integrated");
+    auto pinnedPlate=sessileDesign(60,false);pinnedPlate.features[1].kind=FeatureKind::SphericalCap;pinnedPlate.features[1].dims={{"base_radius","1"},{"height","1"}};
+    Feature rim;rim.id=Authoring::newAuthorId();rim.name="Rim";rim.kind=FeatureKind::Ring;rim.role=Role::PinnedEdge;rim.dims={{"radius","1"}};pinnedPlate.features.append(rim);
+    const auto p=generate(pinnedPlate);bool exclusive=true;for(const auto &v:p.model.vertices)if(!v.properties.boundary.isEmpty())exclusive&=v.properties.constraints.isEmpty();for(const auto &e:p.model.edges)if(!e.properties.boundary.isEmpty())exclusive&=e.properties.constraints.isEmpty()&&e.properties.quantities.isEmpty();
+    u.check(p.errors.isEmpty()&&exclusive,"pinned contact has exclusive boundary membership and no duplicate wall integrals");
+    const auto lines=generate(polygonPinDesign());u.check(lines.errors.isEmpty(),"pinned sketch lines generate: "+lines.errors.join("; "));
+    u.check(lines.model.boundaries.size()==8&&lines.model.constraints.isEmpty(),"eight straight boundaries, no wall constraints");
+    int fixed=0,sliding=0;for(const auto &v:lines.model.vertices)if(!v.properties.boundary.isEmpty()){if(v.properties.fixed)++fixed;else ++sliding;}
+    u.check(fixed==8&&sliding>0,"polygon corners fixed and line interiors slide");
+    if(!lines.model.bodies.isEmpty())u.near(lines.model.bodies[0].volconst.toDouble(),1e-9/3/std::pow(lines.scales.L0,3),1e-12,"pinned polygon content constant");
+    u.near(lines.gravityConstants.value("bond_Water"),1e-12/2/std::pow(lines.scales.L0,4),1e-12,"pinned polygon gravity constant");
+    auto invalid=polygonPinDesign();invalid.sketches[0].raw["constraints"]=QJsonArray{QJsonObject{{"kind","distance"}}};
+    u.check(generate(invalid).errors.join(" ").contains("FM5 solver"),"unsolved sketch constraints refused");
+    auto roundTrip=FluidDesign::fromJson(polygonPinDesign().toJson(),nullptr);u.check(roundTrip&&generate(*roundTrip).errors.isEmpty(),"pinned line design JSON round trip generates");
 }
