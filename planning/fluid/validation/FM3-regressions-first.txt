@@ -1,0 +1,102 @@
+FM3 first full batch stopped after reproducible checkpoint-to-dispatch state failure; D-162 fixes production state, not the verifier.
+bridge NOT RUN
+state PASS 36 checks
+geometry PASS 28 checks
+viewport PASS 59 checks
+actions PASS 70 checks
+selection INCOMPLETE 84 checks
+evolution INCOMPLETE 97 checks
+mesh INCOMPLETE 101 checks
+model INCOMPLETE 100 checks
+analysis INCOMPLETE 40 checks
+display INCOMPLETE 74 checks
+source INCOMPLETE 27 checks
+files INCOMPLETE 84 checks
+checkpoints PASS 113 checks
+authoring PASS 99 checks
+expressions PASS 72 checks
+constraints PASS 74 checks
+quantities PASS 62 checks
+models PASS 86 checks
+periodic PASS 79 checks
+simplex PASS 51 checks
+programs PASS 42 checks
+control PASS 57 checks
+procedures PASS 63 checks
+roundtrip PASS 72 checks
+integration FAIL 49 checks
+FAIL Run with Checkpoint before Run writes a checkpoint first
+acceptance PASS 48 checks
+model-text PASS 63 checks
+binding PASS 25 checks
+lexical PASS 55 checks
+aliases PASS 54 checks
+macros PASS 49 checks
+internals PASS 18 checks
+special PASS 19 checks
+strings PASS 17 checks
+references PASS 21 checks
+integrands PASS 32 checks
+element-values PASS 27 checks
+element-flags PASS 19 checks
+attributes PASS 20 checks
+tolerances PASS 17 checks
+evolution-settings PASS 16 checks
+quantity-methods PASS 20 checks
+torus-display PASS 52 checks
+view-transforms PASS 27 checks
+metric-view PASS 39 checks
+selectors PASS 31 checks
+element-ops PASS 29 checks
+variables PASS 15 checks
+arrays PASS 27 checks
+targets PASS 21 checks
+definitions PASS 27 checks
+output PASS 35 checks
+file-commands PASS 41 checks
+startup INCOMPLETE 169 checks
+session INCOMPLETE 77 checks
+session-files INCOMPLETE 70 checks
+runtime-commands PASS 24 checks
+geometry-calls PASS 29 checks
+transform-definitions PASS 24 checks
+workflow NOT RUN
+shell NOT RUN
+external-io INCOMPLETE 50 checks
+display-entry INCOMPLETE 89 checks
+display-text INCOMPLETE 82 checks
+display-backend PASS 67 checks
+camera-commands PASS 180 checks
+jiggle PASS 135 checks
+gravity PASS 272 checks
+optimization PASS 230 checks
+topology-settings PASS 275 checks
+topology-toggles PASS 770 checks
+torus-duplicate PASS 137 checks
+merge-rebody PASS 185 checks
+delete-dissolve PASS 156 checks
+model-order PASS 329 checks
+runtime-attributes PASS 231 checks
+element-creation PASS 219 checks
+element-orientation PASS 306 checks
+quantity-tools PASS 161 checks
+element-reports PASS 187 checks
+energy-force PASS 167 checks
+info-queries INCOMPLETE 227 checks
+geometry-queries INCOMPLETE 186 checks
+curvature-settings INCOMPLETE 47 checks
+second-order INCOMPLETE 95 checks
+flow-models NOT RUN
+numeric-settings NOT RUN
+output-settings NOT RUN
+debugger NOT RUN
+memory-diagnostics NOT RUN
+platform-toggles NOT RUN
+optional-builds NOT RUN
+usability NOT RUN
+presentation NOT RUN
+fluid-core NOT RUN
+navigation NOT RUN
+design-workspace NOT RUN
+visual-styles NOT RUN
+fluid-physics NOT RUN

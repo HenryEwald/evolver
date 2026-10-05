@@ -1,0 +1,83 @@
+VP3 prerequisite closure for FM3
+2026-10-05; branch fluid-fm3-curved-study
+
+STATUS: final full regression batch running; not yet a completed VP3 gate.
+The user explicitly requested closing VP3 first and expanding scope if needed.
+Original VP3.txt and every original failed attempt are retained.
+
+Changes (D-146 through D-150)
+src/geomsnap.c publishes the existing constraint edge bit when the source edge
+and both endpoints share an active constraint. Hidden/synthetic edges and
+constraint facets retain their previous rules. Inactive guards do not qualify.
+The GUI still classifies only published bits. No wire-layout change.
+src/evalmore.c replaces the separate Windows memory_used _heapwalk loop with
+locked native HeapWalk, unlocking before any diagnostic; solver unchanged.
+Production QSurfaceFormat requests swap interval zero. Persistent Solver and
+Analysis control identities use QPointer; default registry tips are retained.
+Every published value, capability and letter disclosure is still refreshed.
+The numeric-settings crash fixture uses the documented fixed-vertex cube.
+The jiggle reopen verifier waits for the actual file-name input prompt.
+Package self-test checks removal of test shortcuts and byte-identical survival
+of existing shortcuts rather than requiring their directory to disappear.
+
+Test-first and correctness
+The real-engine constraint test initially observed 0 instead of 4 mound edges.
+Final harness: 50 PASS groups, including removing/restoring edge membership,
+removing endpoint membership, show_expr hiding, inactive/active one-sided
+guards, and memory_used completion. Protocol CTest: 2/2 PASS.
+GUI CTest: 1/1 PASS; 22 unit suites, 559 PASS, 0 FAIL.
+Nine independent CLI/bridge numerical fixtures match every report byte at
+17 digits (tolerance zero): cube, mound, knotty, twointor, quad, qmound,
+simplex3, 100grain and lagrange2. Reports cover energies, topology counts,
+body volumes/targets/pressures and every coordinate. CLI smoke output is
+identical before/after: EVOLVER_SMOKE_OK, energy 6 -> 4.90465376266204.
+
+Native graphics (isolated final source measurements)
+Qt 6.8.3, MinGW-w64 GCC 13.1.0; TDM-GCC 10.3 CLI/engine.
+Intel(R) Graphics; hardware OpenGL 4.6.0 - Build 32.0.101.8724.
+All windows exposed off desktop; no mock engine or software/offscreen renderer.
+Visual styles 115/115 PASS; navigation 142/142 PASS; usability 68/68 PASS;
+internals 18/18 PASS. Legacy framebuffer 986x1275: 224/224 unchanged probes.
+mound.fe publishes 4 constraint segments; highlighted pixel sample PASS.
+Visual orbit: 141.967 FPS at 6144 facets (floor 60), 107.491 FPS on the
+98304-facet model / 69904 published facets (floor 30).
+Navigation orbit: 145.134 and 109.853 FPS.
+State-arrival median 22.22 ms versus unchanged phase-22 23.00 ms baseline:
+-3.39 percent, below VP3's 25.30 ms limit. Small state maximum 26.16 ms.
+Typical usability orbit 147.02 FPS; presentation isolated 159.655 FPS,
+above unchanged 67.779 FPS threshold.
+
+Failures preserved, with subsequent corrections
+First 99-route batch: 95 PASS, 4 FAIL (589 seconds). Long evidence filenames
+exceeded the legacy 95-byte softimage basename buffer; shorter evidence paths
+pass without changing the production limit. memory_used hung; native HeapWalk
+fix passes. cat stability_test survived this allocator; documented fixed cube
+reproduces the crash. Vsync capped presentation at 60.1083 FPS; swap interval
+zero passes. Earlier state medians 36.60, 29.83 and 28.33 ms remain recorded;
+identity/static-tip caching brings the unchanged gate below 25.30 ms.
+Second 99-route batch: 97 PASS, 2 FAIL (534 seconds). Jiggle NO_MODEL reopen
+raced the file-name prompt; verifier now waits for input_needed. Quantity-tools
+logged 161/161 PASS but exited abnormally (-1073740940). Both isolated reruns
+passed, jiggle 135/135 and quantity-tools 161/161. Original logs are retained;
+no exception file or numerical tolerance was changed.
+Initial package uninstall test failed because a September Surface Evolver 64
+shortcut already occupied its Start-menu folder. Revised test preserves it.
+
+Package
+Latest package GUI SHA-256:
+a3813d72338c6579f74ca5b42f1d04c43d65d57648ea62cccfd8a32d7a468b71
+Engine SHA-256:
+31ed20c52e1dcadb9ffdd509cdd74b68bb972ced4e449b8ff18f593fff87a7bc
+CLI SHA-256:
+9eaf20d2c0407522668b236723ba41e892dd6ddaa2c916208255e95634322fb3
+184/184 installed payload hashes match. Installed native GUI: 22/22 PASS.
+Install/uninstall developer-machine pre-check: 14/14 PASS, user's snapshot and
+existing shortcut preserved. CLI was not run from the Unicode install path:
+known ANSI code page 1252 limitation, explicitly reported by the self-test.
+This is a developer-machine pre-check, not a new clean-machine release gate.
+The stage report's compiler line is blank (cache entry is STRING, its reader
+expects FILEPATH); the engine build is separately verified as TDM-GCC 10.3.
+
+Raw evidence is retained under build-21-gui/vp3* and build-package-vp3*.
+Compact committed companion logs use VP3-closure-*.txt filenames here.
+Next: FM3 after the final batch closes this prerequisite.

@@ -1,0 +1,5 @@
+usability PASS 68/68 36s
+bridge PASS 48/48 3s
+roundtrip PASS 72/72 25s
+programs PASS 42/42 7s
+TOTAL 4 routes, 0 FAIL, 71s, parallel 1, evidence build-21-gui/vp3flush (not committed)

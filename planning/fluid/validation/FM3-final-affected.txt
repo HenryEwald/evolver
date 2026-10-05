@@ -1,0 +1,3 @@
+integration PASS 52/52; unchanged checkpoint assertion and two queued-Stop checks pass.
+Supplemental fluid-physics run stopped before completion; the final full matrix runs it on the same build.
+Raw supplemental evidence retained under build-21-gui/fm3g.

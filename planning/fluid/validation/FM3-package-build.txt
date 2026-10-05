@@ -1,0 +1,23 @@
+powershell : Warning: Translations will not be available due to the following error.
+At line:2 char:387
++ ... orkspace'}; powershell -NoProfile -ExecutionPolicy Bypass -File packa ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Warning: Transl...ollowing error.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+Cannot open C:/Qt/6.8.3/mingw_64/translations/catalogs.json
+Warning: Cannot find any version of the dxcompiler.dll and dxil.dll.
+Warning: Runtime libraries not found in Qt binary folder, defaulting to looking in path
+Surface Evolver Windows package
+built 2026-10-05 17:40:39 -04:00 on HENRY
+commit 1aba156a82277ef8809295cbb05022f69a5e6349, working tree modified: yes (uncommitted changes)
+installer C:\Users\Henry\Documents\Research\evolver\build-package-fm3\SurfaceEvolver-2.30c-win64-setup.exe
+installer bytes 20194433
+installer sha256 1a8231d77d67f722bdb632c70b8000664d60fa7a67f51aa5f931fd02f4fcc6da
+staged files 184, staged bytes 62583293
+toolchain: Qt 6.8.3 (C:\Qt\6.8.3\mingw_64), MinGW-w64 gcc.exe (x86_64-posix-seh-rev1, Built by MinGW-Builds project) 13.1.0
+engine/CLI compiler:
+Inno Setup 6.7.3 (C:\Users\Henry\AppData\Local\Programs\Inno Setup 6\ISCC.exe)
+gui sha256 180331856973d01c9a73bda17b01ba2e2aa87ea0ea0d248ebe2685beac80e0e6
+engine sha256 956de9e983971c90fec7262f4e20e9df8a11c40dd3c44ae947b2e1fc4240df3c
+cli sha256 9eaf20d2c0407522668b236723ba41e892dd6ddaa2c916208255e95634322fb3

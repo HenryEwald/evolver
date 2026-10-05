@@ -2742,3 +2742,314 @@ one study refinement gives finer resolution than the reference's final
 still use three refinements. No public interface, solver limit, numerical
 tolerance, engine or protocol is changed. Failed probes and runs are retained
 in planning/fluid/validation/FM1-attempts.txt and their raw build directories.
+
+## D-146 - Bridge constraint-edge classification for VP3 (2026-10-05)
+
+VP3's required live constraint sample failed: mound.fe published zero
+constraint-class segments. A new real-engine test independently reproduced
+zero instead of four contact edges. graphgen checks HIT_WALL on the edge,
+but projection and constraint status maintain that attribute on vertices.
+The user explicitly authorized closing VP3 before FM3 and expanding scope
+where necessary. This is a narrow exception to the post-release plans'
+no-engine-change constraint; FM3 itself retains that constraint.
+
+The bridge snapshot capture adds the existing CONSTRAINT_EDGE bit from the
+source edge's constraint map only when both endpoints have active membership
+in that same constraint. It reads owner state without expressions or writes.
+It preserves hidden edges, synthetic edges and constraint-facet suppression;
+inactive one-sided guards and vertex-only membership do not qualify. Both
+standalone edges and facet corners use this rule. No record layout or
+protocol field changes, numerical change, or legacy CLI change is needed.
+
+Real-engine tests cover the four mound contact edges, removing/restoring edge
+membership, removing endpoint membership, hiding edges, and inactive/active
+one-sided guards. Original VP3 failures remain in the recorded evidence.
+
+## D-147 - Viewport swap interval (2026-10-05)
+
+On the current Intel hardware OpenGL machine, the default synchronized swap
+capped the real orbit loop at 60.1083 FPS and delayed small state arrival to
+36.60 ms. The existing phase-22 presentation floor is 67.779 FPS and the VP3
+state-arrival limit is 25.30 ms. These failures and the old NVIDIA baseline
+are preserved; no threshold or baseline is rewritten.
+
+Request swap interval 0 in the production desktop QSurfaceFormat, before
+QApplication creates any windows. QOpenGLWidget painting remains event driven;
+there is no render loop, polling command, software renderer or verification-only
+format. The subsequent real presentation route measures 159.655 FPS with the
+same orbit loop and unchanged threshold. Other gates still require validation.
+
+## D-148 - Windows memory_used heap enumeration (2026-10-05)
+
+The VP3 closure batch's internal-variable CLI probe stopped at memory_used;
+the full 180-second attempt left the remaining markers absent and the mutability
+comparison failed. A fresh CLI reproduced the hang. D-141 fixed the verbose
+memory report but left the expression's separate _heapwalk loop unchanged.
+The second hung owned probe was explicitly terminated; its failure is retained.
+
+Use the same native HeapWalk approach for the WIN32 memory_used expression:
+lock the CRT heap, enumerate busy data blocks with size_t accumulation, unlock,
+then report any enumeration error. No allocation, output or recoverable error
+occurs while locked. Non-Windows code and solver algorithms are unchanged.
+The direct CLI now returns and reaches the next command; the real-engine
+harness checks a positive byte count and successful command completion. CLI
+smoke output remains byte-for-byte identical to the pre-change run.
+
+The numeric-settings verifier's cat.fe stability_test survived on this allocator
+and reached the next command, so its crash assertion failed. Use the previously
+documented cube with a fixed vertex instead (D-131, existing capability reason):
+its independent fresh CLI exits abnormally with 3221226356 before the marker.
+The command remains unavailable; no numerical method or capability is relaxed.
+
+## D-149 - Retain persistent control identities and default tips (2026-10-05)
+
+The VP3 state-arrival probe remained above 25.30 ms after removing blocking
+swaps (29.83 ms; a diagnostic run 28.33 ms). Temporary per-section profiling
+showed repeated recursive QObject-tree searches in the Solver and Analysis
+refreshes, and repeated construction of unchanged registry default previews.
+The raw profiling output is retained; the instrumentation is removed.
+
+Cache the identities of uniquely named persistent Solver/Analysis controls
+per Shell with QPointer, which clears on destruction and falls back to a fresh
+lookup when a control is rebuilt. Refresh every published value, capability
+and control state at each boundary as before. Registry QActions retain their
+immutable default command-tip text; availability and letter disclosure are
+recomputed from the current engine state. No runtime truth is cached or
+numerical operation added. The unchanged state-arrival and full regression
+gates decide whether this optimization is sufficient.
+
+## D-150 - Validation boundaries and existing package shortcuts (2026-10-05)
+
+The final jiggle reopen check raced NO_MODEL state publication against the
+later file-name input_needed event. Wait for that actual prompt before sending
+its reply; the production dispatcher and engine protocol remain unchanged.
+The failed parallel attempt and the passing isolated rerun are retained.
+
+The package installed all 184 matching payload files and passed 22/22 native
+checks, but its uninstall test expected an empty Start-menu directory despite
+a pre-existing September shortcut, Surface Evolver 64.lnk. Preserve that file:
+the self-test snapshots existing shortcut hashes and checks that uninstall
+removes only test shortcuts while retaining every prior file byte for byte.
+An initially empty folder still must disappear. Installer behavior is unchanged.
+
+## D-151 - Low-latency local control transport (2026-10-05)
+
+Later VP3 runs measured 45.59 ms state arrival; temporary profiling accounted
+for about 12 ms in GUI state refreshes. The bridge writes frame headers and
+payloads separately, and neither endpoint requested TCP_NODELAY. Request
+TCP_NODELAY on the bridge socket and Qt LowDelayOption on the accepted client
+socket. Protocol frames, ordering, limits and numerical owner work are unchanged.
+The first native measurement is 41.28 ms: a small improvement, not enough to
+close the 25.30 ms gate. Do not claim transport buffering explains the full gap.
+References: https://learn.microsoft.com/en-us/windows/win32/winsock/ipproto-tcp-socket-options
+and https://doc.qt.io/qt-6.8/qabstractsocket.html.
+
+## D-152 - Reuse registry syntax and batch layout (2026-10-05)
+
+The later acceptance attempts exceeded unchanged 100 ms limits: program block
+patch 112.7 ms and kept-text vertex/edge gesture 125.2 ms (another attempt
+156.7 ms). Program import compiled immutable registry template regexes for each
+candidate command. Compile those patterns once, preserving registry order,
+per-program redefined letters, argument validation and exact lexical read-back.
+Its first completed-binary measurement passes at 92.7 ms; model gestures still
+fail at 133.4 ms and require further work.
+
+Import profiling measures 26-32 ms parsing, 15-17 ms validation, approximately
+4 ms tokenization and 4 ms line splitting for the 654 KB model. Reserve common
+token/word storage and bypass locale conversion for a single ASCII decimal
+digit, which is exactly representable as double. All other number syntax and
+finite checks, full import, identity and whole-model read-back validation remain.
+Batch inspector row layout and console document layout during their synchronous
+updates. No published values or capabilities are reused as cached truth.
+
+## D-153 - Bound pipe draining per GUI turn (2026-10-05)
+
+The large-output usability probe repeatedly exceeded 100 ms event-loop gaps
+(105.43 ms on one run), despite retaining only the latest 2000 console blocks.
+Reading every buffered stdout byte in one callback made a single console update
+large and expensive. Read at most 16 KiB of the selected QProcess pipe per turn;
+schedule continuation after one millisecond when that pipe still has bytes.
+Per-stream UTF-8 decoding and raw retention consume the same bytes in order.
+After child exit, finalize waits for both pipe buffers to drain, so pending
+output is not abandoned. The existing output, Unicode, recovery and exit routes
+must pass before this change can count as validated.
+
+## D-154 - Avoid duplicate refreshes of the same published view (2026-10-05)
+
+Further profiling found that applyElementPage's sole caller immediately
+rebuilt the Model panel a second time. Refresh Model once after the page and
+selection update, and rely on updateWorkflow's existing Files/Checkpoint
+refreshes instead of repeating them earlier in that same state callback.
+Persistent Model/Browser/Selection control identities use D-149's QPointer
+lookup. Reuse matching inspector label rows, while refreshing their text from
+every published boundary and deleting rows that no longer belong to it.
+
+Registry availability is a pure function of the immutable registry, the exact
+published JSON values and the have-state flag. Suppress duplicate refreshes
+only when that complete published object and flag are equal; menu rebuilds
+invalidate the result. Session's independent Close-action update is reconciled
+each time with the registry rule. This never holds an old result across a
+changed publication, nor bypasses dispatch validation. Model validation also
+reserves its identity maps and immediately returns from reference checking
+when an element has no references; all other checks still run in full.
+
+Smaller pipe reads exposed CRLF split across console insertions: the actual
+last-2000-block document had an extra blank line. Four pure tests first failed
+for arbitrary three-way chunk splits. Normalize console paragraphs with a
+remembered trailing CR, consuming the following LF once. Raw engine bytes,
+printed callbacks and UTF-8 decoding are untouched. The same exact-text
+real-window assertion decides whether the correction works.
+
+## D-155 - Avoid unchanged renderer rebuilds and empty-field allocations (2026-10-05)
+
+The next isolated attempts still missed VP3's unchanged 25.30 ms arrival
+limit (36.24 and 35.91 ms) and the 100 ms kept-text gesture (108.8 and
+117.6 ms). Temporary per-stage instrumentation found 1-2 ms each in the
+Browser/Selection, Mesh, Model and Display refreshes. Remove the instrumentation;
+retain its raw measurements. Cache additional persistent Display/Mesh control
+identities. Enumerate owned ActionForm windows instead of searching through
+every child control; Program-dock forms remain included.
+
+setDisplay's comment promised rebuilding only on a relevant change, but its
+implementation always dirtied the scene. Compare every DisplayState field,
+including each annotation's identity, text and coordinates, before marking it
+dirty. Refresh the stored settings in all cases. New snapshots still rebuild;
+changed cameras still repaint. An identical published camera needs no extra
+repaint before the command's new geometry arrives. Real Legacy/style/navigation
+checks must establish that the rendered behavior remains correct.
+
+Validation keeps all checks and whole-file read-back. Construct diagnostic
+owner strings only for nonempty properties; reserve import maps and source
+links. Build the endpoint set only when at least one edge actually declares a
+midpoint, which is its only consumer. Parse at most six ASCII decimal digits
+without locale machinery: every value up to 999999 is exactly representable.
+Other syntax, overflow and finite checks retain their existing path.
+
+A rejected experiment used the documented NVIDIA/AMD application GPU hints.
+It selected the real NVIDIA RTX 5070 Laptop GPU instead of Intel graphics,
+but state arrival increased to 39.90 ms, the gesture remained 111.5 ms and
+the long-solve responsiveness check failed. Those exports were removed;
+graphics samples and tolerances were never reduced. Original evidence remains
+in build-21-gui/vp3gpu. No user GPU preferences or system settings changed.
+
+## D-156 - Start complete request frames before GUI refresh (2026-10-05)
+
+D-155's isolated native routes pass acceptance 48/48 (kept-text gesture
+97.7 ms), usability 68/68, visual styles 115/115 and navigation 142/142.
+State arrival remains 34.96 ms against the unchanged 25.30 ms gate.
+Write each existing header/payload as one contiguous frame and invoke Qt's
+nonblocking socket flush before the submit path refreshes GUI controls.
+Unsent bytes remain in the existing bounded queue. There is no blocking wait,
+extra protocol message or change to framing, request IDs or dispatcher rules.
+This addresses the possible extra event-loop turn before the request leaves;
+its numerical effect must be measured, not assumed. Reference:
+https://doc.qt.io/qt-6.8/qabstractsocket.html#flush.
+
+## D-157 - Index immutable registry identities (2026-10-05)
+
+Complete-frame flush passes usability 68/68, bridge 48/48, roundtrip 72/72
+and programs 42/42. State arrival improves to 28.78 ms, still above VP3's
+25.30 ms limit. The long-solve and output-stress maximum event-loop gaps are
+30.78 and 47.47 ms, both below their unchanged 100 ms thresholds.
+
+Actions::find linearly scanned the full immutable registry on every lookup,
+including nested loops in each panel's availability refresh and program import.
+Build a process-lifetime identity index into that same registry. Retain the
+linear search's first-match behavior even for a duplicated ID; unknown IDs
+still return null. Registry order, values, command validation, capabilities and
+ownership do not change. Search Model buttons under their own persistent panel
+rather than searching every control in the shell. The actions, model, capture,
+program and full regression routes decide correctness.
+
+## D-158 - FM3 field signs and exact support primitives (2026-10-05)
+
+FM3 extends the existing symbolic fields and generator without changing the
+engine or protocol. Independent facet-density tests decide signs. The content
+formula in the FM3.1 task omits symmetric_content's factor 1/3; retain that
+factor, as required by the design and doc/constrnt.htm. Closed-loop tests
+compare tankex's cylinder field directly, and mound's plane field in the
+example's +Z integrand orientation. Generated named instances follow the
+omitted face's outward normal; constraint content follows the opposite
+boundary rule documented in doc/constrnt.htm.
+
+The existing primitives have no exact inward spherical face for a drop on a
+sphere, or initial shifted column. Add optional spherical-cap support_radius,
+cylinder inner_radius and top_shift_x/y, and a liquid target_volume (in cubed
+design length units). These declare exact initial primitive geometry; there is
+no intersection inference or boolean operation. A spherical support at least
+hemisphere-wide is refused. The existing JSON dimension map preserves these
+fields. Properties exposes them as ordinary expressions.
+
+Study uses DisposableValidation and the same validated-source load helper as
+Author Apply. Solve uses ProgramPanel::runProgram with a registered fluid_solve
+operation. Ghosts are GUI-only, never pickable, and are bound to the design hash
+and the generation of an explicitly observed model load. An unobserved reload
+clears them conservatively. A dedicated GL buffer keeps ghosts from overwriting
+the simulation's immutable draw buffer. Pinned disk gravity constants retain
+their Bond parameter name for later Results rescaling.
+
+## D-159 - Refresh parented top-level inspection forms (2026-10-05)
+
+The full VP3 prerequisite batch and an isolated energy-force route both fail
+its stale-form assertion. D-155 used QWidget::isAncestorOf on top-level dialogs;
+Qt widget ancestry stops at the window boundary even though QObject ownership
+still ties the dialog to Shell. Walk the short QObject parent chain for each
+owned top-level ActionForm, retaining Program-dock forms. This keeps the bounded
+lookup and restores refresh at every revision. Dispatch already refused the
+stale identity; the fix also disables the visible control and clears its preview.
+
+## D-160 - Resolved and supported FM3 physics fixtures (2026-10-05)
+
+The initial column comparison at two common refinements differs by 1.6672
+percent; the handwritten fixture begins with six quads, while the generator
+starts from a finer conforming mesh. Increase both to three common refinements
+and retain the 0.5 percent threshold. Curved patch checks use 64/128 chart cells,
+with the original coarse failures preserved and the 1e-3 threshold unchanged.
+
+Three refinements leave a 1.62548 percent difference. The example's body has
+density SG=8 but its top boundary ENERGY is GR*ZH^2/2*x, omitting SG. Its
+fixed top-disk contribution therefore needs (SG-1)*GR*pi*RAD^2*ZH^2/2
+added to the reported energy for a complete physical-energy comparison.
+Preserve fe/column.fe, log its raw energy and this analytic constant, and
+retain the 0.5 percent threshold. This is a concrete example inconsistency,
+not a change to the generated gravity model or the convergence tolerance.
+
+A pinned rim cannot carry both a boundary and a constraint. Its missing disk
+contributes constants once, and its edges omit the wall line instances.
+
+## D-161 - Declared straight pinned curves before the sketch solver (2026-10-05)
+
+FM3 needs pinned sketch lines while the typed sketch solver and editor are
+scheduled for FM5. Accept a narrow declared-coordinate subset in the existing
+raw sketch JSON: plane XY/XZ/YZ, offset, points {id,x,y} in design units,
+and an ordered closed convex loop of line entities {kind:line,a,b}.
+Construction entities are skipped. Refuse constrained sketches, missing
+points, degenerate, open, concave or intersecting loops. This adds no solver.
+Each segment has a one-parameter straight boundary; polygon corners are fixed
+on one incident boundary and interior vertices slide. The engine's existing
+modify.c boundary extrapolation projects refinement points from coordinates
+when the endpoint boundary differs; a real-engine refine/solve gate checks
+this case. Omitted polygon volume and quadratic gravity use exact triangle
+moments, with the gravity contribution recorded by Bond parameter as for rings.
+
+## D-162 - Keep Program waiting through checkpoint dispatch (2026-10-05)
+
+Two full native batches reproduce the integration assertion that Program Run
+with a pre-run checkpoint briefly appears neither waiting nor running. pump()
+cleared awaitingCheckpoint before its zero-delay dispatch callback. Keep that
+state until the callback, track the queued callback to avoid duplicates, and
+skip dispatch if Stop cleared the waiting state. This closes the observed
+transition gap and cancellation gap. No verifier assertion or timeout changes.
+
+## D-163 - Verify actual convergence for gravity rotation (2026-10-05)
+
+The original freely sliding tilted-plate runs match energies at 1.68e-14 but
+the transcript's final energy change is 1.30233e-6, above the 1e-7 convergence
+threshold. They exhaust the 2000-iteration limit. A uniform infinite inclined
+plane has no tangential support, so it cannot provide a stationary drop.
+Use the same explicit pinned support rim and spherical-cap initial drop in
+both coordinate frames. Keep two common refinements, the generated solve
+schedule, 1e-7 convergence tolerance and 0.1 percent energy-invariance limit.
+Print the engine's convergence step count and last energy change, and require
+tolerance before the iteration limit. Retain the earlier matching but
+unconverged trajectories as evidence, not as proof of the converged gate.

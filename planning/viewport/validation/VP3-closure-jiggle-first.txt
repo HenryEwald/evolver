@@ -1,0 +1,140 @@
+PASS real engine ready
+PASS real Qt window exposed off desktop
+PASS real GPU context
+renderer Intel(R) Graphics
+GL 4.6.0 - Build 32.0.101.8724
+PASS independent engine at identical thread count
+PASS cube: reproducible RNG seed
+PASS cube-before: engine reports complete
+PASS cube-before: energy and all coordinates equal digit for digit
+PASS cube-before: published energy, volumes/residuals and topology identical
+PASS evolve.jiggle_once: named control and reachable manual
+PASS evolve.jiggle_once: production form opens
+PASS evolve.jiggle_once: exact command and ordered reply preview
+PASS cube: one-shot jiggle and typed prompt finish
+PASS cube-j: engine reports complete
+PASS cube-j: energy and all coordinates equal digit for digit
+PASS cube-j: published energy, volumes/residuals and topology identical
+PASS cube: evolution after one-shot jiggle
+PASS cube-j-evolved: engine reports complete
+PASS cube-j-evolved: energy and all coordinates equal digit for digit
+PASS cube-j-evolved: published energy, volumes/residuals and topology identical
+PASS evolve.longj: named control and reachable manual
+PASS evolve.longj: production form opens
+PASS evolve.longj: exact command and ordered reply preview
+PASS cube: explicit long jiggle and typed prompts finish
+PASS cube-longj: engine reports complete
+PASS cube-longj: energy and all coordinates equal digit for digit
+PASS cube-longj: published energy, volumes/residuals and topology identical
+PASS cube: refresh and evolve after long jiggle
+PASS cube-longj-evolved: engine reports complete
+PASS cube-longj-evolved: energy and all coordinates equal digit for digit
+PASS cube-longj-evolved: published energy, volumes/residuals and topology identical
+PASS evolve.longj: named control and reachable manual
+PASS evolve.longj: production form opens
+PASS evolve.longj: exact command and ordered reply preview
+PASS cube: random long jiggle including repeated seed prompt
+PASS cube: evolve after random jiggle
+PASS cube-random: engine reports complete
+PASS cube-random: energy and all coordinates equal digit for digit
+PASS cube-random: published energy, volumes/residuals and topology identical
+PASS evolve.jiggle_once: named control and reachable manual
+PASS evolve.jiggle_once: production form opens
+PASS evolve.jiggle_once: exact command and ordered reply preview
+PASS cube: blank temperature keeps engine default
+PASS evolve.longj: named control and reachable manual
+PASS evolve.longj: production form opens
+PASS evolve.longj: exact command and ordered reply preview
+PASS cube: blank long jiggle defaults
+PASS cube: evolve after default replies
+PASS cube-defaults: engine reports complete
+PASS cube-defaults: energy and all coordinates equal digit for digit
+PASS cube-defaults: published energy, volumes/residuals and topology identical
+PASS cube: per-iteration control matches typed toggle
+PASS cube: one perturbed iteration then off
+PASS cube-per-iteration: engine reports complete
+PASS cube-per-iteration: energy and all coordinates equal digit for digit
+PASS cube-per-iteration: published energy, volumes/residuals and topology identical
+PASS both engines load mound
+PASS mound: reproducible RNG seed
+PASS mound-before: engine reports complete
+PASS mound-before: energy and all coordinates equal digit for digit
+PASS mound-before: published energy, volumes/residuals and topology identical
+PASS evolve.jiggle_once: named control and reachable manual
+PASS evolve.jiggle_once: production form opens
+PASS evolve.jiggle_once: exact command and ordered reply preview
+PASS mound: one-shot jiggle and typed prompt finish
+PASS mound-j: engine reports complete
+PASS mound-j: energy and all coordinates equal digit for digit
+PASS mound-j: published energy, volumes/residuals and topology identical
+PASS mound: evolution after one-shot jiggle
+PASS mound-j-evolved: engine reports complete
+PASS mound-j-evolved: energy and all coordinates equal digit for digit
+PASS mound-j-evolved: published energy, volumes/residuals and topology identical
+PASS evolve.longj: named control and reachable manual
+PASS evolve.longj: production form opens
+PASS evolve.longj: exact command and ordered reply preview
+PASS mound: explicit long jiggle and typed prompts finish
+PASS mound-longj: engine reports complete
+PASS mound-longj: energy and all coordinates equal digit for digit
+PASS mound-longj: published energy, volumes/residuals and topology identical
+PASS mound: refresh and evolve after long jiggle
+PASS mound-longj-evolved: engine reports complete
+PASS mound-longj-evolved: energy and all coordinates equal digit for digit
+PASS mound-longj-evolved: published energy, volumes/residuals and topology identical
+PASS evolve.longj: named control and reachable manual
+PASS evolve.longj: production form opens
+PASS evolve.longj: exact command and ordered reply preview
+PASS mound: random long jiggle including repeated seed prompt
+PASS mound: evolve after random jiggle
+PASS mound-random: engine reports complete
+PASS mound-random: energy and all coordinates equal digit for digit
+PASS mound-random: published energy, volumes/residuals and topology identical
+PASS evolve.jiggle_once: named control and reachable manual
+PASS evolve.jiggle_once: production form opens
+PASS evolve.jiggle_once: exact command and ordered reply preview
+PASS mound: blank temperature keeps engine default
+PASS evolve.longj: named control and reachable manual
+PASS evolve.longj: production form opens
+PASS evolve.longj: exact command and ordered reply preview
+PASS mound: blank long jiggle defaults
+PASS mound: evolve after default replies
+PASS mound-defaults: engine reports complete
+PASS mound-defaults: energy and all coordinates equal digit for digit
+PASS mound-defaults: published energy, volumes/residuals and topology identical
+PASS mound: per-iteration control matches typed toggle
+PASS mound: one perturbed iteration then off
+PASS mound-per-iteration: engine reports complete
+PASS mound-per-iteration: energy and all coordinates equal digit for digit
+PASS mound-per-iteration: published energy, volumes/residuals and topology identical
+PASS fresh CLI starts at p1
+PASS fresh CLI replay exits successfully
+PASS cube-before: CLI energy and coordinates equal control report exactly
+PASS cube-j: CLI energy and coordinates equal control report exactly
+PASS cube-j-evolved: CLI energy and coordinates equal control report exactly
+PASS cube-longj: CLI energy and coordinates equal control report exactly
+PASS cube-longj-evolved: CLI energy and coordinates equal control report exactly
+PASS cube-random: CLI energy and coordinates equal control report exactly
+PASS cube-defaults: CLI energy and coordinates equal control report exactly
+PASS cube-per-iteration: CLI energy and coordinates equal control report exactly
+PASS mound-before: CLI energy and coordinates equal control report exactly
+PASS mound-j: CLI energy and coordinates equal control report exactly
+PASS mound-j-evolved: CLI energy and coordinates equal control report exactly
+PASS mound-longj: CLI energy and coordinates equal control report exactly
+PASS mound-longj-evolved: CLI energy and coordinates equal control report exactly
+PASS mound-random: CLI energy and coordinates equal control report exactly
+PASS mound-defaults: CLI energy and coordinates equal control report exactly
+PASS mound-per-iteration: CLI energy and coordinates equal control report exactly
+PASS wrong vector dimension refused before dispatch
+PASS invalid vector reply refused: nan
+PASS invalid vector reply refused: 1; g
+PASS invalid vector reply refused: 1
+q
+PASS invalid vector reply refused: 1e999
+PASS validation sends no command and changes no published state
+PASS recoverable error abandons unanswered plan at main boundary
+PASS session remains usable after recovery
+PASS NO_MODEL disables perturbation controls
+FAIL model reopens after jiggle session
+checks 135
+RESULT FAIL

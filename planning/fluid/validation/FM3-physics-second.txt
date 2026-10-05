@@ -1,0 +1,6 @@
+fluid-physics FAIL 85/87 23s exit -1
+    FAIL patch-1-0-0.fe Stokes integral 2
+    FAIL patch-1-1-0.fe Stokes integral 2
+energy-force FAIL 166/167 15s exit 1
+    FAIL open inspection form explains and disables a stale capture
+TOTAL 2 routes, 2 FAIL, 38s, parallel 1, evidence build-21-gui/fm3b (not committed)

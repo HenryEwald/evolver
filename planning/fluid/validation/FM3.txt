@@ -1,0 +1,114 @@
+FM3 - curved walls, pinned edges and Study workflow
+2026-10-05; branch fluid-fm3-curved-study
+
+STATUS: COMPLETE. VP3 prerequisite closure is also complete.
+Next phase: VP4.
+
+Implementation
+71ec85d: revolution fields for cylinders, spheres and cones; sphere pole-axis
+selection, symmetric-content factor 1/3 and translated content term.
+89f6e57: curved support primitives and conforming cone/skewed cylinder meshing.
+0543958: curved coincidence, contact/guard constraints, CONVEX, hemisphere and
+wall-corner refusal; pinned ring and declared straight-line boundaries with
+exact omitted disk/polygon content and gravity constants.
+1aba156: Study Generate/Preview/Apply/Solve/Stop/Detach, shared Author Apply,
+Program run route, provenance and unpickable wall ghosts with a separate buffer.
+954f5a6 preserves/completes the inherited VP3 engine and GUI refresh fixes.
+f757f97 fixes Program's checkpoint-to-dispatch waiting and cancellation gap.
+31ae965 adapts the historical FM2 tab verifier to the fifth Study tab.
+20ef6ed requires actual convergence of the supported gravity-rotation cases.
+The gate commit records evidence, decisions, coverage and status.
+Generator integration spans the curved and pinned tasks; no FM4 tank/multiple
+body/gas implementation or FM5 constraint solver/editor is included.
+
+Decisions D-158 through D-163 record the exact primitive extensions, stale-form
+refresh, column example inconsistency, declared pinned sketch subset, and
+queued Program cancellation, and actual supported-drop convergence. New FM3 numerical behavior is GUI compilation of
+ordinary Evolver models; the inherited C changes close the VP3 prerequisite.
+Engine state remains authoritative. All simulation commands use the shared
+dispatcher. Preview is disposable and Apply is explicit. Design hash and
+observed model generation bind ghosts; Detach persists until another load.
+Pinned circle vertices slide. Polygon corners are fixed, interior vertices
+slide, and real-engine refinement checks the incident-boundary corner case.
+Gravity constants retain their Bond parameter name for FM6 Results rescaling.
+CLAUDE.md and Claude configuration are unchanged.
+
+Numerical evidence and unchanged thresholds
+FM3-units-final.txt: 27 suites, 658 passed, 0 failed.
+Curved patches cover cylinder inside/outside, sphere outside and cone outside,
+all three densities, independent facet-centroid sums versus line circulation.
+Unit differences shrink by >=3.5 and are <1e-4 at the finer mesh; tankex and
+mound closed-loop field equivalence is within 1e-12.
+The native physics route uses ordinary Evolver facet and edge integrals on
+64/128 chart cells and retains 1e-3 relative / >=3 refinement convergence.
+Generated cylinder inside/outside and spherical-support designs additionally
+compare open and closed energies, volumes and gravity at two mesh resolutions.
+Every measured value is retained in FM3-physics-isolated-checks.txt and the
+final physics checks alongside this summary.
+
+Earlier isolated native physics: 166/166, 397 seconds, real exposed off-desktop Qt
+window and NVIDIA RTX 5070 hardware OpenGL. Includes real production Study
+controls, provenance, ghost framebuffer difference and cube reload removal.
+Pinned polygon volume 0.049269502244550012 versus 0.049269502244549859,
+relative 3.09838e-15 (limit 1e-9).
+Bridge pressure 1.9917635321591141 versus 1.9912688994803374,
+relative 0.000248339 (limit 1 percent).
+Generated column complete energy 0.39513113170509245 versus corrected
+reference 0.39509635250488623, relative 8.80194e-5 (limit 0.5 percent).
+The unmodified column.fe raw energy is 10.491159317369201 erg. Its boundary
+ENERGY omits the body's SG=8 density. Add the fixed missing top-disk term
+(SG-1)*GR*pi*RAD^2*ZH^2/2 = 0.17241060482900789 erg before nondimensional
+comparison; both models use three common refinement/iteration schedules.
+This is recorded in D-160 and in the raw checks, not hidden in a tolerance.
+Those earlier gravity rotation trajectories matched at 1.68142e-14 but reached
+the iteration limit. They do not establish convergence. D-163 adds a common
+pinned support rim and explicit step-count/energy-change checks. The strengthened
+isolated route passes 170/170 in 200 seconds. Rotation energies are
+0.85776748522600976 and 0.85776743316333892, relative 6.06956e-8 (limit 0.1
+percent). Both convergence loops take one final step after the common schedule;
+last energy changes are 5.9658656348382522e-8 and 5.955003001822945e-8, below
+1e-7 and before the 2000-step limit. Every number is recorded in
+FM3-physics-convergence-checks.txt. Final sphere contact residual is
+5.773159728050814e-15 (limit 1e-10).
+Integration 52/52, including unchanged pre-run checkpoint assertion and two
+new checks for waiting across queued dispatch and Stop before dispatch.
+Original failed, interrupted and invalid stale-binary attempts are listed in
+FM3-attempts.txt; their files and raw build-directory artifacts are preserved.
+
+Other checks
+Final native full matrix: 100/100 routes PASS, 0 FAIL, no retries, 722 seconds
+at parallel 4; focus/performance/physics routes run serially. The final physics
+route is 170/170 in 197 seconds. See FM3-regressions.txt and
+FM3-physics-checks.txt for every assertion and numerical comparison.
+Acceptance 48/48, usability 68/68, presentation 337/337, navigation 142/142,
+Design 56/56, visual styles 115/115, energy-force 167/167 and integration 52/52.
+Final state arrival median 24.89 ms versus 23.00 ms phase-22 baseline,
++8.22 percent and below the unchanged 25.30 ms VP3 limit; maximum 27.30 ms.
+Kept-text gesture is 60.8 ms (limit 100). Typical usability orbit is 113.27
+FPS; presentation orbit is 80.6551 FPS (floor 67.779), and large visual orbit
+is 94.6673 FPS (floor 30). Legacy matches all 224/224 baseline probes. NVIDIA RTX 5070
+hardware OpenGL 4.6.0 / driver 592.01, exposed off-desktop windows throughout.
+Pinned Qt 6.8.3 / MinGW-w64 GCC 13.1 GUI builds; native TDM-GCC 10.3 CLI and
+engine build in build-fm3-native (the old build-native cache points elsewhere).
+CLI smoke passes, unchanged energy 6 -> 4.90465376266204.
+Protocol CTest 2/2; explicit adversarial protocol invocation 22/22; real-engine
+harness passes, including constraint classification and memory_used.
+Nine inherited VP3 CLI/bridge numerical fixtures match every report at 17
+digits, tolerance zero (VP3-closure-numerical.txt).
+Final acceptance source-only tally is retained locally; coverage is disjoint,
+80/80 authoring and 199/199 operational. Guide and README describe Study,
+curved support dimensions, target volume, pinned curves and ghost lifecycle.
+
+Matching package
+build-package-fm3-complete/SurfaceEvolver-2.30c-win64-setup.exe
+Installer SHA256 c127fd7359e92469120d70e1f0f45113a50ca53daea921321e96dd2800d9682e
+GUI SHA256 e6fc1abbe7e39525da7fb5d6e6b8633662ba84e3f0124320fe24cfa7e1295d7e
+Engine SHA256 956de9e983971c90fec7262f4e20e9df8a11c40dd3c44ae947b2e1fc4240df3c
+CLI SHA256 9eaf20d2c0407522668b236723ba41e892dd6ddaa2c916208255e95634322fb3
+184/184 installed payload hashes match. Installed GUI passes 22/22.
+Developer-machine install/uninstall pre-check passes 14/14 in a path with
+spaces and Unicode; the user's snapshot and existing shortcut are preserved.
+The CLI is not attempted in that Unicode path (ANSI code page 1252 limitation).
+The existing D-140 clean-machine/install and Unicode CLI platform limits remain
+explicit; a developer-machine package pre-check is not a clean-machine gate.
+Final git diff --check and changed-link/path checks pass.

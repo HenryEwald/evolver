@@ -1,0 +1,24 @@
+authoring: 80/80 visual; partial 0, source-only 0, not started 0; classified 1; open row cards 0 (12 recorded, performance cards 21ab1, 21ab2 and 21ab3 closed)
+operational: 199/199 implemented; partial 0, not started 0; excluded 2; moved to authoring 2; cards 0
+FAIL: data.aliases: implemented but the corpus has source-only text for it
+FAIL: data.attributes: implemented but the corpus has source-only text for it
+FAIL: data.boundaries: implemented but the corpus has source-only text for it
+FAIL: data.constraints: implemented but the corpus has source-only text for it
+FAIL: data.element_qualifiers: implemented but the corpus has source-only text for it
+FAIL: data.evolution_settings: implemented but the corpus has source-only text for it
+FAIL: data.legacy_energies: implemented but the corpus has source-only text for it
+FAIL: data.macros: implemented but the corpus has source-only text for it
+FAIL: data.metric: implemented but the corpus has source-only text for it
+FAIL: data.physical_settings: implemented but the corpus has source-only text for it
+FAIL: data.startup_program: implemented but the corpus has source-only text for it
+FAIL: data.symmetry: implemented but the corpus has source-only text for it
+FAIL: expr.attributes: implemented but the corpus has source-only text for it
+FAIL: expr.misc: implemented but the corpus has source-only text for it
+FAIL: expr.quantity_values: implemented but the corpus has source-only text for it
+FAIL: program.arrays: implemented but the corpus has source-only text for it
+FAIL: program.element_ops: implemented but the corpus has source-only text for it
+FAIL: program.files: implemented but the corpus has source-only text for it
+FAIL: program.io: implemented but the corpus has source-only text for it
+FAIL: program.selectors: implemented but the corpus has source-only text for it
+FAIL: program.variables: implemented but the corpus has source-only text for it
+FAIL: roundtrip.opaque: implemented but the corpus has source-only text for it

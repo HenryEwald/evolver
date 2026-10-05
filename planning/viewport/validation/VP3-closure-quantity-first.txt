@@ -1,0 +1,165 @@
+PASS real engine ready
+PASS real Qt window exposed off desktop
+PASS real GPU context
+renderer Intel(R) Graphics
+GL 4.6.0 - Build 32.0.101.8724
+PASS independent engine ready at identical p1 thread count
+PASS -q engine ready
+PASS analysis.quantity_report: registry action in the Analysis menu
+PASS analysis.quantity_report: local manual anchor exists (single.htm#Q)
+PASS analysis.quantity_report: closes a quantity tools coverage row
+PASS analysis.list_quantity: registry action in the Analysis menu
+PASS analysis.list_quantity: local manual anchor exists (commands.htm#list)
+PASS analysis.list_quantity: closes a quantity tools coverage row
+PASS analysis.list_method_instance: registry action in the Analysis menu
+PASS analysis.list_method_instance: local manual anchor exists (commands.htm#list)
+PASS analysis.list_method_instance: closes a quantity tools coverage row
+PASS analysis.on_quantity: registry action in the Analysis menu
+PASS analysis.on_quantity: local manual anchor exists (elements.htm#on_quantity)
+PASS analysis.on_quantity: closes a quantity tools coverage row
+PASS analysis.on_method_instance: registry action in the Analysis menu
+PASS analysis.on_method_instance: local manual anchor exists (elements.htm#on_method_instance)
+PASS analysis.on_method_instance: closes a quantity tools coverage row
+PASS model.convert_to_quantities: registry action in the Model menu
+PASS model.convert_to_quantities: local manual anchor exists (toggle.htm#convert_to_quantities)
+PASS model.convert_to_quantities: closes a quantity tools coverage row
+PASS display.showq: registry action in the View menu
+PASS display.showq: local manual anchor exists (commands.htm#showq)
+PASS display.showq: closes a quantity tools coverage row
+PASS manual lists LIST QUANTITY and LIST METHOD_INSTANCE
+PASS on_quantity offers no facetedges (a facetedge on_quantity ends the CLI)
+PASS cube in both engines
+PASS cube-before: complete lists and energy reported
+PASS cube-before: exact energy and complete list parity
+PASS cube-before: published counts equal
+PASS cube-before: published total_energy equal
+PASS cube-before: published quantities equal
+PASS cube-before: published everything_quantities equal
+PASS published everything_quantities: 0 in the loaded cube, 1 in the -q engine
+PASS Q old-style cube: exact preview Q (got Q)
+PASS Q old-style cube: preview shown to the user
+PASS Q old-style cube: guided and typed command finish
+PASS Q old-style cube: no engine error
+PASS Q old-style cube: control and typed command print the same report
+PASS convert: current mode shown (Current: everything_quantities 0 (old-style energies))
+PASS convert_to_quantities: exact preview convert_to_quantities (got convert_to_quantities)
+PASS convert_to_quantities: preview shown to the user
+PASS convert_to_quantities: guided and typed command finish
+PASS convert_to_quantities: no engine error
+PASS convert_to_quantities: control and typed command print the same report
+PASS engine reports the conversion
+PASS published everything_quantities 1 after the control
+PASS convert unavailable once converted (Already converted: the engine publishes everything_quantities 1 (convert_to_quantities, -q or the everything_quantities datafile keyword).)
+PASS everything_quantities variable reads 1 in both engines
+PASS Advanced Analysis shows the quantity mode (4 quantities, 4 attached method instances; everything_quantities 1)
+PASS cube-converted: complete lists and energy reported
+PASS cube-converted: exact energy and complete list parity
+PASS cube-converted: published counts equal
+PASS cube-converted: published total_energy equal
+PASS cube-converted: published quantities equal
+PASS cube-converted: published everything_quantities equal
+PASS internal quantities shown in both engines (Q is the listing; list quantities is ERROR 1899)
+PASS Q converted cube: exact preview Q (got Q)
+PASS Q converted cube: preview shown to the user
+PASS Q converted cube: guided and typed command finish
+PASS Q converted cube: no engine error
+PASS Q converted cube: control and typed command print the same report
+PASS converted Q lists default_area and body_1_vol_meth
+PASS -q engine shows internal quantities
+PASS Q after the control equals the -q startup conversion byte for byte
+PASS cube with the everything_quantities datafile keyword written
+PASS keyword model loads with published everything_quantities 1
+PASS Q after the control equals the everything_quantities keyword conversion
+PASS keyword model energy and lists equal the converted cube
+PASS list quantity: published quantity shown (Current: body_1_vol fixed quantity, value 1, 1 method instance)
+PASS list quantity body_1_vol: exact preview list quantity body_1_vol (got list quantity body_1_vol)
+PASS list quantity body_1_vol: preview shown to the user
+PASS list quantity body_1_vol: guided and typed command finish
+PASS list quantity body_1_vol: no engine error
+PASS list quantity body_1_vol: control and typed command print the same report
+PASS unknown quantity refused (There is no quantity nosuch in this model.)
+PASS dispatcher refuses the unknown quantity
+PASS on_quantity: published quantity shown
+PASS on_quantity facets: exact preview list facets where on_quantity body_1_vol (got list facets where on_quantity body_1_vol)
+PASS on_quantity facets: preview shown to the user
+PASS on_quantity facets: guided and typed command finish
+PASS on_quantity facets: no engine error
+PASS on_quantity facets: control and typed command print the same report
+PASS all 24 cube facets contribute to body_1_vol
+PASS not on_quantity edges: exact preview list edges where not on_quantity body_1_vol (got list edges where not on_quantity body_1_vol)
+PASS not on_quantity edges: preview shown to the user
+PASS not on_quantity edges: guided and typed command finish
+PASS not on_quantity edges: no engine error
+PASS not on_quantity edges: control and typed command print the same report
+PASS no edge contributes to body_1_vol (36 listed)
+PASS on_quantity refuses an unknown quantity
+PASS on_method_instance: published instance shown (Current: body_1_vol_meth method facet_volume on facet of quantity body_1_vol, value 1)
+PASS on_method_instance facets: exact preview list facets where on_method_instance body_1_vol_meth (got list facets where on_method_instance body_1_vol_meth)
+PASS on_method_instance facets: preview shown to the user
+PASS on_method_instance facets: guided and typed command finish
+PASS on_method_instance facets: no engine error
+PASS on_method_instance facets: control and typed command print the same report
+PASS all 24 facets are on body_1_vol_meth
+PASS redirected queries agree in both engines
+PASS runtime quantity with ignore_fixed and ignore_constraints in both engines
+PASS inline instance published as qi1_edge_length
+PASS list method_instance: published options shown (Current: qi1_edge_length method edge_length on edge of quantity qi, value 0, global, ignore_constraints, ignore_fixed)
+PASS list method_instance qi1_edge_length: exact preview list method_instance qi1_edge_length (got list method_instance qi1_edge_length)
+PASS list method_instance qi1_edge_length: preview shown to the user
+PASS list method_instance qi1_edge_length: guided and typed command finish
+PASS list method_instance qi1_edge_length: no engine error
+PASS list method_instance qi1_edge_length: control and typed command print the same report
+PASS engine listing prints both options
+PASS list quantity qi: exact preview list quantity qi (got list quantity qi)
+PASS list quantity qi: preview shown to the user
+PASS list quantity qi: guided and typed command finish
+PASS list quantity qi: no engine error
+PASS list quantity qi: control and typed command print the same report
+PASS quantity listing prints the options
+PASS Advanced Analysis method list shows the options
+PASS an unpublished instance name is explained, not refused (define method_instance can add one)
+PASS ignore_fixed alone is not a command (ERROR 3988): a declaration option only
+PASS redirected listing agrees
+PASS showq: exact preview showq (got showq)
+PASS showq: preview shown to the user
+PASS showq: guided and typed command finish
+PASS showq: no engine error
+PASS showq: control and typed command print the same report
+PASS showq publishes a geometry snapshot and returns to READY_MAIN
+PASS evolve both
+PASS cube-evolved: complete lists and energy reported
+PASS cube-evolved: exact energy and complete list parity
+PASS cube-evolved: published counts equal
+PASS cube-evolved: published total_energy equal
+PASS cube-evolved: published quantities equal
+PASS cube-evolved: published everything_quantities equal
+PASS consistency check
+PASS zero consistency count
+PASS Q evolved: exact preview Q (got Q)
+PASS Q evolved: preview shown to the user
+PASS Q evolved: guided and typed command finish
+PASS Q evolved: no engine error
+PASS Q evolved: control and typed command print the same report
+PASS fresh p1 CLI started
+PASS fresh CLI replay successful
+PASS fresh CLI refuses only the bare ignore_fixed
+PASS cube-before: exact fresh CLI parity
+PASS mode: exact fresh CLI parity
+PASS cube-converted: exact fresh CLI parity
+PASS q-converted: exact fresh CLI parity
+PASS onq-facets: exact fresh CLI parity
+PASS onm-facets: exact fresh CLI parity
+PASS mi-listing: exact fresh CLI parity
+PASS cube-evolved: exact fresh CLI parity
+PASS q-evolved: exact fresh CLI parity
+PASS a program block may name a quantity defined later
+PASS close reaches NO_MODEL
+PASS analysis.quantity_report: NO_MODEL refusal
+PASS analysis.list_quantity: NO_MODEL refusal
+PASS analysis.list_method_instance: NO_MODEL refusal
+PASS analysis.on_quantity: NO_MODEL refusal
+PASS analysis.on_method_instance: NO_MODEL refusal
+PASS model.convert_to_quantities: NO_MODEL refusal
+PASS display.showq: NO_MODEL refusal
+checks 161
+RESULT PASS

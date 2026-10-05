@@ -10,17 +10,21 @@ Updated: 2026-10-05
 implementation plans beside them; sessions run in the order of
 [MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md),
 with per-phase summaries in `planning/viewport/validation/` and
-`planning/fluid/validation/`. Last completed: FM2. **Next: finish VP3 gate.**
-VP3 visual styles and mesh display are implemented, with 559 unit checks passing
-and unchanged VP1 Legacy probes (224/224). The real-window visual gate is
-116/117: its constraint-class sample fails because the unchanged engine
-publishes no constraint-class segments from `mound.fe`, even after evolution,
-or the `octa.fe` alternative. The renderer's published-bit classifier and theme
-coverage pass; they do not replace the required live sample. The gate remains
-open rather than marking VP3 complete. Orbit exceeds both frame-rate floors;
-the matching package passes 22/22 and all 184 payload hashes match. Original
-failed validation attempts are retained. See
-[VP3 evidence](../viewport/validation/VP3.txt). FM3 follows VP3 gate closure.
+`planning/fluid/validation/`. **Last completed: FM3. Next: VP4 (Section plane).**
+The VP3 affected routes pass: acceptance 48/48, usability 68/68, visual styles
+115/115 and navigation 142/142. Constraint segments come from the engine;
+Legacy probes remain unchanged. Final state arrival is 24.89 ms, below the
+25.30 ms gate, and the kept-text gesture is 60.8 ms, below 100 ms. See
+[VP3 closure evidence](../viewport/validation/VP3-closure.txt).
+FM3 curved fields, pinned curves, Study and ghost walls are implemented.
+All 658 unit checks pass; the strengthened native physics route passes
+170/170, including actual gravity-rotation convergence. The final 100-route
+matrix has no FAIL or retries. The matching package passes 22/22 GUI and
+14/14 install/uninstall pre-checks, with all 184 installed hashes matching.
+Earlier failures and the column example's missing density correction are recorded in
+[FM3 evidence](../fluid/validation/FM3.txt). The developer-machine pre-check
+does not replace D-140's clean-machine acceptance; the Unicode CLI limitation
+remains explicit. No FM4 or FM5 solver/editor work is included.
 FM2 Design workspace passes 520 unit checks and the real-window Design gate
 (56/56), including byte-identical Undo/Redo and `.evfd` round trips and unchanged
 History. The final 98-route matrix has no FAIL, with one isolated element-reports
@@ -1281,10 +1285,9 @@ card's own gate directory. See the procedure in [session 21](sessions/21.md).
 
 ## Exact next task
 
-The final local distribution is complete at
-`build-release/SurfaceEvolver-2.30c-win64/`, including the audited installer,
-checksums, payload manifest, release notes and build provenance. Both Release
-builds are current, package hashes match, and the fresh smoke check passes.
-See the [release checklist](release-checklist.md). Public publishing has not
-been requested. If executable code changes, rerun matching acceptance and
-package checks; retain D-140's installation acceptance and platform limits.
+Implement VP4 (Section plane) using the viewport plan and its prompt in
+[MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md).
+The matching current installer is under `build-package-fm3-complete/`, with
+build provenance and hashes in the FM3 evidence. Public publishing has not
+been requested. Preserve the historical release distribution and D-140's
+installation acceptance and platform limits.

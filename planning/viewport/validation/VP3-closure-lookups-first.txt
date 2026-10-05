@@ -1,0 +1,4 @@
+acceptance FAIL 47/48 15s exit 1
+    FAIL kept-text author gesture measured at 5000 vertices: 117.6 ms; TARGET MISSED, recorded on card 21ab3 (preserving model patches re-import the file)
+usability PASS 68/68 37s
+TOTAL 2 routes, 1 FAIL, 52s, parallel 1, evidence build-21-gui/vp3lookup (not committed)

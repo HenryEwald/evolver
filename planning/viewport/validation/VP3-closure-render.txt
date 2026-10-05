@@ -1,0 +1,5 @@
+acceptance PASS 48/48 16s
+usability PASS 68/68 37s
+visual-styles PASS 115/115 30s
+navigation PASS 142/142 36s
+TOTAL 4 routes, 0 FAIL, 119s, parallel 1, evidence build-21-gui/vp3render (not committed)

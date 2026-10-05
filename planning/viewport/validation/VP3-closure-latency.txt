@@ -1,0 +1,44 @@
+renderer Intel(R) Graphics
+GL 4.6.0 - Build 32.0.101.8724
+keyboard_stop_gui_handling 2.19 ms  target < 100
+keyboard_stop_engine_cancellation 156.44 ms  target reported
+small_state_command_finished_median 22.22 ms
+small_state_published_median 22.22 ms  target < 250
+small_state_published_max 26.16 ms  target < 250
+small_geometry_published_median 22.22 ms
+small_painted_median 36.32 ms
+small_painted_max 43.17 ms
+typical_facets 6144
+typical_orbit_fps 147.02 frames/s  target >= 30
+typical_triangles 6144
+bridge_g20_typical_autodisplay_on 491.81 ms  target reported
+bridge_g20_typical_autodisplay_off 143.93 ms  target reported
+cli_g20_typical 113.47 ms  target reported
+large_facets 98304
+large_long_solve_event_loop_max_gap 48.48 ms  target < 100
+large_long_solve_event_loop_median_gap 12.67 ms
+large_long_solve_wall 1632.71 ms  target reported
+large_long_solve_console_insert_max 0.21 ms  target reported
+large_long_solve_console_insert_total 1.40 ms  target reported
+large_long_solve_stop_gui_handling 2.47 ms  target < 100
+large_long_solve_engine_cancellation 108.91 ms  target reported
+large_output_stress_event_loop_max_gap 48.28 ms  target < 100
+large_output_stress_event_loop_median_gap 33.53 ms
+large_output_stress_wall 329.28 ms  target reported
+large_output_stress_console_insert_max 32.36 ms  target reported
+large_output_stress_console_insert_total 234.87 ms  target reported
+transcript_blocks 2000 (maximum 2000)
+engine_stdout_bytes 2097152 dropped 1042422
+element_page_entries 10 (page size 50)
+large_gui_working_set 627.87 MB  target reported
+large_engine_working_set 64.27 MB  target reported
+geometry_bytes 16777024
+layout 1: scale 1 devicePixelRatio 1.5 window 1280x1117
+layout 1: visible text buttons 21 clipped 0
+layout 1: dock tabs 12 elided 0
+layout 1.5: scale 1.5 devicePixelRatio 2.25 window 1098x1117
+layout 1.5: visible text buttons 21 clipped 0
+layout 1.5: dock tabs 12 elided 0
+layout 2: scale 2 devicePixelRatio 3 window 817x1117
+layout 2: visible text buttons 21 clipped 0
+layout 2: dock tabs 12 elided 0

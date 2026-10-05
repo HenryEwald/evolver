@@ -1,0 +1,76 @@
+FM3 validation attempts, 2026-10-05
+
+Original failures are retained; no numerical tolerance was widened.
+
+FM3-fields-first.txt: revolution fields were stubs; planar checks passed and
+curved-field checks failed. FM3-generator-first.txt: curved contacts and rings
+were not implemented (2 pass, 4 fail). Later curved and pinned checks pass.
+FM3-units-equivalence-first.txt: the tankex comparison initially used the wrong
+orientation in the independent fixture; the real-engine facet/line comparison
+established the sign. The corrected closed loops agree within 1e-12.
+
+FM3-physics-first.txt (fm3a): 85/90; two coarse cylinder gravity patches missed
+1e-3, a coarse cylinder energy cancellation comparison missed 1e-3, and the
+larger annulus exceeded 200000 facets. Increase chart resolution to 64/128,
+use a smaller but equivalent annular fixture, and retain all thresholds and
+the production mesh limit. Integration passes 50/50. Energy-force reproduces
+the stale-form refresh failure, fixed by QObject ownership traversal (D-159).
+
+FM3-physics-second.txt (fm3b): invalid stale-binary run after a compile failure;
+stopped deliberately. It is not validation of the edited source.
+FM3-physics-third.txt (fm3c): 152/153. Energy-force passes 167/167. Column raw
+energy differs by 1.6672 percent at two common refinements.
+FM3-physics-fourth.txt (fm3d): 152/153. Three common refinements leave 1.62548
+percent. D-160 records the missing SG factor in column.fe's top boundary
+gravity energy. Preserve that example; compare complete physical energies
+after restoring its fixed disk constant, logging raw energy and correction.
+FM3-physics-fifth.txt (fm3e): 166/166, 397 seconds. Includes straight pinned
+lines, Program Solve/Stop, and Detach's persistent ghost removal.
+
+FM3-regressions-first.txt (fm3f): full matrix attempt stopped after integration
+reproduced a waiting-to-running state gap. The other completed route evidence
+and incomplete/not-run routes are recorded honestly. D-162 keeps waiting true
+through queued dispatch and permits Stop to cancel it. The unchanged original
+assertion and two new cancellation checks pass 52/52 (FM3-integration-checks).
+FM3-final-affected.txt: integration passes; supplemental physics was stopped
+before completion to run it as part of the final full matrix on the same build.
+
+FM3-regressions-tabs-first.txt (fm3h): completed routes reproduce only the
+historical FM2 assertion requiring exactly four tabs. The new fifth Study tab
+is intentional. Its replacement checks all four retained tabs in order and
+Study fifth. No production behavior or numerical tolerance changes for this
+correction. The incomplete physics attempt is retained. A fresh final full
+matrix runs after rebuilding the verifier and matching installer.
+
+FM3-regressions-convergence-audit.txt (fm3i): no observed FAIL before deliberate
+interruption. Transcript review found that the freely sliding tilted drop's
+matching energies came from two trajectories exhausting the iteration limit,
+not two converged equilibria (last change 1.30233e-6 > 1e-7). D-163 adds the
+same pinned support rim in both frames and checks the engine's step count and
+last energy change. The 1e-7 and 0.1 percent thresholds remain unchanged.
+Earlier matching trajectories remain archived; they are not convergence proof.
+
+FM3-coverage-first.txt used the obsolete V14 source-only tally and failed;
+FM3-coverage.txt uses the final acceptance tally copied into this directory.
+It passes 80/80 authoring and 199/199 operational rows, with disjoint inventories.
+
+Initial package staging called in the same PowerShell process converted
+windeployqt's missing-translations warning to NativeCommandError and stopped.
+Staging in a child PowerShell process completes; translations/software OpenGL
+are intentionally excluded. The first successful package precedes D-162;
+the final package is rebuilt from the final GUI and pinned native C targets.
+The compiler provenance reader now accepts CMake STRING as well as FILEPATH
+cache types, recording the actual TDM compiler path instead of a blank field.
+
+An initial explicit protocol invocation omitted the mock engine argument;
+no passing result is claimed for it. The proper invocation passes 22 tests,
+and protocol CTest passes 2/2. Two early unit invocations used the wrong output
+path and did not run; the actual gui/bin/evolver-gui-unit executable passes
+658/658 across 27 suites. Full native builds, not those path mistakes, provide
+the validation results. CLAUDE.md and Claude configuration remain unchanged.
+
+The final staged diff check found doubled carriage returns and trailing
+whitespace in captured text copies. Committed evidence is normalized to UTF-8
+with LF and trimmed line endings; every numerical token and result is retained.
+Original raw build-directory artifacts remain unchanged. The repeated staged
+and working-tree diff checks pass after this documentation-only correction.

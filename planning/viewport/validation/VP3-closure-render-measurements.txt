@@ -1,0 +1,44 @@
+renderer Intel(R) Graphics
+GL 4.6.0 - Build 32.0.101.8724
+keyboard_stop_gui_handling 3.26 ms  target < 100
+keyboard_stop_engine_cancellation 166.46 ms  target reported
+small_state_command_finished_median 34.95 ms
+small_state_published_median 34.96 ms  target < 250
+small_state_published_max 40.34 ms  target < 250
+small_geometry_published_median 34.96 ms
+small_painted_median 64.53 ms
+small_painted_max 68.47 ms
+typical_facets 6144
+typical_orbit_fps 121.54 frames/s  target >= 30
+typical_triangles 6144
+bridge_g20_typical_autodisplay_on 669.78 ms  target reported
+bridge_g20_typical_autodisplay_off 278.16 ms  target reported
+cli_g20_typical 203.37 ms  target reported
+large_facets 98304
+large_long_solve_event_loop_max_gap 27.10 ms  target < 100
+large_long_solve_event_loop_median_gap 11.93 ms
+large_long_solve_wall 1609.84 ms  target reported
+large_long_solve_console_insert_max 0.56 ms  target reported
+large_long_solve_console_insert_total 1.87 ms  target reported
+large_long_solve_stop_gui_handling 2.89 ms  target < 100
+large_long_solve_engine_cancellation 84.75 ms  target reported
+large_output_stress_event_loop_max_gap 50.51 ms  target < 100
+large_output_stress_event_loop_median_gap 36.01 ms
+large_output_stress_wall 696.14 ms  target reported
+large_output_stress_console_insert_max 13.72 ms  target reported
+large_output_stress_console_insert_total 512.25 ms  target reported
+transcript_blocks 2000 (maximum 2000)
+engine_stdout_bytes 920665 dropped 0
+element_page_entries 10 (page size 50)
+large_gui_working_set 604.03 MB  target reported
+large_engine_working_set 63.32 MB  target reported
+geometry_bytes 16777024
+layout 1: scale 1 devicePixelRatio 1.5 window 1280x1117
+layout 1: visible text buttons 21 clipped 0
+layout 1: dock tabs 12 elided 0
+layout 1.5: scale 1.5 devicePixelRatio 2.25 window 1098x1117
+layout 1.5: visible text buttons 21 clipped 0
+layout 1.5: dock tabs 12 elided 0
+layout 2: scale 2 devicePixelRatio 3 window 817x1117
+layout 2: visible text buttons 21 clipped 0
+layout 2: dock tabs 12 elided 0
