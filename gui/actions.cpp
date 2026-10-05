@@ -12,6 +12,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QHash>
 #include <QRegularExpression>
 #include <tuple>
 #include <cmath>
@@ -2456,6 +2457,12 @@ QList<ActionSpec> build()
                    "fluid design primitive create","datafile.htm","vertices section","","","",{},false);
         list.last().coverageRow="design.workspace";
     }
+    for(const auto &id:QStringList{"generate","preview","apply","solve","stop","detach"}) {
+        list<<make("design.study_"+id,"Study "+id,"Design","Generate, validate or run the fluid study.","fluid study workflow","constrnt.htm","general constraints","","","",{},false);
+        list.last().coverageRow="design.study";
+    }
+    list<<make("fluid.solve","Run generated fluid solve","Scripts","Run the visible generated fluid_solve command through Program.","fluid study solve","commands.htm","command definition","model_loaded","","fluid_solve");
+    list.last().coverageRow="fluid.study_solve";
     return list;
 }
 
@@ -2471,8 +2478,16 @@ const QList<ActionSpec> &all()
 
 const ActionSpec *find(const QString &id)
 {
-    for(const auto &action : all()) if(action.id==id) return &action;
-    return nullptr;
+    // D-157: the registry has process lifetime and is immutable. Index its
+    // identities once, retaining the linear search's first-match semantics.
+    static const QHash<QString,const ActionSpec *> index=[] {
+        QHash<QString,const ActionSpec *> entries;
+        entries.reserve(all().size());
+        for(const auto &action:all())
+            if(!entries.contains(action.id)) entries.insert(action.id,&action);
+        return entries;
+    }();
+    return index.value(id,nullptr);
 }
 
 ActionSpec fileReadAction(const QString &scope)

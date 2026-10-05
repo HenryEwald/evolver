@@ -19,7 +19,7 @@ DesignScene tessellate(const QVector<Solid> &solids,const Theme::Tokens &tokens,
             if(s.role==Role::PinnedEdge)result.pinnedLines<<l;else result.lines<<l;};
         auto triangle=[&](const Face &f,Vec3 a,Vec3 b,Vec3 c) {
             Vec3 n=f.outward;
-            if(f.surface.type==SurfaceType::Sphere)n=unit((a+b+c)*(1.0/3)-f.surface.point);
+            if(f.surface.type==SurfaceType::Sphere)n=unit((a+b+c)*(1.0/3)-f.surface.point)*(f.outwardAway?1:-1);
             if(f.surface.type==SurfaceType::Cylinder){auto y=(a+b+c)*(1.0/3)-f.surface.point;n=unit(y-f.surface.axis*dot(y,f.surface.axis))*(f.outwardAway?1:-1);}
             if(dot(cross(b-a,c-a),n)<0)std::swap(b,c);
             DesignTriangle t{};t.feature=s.feature;t.face=f.index;

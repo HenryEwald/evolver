@@ -55,7 +55,7 @@ private:
     static constexpr int kVertexFloats = 10;
     QOpenGLShaderProgram legacyProgram, studioProgram;
     QOpenGLShaderProgram *drawing = &legacyProgram;
-    QOpenGLBuffer backgroundBuffer;
+    QOpenGLBuffer backgroundBuffer,designBuffer;
     ViewPresentation presentation;
     Theme::Scheme sceneTheme = Theme::Scheme::Dark;
     QVector<float> classVertices, pointVertices, gridVertices;

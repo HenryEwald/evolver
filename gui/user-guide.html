@@ -238,8 +238,26 @@ adds all visible segments, Wireframe shows only segments, and Hidden line hides
 rear segments with background-coloured faces. CLEAR and hidden facets remain
 respected. The panel explains any local override of engine visibility flags.</p>
 <p>Edge classes show named swatches, vertex markers show source vertices, and
+constraint highlighting requires the edge and both endpoints to share an active
+constraint. Inactive one-sided guards are not highlighted.
 Element shrink keeps the triangles of each source facet together. Orientation
 tint distinguishes front and back winding. X-ray reveals overlapping faces;
 the ground grid reports its spacing and requires three dimensions. All these
 options are local presentation settings and leave the simulation unchanged.</p>
+<h2 id="fluid-study">Fluid Study workflow</h2>
+<p>Save your Design document as .evfd, then choose Study. Generate reports named
+geometry and mesh errors. Preview uses a disposable engine. Apply writes the
+.generated.fe beside the design and explicitly loads it. Solve runs through the
+Program dock. Stop requests safe cancellation. Detach copies the generated
+source into Author for element editing.</p>
+<p>Matching provenance enables translucent wall ghosts in Explore / Evolve.
+Ghosts cannot be selected. Loading another model clears them. Pinned rings use
+sliding circle boundaries; the missing disks' volume and gravity are retained
+as constants. Spherical cap support_radius declares a curved base. Cylinder
+inner_radius and top_shift_x/y declare annular or skewed initial geometry.
+Liquid target_volume uses cubed design length units.</p>
+<p>Pinned straight curves accept a declared convex closed line loop in a sketch.
+Corners stay fixed and interior vertices slide along the lines. The omitted
+polygon contributes exact volume and gravity constants. The constrained sketch
+solver and interactive sketch editor arrive in the Sketch phase.</p>
 </html>

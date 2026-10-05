@@ -1316,7 +1316,7 @@ void Shell::previewAuthor(bool applyAfterValidation)
         }
         // 21b: the binding waits for the generation this load makes.
         const quint64 before=engine->stateGeneration;
-        const bool applied=written && openModel(path);
+        const bool applied=written && applyValidatedSource(path,source);
         if(applied) {
             beginAuthorBinding(before);
             modelOrigin=ModelOrigin::Author;
@@ -1520,4 +1520,11 @@ bool Shell::formatAuthorText(QString *why)
     if(!authorDocument->formatText(why)) return false;
     renderAuthor();
     return true;
+}
+
+bool Shell::applyValidatedSource(const QString &path,const QByteArray &source)
+{
+    QFile file(path);
+    if(!file.open(QIODevice::ReadOnly)||file.readAll()!=source)return false;
+    return openModel(path);
 }

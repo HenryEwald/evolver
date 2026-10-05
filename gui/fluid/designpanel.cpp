@@ -33,6 +33,10 @@
 #include <QFile>
 #include <QTimer>
 #include "generator.h"
+#include "../engine.h"
+#include "../programs.h"
+#include "../authoring/editordocument.h"
+#include "../authoring/validation.h"
 
 namespace {
 const QStringList roles={"Liquid","Gas","Wall","Pinned edge","Ghost"};
@@ -202,6 +206,7 @@ void Shell::setDesignMode(bool on)
     }
     for(auto name:{"designUndo","designRedo"}) if(auto a=findChild<QAction *>(name)) a->setVisible(on);
     if(on) {renderDesign();viewport->fit();}
+    refreshDesignGhosts();
     statusBar()->showMessage(on?"Design workspace - local document, local camera, Design Undo":"Design document retained");
 }
 
@@ -254,6 +259,10 @@ void Shell::renderDesign()
         for(auto it=f->dims.cbegin();it!=f->dims.cend();++it) {
             const auto key=it.key(); text(key,"dim_"+key,it.value(),[selected,key](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected)x.dims[key]=v;});
         }
+        if(f->kind==Fluid::FeatureKind::SphericalCap&&!f->dims.contains("support_radius"))text("Spherical support radius (optional)","support_radius",{},[selected](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected){if(v.isEmpty())x.dims.remove("support_radius");else x.dims["support_radius"]=v;}},true,true);
+        if(f->kind==Fluid::FeatureKind::Cylinder)for(const auto &key:QStringList{"inner_radius","top_shift_x","top_shift_y"})if(!f->dims.contains(key))text(key+" (optional)",key,{},[selected,key](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected){if(v.isEmpty())x.dims.remove(key);else x.dims[key]=v;}},true,true);
+        if((f->role==Fluid::Role::Liquid||f->role==Fluid::Role::Gas)&&!f->dims.contains("target_volume"))text("Target volume (cubed length units, optional)","target_volume",{},[selected](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected){if(v.isEmpty())x.dims.remove("target_volume");else x.dims["target_volume"]=v;}},true,true);
+        if(f->role==Fluid::Role::Wall){auto convex=new QCheckBox("CONVEX gap energy");convex->setChecked(f->convex);convex->setObjectName("designWallConvex");form->addRow(convex);connect(convex,&QCheckBox::clicked,this,[this,selected](bool on){auto after=design;for(auto &x:after.features)if(x.id==selected)x.convex=on;applyDesignEdit(after,"Set wall convex");});}
         for(const auto &key:QStringList{"origin_x","origin_y","origin_z","axis_x","axis_y","axis_z","angle","mesh"}) {
             const auto v=key=="origin_x"?f->origin.x:key=="origin_y"?f->origin.y:key=="origin_z"?f->origin.z:
                          key=="axis_x"?f->rotationAxis.x:key=="axis_y"?f->rotationAxis.y:key=="axis_z"?f->rotationAxis.z:key=="angle"?f->rotationDegrees:f->meshLength;
@@ -308,7 +317,7 @@ void Shell::buildDesignTools()
 {
     auto layout=static_cast<QVBoxLayout *>(centralWidget()->layout());
     designTools=new QWidget;auto tools=new QVBoxLayout(designTools);tools->setContentsMargins(0,0,0,0);
-    auto tabs=new QTabBar;tabs->setObjectName("designTabs");for(const auto &name:QStringList{"Create","Modify","Fluid","Mesh"})tabs->addTab(name);
+    auto tabs=new QTabBar;tabs->setObjectName("designTabs");for(const auto &name:QStringList{"Create","Modify","Fluid","Mesh","Study"})tabs->addTab(name);
     auto pages=new QStackedWidget;pages->setObjectName("designToolPages");tools->addWidget(tabs);tools->addWidget(pages);
     layout->insertWidget(0,designTools);designTools->hide();
     auto createPage=new QWidget;auto createLayout=new QVBoxLayout(createPage);createLayout->setContentsMargins(0,0,0,0);
@@ -324,7 +333,7 @@ void Shell::buildDesignTools()
         auto a=modify->addAction(id=="place"?"Place on face":id);a->setObjectName("design_"+id);
         connect(a,&QAction::triggered,this,[this,id]{runDesignAction("design."+id);});modify->widgetForAction(a)->setObjectName(a->objectName()+"Button");
     }
-    pages->addWidget(new QWidget);pages->addWidget(new QWidget);
+    pages->addWidget(new QWidget);pages->addWidget(new QWidget);pages->addWidget(new QWidget);
     connect(tabs,&QTabBar::currentChanged,this,[this,pages](int index){pages->setCurrentIndex(index);renderDesignTools();});
     QMenu *file=nullptr;for(auto a:menuBar()->actions())if(a->menu()&&QString(a->text()).remove('&')=="File")file=a->menu();
     if(file)for(const auto &id:QStringList{"new","open","save","save_as"}) {
@@ -335,6 +344,18 @@ void Shell::buildDesignTools()
 
 bool Shell::runDesignAction(const QString &id)
 {
+    if(id.startsWith("design.study_")) {
+        if(!designDock)buildDesignWorkspace();
+        const auto operation=id.mid(13);
+        if(operation=="generate")return generateDesignStudy();
+        if(operation=="preview"){previewDesignStudy();return true;}
+        if(operation=="apply"){previewDesignStudy(true);return true;}
+        if(operation=="solve")return solveDesignStudy();
+        if(operation=="stop"){requestStop();return true;}
+        if(operation=="detach")return detachDesignStudy();
+        return false;
+    }
+
     if(!designDock) buildDesignWorkspace();
     if(!designMode)if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(2);
     const auto operation=id.section('.',1);
@@ -407,7 +428,7 @@ bool Shell::openDesign(const QString &path,QString *why)
     auto parsed=Fluid::FluidDesign::fromJson(QJsonDocument::fromJson(file.readAll()).object(),why);if(!parsed)return false;
     if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
     design=*parsed;designPath=QFileInfo(path).absoluteFilePath();designSelection.clear();designHidden.clear();designUndo.clear();designUndo.setClean();designMeshPreview=false;
-    renderDesign();viewport->fit();renderFiles();return true;
+    renderDesign();refreshDesignGhosts();viewport->fit();renderFiles();return true;
 }
 
 void Shell::renderDesignTools()
@@ -486,12 +507,17 @@ void Shell::renderDesignTools()
         auto preview=new QPushButton("Preview mesh");preview->setObjectName("designPreviewMesh");form->addRow(preview);connect(preview,&QPushButton::clicked,this,[this]{runDesignAction("design.preview_mesh");});
         auto diagnostics=new QLabel;diagnostics->setObjectName("designMeshDiagnostics");diagnostics->setWordWrap(true);form->addRow(diagnostics);
     }
+    if(tabs->currentIndex()==4) {
+        const QStringList ids={"generate","preview","apply","solve","stop","detach"},titles={"Generate","Preview","Apply","Solve","Stop","Detach to element editor"};
+        for(int i=0;i<ids.size();++i){auto button=new QPushButton(titles[i]);button->setObjectName("designStudy_"+ids[i]);form->addRow(button);const auto id=ids[i];connect(button,&QPushButton::clicked,this,[this,id]{runDesignAction("design.study_"+id);});}
+        auto status=new QLabel(studyStatus);status->setWordWrap(true);status->setObjectName("designStudyStatus");form->addRow(status);
+    }
     if(designMeshPreview && designMode) {
         const auto generated=Fluid::generate(design);auto scene=viewport->designScene();scene.meshLines.clear();scene.contactLines.clear();scene.meshTriangles.clear();
         QStringList errors=generated.errors+generated.warnings;
         if(generated.errors.isEmpty()) {
             QMap<Fluid::Id,Fluid::Vec3> vertices;
-            for(const auto &v:generated.model.vertices){auto coordinates=v.coordinates;double values[3];for(int k=0;k<3;++k)values[k]=generated.model.advisoryValue(coordinates.value(k)).value_or(0)*generated.scales.L0;vertices[v.authorId]={values[0],values[1],values[2]};}
+            for(const auto &v:generated.model.vertices){auto coordinates=generated.model.vertexPosition(v);double values[3];for(int k=0;k<3;++k)values[k]=generated.model.advisoryValue(coordinates.value(k)).value_or(0)*generated.scales.L0;vertices[v.authorId]={values[0],values[1],values[2]};}
             for(const auto &edge:generated.model.edges) {const auto a=vertices.value(edge.tail),b=vertices.value(edge.head);std::array<float,6> line={float(a.x),float(a.y),float(a.z),float(b.x),float(b.y),float(b.z)};
                 scene.meshLines<<line;
                 // One-sided guard constraints cover the free mesh as well.
@@ -510,4 +536,90 @@ void Shell::renderDesignTools()
         }
         viewport->setDesignScene(scene);if(auto label=findChild<QLabel *>("designMeshDiagnostics"))label->setText(errors.join('\n'));
     }
+}
+
+
+bool Shell::generateDesignStudy()
+{
+    generatedStudy=Fluid::generate(design);generatedDesignHash=design.sha256Hex();
+    studyStatus=(generatedStudy->errors+generatedStudy->warnings).join("\n");
+    const bool ok=generatedStudy->errors.isEmpty();
+    if(ok){studyStatus="Generated. Preview validates in a disposable engine; Apply loads explicitly.";designMeshPreview=true;}
+    renderDesignTools();return ok;
+}
+
+void Shell::previewDesignStudy(bool apply)
+{
+    if(studyValidation||!engine)return;
+    if(apply&&designPath.isEmpty()){studyStatus="Save the design as .evfd before Apply.";renderDesignTools();return;}
+    if(!generatedStudy||generatedDesignHash!=design.sha256Hex())if(!generateDesignStudy())return;
+    const auto source=Fluid::emitDatafile(*generatedStudy),hash=design.sha256Hex().toUtf8();
+    const auto path=designPath;
+    auto validation=new Authoring::DisposableValidation(this);studyValidation=validation;
+    validation->completed=[this,validation,apply,source,hash,path](const Authoring::ValidationResult &result){
+        studyValidation=nullptr;
+        if(!result.accepted)studyStatus="Preview rejected: "+result.failure;
+        else if(!apply)studyStatus="Preview accepted. Active simulation unchanged.";
+        else if(design.sha256Hex().toUtf8()!=hash||designPath!=path)studyStatus="Design changed during validation; Generate and Apply again.";
+        else {
+            bool inward=false;for(const auto &v:result.state.value("bodies").toArray()){auto b=v.toObject();inward|=b.value("volume").toString().toDouble()*b.value("target_volume").toString().toDouble()<0;}
+            const auto target=QFileInfo(path).dir().filePath(QFileInfo(path).completeBaseName()+".generated.fe");
+            if(inward)studyStatus="Apply refused: generated facets face inward.";
+            else if(QFileInfo::exists(target)&&fileKind(target)!=FileKind::Datafile)studyStatus="Apply refused: generated path contains another file kind.";
+            else if(!engine->ready||engine->busy()||!engine->inputContext().isEmpty())studyStatus="Apply waits for a ready engine boundary.";
+            else {QSaveFile file(target);const bool written=file.open(QIODevice::WriteOnly)&&file.write(source)==source.size()&&file.commit();
+                if(written&&applyValidatedSource(target,source)){loadedDesignPath=path;loadedDesignHash=QString::fromUtf8(hash);studyStatus="Applied generated model. Solve runs the Program document.";}
+                else studyStatus="Apply could not write or load the generated file.";
+            }
+        }
+        validation->deleteLater();renderDesignTools();
+    };
+    studyStatus=apply?"Validating before Apply...":"Validating in a disposable engine...";renderDesignTools();
+    validation->startDatafile(source,engine->executablePath(),engine->workingDirectory());
+}
+
+bool Shell::solveDesignStudy()
+{
+    refreshDesignGhosts();
+    if(!generatedStudy||generatedDesignHash!=design.sha256Hex()||loadedDesignHash!=generatedDesignHash||loadedDesignGeneration!=engine->stateGeneration){studyStatus="Apply this design before Solve.";renderDesignTools();return false;}
+    if(programPanel->keepUnsavedProgram("the generated solve program"))return false;
+    auto program=generatedStudy->program;
+    Authoring::Statement run;run.authorId=Authoring::newAuthorId();run.kind=Authoring::Statement::Kind::Action;run.actionId="fluid.solve";program.statements.append(run);
+    QString why;bool ok=programPanel->editor.load(program.serialize(),&why);
+    if(ok){programPanel->checkModel->setCurrentIndex(0);programPanel->refresh();ok=programPanel->runProgram(&why);}
+    studyStatus=ok?"Solve submitted through Program; Stop requests safe cancellation.":"Solve refused: "+why;renderDesignTools();return ok;
+}
+
+bool Shell::detachDesignStudy()
+{
+    if(!generatedStudy||generatedDesignHash!=design.sha256Hex())if(!generateDesignStudy())return false;
+    if(authorDocument->isDirty()&&!askDiscard("The Author document has unsaved changes."))return false;
+    QString why;const bool ok=authorDocument->openSource(Fluid::emitDatafile(*generatedStudy),{},&why);
+    if(!ok){studyStatus=why;renderDesignTools();return false;}
+    loadedDesignHash.clear();loadedDesignPath.clear();loadedDesignGeneration=0;
+    ghostCandidatePath.clear();ghostCandidateGeneration=0;viewport->setGhostScene({});
+    renderAuthor();if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(1);return true;
+}
+
+void Shell::refreshDesignGhosts()
+{
+    if(!engine||!engine->haveState||!engine->stateValues.value("model_present").toBool()) {loadedDesignHash.clear();loadedDesignGeneration=0;viewport->setGhostScene({});return;}
+    if(loadedDesignGeneration!=engine->stateGeneration) {
+        loadedDesignHash.clear();loadedDesignGeneration=0;
+        QFile file(ghostCandidateGeneration==engine->stateGeneration?ghostCandidatePath:QString());
+        if(file.open(QIODevice::ReadOnly)) {
+            const auto line=QString::fromUtf8(file.readLine(256)).trimmed();
+            if(line=="// evolver-fluid-design "+design.id+" sha256 "+design.sha256Hex()) {loadedDesignHash=design.sha256Hex();loadedDesignPath=designPath;loadedDesignGeneration=engine->stateGeneration;}
+        }
+    }
+    if(loadedDesignHash!=design.sha256Hex()||loadedDesignGeneration!=engine->stateGeneration){viewport->setGhostScene({});return;}
+    if(!generatedStudy||generatedDesignHash!=loadedDesignHash){generatedStudy=Fluid::generate(design);generatedDesignHash=design.sha256Hex();}
+    if(!generatedStudy->errors.isEmpty())return;
+    QStringList errors;auto solids=Fluid::evaluate(design,&errors);solids.removeIf([](const Fluid::Solid &s){return s.role!=Fluid::Role::Wall;});
+    const double scale=1/generatedStudy->scales.L0;
+    for(auto &solid:solids){
+        Fluid::Vec3 offset{};if(const auto feature=design.feature(solid.feature);feature&&!feature->variableOffset.isEmpty())for(auto v:engine->stateValues.value("parameters").toArray()){auto p=v.toObject();if(p["name"].toString()==feature->variableOffset)offset=solid.faces[0].surface.axis*p["value"].toString().toDouble()*generatedStudy->scales.L0;}
+        for(auto &face:solid.faces){face.surface.point=face.surface.point+offset;for(auto &loop:face.loops)for(auto &p:loop.points)p=p+offset;}
+        solid.role=Fluid::Role::Ghost;for(auto &face:solid.faces){face.surface.point=face.surface.point*scale;face.surface.radius*=scale;for(auto &loop:face.loops)for(auto &p:loop.points)p=p*scale;}}
+    auto ghost=Fluid::tessellate(solids,Theme::tokens(Theme::current()),{},{});ghost.lines.clear();ghost.pickEdges.clear();viewport->setGhostScene(ghost);
 }

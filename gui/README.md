@@ -10,8 +10,28 @@ solver scales and a geometry-scale Bond check for unit mistakes. Mesh previews
 generated edges and highlights contact edges. These tools and the Design camera
 send no engine commands. Design Undo/Redo is separate from Author and simulation.
 File > New/Open/Save design uses `.evfd` JSON, protects other file kinds and
-prompts before unsaved changes are discarded. Study, Results and Sketch arrive
-in later phases. `--verify-design-workspace DIR` exercises this workspace with
+prompts before unsaved changes are discarded. Study offers Generate, disposable
+Preview, Apply to `<design>.generated.fe`, Solve through the Program dock, Stop,
+and Detach to the Author editor. Apply requires a saved `.evfd`. Matching design
+provenance enables translucent, unpickable wall ghosts in the simulation;
+a reload or a design edit clears a mismatching overlay. Results and Sketch
+arrive in later phases.
+
+Cylinders and spheres may be wettable walls. CONVEX copies the engine's gap
+energy flag to the contact constraint. A spherical cap's optional support_radius
+forms its inward spherical base; place the supporting sphere at
+`-sqrt(support_radius^2-base_radius^2)` along local Z. Cylinder inner_radius
+forms an annular primitive; top_shift_x/y define the initial skewed column.
+Liquid target_volume overrides the initial geometric volume, in cubed design
+length units. Pinned rings use sliding parametric boundaries, with the missing
+disks' volume and gravity constants retained separately.
+Pinned line loops can use a PinnedEdge feature's sketch: XY/XZ/YZ plane,
+offset, points with id/x/y, and ordered line entities with a/b point IDs.
+Coordinates are design expressions; the loop must be convex and closed.
+Corners stay fixed and interior vertices slide on straight boundaries.
+Sketch constraints and the interactive sketch editor arrive in FM5.
+Contact lines at wall
+corners and hemisphere-wide wetted sphere caps are refused. `--verify-design-workspace DIR` exercises this workspace with
 the real desktop OpenGL renderer.
 
 The modeling viewport has a view cube, axis triad and View > Standard views.
@@ -1023,7 +1043,9 @@ occlude rear edges. CLEAR, UNSHOWN, show predicates, backcull, shading and
 interp_normals retain the engine meanings. Hidden line deliberately replaces
 facet colours with background colour. The panel explains local flag overrides.
 
-Edge classes add named colour swatches and emphasized lines; vertex markers
+Edge classes add named colour swatches and emphasized lines. Constraint edges
+are highlighted when the edge and both endpoints share an active constraint.
+Inactive one-sided guards do not receive this highlighting. Vertex markers
 use published identities and transform indices. Shrink (0?0.3) moves tessellated
 triangles toward their shared source facet centre. Orientation tint shows front
 and back winding; turning it off restores engine colours. X-ray draws fills at

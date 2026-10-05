@@ -38,6 +38,8 @@ public:
     QMatrix4x4 projectionMatrix() const;
     CameraMode cameraMode=CameraMode::Engine;
     void setCameraMode(CameraMode);
+    void setGhostScene(const Fluid::DesignScene &scene) {ghostGeometry=scene;update();}
+    int ghostTriangles() const {return int(ghostGeometry.triangles.size());}
     void setDesignScene(const Fluid::DesignScene &);
     const Fluid::DesignScene &designScene() const {return designGeometry;}
     Fluid::Id designSelected;
@@ -182,7 +184,7 @@ protected:
 private:
     // Navigation adapter only; these are GUI-owned triangles, never published values.
     Snapshot localNavigation;
-    Fluid::DesignScene designGeometry;
+    Fluid::DesignScene designGeometry,ghostGeometry;
     Camera engineCamera, localCamera;
     ViewPresentation enginePresentation, localPresentation;
     int designDragAxis=-1;

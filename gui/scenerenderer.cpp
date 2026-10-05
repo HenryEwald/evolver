@@ -64,7 +64,7 @@ bool SceneRenderer::initialize(QString *failure)
     }
     if(!studioReady) studioFailure="Studio lighting unavailable; using Legacy: "+studioProgram.log();
     else if(!legacyReady) studioFailure="Legacy lighting unavailable; using Studio: "+legacyLog;
-    if (!backgroundBuffer.create() || !sceneBuffer.create()) {
+    if (!backgroundBuffer.create() || !sceneBuffer.create() || !designBuffer.create()) {
         *failure = "Cannot create GPU geometry buffer";
         return false;
     }
@@ -393,7 +393,7 @@ void SceneRenderer::draw(int offsetFloats, int count, unsigned mode)
 
 void SceneRenderer::destroy()
 {
-    sceneBuffer.destroy();backgroundBuffer.destroy();studioProgram.removeAllShaders();studioFailure.clear();drawing=&legacyProgram;
+    designBuffer.destroy();sceneBuffer.destroy();backgroundBuffer.destroy();studioProgram.removeAllShaders();studioFailure.clear();drawing=&legacyProgram;
     legacyProgram.removeAllShaders();
     snapshot_ = nullptr;
     sceneDirty = true;
@@ -533,8 +533,8 @@ void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &ca
     lines(scene.lines,tokens.border);lines(scene.pinnedLines,tokens.accent);lines(scene.meshLines,tokens.mutedText);lines(scene.contactLines,tokens.edgeConstraint);
     begin();drawing->setUniformValue("projection",projection);drawing->setUniformValue("modelview",camera.modelView());
     drawing->setUniformValue("normals",camera.axisRotation()*camera.modelView());glDisable(GL_CULL_FACE);
-    if(sceneBuffer.bind()) {
-        sceneBuffer.allocate(vertices.constData(),int(vertices.size()*sizeof(float)));
+    if(designBuffer.bind()) {
+        designBuffer.allocate(vertices.constData(),int(vertices.size()*sizeof(float)));
         glEnable(GL_POLYGON_OFFSET_FILL);glPolygonOffset(1,1);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         for(int i=0;i<ordered.size();) {
             int end=i+1;const float alpha=ordered[i]->rgba[3];while(end<ordered.size()&&ordered[end]->rgba[3]==alpha)++end;
@@ -545,7 +545,7 @@ void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &ca
         for(auto list:{&scene.lines,&scene.pinnedLines,&scene.meshLines,&scene.contactLines}) {
             glLineWidth(list==&scene.pinnedLines?3.f:1.f);draw(offset,int(list->size())*20,GL_LINES);offset+=int(list->size())*20;
         }
-        glLineWidth(1);sceneBuffer.release();
+        glLineWidth(1);designBuffer.release();
     }
-    end();markDirty();
+    end();
 }

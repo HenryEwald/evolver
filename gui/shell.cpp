@@ -4,7 +4,9 @@
 #include "snapshot.h"
 #include "engine.h"
 #include "authoring/editordocument.h"
+#include "authoring/validation.h"
 #include "programs.h"
+#include "consoletext.h"
 #include <QOpenGLContext>
 #include <QCloseEvent>
 #include <QFileDialog>
@@ -167,6 +169,7 @@ Shell::Shell()
 
 Shell::~Shell()
 {
+    if(studyValidation){studyValidation->completed=nullptr;delete studyValidation.data();}
     // Every one of these callbacks captures this shell and its widgets. A late
     // engine event or viewport gesture during teardown must not reach a
     // half-destroyed window, so they are detached before anything is deleted.
@@ -186,7 +189,28 @@ Shell::~Shell()
 void Shell::renderState()
 {
     if(!inspectorForm) return;
-    while(inspectorForm->rowCount()) inspectorForm->removeRow(0);
+    // D-152: replace the inspector at one published boundary. Avoid layout
+    // work for intermediate rows that will immediately be removed/replaced.
+    struct LayoutBatch {
+        QLayout *layout; bool enabled;
+        explicit LayoutBatch(QLayout *l):layout(l),enabled(l->isEnabled()){l->setEnabled(false);}
+        ~LayoutBatch(){layout->setEnabled(enabled);}
+    } batch(inspectorForm);
+    // D-154: retain matching label rows instead of destroying and recreating
+    // their widgets at every revision. Every displayed string is refreshed.
+    struct Rows {
+        QHash<QString,QPair<QWidget *,QWidget *>> old;
+        ~Rows(){for(const auto &r:old){delete r.first;delete r.second;}}
+    } rows;
+    while(inspectorForm->rowCount()) {
+        const auto r=inspectorForm->takeRow(0);
+        auto caption=r.labelItem?r.labelItem->widget():nullptr;
+        auto field=r.fieldItem?r.fieldItem->widget():nullptr;
+        const auto key=field?field->property("inspectorRowKey").toString():QString();
+        if(!key.isEmpty()) rows.old.insert(key,{caption,field});
+        else {delete caption;delete field;}
+        delete r.labelItem;delete r.fieldItem;
+    }
     publishedParameters.clear();
     const bool have=engine && engine->haveState;
     // Capability filtering is one rule, applied to every registry-backed
@@ -198,11 +222,18 @@ void Shell::renderState()
     }
     const auto values=engine->stateValues;
     const auto counts=values.value("counts").toObject();
-    auto row=[this](const QString &caption,const QString &value,const char *name) {
-        auto label=new QLabel(value.isEmpty()?QString("-"):value);
+    auto row=[this,&rows](const QString &caption,const QString &value,const char *name) {
+        const QString key="label/"+caption;
+        const auto previous=rows.old.take(key);
+        auto label=qobject_cast<QLabel *>(previous.second);
+        auto title=qobject_cast<QLabel *>(previous.first);
+        if(!label){delete previous.second;label=new QLabel;}
+        if(!title){delete previous.first;title=new QLabel(caption);}
+        label->setText(value.isEmpty()?QString("-"):value);
+        label->setProperty("inspectorRowKey",key);
         label->setTextInteractionFlags(Qt::TextSelectableByMouse);
         if(name) label->setObjectName(name);
-        inspectorForm->addRow(caption,label);
+        inspectorForm->addRow(title,label);
     };
     row("State:",engine->stateName,"stateName");
     row("Generation / revision:",QString::number(engine->stateGeneration)+" / "+
@@ -448,7 +479,9 @@ void Shell::attachEngine(Engine *controller)
         // Phase 22: the console keeps its last 2000 blocks, so lines of one
         // chunk beyond that would be laid out only to be discarded at once;
         // measured, a 12k-line list blocked the event loop for 600 ms.
-        QString text=incoming;
+        bool endedCR=transcript->property("consoleEndedCR").toBool();
+        QString text=consoleText(incoming,endedCR);
+        transcript->setProperty("consoleEndedCR",endedCR);
         const int limit=transcript->maximumBlockCount();
         const QLatin1Char newline(char(10));
         bool replace=false;
@@ -458,6 +491,8 @@ void Shell::attachEngine(Engine *controller)
             if(at>0) { text=text.mid(at+1); replace=true; }
         }
         transcript->setUpdatesEnabled(false);
+        // D-152: lay out the retained text once, after insertion and eviction.
+        transcript->document()->setLayoutEnabled(false);
         // Every old block would be evicted by this chunk. Replacing the
         // document avoids laying out and removing those blocks one by one.
         if(replace) transcript->setPlainText(text);
@@ -471,6 +506,7 @@ void Shell::attachEngine(Engine *controller)
             cursor.movePosition(QTextCursor::End);
         }
         transcript->setTextCursor(cursor);
+        transcript->document()->setLayoutEnabled(true);
         transcript->setUpdatesEnabled(true);
     };
     // 21ae: Command help shows the text its own request printed.
@@ -522,14 +558,11 @@ void Shell::attachEngine(Engine *controller)
         // The display panel is a view of the same published snapshot, and it
         // also hands the renderer the engine settings the picture depends on.
         renderDisplay();
-        // The files panel is a view of the same published snapshot: the
-        // build settings a workspace records and which file each save wrote.
-        renderFiles();
-        // The checkpoint panel is a view of the same published snapshot plus
-        // the store on disk; it asks the engine nothing.
-        renderCheckpoints();
+        // D-154: updateWorkflow below refreshes Files and Checkpoints from
+        // this same published boundary; avoid doing each refresh twice.
         // 21ae: the published working directory and the model's presence.
         renderSession();
+        refreshDesignGhosts();
         updateWorkflow();
         QTimer::singleShot(0,this,[this] { requestDisplay(); });
     };

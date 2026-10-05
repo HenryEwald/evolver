@@ -100,3 +100,4 @@ fluid-core
 navigation
 design-workspace
 visual-styles
+fluid-physics

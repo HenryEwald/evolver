@@ -2,12 +2,14 @@
 #include "selection.h"
 #include "viewport.h"
 #include "fluid/fluiddesign.h"
+#include "fluid/generator.h"
 #include <QUndoStack>
 #include <QDateTime>
 #include <QHash>
 #include <QJsonObject>
 #include <QMainWindow>
 #include <QMap>
+#include <QPointer>
 #include <QString>
 #include <QTemporaryDir>
 #include <functional>
@@ -100,6 +102,17 @@ public:
     bool saveDesign(const QString &,QString *why);
     bool openDesign(const QString &,QString *why);
     bool designMeshPreview=false;
+    std::optional<Fluid::GeneratedStudy> generatedStudy;
+    QString generatedDesignHash,loadedDesignPath,loadedDesignHash,studyStatus;
+    quint64 loadedDesignGeneration=0,ghostCandidateGeneration=0;
+    QString ghostCandidatePath;
+    QPointer<Authoring::DisposableValidation> studyValidation;
+    bool generateDesignStudy();
+    void previewDesignStudy(bool apply=false);
+    bool solveDesignStudy();
+    bool detachDesignStudy();
+    void refreshDesignGhosts();
+    bool applyValidatedSource(const QString &path,const QByteArray &source);
     // ---- V06: visual expression builder (gui/expressions.cpp) ----------
     ExpressionPanel *expressionPanel=nullptr;
     QDockWidget *expressionDock=nullptr;
@@ -666,6 +679,18 @@ public:
     QLabel *stateLabel=nullptr,*energyLabel=nullptr,*residualLabel=nullptr,*countsLabel=nullptr;
     QStringList recentModels;
 private:
+    // D-149: persistent, uniquely named dock controls. Cache identity only;
+    // published values and availability are still refreshed every boundary.
+    // QPointer clears when a control is destroyed, so a rebuilt dock is found.
+    QHash<QString,QPointer<QObject>> controlCache;
+    template<class T> T persistentControl(const QString &name) {
+        const auto cached=controlCache.constFind(name);
+        if(cached!=controlCache.cend() && !cached.value().isNull())
+            if(auto control=qobject_cast<T>(cached.value().data())) return control;
+        const auto control=findChild<T>(name);
+        if(control) controlCache.insert(name,control);
+        return control;
+    }
     void buildWorkflow();
     void buildActionMenus();
     QMap<QString,QAction *> registryActions;
@@ -766,3 +791,5 @@ int verifyTransformDefinitions(Shell &,Engine &,const QString &,const QString &)
 int verifyQuantityMethods(Shell &,Engine &,const QString &,const QString &);     // 21p
 int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);
+
+int verifyFluidPhysics(Shell &,Engine &,const QString &);

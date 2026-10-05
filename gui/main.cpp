@@ -80,6 +80,9 @@ int main(int argc, char **argv)
     format.setVersion(2,1);
     format.setDepthBufferSize(24);
     format.setSamples(4);
+    // D-147: a blocking swap on the GUI thread delayed state receipt and
+    // capped orbit at the monitor refresh rate. Repaint remains event driven.
+    format.setSwapInterval(0);
     QSurfaceFormat::setDefaultFormat(format);
     QApplication app(argc,argv);
     Shell shell;
@@ -113,7 +116,7 @@ int main(int argc, char **argv)
         QString executable=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-engine.exe");
         QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyPresentationDir,verifyVisualStylesDir,verifyNavigationDir,verifyFluidCoreDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir,verifyAcceptanceDir,verifyModelTextDir,verifyBindingDir,verifyLexicalDir,verifyAliasesDir,verifyMacrosDir,verifyInternalsDir,verifySpecialDir,verifyStringsDir,verifyReferencesDir,verifyIntegrandsDir,verifyElementValuesDir,verifyElementFlagsDir,verifyAttributesDir,verifyTolerancesDir,verifyEvolutionSettingsDir,verifyQuantityMethodsDir,verifyLegacyEnergiesDir,verifyPhysicalSettingsDir,verifyTorusDisplayDir,verifyViewTransformsDir,verifyMetricViewDir,verifySelectorsDir,verifyElementOpsDir,verifyVariablesDir,verifyArraysDir,verifyTargetsDir,verifyDefinitionsDir,verifyOutputDir,verifyFileCommandsDir,verifyStartupDir,verifySessionDir,verifySessionFilesDir,verifyExternalIODir,verifyRuntimeDir,verifyGeometryCallsDir,verifyTransformDefsDir;
         QString verifyJiggleDir;
-        QString verifyDesignWorkspaceDir;
+        QString verifyDesignWorkspaceDir,verifyFluidPhysicsDir;
         QString verifyCurvatureSettingsDir;
         QString verifySecondOrderDir;
         QString verifyFlowModelsDir;
@@ -160,6 +163,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-presentation") verifyPresentationDir=value;
             else if(option=="--verify-navigation") verifyNavigationDir=value;
             else if(option=="--verify-design-workspace") verifyDesignWorkspaceDir=value;
+            else if(option=="--verify-fluid-physics") verifyFluidPhysicsDir=value;
             else if(option=="--verify-fluid-core") verifyFluidCoreDir=value;
             else if(option=="--verify-workflow") verifyWorkflowDir=value;
             else if(option=="--verify-actions") verifyActionsDir=value;
@@ -322,6 +326,9 @@ int main(int argc, char **argv)
         });
         if(!verifyNavigationDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyNavigationDir] {
             app.exit(verifyNavigation(shell,*engine,verifyNavigationDir));
+        });
+        if(!verifyFluidPhysicsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyFluidPhysicsDir] {
+            app.exit(verifyFluidPhysics(shell,*engine,verifyFluidPhysicsDir));
         });
         if(!verifyFluidCoreDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyFluidCoreDir] {
             app.exit(verifyFluidCore(shell,*engine,verifyFluidCoreDir));

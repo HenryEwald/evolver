@@ -102,3 +102,6 @@ target_sources(evolver-gui PRIVATE renderrules.cpp)
 target_sources(evolver-gui-unit PRIVATE renderrules.cpp)
 
 target_sources(evolver-gui PRIVATE verify_visualstyles.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_consoletext.cpp)
+
+target_sources(evolver-gui PRIVATE verify_fluidphysics.cpp)

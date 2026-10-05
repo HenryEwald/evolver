@@ -161,7 +161,20 @@ void Viewport::setDisplay(const DisplayState &next)
 {
     // Only a rebuild-worthy change costs a rebuild; the id-packing fields
     // change nothing until a label is drawn, so they are folded in too.
+    const bool same=settings.known==next.known && settings.facetColors==next.facetColors &&
+        settings.shading==next.shading && settings.backcull==next.backcull &&
+        settings.interpNormals==next.interpNormals && settings.hiddenSurface==next.hiddenSurface &&
+        settings.edgesShown==next.edgesShown && settings.thicken==next.thicken &&
+        settings.thickness==next.thickness && settings.labels==next.labels &&
+        settings.idOffsetBits==next.idOffsetBits && settings.idValidBit==next.idValidBit &&
+        settings.textsTruncated==next.textsTruncated && settings.texts.size()==next.texts.size();
+    bool sameText=same;
+    if(same) for(int i=0;i<settings.texts.size();++i) {
+        const auto &a=settings.texts[i],&b=next.texts[i];
+        if(a.id!=b.id || a.text!=b.text || a.x!=b.x || a.y!=b.y) { sameText=false; break; }
+    }
     settings = next;
+    if(sameText) return;
     sceneDirty = true;
     update();
 }
@@ -215,7 +228,10 @@ void Viewport::paintGL()
             sceneDirty = false;
         }
         if(cameraMode==CameraMode::Local) sceneRenderer.paintDesign(designGeometry,camera,projectionMatrix());
-        else if (live) sceneRenderer.paint(camera, projectionMatrix(), presentation, navigation.isDragging() || navigation.animating(), devicePixelRatioF());
+        else if (live) {
+            sceneRenderer.paint(camera, projectionMatrix(), presentation, navigation.isDragging() || navigation.animating(), devicePixelRatioF());
+            if(!ghostGeometry.triangles.isEmpty())sceneRenderer.paintDesign(ghostGeometry,camera,projectionMatrix());
+        }
         else {
             QMatrix4x4 matrix;
             matrix.perspective(40, float(width()) / qMax(1, height()), .1f, 100);
