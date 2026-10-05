@@ -1,0 +1,15 @@
+#pragma once
+#include "fluiddesign.h"
+#include "wallfields.h"
+namespace Fluid {
+enum class SurfaceType { Plane, Cylinder, Sphere, Cone, Torus };
+struct Surface {
+    SurfaceType type = SurfaceType::Plane;
+    Vec3 point, axis;            // plane: point + normal (axis); cylinder/cone/sphere/torus: centre c0 + axis
+    double radius = 0, k = 0, s0 = 0, minor = 0;   // cylinder R; cone rho = k (s - s0); torus major R + minor r
+};
+struct Loop { QVector<Vec3> points; QVector<int> curveKind; };   // polyline samples + 0 line / 1 circular arc per segment
+struct Face { Id feature; int index = 0; Surface surface; QVector<Loop> loops; Vec3 outward; bool outwardAway = true; };
+struct Solid { Id feature; Role role; QVector<Face> faces; double volume = 0; };   // volume in SI (m^3)
+QVector<Solid> evaluate(const FluidDesign &, QStringList *diagnostics);            // suppressed features skipped
+}
