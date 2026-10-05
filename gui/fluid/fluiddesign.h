@@ -1,0 +1,51 @@
+#pragma once
+#include "../authoring/modeldocument.h"
+namespace Fluid {
+using Id = Authoring::AuthorId;
+struct Vec3Expr { QString x = "0", y = "0", z = "0"; };
+struct Units { QString length = "mm", tension = "mN/m", density = "kg/m^3", pressure = "Pa", force = "uN"; };
+struct DesignParameter { Id id; QString name, expression; bool runtime = false; };
+struct FluidSpec { Id id; QString name, tension, density, source; bool ambient = false; };   // expressions in design units
+struct InterfaceTension { Id a, b; QString tension; };
+enum class Role { Liquid, Gas, Wall, PinnedEdge, Ghost };
+enum class FeatureKind { Box, Cylinder, Sphere, SphericalCap, Plate, Rod, Ring, CylinderTank, BoxTank, Extrude, Revolve };
+struct Feature {
+    Id id; QString name; FeatureKind kind = FeatureKind::Box; Role role = Role::Liquid;
+    Id fluid;                                  // Liquid and Gas
+    QMap<QString, QString> dims;               // kind-specific keys (FM1.6 table)
+    Vec3Expr origin; Vec3Expr rotationAxis{"0", "0", "1"}; QString rotationDegrees = "0";
+    Id sketch; QString distance; bool symmetric = false;      // Extrude
+    QString revolveDegrees = "360"; int axisEntity = -1;      // Revolve
+    bool suppressed = false;
+    QString meshLength;                        // optional override
+    QString gasModel = "fixed_volume";         // Gas: fixed_volume | ideal_gas
+    bool convex = false;                       // Wall: CONVEX gap energy
+    QString variableOffset;                    // Wall: design parameter name moved by virtual work, or empty
+};
+struct ContactAngle { Id fluid, wall; QString degrees; };
+struct Gravity { bool enabled = true; QString magnitude = "9.80665"; Vec3Expr direction{"0", "0", "-1"}; };
+struct MeshSettings { QString targetLength = "0.25"; QString order = "linear"; };
+struct StudySettings { int refinements = 3; int iterations = 20; QString tolerance = "1e-7"; };
+struct Sketch { Id id; QJsonObject raw; };
+class FluidDesign {
+public:
+    static constexpr int FormatVersion = 1;
+    Id id; QString name;
+    Units units;
+    QVector<DesignParameter> parameters;
+    QVector<FluidSpec> fluids;
+    QVector<InterfaceTension> tensions;
+    QVector<Feature> features;
+    QVector<Sketch> sketches;                  // empty until FM5
+    QVector<ContactAngle> angles;
+    Gravity gravity; MeshSettings mesh; StudySettings study;
+    static FluidDesign empty();                // air ambient + water liquid, units mm
+    QJsonObject toJson() const;
+    static std::optional<FluidDesign> fromJson(const QJsonObject &, QString *error);
+    QByteArray serialize() const;              // QJsonDocument::Indented of toJson()
+    QString sha256Hex() const;                 // of serialize()
+    const FluidSpec *fluid(const Id &) const;
+    const Feature *feature(const Id &) const;
+    const FluidSpec *ambient() const;
+};
+}

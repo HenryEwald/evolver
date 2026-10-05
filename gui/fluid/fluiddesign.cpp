@@ -1,0 +1,81 @@
+#include "fluiddesign.h"
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QCryptographicHash>
+
+namespace Fluid {
+static const QStringList roles{"liquid", "gas", "wall", "pinned_edge", "ghost"};
+static const QStringList kinds{"box", "cylinder", "sphere", "spherical_cap", "plate", "rod", "ring", "cylinder_tank", "box_tank", "extrude", "revolve"};
+static QJsonObject vec(const Vec3Expr &v) { return {{"x",v.x},{"y",v.y},{"z",v.z}}; }
+static Vec3Expr readVec(const QJsonValue &v) {
+    auto o=v.toObject(); return {o["x"].toString("0"),o["y"].toString("0"),o["z"].toString("0")};
+}
+FluidDesign FluidDesign::empty() {
+    FluidDesign d; d.id=Authoring::newAuthorId(); d.name="Untitled design";
+    const QString source="CRC Handbook of Chemistry and Physics";
+    d.fluids={{Authoring::newAuthorId(),"Air","0","1.204",source,true},
+              {Authoring::newAuthorId(),"Water","72.8","998.2",source,false}};
+    return d;
+}
+QJsonObject FluidDesign::toJson() const {
+    QJsonArray ps,fs,ts,featuresJson,ss,as;
+    for(const auto &p:parameters) ps.append(QJsonObject{{"id",p.id},{"name",p.name},{"expression",p.expression},{"runtime",p.runtime}});
+    for(const auto &f:fluids) fs.append(QJsonObject{{"id",f.id},{"name",f.name},{"tension",f.tension},{"density",f.density},{"source",f.source},{"ambient",f.ambient}});
+    for(const auto &t:tensions) ts.append(QJsonObject{{"a",t.a},{"b",t.b},{"tension",t.tension}});
+    for(const auto &f:features) {
+        QJsonObject dims; for(auto i=f.dims.cbegin();i!=f.dims.cend();++i) dims[i.key()]=i.value();
+        featuresJson.append(QJsonObject{{"id",f.id},{"name",f.name},{"kind",kinds[int(f.kind)]},{"role",roles[int(f.role)]},
+          {"fluid",f.fluid},{"dims",dims},{"origin",vec(f.origin)},{"rotation_axis",vec(f.rotationAxis)},
+          {"rotation_degrees",f.rotationDegrees},{"sketch",f.sketch},{"distance",f.distance},{"symmetric",f.symmetric},
+          {"revolve_degrees",f.revolveDegrees},{"axis_entity",f.axisEntity},{"suppressed",f.suppressed},
+          {"mesh_length",f.meshLength},{"gas_model",f.gasModel},{"convex",f.convex},{"variable_offset",f.variableOffset}});
+    }
+    for(const auto &s:sketches) { auto o=s.raw; o["id"]=s.id; ss.append(o); }
+    for(const auto &a:angles) as.append(QJsonObject{{"fluid",a.fluid},{"wall",a.wall},{"degrees",a.degrees}});
+    return {{"kind","evolver-fluid-design"},{"format_version",FormatVersion},{"id",id},{"name",name},
+      {"units",QJsonObject{{"length",units.length},{"tension",units.tension},{"density",units.density},{"pressure",units.pressure},{"force",units.force}}},
+      {"parameters",ps},{"fluids",fs},{"tensions",ts},{"features",featuresJson},{"sketches",ss},{"angles",as},
+      {"gravity",QJsonObject{{"enabled",gravity.enabled},{"magnitude",gravity.magnitude},{"direction",vec(gravity.direction)}}},
+      {"mesh",QJsonObject{{"target_length",mesh.targetLength},{"order",mesh.order}}},
+      {"study",QJsonObject{{"refinements",study.refinements},{"iterations",study.iterations},{"tolerance",study.tolerance}}}};
+}
+std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *error) {
+    if(error) error->clear();
+    auto fail=[&](const QString &s)->std::optional<FluidDesign>{if(error)*error=s; return std::nullopt;};
+    if(o["kind"].toString()!="evolver-fluid-design") return fail("Expected kind evolver-fluid-design");
+    if(o["format_version"].toInt()>FormatVersion) return fail(QString("This design was made by a newer version (format %1)").arg(o["format_version"].toInt()));
+    if(o["format_version"].toDouble()!=FormatVersion) return fail("Invalid format_version");
+    for(const QString key:{"parameters","fluids","tensions","features","sketches","angles"}) {
+        if(!o[key].isArray()) return fail("Malformed array: "+key);
+        for(const auto &v:o[key].toArray()) if(!v.isObject()) return fail("Malformed array: "+key);
+    }
+    FluidDesign d; d.id=o["id"].toString(); d.name=o["name"].toString();
+    auto un=o["units"].toObject();
+    d.units={un["length"].toString("mm"),un["tension"].toString("mN/m"),un["density"].toString("kg/m^3"),un["pressure"].toString("Pa"),un["force"].toString("uN")};
+    for(const auto &v:o["parameters"].toArray()) {auto p=v.toObject(); d.parameters.append({p["id"].toString(),p["name"].toString(),p["expression"].toString(),p["runtime"].toBool()});}
+    for(const auto &v:o["fluids"].toArray()) {auto f=v.toObject(); d.fluids.append({f["id"].toString(),f["name"].toString(),f["tension"].toString(),f["density"].toString(),f["source"].toString(),f["ambient"].toBool()});}
+    for(const auto &v:o["tensions"].toArray()) {auto t=v.toObject();d.tensions.append({t["a"].toString(),t["b"].toString(),t["tension"].toString()});}
+    for(const auto &v:o["features"].toArray()) {
+        auto f=v.toObject(); Feature x;
+        const int k=kinds.indexOf(f["kind"].toString()),r=roles.indexOf(f["role"].toString());
+        if(k<0||r<0) return fail("Malformed array: features (unknown kind or role)");
+        x.id=f["id"].toString(); x.name=f["name"].toString(); x.kind=FeatureKind(k);x.role=Role(r);x.fluid=f["fluid"].toString();
+        auto dims=f["dims"].toObject();for(auto i=dims.begin();i!=dims.end();++i) {if(!i.value().isString())return fail("Malformed array: features (dims)");x.dims[i.key()]=i.value().toString();}
+        x.origin=readVec(f["origin"]);x.rotationAxis=readVec(f["rotation_axis"]);x.rotationDegrees=f["rotation_degrees"].toString("0");
+        x.sketch=f["sketch"].toString();x.distance=f["distance"].toString();x.symmetric=f["symmetric"].toBool();
+        x.revolveDegrees=f["revolve_degrees"].toString("360");x.axisEntity=f["axis_entity"].toInt(-1);x.suppressed=f["suppressed"].toBool();
+        x.meshLength=f["mesh_length"].toString();x.gasModel=f["gas_model"].toString("fixed_volume");x.convex=f["convex"].toBool();x.variableOffset=f["variable_offset"].toString();d.features.append(x);
+    }
+    for(const auto &v:o["sketches"].toArray()){auto s=v.toObject(); d.sketches.append({s["id"].toString(),s});}
+    for(const auto &v:o["angles"].toArray()){auto a=v.toObject();d.angles.append({a["fluid"].toString(),a["wall"].toString(),a["degrees"].toString()});}
+    auto g=o["gravity"].toObject();d.gravity.enabled=g["enabled"].toBool(true);d.gravity.magnitude=g["magnitude"].toString("9.80665");d.gravity.direction=readVec(g["direction"]);
+    auto m=o["mesh"].toObject();d.mesh={m["target_length"].toString("0.25"),m["order"].toString("linear")};
+    auto s=o["study"].toObject();d.study={s["refinements"].toInt(3),s["iterations"].toInt(20),s["tolerance"].toString("1e-7")};
+    return d;
+}
+QByteArray FluidDesign::serialize() const {return QJsonDocument(toJson()).toJson(QJsonDocument::Indented);}
+QString FluidDesign::sha256Hex() const {return QString::fromLatin1(QCryptographicHash::hash(serialize(),QCryptographicHash::Sha256).toHex());}
+const FluidSpec *FluidDesign::fluid(const Id &v) const {for(const auto &f:fluids)if(f.id==v)return &f;return nullptr;}
+const Feature *FluidDesign::feature(const Id &v) const {for(const auto &f:features)if(f.id==v)return &f;return nullptr;}
+const FluidSpec *FluidDesign::ambient() const {for(const auto &f:fluids)if(f.ambient)return &f;return nullptr;}
+}
