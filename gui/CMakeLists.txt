@@ -63,3 +63,6 @@ qt_add_resources(evolver-gui-unit fluid-unit PREFIX "/fluid" BASE fluid FILES fl
 target_sources(evolver-gui-unit PRIVATE tests/test_evaluator.cpp)
 target_sources(evolver-gui PRIVATE fluid/evaluator.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/evaluator.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_poly.cpp)
+target_sources(evolver-gui PRIVATE fluid/poly.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/poly.cpp)
