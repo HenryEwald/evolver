@@ -14,6 +14,61 @@ FieldText planeField(Density d,const PlaneFrame &f,const Vec3 &g) {
     for(int i=0;i<3;++i)result.c[i]=result.p[i].text({"x","y","z"});
     return result;
 }
+// The (s,phi) chart has its normal towards the axis. MD-10 therefore
+// uses -sigma in the oriented two-form; content keeps symmetric_content's 1/3.
+RevolutionFrame chooseSphereAxis(const RevolutionFrame &f,const Vec3 &mean) {
+    auto r=f;const auto basis=frame(f.c0,mean);r.a=basis.eu;
+    const auto transverse=frame(f.c0,r.a);r.e1=transverse.eu;r.e2=transverse.ev;return r;
+}
+FieldText revolutionField(Density d,const RevolutionFrame &f,const Vec3 &g,bool runtimeGravity) {
+    const int n=6;const Poly s=Poly::var(n,0),F=Poly::var(n,1),G=Poly::var(n,2);
+    const Poly ga=Poly::var(n,3),g1=Poly::var(n,4),g2=Poly::var(n,5);
+    const Poly one=Poly::constant(n,1),zero=Poly::zero(n);
+    const double sigma=f.liquidOutside?-1:1,o=-sigma;
+    auto radial=TrigPoly::cosPhi(n)*g1+TrigPoly::sinPhi(n)*g2;
+    Poly ffprime=zero;
+    if(f.type==SurfaceType::Sphere)ffprime=s*(-1);
+    if(f.type==SurfaceType::Cone)ffprime=(s-Poly::constant(n,f.s0))*(f.k*f.k);
+    TrigPoly density=TrigPoly::constant(Poly::constant(n,f.R));
+    if(d==Density::Wetting&&f.type==SurfaceType::Cone)density=TrigPoly::constant(F*std::sqrt(1+f.k*f.k));
+    if(d==Density::Content)density=TrigPoly::constant((F*F-s*ffprime)*(sigma/3));
+    if(d==Density::Gravity) {
+        auto height=TrigPoly::constant(G+s*ga)+radial*F;
+        auto normal=radial*F+TrigPoly::constant(ffprime*ga*(-1));
+        density=height*height*normal*Poly::constant(n,-sigma/2);
+    }
+    auto reduce=[&](const Poly &p){
+        if(f.type==SurfaceType::Sphere)return p.reducePower(1,2,Poly::constant(n,f.R*f.R)-s*s);
+        QVector<Poly> replacements{s,f.type==SurfaceType::Cone?(s-Poly::constant(n,f.s0))*f.k:Poly::constant(n,f.R),G,ga,g1,g2};
+        return p.compose(replacements);
+    };
+    const Poly A=reduce(density.mean()*o).integrate(0);
+    auto B=density.zeroMeanIntegral()*Poly::constant(n,-o);
+    for(auto i=B.modes.begin();i!=B.modes.end();++i){i.value().first=reduce(i.value().first);i.value().second=reduce(i.value().second);}
+    auto number=[](double v){return QString::number(v,'g',17);};
+    const QString y[3]={"(x-("+number(f.c0.x)+"))","(y-("+number(f.c0.y)+"))","(z-("+number(f.c0.z)+"))"};
+    auto dotText=[&](Vec3 v,const QStringList &coords){return "("+number(v.x)+"*"+coords[0]+"+"+number(v.y)+"*"+coords[1]+"+"+number(v.z)+"*"+coords[2]+")";};
+    const QString st=dotText(f.a,{y[0],y[1],y[2]});
+    const QString r2="("+y[0]+"^2+"+y[1]+"^2+"+y[2]+"^2-("+st+")^2)",rt="sqrt("+r2+")";
+    const QString C="("+dotText(f.e1,{y[0],y[1],y[2]})+"/"+rt+")",S="("+dotText(f.e2,{y[0],y[1],y[2]})+"/"+rt+")";
+    QStringList vars{st,rt,"("+number(dot(g,f.c0))+")","("+number(dot(g,f.a))+")","("+number(dot(g,f.e1))+")","("+number(dot(g,f.e2))+")"};
+    if(runtimeGravity){vars[2]=dotText(f.c0,{"gx","gy","gz"});vars[3]=dotText(f.a,{"gx","gy","gz"});vars[4]=dotText(f.e1,{"gx","gy","gz"});vars[5]=dotText(f.e2,{"gx","gy","gz"});}
+    QString bt="0",cm="1",sm="0";
+    for(int m=1;m<=3;++m){auto nextC="("+cm+"*"+C+"-"+sm+"*"+S+")",nextS="("+sm+"*"+C+"+"+cm+"*"+S+")";cm=nextC;sm=nextS;
+        if(B.modes.contains(m)){const auto coeff=B.modes[m];if(!coeff.first.terms.isEmpty())bt+="+("+coeff.first.text(vars)+")*"+cm;if(!coeff.second.terms.isEmpty())bt+="+("+coeff.second.text(vars)+")*"+sm;}
+    }
+    const QString ax[3]={"("+number(f.a.y)+"*"+y[2]+"-"+number(f.a.z)+"*"+y[1]+")","("+number(f.a.z)+"*"+y[0]+"-"+number(f.a.x)+"*"+y[2]+")","("+number(f.a.x)+"*"+y[1]+"-"+number(f.a.y)+"*"+y[0]+")"};
+    const double av[]={f.a.x,f.a.y,f.a.z};FieldText result;
+    for(int j=0;j<3;++j){result.c[j]="("+A.text(vars)+")*"+ax[j]+"/"+r2+"+("+bt+")*"+number(av[j]);result.p[j]=Poly::zero(3);}
+    // curl(c0 x x)/6 = c0/3 supplies the translated content term.
+    if(d==Density::Content){result.c[0]+="+("+number(f.c0.y)+"*z-"+number(f.c0.z)+"*y)/6";result.c[1]+="+("+number(f.c0.z)+"*x-"+number(f.c0.x)+"*z)/6";result.c[2]+="+("+number(f.c0.x)+"*y-"+number(f.c0.y)+"*x)/6";}
+    result.evaluate=[A,B,f,g,d](const Vec3 &x){const auto y=x-f.c0;const double s=dot(f.a,y),rho=norm(y-f.a*s),phi=std::atan2(dot(f.e2,y),dot(f.e1,y));
+        QVector<double> vars{s,rho,dot(g,f.c0),dot(g,f.a),dot(g,f.e1),dot(g,f.e2)};double b=0;
+        for(auto i=B.modes.cbegin();i!=B.modes.cend();++i)b+=i.value().first.evaluate(vars)*std::cos(i.key()*phi)+i.value().second.evaluate(vars)*std::sin(i.key()*phi);
+        Vec3 w=cross(f.a,y)*(A.evaluate(vars)/(rho*rho))+f.a*b;if(d==Density::Content)w=w+cross(f.c0,x)*(1.0/6);return w;};
+    return result;
+}
+
 double densityAt(Density d,const Vec3 &x,const Vec3 &n,const Vec3 &g) {
     if(d==Density::Content)return dot(x,n)/3;
     if(d==Density::Gravity)return -dot(g,x)*dot(g,x)*dot(g,n)/2;
@@ -23,7 +78,7 @@ double lineIntegral(const FieldText &f,const Vec3 &a,const Vec3 &b) {
     static const double nodes[]={-0.9602898564975363,-0.7966664774136267,-0.5255324099163290,-0.1834346424956498,0.1834346424956498,0.5255324099163290,0.7966664774136267,0.9602898564975363};
     static const double weights[]={0.1012285362903763,0.2223810344533745,0.3137066458778873,0.3626837833783620,0.3626837833783620,0.3137066458778873,0.2223810344533745,0.1012285362903763};
     const Vec3 delta=b-a;double result=0;
-    for(int i=0;i<8;++i){const auto x=a+delta*((nodes[i]+1)/2);QVector<double> at{x.x,x.y,x.z};result+=weights[i]*dot({f.p[0].evaluate(at),f.p[1].evaluate(at),f.p[2].evaluate(at)},delta)/2;}
+    for(int i=0;i<8;++i){const auto x=a+delta*((nodes[i]+1)/2);QVector<double> at{x.x,x.y,x.z};const Vec3 w=f.evaluate?f.evaluate(x):Vec3{f.p[0].evaluate(at),f.p[1].evaluate(at),f.p[2].evaluate(at)};result+=weights[i]*dot(w,delta)/2;}
     return result;
 }
 }

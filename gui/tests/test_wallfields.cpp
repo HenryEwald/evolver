@@ -32,3 +32,44 @@ UNIT_SUITE(planeFields)
                QString("Stokes exact on a tilted plane, density %1").arg(int(d)));
     }
 }
+
+#include "fluid/vecmath.h"
+UNIT_SUITE(revolutionFields) {
+    const Vec3 g=unit({0.2,-0.3,-0.9});
+    for(auto type:{SurfaceType::Cylinder,SurfaceType::Sphere,SurfaceType::Cone})for(bool outside:{false,true}) {
+        if(type!=SurfaceType::Cylinder&&!outside)continue;
+        RevolutionFrame f{{0.3,-0.2,0.4},{0,0,1},{1,0,0},{0,1,0},type,1.3,0.7,-1,outside};
+        auto point=[&](double s,double phi){double r=type==SurfaceType::Sphere?std::sqrt(f.R*f.R-s*s):type==SurfaceType::Cylinder?f.R:f.k*(s-f.s0);return f.c0+f.a*s+(f.e1*std::cos(phi)+f.e2*std::sin(phi))*r;};
+        for(auto d:{Density::Wetting,Density::Content,Density::Gravity}) {
+            auto w=revolutionField(d,f,g);double errors[2]={},sums[2]={};
+            for(int level=0;level<2;++level) {
+                const int N=80*(1<<level);double sum=0,line=0;
+                auto triangle=[&](Vec3 a,Vec3 b,Vec3 c){auto n=cross(b-a,c-a);if(!outside)n=n*(-1);sum+=norm(n)/2*densityAt(d,(a+b+c)*(1.0/3),unit(n),g);};
+                for(int i=0;i<N;++i)for(int j=0;j<N;++j){double s=0.1+0.4*i/N,t=0.2+0.6*j/N,ds=0.4/N,dt=0.6/N;auto a=point(s,t),b=point(s+ds,t),c=point(s+ds,t+dt),e=point(s,t+dt);triangle(a,b,c);triangle(a,c,e);}
+                for(int i=0;i<N;++i){double s=0.1+0.4*i/N,t=0.2+0.6*i/N;line+=lineIntegral(w,point(s,0.2),point(s+0.4/N,0.2))+lineIntegral(w,point(0.5,t),point(0.5,t+0.6/N))+lineIntegral(w,point(s+0.4/N,0.8),point(s,0.8))+lineIntegral(w,point(0.1,t+0.6/N),point(0.1,t));}
+                if(!outside)line=-line;
+                sums[level]=sum;errors[level]=std::fabs(line-sum);
+            }
+            QString label=QString("surface %1 outside %2 density %3").arg(int(type)).arg(outside).arg(int(d));
+            u.check(errors[0]>=3.5*errors[1],label+" second order");u.check(errors[1]/std::fabs(sums[1])<1e-4,label+" relative below 1e-4");
+        }
+    }
+    RevolutionFrame f{{},{0,0,1},{1,0,0},{0,1,0},SurfaceType::Sphere,1,0,0,true};
+    auto chosen=chooseSphereAxis(f,{0,0,1});u.near(dot(chosen.a,{0,0,1}),0,1e-15,"sphere poles avoid wetted mean normal");
+}
+
+UNIT_SUITE(wallExampleEquivalence) {
+    RevolutionFrame f{{},{0,1,0},{1,0,0},{0,0,-1},SurfaceType::Cylinder,1.3,0,0,false};
+    const auto wet=revolutionField(Density::Wetting,f,{0,0,-1});
+    FieldText tank;tank.evaluate=[&](const Vec3 &x){return Vec3{-x.z,0,x.x}*(f.R*x.y/(x.x*x.x+x.z*x.z));};
+    for(int loop=0;loop<3;++loop){const int N=50;double difference=0;
+        auto point=[&](double s,double t){return Vec3{f.R*std::cos(t),s,-f.R*std::sin(t)};};
+        auto segment=[&](Vec3 a,Vec3 b){difference+=lineIntegral(wet,a,b)-lineIntegral(tank,a,b);};
+        for(int i=0;i<N;++i){const double t=0.2+loop*0.3+double(i)/N,s=0.1+0.7*i/N;segment(point(s,0.2+loop*0.3),point(s+0.7/N,0.2+loop*0.3));segment(point(0.8,t),point(0.8,t+1.0/N));segment(point(s+0.7/N,1.2+loop*0.3),point(s,1.2+loop*0.3));segment(point(0.1,t+1.0/N),point(0.1,t));}
+        u.near(difference,0,1e-12,"tankex cylinder wetting equivalence");
+    }
+    auto plane=planeField(Density::Wetting,frame({},{0,0,1}),{});FieldText mound;mound.evaluate=[](const Vec3 &x){return Vec3{-x.y,0,0};};
+    double difference=0;const Vec3 vertices[]={{0,0,0},{1,0,0},{1,1,0},{0,1,0}};
+    for(int i=0;i<4;++i)difference+=lineIntegral(plane,vertices[i],vertices[(i+1)%4])-lineIntegral(mound,vertices[i],vertices[(i+1)%4]);
+    u.near(difference,0,1e-12,"mound plane field equivalence in the example orientation");
+}

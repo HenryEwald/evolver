@@ -1,0 +1,26 @@
+FAIL revolutionFields: surface 1 outside 0 density 0 second order
+FAIL revolutionFields: surface 1 outside 0 density 0 relative below 1e-4
+FAIL revolutionFields: surface 1 outside 0 density 1 second order
+FAIL revolutionFields: surface 1 outside 0 density 1 relative below 1e-4
+FAIL revolutionFields: surface 1 outside 0 density 2 second order
+FAIL revolutionFields: surface 1 outside 0 density 2 relative below 1e-4
+FAIL revolutionFields: surface 1 outside 1 density 0 second order
+FAIL revolutionFields: surface 1 outside 1 density 0 relative below 1e-4
+FAIL revolutionFields: surface 1 outside 1 density 1 second order
+FAIL revolutionFields: surface 1 outside 1 density 1 relative below 1e-4
+FAIL revolutionFields: surface 1 outside 1 density 2 second order
+FAIL revolutionFields: surface 1 outside 1 density 2 relative below 1e-4
+FAIL revolutionFields: surface 2 outside 1 density 0 second order
+FAIL revolutionFields: surface 2 outside 1 density 0 relative below 1e-4
+FAIL revolutionFields: surface 2 outside 1 density 1 second order
+FAIL revolutionFields: surface 2 outside 1 density 1 relative below 1e-4
+FAIL revolutionFields: surface 2 outside 1 density 2 second order
+FAIL revolutionFields: surface 2 outside 1 density 2 relative below 1e-4
+FAIL revolutionFields: surface 3 outside 1 density 0 second order
+FAIL revolutionFields: surface 3 outside 1 density 0 relative below 1e-4
+FAIL revolutionFields: surface 3 outside 1 density 1 second order
+FAIL revolutionFields: surface 3 outside 1 density 1 relative below 1e-4
+FAIL revolutionFields: surface 3 outside 1 density 2 second order
+FAIL revolutionFields: surface 3 outside 1 density 2 relative below 1e-4
+FAIL revolutionFields: sphere poles avoid wetted mean normal (1 vs 0)
+1 suites, 0 passed, 25 failed

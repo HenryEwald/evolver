@@ -2,7 +2,6 @@
 #include "fluiddesign.h"
 #include "wallfields.h"
 namespace Fluid {
-enum class SurfaceType { Plane, Cylinder, Sphere, Cone, Torus };
 struct Surface {
     SurfaceType type = SurfaceType::Plane;
     Vec3 point, axis;            // plane: point + normal (axis); cylinder/cone/sphere/torus: centre c0 + axis
