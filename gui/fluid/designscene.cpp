@@ -14,7 +14,8 @@ DesignScene tessellate(const QVector<Solid> &solids,const Theme::Tokens &tokens,
         if(s.feature==selected) color=tokens.selection;
         const float alpha=s.role==Role::Liquid||s.role==Role::Gas?0.55f:s.role==Role::Ghost?0.2f:1.f;
         auto bound=[&](Vec3 p) {const double v[]={p.x,p.y,p.z};for(int k=0;k<3;++k){if(!bounds)result.low[k]=result.high[k]=v[k];else {result.low[k]=qMin(result.low[k],v[k]);result.high[k]=qMax(result.high[k],v[k]);}}bounds=true;};
-        auto line=[&](Vec3 a,Vec3 b) {bound(a);bound(b);std::array<float,6> l={float(a.x),float(a.y),float(a.z),float(b.x),float(b.y),float(b.z)};
+        auto line=[&](Vec3 a,Vec3 b,int face) {bound(a);bound(b);std::array<float,6> l={float(a.x),float(a.y),float(a.z),float(b.x),float(b.y),float(b.z)};
+            result.pickEdges.append({l,s.feature,face});
             if(s.role==Role::PinnedEdge)result.pinnedLines<<l;else result.lines<<l;};
         auto triangle=[&](const Face &f,Vec3 a,Vec3 b,Vec3 c) {
             Vec3 n=f.outward;
@@ -28,7 +29,7 @@ DesignScene tessellate(const QVector<Solid> &solids,const Theme::Tokens &tokens,
             result.triangles<<t;
         };
         for(const auto &f:s.faces) {
-            for(const auto &l:f.loops) for(int i=0;i<l.points.size();++i)line(l.points[i],l.points[(i+1)%l.points.size()]);
+            for(const auto &l:f.loops) for(int i=0;i<l.points.size();++i)line(l.points[i],l.points[(i+1)%l.points.size()],f.index);
             if(s.role==Role::PinnedEdge) continue;
             const auto &surface=f.surface;
             if(surface.type==SurfaceType::Plane) {

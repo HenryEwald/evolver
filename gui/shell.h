@@ -90,6 +90,10 @@ public:
     void setDesignMode(bool on);
     void applyDesignEdit(const Fluid::FluidDesign &, const QString &, int mergeId=-1);
     void renderDesign();
+    int designPlaceStage=0;
+    Fluid::DesignPick designMovingFace;
+    Fluid::FluidDesign designDragBefore;
+    void pickDesignFace(const Fluid::DesignPick &);
     // ---- V06: visual expression builder (gui/expressions.cpp) ----------
     ExpressionPanel *expressionPanel=nullptr;
     QDockWidget *expressionDock=nullptr;

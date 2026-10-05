@@ -2,6 +2,9 @@
 #include "designcommands.h"
 #include "evaluator.h"
 #include "designscene.h"
+#include "vecmath.h"
+#include "units.h"
+#include <QQuaternion>
 #include "../theme.h"
 #include <QAction>
 #include <QComboBox>
@@ -91,6 +94,63 @@ void Shell::buildDesignWorkspace()
         }
     }
     designUndo.setClean(); renderDesign(); designDock->hide(); propertiesDock->hide();
+    viewport->designPicked=[this](const auto &pick){pickDesignFace(pick);};
+    viewport->designDragStarted=[this] {
+        const auto f=design.feature(designSelection);if(!f)return false;
+        bool ok=true;for(const auto &s:{f->origin.x,f->origin.y,f->origin.z}){bool numeric;s.toDouble(&numeric);ok&=numeric;}
+        if(viewport->designRotate)for(const auto &s:{f->rotationAxis.x,f->rotationAxis.y,f->rotationAxis.z,f->rotationDegrees}){bool numeric;s.toDouble(&numeric);ok&=numeric;}
+        if(!ok){statusBar()->showMessage("origin is an expression; edit it in Properties");return false;}
+        designDragBefore=design;return true;
+    };
+    viewport->designDragged=[this](int axis,double distance,double degrees,bool finished) {
+        auto after=designDragBefore;for(auto &f:after.features)if(f.id==designSelection) {
+            if(!viewport->designRotate) {
+                auto component=axis==0?&f.origin.x:axis==1?&f.origin.y:&f.origin.z;
+                *component=QString::number(component->toDouble()+Fluid::fromSI(Fluid::Quantity::Length,design.units.length,distance),'g',17);
+            } else {
+                auto old=QQuaternion::fromAxisAndAngle(float(f.rotationAxis.x.toDouble()),float(f.rotationAxis.y.toDouble()),float(f.rotationAxis.z.toDouble()),float(f.rotationDegrees.toDouble()));
+                const auto rotation=QQuaternion::fromAxisAndAngle(axis==0?1.f:0,axis==1?1.f:0,axis==2?1.f:0,float(degrees))*old;
+                QVector3D a;float angle;rotation.getAxisAndAngle(&a,&angle);
+                f.rotationAxis={QString::number(a.x(),'g',17),QString::number(a.y(),'g',17),QString::number(a.z(),'g',17)};f.rotationDegrees=QString::number(angle,'g',17);
+            }
+        }
+        if(finished){design=designDragBefore;applyDesignEdit(after,viewport->designRotate?"Rotate feature":"Move feature");}
+        else {design=after;renderDesign();}
+    };
+    auto place=edit->addAction("Place on face");place->setObjectName("designPlaceOnFace");
+    connect(place,&QAction::triggered,this,[this]{if(designMode&&!designSelection.isEmpty()){designPlaceStage=1;statusBar()->showMessage("Pick the moving feature face, then a target face");}});
+}
+
+void Shell::pickDesignFace(const Fluid::DesignPick &pick)
+{
+    if(!pick.hit)return;
+    if(designPlaceStage==1) {
+        if(pick.feature!=designSelection){statusBar()->showMessage("Pick a face of the selected feature first");return;}
+        designMovingFace=pick;designPlaceStage=2;statusBar()->showMessage("Pick a target face");return;
+    }
+    if(designPlaceStage==2) {
+        if(pick.feature==designMovingFace.feature)return;
+        const auto moving=design.feature(designMovingFace.feature);if(!moving)return;
+        QStringList errors;const auto solids=Fluid::evaluate(design,&errors);const Fluid::Face *a=nullptr,*b=nullptr;
+        for(const auto &s:solids)for(const auto &f:s.faces){if(f.feature==moving->id&&f.index==designMovingFace.face)a=&f;if(f.feature==pick.feature&&f.index==pick.face)b=&f;}
+        if(!a||!b)return;
+        if(a->surface.type!=Fluid::SurfaceType::Plane||b->surface.type!=Fluid::SurfaceType::Plane){statusBar()->showMessage("Place on face needs two planar faces");return;}
+        Fluid::Evaluator e(design);auto evaluated=*moving;
+        auto number=[&](const QString &s,bool length){QString why;return QString::number((length?e.length(s,&why):e.value(s,&why)).value_or(0),'g',17);};
+        evaluated.origin={number(moving->origin.x,true),number(moving->origin.y,true),number(moving->origin.z,true)};
+        evaluated.rotationAxis={number(moving->rotationAxis.x,false),number(moving->rotationAxis.y,false),number(moving->rotationAxis.z,false)};
+        evaluated.rotationDegrees=number(moving->rotationDegrees,false);
+        Fluid::Vec3 centre{};for(auto p:b->loops[0].points)centre=centre+p;centre=centre*(1.0/b->loops[0].points.size());
+        const auto placed=Fluid::placeOnFace(evaluated,*a,*b,centre);auto after=design;
+        for(auto &f:after.features)if(f.id==moving->id){
+            auto length=[&](double value){return QString::number(Fluid::fromSI(Fluid::Quantity::Length,design.units.length,value),'g',17);};
+            f.origin={length(placed.origin.x),length(placed.origin.y),length(placed.origin.z)};
+            f.rotationAxis={QString::number(placed.axis.x,'g',17),QString::number(placed.axis.y,'g',17),QString::number(placed.axis.z,'g',17)};
+            f.rotationDegrees=QString::number(placed.degrees,'g',17);
+        }
+        designPlaceStage=0;applyDesignEdit(after,"Place on face");return;
+    }
+    designSelection=pick.feature;renderDesign();
 }
 
 void Shell::setDesignMode(bool on)
@@ -202,5 +262,10 @@ void Shell::renderDesign()
         }
         diagnostic->setText((Fluid::Evaluator(design).diagnostics()+errors).join('\n'));
         viewport->setDesignScene(scene);
+        viewport->designSelected=design.feature(designSelection)?designSelection:QString();
+        if(const auto f=design.feature(designSelection)) {
+            Fluid::Evaluator e(design);QString why;
+            viewport->designAnchor={e.length(f->origin.x,&why).value_or(0),e.length(f->origin.y,&why).value_or(0),e.length(f->origin.z,&why).value_or(0)};
+        }
     }
 }

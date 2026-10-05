@@ -11,6 +11,7 @@
 #include "scenerenderer.h"
 #include "navigationcontroller.h"
 #include "viewcube.h"
+#include "fluid/gizmo.h"
 
 // The engine's own display settings, as published in the state snapshot's
 enum class CameraMode { Engine, Local };
@@ -39,6 +40,13 @@ public:
     void setCameraMode(CameraMode);
     void setDesignScene(const Fluid::DesignScene &);
     const Fluid::DesignScene &designScene() const {return designGeometry;}
+    Fluid::Id designSelected;
+    Fluid::Vec3 designAnchor;
+    bool designRotate=false;
+    std::function<void(const Fluid::DesignPick &)> designPicked;
+    std::function<bool()> designDragStarted;
+    std::function<void(int,double,double,bool)> designDragged;
+    QPointF designAxisPixel(int axis) const;
 
     // Adopt one complete published snapshot, including the camera the engine
     // published with it. A local preview in progress is not overwritten.
@@ -174,6 +182,10 @@ private:
     Snapshot localNavigation;
     Fluid::DesignScene designGeometry;
     Camera engineCamera, localCamera;
+    int designDragAxis=-1;
+    Fluid::Vec3 designDragAnchor;
+    QPointF designDragFrom;
+    void paintDesignGizmo(QPainter &);
     const Snapshot &activeScene() const {return cameraMode==CameraMode::Local?localNavigation:scene;}
     SceneRenderer sceneRenderer;
     QOpenGLBuffer fixtureBuffer;

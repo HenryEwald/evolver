@@ -91,3 +91,6 @@ target_sources(evolver-gui PRIVATE fluid/designpanel.cpp fluid/designcommands.cp
 target_sources(evolver-gui-unit PRIVATE tests/test_designscene.cpp)
 target_sources(evolver-gui PRIVATE fluid/designscene.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/designscene.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_gizmo.cpp)
+target_sources(evolver-gui PRIVATE fluid/gizmo.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/gizmo.cpp)

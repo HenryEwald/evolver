@@ -13,6 +13,7 @@
 #include <QApplication>
 #include <QSettings>
 #include <QJsonDocument>
+#include "fluid/vecmath.h"
 
 
 Viewport::Viewport(QWidget *parent) : QOpenGLWidget(parent), navigation(*this)
@@ -213,6 +214,7 @@ void Viewport::paintGL()
         ++frames;
     }
     QPainter painter(this);
+    if(cameraMode==CameraMode::Local)paintDesignGizmo(painter);
     setProperty("cubePainted",false);setProperty("triadPainted",false);setProperty("planarTriad",false);
     if(live && !authorMode) {
         const auto parts=camera.decompose();const auto &tokens=Theme::tokens(Theme::current());
@@ -546,10 +548,43 @@ Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
 void Viewport::mousePressEvent(QMouseEvent *event)
 {
     setFocus(); pressed=last=event->position().toPoint(); dragged=false;
+    if(cameraMode==CameraMode::Local && event->button()==Qt::LeftButton && event->modifiers()==Qt::NoModifier && !designSelected.isEmpty()) {
+        double p[3]={designAnchor.x,designAnchor.y,designAnchor.z};QPointF centre;projectPoint(p,&centre);
+        double closest=8;int axis=-1;
+        for(int k=0;k<3;++k) {
+            const auto end=designAxisPixel(k),delta=end-centre;const double length=QPointF::dotProduct(delta,delta);
+            if(length<100)continue;
+            const double t=QPointF::dotProduct(event->position()-centre,delta)/length;
+            const double distance=std::hypot((event->position()-centre-delta*qBound(0.0,t,1.0)).x(),(event->position()-centre-delta*qBound(0.0,t,1.0)).y());
+            if(t>0.2&&t<1.1&&distance<closest){closest=distance;axis=k;}
+            if(designRotate) {
+                double extent=0;for(int i=0;i<3;++i)extent=qMax(extent,designGeometry.high[i]-designGeometry.low[i]);
+                const double radius=qMax(extent*0.2,0.0002);QPointF previous;
+                for(int i=0;i<=64;++i) {
+                    double q[3]={p[0],p[1],p[2]};q[(k+1)%3]+=radius*std::cos(i*2*M_PI/64);q[(k+2)%3]+=radius*std::sin(i*2*M_PI/64);
+                    QPointF current;projectPoint(q,&current);
+                    if(i>0){const auto segment=current-previous;const double len=QPointF::dotProduct(segment,segment);
+                        if(len>1e-10){auto offset=event->position()-previous;offset-=segment*qBound(0.0,QPointF::dotProduct(offset,segment)/len,1.0);
+                            const double distance=std::hypot(offset.x(),offset.y());if(distance<closest){closest=distance;axis=k;}}}
+                    previous=current;
+                }
+            }
+        }
+        if(axis>=0) {
+            if(designDragStarted&&!designDragStarted())return;
+            designDragAxis=axis;designDragAnchor=designAnchor;designDragFrom=event->position();return;
+        }
+    }
     if(!authorMode && activeScene().valid) navigation.press(event);
 }
 void Viewport::mouseMoveEvent(QMouseEvent *event)
 {
+    if(designDragAxis>=0) {
+        Fluid::Vec3 axis{designDragAxis==0?1.0:0,designDragAxis==1?1.0:0,designDragAxis==2?1.0:0};
+        const double distance=Fluid::axisDragDistance(projectionMatrix()*camera.modelView(),size(),designDragAnchor,axis,designDragFrom,event->position());
+        if(designDragged)designDragged(designDragAxis,distance,(event->position().x()-designDragFrom.x())*0.5,false);
+        return;
+    }
     const QPoint now=event->position().toPoint();
     if(!event->buttons()) {
         setProperty("cubeHoverPixel",now);
@@ -566,10 +601,45 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
 }
 void Viewport::mouseReleaseEvent(QMouseEvent *event)
 {
+    if(designDragAxis>=0) {
+        Fluid::Vec3 axis{designDragAxis==0?1.0:0,designDragAxis==1?1.0:0,designDragAxis==2?1.0:0};
+        const double distance=Fluid::axisDragDistance(projectionMatrix()*camera.modelView(),size(),designDragAnchor,axis,designDragFrom,event->position());
+        const int k=designDragAxis;designDragAxis=-1;
+        if(designDragged)designDragged(k,distance,(event->position().x()-designDragFrom.x())*0.5,true);
+        return;
+    }
     if(authorMode) {
         if(!dragged && event->button()==Qt::LeftButton && authorClicked) authorClicked(authorCoordinate(event->position().toPoint()));
-    } else if(activeScene().valid && !navigation.release(event) && event->button()==Qt::LeftButton && picked) picked(pickAt(event->position().toPoint()));
+    } else if(activeScene().valid && !navigation.release(event) && event->button()==Qt::LeftButton) {
+        if(cameraMode==CameraMode::Local) {if(designPicked)designPicked(Fluid::pickDesign(designGeometry,projectionMatrix()*camera.modelView(),size(),event->position()));}
+        else if(picked)picked(pickAt(event->position().toPoint()));
+    }
     dragged=false;
+}
+
+QPointF Viewport::designAxisPixel(int k) const
+{
+    double extent=0;for(int i=0;i<3;++i)extent=qMax(extent,designGeometry.high[i]-designGeometry.low[i]);
+    const double length=qMax(extent*0.25,0.00025);
+    double p[3]={designAnchor.x,designAnchor.y,designAnchor.z};p[k]+=length;QPointF pixel;projectPoint(p,&pixel);return pixel;
+}
+void Viewport::paintDesignGizmo(QPainter &painter)
+{
+    if(designSelected.isEmpty())return;
+    painter.save();painter.setRenderHint(QPainter::Antialiasing);painter.setBrush(Qt::NoBrush);
+    double p[3]={designAnchor.x,designAnchor.y,designAnchor.z};QPointF centre;projectPoint(p,&centre);
+    const auto &t=Theme::tokens(Theme::current());const QColor colors[]={t.axisX,t.axisY,t.axisZ};
+    for(int k=0;k<3;++k) {
+        painter.setPen(QPen(colors[k],3));const auto end=designAxisPixel(k);painter.drawLine(centre,end);painter.drawEllipse(end,4,4);
+        painter.drawText(end+QPointF(6,-6),QString(QChar('X'+k)));
+        if(designRotate) {
+            double extent=0;for(int i=0;i<3;++i)extent=qMax(extent,designGeometry.high[i]-designGeometry.low[i]);
+            const double radius=qMax(extent*0.2,0.0002);QPolygonF ring;
+            for(int i=0;i<=64;++i){double q[3]={p[0],p[1],p[2]};q[(k+1)%3]+=radius*std::cos(i*2*M_PI/64);q[(k+2)%3]+=radius*std::sin(i*2*M_PI/64);QPointF pixel;projectPoint(q,&pixel);ring<<pixel;}
+            painter.setPen(QPen(colors[k],2));painter.drawPolyline(ring);
+        }
+    }
+    painter.restore();
 }
 QPointF Viewport::authorPixel(const QVector3D &point) const
 {
