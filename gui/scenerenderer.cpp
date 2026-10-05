@@ -1,6 +1,7 @@
 #include "scenerenderer.h"
 #include "selection.h"
 #include <cmath>
+#include <algorithm>
 
 static constexpr int kStride = 10;
 
@@ -26,7 +27,7 @@ bool SceneRenderer::initialize(QString *failure)
             "  rgb = mix(color, color*(0.35+0.65*lambert), shaded);"
             "  gl_Position = projection*eye;}") ||
         !program.addShaderFromSourceCode(QOpenGLShader::Fragment,
-            "varying vec3 rgb; void main(){gl_FragColor=vec4(rgb,1.0);}") ||
+            "varying vec3 rgb; uniform float opacity; void main(){gl_FragColor=vec4(rgb,opacity);}") ||
         !program.link()) {
         *failure = "Shader program failed: " + program.log();
         return false;
@@ -307,6 +308,7 @@ void SceneRenderer::begin()
 {
     glEnable(GL_DEPTH_TEST);
     program.bind();
+    program.setUniformValue("opacity",1.f);
     for (const char *name : {"position", "normal", "color", "shaded"}) program.enableAttributeArray(name);
 }
 
@@ -363,4 +365,39 @@ void SceneRenderer::paintFixture(QOpenGLBuffer &buffer, const QMatrix4x4 &projec
         buffer.release();
     }
     end();
+}
+
+void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &camera,const QMatrix4x4 &projection)
+{
+    if(!program.isLinked()) return;
+    QVector<const Fluid::DesignTriangle *> ordered;
+    for(const auto &t:scene.triangles)ordered<<&t;
+    const auto clip=projection*camera.modelView();
+    auto depth=[&](const Fluid::DesignTriangle *t){QVector3D c;for(auto &p:t->p)c+=QVector3D(p[0],p[1],p[2])/3;auto v=clip*QVector4D(c,1);return v.z()/v.w();};
+    std::stable_sort(ordered.begin(),ordered.end(),[&](auto a,auto b){
+        if((a->rgba[3]==1)!=(b->rgba[3]==1))return a->rgba[3]==1;
+        return depth(a)>depth(b);
+    });
+    QVector<float> vertices;
+    for(auto t:ordered)for(auto &p:t->p){for(float v:p)vertices<<v;for(float v:t->n)vertices<<v;for(int k=0;k<3;++k)vertices<<t->rgba[k];vertices<<1.f;}
+    const auto &tokens=Theme::tokens(Theme::current());
+    auto lines=[&](const auto &list,QColor color){for(auto &l:list)for(int i=0;i<2;++i){for(int k=0;k<3;++k)vertices<<l[i*3+k];vertices<<0.f<<0.f<<0.f<<float(color.redF())<<float(color.greenF())<<float(color.blueF())<<0.f;}};
+    lines(scene.lines,tokens.border);lines(scene.pinnedLines,tokens.accent);lines(scene.meshLines,tokens.mutedText);lines(scene.contactLines,tokens.edgeConstraint);
+    begin();program.setUniformValue("projection",projection);program.setUniformValue("modelview",camera.modelView());
+    program.setUniformValue("normals",camera.axisRotation()*camera.modelView());glDisable(GL_CULL_FACE);
+    if(sceneBuffer.bind()) {
+        sceneBuffer.allocate(vertices.constData(),int(vertices.size()*sizeof(float)));
+        glEnable(GL_POLYGON_OFFSET_FILL);glPolygonOffset(1,1);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+        for(int i=0;i<ordered.size();) {
+            int end=i+1;const float alpha=ordered[i]->rgba[3];while(end<ordered.size()&&ordered[end]->rgba[3]==alpha)++end;
+            glDepthMask(alpha==1?GL_TRUE:GL_FALSE);program.setUniformValue("opacity",alpha);draw(i*30,(end-i)*30,GL_TRIANGLES);i=end;
+        }
+        glDepthMask(GL_TRUE);glDisable(GL_BLEND);glDisable(GL_POLYGON_OFFSET_FILL);program.setUniformValue("opacity",1.f);
+        int offset=int(ordered.size())*30;
+        for(auto list:{&scene.lines,&scene.pinnedLines,&scene.meshLines,&scene.contactLines}) {
+            glLineWidth(list==&scene.pinnedLines?3.f:1.f);draw(offset,int(list->size())*20,GL_LINES);offset+=int(list->size())*20;
+        }
+        glLineWidth(1);sceneBuffer.release();
+    }
+    end();markDirty();
 }

@@ -6,6 +6,7 @@
 #include "camera.h"
 #include "snapshot.h"
 #include "presentation.h"
+#include "fluid/designscene.h"
 struct DisplayState
 {
     bool known = false;
@@ -36,6 +37,7 @@ public:
     void setScene(const Snapshot &, const DisplayState &, const ViewPresentation &, int highlightType, quint64 highlightId);
     void markDirty();
     void paint(const Camera &, const QMatrix4x4 &projection, const ViewPresentation &);
+    void paintDesign(const Fluid::DesignScene &,const Camera &,const QMatrix4x4 &);
     int paintedTriangles() const { return facetFloats / (3 * kVertexFloats); }
     int paintedSegments() const { return edgeFloats / (2 * kVertexFloats); }
     const QVector<Label> &labels() const { return labels_; }

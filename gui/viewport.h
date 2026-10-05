@@ -13,6 +13,7 @@
 #include "viewcube.h"
 
 // The engine's own display settings, as published in the state snapshot's
+enum class CameraMode { Engine, Local };
 // `display` block (phase 17, D-055). The viewport reads them; it never assumes
 // one. `known` stays false until the engine has published a block, and until
 // then the widget draws exactly the way phase 09 did.
@@ -34,6 +35,10 @@ public:
     ViewPresentation presentation;
     void setPresentation(const ViewPresentation &);
     QMatrix4x4 projectionMatrix() const;
+    CameraMode cameraMode=CameraMode::Engine;
+    void setCameraMode(CameraMode);
+    void setDesignScene(const Fluid::DesignScene &);
+    const Fluid::DesignScene &designScene() const {return designGeometry;}
 
     // Adopt one complete published snapshot, including the camera the engine
     // published with it. A local preview in progress is not overwritten.
@@ -55,8 +60,8 @@ public:
     QStringList labelTexts() const;
     static constexpr int kVertexFloats = 10;
     void clearSnapshot(const QString &why);
-    bool hasSnapshot() const { return scene.valid; }
-    const Snapshot &snapshot() const { return scene; }
+    bool hasSnapshot() const { return activeScene().valid; }
+    const Snapshot &snapshot() const { return activeScene(); }
 
     // The camera being drawn, the last one the engine published, and the last
     // one this client sent. The three differ because assigning view_matrix[][]
@@ -165,6 +170,11 @@ protected:
     void keyPressEvent(QKeyEvent *) override;
 
 private:
+    // Navigation adapter only; these are GUI-owned triangles, never published values.
+    Snapshot localNavigation;
+    Fluid::DesignScene designGeometry;
+    Camera engineCamera, localCamera;
+    const Snapshot &activeScene() const {return cameraMode==CameraMode::Local?localNavigation:scene;}
     SceneRenderer sceneRenderer;
     QOpenGLBuffer fixtureBuffer;
     QPoint last;

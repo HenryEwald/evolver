@@ -88,6 +88,11 @@ void Viewport::initializeGL()
 
 void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
 {
+    if(cameraMode==CameraMode::Local) {
+        scene=next; modelGeneration=generation; sceneDirty=true;
+        if(next.viewDimension>0) {published.dimension=next.viewDimension;published.view=next.view;engineCamera=published;}
+        return;
+    }
     if (generation != modelGeneration) { navigation.cancelAnimation(); previewing=false; committed=Camera(); loadedCamera=Camera(); }
     modelGeneration=generation;
     scene = next;
@@ -122,6 +127,7 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
 
 void Viewport::clearSnapshot(const QString &why)
 {
+    if(cameraMode==CameraMode::Local) {scene=Snapshot();engineCamera=Camera();notice=why;return;}
     navigation.cancelAnimation();
     loadedCamera=Camera();
     setProperty("navigationNote",QString());
@@ -187,13 +193,14 @@ void Viewport::paintGL()
 {
     glClearColor(.08f, .10f, .14f, 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    const bool live = scene.valid && !camera.isEmpty();
+    const bool live = activeScene().valid && !camera.isEmpty();
     if (failure.isEmpty()) {
         if (sceneDirty) {
             sceneRenderer.setScene(scene, settings, presentation, highlight, highlightId);
             sceneDirty = false;
         }
-        if (live) sceneRenderer.paint(camera, projectionMatrix(), presentation);
+        if(cameraMode==CameraMode::Local) sceneRenderer.paintDesign(designGeometry,camera,projectionMatrix());
+        else if (live) sceneRenderer.paint(camera, projectionMatrix(), presentation);
         else {
             QMatrix4x4 matrix;
             matrix.perspective(40, float(width()) / qMax(1, height()), .1f, 100);
@@ -209,16 +216,16 @@ void Viewport::paintGL()
     setProperty("cubePainted",false);setProperty("triadPainted",false);setProperty("planarTriad",false);
     if(live && !authorMode) {
         const auto parts=camera.decompose();const auto &tokens=Theme::tokens(Theme::current());
-        if(presentation.showCube && scene.spaceDimension>=3) {
+        if(presentation.showCube && activeScene().spaceDimension>=3) {
             const auto layout=ViewCube::layout(rect());
             painter.save();
-            if(scene.spaceDimension>3)painter.setOpacity(0.4);
+            if(activeScene().spaceDimension>3)painter.setOpacity(0.4);
             ViewCube::paint(painter,parts.rotation,layout,tokens,cubeHit(property("cubeHoverPixel").toPoint()));
             painter.restore();setProperty("cubePainted",true);
         }
-        if(presentation.showTriad && scene.spaceDimension<=3) {
-            ViewCube::paintTriad(painter,parts.rotation,rect(),tokens,scene.spaceDimension==2);
-            setProperty("triadPainted",true);setProperty("planarTriad",scene.spaceDimension==2);
+        if(presentation.showTriad && activeScene().spaceDimension<=3) {
+            ViewCube::paintTriad(painter,parts.rotation,rect(),tokens,activeScene().spaceDimension==2);
+            setProperty("triadPainted",true);setProperty("planarTriad",activeScene().spaceDimension==2);
         }
         navigation.paint(painter);
         if(presentation.perspective) {
@@ -324,7 +331,8 @@ void Viewport::paintGL()
     else if (authorMode)
         text = "AUTHOR WORKPLANE (X/Y) - click Place vertex or use the exact coordinate table";
     else if (live)
-        text = notice + (previewing ? "\nCamera preview — release to commit to the engine" : "");
+        text = cameraMode==CameraMode::Local?QString("Design - local camera\n%1 display triangles").arg(designGeometry.triangles.size()):
+            notice + (previewing ? "\nCamera preview — release to commit to the engine" : "");
     else
         text = "PROVISIONAL GPU FIXTURE — drag to rotate\n" + notice;
     painter.drawText(rect().adjusted(16, 16, -16, -16),
@@ -334,7 +342,7 @@ void Viewport::paintGL()
 bool Viewport::fit()
 {
     double low[3], high[3];
-    if (!scene.valid || camera.isEmpty() || !scene.bounds(low, high)) return false;
+    if (!activeScene().valid || camera.isEmpty() || !activeScene().bounds(low, high)) return false;
     camera.fit(low, high);
     previewing = true;
     update();
@@ -344,6 +352,8 @@ bool Viewport::fit()
 
 bool Viewport::commitCamera()
 {
+    // MD-7: every navigation path ends here; Design must never submit a command.
+    if(cameraMode==CameraMode::Local) {previewing=false;setProperty("cameraCommitRefused",false);return false;}
     if (camera.isEmpty()) return false;
     // Nothing to say if the engine already holds this camera, either because
     // it published it or because this client already sent it.
@@ -368,6 +378,26 @@ bool Viewport::commitCamera()
     setProperty("cameraCommitRefused",false);
     if(cameraChanged)cameraChanged();
     return true;
+}
+
+void Viewport::setCameraMode(CameraMode mode)
+{
+    if(mode==cameraMode) return;
+    navigation.cancelAnimation();
+    if(mode==CameraMode::Local) {
+        engineCamera=camera;camera=localCamera;if(camera.isEmpty())camera.setIdentity(4);
+        loadedCamera=camera;
+    } else {localCamera=camera;camera=engineCamera;loadedCamera=published;}
+    cameraMode=mode;previewing=false;setProperty("cameraCommitRefused",false);
+    sceneDirty=true;update();if(cameraChanged)cameraChanged();
+}
+
+void Viewport::setDesignScene(const Fluid::DesignScene &geometry)
+{
+    designGeometry=geometry;localNavigation=Snapshot();localNavigation.valid=true;localNavigation.spaceDimension=3;
+    for(const auto &t:geometry.triangles){Snapshot::Facet f{};for(int i=0;i<3;++i)for(int k=0;k<3;++k)f.point[i][k]=t.p[i][k];localNavigation.facets<<f;}
+    for(const auto &l:geometry.lines){Snapshot::Edge e{};for(int i=0;i<2;++i)for(int k=0;k<3;++k)e.point[i][k]=l[i*3+k];localNavigation.edges<<e;}
+    update();
 }
 
 void Viewport::orbit(double horizontalPixels, double verticalPixels)
@@ -420,7 +450,7 @@ bool Viewport::projectPoint(const double point[3], QPointF *pixel, double *depth
 Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
 {
     Pick best;
-    if (!scene.valid || camera.isEmpty()) return best;
+    if (!activeScene().valid || camera.isEmpty()) return best;
     // A point behind the near plane is not pickable.
     auto project = [&](const double *p, double out[3]) {
         QPointF at; double z = 0;
@@ -462,7 +492,7 @@ Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
         unproject(px+x,py+y,*depth);
         return std::sqrt(px * px + py * py);
     };
-    for (const auto &e : scene.edges) {
+    for (const auto &e : activeScene().edges) {
         double p[2][3];
         if (!project(e.point[0], p[0]) || !project(e.point[1], p[1])) continue;
         for (int i = 0; i < 2; ++i) {
@@ -475,7 +505,7 @@ Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
         const double d = segment(p[0], p[1], &depth);
         if (e.edgeId) consider(ElementKey::Edge, e.edgeId, e.transformIndex, d, depth);
     }
-    for (const auto &f : scene.facets) {
+    for (const auto &f : activeScene().facets) {
         double p[3][3];
         bool visible = true;
         for (int i = 0; i < 3 && visible; ++i) visible = project(f.point[i], p[i]);
@@ -516,7 +546,7 @@ Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
 void Viewport::mousePressEvent(QMouseEvent *event)
 {
     setFocus(); pressed=last=event->position().toPoint(); dragged=false;
-    if(!authorMode && scene.valid) navigation.press(event);
+    if(!authorMode && activeScene().valid) navigation.press(event);
 }
 void Viewport::mouseMoveEvent(QMouseEvent *event)
 {
@@ -524,13 +554,13 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
     if(!event->buttons()) {
         setProperty("cubeHoverPixel",now);
         const auto l=ViewCube::layout(rect());
-        setToolTip(scene.spaceDimension>3 && l.cube.contains(now)?
+        setToolTip(activeScene().spaceDimension>3 && l.cube.contains(now)?
             "The engine projects this model; orientation views are unavailable":QString());
         update();
     }
     if((now-pressed).manhattanLength()>3 && event->buttons()) dragged=true;
     if(authorMode)return;
-    if(scene.valid) {navigation.move(event);return;}
+    if(activeScene().valid) {navigation.move(event);return;}
     if(event->buttons()&Qt::LeftButton) {QPoint delta=now-last;yaw+=delta.x();pitch+=delta.y();update();}
     last=now;
 }
@@ -538,7 +568,7 @@ void Viewport::mouseReleaseEvent(QMouseEvent *event)
 {
     if(authorMode) {
         if(!dragged && event->button()==Qt::LeftButton && authorClicked) authorClicked(authorCoordinate(event->position().toPoint()));
-    } else if(scene.valid && !navigation.release(event) && event->button()==Qt::LeftButton && picked) picked(pickAt(event->position().toPoint()));
+    } else if(activeScene().valid && !navigation.release(event) && event->button()==Qt::LeftButton && picked) picked(pickAt(event->position().toPoint()));
     dragged=false;
 }
 QPointF Viewport::authorPixel(const QVector3D &point) const
@@ -579,12 +609,12 @@ void Viewport::clearAuthorOverlay()
 
 void Viewport::wheelEvent(QWheelEvent *event)
 {
-    if(authorMode || !scene.valid) {QOpenGLWidget::wheelEvent(event);return;}
+    if(authorMode || !activeScene().valid) {QOpenGLWidget::wheelEvent(event);return;}
     navigation.wheel(event);
 }
 void Viewport::keyPressEvent(QKeyEvent *event)
 {
-    if (!scene.valid || camera.isEmpty()) { QOpenGLWidget::keyPressEvent(event); return; }
+    if (!activeScene().valid || camera.isEmpty()) { QOpenGLWidget::keyPressEvent(event); return; }
     const bool back=event->modifiers()&Qt::ControlModifier;
     double direction[3]={0,0,0};
     switch(event->key()) {
@@ -633,13 +663,13 @@ QMatrix4x4 Viewport::projectionMatrix() const
 
 void Viewport::sceneCentre(double out[3]) const
 {
-    double low[3],high[3];const bool found=scene.bounds(low,high);
+    double low[3],high[3];const bool found=activeScene().bounds(low,high);
     for(int k=0;k<3;++k)out[k]=found?(low[k]+high[k])/2:0;
 }
 void Viewport::standardView(const double direction[3])
 {
-    if(!scene.valid)return;
-    if(scene.spaceDimension!=3) {if(navigationStatus)navigationStatus("Standard views need a three-dimensional model");return;}
+    if(!activeScene().valid)return;
+    if(activeScene().spaceDimension!=3) {if(navigationStatus)navigationStatus("Standard views need a three-dimensional model");return;}
     double centre[3];sceneCentre(centre);QString note;
     const auto target=Navigation::standardTarget(camera,centre,direction,&note);
     setProperty("navigationNote",note);
@@ -656,7 +686,7 @@ void Viewport::restoreView(const NamedView &view)
 }
 void Viewport::homeView()
 {
-    if(scene.spaceDimension!=3) {if(navigationStatus)navigationStatus("Standard views need a three-dimensional model");return;}
+    if(activeScene().spaceDimension!=3) {if(navigationStatus)navigationStatus("Standard views need a three-dimensional model");return;}
     if(presentation.home)restoreView(*presentation.home);
     else restoreView({"Loaded view",loadedCamera.dimension,loadedCamera.view});
 }
@@ -671,11 +701,11 @@ void Viewport::zoomToSelection()
     double low[3]={INFINITY,INFINITY,INFINITY},high[3]={-INFINITY,-INFINITY,-INFINITY};
     bool found=false;
     auto add=[&](const double p[3]) {found=true;for(int k=0;k<3;++k){low[k]=qMin(low[k],p[k]);high[k]=qMax(high[k],p[k]);}};
-    for(const auto &e:scene.edges) {
+    for(const auto &e:activeScene().edges) {
         if(highlight==ElementKey::Edge&&e.edgeId==highlightId)for(const auto &p:e.point)add(p);
         if(highlight==ElementKey::Vertex)for(int i=0;i<2;++i)if(e.vertexId[i]==highlightId)add(e.point[i]);
     }
-    for(const auto &f:scene.facets) {
+    for(const auto &f:activeScene().facets) {
         if(highlight==ElementKey::Facet&&f.facetId==highlightId)for(const auto &p:f.point)add(p);
         for(int i=0;i<3;++i) {
             if(highlight==ElementKey::Vertex&&f.vertexId[i]==highlightId)add(f.point[i]);
@@ -693,13 +723,13 @@ void Viewport::zoomToSelection()
 }
 ViewCube::Hit Viewport::cubeHit(const QPointF &pixel) const
 {
-    if(authorMode || !scene.valid || !presentation.showCube || scene.spaceDimension<3)return {};
+    if(authorMode || !activeScene().valid || !presentation.showCube || activeScene().spaceDimension<3)return {};
     const auto parts=camera.decompose();
     return ViewCube::hitTest(parts.rotation,ViewCube::layout(rect()),pixel);
 }
 void Viewport::activateCube(const ViewCube::Hit &hit)
 {
-    if(scene.spaceDimension!=3) {
+    if(activeScene().spaceDimension!=3) {
         setToolTip("The engine projects this model; orientation views are unavailable");
         if(navigationStatus)navigationStatus(toolTip());
         return;

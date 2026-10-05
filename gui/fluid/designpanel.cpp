@@ -1,6 +1,7 @@
 #include "../shell.h"
 #include "designcommands.h"
 #include "evaluator.h"
+#include "designscene.h"
 #include "../theme.h"
 #include <QAction>
 #include <QComboBox>
@@ -97,6 +98,7 @@ void Shell::setDesignMode(bool on)
     if(on && !designDock) buildDesignWorkspace();
     if(!designDock || designMode==on) return;
     designMode=on;
+    viewport->setCameraMode(on?CameraMode::Local:CameraMode::Engine);
     // Preserve the user's dock layout while the design owns the centre view.
     for(auto dock:findChildren<QDockWidget *>()) {
         if(dock==designDock || dock==propertiesDock) continue;
@@ -109,7 +111,7 @@ void Shell::setDesignMode(bool on)
         if(shortcut->objectName().startsWith("author")) shortcut->setEnabled(!on);
     }
     for(auto name:{"designUndo","designRedo"}) if(auto a=findChild<QAction *>(name)) a->setVisible(on);
-    if(on) renderDesign();
+    if(on) {renderDesign();viewport->fit();}
     statusBar()->showMessage(on?"Design workspace - local document, local camera, Design Undo":"Design document retained");
 }
 
@@ -191,4 +193,14 @@ void Shell::renderDesign()
     }
     auto diagnostic=new QLabel(Fluid::Evaluator(design).diagnostics().join('\n'));diagnostic->setWordWrap(true);form->addRow(diagnostic);
     if(auto mode=findChild<QComboBox *>("workspaceMode")) mode->setItemText(2,designUndo.isClean()?"Design":"Design *");
+    if(designMode) {
+        QStringList errors;auto scene=Fluid::tessellate(Fluid::evaluate(design,&errors),Theme::tokens(Theme::current()),designHidden,designSelection);
+        // Stable palette per fluid, so changing feature order does not change its material colour.
+        for(auto &t:scene.triangles)if(auto f=design.feature(t.feature))if(f->role==Fluid::Role::Liquid||f->role==Fluid::Role::Gas) {
+            const auto color=QColor::fromHsv(int(qHash(f->fluid)%360),145,210);
+            if(t.feature!=designSelection){t.rgba[0]=float(color.redF());t.rgba[1]=float(color.greenF());t.rgba[2]=float(color.blueF());}
+        }
+        diagnostic->setText((Fluid::Evaluator(design).diagnostics()+errors).join('\n'));
+        viewport->setDesignScene(scene);
+    }
 }
