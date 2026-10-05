@@ -578,6 +578,9 @@ int verifyExpressions(Shell &shell,Engine &active,const QString &engineExecutabl
         if(!wait([&] { return probe.ready || probe.failed || probe.finished; })) break;
     }
     check(submitted==commands.size() && !probe.failed,"every comparison command executes in the real engine");
+    // The last two reports may still be in the stdout pipe after socket READY.
+    probe.stop();
+    check(wait([&] { return probe.finished; },10000),"complete comparison stdout drained after engine exit");
     QHash<QString,QString> generated,handwritten;
     QString parameterValue,targetValue;
     const QRegularExpression line("V06 (\\S+) (generated|handwritten|body1|side) (\\S+)");
@@ -589,8 +592,6 @@ int verifyExpressions(Shell &shell,Engine &active,const QString &engineExecutabl
         else if(m.captured(1)=="target") targetValue=m.captured(3);
         else parameterValue=m.captured(3);
     }
-    probe.stop();
-    wait([&] { return probe.finished; },10000);
 
     QFile table(QDir(directory).filePath("expressions.txt"));
     table.open(QIODevice::WriteOnly|QIODevice::Text);

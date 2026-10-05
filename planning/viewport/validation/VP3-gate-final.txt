@@ -1,0 +1,4 @@
+navigation PASS 142/142 32s
+visual-styles FAIL 116/117 27s exit 1
+    FAIL fe/mound.fe emphasized constraint segments
+TOTAL 2 routes, 1 FAIL, 59s, parallel 4, evidence build-21-gui/vp3-gate-final (not committed)

@@ -1,0 +1,14 @@
+DEVELOPER-MACHINE PRE-CHECK (not the phase-23 gate)
+NOTE date 2026-10-05 00:18:08 -04:00
+NOTE computer DESKTOP user Henry
+NOTE os Microsoft Windows 11 Home 10.0.26200 build 26200 64-bit
+NOTE ansi code page 1252
+NOTE gpu NVIDIA GeForce RTX 4080 SUPER (driver 32.0.15.9186); AMD Radeon(TM) Graphics (driver 32.0.21036.18)
+NOTE installer C:\Users\Henry\Documents\evolver\build-package-vp3\SurfaceEvolver-2.30c-win64-setup.exe
+NOTE installer sha256 a75bc1b28acc63dec4a0aadf7448f2401a539be8605e6e90bc7e966c8fae7a8b
+NOTE install directory C:\Users\Henry\AppData\Local\Programs\Surface Evolver Ü 测试 (self-test)
+NOTE developer tools on PATH: cmake=C:\Program Files\CMake\bin\cmake.exe
+NOTE Qt directories: C:\Qt
+NOTE WSL distributions: 2
+NOTE EVOLVERPATH: not set
+FAIL no per-user Surface Evolver install is present before the test

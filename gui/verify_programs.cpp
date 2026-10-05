@@ -17,6 +17,7 @@
 #include "authoring/validation.h"
 #include "actions.h"
 #include "engine.h"
+#include "verify_sync.h"
 #include "expressions.h"
 #include "programs.h"
 #include "shell.h"
@@ -390,6 +391,7 @@ int verifyPrograms(Shell &shell,Engine &active,const QString &engineExecutable,c
     probe.launch(engineExecutable,root.filePath("fe/cube.fe"),root.absolutePath());
     check(wait([&] { return (probe.ready && probe.haveState) || probe.failed || probe.finished; }) &&
           probe.ready && !probe.failed,"a separate real engine loads fe/cube.fe");
+    check(verifyOutputBarrier(probe),"independent startup stdout drained before comparison");
     const auto probeStart=probe.stdoutBytes.size();
     const QString handPath=root.filePath("planning/gui/fixtures/authoring/v09-program-handwritten.cmd");
     check(probe.submit("read "+Actions::quoteString(handPath)) &&

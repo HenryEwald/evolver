@@ -696,6 +696,7 @@ int verifyBridge(Shell &,Engine &,const QString &);
 int verifyState(Shell &,Engine &,const QString &);
 int verifyGeometry(Shell &,Engine &,const QString &);
 int verifyViewport(Shell &,Engine &,const QString &);
+int verifyVisualStyles(Shell &,Engine &,const QString &);
 int verifyPresentation(Shell &,Engine &,const QString &);
 int verifyNavigation(Shell &,Engine &,const QString &);
 int verifyDesignWorkspace(Shell &,Engine &,const QString &);

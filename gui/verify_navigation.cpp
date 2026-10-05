@@ -9,6 +9,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QElapsedTimer>
+#include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QInputDialog>
@@ -147,6 +148,11 @@ int verifyNavigation(Shell &shell,Engine &engine,const QString &directory)
     // Same destination: the exporter embeds the pathname in %%Title. Preserve
     // the complete bytes, then export to that exact path again; no normalization.
     QString ortho=QFileInfo(directory+"/camera.eps").absoluteFilePath(),persp=ortho;
+    // psgraph.c writes CreationDate at one-second resolution. Start the pair
+    // near a second boundary so the complete-byte comparison includes the same
+    // real timestamp; never strip metadata or normalize either export.
+    check(wait([&]{return QDateTime::currentMSecsSinceEpoch()%1000<30;},2000),
+          "PostScript pair starts at the same-second fixture boundary");
     check(shell.exportGeometryFile("postscript",ortho)&&settle(),"orthographic PostScript export");
     const QByteArray orthoBytes=bytes(ortho);QFile::copy(ortho,directory+"/orthographic.eps");QFile::remove(ortho);
     auto allHistory=shell.historyRecords.size();QTest::keyClick(&v,Qt::Key_P);

@@ -99,3 +99,4 @@ presentation
 fluid-core
 navigation
 design-workspace
+visual-styles

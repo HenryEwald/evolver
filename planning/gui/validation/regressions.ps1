@@ -48,7 +48,7 @@ if(-not $Routes){
 # Keep historical evidence, but every new failure must now fail the batch.
 $known=@{}
 # Keep the VP1 orbit benchmark isolated, like phase 22's usability measurement.
-$serial='bridge','workflow','shell','usability','presentation','navigation','design-workspace'
+$serial='bridge','workflow','shell','usability','presentation','navigation','design-workspace','visual-styles'
 $style=if($Minimized){'Minimized'}else{'Normal'}
 $place=if($Minimized){@()}else{@('-qwindowgeometry','1400x900+-4000+-4000')}
 $engine=(Resolve-Path -LiteralPath $Engine).Path

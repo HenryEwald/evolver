@@ -19,6 +19,7 @@
 #include "authoring/programsource.h"
 #include "actions.h"
 #include "engine.h"
+#include "verify_sync.h"
 #include "expressions.h"
 #include "programs.h"
 #include "shell.h"
@@ -774,6 +775,7 @@ int verifyElementOps(Shell &shell,Engine &active,const QString &engineExecutable
     probe.launch(engineExecutable,root.absoluteFilePath(probeModel),root.absolutePath());
     check(wait([&] { return (probe.ready && probe.haveState) || probe.failed || probe.finished; }) &&
           probe.ready && !probe.failed,"a separate real engine loads the probe model");
+    check(verifyOutputBarrier(probe),"independent startup stdout drained before comparison");
     const auto probeStart=probe.stdoutBytes.size();
     const int diagnosticsBefore=probe.diagnostics.size();
     const bool probeOk=probe.submit("read "+Actions::quoteString(evidence("v21w-handwritten.cmd"))) &&

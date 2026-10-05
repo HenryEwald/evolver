@@ -1,0 +1,122 @@
+VP3 - Visual styles and mesh display
+2026-10-05; branch viewport-vp3-visual-styles
+
+STATUS: implementation present; phase gate OPEN. Do not treat as completed VP3.
+The remaining required live constraint-edge sample fails. No engine change or
+protocol change, inferred edge classification, or silent gate waiver was made.
+Last completed remains FM2; next phase is FM3 after VP3 gate closure.
+
+Ordered task commits
+VP3.1 b7cdabb: pure render rules and tests; 36 initial rule checks passed.
+VP3.2 4045092: Studio/Legacy lighting, styles and mesh display controls.
+VP3.3: this gate/evidence commit; real-window route and regression fixes.
+Test-first negative attempts and later failures are recorded in VP3-attempts.txt.
+
+Changes
+gui/renderrules.{h,cpp}, tests/test_renderrules.cpp: style rules, published edge
+bit priority, class theme tokens, 1/2/5 grid spacing and shared-centre shrink.
+gui/scenerenderer.{h,cpp}: independent Studio and Legacy programs, local style
+passes, gradient, class highlighting, unique vertex markers, shared facet shrink,
+front/back tint, X-ray sorting deferred during drag, and 3D minimum-Z grid.
+gui/viewport.{h,cpp}, navigationcontroller.h, display.cpp: presentation controls,
+grid spacing/class/tint legends, notices and drag state. Guarding per-frame
+control updates prevents a repaint feedback loop and restores state latency.
+gui/README.md and user-guide.html: user-facing local display options.
+gui/verify_visualstyles.cpp, main.cpp, shell.h, CMakeLists.txt and regression
+registry/runner: new native route, registered once and benchmark run serially.
+gui/verify_sync.h and existing verifier files: verification-only stdout barriers,
+final-pipe drain waits, physical-size Legacy fixture and same-second EPS fixture.
+Exact output bytes/numerical tolerances are preserved. Engine client unchanged.
+planning/gui/STATUS.md and these validation records: honest gate status.
+The user's pre-existing fluid/viewport plan edits are preserved and not committed.
+
+Build and unit checks
+Pinned Qt 6.8.3 / MinGW-w64 GCC 13.1.0 GUI build: PASS.
+TDM-GCC 10.3 native CLI/engine build: PASS; engine/CLI hashes unchanged.
+Unit executable: 22 suites, 559 passed, 0 failed; CTest 1/1 passed.
+CLI smoke: EVOLVER_SMOKE_OK, energy 6 -> 4.90465376266204.
+git diff --check: PASS (line-ending advisories only).
+No software/offscreen/minimal graphics or mock engine used for graphics checks.
+
+Real-window gate
+Windows native platform; exposed windows off desktop at (-4000,-4000).
+NVIDIA GeForce RTX 4080 SUPER; OpenGL 4.6.0 NVIDIA 591.86.
+VP3-gate-final.txt: navigation 142/142; visual-styles 116/117 (one FAIL).
+VP3-visual-styles-final.txt contains the complete visual check log.
+VP3-visual-styles-complete.txt is the subsequent full-batch visual log.
+Legacy: all 224 VP1 probes equal at the baseline physical framebuffer size.
+Every style x lighting, real show_expr form, facet colour, CLEAR/UNSHOWN,
+backcull, shading/interp_normals authority, rear-edge hidden line, gradient,
+shader, tint reversal, points, shared-centre quadratic shrink, X-ray rear facet
+and sorting after drag, Studio lighting direction and grid checks pass.
+Studio upper-left-facing facet brightness 190 vs lower-right-facing 69.
+Orientation probe changes #5aa7e6 -> #e69a5a on engine reversal.
+
+Edge samples and blocker (published priority-class counts)
+mound.fe: regular 64, single 8, constraint 0. After engine g 1: constraint 0.
+Substitute octa.fe: fixed 12, triple 24, constraint 0; also unavailable.
+cat.fe: regular 60, fixed 12. Named boundary substitute: cat.fe after the engine
+command `unset edges fixed`, removing higher-priority fixed bits: boundary 12.
+phelanc.fe: regular 552, triple 276. Boundary and triple pixel probes pass.
+FAIL retained: "fe/mound.fe emphasized constraint segments".
+Source evidence: src/graphgen.c emits CONSTRAINT_EDGE only when edge eattr has
+HIT_WALL and the facet is not CONSTRAINT. src/skeleton.h get_eattr reads the
+edge attribute. HIT_WALL setters in cnstrnt.c and set_v_constraint_status in
+skeleton.c target vertices; no edge setter was found. geomsnap forwards etype.
+Pure tests exercise constraint classification and both theme tokens, but that
+cannot honestly demonstrate a live engine-emitted constraint-class segment.
+User clarification about an explicit gate exception remains unanswered; no
+exception is assumed. Engine changes are outside this request's scope.
+
+Frame rate (Studio + Shaded with edges, real orbit, three-second intervals)
+Latest isolated gate: 6144 model/published facets, 75.5264 FPS (floor 60): PASS.
+98304 model facets, 69904 published facets, 75.6647 FPS (floor 30): PASS.
+Final full batch: 75.6131 / 75.5423 FPS respectively; both floors PASS.
+Existing snapshot truncation flag is 1 at the larger fixture; no cap changed.
+First measured run: 216.976 / 200.795 FPS; subsequent runs near display refresh.
+
+Regressions and failures retained
+First 99-route batch: 8 FAIL, preserved in VP3-regressions-first.txt.
+Independent startup/final stdout races were fixed only in verifiers. Numerical
+lines agreed, but their failed comparisons were not described as passing.
+An initial barrier omitted CRLF recognition and failed; its partial run remains
+in build-21-gui/vp3-sync and is described in VP3-attempts.txt.
+Corrected isolated comparisons: expressions 72/72, model-settings 86/86,
+programs 42/42, control 57/57, roundtrip 72/72, element-ops 29/29,
+debugger 93/93, usability 68/68. Strict bytes/tolerances retained.
+Next full matrix: 97 PASS, 2 FAIL (navigation and visual-styles), including
+failed isolated retries. The EPS bytes differed ONLY in actual CreationDate
+crossing a second. Starting the export pair near the start of a second keeps
+the timestamp meaningful and every raw byte compared; navigation now 142/142.
+Final complete-matrix result is recorded in VP3-regressions-complete.txt.
+Its first result is preserved in VP3-regressions-complete-first.txt: 95 PASS,
+4 FAIL. Three additional routes exited -1073740940 after their assertions:
+element-creation 219/219, energy-force 167/167, geometry-queries 330/330.
+These exits are failures and their cause is not inferred. Serial retry evidence
+is VP3-exit-retries.txt: all three PASS with exit 0. The aggregate matrix is
+98 PASS / 1 FAIL after those retries; the live constraint sample still fails.
+The required no-FAIL gate is not claimed while the constraint sample fails.
+Raw screenshots/transcripts and every attempt remain under build-21-gui/vp3-*.
+Copied committed text uses LF and trims trailing whitespace for diff checks;
+original raw outputs and comparison bytes in the build directories are intact.
+
+State arrival
+Phase-22 median baseline 23.00 ms; unchanged +10% limit 25.30 ms.
+Initial full/isolated: 51.01 / 43.18 ms (FAIL retained).
+Guarded Display controls: isolated 21.72 ms; next full batch 21.08 ms (-8.35%).
+Final run's result is in VP3-state-arrival-final.txt.
+Final median 20.93 ms (-9.00 percent), below the 25.30-ms limit: PASS.
+
+Packaging
+Matching final executable staged with packaging/windows/stage.ps1:
+build-package-vp3-complete; Qt 6.8.3, GCC 13.1.0, Inno Setup 6.7.3.
+184 files, 62331974 bytes. All manifest hashes audited against payload: PASS.
+Off-desktop packaged GUI --verify-package with no EVOLVERPATH and Windows-only
+PATH: 22/22 PASS. Build hashes recorded in VP3-package-build.txt.
+Installer SHA256 a68e5dc4245eaa6d86b7e99b2c64974cec93168c56c94e82901e611581f3edd2
+GUI SHA256 92f089cdf7c978b1782552103ca68c27dc0d54a7c9bf6c8883fc6a4809d43efe
+Engine SHA256 c4332fb81b1e407de0779fef8547c55dcf61043f099e64f00b094f9feb2239e7
+CLI SHA256 1ea7b3f1ed5171634aede35e287b3263af2b691f3891fcc4e05cfdc3399abae8
+Install/uninstall selftest FAIL pre-check: an existing per-user installation
+is present. It was preserved; this is not an install/uninstall or clean-machine
+pass. See VP3-package-selftest.txt. Nothing installed, uninstalled or published.

@@ -28,6 +28,11 @@ UNIT_SUITE(renderRules)
         u.check(!edgeClassName(c).isEmpty(), "class has a name");
         u.check(edgeClassColor(c, Theme::tokens(Theme::Scheme::Dark)).isValid(), "class has a colour");
     }
+    u.check(edgeClassName(EdgeClass::Constraint)=="constraint", "constraint label is explicit");
+    for(auto scheme:{Theme::Scheme::Dark,Theme::Scheme::Light}) {
+        const auto &t=Theme::tokens(scheme);
+        u.check(edgeClassColor(EdgeClass::Constraint,t)==t.edgeConstraint,"constraint uses its theme token");
+    }
     double p[3] = {1, 0, 0}; const double c[3] = {0, 0, 0}; shrinkToward(c, 0.2, p);
     u.near(p[0], 0.8, 1e-15, "shrink by 0.2");
 }

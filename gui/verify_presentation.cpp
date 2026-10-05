@@ -50,6 +50,15 @@ int verifyPresentation(Shell &shell, Engine &engine, const QString &directory)
         check(notice && !notice->isHidden() && notice->text().contains("Antialiasing unavailable"),
               "antialias fallback notice is enabled");
     }
+    // Fixed physical baseline fixture: desktop DPI and dock widths may change.
+    QFile baselineSize("planning/viewport/validation/VP1-baseline/probes.json");
+    const QSize oldMinimum=shell.viewport->minimumSize(),oldMaximum=shell.viewport->maximumSize(),oldShell=shell.size();
+    if(baselineSize.open(QIODevice::ReadOnly)) {
+        const auto target=QJsonDocument::fromJson(baselineSize.readAll()).object();
+        shell.viewport->setFixedSize(qRound(target["width"].toInt()/shell.viewport->devicePixelRatioF()),
+                                     qRound(target["height"].toInt()/shell.viewport->devicePixelRatioF()));
+        QTest::qWait(100);
+    }
     shell.viewport->setPresentation(ViewPresentation::legacy());
     check(shell.viewport->presentation == ViewPresentation::legacy(), "Legacy presentation pinned");
     // Wait for cube.fe's first snapshot, then put the camera in a fixed state:
@@ -99,6 +108,7 @@ int verifyPresentation(Shell &shell, Engine &engine, const QString &directory)
         check(total > 0 && same == total, QString("Legacy probes equal the baseline (%1/%2)").arg(same).arg(total));
     }
     frame.save(directory + "/presentation.png");
+    shell.viewport->setMinimumSize(oldMinimum);shell.viewport->setMaximumSize(oldMaximum);shell.resize(oldShell);QTest::qWait(100);
 
     // Check every registered bitmap source, not just the four illustrative names.
     QStringList iconNames;

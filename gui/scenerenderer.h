@@ -53,8 +53,8 @@ public:
     void paintFixture(QOpenGLBuffer &, const QMatrix4x4 &);
 private:
     static constexpr int kVertexFloats = 10;
-    QOpenGLShaderProgram program, studioProgram;
-    QOpenGLShaderProgram *drawing = &program;
+    QOpenGLShaderProgram legacyProgram, studioProgram;
+    QOpenGLShaderProgram *drawing = &legacyProgram;
     QOpenGLBuffer backgroundBuffer;
     ViewPresentation presentation;
     Theme::Scheme sceneTheme = Theme::Scheme::Dark;

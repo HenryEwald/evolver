@@ -101,11 +101,11 @@ void Shell::buildDisplayPanel()
     auto page=new QWidget;
     auto outer=new QVBoxLayout(page);
     auto note=new QLabel(
-        "Every control here sends one Evolver display command through the "
+        "Engine controls send one Evolver display command through the "
         "shared dispatcher; the values shown are the engine's own published "
         "display state. Clipping, slicing, periodic wrapping, symmetry copies "
         "and curved tessellation are done once, by the engine, before the "
-        "snapshot is captured.");
+        "snapshot is captured. Local presentation controls change this window only.");
     note->setWordWrap(true); note->setObjectName("displayNote"); outer->addWidget(note);
 
     // The actual context is known only after initializeGL, after this panel
@@ -124,7 +124,7 @@ void Shell::buildDisplayPanel()
     localForm->addRow("Preset",preset);
     connect(preset,&QComboBox::activated,this,[this](int i){viewport->setPresentation(i?ViewPresentation::legacy():ViewPresentation::studio());});
     auto style=new QComboBox;style->setObjectName("presentationStyle");
-    for(auto s:{ViewPresentation::Style::Engine,ViewPresentation::Style::Shaded,ViewPresentation::Style::ShadedEdges,ViewPresentation::Style::Wireframe,ViewPresentation::Style::HiddenLine})style->addItem(styleName(s));
+    style->addItems({"Engine","Shaded","Shaded with edges","Wireframe","Hidden line"});
     localForm->addRow("Visual style",style);
     connect(style,&QComboBox::activated,this,[this](int i){auto p=viewport->presentation;p.style=ViewPresentation::Style(i);viewport->setPresentation(p);});
     auto lighting=new QComboBox;lighting->setObjectName("presentationLighting");lighting->addItems({"Studio","Legacy"});localForm->addRow("Lighting",lighting);
@@ -135,14 +135,20 @@ void Shell::buildDisplayPanel()
         auto box=new QCheckBox(entry.first);box->setObjectName("presentation"+QString(entry.first).remove(' ').remove('-'));
         const auto field=entry.second;box->setChecked(viewport->presentation.*field);localForm->addRow(box);
         connect(box,&QCheckBox::toggled,this,[this,field](bool on){auto p=viewport->presentation;p.*field=on;viewport->setPresentation(p);});
-        connect(viewport,&QOpenGLWidget::frameSwapped,box,[this,box,field]{QSignalBlocker block(box);box->setChecked(viewport->presentation.*field);});
+        connect(viewport,&QOpenGLWidget::frameSwapped,box,[this,box,field]{QSignalBlocker block(box);if(box->isChecked()!=viewport->presentation.*field)box->setChecked(viewport->presentation.*field);});
     }
     auto shrink=new QDoubleSpinBox;shrink->setObjectName("presentationShrink");shrink->setRange(0,.3);shrink->setSingleStep(.05);localForm->addRow("Element shrink",shrink);
     connect(shrink,&QDoubleSpinBox::valueChanged,this,[this](double value){auto p=viewport->presentation;p.shrink=value;viewport->setPresentation(p);});
     auto localNotice=new QLabel;localNotice->setObjectName("presentationNotice");localNotice->setWordWrap(true);localForm->addRow(localNotice);
     connect(viewport,&QOpenGLWidget::frameSwapped,local,[this,style,lighting,shrink,localNotice] {
         QSignalBlocker a(style),b(lighting),c(shrink);
-        style->setCurrentIndex(int(viewport->presentation.style));lighting->setCurrentIndex(int(viewport->presentation.lighting));shrink->setValue(viewport->presentation.shrink);
+        // Do not repaint controls at every composition: setValue can invalidate
+        // its editor even when the rounded value is unchanged, feeding another
+        // frameSwapped and delaying the engine's socket/stdout events.
+        if(style->currentIndex()!=int(viewport->presentation.style))style->setCurrentIndex(int(viewport->presentation.style));
+        if(lighting->currentIndex()!=int(viewport->presentation.lighting))lighting->setCurrentIndex(int(viewport->presentation.lighting));
+        const double shownShrink=std::round(viewport->presentation.shrink*100)/100;
+        if(shrink->value()!=shownShrink)shrink->setValue(shownShrink);
         const QString text=viewport->presentationNotice();if(localNotice->text()!=text)localNotice->setText(text);
     });
     outer->addWidget(local);

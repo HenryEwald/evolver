@@ -28,6 +28,7 @@
 #include "authoring/programsource.h"
 #include "actions.h"
 #include "engine.h"
+#include "verify_sync.h"
 #include "programs.h"
 #include "shell.h"
 
@@ -190,7 +191,7 @@ int verifyRoundtrip(Shell &shell,Engine &active,const QString &engineExecutable,
     auto launch=[&](Engine &engine) {
         engine.launch(engineExecutable,root.filePath("fe/cube.fe"),root.absolutePath());
         return wait([&] { return (engine.ready && engine.haveState) || engine.failed || engine.finished; }) &&
-               engine.ready && !engine.failed;
+               engine.ready && !engine.failed && verifyOutputBarrier(engine);
     };
     auto readIn=[&](Engine &engine,const QString &path,QByteArray *out) {
         const auto start=engine.stdoutBytes.size();

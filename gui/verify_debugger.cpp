@@ -189,6 +189,10 @@ int verifyDebugger(Shell &shell,Engine &active,const QString &executable,const Q
         click(panel->debugStep); script<<"n";
         check(second.submit("n") && atDebug(active) && atDebug(second),"step: both stop again");
         check(active.promptFor()==second.promptFor() && active.promptFor().startsWith(QString("Debug (\"pp\" line %1)").arg(expected+1)),"step: next line "+active.promptFor().trimmed());
+        const QRegularExpression finalLine("(^|\\n)second [^\\n]+\\n");
+        check(wait([&] { return QString::fromUtf8(active.stdoutBytes.mid(m.a)).contains(finalLine) &&
+                               QString::fromUtf8(second.stdoutBytes.mid(m.b)).contains(finalLine); }),
+              "step: both stdout pipes received the final printed line");
         same("step",m.a,m.b,m.ea,m.eb);
     }
     // Continue to the end of the command.
@@ -196,6 +200,9 @@ int verifyDebugger(Shell &shell,Engine &active,const QString &executable,const Q
         const auto m=mark();
         click(panel->debugContinue); script<<"q";
         check(second.submit("q") && settle(active) && settle(second),"continue: both commands finish");
+        check(wait([&] { return (active.stdoutBytes.mid(m.a).contains("outer done\n") || active.stdoutBytes.mid(m.a).contains("outer done\r\n")) &&
+                               (second.stdoutBytes.mid(m.b).contains("outer done\n") || second.stdoutBytes.mid(m.b).contains("outer done\r\n")); }),
+              "continue: both stdout pipes received outer done");
         const auto printed=same("continue",m.a,m.b,m.ea,m.eb);
         check(printed.contains("third") && printed.contains("outer done"),"continue runs the rest of the command");
     }

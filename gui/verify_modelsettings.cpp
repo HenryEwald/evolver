@@ -702,10 +702,11 @@ int verifyModelSettings(Shell &shell,Engine &active,const QString &engineExecuta
                 probe.submit(command);
                 wait([&] { return (probe.ready && !probe.busy()) || probe.failed || probe.finished; });
             }
+            // Read the complete pipe, rather than assuming socket READY drains stdout.
+            probe.stop(); wait([&] { return probe.finished; },10000);
             const QRegularExpression line("21S ([0-9eE+.-]+)");
             auto match=line.globalMatch(QString::fromUtf8(probe.stdoutBytes));
             while(match.hasNext()) energy<<match.next().captured(1);
-            probe.stop(); wait([&] { return probe.finished; },10000);
             return qMakePair(state,energy);
         };
         const auto actual=measure(generatedPath),expected=measure(handPath);

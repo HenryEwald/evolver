@@ -13,7 +13,7 @@ bool SceneRenderer::initialize(QString *failure)
     initializeOpenGLFunctions();
     // GLSL 1.20: a headlight in eye space, so a facet's published normal is the
     // only shading input. Lines carry shaded = 0 and keep their flat colour.
-    if (!program.addShaderFromSourceCode(QOpenGLShader::Vertex,
+    const bool legacyReady = !(!legacyProgram.addShaderFromSourceCode(QOpenGLShader::Vertex,
             "attribute vec3 position; attribute vec3 normal; attribute vec3 color;"
             "attribute float shaded; varying vec3 rgb; varying float brightness; uniform float pointSize;"
             "uniform mat4 projection; uniform mat4 modelview; uniform mat4 normals;"
@@ -31,17 +31,15 @@ bool SceneRenderer::initialize(QString *failure)
             "  rgb = mix(color, color*(0.35+0.65*lambert), shaded);"
             "  gl_PointSize = pointSize;"
             "  gl_Position = projection*eye;}") ||
-        !program.addShaderFromSourceCode(QOpenGLShader::Fragment,
+        !legacyProgram.addShaderFromSourceCode(QOpenGLShader::Fragment,
             "varying vec3 rgb; varying float brightness; uniform float opacity;"
             "uniform float tint; uniform vec3 frontTint; uniform vec3 backTint;"
             "void main(){vec3 base = tint > 0.5 ? (gl_FrontFacing ? frontTint : backTint)*brightness : rgb;"
             "gl_FragColor=vec4(base,opacity);}") ||
-        !program.link()) {
-        *failure = "Shader program failed: " + program.log();
-        return false;
-    }
+        !legacyProgram.link());
+    const QString legacyLog=legacyProgram.log();
     // VD-5: Studio is optional; the unchanged headlight remains the fallback.
-    if (!studioProgram.addShaderFromSourceCode(QOpenGLShader::Vertex,
+    const bool studioReady = !(!studioProgram.addShaderFromSourceCode(QOpenGLShader::Vertex,
         "attribute vec3 position; attribute vec3 normal; attribute vec3 color; attribute float shaded;"
         "uniform mat4 projection; uniform mat4 modelview; uniform mat4 normals; uniform float pointSize;"
         "varying vec3 rgb; varying vec3 eyeNormal; varying float lit; varying vec3 modelPos;"
@@ -60,8 +58,12 @@ bool SceneRenderer::initialize(QString *failure)
         "float fill=max(dot(n,fillDirection),0.0);vec3 h=normalize(keyDirection+vec3(0.0,0.0,1.0));"
         "float spec=pow(max(dot(n,h),0.0),32.0)*0.15;"
         "vec3 shadedColor=base*(0.35*ambient+0.65*key+0.195*fill)+vec3(spec);"
-        "gl_FragColor=vec4(mix(base,shadedColor,lit),opacity);}") || !studioProgram.link())
-        studioFailure = "Studio lighting unavailable; using Legacy: " + studioProgram.log();
+        "gl_FragColor=vec4(mix(base,shadedColor,lit),opacity);}") || !studioProgram.link());
+    if(!legacyReady && !studioReady) {
+        *failure="Both lighting programs failed: "+legacyLog+"; "+studioProgram.log();return false;
+    }
+    if(!studioReady) studioFailure="Studio lighting unavailable; using Legacy: "+studioProgram.log();
+    else if(!legacyReady) studioFailure="Legacy lighting unavailable; using Studio: "+legacyLog;
     if (!backgroundBuffer.create() || !sceneBuffer.create()) {
         *failure = "Cannot create GPU geometry buffer";
         return false;
@@ -332,11 +334,15 @@ void SceneRenderer::rebuild()
             double extent=0,c[3];for(int k=0;k<3;++k){extent=qMax(extent,high[k]-low[k]);c[k]=(low[k]+high[k])/2;}
             gridStep=RenderRules::gridSpacing(extent);
             if(gridStep>0)for(int axis=0;axis<2;++axis) {
-                const int first=int(std::ceil((c[axis]-extent)/gridStep)),last=int(std::floor((c[axis]+extent)/gridStep));
-                for(int i=first;i<=last;++i) {
+                // Keep loop indices bounded even for a model far from the origin.
+                const double first=std::ceil((c[axis]-extent)/gridStep);
+                const int count=qMin(64,int(std::ceil(2*extent/gridStep))+1);
+                for(int i=0;i<count;++i) {
+                    const double tick=first+i;
+                    if(tick*gridStep>c[axis]+extent)break;
                     double a[3]={c[0]-extent,c[1]-extent,low[2]},b[3]={c[0]+extent,c[1]+extent,low[2]};
-                    a[axis]=b[axis]=i*gridStep;
-                    const auto col=i%5==0?tokens.gridMajor:tokens.gridMinor;
+                    a[axis]=b[axis]=tick*gridStep;
+                    const auto col=std::fmod(tick,5)==0?tokens.gridMajor:tokens.gridMinor;
                     const float rgb[3]={float(col.redF()),float(col.greenF()),float(col.blueF())};
                     push(gridVertices,a,nullptr,rgb,0);push(gridVertices,b,nullptr,rgb,0);
                 }
@@ -387,8 +393,8 @@ void SceneRenderer::draw(int offsetFloats, int count, unsigned mode)
 
 void SceneRenderer::destroy()
 {
-    sceneBuffer.destroy();backgroundBuffer.destroy();studioProgram.removeAllShaders();studioFailure.clear();drawing=&program;
-    program.removeAllShaders();
+    sceneBuffer.destroy();backgroundBuffer.destroy();studioProgram.removeAllShaders();studioFailure.clear();drawing=&legacyProgram;
+    legacyProgram.removeAllShaders();
     snapshot_ = nullptr;
     sceneDirty = true;
 }
@@ -411,6 +417,11 @@ void SceneRenderer::markDirty() { sceneDirty = true; }
 void SceneRenderer::begin()
 {
     glEnable(GL_DEPTH_TEST);drawing->bind();
+    if(drawing==&studioProgram) {
+        drawing->setUniformValue("skyColor",QVector3D(1,1,1));drawing->setUniformValue("groundColor",QVector3D(.45f,.45f,.5f));
+        drawing->setUniformValue("keyDirection",QVector3D(-.4f,-.5f,.75f).normalized());
+        drawing->setUniformValue("fillDirection",QVector3D(.5f,.3f,.6f).normalized());drawing->setUniformValue("clipping",0.f);
+    }
     drawing->setUniformValue("opacity",1.f);drawing->setUniformValue("tint",0.f);drawing->setUniformValue("pointSize",1.f);
     for(const char *name:{"position","normal","color","shaded"})drawing->enableAttributeArray(name);
 }
@@ -427,20 +438,20 @@ void SceneRenderer::background()
         const auto c=p.y()>0?t.viewportTop:t.viewportBottom;
         quad<<float(p.x())<<float(p.y())<<0.f<<0.f<<0.f<<0.f<<float(c.redF())<<float(c.greenF())<<float(c.blueF())<<0.f;
     }
-    drawing=&program;begin();glDisable(GL_DEPTH_TEST);glDepthMask(GL_FALSE);
+    drawing=legacyProgram.isLinked()?&legacyProgram:&studioProgram;begin();glDisable(GL_DEPTH_TEST);glDepthMask(GL_FALSE);
     backgroundBuffer.bind();backgroundBuffer.allocate(quad.constData(),int(quad.size()*sizeof(float)));
-    program.setUniformValue("projection",QMatrix4x4());program.setUniformValue("modelview",QMatrix4x4());program.setUniformValue("normals",QMatrix4x4());
+    drawing->setUniformValue("projection",QMatrix4x4());drawing->setUniformValue("modelview",QMatrix4x4());drawing->setUniformValue("normals",QMatrix4x4());
     draw(0,int(quad.size()),GL_TRIANGLES);backgroundBuffer.release();
     glDepthMask(GL_TRUE);glEnable(GL_DEPTH_TEST);end();
 }
 void SceneRenderer::paint(const Camera &camera,const QMatrix4x4 &projection,const ViewPresentation &p,bool dragging,double dpr)
 {
-    if(!program.isLinked())return;
+    if(!legacyProgram.isLinked() && !studioProgram.isLinked())return;
     if(!(presentation==p) || sceneTheme!=Theme::current()) {presentation=p;markDirty();}
     if(sceneDirty)rebuild();
     if(p.gradientBackground && p.lighting==ViewPresentation::Lighting::Studio)background();
     if(p.xray && !dragging)sortFills(camera);
-    drawing=p.lighting==ViewPresentation::Lighting::Studio && studioProgram.isLinked()?&studioProgram:&program;
+    drawing=(p.lighting==ViewPresentation::Lighting::Studio || !legacyProgram.isLinked()) && studioProgram.isLinked()?&studioProgram:&legacyProgram;
     begin();
     const auto &t=Theme::tokens(Theme::current());
     auto color=[](QColor c){return QVector3D(c.redF(),c.greenF(),c.blueF());};
@@ -484,18 +495,18 @@ void SceneRenderer::paint(const Camera &camera,const QMatrix4x4 &projection,cons
         }
         sceneBuffer.release();
     }
-    glDisable(GL_CULL_FACE);end();drawing=&program;
+    glDisable(GL_CULL_FACE);end();drawing=&legacyProgram;
 }
 void SceneRenderer::paintFixture(QOpenGLBuffer &buffer, const QMatrix4x4 &projection)
 {
-    drawing=&program;
-    if (!program.isLinked()) return;
+    drawing=legacyProgram.isLinked()?&legacyProgram:&studioProgram;
+    if (!drawing->isLinked()) return;
     begin();
     if (buffer.bind()) {
-        program.setUniformValue("projection", projection);
+        drawing->setUniformValue("projection", projection);
         const QMatrix4x4 identity;
-        program.setUniformValue("modelview", identity);
-        program.setUniformValue("normals", identity);
+        drawing->setUniformValue("modelview", identity);
+        drawing->setUniformValue("normals", identity);
         draw(0, 12 * kStride, GL_TRIANGLES);
         buffer.release();
     }
@@ -504,8 +515,8 @@ void SceneRenderer::paintFixture(QOpenGLBuffer &buffer, const QMatrix4x4 &projec
 
 void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &camera,const QMatrix4x4 &projection)
 {
-    drawing=&program;
-    if(!program.isLinked()) return;
+    drawing=legacyProgram.isLinked()?&legacyProgram:&studioProgram;
+    if(!drawing->isLinked()) return;
     QVector<const Fluid::DesignTriangle *> ordered;
     for(const auto &t:scene.triangles)ordered<<&t;
     for(const auto &t:scene.meshTriangles)ordered<<&t;
@@ -520,16 +531,16 @@ void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &ca
     const auto &tokens=Theme::tokens(Theme::current());
     auto lines=[&](const auto &list,QColor color){for(auto &l:list)for(int i=0;i<2;++i){for(int k=0;k<3;++k)vertices<<l[i*3+k];vertices<<0.f<<0.f<<0.f<<float(color.redF())<<float(color.greenF())<<float(color.blueF())<<0.f;}};
     lines(scene.lines,tokens.border);lines(scene.pinnedLines,tokens.accent);lines(scene.meshLines,tokens.mutedText);lines(scene.contactLines,tokens.edgeConstraint);
-    begin();program.setUniformValue("projection",projection);program.setUniformValue("modelview",camera.modelView());
-    program.setUniformValue("normals",camera.axisRotation()*camera.modelView());glDisable(GL_CULL_FACE);
+    begin();drawing->setUniformValue("projection",projection);drawing->setUniformValue("modelview",camera.modelView());
+    drawing->setUniformValue("normals",camera.axisRotation()*camera.modelView());glDisable(GL_CULL_FACE);
     if(sceneBuffer.bind()) {
         sceneBuffer.allocate(vertices.constData(),int(vertices.size()*sizeof(float)));
         glEnable(GL_POLYGON_OFFSET_FILL);glPolygonOffset(1,1);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         for(int i=0;i<ordered.size();) {
             int end=i+1;const float alpha=ordered[i]->rgba[3];while(end<ordered.size()&&ordered[end]->rgba[3]==alpha)++end;
-            glDepthMask(alpha==1?GL_TRUE:GL_FALSE);program.setUniformValue("opacity",alpha);draw(i*30,(end-i)*30,GL_TRIANGLES);i=end;
+            glDepthMask(alpha==1?GL_TRUE:GL_FALSE);drawing->setUniformValue("opacity",alpha);draw(i*30,(end-i)*30,GL_TRIANGLES);i=end;
         }
-        glDepthMask(GL_TRUE);glDisable(GL_BLEND);glDisable(GL_POLYGON_OFFSET_FILL);program.setUniformValue("opacity",1.f);
+        glDepthMask(GL_TRUE);glDisable(GL_BLEND);glDisable(GL_POLYGON_OFFSET_FILL);drawing->setUniformValue("opacity",1.f);
         int offset=int(ordered.size())*30;
         for(auto list:{&scene.lines,&scene.pinnedLines,&scene.meshLines,&scene.contactLines}) {
             glLineWidth(list==&scene.pinnedLines?3.f:1.f);draw(offset,int(list->size())*20,GL_LINES);offset+=int(list->size())*20;

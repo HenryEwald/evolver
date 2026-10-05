@@ -1,6 +1,6 @@
 # Integrated GUI implementation status
 
-Updated: 2026-10-04
+Updated: 2026-10-05
 
 ## Current state
 
@@ -10,7 +10,17 @@ Updated: 2026-10-04
 implementation plans beside them; sessions run in the order of
 [MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md),
 with per-phase summaries in `planning/viewport/validation/` and
-`planning/fluid/validation/`. Last completed: FM2. **Next: VP3.**
+`planning/fluid/validation/`. Last completed: FM2. **Next: finish VP3 gate.**
+VP3 visual styles and mesh display are implemented, with 559 unit checks passing
+and unchanged VP1 Legacy probes (224/224). The real-window visual gate is
+116/117: its constraint-class sample fails because the unchanged engine
+publishes no constraint-class segments from `mound.fe`, even after evolution,
+or the `octa.fe` alternative. The renderer's published-bit classifier and theme
+coverage pass; they do not replace the required live sample. The gate remains
+open rather than marking VP3 complete. Orbit exceeds both frame-rate floors;
+the matching package passes 22/22 and all 184 payload hashes match. Original
+failed validation attempts are retained. See
+[VP3 evidence](../viewport/validation/VP3.txt). FM3 follows VP3 gate closure.
 FM2 Design workspace passes 520 unit checks and the real-window Design gate
 (56/56), including byte-identical Undo/Redo and `.evfd` round trips and unchanged
 History. The final 98-route matrix has no FAIL, with one isolated element-reports

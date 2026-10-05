@@ -1,0 +1,128 @@
+PASS native window exposed off desktop
+PASS real hardware graphics
+DPR 1
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+OpenGL 4.6.0 NVIDIA 591.86
+PASS real cube snapshot ready
+PASS VP1 baseline exists
+baseline framebuffer 986x1275 probes 224/224
+PASS Legacy matches every VP1 baseline probe
+PASS production style and lighting controls exist
+engine Legacy fill #ffffff edges 72 triangles 24
+PASS engine Legacy fill interior present
+PASS engine Legacy regular edge pixel present
+shaded Legacy fill #ffffff edges 0 triangles 24
+PASS shaded Legacy fill interior present
+PASS shaded Legacy no regular edge pixel
+shaded_edges Legacy fill #ffffff edges 72 triangles 24
+PASS shaded_edges Legacy fill interior present
+PASS shaded_edges Legacy regular edge pixel present
+wireframe Legacy fill #141924 edges 72 triangles 0
+PASS wireframe Legacy background at interior
+PASS wireframe Legacy regular edge pixel present
+hidden_line Legacy fill #11141a edges 72 triangles 24
+PASS hidden_line Legacy unlit background fill
+PASS hidden_line Legacy regular edge pixel present
+engine Studio fill #e7e7ea edges 72 triangles 24
+PASS engine Studio fill interior present
+PASS engine Studio regular edge pixel present
+shaded Studio fill #e7e7ea edges 0 triangles 24
+PASS shaded Studio fill interior present
+PASS shaded Studio no regular edge pixel
+shaded_edges Studio fill #e7e7ea edges 72 triangles 24
+PASS shaded_edges Studio fill interior present
+PASS shaded_edges Studio regular edge pixel present
+wireframe Studio fill #141924 edges 72 triangles 0
+PASS wireframe Studio background at interior
+PASS wireframe Studio regular edge pixel present
+hidden_line Studio fill #11141a edges 72 triangles 24
+PASS hidden_line Studio unlit background fill
+PASS hidden_line Studio regular edge pixel present
+PASS Studio shader linked with no fallback
+PASS local styles and lighting leave engine and History unchanged
+PASS rear-edge fixture deforms only the rear vertex through engine
+rear wire #141924 hidden #11141a
+PASS Hidden line occludes a rear edge behind the front face
+PASS undeformed cube for show predicate
+PASS existing Display show_expr form opens
+PASS show_expr facet where id <= 6 dispatched through production form
+PASS show predicate publishes UNSHOWN facet
+PASS engine hidden-facet interior is not filled
+PASS shaded hidden-facet interior is not filled
+PASS shaded_edges hidden-facet interior is not filled
+PASS wireframe hidden-facet interior is not filled
+PASS hidden_line hidden-facet interior is not filled
+PASS engine facet 1 red with shading off
+PASS engine engine red colour and shading off, lighting 1
+PASS engine engine red colour and shading off, lighting 0
+PASS shaded engine red colour and shading off, lighting 1
+PASS shaded engine red colour and shading off, lighting 0
+PASS shaded_edges engine red colour and shading off, lighting 1
+PASS shaded_edges engine red colour and shading off, lighting 0
+PASS Hidden line intentionally uses unlit background colour
+PASS CLEAR engine fixture
+PASS engine CLEAR never drawn
+PASS shaded CLEAR never drawn
+PASS shaded_edges CLEAR never drawn
+PASS wireframe CLEAR never drawn
+PASS hidden_line CLEAR never drawn
+PASS fe/mound.fe loaded
+PASS presentationEdgeclasses production control
+fe/mound.fe regular segments 64
+fe/mound.fe single segments 8
+NOTE mound.fe initially publishes no constraint class; substitute mound.fe after g 1
+PASS mound.fe constraint substitute evolves once in engine
+mound.fe (g 1) constraint segments 0
+FAIL fe/mound.fe emphasized constraint segments
+PASS fe/cat.fe loaded
+PASS presentationEdgeclasses production control
+fe/cat.fe regular segments 60
+fe/cat.fe fixed segments 12
+NOTE cat.fe's fixed bits take priority over boundary; substitute cat.fe with engine fixed edges unset
+PASS cat.fe substitute removes fixed priority via engine
+cat.fe (unset edges fixed) boundary segments 12
+PASS fe/cat.fe emphasized boundary segments
+PASS fe/phelanc.fe loaded
+PASS presentationEdgeclasses production control
+fe/phelanc.fe regular segments 552
+fe/phelanc.fe triple segments 276
+PASS fe/phelanc.fe emphasized triple segments
+PASS orientation fixture
+PASS presentationOrientationtint production control
+PASS facet 1 reversed through dispatcher
+orientation before #5aa7e6 after #e69a5a
+PASS orientation reversal swaps exact front/back tint
+PASS presentationOrientationtint production control
+PASS turning tint off restores engine colour
+PASS quad quadratic engine tessellation loads
+PASS production shrink control
+quad facet 1342177280 triangle centre before 0.666667,1,0.5 after 0.6,1,0.5
+quad facet 1342177280 triangle centre before 0.166667,1.5,0.25 after 0.2,1.4,0.3
+quad facet 1342177280 triangle centre before 0.166667,0.5,0.75 after 0.2,0.6,0.7
+quad facet 1342177280 triangle centre before 0.333333,1,0.5 after 0.333333,1,0.5
+PASS tessellated quad shrinks toward one source facet centre
+PASS presentationVertexmarkers production control
+PASS one vertex marker per published identity and transform
+PASS X-ray coloured overlapping fixture
+PASS presentationXray production control
+X-ray opaque #0000ff transparent #621492
+PASS rear red facet visible through blue front in X-ray
+PASS X-ray triangles sorted ascending view-space x at rest
+PASS X-ray sorted after real drag ends
+PASS presentationXray production control
+PASS presentationGroundgrid production control
+PASS grid lines and exact spacing text
+grid visible probe -0.1,1.3,0
+PASS grid pixel outside cube at minimum Z
+PASS Studio light direction fixture
+Studio white faces brightest 213 dimmest 69
+PASS Studio orientation produces distinct face brightness
+PASS 6144 facet model prepared
+PASS 6144 displayed
+Studio ShadedEdges model facets 6144 published facets 6144 truncated 0 fps 74.913 floor 60
+PASS 6144 orbit frame-rate floor
+PASS 98304 facet model prepared
+PASS 98304 displayed
+Studio ShadedEdges model facets 98304 published facets 69904 truncated 1 fps 74.857 floor 30
+PASS 98304 orbit frame-rate floor
+PASS no OpenGL errors after all styles and passes

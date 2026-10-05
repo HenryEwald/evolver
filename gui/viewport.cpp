@@ -254,7 +254,7 @@ void Viewport::paintGL()
             legend(RenderRules::edgeClassColor(i.key(),tokens),RenderRules::edgeClassName(i.key()));
         if(presentation.orientationTint) {legend(tokens.frontTint,"front orientation");legend(tokens.backTint,"back orientation");}
         if(sceneRenderer.gridStep>0 && presentation.grid) {
-            painter.setPen(tokens.text);painter.drawText(16,28,QString("Grid spacing: %1 (display only)").arg(sceneRenderer.gridStep,0,'g',12));
+            painter.setPen(tokens.text);painter.drawText(16,80,QString("Grid spacing: %1 (display only)").arg(sceneRenderer.gridStep,0,'g',12));
         }
         if(presentation.perspective) {
             painter.setPen(tokens.text);painter.drawText(rect().adjusted(16,16,-16,-16),Qt::AlignBottom|Qt::AlignRight,"Perspective - display only");

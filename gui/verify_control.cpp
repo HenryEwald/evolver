@@ -20,6 +20,7 @@
 #include "authoring/validation.h"
 #include "actions.h"
 #include "engine.h"
+#include "verify_sync.h"
 #include "expressions.h"
 #include "programs.h"
 #include "shell.h"
@@ -534,6 +535,7 @@ int verifyControl(Shell &shell,Engine &active,const QString &engineExecutable,co
     probe.launch(engineExecutable,root.filePath("fe/cube.fe"),root.absolutePath());
     check(wait([&] { return (probe.ready && probe.haveState) || probe.failed || probe.finished; }) &&
           probe.ready && !probe.failed,"a separate real engine loads fe/cube.fe");
+    check(verifyOutputBarrier(probe),"independent startup stdout drained before comparison");
     auto probeRead=[&](const QString &path,QByteArray *out) {
         const auto start=probe.stdoutBytes.size();
         const int diagnosticsBefore=probe.diagnostics.size();
