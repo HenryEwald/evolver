@@ -1,5 +1,6 @@
 #include "unit.h"
 #include "fluid/mesher.h"
+#include "fluid/evaluator.h"
 #include "fluid/vecmath.h"
 using namespace Fluid;
 UNIT_SUITE(fluidMesher) {
@@ -18,4 +19,14 @@ UNIT_SUITE(fluidMesher) {
     f.kind=FeatureKind::Box;f.dims={{"width","1"},{"depth","1"},{"height","1"}};d.features={f};QStringList errors;auto solid=evaluate(d,&errors)[0];MeshDiagnostics md;
     meshFaces(solid,{0,1,2,3,4,5},2,&md);u.check(md.errors.join(" ").contains("target edge length too large"),"mesh size diagnostics");
     meshFaces(solid,{0,1,2,3,4,5},1e-4,&md);u.check(md.errors.join(" ").contains("200000"),"facet estimate limit");
+}
+
+UNIT_SUITE(coneMesher) {
+    FluidDesign d=FluidDesign::empty();Feature f;f.id=Authoring::newAuthorId();f.kind=FeatureKind::Cylinder;f.dims={{"radius","1"},{"height","2"}};d.features={f};QStringList errors;auto solid=evaluate(d,&errors)[0];
+    auto &side=solid.faces[2];side.surface.type=SurfaceType::Cone;side.surface.k=0.5;side.surface.s0=-0.002;
+    for(auto &loop:solid.faces[1].loops)for(auto &p:loop.points){p.x*=2;p.y*=2;}
+    side.loops[1]=solid.faces[1].loops[0];MeshDiagnostics md;auto mesh=meshFaces(solid,{0,1,2},0.0002,&md);u.check(md.errors.isEmpty(),"cone mesh: "+md.errors.join("; "));
+    QMap<QPair<int,int>,int> counts;for(const auto &t:mesh.triangles)for(int j=0;j<3;++j){int a=t.v[j],b=t.v[(j+1)%3];++counts[qMakePair(qMin(a,b),qMax(a,b))];}
+    bool closed=true;for(auto count:counts)closed&=count==2;u.check(closed,"cone and planar caps share all boundary identities");
+    bool exact=true;for(const auto &v:mesh.vertices)if(v.faces.contains(2))exact&=std::fabs(std::hypot(v.p.x,v.p.y)-0.5*(v.p.z+0.002))<1e-12;u.check(exact,"cone points satisfy exact surface");
 }

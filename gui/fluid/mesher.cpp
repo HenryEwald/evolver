@@ -24,6 +24,7 @@ double area(const Face &f) {
     const auto &s=f.surface;
     if(s.type==SurfaceType::Sphere){if(f.loops.isEmpty())return 4*M_PI*s.radius*s.radius;const double z=dot(centre(f.loops[0])-s.point,s.axis);return 2*M_PI*s.radius*(s.radius-z);}
     if(s.type==SurfaceType::Cylinder)return 2*M_PI*s.radius*norm(centre(f.loops[1])-centre(f.loops[0]));
+    if(s.type==SurfaceType::Cone){const double z0=dot(centre(f.loops[0])-s.point,s.axis),z1=dot(centre(f.loops[1])-s.point,s.axis);return M_PI*(s.k*(z0-s.s0)+s.k*(z1-s.s0))*std::fabs(z1-z0)*std::sqrt(1+s.k*s.k);}
     double a=0;for(int k=0;k<f.loops.size();++k){const auto &l=f.loops[k];double v=0;if(circular(l))v=M_PI*std::pow(norm(l.points[0]-centre(l)),2);else {Vec3 sum;for(int i=0;i<l.points.size();++i)sum=sum+cross(l.points[i],l.points[(i+1)%l.points.size()]);v=std::fabs(dot(sum,f.outward))/2;}a+=(k==0?1:-1)*v;}return a;
 }
 }
@@ -34,6 +35,7 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
         if(fi<0||fi>=solid.faces.size()){md.errors.append("invalid face index");continue;}
         const auto &f=solid.faces[fi];double smallest=0;total+=area(f);
         if(f.surface.type==SurfaceType::Sphere)smallest=2*f.surface.radius;
+        else if(f.surface.type==SurfaceType::Cone)smallest=qMin(2*M_PI*qMin(norm(f.loops[0].points[0]-centre(f.loops[0])),norm(f.loops[1].points[0]-centre(f.loops[1]))),norm(centre(f.loops[1])-centre(f.loops[0])));
         else if(f.surface.type==SurfaceType::Cylinder)smallest=qMin(2*M_PI*f.surface.radius,norm(centre(f.loops[1])-centre(f.loops[0])));
         else if(f.surface.type==SurfaceType::Plane) {
             const auto fr=frame(f.surface.point,f.outward);double lo[2]={INFINITY,INFINITY},hi[2]={-INFINITY,-INFINITY};
@@ -51,10 +53,13 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
     auto vertex=[&](Vec3 p,int fi){QString key=QString::number(qRound64(p.x/weld))+","+QString::number(qRound64(p.y/weld))+","+QString::number(qRound64(p.z/weld));int v;
         if(ids.contains(key))v=ids[key];else {v=int(m.vertices.size());ids[key]=v;m.vertices.append({p,{}});}if(!m.vertices[v].faces.contains(fi))m.vertices[v].faces.append(fi);return v;};
     auto triangle=[&](int a,int b,int c,int fi){const auto &f=solid.faces[fi];const Vec3 p=m.vertices[a].p,q=m.vertices[b].p,r=m.vertices[c].p;Vec3 n=f.outward;
-        if(f.surface.type==SurfaceType::Sphere)n=(p+q+r)*(1.0/3)-f.surface.point;
-        if(f.surface.type==SurfaceType::Cylinder){auto y=(p+q+r)*(1.0/3)-f.surface.point;n=(y-f.surface.axis*dot(y,f.surface.axis))*(f.outwardAway?1:-1);}
+        if(f.surface.type==SurfaceType::Sphere)n=((p+q+r)*(1.0/3)-f.surface.point)*(f.outwardAway?1:-1);
+        if(f.surface.type==SurfaceType::Cylinder||f.surface.type==SurfaceType::Cone){auto y=(p+q+r)*(1.0/3)-f.surface.point;n=(y-f.surface.axis*dot(y,f.surface.axis));if(f.surface.type==SurfaceType::Cone)n=n-f.surface.axis*(norm(n)*f.surface.k);n=n*(f.outwardAway?1:-1);}
         if(dot(cross(q-p,r-p),n)<0)std::swap(b,c);
         m.triangles.append({{a,b,c},fi});};
+    int coneCount=0;
+    for(const auto &f:solid.faces)if(f.surface.type==SurfaceType::Cone)for(const auto &l:f.loops)coneCount=qMax(coneCount,int(std::ceil(2*M_PI*norm(l.points[0]-centre(l))/h)));
+    auto boundarySamples=[&](const Loop &l){if(!coneCount||!circular(l))return sampled(l,h);QVector<Vec3> result;auto c=centre(l),u=unit(l.points[0]-c),n=unit(cross(l.points[1]-l.points[0],l.points[2]-l.points[0])),v=cross(n,u);const double r=norm(l.points[0]-c);for(int i=0;i<coneCount;++i){double t=2*M_PI*i/coneCount;result.append(c+(u*std::cos(t)+v*std::sin(t))*r);}return result;};
     for(int fi:faces) {
         const auto &f=solid.faces[fi];const auto &s=f.surface;
         if(s.type==SurfaceType::Plane) {
@@ -72,7 +77,7 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
                 }
             }
             auto fr=frame(s.point,f.outward);std::vector<std::vector<std::array<double,2>>> polygon;QVector<int> indices;
-            for(const auto &l:f.loops){std::vector<std::array<double,2>> ring;for(auto p:sampled(l,h)){ring.push_back({dot(p-fr.origin,fr.eu),dot(p-fr.origin,fr.ev)});indices.append(vertex(p,fi));}polygon.push_back(ring);}
+            for(const auto &l:f.loops){std::vector<std::array<double,2>> ring;for(auto p:boundarySamples(l)){ring.push_back({dot(p-fr.origin,fr.eu),dot(p-fr.origin,fr.ev)});indices.append(vertex(p,fi));}polygon.push_back(ring);}
             const auto tris=mapbox::earcut<uint32_t>(polygon);for(size_t i=0;i<tris.size();i+=3)triangle(indices[tris[i]],indices[tris[i+1]],indices[tris[i+2]],fi);
             // Earcut can discard collinear boundary samples. Put each discarded
             // point back by splitting its containing triangle edge.
@@ -86,17 +91,17 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
             const int tris[][3]={{0,11,5},{0,5,1},{0,1,7},{0,7,10},{0,10,11},{1,5,9},{5,11,4},{11,10,2},{10,7,6},{7,1,8},{3,9,4},{3,4,2},{3,2,6},{3,6,8},{3,8,9},{4,9,5},{2,4,11},{6,2,10},{8,6,7},{9,8,1}};
             for(const auto &tr:tris)triangle(v[tr[0]],v[tr[1]],v[tr[2]],fi);
         } else {
-            const auto base=sampled(f.loops[0],h);const Vec3 c=centre(f.loops[0]),u=unit(base[0]-c),v=cross(s.axis,u);const int count=int(base.size());
+            const auto base=boundarySamples(f.loops[0]);const Vec3 c=centre(f.loops[0]),u=unit(base[0]-c),v=cross(s.axis,u);const int count=int(base.size());
             double z0=dot(c-s.point,s.axis),z1=0,arc=0;
             if(s.type==SurfaceType::Sphere)arc=s.radius*std::acos(qBound(-1.0,z0/s.radius,1.0));
-            else {z1=dot(centre(f.loops[1])-s.point,s.axis);arc=std::fabs(z1-z0);}
+            else {z1=dot(centre(f.loops[1])-s.point,s.axis);arc=std::fabs(z1-z0)*(s.type==SurfaceType::Cone?std::sqrt(1+s.k*s.k):1);}
             const int rows=qMax(1,int(std::ceil(arc/h)));QVector<int> previous;for(auto p:base)previous.append(vertex(p,fi));
             for(int j=1;j<=rows;++j){QVector<int> current;
                 if(s.type==SurfaceType::Sphere&&j==rows){const int pole=vertex(s.point+s.axis*s.radius,fi);for(int k=0;k<count;++k)triangle(previous[k],previous[(k+1)%count],pole,fi);break;}
                 double z,r;
                 if(s.type==SurfaceType::Sphere){const double t=arc/s.radius*(1-double(j)/rows);z=s.radius*std::cos(t);r=s.radius*std::sin(t);}
-                else {z=z0+(z1-z0)*double(j)/rows;r=s.radius;}
-                for(int k=0;k<count;++k){const double t=2*M_PI*k/count;current.append(vertex(s.point+s.axis*z+(u*std::cos(t)+v*std::sin(t))*r,fi));}
+                else {z=z0+(z1-z0)*double(j)/rows;r=s.type==SurfaceType::Cone?s.k*(z-s.s0):s.radius;}
+                for(int k=0;k<count;++k){const double t=2*M_PI*k/count;current.append(vertex((s.type==SurfaceType::Cylinder?c+(centre(f.loops[1])-c)*(double(j)/rows):s.point+s.axis*z)+(u*std::cos(t)+v*std::sin(t))*r,fi));}
                 for(int k=0;k<count;++k){const int next=(k+1)%count;triangle(previous[k],previous[next],current[next],fi);triangle(previous[k],current[next],current[k],fi);}previous=current;
             }
         }
@@ -111,7 +116,8 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
             const auto a=m.vertices[key.first].p,b=m.vertices[key.second].p;if(norm(b-a)<=h*(1+1e-12))continue;
             Vec3 p=(a+b)*0.5;const auto &s=solid.faces[t.face].surface;
             if(s.type==SurfaceType::Sphere)p=s.point+unit(p-s.point)*s.radius;
-            else if(s.type==SurfaceType::Cylinder){auto y=p-s.point;const auto axis=s.axis*dot(y,s.axis);p=s.point+axis+unit(y-axis)*s.radius;}
+            else if(s.type==SurfaceType::Cone){auto y=p-s.point;const double z=dot(y,s.axis);p=s.point+s.axis*z+unit(y-s.axis*z)*(s.k*(z-s.s0));}
+            else if(s.type==SurfaceType::Cylinder){const auto &f=solid.faces[t.face];const auto lo=centre(f.loops[0]),hi=centre(f.loops[1]);const double fraction=dot(p-lo,s.axis)/dot(hi-lo,s.axis);const auto c=lo+(hi-lo)*fraction;auto y=p-c;p=c+unit(y-s.axis*dot(y,s.axis))*s.radius;}
             splits[key]=vertex(p,t.face);
         }
         if(splits.isEmpty())break;
