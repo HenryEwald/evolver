@@ -59,7 +59,7 @@ int verifyDesignWorkspace(Shell &shell,Engine &engine,const QString &directory)
     auto mode=shell.findChild<QComboBox *>("workspaceMode");check(mode&&mode->count()==3,"three workspace modes");if(!mode)return 1;
     mode->setCurrentIndex(2);QTest::qWait(100);
     check(shell.designMode&&v.cameraMode==CameraMode::Local&&shell.designDock->isVisible()&&shell.propertiesDock->isVisible(),"Design Browser and Properties with local camera");
-    auto tabs=shell.findChild<QTabBar *>("designTabs");check(tabs&&tabs->count()==4&&tabs->tabText(0)=="Create"&&tabs->tabText(3)=="Mesh","only FM2 tool tabs");if(!tabs)return 1;
+    auto tabs=shell.findChild<QTabBar *>("designTabs");check(tabs&&tabs->count()==5&&tabs->tabText(0)=="Create"&&tabs->tabText(1)=="Modify"&&tabs->tabText(2)=="Fluid"&&tabs->tabText(3)=="Mesh"&&tabs->tabText(4)=="Study","FM2 tool tabs retained in order with FM3 Study added");if(!tabs)return 1;
     auto click=[&](QString name){wait([&]{auto w=shell.findChild<QWidget *>(name);return w&&w->isVisible();},1000);
         auto w=shell.findChild<QWidget *>(name);check(w&&w->isVisible(),"production control "+name);if(w)QTest::mouseClick(w,Qt::LeftButton);QTest::qWait(30);};
     auto select=[&](QString id){auto tree=shell.findChild<QTreeWidget *>("designTree");
