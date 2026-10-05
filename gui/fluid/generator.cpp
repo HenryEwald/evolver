@@ -25,6 +25,19 @@ bool inside(Vec3 p,const Face &wall,double tolerance) {
     return contained;
 }
 struct Contact {int face;const Feature *wall;Face wallFace;Id constraint,guard;QVector<Id> instances;QString theta;PlaneFrame frame;};
+QVector<QString> gravityField(const PlaneFrame &f) {
+    // D-144: direction parameters belong in the integrand, not in numeric
+    // coefficients fixed by the initial design evaluation.
+    const Poly u=Poly::var(5,0),v=Poly::var(5,1),gx=Poly::var(5,2),gy=Poly::var(5,3),gz=Poly::var(5,4);
+    auto coord=[&](double o,double eu,double ev){return Poly::constant(5,o)+u*eu+v*ev;};
+    const auto gdotx=gx*coord(f.origin.x,f.eu.x,f.ev.x)+gy*coord(f.origin.y,f.eu.y,f.ev.y)+gz*coord(f.origin.z,f.eu.z,f.ev.z);
+    const auto P=(gdotx*gdotx*(gx*f.n.x+gy*f.n.y+gz*f.n.z)*(-0.5)).integrate(0);
+    const auto x=Poly::var(6,0),y=Poly::var(6,1),z=Poly::var(6,2);
+    auto local=[&](Vec3 e){return x*e.x+y*e.y+z*e.z-Poly::constant(6,dot(e,f.origin));};
+    const auto global=P.compose({local(f.eu),local(f.ev),Poly::var(6,3),Poly::var(6,4),Poly::var(6,5)});
+    const QStringList names{"x","y","z","gx","gy","gz"};
+    return {(global*f.ev.x).text(names),(global*f.ev.y).text(names),(global*f.ev.z).text(names)};
+}
 }
 GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
     GeneratedStudy out;out.model=Authoring::ModelDocument::linearSoapFilm();out.program=Authoring::ProgramDocument::empty();
@@ -38,17 +51,18 @@ GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
         if(s.role==Role::Liquid||s.role==Role::Gas){if(liquid)out.errors.append("multiple fluids arrive in FM4");else {liquid=&s;feature=d.feature(s.feature);}}
         if(s.role==Role::PinnedEdge)out.errors.append("pinned edges arrive in FM3");
         if(s.role==Role::Wall){const auto f=d.feature(s.feature);
-            // Plane-ended rods remain planar walls; curved wall primitives
-            // require the revolution fields in FM3.
+            // Curved wall primitives require the revolution fields in FM3.
             if(f->kind==FeatureKind::Sphere)out.errors.append("sphere walls arrive in FM3");
             if(f->kind==FeatureKind::Cylinder||f->kind==FeatureKind::Rod)out.errors.append("cylinder walls arrive in FM3");
             if(f->kind==FeatureKind::CylinderTank)out.errors.append("cylinder walls arrive in FM3");
+            if(f->kind==FeatureKind::BoxTank)out.errors.append("containers arrive in FM4");
             if(f->kind==FeatureKind::Ring)out.errors.append("ring walls arrive in FM3");
         }
     }
     if(!liquid)out.errors.append("no liquid to generate");
     const auto ambient=d.ambient();const auto fluid=feature?d.fluid(feature->fluid):nullptr;
     if(!ambient||!fluid)out.errors.append("liquid and ambient fluids must be defined");
+    if(feature&&feature->role==Role::Gas&&feature->gasModel!="fixed_volume")out.errors.append("ideal gas arrives in FM4");
     if(d.mesh.order!="linear")out.errors.append("higher-order meshes arrive in FM3");
     if(!out.errors.isEmpty())return out;
     const double sigma=toSI(Quantity::Tension,d.units.tension,value(fluid->tension));
@@ -98,18 +112,25 @@ GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
     QString meshText=feature->meshLength.isEmpty()?d.mesh.targetLength:feature->meshLength;MeshDiagnostics md;const auto mesh=meshFaces(*liquid,faces,length(meshText),&md);out.errors+=md.errors;out.warnings+=md.warnings;
     if(!out.errors.isEmpty())return out;
     out.model.settings.symmetricContent=true;out.model.settings.gravityConstant="0";
-    out.model.settings.integralOrder1D="5";out.model.settings.integralOrder2D="5";
+    // Exact for cubic edge fields and quadratic facet gravity in FM1.
+    out.model.settings.integralOrder1D="3";out.model.settings.integralOrder2D="2";
     auto instance=[&](QString n,QString method,QString modulus,QVector<QString> integrand,QString role="energy")->Id {
-        Authoring::MethodInstance i;i.authorId=Authoring::newAuthorId();i.name=n+"_instance";i.method=method;i.modulus=modulus;i.vectorIntegrand=integrand;out.model.methodInstances.append(i);
+        Authoring::MethodInstance i;i.authorId=Authoring::newAuthorId();i.name=n+"_instance";i.method=method;i.modulus="1";
+        for(const auto &component:integrand)i.vectorIntegrand.append(modulus=="1"?component:"("+modulus+")*("+component+")");
+        out.model.methodInstances.append(i);
         Authoring::Quantity q;q.authorId=Authoring::newAuthorId();q.name=n;q.role=role;Authoring::QuantityMethod qm;qm.inlineInstance=false;qm.reference=i.authorId;q.methods={qm};out.model.quantities.append(q);return i.authorId;
     };
     const QString gx="(gx*x+gy*y+gz*z)^2/2";
     const Id grav=instance("gravity_"+fluidName,"facet_vector_integral",bondName,{"-"+gx+"*gx","-"+gx+"*gy","-"+gx+"*gz"});
+    // D-144: implicit facet density is also a load-time scalar. Preserve
+    // its nominal value 1 and add the runtime change through a named energy.
+    const Id tensionUpdate=instance("tension_update_"+fluidName,"facet_scalar_integral","1",{});
+    out.model.methodInstances.last().scalarIntegrand=tension+"-1";
     for(auto &c:contacts)if(!options.closeWettedFaces) {
         const QString suffix=fluidName+"_"+name(c.wall->name)+"_"+QString::number(c.wallFace.index);
-        const auto wet=planeField(Density::Wetting,c.frame,g),correction=planeField(Density::Gravity,c.frame,g);
+        const auto wet=planeField(Density::Wetting,c.frame,g);const auto correction=gravityField(c.frame);
         c.instances={instance("wetting_"+suffix,"edge_vector_integral","-"+tension+"*cos("+c.theta+"*pi/180)",{wet.c[0],wet.c[1],wet.c[2]}),
-          instance("gravity_wall_"+suffix,"edge_vector_integral",bondName,{correction.c[0],correction.c[1],correction.c[2]}),
+          instance("gravity_wall_"+suffix,"edge_vector_integral",bondName,correction),
           instance("wetted_area_"+suffix,"edge_vector_integral","1",{wet.c[0],wet.c[1],wet.c[2]},"info_only"),
           instance("contact_length_"+suffix,"edge_length","1",{},"info_only")};
     }
@@ -121,8 +142,8 @@ GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
     using Key=QPair<int,int>;QMap<Key,int> edges;QMap<Key,QVector<int>> adjacent;
     for(const auto &t:mesh.triangles)for(int j=0;j<3;++j){const int a=t.v[j],b=t.v[(j+1)%3];const auto key=qMakePair(qMin(a,b),qMax(a,b));adjacent[key].append(t.face);}
     for(const auto &t:mesh.triangles) {
-        Authoring::Facet f;f.authorId=Authoring::newAuthorId();f.sourceLabel=QString::number(out.model.facets.size()+1);f.properties.quantities={grav};f.properties.density=tension;
-        for(const auto &c:contacts){if(options.closeWettedFaces&&t.face==c.face)f.properties.density="-"+tension+"*cos("+c.theta+"*pi/180)";else f.properties.constraints.append(c.guard);}
+        Authoring::Facet f;f.authorId=Authoring::newAuthorId();f.sourceLabel=QString::number(out.model.facets.size()+1);f.properties.quantities={grav,tensionUpdate};f.properties.density=tension;
+        for(const auto &c:contacts){if(options.closeWettedFaces&&t.face==c.face){f.properties.density="-"+tension+"*cos("+c.theta+"*pi/180)";f.properties.quantities.removeAll(tensionUpdate);}else f.properties.constraints.append(c.guard);}
         for(int j=0;j<3;++j){int a=t.v[j],b=t.v[(j+1)%3];const Key key=qMakePair(qMin(a,b),qMax(a,b));
             if(!edges.contains(key)){Authoring::Edge edge;edge.authorId=Authoring::newAuthorId();edge.sourceLabel=QString::number(out.model.edges.size()+1);
                 for(const auto &c:contacts) {

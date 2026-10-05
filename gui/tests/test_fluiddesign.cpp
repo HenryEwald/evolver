@@ -1,5 +1,6 @@
 #include "unit.h"
 #include "fluid/fluiddesign.h"
+#include <QJsonArray>
 using namespace Fluid;
 UNIT_SUITE(fluidDesignJson)
 {
@@ -20,4 +21,8 @@ UNIT_SUITE(fluidDesignJson)
     QJsonObject wrong = d.toJson(); wrong["kind"] = "evolver-gui-workspace";
     u.check(!FluidDesign::fromJson(wrong, &error), "other kinds refused");
     u.check(d.sha256Hex().size() == 64, "sha256 hex");
+    for(const QString key:{"parameters","fluids","tensions","features","sketches","angles"}) {
+        auto malformed=d.toJson();malformed[key]=QJsonArray{QJsonObject{}};
+        u.check(!FluidDesign::fromJson(malformed,&error)&&error.contains(key),"malformed array item names "+key);
+    }
 }

@@ -961,3 +961,23 @@ save a snapshot under a non-ASCII name, reload it, and File > Exit. It also
 runs the CLI, uninstalls, and checks what is removed and what is kept. Its
 first line says whether the run was a clean-machine gate or a developer
 pre-check.
+
+## Fluid modeler core (FM1)
+
+The `gui/fluid/` library reads and writes version-1 `.evfd` design documents,
+evaluates design expressions through the authoring advisory evaluator,
+meshes primitives and generates ordinary author model/program documents for
+one liquid on planar walls. Generated datafiles carry a design ID and JSON
+SHA-256 provenance comment and define the editable `fluid_solve` command.
+The Design workspace is a later phase; FM1 exposes no new interactive docks.
+Curved walls and pinned edges report that they arrive in FM3; multiple fluids
+and containers are deferred to FM4, sketches to FM5.
+
+Run pure logic checks with `ctest --test-dir build-21-gui -R gui-unit
+--output-on-failure`. The real-window `--verify-fluid-core DIR` route uses
+an independent real engine and CLI, checks plane integral signs before
+physics, and writes generated models, transcripts, states and exact numeric
+comparisons into DIR. Run it with `-qwindowgeometry 1400x900+-4000+-4000`.
+Evidence and the fluid-library source audit are in `planning/fluid/validation/`.
+Runtime angle and gravity parameters occur in integrands, since method
+moduli are load-time scalars (D-144).

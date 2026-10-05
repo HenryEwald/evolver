@@ -96,3 +96,4 @@ platform-toggles
 optional-builds
 usability
 presentation
+fluid-core

@@ -17,7 +17,7 @@ QVector<Vec3> sampled(const Loop &l,double h) {
         const double r=norm(l.points[0]-c);const int count=qMax(3,int(std::ceil(2*M_PI*r/h)));
         for(int i=0;i<count;++i){double t=2*M_PI*i/count;result.append(c+(u*std::cos(t)+v*std::sin(t))*r);}return result;
     }
-    for(int i=0;i<l.points.size();++i){auto a=l.points[i],b=l.points[(i+1)%l.points.size()];const int count=qMax(1,int(std::ceil(norm(b-a)/h)));for(int j=0;j<count;++j)result.append(a+(b-a)*(double(j)/count));}
+    for(int i=0;i<l.points.size();++i){auto a=l.points[i],b=l.points[(i+1)%l.points.size()];const int count=qMax(1,int(std::ceil(std::sqrt(2.0)*norm(b-a)/h)));for(int j=0;j<count;++j)result.append(a+(b-a)*(double(j)/count));}
     return result;
 }
 double area(const Face &f) {
@@ -58,6 +58,19 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
     for(int fi:faces) {
         const auto &f=solid.faces[fi];const auto &s=f.surface;
         if(s.type==SurfaceType::Plane) {
+            // A tensor grid avoids the long, thin diagonals produced by earcut
+            // on a densely sampled rectangle. Use the same boundary counts as
+            // sampled(), so adjacent faces retain identical welded vertices.
+            if(f.loops.size()==1&&f.loops[0].points.size()==4&&!circular(f.loops[0])) {
+                const auto &p=f.loops[0].points;const Vec3 a=p[1]-p[0],b=p[3]-p[0];
+                if(std::fabs(dot(a,b))<=1e-12*norm(a)*norm(b)&&norm(p[2]-p[0]-a-b)<=weld*2) {
+                    const int nx=int(std::ceil(std::sqrt(2.0)*norm(a)/h)),ny=int(std::ceil(std::sqrt(2.0)*norm(b)/h));
+                    QVector<QVector<int>> grid(nx+1,QVector<int>(ny+1));
+                    for(int i=0;i<=nx;++i)for(int j=0;j<=ny;++j)grid[i][j]=vertex(p[0]+a*(double(i)/nx)+b*(double(j)/ny),fi);
+                    for(int i=0;i<nx;++i)for(int j=0;j<ny;++j){triangle(grid[i][j],grid[i+1][j],grid[i+1][j+1],fi);triangle(grid[i][j],grid[i+1][j+1],grid[i][j+1],fi);}
+                    continue;
+                }
+            }
             auto fr=frame(s.point,f.outward);std::vector<std::vector<std::array<double,2>>> polygon;QVector<int> indices;
             for(const auto &l:f.loops){std::vector<std::array<double,2>> ring;for(auto p:sampled(l,h)){ring.push_back({dot(p-fr.origin,fr.eu),dot(p-fr.origin,fr.ev)});indices.append(vertex(p,fi));}polygon.push_back(ring);}
             const auto tris=mapbox::earcut<uint32_t>(polygon);for(size_t i=0;i<tris.size();i+=3)triangle(indices[tris[i]],indices[tris[i+1]],indices[tris[i+2]],fi);
@@ -88,11 +101,13 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
             }
         }
     }
-    // Split all long edges in a pass; both incident triangles use one midpoint.
+    // Split each triangle's longest edge; both incident triangles use one midpoint.
     // This is longest-edge bisection with propagation across shared edges.
     for(int pass=0;pass<32;++pass) {
         QMap<Edge,int> splits;
-        for(const auto &t:m.triangles)for(int j=0;j<3;++j){const auto key=edge(t.v[j],t.v[(j+1)%3]);if(splits.contains(key))continue;
+        for(const auto &t:m.triangles){int longest=0;
+            for(int j=1;j<3;++j)if(norm(m.vertices[t.v[j]].p-m.vertices[t.v[(j+1)%3]].p)>norm(m.vertices[t.v[longest]].p-m.vertices[t.v[(longest+1)%3]].p))longest=j;
+            const auto key=edge(t.v[longest],t.v[(longest+1)%3]);if(splits.contains(key))continue;
             const auto a=m.vertices[key.first].p,b=m.vertices[key.second].p;if(norm(b-a)<=h*(1+1e-12))continue;
             Vec3 p=(a+b)*0.5;const auto &s=solid.faces[t.face].surface;
             if(s.type==SurfaceType::Sphere)p=s.point+unit(p-s.point)*s.radius;

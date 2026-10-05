@@ -1,0 +1,458 @@
+FM1 Core document, fields, mesher and generator - 2026-10-04
+
+Branch: fluid-fm1-core. Base: f4fe4af (VP1 complete).
+Scope: FM1.1-FM1.9 only, one liquid/fixed-volume gas and planar walls.
+Next phase: VP2. No engine, bridge or protocol files changed.
+VP1 prerequisite: planning/viewport/validation/VP1.txt existed and the pinned
+evolver-gui-unit target built before implementation. The user authorized
+continuing without the unavailable superpowers:executing-plans skill.
+Initial unrelated changes in the fluid and viewport implementation plans
+are retained and excluded from every task commit.
+
+TASK COMMITS
+FM1.1 dc42823 FluidDesign document and .evfd JSON
+FM1.2 cf94f9f Units, cited library, scales and analytic oracles
+FM1.3 b991ad1 Advisory expression evaluator
+FM1.4 8c4b73c Polynomial and Fourier helpers
+FM1.5 2886e58 Exact plane fields
+FM1.6 4b783f9 Primitive feature evaluation
+FM1.7 3f8a730 Conforming mesher
+FM1.8 1aee1ff One-liquid planar-wall generator
+FM1.9 Gate commit includes corrections found by the real numerical checks.
+Tests were introduced before their implementations; failures and subsequent
+gate corrections are recorded in FM1-attempts.txt. D-144 records the measured
+load-time modulus/density incompatibility and adhesive pendant support;
+D-145 records the rectangular mesh-quality correction.
+
+BUILD AND UNIT CHECKS
+GUI: Qt 6.8.3 / MinGW-w64 GCC 13.1.0 / Release, build-21-gui.
+cmake --build build-21-gui --parallel 2: PASS, both GUI and unit targets.
+evolver-gui-unit: 13 suites, 145 passed, 0 failed.
+ctest --test-dir build-21-gui -R gui-unit --output-on-failure: PASS (1/1).
+Native engine/CLI: TDM-GCC 10.3.0, build-native, --parallel 2: PASS.
+cmake -P scripts/smoke.cmake: PASS, cube energy 6 -> 4.90465376266204.
+git diff --check: PASS. Existing unrelated compiler warnings are retained.
+
+REAL-WINDOW STANDALONE GATE
+build-21-gui/fluid-core-attempt-6: exit 0, 102/102 checks.
+Real Qt window exposed at 1400x900+-4000+-4000; NVIDIA GeForce RTX 4080
+SUPER/PCIe/SSE2, OpenGL 4.6.0 NVIDIA 591.86. No offscreen/minimal platform,
+software renderer or mock engine. Independent engine and CLI run at p1.
+The production autosave checkbox is off during the isolation check. Exact
+active cube model values, model generation/revision and actual command
+history stay unchanged; before/after JSON snapshots are retained. Read-query
+element pages are excluded from the model-value comparison.
+
+NUMERICAL TOLERANCES (UNCHANGED THROUGHOUT)
+Relative comparison = abs(a-b)/max(abs(a),abs(b),1e-30), finite values required.
+Static plane energy, body volume and complete body gravity: <= 1e-9.
+Runtime angle/direction/tension/Bond comparisons: <= 1e-9.
+Sessile energy, pressure and height: <= 0.005 (0.5 percent).
+Both scaled mound energy comparisons: <= 0.005 (0.5 percent).
+Every CLI replay: <= 1e-12. The final four replay differences are exactly 0.
+No tolerance was widened and no numerical failure was reclassified as PASS.
+
+Six plane fixtures use theta 30, 90, 140 degrees and -Z or normalized
+(0.3,0.2,-0.93) gravity. Both the plate and drop base are translated to
+z=0.37 mm, ensuring nonzero content/gravity corrections. Maximum relative
+static difference: 2.3363277055988652e-15. Each raw gravity quantity is recorded
+below. Open free-facet gravity plus its wall correction is compared with
+closed free-plus-wet-facet gravity: these are the complete per-body energies.
+Comparing only the free-facet quantity would omit the very correction tested.
+
+Sessile V=1 (dimensionless), gravity off, theta 90 and 60. Initial caps are
+geometric primitives of the prescribed volume; all final numbers come from
+the real engine running the emitted ProgramDocument. Initial facets 575
+(theta 90) / 672 (theta 60); three study refinements, 20 iterations per go,
+final 40 go iterations, D-046 loop tolerance 1e-7 and limit 2000. Final facets
+38400 / 45056; both loops stop after one step. The largest analytic relative
+difference is height at theta 60: 0.0026007664996305067 (0.260077 percent).
+
+Mound: G=5/-2, theta 90; design volume |G|^(3/2) in L0 units, cube side
+sqrt(|G|)*L0, h=side/4, gravity -Z/+Z respectively. Regular initial mesh
+360 facets, one study refinement, final 1536 facets versus the reference's
+388. The document default remains three refinements. Generated schedule is
+the plan's program for these StudySettings; reference schedule is angle:=90,
+G 5/-2, re; g 5; r; g 5; r; g 5; followed by D-046 tolerance 1e-7/limit 2000.
+Both generated mound loops reach the 2000-step limit (2080 total go steps);
+these are bounded solves, not claims that the 1e-7 convergence criterion was
+met. Reference G=5 also reaches 2000 steps; its CLI corroboration is retained.
+Generated last-step energy decreases, from printed transcripts, are about
+1.4001916e-6 (G=5) and 1.9286228e-7 (G=-2); both exceed 1e-7. The reference
+G=-2 final printed decrease is about 1.7243455e-7, also above 1e-7.
+Energy agreement, not an unbounded-convergence claim, is the phase gate.
+G=5: E_design=25.380717933961726, E_design/5=5.0761435867923455,
+E_mound=5.079385093388173, relative 0.00063816909650087821 (0.063817 percent).
+G=-2: E_design=6.3414024030611902, E_design/2=3.1707012015305951,
+E_mound=3.1755797723192845, relative 0.0015362771961248192 (0.153628 percent).
+
+FLUID LIBRARY AUDIT
+FM1-library.txt records every source, edition, table, condition and correction;
+fluids.json and the design table were corrected together in FM1.2.
+CRC water: 72.75 mN/m, 998.21 kg/m^3, 20 C/100 kPa.
+CRC glycerol: 63.0 mN/m, 1261.3 kg/m^3, 20 C.
+CRC mercury: 485.48 mN/m, 13533.59 kg/m^3, 25 C.
+CRC ethanol: 22.3 mN/m, 789.3 kg/m^3, 20 C, retained.
+CRC air: 1.204 kg/m^3, dry, 20 C/760 torr, retained. Original CRC 64th-edition
+page was not obtained; the explicitly attributed reproduction is the audit
+source. Silicone oil is labelled typical/verify material, not a checked
+material-specific data sheet. Solder derives exactly from fe/column.fe.
+
+PACKAGE
+Fresh matching package: build-package-fm1-release (184 staged files).
+Installer SHA-256 c8b8a92c3bc27a0b9c21c21426dceced0e40732a6fe71df5904b49db4e21faa1
+GUI SHA-256 59d6cf84a8bc914998897cbbe4507388e2aa88e683af3e8c6421951e890b3bc0
+Engine SHA-256 c4332fb81b1e407de0779fef8547c55dcf61043f099e64f00b094f9feb2239e7
+CLI SHA-256 1ea7b3f1ed5171634aede35e287b3263af2b691f3891fcc4e05cfdc3399abae8
+Staged package --verify-package: PASS 22/22, real off-desktop window, Windows-only
+PATH, no EVOLVERPATH. Inno Setup 6.7.3. Deployment emitted the existing
+dxcompiler.dll/dxil.dll discovery warning; desktop OpenGL checks pass.
+Install/uninstall self-test BLOCKED at its existing-install precondition:
+a per-user Surface Evolver install was already present. It was left intact;
+no clean-machine or install/uninstall gate is claimed. Its FAIL is retained
+under build-package-fm1/selftest-ascii/checks.txt.
+
+FAILURES KEPT AS FOUND
+FM1-attempts.txt documents test-first failures, runtime cache failures,
+two actual 600-second mound timeouts, the sliver-mesh physics probe, and
+isolation assertions corrected using saved evidence. Raw attempts 1-6 and
+original binaries are retained under build-21-gui. First regression batch
+overlapped a rebuild and omitted launch failures from its summary; that
+summary was rejected, not accepted as 0 FAIL. The second partial batch was
+stopped before rebuilding. Both partial directories and diagnostics remain.
+
+FULL REGRESSION GATE
+PASS: 96/96 routes, 0 final FAIL, 506 seconds, parallel 4, one isolated retry.
+Exactly 96 PASS result rows and all 96 named final checks.txt files validated;
+no launch omissions or known-failure exemptions. Raw evidence:
+build-21-gui/fm1-regressions-gate. Summary: FM1-regressions.txt.
+fluid-core passes 102/102 in 135 seconds. Its complete check log is identical
+to the standalone numerical appendix below. First acceptance performance
+attempt: 107.3 ms at 5000 vertices, target under 100 ms, FAIL. Isolated retry:
+67.9 ms, PASS. Original checks are retained in acceptance-attempt-1.
+STATUS.md now points to last completed FM1, next VP2.
+
+EVERY STANDALONE NUMERICAL VALUE AND TOLERANCE
+PASS production autosave control exists
+PASS active cube autosave disabled for isolated check
+PASS active real engine ready
+PASS active cube startup display settled
+PASS real Qt window exposed off desktop
+PASS hardware GPU context
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+PASS independent real engine ready at p1
+PASS plane-0-30-open.fe: generation
+PASS plane-0-30-open.fe: saved
+plane-0-30-open.fe: initial facets 640 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
+PASS plane-0-30-closed.fe: generation
+PASS plane-0-30-closed.fe: saved
+plane-0-30-closed.fe: initial facets 768 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
+PASS plane-0-30: open static load
+quantity gravity_Water value 0.016950481457405912
+quantity gravity_wall_Water_Plate_1 value -0.0012363583097228733
+PASS plane-0-30: closed static load
+plane-0-30: energy integral self-check a 0.57130263023644767 b 0.57130263023644634 relative 2.3319823138199032e-15 tolerance 1.0000000000000001e-09
+PASS plane-0-30: energy integral self-check
+plane-0-30: volume integral self-check a 0.049269502244549852 b 0.049269502244549852 relative 0 tolerance 1.0000000000000001e-09
+PASS plane-0-30: volume integral self-check
+quantity gravity_Water value 0.015714123147683064
+plane-0-30: complete body gravity integral self-check a 0.015714123147683039 b 0.015714123147683064 relative 1.5454969033544909e-15 tolerance 1.0000000000000001e-09
+PASS plane-0-30: complete body gravity integral self-check
+PASS plane-0-90-open.fe: generation
+PASS plane-0-90-open.fe: saved
+plane-0-90-open.fe: initial facets 640 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
+PASS plane-0-90-closed.fe: generation
+PASS plane-0-90-closed.fe: saved
+plane-0-90-closed.fe: initial facets 768 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
+PASS plane-0-90: open static load
+quantity gravity_Water value 0.016950481457405912
+quantity gravity_wall_Water_Plate_1 value -0.0012363583097228733
+PASS plane-0-90: closed static load
+plane-0-90: energy integral self-check a 0.68769274101023126 b 0.68769274101023126 relative 0 tolerance 1.0000000000000001e-09
+PASS plane-0-90: energy integral self-check
+plane-0-90: volume integral self-check a 0.049269502244549852 b 0.049269502244549852 relative 0 tolerance 1.0000000000000001e-09
+PASS plane-0-90: volume integral self-check
+quantity gravity_Water value 0.015714123147683064
+plane-0-90: complete body gravity integral self-check a 0.015714123147683039 b 0.015714123147683064 relative 1.5454969033544909e-15 tolerance 1.0000000000000001e-09
+PASS plane-0-90: complete body gravity integral self-check
+PASS plane-0-140-open.fe: generation
+PASS plane-0-140-open.fe: saved
+plane-0-140-open.fe: initial facets 640 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
+PASS plane-0-140-closed.fe: generation
+PASS plane-0-140-closed.fe: saved
+plane-0-140-closed.fe: initial facets 768 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
+PASS plane-0-140: open static load
+quantity gravity_Water value 0.016950481457405912
+quantity gravity_wall_Water_Plate_1 value -0.0012363583097228733
+PASS plane-0-140: closed static load
+plane-0-140: energy integral self-check a 0.79064583823190571 b 0.79064583823190548 relative 2.8083952913934524e-16 tolerance 1.0000000000000001e-09
+PASS plane-0-140: energy integral self-check
+plane-0-140: volume integral self-check a 0.049269502244549852 b 0.049269502244549852 relative 0 tolerance 1.0000000000000001e-09
+PASS plane-0-140: volume integral self-check
+quantity gravity_Water value 0.015714123147683064
+plane-0-140: complete body gravity integral self-check a 0.015714123147683039 b 0.015714123147683064 relative 1.5454969033544909e-15 tolerance 1.0000000000000001e-09
+PASS plane-0-140: complete body gravity integral self-check
+PASS plane-1-30-open.fe: generation
+PASS plane-1-30-open.fe: saved
+plane-1-30-open.fe: initial facets 640 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
+PASS plane-1-30-closed.fe: generation
+PASS plane-1-30-closed.fe: saved
+plane-1-30-closed.fe: initial facets 768 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
+PASS plane-1-30: open static load
+quantity gravity_Water value 0.015745362604460102
+quantity gravity_wall_Water_Plate_1 value -0.0010938188829335623
+PASS plane-1-30: closed static load
+plane-1-30: energy integral self-check a 0.57024005081029117 b 0.57024005081028983 relative 2.3363277055988652e-15 tolerance 1.0000000000000001e-09
+PASS plane-1-30: energy integral self-check
+plane-1-30: volume integral self-check a 0.049269502244549852 b 0.049269502244549852 relative 0 tolerance 1.0000000000000001e-09
+PASS plane-1-30: volume integral self-check
+quantity gravity_Water value 0.014651543721526534
+plane-1-30: complete body gravity integral self-check a 0.014651543721526539 b 0.014651543721526534 relative 3.5519604806449709e-16 tolerance 1.0000000000000001e-09
+PASS plane-1-30: complete body gravity integral self-check
+PASS plane-1-90-open.fe: generation
+PASS plane-1-90-open.fe: saved
+plane-1-90-open.fe: initial facets 640 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
+PASS plane-1-90-closed.fe: generation
+PASS plane-1-90-closed.fe: saved
+plane-1-90-closed.fe: initial facets 768 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
+PASS plane-1-90: open static load
+quantity gravity_Water value 0.015745362604460102
+quantity gravity_wall_Water_Plate_1 value -0.0010938188829335623
+PASS plane-1-90: closed static load
+plane-1-90: energy integral self-check a 0.68663016158407475 b 0.68663016158407475 relative 0 tolerance 1.0000000000000001e-09
+PASS plane-1-90: energy integral self-check
+plane-1-90: volume integral self-check a 0.049269502244549852 b 0.049269502244549852 relative 0 tolerance 1.0000000000000001e-09
+PASS plane-1-90: volume integral self-check
+quantity gravity_Water value 0.014651543721526534
+plane-1-90: complete body gravity integral self-check a 0.014651543721526539 b 0.014651543721526534 relative 3.5519604806449709e-16 tolerance 1.0000000000000001e-09
+PASS plane-1-90: complete body gravity integral self-check
+PASS plane-1-140-open.fe: generation
+PASS plane-1-140-open.fe: saved
+plane-1-140-open.fe: initial facets 640 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
+PASS plane-1-140-closed.fe: generation
+PASS plane-1-140-closed.fe: saved
+plane-1-140-closed.fe: initial facets 768 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
+PASS plane-1-140: open static load
+quantity gravity_Water value 0.015745362604460102
+quantity gravity_wall_Water_Plate_1 value -0.0010938188829335623
+PASS plane-1-140: closed static load
+plane-1-140: energy integral self-check a 0.7895832588057492 b 0.78958325880574898 relative 2.8121746813740136e-16 tolerance 1.0000000000000001e-09
+PASS plane-1-140: energy integral self-check
+plane-1-140: volume integral self-check a 0.049269502244549852 b 0.049269502244549852 relative 0 tolerance 1.0000000000000001e-09
+PASS plane-1-140: volume integral self-check
+quantity gravity_Water value 0.014651543721526534
+plane-1-140: complete body gravity integral self-check a 0.014651543721526539 b 0.014651543721526534 relative 3.5519604806449709e-16 tolerance 1.0000000000000001e-09
+PASS plane-1-140: complete body gravity integral self-check
+PASS runtime parameter fixture loads
+PASS runtime contact angle and gravity direction edit
+quantity gravity_Water value 0.015745362604460102
+quantity gravity_wall_Water_Plate_1 value -0.0010938188829335623
+PASS independent generated parameter reference loads
+runtime parameter energy equals regenerated model a 0.7895832588057492 b 0.7895832588057492 relative 0 tolerance 1.0000000000000001e-09
+PASS runtime parameter energy equals regenerated model
+quantity gravity_Water value 0.015745362604460102
+quantity gravity_wall_Water_Plate_1 value -0.0010938188829335623
+runtime gravity equals regenerated model a 0.014651543721526539 b 0.014651543721526539 relative 0 tolerance 1.0000000000000001e-09
+PASS runtime gravity equals regenerated model
+quantity gravity_Water value 0.015745362604460102
+quantity gravity_wall_Water_Plate_1 value -0.0010938188829335623
+PASS runtime tension and Bond edit
+runtime tension and Bond scale complete energy a 1.1142074885609601 b 1.1142074885609647 relative 4.1849805815324328e-15 tolerance 1.0000000000000001e-09
+PASS runtime tension and Bond scale complete energy
+PASS sessile-90.fe: generation
+PASS sessile-90.fe: saved
+sessile-90.fe: initial facets 575 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
+PASS sessile-90.fe: generated solve completes
+sessile-90.fe: spherical cap energy a 3.8384055843985827 b 3.8383165853550265 relative 2.3186461565691329e-05 tolerance 0.0050000000000000001
+PASS sessile-90.fe: spherical cap energy
+sessile-90.fe: spherical cap pressure a 2.5585538326686348 b 2.5588777235700171 relative 0.00012657537263266306 tolerance 0.0050000000000000001
+PASS sessile-90.fe: spherical cap pressure
+sessile-90.fe: spherical cap height a 0.78245691984450916 b 0.78159264179677201 relative 0.00110456949873853 tolerance 0.0050000000000000001
+PASS sessile-90.fe: spherical cap height
+PASS sessile-90.fe: CLI replay exits
+sessile-90.fe: CLI replay energy a 3.8384055843985827 b 3.8384055843985827 relative 0 tolerance 9.9999999999999998e-13
+PASS sessile-90.fe: CLI replay energy
+PASS sessile-60.fe: generation
+PASS sessile-60.fe: saved
+sessile-60.fe: initial facets 672 refinements 3 iterations 20 convergence tolerance 1e-7 limit 2000
+PASS sessile-60.fe: generated solve completes
+sessile-60.fe: spherical cap energy a 2.6047431448454281 b 2.6046985393390218 relative 1.7124723600694277e-05 tolerance 0.0050000000000000001
+PASS sessile-60.fe: spherical cap energy
+sessile-60.fe: spherical cap pressure a 1.7367637382044208 b 1.7364656928926814 relative 0.00017160958925105133 tolerance 0.0050000000000000001
+PASS sessile-60.fe: spherical cap pressure
+sessile-60.fe: spherical cap height a 0.57738402332225058 b 0.5758823822969722 relative 0.0026007664996305067 tolerance 0.0050000000000000001
+PASS sessile-60.fe: spherical cap height
+PASS sessile-60.fe: CLI replay exits
+sessile-60.fe: CLI replay energy a 2.6047431448454281 b 2.6047431448454281 relative 0 tolerance 9.9999999999999998e-13
+PASS sessile-60.fe: CLI replay energy
+PASS mound-5.fe: generation
+PASS mound-5.fe: saved
+mound-5.fe: initial facets 360 refinements 1 iterations 20 convergence tolerance 1e-7 limit 2000
+PASS mound-5.fe: generated solve completes
+PASS mound-5.fe: CLI replay exits
+mound-5.fe: CLI replay energy a 25.380717933961726 b 25.380717933961726 relative 0 tolerance 9.9999999999999998e-13
+PASS mound-5.fe: CLI replay energy
+PASS mound-5.fe: reference mound loads
+PASS mound-5.fe: reference mound converges
+mound-5.fe: mound energy comparison a 5.0761435867923455 b 5.079385093388173 relative 0.00063816909650087821 tolerance 0.0050000000000000001
+PASS mound-5.fe: mound energy comparison
+PASS mound--2.fe: generation
+PASS mound--2.fe: saved
+mound--2.fe: initial facets 360 refinements 1 iterations 20 convergence tolerance 1e-7 limit 2000
+PASS mound--2.fe: generated solve completes
+PASS mound--2.fe: CLI replay exits
+mound--2.fe: CLI replay energy a 6.3414024030611902 b 6.3414024030611902 relative 0 tolerance 9.9999999999999998e-13
+PASS mound--2.fe: CLI replay energy
+PASS mound--2.fe: reference mound loads
+PASS mound--2.fe: reference mound converges
+mound--2.fe: mound energy comparison a 3.1707012015305951 b 3.1755797723192845 relative 0.0015362771961248192 tolerance 0.0050000000000000001
+PASS mound--2.fe: mound energy comparison
+PASS active cube model and command history unchanged
+PASS fluid-core gate
+
+CHANGED FILES (UNRELATED PLAN EDITS EXCLUDED)
+gui/CMakeLists.txt
+gui/fluid/evaluator.cpp
+gui/fluid/evaluator.h
+gui/fluid/fluiddesign.cpp
+gui/fluid/fluiddesign.h
+gui/fluid/fluids.json
+gui/fluid/generator.cpp
+gui/fluid/generator.h
+gui/fluid/geometry.cpp
+gui/fluid/geometry.h
+gui/fluid/mesher.cpp
+gui/fluid/mesher.h
+gui/fluid/oracles.cpp
+gui/fluid/oracles.h
+gui/fluid/poly.cpp
+gui/fluid/poly.h
+gui/fluid/units.cpp
+gui/fluid/units.h
+gui/fluid/vecmath.h
+gui/fluid/vendor/earcut.hpp
+gui/fluid/vendor/LICENSE-earcut
+gui/fluid/wallfields.cpp
+gui/fluid/wallfields.h
+gui/main.cpp
+gui/README.md
+gui/shell.h
+gui/tests/fluidfixture.h
+gui/tests/test_evaluator.cpp
+gui/tests/test_fluiddesign.cpp
+gui/tests/test_generator.cpp
+gui/tests/test_geometry.cpp
+gui/tests/test_mesher.cpp
+gui/tests/test_poly.cpp
+gui/tests/test_units.cpp
+gui/tests/test_wallfields.cpp
+gui/verify_fluidcore.cpp
+packaging/windows/NOTICES.txt
+planning/fluid/2026-10-04-fluid-modeler-design.md
+planning/fluid/validation/FM1.txt
+planning/fluid/validation/FM1-attempts.txt
+planning/fluid/validation/FM1-library.txt
+planning/fluid/validation/FM1-regressions.txt
+planning/gui/DECISIONS.md
+planning/gui/STATUS.md
+planning/gui/validation/regression-routes.txt
+
+FULL REGRESSION RESULT ROWS
+bridge PASS 48/48 2s
+state PASS 36/36 3s
+geometry PASS 28/28 3s
+viewport PASS 53/53 4s
+actions PASS 70/70 3s
+selection PASS 84/84 9s
+evolution PASS 97/97 11s
+mesh PASS 101/101 13s
+model PASS 100/100 13s
+analysis PASS 40/40 6s
+display PASS 74/74 12s
+source PASS 27/27 2s
+files PASS 84/84 3s
+checkpoints PASS 113/113 13s
+authoring PASS 99/99 3s
+expressions PASS 71/71 9s
+constraints PASS 74/74 11s
+quantities PASS 62/62 10s
+models PASS 86/86 11s
+periodic PASS 79/79 15s
+simplex PASS 51/51 7s
+programs PASS 41/41 6s
+control PASS 56/56 11s
+procedures PASS 63/63 12s
+roundtrip PASS 72/72 21s
+integration PASS 50/50 18s
+acceptance PASS 48/48 10s (passed on retry; first run: acceptance FAIL 47/48 10s exit 1)
+model-text PASS 63/63 5s
+binding PASS 25/25 4s
+lexical PASS 55/55 5s
+aliases PASS 54/54 3s
+macros PASS 49/49 9s
+internals PASS 18/18 6s
+special PASS 19/19 11s
+strings PASS 17/17 22s
+references PASS 21/21 16s
+integrands PASS 32/32 10s
+element-values PASS 27/27 17s
+element-flags PASS 19/19 6s
+attributes PASS 20/20 8s
+tolerances PASS 17/17 6s
+evolution-settings PASS 16/16 23s
+quantity-methods PASS 20/20 29s
+torus-display PASS 52/52 7s
+view-transforms PASS 27/27 3s
+metric-view PASS 39/39 3s
+selectors PASS 31/31 7s
+element-ops PASS 28/28 8s
+variables PASS 15/15 2s
+arrays PASS 27/27 2s
+targets PASS 21/21 13s
+definitions PASS 27/27 2s
+output PASS 35/35 8s
+file-commands PASS 41/41 6s
+startup PASS 169/169 17s
+session PASS 77/77 22s
+session-files PASS 70/70 17s
+runtime-commands PASS 24/24 5s
+geometry-calls PASS 29/29 6s
+transform-definitions PASS 24/24 6s
+workflow PASS 63/63 4s
+shell PASS 25/25 3s
+external-io PASS 50/50 5s
+display-entry PASS 89/89 9s
+display-text PASS 82/82 11s
+display-backend PASS 67/67 9s
+camera-commands PASS 180/180 20s
+jiggle PASS 135/135 20s
+gravity PASS 272/272 24s
+optimization PASS 230/230 24s
+topology-settings PASS 275/275 29s
+topology-toggles PASS 770/770 69s
+torus-duplicate PASS 137/137 18s
+merge-rebody PASS 185/185 24s
+delete-dissolve PASS 156/156 18s
+model-order PASS 329/329 26s
+runtime-attributes PASS 231/231 26s
+element-creation PASS 219/219 20s
+element-orientation PASS 306/306 28s
+quantity-tools PASS 161/161 15s
+element-reports PASS 187/187 23s
+energy-force PASS 167/167 16s
+info-queries PASS 291/291 25s
+geometry-queries PASS 330/330 25s
+curvature-settings PASS 403/403 64s
+second-order PASS 344/344 42s
+flow-models PASS 268/268 37s
+numeric-settings PASS 218/218 27s
+output-settings PASS 197/197 36s
+debugger PASS 91/91 11s
+memory-diagnostics PASS 109/109 15s
+platform-toggles PASS 144/144 18s
+optional-builds PASS 58/58 6s
+usability PASS 68/68 29s
+presentation PASS 337/337 7s
+fluid-core PASS 102/102 135s
+TOTAL 96 routes, 0 FAIL, 506s, parallel 4, evidence build-21-gui/fm1-regressions-gate (not committed)

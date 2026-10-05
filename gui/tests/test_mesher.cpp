@@ -9,6 +9,9 @@ UNIT_SUITE(fluidMesher) {
         bool manifold=true,shortEdges=true;for(auto i=edges.cbegin();i!=edges.cend();++i){manifold&=i.value()==2;shortEdges&=norm(m.vertices[i.key().first].p-m.vertices[i.key().second].p)<=h*(1+1e-9);}
         u.check(manifold,"every closed edge belongs to two triangles");u.check(shortEdges,"every edge respects target length");u.check(m.vertices.size()-edges.size()+m.triangles.size()==2,"Euler characteristic 2");return m;};
     const auto cube=test(0.2);bool shared=false;for(const auto &v:cube.vertices)shared|=v.faces.size()>1;u.check(shared,"cube boundaries share vertex indices");
+    bool quality=true;for(const auto &t:cube.triangles){const auto a=cube.vertices[t.v[0]].p,b=cube.vertices[t.v[1]].p,c=cube.vertices[t.v[2]].p;
+        const double longest=qMax(norm(b-a),qMax(norm(c-b),norm(a-c)));quality&=norm(cross(b-a,c-a))/(longest*longest)>=0.25;}
+    u.check(quality,"rectangular faces avoid sliver triangles");
     f.kind=FeatureKind::Sphere;f.dims={{"radius","1"}};const auto sphere=test(0.3);bool radial=true;for(const auto &v:sphere.vertices)radial&=std::fabs(norm(v.p)-1)<1e-12;u.check(radial,"sphere vertices exactly on sphere");
     f.kind=FeatureKind::SphericalCap;f.dims={{"base_radius","1"},{"height","1"}};const auto cap=test(0.3);bool baseShared=true;for(const auto &v:cap.vertices)if(std::fabs(v.p.z)<1e-12&&norm(v.p)>0.99)baseShared&=v.faces.size()==2;u.check(baseShared,"cap and disk share base circle");
     f.kind=FeatureKind::Cylinder;f.dims={{"radius","1"},{"height","2"}};test(0.3);

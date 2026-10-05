@@ -49,6 +49,14 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
         if(!o[key].isArray()) return fail("Malformed array: "+key);
         for(const auto &v:o[key].toArray()) if(!v.isObject()) return fail("Malformed array: "+key);
     }
+    const QMap<QString,QStringList> required{{"parameters",{"id","name","expression"}},
+      {"fluids",{"id","name","tension","density","source"}},{"tensions",{"a","b","tension"}},
+      {"features",{"id","name","kind","role","fluid"}},{"sketches",{"id"}},
+      {"angles",{"fluid","wall","degrees"}}};
+    for(auto i=required.cbegin();i!=required.cend();++i)for(const auto &v:o[i.key()].toArray()) {
+        const auto item=v.toObject();
+        for(const auto &key:i.value())if(!item[key].isString())return fail("Malformed array: "+i.key()+" ("+key+")");
+    }
     FluidDesign d; d.id=o["id"].toString(); d.name=o["name"].toString();
     auto un=o["units"].toObject();
     d.units={un["length"].toString("mm"),un["tension"].toString("mN/m"),un["density"].toString("kg/m^3"),un["pressure"].toString("Pa"),un["force"].toString("uN")};
@@ -60,15 +68,18 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
         const int k=kinds.indexOf(f["kind"].toString()),r=roles.indexOf(f["role"].toString());
         if(k<0||r<0) return fail("Malformed array: features (unknown kind or role)");
         x.id=f["id"].toString(); x.name=f["name"].toString(); x.kind=FeatureKind(k);x.role=Role(r);x.fluid=f["fluid"].toString();
+        if(!f["dims"].isObject())return fail("Malformed array: features (dims)");
         auto dims=f["dims"].toObject();for(auto i=dims.begin();i!=dims.end();++i) {if(!i.value().isString())return fail("Malformed array: features (dims)");x.dims[i.key()]=i.value().toString();}
-        x.origin=readVec(f["origin"]);x.rotationAxis=readVec(f["rotation_axis"]);x.rotationDegrees=f["rotation_degrees"].toString("0");
+        if(f.contains("origin"))x.origin=readVec(f["origin"]);
+        if(f.contains("rotation_axis"))x.rotationAxis=readVec(f["rotation_axis"]);
+        x.rotationDegrees=f["rotation_degrees"].toString("0");
         x.sketch=f["sketch"].toString();x.distance=f["distance"].toString();x.symmetric=f["symmetric"].toBool();
         x.revolveDegrees=f["revolve_degrees"].toString("360");x.axisEntity=f["axis_entity"].toInt(-1);x.suppressed=f["suppressed"].toBool();
         x.meshLength=f["mesh_length"].toString();x.gasModel=f["gas_model"].toString("fixed_volume");x.convex=f["convex"].toBool();x.variableOffset=f["variable_offset"].toString();d.features.append(x);
     }
     for(const auto &v:o["sketches"].toArray()){auto s=v.toObject(); d.sketches.append({s["id"].toString(),s});}
     for(const auto &v:o["angles"].toArray()){auto a=v.toObject();d.angles.append({a["fluid"].toString(),a["wall"].toString(),a["degrees"].toString()});}
-    auto g=o["gravity"].toObject();d.gravity.enabled=g["enabled"].toBool(true);d.gravity.magnitude=g["magnitude"].toString("9.80665");d.gravity.direction=readVec(g["direction"]);
+    auto g=o["gravity"].toObject();d.gravity.enabled=g["enabled"].toBool(true);d.gravity.magnitude=g["magnitude"].toString("9.80665");if(g.contains("direction"))d.gravity.direction=readVec(g["direction"]);
     auto m=o["mesh"].toObject();d.mesh={m["target_length"].toString("0.25"),m["order"].toString("linear")};
     auto s=o["study"].toObject();d.study={s["refinements"].toInt(3),s["iterations"].toInt(20),s["tolerance"].toString("1e-7")};
     return d;

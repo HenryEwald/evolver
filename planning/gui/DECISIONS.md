@@ -2685,3 +2685,60 @@ check through the existing eigenvalue tools. No engine, bridge or protocol
 change. Gate policy is D-142's, with known-solution physics gates listed in
 the design. Execution order interleaves FM1-FM7 with VP1-VP7; see
 `MODELING_IMPLEMENTATION_PROMPTS.md`.
+
+## D-144 - FM1 runtime integrands and adhesive support (2026-10-04)
+
+FM1.9's first real-engine run demonstrated a concrete incompatibility with
+FM1.8's modulus spelling: assigning theta_Water_Plate from 30 to 140 and
+changing gx/gy/gz left the wetting modulus and numerical wall field frozen.
+Energy differed from a freshly generated reference by 0.2779766984348479;
+complete body gravity differed by 0.009728628566277776. All six static
+plane self-checks passed, so the orientation and tolerance were retained.
+The failure is preserved in build-21-gui/fluid-core-attempt-1/checks.txt.
+
+A named instance modulus is a load-time scalar (doc/quants.htm#instance
+modulus), not an expression reevaluated when a parameter changes. FM1 emits
+unit instance moduli and puts the wetting coefficient and Bond parameter
+inside the vector integrands. The plane gravity correction is derived as
+a polynomial including the symbolic gx/gy/gz variables. This preserves
+MD-1, MD-2, MD-8 and MD-10 and uses the existing engine without any bridge,
+protocol or numerical change. The second run's edited and regenerated
+energy and gravity match exactly. No tolerance was widened.
+
+Support means a wetted contact constraint can transmit adhesion, including
+the required pendant G=-2 mound case. An isolated liquid under nonzero
+gravity is refused. Requiring every supporting face to lie downstream of
+the centroid would incorrectly reject the plan's pendant case, whose
+contact face is upstream of the initial cube under +Z gravity. No new
+wall type or force calculation is introduced.
+
+An additional CLI check (fluid-evidence/runtime-before-fix.txt) found the
+same load-time caching for implicit facet density: changing tension_Water
+to 1.4 and bond_Water to 2 gave 0.84541604141593529 instead of scaling the
+complete free-plus-wetting surface energy. The free facets retain their
+nominal implicit density 1, and a facet_scalar_integral energy with scalar
+integrand tension_Water-1 supplies the runtime change. The real route now
+checks the complete scaling law at the unchanged 1e-9 tolerance. The first
+check differed by 7.9713916e-16; the corrected rectangle mesh differs by
+4.1849805815324328e-15, both at floating-point roundoff scale.
+Closed wetted facets remain the static self-check variant, not a runtime
+study. Public document/generator interfaces remain unchanged.
+
+## D-145 - Regular rectangular face meshes in FM1 (2026-10-04)
+
+The FM1 mound gate exposed sliver triangles from earcut on densely sampled
+rectangular boundaries. With one study refinement the original mesh reached
+the 2000-step limit at energy 25.779453274115273 (G=5), outside the unchanged
+0.5 percent comparison with mound.fe. Three refinements exceeded the route's
+600-second wait twice. A rectangular triangle-quality test failed before
+the correction; manifold, orientation and target-length checks still passed.
+
+Rectangles use a regular grid whose boundary counts match the shared-loop
+sampler. The diagonal length stays within the target length. Other planar
+faces, including caps and holes, retain earcut and conforming longest-edge
+refinement as MD-5 specifies. The corrected initial mound has 360 facets;
+one study refinement gives finer resolution than the reference's final
+388-facet mesh and passes both mound comparisons. Default StudySettings
+still use three refinements. No public interface, solver limit, numerical
+tolerance, engine or protocol is changed. Failed probes and runs are retained
+in planning/fluid/validation/FM1-attempts.txt and their raw build directories.

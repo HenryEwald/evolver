@@ -1,5 +1,5 @@
 #pragma once
-#include "fluid/fluiddesign.h"
+#include "../fluid/fluiddesign.h"
 inline Fluid::FluidDesign sessileDesign(double theta=60,bool gravity=true) {
     using namespace Fluid;auto d=FluidDesign::empty();d.gravity.enabled=gravity;d.mesh.targetLength="0.2";
     Feature wall;wall.id=Authoring::newAuthorId();wall.name="Plate";wall.kind=FeatureKind::Plate;wall.role=Role::Wall;wall.dims={{"width","10"},{"depth","10"},{"thickness","1"}};

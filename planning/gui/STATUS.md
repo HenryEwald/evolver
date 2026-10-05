@@ -10,7 +10,14 @@ Updated: 2026-10-04
 implementation plans beside them; sessions run in the order of
 [MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md),
 with per-phase summaries in `planning/viewport/validation/` and
-`planning/fluid/validation/`. Last completed: VP1. **Next: FM1.**
+`planning/fluid/validation/`. Last completed: FM1. **Next: VP2.**
+FM1 document, fields, primitive mesher and planar-wall generator pass 145 unit
+checks and the real-window fluid-core gate (102/102). Plane integrals meet
+1e-9, both sessile and mound comparisons meet 0.5 percent, and all four CLI
+replays agree exactly at 1e-12. The full 96-route batch passes with one
+isolated performance retry; its first failure is preserved. See
+[FM1 evidence](../fluid/validation/FM1.txt), including the fluid-library source
+audit and the blocked existing-install package pre-check.
 VP1 foundations pass the unit, Legacy presentation and full regression gates;
 see [VP1 evidence](../viewport/validation/VP1.txt). The final 95-route batch
 passes with two isolated retries; original failures are preserved.

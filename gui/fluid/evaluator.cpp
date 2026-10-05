@@ -8,12 +8,12 @@ namespace Fluid {
 static QStringList identifiers(const QString &text) {
     static const QRegularExpression re("(?<![A-Za-z_0-9.])[A-Za-z_][A-Za-z_0-9]*");
     QStringList result; auto i=re.globalMatch(text);
-    while(i.hasNext())result.append(i.next().captured());
+    while(i.hasNext())result.append(i.next().captured().toLower());
     return result;
 }
 QStringList Evaluator::undefined(const QString &text) const {
-    static const QSet<QString> allowed{"pi","e","sqrt","sin","cos","tan","asin","acos","atan","atan2","sinh","cosh","tanh","exp","log","ln","abs","ceil","floor","max","min","pow"};
-    QSet<QString> names;for(const auto &p:model.parameters)names.insert(p.name);
+    static const QSet<QString> allowed{"pi","e","sqr","sqrt","sin","cos","tan","asin","acos","atan","atan2","sinh","cosh","tanh","asinh","acosh","atanh","exp","log","ln","abs","ceil","floor","max","min","maximum","minimum","pow"};
+    QSet<QString> names;for(const auto &p:model.parameters)names.insert(p.name.toLower());
     QStringList result;
     for(const auto &name:identifiers(text))if(!names.contains(name)&&!allowed.contains(name))result.append("undefined name "+name);
     return result;
@@ -21,8 +21,8 @@ QStringList Evaluator::undefined(const QString &text) const {
 Evaluator::Evaluator(const FluidDesign &d):model(Authoring::ModelDocument::linearSoapFilm()),unit(d.units.length) {
     QMap<QString,QString> defs;
     for(const auto &p:d.parameters) {
-        if(defs.contains(p.name))problems.append("duplicate parameter "+p.name);
-        defs[p.name]=p.expression;
+        if(defs.contains(p.name.toLower()))problems.append("duplicate parameter "+p.name);
+        defs[p.name.toLower()]=p.expression;
         Authoring::Parameter param;param.authorId=p.id;param.name=p.name;param.value=p.expression;model.parameters.append(param);
     }
     QMap<QString,int> visited; QStringList path;
