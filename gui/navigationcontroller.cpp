@@ -31,6 +31,7 @@ void NavigationController::press(QMouseEvent *e)
     gesture=Navigation::classifyDrag(v.presentation.preset,e->buttons(),e->modifiers());
     cubePress=v.cubeHit(pressed).kind!=ViewCube::HitKind::None;
     if(cubePress&&v.snapshot().spaceDimension==3)gesture=Navigation::Gesture::Orbit;
+    if(cubePress&&v.snapshot().spaceDimension>3)gesture=Navigation::Gesture::None;
     const auto pick=v.pickAt(pressed);
     double centre[3];v.sceneCentre(centre);
     v.camera.viewPoint(pick.hit&&!cubePress?pick.point:centre,pivot);

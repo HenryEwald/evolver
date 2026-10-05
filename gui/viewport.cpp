@@ -11,6 +11,8 @@
 #include <cmath>
 #include <QAction>
 #include <QApplication>
+#include <QSettings>
+#include <QJsonDocument>
 
 
 Viewport::Viewport(QWidget *parent) : QOpenGLWidget(parent), navigation(*this)
@@ -18,6 +20,15 @@ Viewport::Viewport(QWidget *parent) : QOpenGLWidget(parent), navigation(*this)
     setFocusPolicy(Qt::StrongFocus);
     setAccessibleName("Model viewport");
     setMinimumSize(240, 180);
+    setMouseTracking(true);
+    QSettings preferences("SurfaceEvolver","evolver-gui");preferences.beginGroup("viewport");
+    QStringList warnings;
+    bool verifying=false;for(const auto &arg:QCoreApplication::arguments())if(arg.startsWith("--verify"))verifying=true;
+    setProperty("verification",verifying);
+    if(!verifying && preferences.contains("presentation")) {
+        presentation=ViewPresentation::fromJson(QJsonDocument::fromJson(preferences.value("presentation").toByteArray()).object(),&warnings);
+        presentation.home.reset();presentation.views.clear();presentation.perspective=false;
+    }
     const QStringList names={"Front","Right","Top","Back","Left","Bottom","Isometric","Home","Perspective (display only)","Zoom to selection"};
     const QStringList keys={"1","3","7","Ctrl+1","Ctrl+3","Ctrl+7","0","H","P","Z"};
     const QStringList ids={"front","right","top","back","left","bottom","isometric","home","perspective","selection"};
@@ -29,6 +40,11 @@ Viewport::Viewport(QWidget *parent) : QOpenGLWidget(parent), navigation(*this)
             const int codes[]={Qt::Key_1,Qt::Key_3,Qt::Key_7,Qt::Key_1,Qt::Key_3,Qt::Key_7,Qt::Key_0,Qt::Key_H,Qt::Key_P,Qt::Key_Z};
             QKeyEvent event(QEvent::KeyPress,codes[i],i>=3&&i<=5?Qt::ControlModifier:Qt::NoModifier);keyPressEvent(&event);
         });
+    }
+    for(bool left:{true,false}) {
+        auto action=new QAction(left?"Roll left 90 degrees":"Roll right 90 degrees",this);
+        action->setObjectName(left?"viewport.roll_left":"viewport.roll_right");addAction(action);
+        connect(action,&QAction::triggered,this,[this,left]{activateCube({left?ViewCube::HitKind::RollLeft:ViewCube::HitKind::RollRight,{0,0,0}});});
     }
 }
 
@@ -187,7 +203,25 @@ void Viewport::paintGL()
         ++frames;
     }
     QPainter painter(this);
-    if(live && !authorMode) navigation.paint(painter);
+    setProperty("cubePainted",false);setProperty("triadPainted",false);setProperty("planarTriad",false);
+    if(live && !authorMode) {
+        const auto parts=camera.decompose();const auto &tokens=Theme::tokens(Theme::current());
+        if(presentation.showCube && scene.spaceDimension>=3) {
+            const auto layout=ViewCube::layout(rect());
+            painter.save();
+            if(scene.spaceDimension>3)painter.setOpacity(0.4);
+            ViewCube::paint(painter,parts.rotation,layout,tokens,cubeHit(property("cubeHoverPixel").toPoint()));
+            painter.restore();setProperty("cubePainted",true);
+        }
+        if(presentation.showTriad && scene.spaceDimension<=3) {
+            ViewCube::paintTriad(painter,parts.rotation,rect(),tokens,scene.spaceDimension==2);
+            setProperty("triadPainted",true);setProperty("planarTriad",scene.spaceDimension==2);
+        }
+        navigation.paint(painter);
+        if(presentation.perspective) {
+            painter.setPen(tokens.text);painter.drawText(rect().adjusted(16,16,-16,-16),Qt::AlignBottom|Qt::AlignRight,"Perspective - display only");
+        }
+    }
     if (authorMode) {
         painter.setRenderHint(QPainter::Antialiasing);
         painter.fillRect(rect(),QColor(20,24,32));
@@ -480,6 +514,13 @@ void Viewport::mousePressEvent(QMouseEvent *event)
 void Viewport::mouseMoveEvent(QMouseEvent *event)
 {
     const QPoint now=event->position().toPoint();
+    if(!event->buttons()) {
+        setProperty("cubeHoverPixel",now);
+        const auto l=ViewCube::layout(rect());
+        setToolTip(scene.spaceDimension>3 && l.cube.contains(now)?
+            "The engine projects this model; orientation views are unavailable":QString());
+        update();
+    }
     if((now-pressed).manhattanLength()>3 && event->buttons()) dragged=true;
     if(authorMode)return;
     if(scene.valid) {navigation.move(event);return;}
@@ -568,6 +609,10 @@ void Viewport::setPresentation(const ViewPresentation &next)
 {
     if (presentation == next) return;
     presentation = next;
+    navigationActions[8]->setChecked(presentation.perspective);
+    QSettings preferences("SurfaceEvolver","evolver-gui");preferences.beginGroup("viewport");
+    auto defaults=presentation;defaults.home.reset();defaults.views.clear();defaults.perspective=false;
+    if(!property("verification").toBool())preferences.setValue("presentation",QJsonDocument(defaults.toJson()).toJson(QJsonDocument::Compact));
     sceneDirty = true;
     sceneRenderer.markDirty();
     update();
@@ -609,6 +654,10 @@ void Viewport::homeView()
 }
 void Viewport::zoomToSelection()
 {
+    if(property("selectionCurrent").isValid() && !property("selectionCurrent").toBool()) {
+        if(navigationStatus)navigationStatus("Select and confirm a current element first");
+        return;
+    }
     if(highlight<0) {if(navigationStatus)navigationStatus("Select an element first");return;}
     if(camera.dimension!=4) {if(navigationStatus)navigationStatus("Standard views need a three-dimensional model");return;}
     double low[3]={INFINITY,INFINITY,INFINITY},high[3]={-INFINITY,-INFINITY,-INFINITY};
@@ -634,5 +683,20 @@ void Viewport::zoomToSelection()
     }
     navigation.animateTo(target);
 }
-ViewCube::Hit Viewport::cubeHit(const QPointF &) const {return {};}
-void Viewport::activateCube(const ViewCube::Hit &) {}
+ViewCube::Hit Viewport::cubeHit(const QPointF &pixel) const
+{
+    if(authorMode || !scene.valid || !presentation.showCube || scene.spaceDimension<3)return {};
+    const auto parts=camera.decompose();
+    return ViewCube::hitTest(parts.rotation,ViewCube::layout(rect()),pixel);
+}
+void Viewport::activateCube(const ViewCube::Hit &hit)
+{
+    if(scene.spaceDimension!=3) {if(navigationStatus)navigationStatus("The engine projects this model; orientation views are unavailable");return;}
+    if(hit.kind==ViewCube::HitKind::Target)standardView(hit.direction);
+    else if(hit.kind==ViewCube::HitKind::Home)homeView();
+    else if(hit.kind==ViewCube::HitKind::RollLeft||hit.kind==ViewCube::HitKind::RollRight) {
+        double centre[3],q[3];sceneCentre(centre);camera.viewPoint(centre,q);Camera target=camera;
+        Navigation::rollAbout(target,q,hit.kind==ViewCube::HitKind::RollLeft?-M_PI/2:M_PI/2);
+        navigation.animateTo(target.decompose());
+    }
+}

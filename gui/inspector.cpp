@@ -472,6 +472,8 @@ void Shell::finishVertexInspection(const QString &outcome)
 
 void Shell::renderSelection()
 {
+    viewport->setProperty("selectionCurrent",selection.isSet() && !selectionStale && engine &&
+        selection.generation==engine->stateGeneration && selection.revision==engine->stateRevision);
     for(auto dialog : findChildren<QDialog *>())
         if(auto form=dynamic_cast<ActionForm *>(dialog))
             if(form->objectName().startsWith("actionForm_mesh.") ||

@@ -33,6 +33,7 @@ ViewPresentation ViewPresentation::legacy()
     ViewPresentation p;
     p.lighting = Lighting::Legacy;
     p.gradientBackground = false;
+    p.showCube = p.showTriad = false;
     return p;
 }
 

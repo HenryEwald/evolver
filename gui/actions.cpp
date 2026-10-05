@@ -2433,6 +2433,16 @@ QList<ActionSpec> build()
             i==8?QString("// Perspective is display only"):QString("view_matrix[{row}][{column}] := {value}"));
         list.last().coverageRow=i==8?"display.zoom_fit_center":i<7?"display.rotate":"display.zoom_fit_center";
     }
+    const QStringList localIds={"iso2","iso3","iso4","set_home","save_view","preset0","preset1","preset2","animate","roll_left","roll_right"};
+    const QStringList localTitles={"Isometric 2","Isometric 3","Isometric 4","Set current as Home","Save view...","Evolver mouse preset","Fusion 360 mouse preset","ANSYS mouse preset","Animate view changes","Roll left 90 degrees","Roll right 90 degrees"};
+    for(int i=0;i<localIds.size();++i) {
+        const bool camera=i<3||i>=9;
+        list << make("viewport."+localIds[i],localTitles[i],"View",
+            camera?"Navigate the shared view_matrix; commit once.":"Local navigation preference or saved camera; no engine command until a view is restored.",
+            "viewport navigation camera preference","graphics.htm","graphics commands","model_loaded","",
+            camera?"view_matrix[{row}][{column}] := {value}":"// Local navigation preference");
+        list.last().coverageRow=camera?"display.rotate":"display.zoom_fit_center";
+    }
     return list;
 }
 

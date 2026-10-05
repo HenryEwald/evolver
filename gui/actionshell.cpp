@@ -277,6 +277,8 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
     }
     if(action.id.startsWith("viewport.")) {
         if(auto control=viewport->findChild<QAction *>(action.id)) {control->trigger();return true;}
+        for(auto control:findChildren<QAction *>())
+            if(control->property("navigationId").toString()==action.id) {control->trigger();return true;}
         return false;
     }
     const auto operandProblem=meshOperandProblem(action,values);

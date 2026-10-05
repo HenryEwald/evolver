@@ -460,6 +460,7 @@ QJsonObject Shell::workspaceDocument() const
     files.insert("last_source_save",lastSourceSavePath);
     document.insert("files",files);
     document.insert("layout",QString::fromLatin1(saveState().toBase64()));
+    document.insert("presentation",viewport->presentation.toJson());
     return document;
 }
 
@@ -553,6 +554,12 @@ bool Shell::loadWorkspace(const QString &path)
         workspaceNote="Workspace loaded. The model and camera are applied at the "
                       "engine's next ready boundary.";
     }
+    QStringList warnings;
+    viewport->setPresentation(ViewPresentation::fromJson(document.value("presentation").toObject(),&warnings));
+    if(!warnings.isEmpty()) {
+        workspaceNote+=" "+warnings.join("; ");
+        transcript->appendPlainText("[Workspace presentation: "+warnings.join("; ")+"]");
+    }
     renderFiles();
     pumpWorkspace();
     return true;
@@ -589,6 +596,10 @@ void Shell::pumpWorkspace()
         renderFiles(); return;
     }
     Camera restored;
+    if(dimension!=viewport->camera.dimension) {
+        workspaceNote="View saved for a different model dimension";
+        renderFiles();return;
+    }
     restored.dimension=dimension;
     restored.view.resize(dimension*dimension);
     for(int i=0;i<view.size();++i) restored.view[i]=view.at(i).toString().toDouble();

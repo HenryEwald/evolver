@@ -1,5 +1,17 @@
 # Native desktop console and fixture workspace
 
+The modeling viewport has a view cube, axis triad and View > Standard views.
+With viewport focus, use 1/3/7 for Front/Right/Top, Ctrl with those keys for
+the opposite views, 0 for isometric, H for Home, Z to frame the confirmed
+selection and P for Perspective (display only). Perspective changes the
+picture and picking, while exports and saved cameras use the engine view.
+View also offers Home, Set current as Home, Save view, named Views, animation
+and Evolver/Fusion 360/ANSYS mouse presets. Orbit pivots at the picked point;
+the wheel zooms toward the cursor. ANSYS right drag frames a rectangle.
+Preferences persist locally; workspaces include presentation and named views.
+Standard views require 3D. A 2D model has a planar triad; the cube is disabled
+above 3D because the engine owns that projection.
+
 The offline [desktop user guide](user-guide.html) covers common tasks,
 visual authoring, recovery and the terminal-to-GUI reference. Release
 validation and limits are recorded in

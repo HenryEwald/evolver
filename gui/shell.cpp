@@ -31,6 +31,9 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QComboBox>
+#include <QInputDialog>
+#include <QSettings>
+#include <QScreen>
 
 Shell::Shell()
 {
@@ -562,6 +565,48 @@ void Shell::attachEngine(Engine *controller)
             auto navigation=view->addMenu("Navigation");
             for(int i=0;i<viewport->navigationActions.size();++i)
                 (i<7?standards:navigation)->addAction(viewport->navigationActions[i]);
+            navigation->addAction(viewport->findChild<QAction *>("viewport.roll_left"));
+            navigation->addAction(viewport->findChild<QAction *>("viewport.roll_right"));
+            for(int i=0;i<3;++i) {
+                auto item=standards->addAction(QString("Isometric %1").arg(i+2));
+                item->setProperty("navigationId",QString("viewport.iso%1").arg(i+2));
+                connect(item,&QAction::triggered,this,[this,i] {
+                    const double directions[3][3]={{-1,1,1},{1,-1,1},{-1,-1,1}};viewport->standardView(directions[i]);
+                });
+            }
+            view->addAction(viewport->navigationActions[7]);
+            auto setHome=view->addAction("Set current as Home",this,[this] {
+                auto p=viewport->presentation;p.home=NamedView{"Home",viewport->camera.dimension,viewport->camera.view};viewport->setPresentation(p);
+            });setHome->setObjectName("setHomeViewAction");
+            setHome->setProperty("navigationId","viewport.set_home");
+            auto saveView=view->addAction("Save view...",this,[this] {
+                QInputDialog dialog(this);dialog.setWindowTitle("Save view");dialog.setLabelText("View name");
+                if(screen()&&!screen()->availableGeometry().intersects(frameGeometry()))dialog.move(pos()+QPoint(30,30));
+                if(dialog.exec()!=QDialog::Accepted || dialog.textValue().trimmed().isEmpty())return;
+                auto p=viewport->presentation;const auto name=dialog.textValue().trimmed();
+                NamedView saved{name,viewport->camera.dimension,viewport->camera.view};
+                bool replaced=false;for(auto &v:p.views)if(v.name==name){v=saved;replaced=true;}
+                if(!replaced)p.views.append(saved);
+                viewport->setPresentation(p);
+            });saveView->setObjectName("saveNamedViewAction");
+            saveView->setProperty("navigationId","viewport.save_view");
+            auto saved=view->addMenu("Views");saved->setObjectName("namedViewsMenu");
+            connect(saved,&QMenu::aboutToShow,this,[this,saved] {
+                saved->clear();for(const auto &v:viewport->presentation.views) saved->addAction(v.name,this,[this,v]{viewport->restoreView(v);});
+                if(saved->isEmpty()){auto empty=saved->addAction("No saved views");empty->setEnabled(false);}
+            });
+            auto perspective=viewport->navigationActions[8];perspective->setCheckable(true);perspective->setChecked(viewport->presentation.perspective);view->addAction(perspective);
+            auto presets=view->addMenu("Mouse preset");
+            const QStringList presetNames={"Evolver","Fusion 360","ANSYS"};
+            for(int i=0;i<3;++i) {
+                auto item=presets->addAction(presetNames[i]);item->setCheckable(true);item->setObjectName(QString("navigationPreset%1").arg(i));
+                item->setProperty("navigationId",QString("viewport.preset%1").arg(i));
+                connect(item,&QAction::triggered,this,[this,i] {auto p=viewport->presentation;p.preset=ViewPresentation::NavPreset(i);viewport->setPresentation(p);});
+                connect(presets,&QMenu::aboutToShow,this,[this,item,i]{item->setChecked(int(viewport->presentation.preset)==i);});
+            }
+            auto animate=view->addAction("Animate view changes");animate->setCheckable(true);animate->setChecked(viewport->presentation.animate);animate->setObjectName("animateViewAction");
+            animate->setProperty("navigationId","viewport.animate");
+            connect(animate,&QAction::triggered,this,[this](bool on){auto p=viewport->presentation;p.animate=on;viewport->setPresentation(p);});
         }
         auto restart=findChild<QToolBar *>("workspace")->addAction("Restart engine");
         restart->setObjectName("restartEngineAction");

@@ -1,6 +1,18 @@
 #include "unit.h"
 #include "presentation.h"
 
+UNIT_SUITE(navigationPresentation)
+{
+    const auto legacy=ViewPresentation::legacy();
+    u.check(!legacy.showCube && !legacy.showTriad, "Legacy keeps the pre-overlay pixel baseline");
+    auto p=ViewPresentation::studio();
+    p.preset=ViewPresentation::NavPreset::Ansys;p.animate=false;
+    p.home=NamedView{"Home",4,{1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}};
+    p.views.append(*p.home);
+    QStringList warnings;
+    u.check(ViewPresentation::fromJson(p.toJson(),&warnings)==p && warnings.isEmpty(), "navigation preferences and named views round trip exactly");
+}
+
 UNIT_SUITE(presentationJson)
 {
     ViewPresentation p = ViewPresentation::studio();
