@@ -7,6 +7,7 @@
 #include "actions.h"
 #include "engine.h"
 #include "shell.h"
+#include "viewport.h"
 #include <QAction>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -274,6 +275,10 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
                                     status.explanation+"]");
         return false;
     }
+    if(action.id.startsWith("viewport.")) {
+        if(auto control=viewport->findChild<QAction *>(action.id)) {control->trigger();return true;}
+        return false;
+    }
     const auto operandProblem=meshOperandProblem(action,values);
     if(!operandProblem.isEmpty()) {
         transcript->appendPlainText("["+action.title+" not sent: "+operandProblem+"]");
@@ -391,6 +396,7 @@ bool Shell::runAction(const QString &id,const QMap<QString,QString> &values,
 
 ActionForm *Shell::openActionForm(const QString &id)
 {
+    if(id.startsWith("viewport.")) {runAction(id,{},"Navigation");return nullptr;}
     // 21ae: these two have their own dialogs, which show the engine's help
     // text and its published working directory next to the same command.
     if(id=="session.help") { showCommandHelp(); return nullptr; }

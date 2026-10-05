@@ -335,7 +335,7 @@ void Shell::renderGeometry()
     }
     geometryShown=engine->geometrySnapshot;
     geometryGenerationShown=engine->geometryGeneration;
-    viewport->setSnapshot(snapshot);
+    viewport->setSnapshot(snapshot,engine->geometryGeneration);
 }
 
 // The GUI is a display device, so it asks the engine to publish a display once
@@ -401,8 +401,9 @@ void Shell::attachEngine(Engine *controller)
         // (D-031) like every other control, so it is in History and in an
         // exported reproduction script instead of being an invisible side
         // channel. It is still exactly the view_matrix assignments of D-029.
-        return engine && dispatch(command,"Camera");
+        return engine && engine->ready && !engine->busy() && engine->inputContext().isEmpty() && dispatch(command,"Camera");
     };
+    viewport->navigationStatus=[this](const QString &text) {statusBar()->showMessage(text);};
     viewport->cameraChanged=[this] {
         if(!viewport->previewing) return;
         statusBar()->showMessage("Camera preview - release to commit view_matrix to the engine");
@@ -474,6 +475,8 @@ void Shell::attachEngine(Engine *controller)
     };
     engine->exited=[this](int) { if(!isVisible()) return; if(closingEngine) close(); };
     engine->stateChanged=[this] {
+        if(geometryGenerationShown && geometryGenerationShown!=engine->stateGeneration)
+            viewport->clearSnapshot("Model reloaded; waiting for its geometry");
         renderState();
         // One plot sample per published boundary, then the panel is refreshed
         // from the published solver block. Neither asks the engine anything.
@@ -555,6 +558,10 @@ void Shell::attachEngine(Engine *controller)
                     "[Fit needs a published snapshot and a ready boundary]");
             });
             fit->setObjectName("fitViewAction");
+            auto standards=view->addMenu("Standard views");
+            auto navigation=view->addMenu("Navigation");
+            for(int i=0;i<viewport->navigationActions.size();++i)
+                (i<7?standards:navigation)->addAction(viewport->navigationActions[i]);
         }
         auto restart=findChild<QToolBar *>("workspace")->addAction("Restart engine");
         restart->setObjectName("restartEngineAction");

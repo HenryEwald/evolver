@@ -9,6 +9,8 @@
 #include "camera.h"
 #include "snapshot.h"
 #include "scenerenderer.h"
+#include "navigationcontroller.h"
+#include "viewcube.h"
 
 // The engine's own display settings, as published in the state snapshot's
 // `display` block (phase 17, D-055). The viewport reads them; it never assumes
@@ -35,7 +37,7 @@ public:
 
     // Adopt one complete published snapshot, including the camera the engine
     // published with it. A local preview in progress is not overwritten.
-    void setSnapshot(const Snapshot &snapshot);
+    void setSnapshot(const Snapshot &snapshot, quint64 generation = 0);
     // Adopt the engine's published display settings. Nothing is inferred: a
     // setting the engine has not published keeps its previous value, and the
     // block as a whole is marked unknown until one arrives.
@@ -74,6 +76,16 @@ public:
     std::function<bool(const QString &)> submitCommand;
     // Set by the shell: called whenever the drawn camera changes.
     std::function<void()> cameraChanged;
+    std::function<void(const QString &)> navigationStatus;
+    NavigationController navigation;
+    QList<QAction *> navigationActions;
+    void sceneCentre(double out[3]) const;
+    void standardView(const double direction[3]);
+    void homeView();
+    void restoreView(const NamedView &);
+    void zoomToSelection();
+    ViewCube::Hit cubeHit(const QPointF &) const;
+    void activateCube(const ViewCube::Hit &);
 
     // ---- phase 12: picking -----------------------------------------------
     // One pick answers with the packed, oriented source element ID the engine
@@ -89,6 +101,7 @@ public:
         bool synthetic = false;     // the primitive carried NULLID
         double distancePixels = 0;
         double depth = 0;
+        double point[3] = {0,0,0};
     };
     Pick pickAt(const QPoint &pixel) const;
     // Model display space to this widget's pixels, through exactly the
@@ -163,6 +176,8 @@ private:
     quint64 highlightId = 0;
     QPoint pressed;
     bool dragged = false;
+    quint64 modelGeneration = 0;
+    Camera loadedCamera;
     QVector<QVector3D> authorPoints;
     QVector<QPair<int,int>> authorEdges;
     QVector<AuthorFacetOverlay> authorFacets;

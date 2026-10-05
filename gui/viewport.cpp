@@ -9,13 +9,27 @@
 #include <QPainter>
 #include <QFont>
 #include <cmath>
+#include <QAction>
+#include <QApplication>
 
 
-Viewport::Viewport(QWidget *parent) : QOpenGLWidget(parent)
+Viewport::Viewport(QWidget *parent) : QOpenGLWidget(parent), navigation(*this)
 {
     setFocusPolicy(Qt::StrongFocus);
     setAccessibleName("Model viewport");
     setMinimumSize(240, 180);
+    const QStringList names={"Front","Right","Top","Back","Left","Bottom","Isometric","Home","Perspective (display only)","Zoom to selection"};
+    const QStringList keys={"1","3","7","Ctrl+1","Ctrl+3","Ctrl+7","0","H","P","Z"};
+    const QStringList ids={"front","right","top","back","left","bottom","isometric","home","perspective","selection"};
+    for(int i=0;i<keys.size();++i) {
+        auto action=new QAction(names[i],this);action->setShortcut(QKeySequence(keys[i]));
+        action->setObjectName("viewport."+ids[i]);
+        action->setShortcutContext(Qt::WidgetShortcut);addAction(action);navigationActions<<action;
+        connect(action,&QAction::triggered,this,[this,i] {
+            const int codes[]={Qt::Key_1,Qt::Key_3,Qt::Key_7,Qt::Key_1,Qt::Key_3,Qt::Key_7,Qt::Key_0,Qt::Key_H,Qt::Key_P,Qt::Key_Z};
+            QKeyEvent event(QEvent::KeyPress,codes[i],i>=3&&i<=5?Qt::ControlModifier:Qt::NoModifier);keyPressEvent(&event);
+        });
+    }
 }
 
 Viewport::~Viewport()
@@ -56,8 +70,10 @@ void Viewport::initializeGL()
     glEnable(GL_DEPTH_TEST);
 }
 
-void Viewport::setSnapshot(const Snapshot &next)
+void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
 {
+    if (generation != modelGeneration) { navigation.cancelAnimation(); previewing=false; committed=Camera(); loadedCamera=Camera(); }
+    modelGeneration=generation;
     scene = next;
     sceneDirty = true;
     if (!scene.valid) {
@@ -73,6 +89,8 @@ void Viewport::setSnapshot(const Snapshot &next)
         arrived.dimension = scene.viewDimension;
         arrived.view = scene.view;
         published = arrived;
+        committed = Camera();
+        if (loadedCamera.isEmpty()) loadedCamera=arrived;
         if (!previewing) camera = arrived;
     } else {
         camerastate = "\nThe engine published no view matrix; using a local camera";
@@ -88,6 +106,8 @@ void Viewport::setSnapshot(const Snapshot &next)
 
 void Viewport::clearSnapshot(const QString &why)
 {
+    navigation.cancelAnimation();
+    loadedCamera=Camera();
     scene = Snapshot();
     sceneRenderer.setScene(scene, settings, presentation, highlight, highlightId);
     sceneDirty = true;
@@ -167,6 +187,7 @@ void Viewport::paintGL()
         ++frames;
     }
     QPainter painter(this);
+    if(live && !authorMode) navigation.paint(painter);
     if (authorMode) {
         painter.setRenderHint(QPainter::Antialiasing);
         painter.fillRect(rect(),QColor(20,24,32));
@@ -367,6 +388,11 @@ Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
         return visible;
     };
     const double x = pixel.x(), y = pixel.y();
+    double candidate[3]={0,0,0};
+    auto unproject = [&](double px,double py,double depth) {
+        QVector4D q=(projectionMatrix()*camera.modelView()).inverted()*QVector4D(2*px/width()-1,1-2*py/height(),depth,1);
+        for(int k=0;k<3;++k)candidate[k]=q[k]/q.w();
+    };
     auto consider = [&](int type, quint64 id, int transform, double distance,
                         double depth) {
         if (distance > (type == ElementKey::Vertex ? vertexPickPixels
@@ -383,6 +409,7 @@ Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
         best.hit = true; best.type = type; best.id = id;
         best.transformIndex = transform; best.synthetic = id == 0;
         best.distancePixels = distance; best.depth = depth;
+        for(int k=0;k<3;++k)best.point[k]=candidate[k];
     };
     auto segment = [&](const double a[3], const double b[3], double *depth) {
         const double dx = b[0] - a[0], dy = b[1] - a[1];
@@ -391,6 +418,7 @@ Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
         t = qBound(0.0, t, 1.0);
         const double px = a[0] + t * dx - x, py = a[1] + t * dy - y;
         *depth = a[2] + t * (b[2] - a[2]);
+        unproject(px+x,py+y,*depth);
         return std::sqrt(px * px + py * py);
     };
     for (const auto &e : scene.edges) {
@@ -398,6 +426,7 @@ Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
         if (!project(e.point[0], p[0]) || !project(e.point[1], p[1])) continue;
         for (int i = 0; i < 2; ++i) {
             const double d = std::hypot(p[i][0] - x, p[i][1] - y);
+            for(int k=0;k<3;++k)candidate[k]=e.point[i][k];
             if (e.vertexId[i]) consider(ElementKey::Vertex, e.vertexId[i],
                                         e.transformIndex, d, p[i][2]);
         }
@@ -412,6 +441,7 @@ Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
         if (!visible) continue;
         for (int i = 0; i < 3; ++i) {
             const double d = std::hypot(p[i][0] - x, p[i][1] - y);
+            for(int k=0;k<3;++k)candidate[k]=f.point[i][k];
             if (f.vertexId[i]) consider(ElementKey::Vertex, f.vertexId[i],
                                         f.transformIndex, d, p[i][2]);
             double depth = 0;
@@ -436,6 +466,7 @@ Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
         const double c = 1 - a - b;
         if (a < 0 || b < 0 || c < 0) continue;
         const double depth = a * p[0][2] + b * p[1][2] + c * p[2][2];
+        unproject(x,y,depth);
         consider(ElementKey::Facet, f.facetId, f.transformIndex, 0, depth);
     }
     return best;
@@ -443,50 +474,25 @@ Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
 
 void Viewport::mousePressEvent(QMouseEvent *event)
 {
-    setFocus();
-    last = event->position().toPoint();
-    pressed = last;
-    dragged = false;
+    setFocus(); pressed=last=event->position().toPoint(); dragged=false;
+    if(!authorMode && scene.valid) navigation.press(event);
 }
-
 void Viewport::mouseMoveEvent(QMouseEvent *event)
 {
-    const QPoint now = event->position().toPoint();
-    const QPoint delta = now - last;
-    if (delta.isNull()) return;
-    last = now;
-    if (!(event->buttons() & (Qt::LeftButton | Qt::MiddleButton))) return;
-    if ((now - pressed).manhattanLength() > 3) dragged = true;
-    if(authorMode) return;
-    if (!scene.valid || camera.isEmpty()) {      // provisional fixture only
-        if (event->buttons() & Qt::LeftButton) {
-            yaw += delta.x(); pitch += delta.y(); update();
-        }
-        return;
-    }
-    const bool panning = (event->buttons() & Qt::MiddleButton) ||
-                         (event->modifiers() & Qt::ShiftModifier);
-    if (panning) pan(delta.x(), delta.y());
-    else orbit(delta.x(), delta.y());
+    const QPoint now=event->position().toPoint();
+    if((now-pressed).manhattanLength()>3 && event->buttons()) dragged=true;
+    if(authorMode)return;
+    if(scene.valid) {navigation.move(event);return;}
+    if(event->buttons()&Qt::LeftButton) {QPoint delta=now-last;yaw+=delta.x();pitch+=delta.y();update();}
+    last=now;
 }
-
 void Viewport::mouseReleaseEvent(QMouseEvent *event)
 {
-    // Dragging stays local and responsive; the engine sees one command at the
-    // end of the gesture, at a valid boundary.
     if(authorMode) {
-        if(!dragged && event->button()==Qt::LeftButton && authorClicked)
-            authorClicked(authorCoordinate(event->position().toPoint()));
-        dragged=false; return;
-    }
-    if (previewing) commitCamera();
-    // A click that did not drag is a pick. Navigation and selection therefore
-    // share one button without either stealing the other's gesture.
-    if (!dragged && event->button() == Qt::LeftButton && picked)
-        picked(pickAt(event->position().toPoint()));
-    dragged = false;
+        if(!dragged && event->button()==Qt::LeftButton && authorClicked) authorClicked(authorCoordinate(event->position().toPoint()));
+    } else if(scene.valid && !navigation.release(event) && event->button()==Qt::LeftButton && picked) picked(pickAt(event->position().toPoint()));
+    dragged=false;
 }
-
 QPointF Viewport::authorPixel(const QVector3D &point) const
 {
     const double scale=qMax(40.0,qMin(width(),height())/4.0);
@@ -525,16 +531,24 @@ void Viewport::clearAuthorOverlay()
 
 void Viewport::wheelEvent(QWheelEvent *event)
 {
-    const double notches = event->angleDelta().y() / 120.0;
-    if (notches == 0.0 || !scene.valid) { QOpenGLWidget::wheelEvent(event); return; }
-    zoomBy(std::pow(zoomPerNotch, notches));
-    commitCamera();
-    event->accept();
+    if(authorMode || !scene.valid) {QOpenGLWidget::wheelEvent(event);return;}
+    navigation.wheel(event);
 }
-
 void Viewport::keyPressEvent(QKeyEvent *event)
 {
     if (!scene.valid || camera.isEmpty()) { QOpenGLWidget::keyPressEvent(event); return; }
+    const bool back=event->modifiers()&Qt::ControlModifier;
+    double direction[3]={0,0,0};
+    switch(event->key()) {
+    case Qt::Key_1: direction[0]=back?-1:1;standardView(direction);return;
+    case Qt::Key_3: direction[1]=back?-1:1;standardView(direction);return;
+    case Qt::Key_7: direction[2]=back?-1:1;standardView(direction);return;
+    case Qt::Key_0: direction[0]=direction[1]=direction[2]=1;standardView(direction);return;
+    case Qt::Key_H: homeView();return;
+    case Qt::Key_Z: zoomToSelection();return;
+    case Qt::Key_P: {auto p=presentation;p.perspective=!p.perspective;setPresentation(p);return;}
+    }
+    navigation.cancelAnimation();
     const double step = 6.0 / degreesPerPixel;       // one engine graphics step
     switch (event->key()) {
     case Qt::Key_Left:  orbit(-step, 0); break;
@@ -564,3 +578,61 @@ QMatrix4x4 Viewport::projectionMatrix() const
     const double aspect = double(qMax(1, height())) / qMax(1, width());
     return presentation.perspective ? camera.perspectiveProjection(aspect) : camera.projection(aspect);
 }
+
+void Viewport::sceneCentre(double out[3]) const
+{
+    double low[3],high[3];const bool found=scene.bounds(low,high);
+    for(int k=0;k<3;++k)out[k]=found?(low[k]+high[k])/2:0;
+}
+void Viewport::standardView(const double direction[3])
+{
+    if(!scene.valid)return;
+    if(scene.spaceDimension!=3) {if(navigationStatus)navigationStatus("Standard views need a three-dimensional model");return;}
+    double centre[3];sceneCentre(centre);QString note;
+    const auto target=Navigation::standardTarget(camera,centre,direction,&note);
+    navigation.animateTo(target);
+    if(!note.isEmpty()&&navigationStatus)navigationStatus(note);
+}
+void Viewport::restoreView(const NamedView &view)
+{
+    if(view.dimension!=camera.dimension) {if(navigationStatus)navigationStatus("View saved for a different model dimension");return;}
+    Camera target;target.dimension=view.dimension;target.view=view.view;
+    if(target.isEmpty())return;
+    if(target.dimension==4&&target.decompose().similarity)navigation.animateTo(target.decompose());
+    else {navigation.cancelAnimation();camera=target;previewing=true;update();commitCamera();}
+}
+void Viewport::homeView()
+{
+    if(scene.spaceDimension!=3) {if(navigationStatus)navigationStatus("Standard views need a three-dimensional model");return;}
+    if(presentation.home)restoreView(*presentation.home);
+    else restoreView({"Loaded view",loadedCamera.dimension,loadedCamera.view});
+}
+void Viewport::zoomToSelection()
+{
+    if(highlight<0) {if(navigationStatus)navigationStatus("Select an element first");return;}
+    if(camera.dimension!=4) {if(navigationStatus)navigationStatus("Standard views need a three-dimensional model");return;}
+    double low[3]={INFINITY,INFINITY,INFINITY},high[3]={-INFINITY,-INFINITY,-INFINITY};
+    bool found=false;
+    auto add=[&](const double p[3]) {found=true;for(int k=0;k<3;++k){low[k]=qMin(low[k],p[k]);high[k]=qMax(high[k],p[k]);}};
+    for(const auto &e:scene.edges) {
+        if(highlight==ElementKey::Edge&&e.edgeId==highlightId)for(const auto &p:e.point)add(p);
+        if(highlight==ElementKey::Vertex)for(int i=0;i<2;++i)if(e.vertexId[i]==highlightId)add(e.point[i]);
+    }
+    for(const auto &f:scene.facets) {
+        if(highlight==ElementKey::Facet&&f.facetId==highlightId)for(const auto &p:f.point)add(p);
+        for(int i=0;i<3;++i) {
+            if(highlight==ElementKey::Vertex&&f.vertexId[i]==highlightId)add(f.point[i]);
+            if(highlight==ElementKey::Edge&&f.edgeId[i]==highlightId){add(f.point[i]);add(f.point[(i+1)%3]);}
+        }
+    }
+    if(!found) {if(navigationStatus)navigationStatus("Select an element first");return;}
+    Camera fitted=camera;fitted.fit(low,high);auto target=fitted.decompose();auto now=camera.decompose();
+    double centre[3],q[3];for(int k=0;k<3;++k)centre[k]=(low[k]+high[k])/2;fitted.viewPoint(centre,q);
+    for(int i=0;i<3;++i) {
+        double rc=0;for(int j=0;j<3;++j){target.rotation[i][j]=now.rotation[i][j];rc+=target.rotation[i][j]*centre[j];}
+        target.translation[i]=q[i]-target.scale*rc;
+    }
+    navigation.animateTo(target);
+}
+ViewCube::Hit Viewport::cubeHit(const QPointF &) const {return {};}
+void Viewport::activateCube(const ViewCube::Hit &) {}

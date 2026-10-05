@@ -2422,6 +2422,17 @@ QList<ActionSpec> build()
         "commands.htm","keylogfile","","",
         "keylogfile off",{},true);
 
+    // VD-2 / VP2: these controls compute an ordinary shared camera, then the
+    // viewport commits its round-trip values once through Shell::dispatch.
+    const QStringList navigationIds={"front","right","top","back","left","bottom","isometric","home","perspective","selection"};
+    const QStringList navigationTitles={"Front","Right","Top","Back","Left","Bottom","Isometric","Home","Perspective (display only)","Zoom to selection"};
+    for(int i=0;i<navigationIds.size();++i) {
+        list << make("viewport."+navigationIds[i],navigationTitles[i],"View",
+            i==8?"Local viewing aid; never changes the engine camera or exports.":"Navigate the shared view_matrix; commit once at the end of the transition.",
+            "viewport navigation orientation camera","graphics.htm","graphics commands","model_loaded","",
+            i==8?QString("// Perspective is display only"):QString("view_matrix[{row}][{column}] := {value}"));
+        list.last().coverageRow=i==8?"display.zoom_fit_center":i<7?"display.rotate":"display.zoom_fit_center";
+    }
     return list;
 }
 
