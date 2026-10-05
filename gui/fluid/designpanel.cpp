@@ -19,6 +19,20 @@
 #include <QStatusBar>
 #include <QTreeWidget>
 #include <QVBoxLayout>
+#include <QTabBar>
+#include <QStackedWidget>
+#include <QToolBar>
+#include <QToolButton>
+#include <QTableWidget>
+#include <QCheckBox>
+#include <QPushButton>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QSaveFile>
+#include <QJsonDocument>
+#include <QFile>
+#include <QTimer>
+#include "generator.h"
 
 namespace {
 const QStringList roles={"Liquid","Gas","Wall","Pinned edge","Ghost"};
@@ -94,6 +108,7 @@ void Shell::buildDesignWorkspace()
         }
     }
     designUndo.setClean(); renderDesign(); designDock->hide(); propertiesDock->hide();
+    buildDesignTools();
     viewport->designPicked=[this](const auto &pick){pickDesignFace(pick);};
     viewport->designDragStarted=[this] {
         const auto f=design.feature(designSelection);if(!f)return false;
@@ -166,6 +181,7 @@ void Shell::setDesignMode(bool on)
         else if(dock->property("beforeDesignVisible").toBool()) dock->show();
     }
     designDock->setVisible(on); propertiesDock->setVisible(on);
+    designTools->setVisible(on);
     for(auto shortcut:findChildren<QShortcut *>()) {
         if(shortcut->objectName().startsWith("design")) shortcut->setEnabled(on);
         if(shortcut->objectName().startsWith("author")) shortcut->setEnabled(!on);
@@ -198,6 +214,7 @@ void Shell::renderDesign()
     tree->expandAll(); tree->blockSignals(false);
     auto scroll=static_cast<QScrollArea *>(propertiesDock->widget());
     auto old=scroll->takeWidget(); if(old) old->deleteLater();
+    if(old) {old->hide();for(auto child:old->findChildren<QObject *>())child->setObjectName(QString());}
     auto panel=new QWidget; auto form=new QFormLayout(panel); scroll->setWidget(panel);
     const auto selected=designSelection;
     auto text=[&](const QString &label,const QString &key,const QString &value,
@@ -267,5 +284,181 @@ void Shell::renderDesign()
             Fluid::Evaluator e(design);QString why;
             viewport->designAnchor={e.length(f->origin.x,&why).value_or(0),e.length(f->origin.y,&why).value_or(0),e.length(f->origin.z,&why).value_or(0)};
         }
+    }
+    if(designTools)renderDesignTools();
+}
+
+void Shell::buildDesignTools()
+{
+    auto centre=new QWidget;auto layout=new QVBoxLayout(centre);layout->setContentsMargins(0,0,0,0);
+    takeCentralWidget();setCentralWidget(centre);
+    designTools=new QWidget;auto tools=new QVBoxLayout(designTools);tools->setContentsMargins(0,0,0,0);
+    auto tabs=new QTabBar;tabs->setObjectName("designTabs");for(const auto &name:QStringList{"Create","Modify","Fluid","Mesh"})tabs->addTab(name);
+    auto pages=new QStackedWidget;pages->setObjectName("designToolPages");tools->addWidget(tabs);tools->addWidget(pages);
+    layout->addWidget(designTools);layout->addWidget(viewport,1);designTools->hide();
+    auto create=new QToolBar;pages->addWidget(create);
+    for(int i=0;i<9;++i) {
+        auto a=create->addAction(kinds[i]);a->setObjectName("designCreate_"+QString::number(i));a->setData(i);
+        connect(a,&QAction::triggered,this,[this,i]{runDesignAction("design.create_"+QString::number(i));});
+        auto button=create->widgetForAction(a);button->setObjectName(a->objectName()+"Button");
+    }
+    auto modify=new QToolBar;pages->addWidget(modify);
+    for(const auto &id:QStringList{"move","rotate","place","duplicate","delete","suppress"}) {
+        auto a=modify->addAction(id=="place"?"Place on face":id);a->setObjectName("design_"+id);
+        connect(a,&QAction::triggered,this,[this,id]{runDesignAction("design."+id);});modify->widgetForAction(a)->setObjectName(a->objectName()+"Button");
+    }
+    pages->addWidget(new QWidget);pages->addWidget(new QWidget);
+    connect(tabs,&QTabBar::currentChanged,this,[this,pages](int index){pages->setCurrentIndex(index);renderDesignTools();});
+    QMenu *file=nullptr;for(auto a:menuBar()->actions())if(a->menu()&&QString(a->text()).remove('&')=="File")file=a->menu();
+    if(file)for(const auto &id:QStringList{"new","open","save","save_as"}) {
+        auto a=file->addAction(id=="new"?"New design":id=="open"?"Open design...":id=="save"?"Save design":"Save design As...");a->setObjectName("designFile_"+id);
+        connect(a,&QAction::triggered,this,[this,id]{runDesignAction("design."+id);});
+    }
+}
+
+bool Shell::runDesignAction(const QString &id)
+{
+    if(!designDock) buildDesignWorkspace();
+    if(!designMode)if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(2);
+    const auto operation=id.section('.',1);
+    if(operation=="new") {
+        if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
+        design=Fluid::FluidDesign::empty();designPath.clear();designSelection.clear();designHidden.clear();designMeshPreview=false;designUndo.clear();designUndo.setClean();renderDesign();return true;
+    }
+    if(operation=="open"||operation=="save"||operation=="save_as") {
+        const auto path=operation=="open"?QFileDialog::getOpenFileName(this,"Open design",designPath,"Fluid designs (*.evfd);;All files (*)"):
+            operation=="save"&&!designPath.isEmpty()?designPath:QFileDialog::getSaveFileName(this,"Save design",designPath.isEmpty()?"design.evfd":designPath,"Fluid designs (*.evfd)");
+        if(path.isEmpty())return false;QString why;const bool ok=operation=="open"?openDesign(path,&why):saveDesign(path,&why);
+        if(!ok)statusBar()->showMessage(why);return ok;
+    }
+    if(operation.startsWith("create_")) {
+        const int kind=operation.mid(7).toInt();if(kind<0||kind>8)return false;
+        const auto scene=viewport->designScene();double extent=0;for(int i=0;i<3;++i)extent=qMax(extent,scene.high[i]-scene.low[i]);
+        const double length=extent>0?Fluid::fromSI(Fluid::Quantity::Length,design.units.length,extent/4):Fluid::fromSI(Fluid::Quantity::Length,design.units.length,0.001);
+        auto value=[&](double scale=1){return QString::number(length*scale,'g',17);};
+        auto after=design;Fluid::Feature feature;feature.id=Authoring::newAuthorId();feature.kind=Fluid::FeatureKind(kind);feature.name=kinds[kind]+" "+QString::number(design.features.size()+1);
+        feature.role=kind==4||kind==7||kind==8?Fluid::Role::Wall:kind==6?Fluid::Role::PinnedEdge:Fluid::Role::Liquid;
+        for(const auto &f:design.fluids)if(!f.ambient){feature.fluid=f.id;break;}
+        if(kind==0||kind==4||kind==8){feature.dims={{"width",value()},{"depth",value()},{kind==4?"thickness":"height",value(kind==4?0.1:1)}};if(kind==8)feature.dims["wall"]=value(0.1);}
+        else {feature.dims={{"radius",value(0.5)}};if(kind==1||kind==5||kind==7)feature.dims["height"]=value();if(kind==3)feature.dims["contact_angle"]="90";if(kind==7)feature.dims["wall"]=value(0.1);}
+        after.features<<feature;designSelection=feature.id;applyDesignEdit(after,"Create "+kinds[kind]);
+        if(design.features.size()==1)viewport->fit();return true;
+    }
+    if(operation=="move"||operation=="rotate") {viewport->designRotate=operation=="rotate";viewport->update();return true;}
+    if(operation=="place") {if(!design.feature(designSelection))return false;designPlaceStage=1;statusBar()->showMessage("Pick the moving feature face, then a target face");return true;}
+    auto after=design;
+    if(operation=="duplicate") {
+        auto f=design.feature(designSelection);if(!f)return false;auto copy=*f;copy.id=Authoring::newAuthorId();copy.name+=" copy";after.features<<copy;
+        for(const auto &a:design.angles)if(a.wall==f->id)after.angles.append({a.fluid,copy.id,a.degrees});designSelection=copy.id;
+    } else if(operation=="delete") {
+        after.features.removeIf([&](const auto &f){return f.id==designSelection;});after.angles.removeIf([&](const auto &a){return a.wall==designSelection;});
+    } else if(operation=="suppress") {for(auto &f:after.features)if(f.id==designSelection)f.suppressed=!f.suppressed;}
+    else if(operation=="preview_mesh") {designMeshPreview=true;renderDesign();return true;}
+    else return false;
+    applyDesignEdit(after,operation+" feature");return true;
+}
+
+bool Shell::saveDesign(const QString &path,QString *why)
+{
+    if(QFileInfo::exists(path)&&fileKind(path)!=FileKind::FluidDesign) {
+        if(why)*why=QFileInfo(path).fileName()+" is "+fileKindName(fileKind(path))+". Nothing was written.";return false;
+    }
+    QSaveFile file(path);if(!file.open(QIODevice::WriteOnly)||file.write(design.serialize())<0||!file.commit()){if(why)*why=file.errorString();return false;}
+    designPath=QFileInfo(path).absoluteFilePath();designUndo.setClean();renderDesign();renderFiles();return true;
+}
+bool Shell::openDesign(const QString &path,QString *why)
+{
+    QFile file(path);if(!file.open(QIODevice::ReadOnly)||file.size()>8*1024*1024){if(why)*why="Cannot read design (limit 8 MiB): "+file.errorString();return false;}
+    auto parsed=Fluid::FluidDesign::fromJson(QJsonDocument::fromJson(file.readAll()).object(),why);if(!parsed)return false;
+    if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
+    design=*parsed;designPath=QFileInfo(path).absoluteFilePath();designSelection.clear();designHidden.clear();designUndo.clear();designUndo.setClean();designMeshPreview=false;
+    renderDesign();viewport->fit();renderFiles();return true;
+}
+
+void Shell::renderDesignTools()
+{
+    auto tabs=findChild<QTabBar *>("designTabs");auto pages=findChild<QStackedWidget *>("designToolPages");if(!tabs||!pages)return;
+    // Rebuild only the selected form. Retire names immediately so queued Qt
+    // editingFinished signals and verification find the current controls.
+    const int index=tabs->currentIndex();if(index<2)return;
+    auto old=pages->widget(index);pages->removeWidget(old);old->hide();for(auto child:old->findChildren<QObject *>())child->setObjectName(QString());old->deleteLater();
+    auto page=new QWidget;auto form=new QFormLayout(page);auto scroll=new QScrollArea;scroll->setWidgetResizable(true);scroll->setMaximumHeight(280);scroll->setWidget(page);pages->insertWidget(index,scroll);pages->setCurrentIndex(index);
+    auto text=[&](QString label,QString key,QString value,std::function<void(Fluid::FluidDesign &,QString)> setter,bool optional=false) {
+        auto row=new QWidget;auto layout=new QHBoxLayout(row);layout->setContentsMargins(0,0,0,0);
+        auto input=new QLineEdit(value);input->setObjectName("design_"+key);auto error=new QLabel;error->setWordWrap(true);layout->addWidget(input);layout->addWidget(error);form->addRow(label,row);
+        auto validate=[this,input,error,optional]{QString why;if(!optional||!input->text().isEmpty())Fluid::Evaluator(design).value(input->text(),&why);error->setText(why);};
+        connect(input,&QLineEdit::textChanged,this,[validate]{validate();});validate();
+        connect(input,&QLineEdit::editingFinished,this,[this,input,key,setter]{auto after=design;setter(after,input->text());applyDesignEdit(after,"Edit "+key,fieldId(design.id,key));});
+    };
+    if(index==2) {
+        if(const auto selected=design.feature(designSelection)) {
+            auto role=new QComboBox;role->setObjectName("designFluid_role");role->addItems(roles);role->setCurrentIndex(int(selected->role));form->addRow("Selected role",role);
+            const auto id=selected->id;connect(role,&QComboBox::activated,this,[this,id](int i){auto d=design;for(auto &f:d.features)if(f.id==id)f.role=Fluid::Role(i);applyDesignEdit(d,"Set role");});
+        }
+        auto table=new QTableWidget(int(design.fluids.size()),4);table->setObjectName("designFluids");
+        table->setHorizontalHeaderLabels({"Name","Tension ("+design.units.tension+")","Density ("+design.units.density+")","Source"});
+        for(int row=0;row<design.fluids.size();++row){const auto &f=design.fluids[row];const QStringList values={f.name,f.tension,f.density,f.source};
+            for(int col=0;col<4;++col){auto item=new QTableWidgetItem(values[col]);if(col==3)item->setFlags(item->flags()&~Qt::ItemIsEditable);table->setItem(row,col,item);}}
+        table->setMaximumHeight(120);form->addRow(table);
+        connect(table,&QTableWidget::cellChanged,this,[this,table](int row,int col){if(row>=design.fluids.size()||col==3)return;auto after=design;auto &f=after.fluids[row];const auto v=table->item(row,col)->text();if(col==0)f.name=v;else if(col==1)f.tension=v;else f.density=v;applyDesignEdit(after,"Edit fluid",fieldId(f.id,QString::number(col)));});
+        auto library=new QComboBox;library->setObjectName("designFluidLibrary");for(const auto &f:Fluid::library())library->addItem(f.name);
+        auto add=new QPushButton("Add from library");add->setObjectName("designAddLibraryFluid");auto custom=new QPushButton("Add custom fluid");custom->setObjectName("designAddCustomFluid");
+        auto row=new QWidget;auto layout=new QHBoxLayout(row);layout->setContentsMargins(0,0,0,0);layout->addWidget(library);layout->addWidget(add);layout->addWidget(custom);form->addRow(row);
+        form->addRow(new QLabel("Reference value; verify for your material"));
+        connect(add,&QPushButton::clicked,this,[this,library]{auto values=Fluid::library();if(library->currentIndex()<0)return;auto f=values[library->currentIndex()];auto d=design;
+            d.fluids.append({Authoring::newAuthorId(),f.name,QString::number(Fluid::fromSI(Fluid::Quantity::Tension,d.units.tension,f.tension),'g',17),QString::number(Fluid::fromSI(Fluid::Quantity::Density,d.units.density,f.density),'g',17),f.source,false});applyDesignEdit(d,"Add library fluid");});
+        connect(custom,&QPushButton::clicked,this,[this]{auto d=design;d.fluids.append({Authoring::newAuthorId(),"Custom","72.75","998.21","User supplied",false});applyDesignEdit(d,"Add custom fluid");});
+        for(int i=0;i<design.fluids.size();++i)for(int j=i+1;j<design.fluids.size();++j)if(!design.fluids[i].ambient&&!design.fluids[j].ambient) {
+            const auto a=design.fluids[i].id,b=design.fluids[j].id;QString tension;for(auto t:design.tensions)if((t.a==a&&t.b==b)||(t.a==b&&t.b==a))tension=t.tension;
+            text(design.fluids[i].name+" / "+design.fluids[j].name+" ("+design.units.tension+")","interface_"+a+"_"+b,tension,[a,b](auto &d,QString v){for(auto &t:d.tensions)if((t.a==a&&t.b==b)||(t.a==b&&t.b==a)){t.tension=v;return;}d.tensions.append({a,b,v});},true);
+        }
+        for(const auto &wall:design.features)if(wall.role==Fluid::Role::Wall)for(const auto &liquid:design.fluids)if(!liquid.ambient) {
+            const auto wid=wall.id,fid=liquid.id;QString theta="90";for(const auto &a:design.angles)if(a.wall==wid&&a.fluid==fid)theta=a.degrees;
+            text(liquid.name+" / "+wall.name+" (deg)","theta_"+wid+"_"+fid,theta,[wid,fid](auto &d,QString v){for(auto &a:d.angles)if(a.wall==wid&&a.fluid==fid){a.degrees=v;return;}d.angles.append({fid,wid,v});});
+        }
+        auto gravity=new QCheckBox("Gravity enabled");gravity->setObjectName("designGravity");gravity->setChecked(design.gravity.enabled);form->addRow(gravity);
+        connect(gravity,&QCheckBox::toggled,this,[this](bool on){auto d=design;d.gravity.enabled=on;applyDesignEdit(d,"Set gravity");});
+        text("Gravity (m/s^2)","gravityMagnitude",design.gravity.magnitude,[](auto &d,QString v){d.gravity.magnitude=v;});
+        auto direction=new QComboBox;direction->setObjectName("designGravityPreset");direction->addItems({"-Z","+Z","-Y","Custom"});
+        const auto g=design.gravity.direction;direction->setCurrentIndex(g.x=="0"&&g.y=="0"&&g.z=="-1"?0:g.x=="0"&&g.y=="0"&&g.z=="1"?1:g.x=="0"&&g.y=="-1"&&g.z=="0"?2:3);
+        form->addRow("Direction",direction);connect(direction,&QComboBox::activated,this,[this](int i){auto d=design;if(i==3)return;d.gravity.direction=i==0?Fluid::Vec3Expr{"0","0","-1"}:i==1?Fluid::Vec3Expr{"0","0","1"}:Fluid::Vec3Expr{"0","-1","0"};applyDesignEdit(d,"Set gravity direction");});
+        text("gx","gx",g.x,[](auto &d,QString v){d.gravity.direction.x=v;});text("gy","gy",g.y,[](auto &d,QString v){d.gravity.direction.y=v;});text("gz","gz",g.z,[](auto &d,QString v){d.gravity.direction.z=v;});
+        Fluid::Evaluator e(design);QString why;QStringList diagnostics;const auto solids=Fluid::evaluate(design,&diagnostics);double volume=0;
+        for(const auto &s:solids)if(s.role==Fluid::Role::Liquid)volume+=s.volume;
+        const Fluid::FluidSpec *liquid=nullptr;for(const auto &s:solids)if(s.role==Fluid::Role::Liquid){liquid=design.fluid(design.feature(s.feature)->fluid);break;}
+        if(!liquid)for(const auto &f:design.fluids)if(!f.ambient){liquid=&f;break;}
+        auto numeric=[&](QString s){return e.value(s,&why).value_or(NAN);};
+        if(liquid&&design.ambient()) {
+            const double sigma=Fluid::toSI(Fluid::Quantity::Tension,design.units.tension,numeric(liquid->tension));
+            const double rho=Fluid::toSI(Fluid::Quantity::Density,design.units.density,numeric(liquid->density)),ambient=Fluid::toSI(Fluid::Quantity::Density,design.units.density,numeric(design.ambient()->density)),acceleration=numeric(design.gravity.magnitude);
+            const auto scales=Fluid::scales(sigma,rho,ambient,acceleration,design.gravity.enabled,volume);
+            QStringList summary;summary<<QString("sigma0: %1 N/m; L0: %2 m; Capillary length: %3 m").arg(scales.sigma0,0,'g',17).arg(scales.L0,0,'g',17).arg(std::sqrt(sigma/(std::fabs(rho-ambient)*acceleration)),0,'g',17);
+            for(const auto &f:design.fluids)if(!f.ambient) {
+                const double dr=Fluid::toSI(Fluid::Quantity::Density,design.units.density,numeric(f.density))-ambient;
+                const double b=Fluid::bond(dr,design.gravity.enabled?acceleration:0,scales.L0,Fluid::toSI(Fluid::Quantity::Tension,design.units.tension,numeric(f.tension)));
+                const double geometric=Fluid::bond(dr,design.gravity.enabled?acceleration:0,std::cbrt(volume),Fluid::toSI(Fluid::Quantity::Tension,design.units.tension,numeric(f.tension)));
+                summary<<QString("%1 Bond (L0): %2; Geometry Bond (cube root of liquid volume): %3").arg(f.name).arg(b,0,'g',17).arg(geometric,0,'g',17);
+                if(volume>0)summary<<Fluid::bondWarnings(geometric);
+            }
+            auto live=new QLabel(summary.join('\n'));live->setObjectName("designScales");live->setProperty("bond",Fluid::bond(rho-ambient,scales.g,scales.L0,scales.sigma0));live->setWordWrap(true);form->addRow(live);
+        }
+    } else {
+        text("Target edge length ("+design.units.length+")","meshLength",design.mesh.targetLength,[](auto &d,QString v){d.mesh.targetLength=v;});
+        if(const auto f=design.feature(designSelection)){const auto id=f->id;text("Feature override","meshOverride",f->meshLength,[id](auto &d,QString v){for(auto &f:d.features)if(f.id==id)f.meshLength=v;},true);}
+        auto order=new QComboBox;order->setObjectName("designMeshOrder");order->addItems({"linear","quadratic","lagrange"});order->setCurrentText(design.mesh.order);form->addRow("Element order",order);
+        connect(order,&QComboBox::activated,this,[this,order](int){auto d=design;d.mesh.order=order->currentText();applyDesignEdit(d,"Set mesh order");});
+        auto preview=new QPushButton("Preview mesh");preview->setObjectName("designPreviewMesh");form->addRow(preview);connect(preview,&QPushButton::clicked,this,[this]{runDesignAction("design.preview_mesh");});
+        auto diagnostics=new QLabel;diagnostics->setObjectName("designMeshDiagnostics");diagnostics->setWordWrap(true);form->addRow(diagnostics);
+    }
+    if(designMeshPreview && designMode) {
+        const auto generated=Fluid::generate(design);auto scene=viewport->designScene();scene.meshLines.clear();scene.contactLines.clear();
+        QStringList errors=generated.errors+generated.warnings;
+        if(generated.errors.isEmpty()) {
+            QMap<Fluid::Id,Fluid::Vec3> vertices;
+            for(const auto &v:generated.model.vertices){auto coordinates=v.coordinates;double values[3];for(int k=0;k<3;++k)values[k]=generated.model.advisoryValue(coordinates.value(k)).value_or(0)*generated.scales.L0;vertices[v.authorId]={values[0],values[1],values[2]};}
+            for(const auto &edge:generated.model.edges) {const auto a=vertices.value(edge.tail),b=vertices.value(edge.head);std::array<float,6> line={float(a.x),float(a.y),float(a.z),float(b.x),float(b.y),float(b.z)};
+                scene.meshLines<<line;if(!edge.properties.constraints.isEmpty())scene.contactLines<<line;}
+        }
+        viewport->setDesignScene(scene);if(auto label=findChild<QLabel *>("designMeshDiagnostics"))label->setText(errors.join('\n'));
     }
 }

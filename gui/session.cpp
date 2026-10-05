@@ -75,6 +75,7 @@ QPushButton *manualButton(QWidget *parent,const QString &name)
 QStringList Shell::unsavedDocuments() const
 {
     QStringList list;
+    if(!designUndo.isClean()) list<<"the Design document";
     if(authorDocument && authorDocument->isDirty()) list<<"the Author model";
     else if(authorTextPending()) list<<"the Author model's typed text";
     if(programPanel && (programPanel->editor.modified() || programPanel->textPending()))

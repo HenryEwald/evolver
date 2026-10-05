@@ -1,5 +1,19 @@
 # Native desktop console and fixture workspace
 
+Select **Design** in the workspace selector to build a fluid design. Browser
+visibility is display-only; Suppress and feature order are document edits.
+Properties accepts dimension and placement expressions and shows evaluation
+errors. Create inserts primitives; Modify offers move/rotate gizmos, Place on
+face (pick the selected planar face, then the target), Duplicate and Delete.
+Fluid edits materials, contact angles and gravity, with cited reference values,
+solver scales and a geometry-scale Bond check for unit mistakes. Mesh previews
+generated edges and highlights contact edges. These tools and the Design camera
+send no engine commands. Design Undo/Redo is separate from Author and simulation.
+File > New/Open/Save design uses `.evfd` JSON, protects other file kinds and
+prompts before unsaved changes are discarded. Study, Results and Sketch arrive
+in later phases. `--verify-design-workspace DIR` exercises this workspace with
+the real desktop OpenGL renderer.
+
 The modeling viewport has a view cube, axis triad and View > Standard views.
 With viewport focus, use 1/3/7 for Front/Right/Top, Ctrl with those keys for
 the opposite views, 0 for isometric, H for Home, Z to frame the confirmed

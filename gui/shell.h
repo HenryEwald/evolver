@@ -94,6 +94,12 @@ public:
     Fluid::DesignPick designMovingFace;
     Fluid::FluidDesign designDragBefore;
     void pickDesignFace(const Fluid::DesignPick &);
+    void buildDesignTools();
+    void renderDesignTools();
+    bool runDesignAction(const QString &);
+    bool saveDesign(const QString &,QString *why);
+    bool openDesign(const QString &,QString *why);
+    bool designMeshPreview=false;
     // ---- V06: visual expression builder (gui/expressions.cpp) ----------
     ExpressionPanel *expressionPanel=nullptr;
     QDockWidget *expressionDock=nullptr;
@@ -481,7 +487,7 @@ public:
     // that records how this session was set up, and *exports/screenshots*
     // that are pictures rather than state. Each writes a file whose kind is
     // detectable, and a save refuses to overwrite a file of another kind.
-    enum class FileKind { Unknown, Workspace, Snapshot, HistoryScript,
+    enum class FileKind { Unknown, Workspace, FluidDesign, Snapshot, HistoryScript,
                           Datafile, CommandFile, Export, Image };
     static FileKind fileKind(const QString &path);
     static QString fileKindName(FileKind);

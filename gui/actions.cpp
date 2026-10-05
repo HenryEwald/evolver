@@ -2443,6 +2443,19 @@ QList<ActionSpec> build()
             camera?"view_matrix[{row}][{column}] := {value}":"// Local navigation preference");
         list.last().coverageRow=camera?"display.rotate":"display.zoom_fit_center";
     }
+    const QStringList designIds={"new","open","save","save_as","move","rotate","place","duplicate","delete","suppress","preview_mesh"};
+    const QStringList designTitles={"New design","Open design...","Save design","Save design As...","Move feature","Rotate feature","Place on face","Duplicate feature","Delete feature","Suppress feature","Preview design mesh"};
+    for(int i=0;i<designIds.size();++i) {
+        list<<make("design."+designIds[i],designTitles[i],"Design","Edit the GUI-owned fluid design document; no engine command.",
+                   "fluid design local document","datafile.htm","vertices section","","","",{},false);
+        list.last().coverageRow="design.workspace";
+    }
+    const QStringList primitiveNames={"Box","Cylinder","Sphere","Spherical cap","Plate","Rod","Ring","Cylindrical tank","Box tank"};
+    for(int i=0;i<primitiveNames.size();++i) {
+        list<<make("design.create_"+QString::number(i),"Create "+primitiveNames[i],"Design","Insert a parametric primitive in the local Design document.",
+                   "fluid design primitive create","datafile.htm","vertices section","","","",{},false);
+        list.last().coverageRow="design.workspace";
+    }
     return list;
 }
 

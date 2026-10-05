@@ -126,9 +126,11 @@ Shell::FileKind Shell::fileKind(const QString &path)
     // whole document is parsed rather than the first bytes searched.
     if(head.trimmed().startsWith("{")) {
         QFile file(path);
-        if(file.open(QIODevice::ReadOnly) && file.size()<8*1024*1024 &&
-           QJsonDocument::fromJson(file.readAll()).object().value("kind").toString()==
-               QString::fromLatin1(workspaceKind)) return FileKind::Workspace;
+        if(file.open(QIODevice::ReadOnly) && file.size()<8*1024*1024) {
+            const auto kind=QJsonDocument::fromJson(file.readAll()).object().value("kind").toString();
+            if(kind==QString::fromLatin1(workspaceKind))return FileKind::Workspace;
+            if(kind=="evolver-fluid-design")return FileKind::FluidDesign;
+        }
     }
     if(head.contains(QString::fromLatin1(scriptMarker))) return FileKind::HistoryScript;
     // `src/dump.c do_dump()` writes this first line into every dump.
@@ -146,6 +148,7 @@ QString Shell::fileKindName(FileKind kind)
 {
     switch(kind) {
     case FileKind::Workspace: return "a GUI workspace";
+    case FileKind::FluidDesign: return "a fluid design";
     case FileKind::Snapshot: return "an engine runtime snapshot (dump)";
     case FileKind::HistoryScript: return "a GUI history script";
     case FileKind::Datafile: return "an Evolver datafile";
@@ -854,6 +857,7 @@ void Shell::renderFiles()
                                                      " - saved"):
                    QString("no source tab open"));
     lines<<"<b>Runtime snapshot</b> (engine dump): "+shown(lastSnapshotPath);
+    lines<<"<b>Fluid design</b> (GUI document): "+shown(designPath)+(designUndo.isClean()?" - saved":" - modified");
     lines<<"<b>Workspace</b> (session setup): "+shown(lastWorkspacePath);
     lines<<"<b>Last export</b>: "+shown(lastExportPath)+
            (lastExportFormat.isEmpty()?QString():" ("+lastExportFormat+")");

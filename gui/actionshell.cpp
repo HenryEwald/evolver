@@ -269,6 +269,7 @@ QString Shell::operandCurrentValue(const ActionSpec &action,const QMap<QString,Q
 bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &values,
                       const QString &origin,bool useLetterDefinition)
 {
+    if(action.id.startsWith("design."))return runDesignAction(action.id);
     const auto status=Actions::availability(action,publishedValues(),haveEngineState());
     if(!status.usable()) {
         transcript->appendPlainText("["+action.title+" not sent: "+
@@ -398,6 +399,7 @@ bool Shell::runAction(const QString &id,const QMap<QString,QString> &values,
 
 ActionForm *Shell::openActionForm(const QString &id)
 {
+    if(id.startsWith("design.")) {runDesignAction(id);return nullptr;}
     if(id.startsWith("viewport.")) {runAction(id,{},"Navigation");return nullptr;}
     // 21ae: these two have their own dialogs, which show the engine's help
     // text and its published working directory next to the same command.
@@ -444,6 +446,7 @@ void Shell::buildActionMenus()
             auto title=entry->text(); title.remove('&');
             if(title==action.menu) { target=entry->menu(); break; }
         }
+        if(!target && action.menu=="Design")target=menuBar()->addMenu("Design");
         if(!target) continue;
         // The provisional placeholder is replaced the first time a real action
         // lands in its menu.
@@ -495,6 +498,7 @@ void Shell::refreshActionAvailability()
                  "Sends the engine command \""+preview+"\"":
                  "Opens a form; sends \""+preview+"\" with these values"):
             status.explanation;
+        if(action->id.startsWith("design."))tip="Edits the local Design document; no engine command";
         const auto disclosure=Actions::letterDisclosure(*action,values,have);
         if(!disclosure.isEmpty()) tip+="\n"+disclosure;
         entry.value()->setToolTip(tip);
