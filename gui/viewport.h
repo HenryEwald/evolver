@@ -35,6 +35,7 @@ public:
     int frames = 0;
     int grantedSamples = -1;
     ViewPresentation presentation;
+    class ViewportHud *hud=nullptr;
     void setPresentation(const ViewPresentation &);
     QMatrix4x4 projectionMatrix() const;
     CameraMode cameraMode=CameraMode::Engine;
@@ -186,6 +187,7 @@ public:
     static constexpr double zoomPerNotch = 1.2;
 
 protected:
+    void resizeEvent(QResizeEvent *) override;
     void initializeGL() override;
     void paintGL() override;
     void mousePressEvent(QMouseEvent *) override;

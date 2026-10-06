@@ -1,0 +1,115 @@
+#include "viewporthud.h"
+#include "viewport.h"
+#include "theme.h"
+#include <QAction>
+#include <QMenu>
+#include <QToolButton>
+#include <QHBoxLayout>
+#include <QPainter>
+#include <QSettings>
+#include <QFileDialog>
+
+ViewportHud::ViewportHud(Viewport *parent) : QWidget(parent), viewport(parent)
+{
+    setObjectName("viewportHud");setAccessibleName("Viewport controls");
+    auto row=new QHBoxLayout(this);row->setContentsMargins(6,4,6,4);row->setSpacing(2);
+    QSettings settings("SurfaceEvolver","evolver-gui");
+    collapsed=!viewport->property("verification").toBool() && settings.value("viewport/hudCollapsed",false).toBool();
+    hide();
+}
+
+QToolButton *ViewportHud::button(QAction *action,const QString &icon)
+{
+    action->setProperty("themeIcon",icon);action->setIcon(Theme::icon(icon));
+    const auto title=action->text().remove('&');
+    action->setToolTip(title+(action->shortcut().isEmpty()?" (View menu)":" ("+action->shortcut().toString()+")"));
+    auto control=new QToolButton(this);control->setDefaultAction(action);
+    control->setToolButtonStyle(Qt::ToolButtonIconOnly);control->setAccessibleName(title);
+    control->setObjectName("hud_"+action->objectName());
+    if(action->menu())control->setPopupMode(QToolButton::InstantPopup);
+    layout()->addWidget(control);controls<<control;return control;
+}
+
+void ViewportHud::populate(QMenu *view,QToolButton *section)
+{
+    if(collapse)return;
+    auto action=[&](const QString &id,const QString &title,const QString &icon) {
+        auto a=new QAction(title,viewport);a->setObjectName(id);a->setProperty("navigationId",id);
+        a->setProperty("themeIcon",icon);a->setIcon(Theme::icon(icon));view->addAction(a);return a;
+    };
+    button(viewport->navigationActions[7],"house");
+    for(auto a:view->actions())if(a->objectName()=="fitViewAction")button(a,"maximize");
+    button(viewport->navigationActions[9],"focus");
+    for(auto a:view->actions())if(a->menu() && a->text()=="Standard views")button(a,"view-cube");
+    button(viewport->navigationActions[8],"camera");
+    auto styles=view->addMenu("Visual style");
+    for(int i=0;i<5;++i) {
+        auto a=action("viewport.style_"+QString::number(i),styleName(ViewPresentation::Style(i)),"eye");
+        view->removeAction(a);styles->addAction(a);a->setCheckable(true);
+        connect(a,&QAction::triggered,this,[this,i]{auto p=viewport->presentation;p.style=ViewPresentation::Style(i);viewport->setPresentation(p);});
+        connect(styles,&QMenu::aboutToShow,this,[this,a,i]{a->setChecked(int(viewport->presentation.style)==i);});
+    }
+    button(styles->menuAction(),"eye");
+    auto lights=view->addMenu("Lighting");
+    for(int i=0;i<2;++i) {
+        auto a=action("viewport.lighting_"+QString::number(i),i?"Legacy":"Studio","sun");
+        view->removeAction(a);lights->addAction(a);a->setCheckable(true);
+        connect(a,&QAction::triggered,this,[this,i]{auto p=viewport->presentation;p.lighting=ViewPresentation::Lighting(i);viewport->setPresentation(p);});
+        connect(lights,&QMenu::aboutToShow,this,[this,a,i]{a->setChecked(int(viewport->presentation.lighting)==i);});
+    }
+    button(lights->menuAction(),"sun");
+    // Reuse the VP4 action and options, including the route's stable object name.
+    section->setParent(this);layout()->addWidget(section);controls<<section;
+    section->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    section->defaultAction()->setProperty("themeIcon","scissors");section->defaultAction()->setIcon(Theme::icon("scissors"));
+    auto options=view->addMenu("Display options (local)");
+    using Flag=bool ViewPresentation::*;
+    const QList<Flag> flags={&ViewPresentation::xray,&ViewPresentation::grid,&ViewPresentation::edgeClasses,&ViewPresentation::vertexMarkers,&ViewPresentation::orientationTint};
+    const QStringList ids={"xray","grid","edges","vertices","tint"},titles={"X-ray","Ground grid","Edge classes","Vertex markers","Orientation tint"},icons={"ghost","grid-3x3","grid-2x2","circle-dot","eye"};
+    for(int i=0;i<flags.size();++i) {
+        auto a=action("viewport."+ids[i],titles[i],icons[i]);a->setCheckable(true);
+        if(i<2)button(a,icons[i]);else {view->removeAction(a);options->addAction(a);}
+        const auto field=flags[i];
+        connect(a,&QAction::triggered,this,[this,field](bool on){auto p=viewport->presentation;p.*field=on;viewport->setPresentation(p);});
+    }
+    auto shrink=action("viewport.shrink","Element shrink (0.15)","box");shrink->setCheckable(true);view->removeAction(shrink);options->addAction(shrink);
+    connect(shrink,&QAction::triggered,this,[this](bool on){auto p=viewport->presentation;p.shrink=on?.15:0;viewport->setPresentation(p);});
+    button(options->menuAction(),"settings-2");
+    auto shot=action("viewport.screenshot","Save viewport image...","image");
+    connect(shot,&QAction::triggered,this,[this]{const auto path=QFileDialog::getSaveFileName(viewport,"Save viewport image",{},"PNG image (*.png)");if(!path.isEmpty())viewport->grabFramebuffer().save(path);});
+    collapseAction=action("viewport.collapse","Collapse viewport controls","chevron-down");collapseAction->setCheckable(true);
+    collapse=button(collapseAction,"chevron-down");controls.removeOne(collapse);
+    connect(collapseAction,&QAction::triggered,this,[this](bool on){
+        collapsed=on;
+        if(!viewport->property("verification").toBool())QSettings("SurfaceEvolver","evolver-gui").setValue("viewport/hudCollapsed",collapsed);
+        sync(viewport->presentation,viewport->hasSnapshot(),viewport->snapshot().spaceDimension,false);
+        if(triggered)triggered("collapse");
+    });
+}
+
+void ViewportHud::sync(const ViewPresentation &p,bool hasModel,int dimension,bool sectionAvailable)
+{
+    Q_UNUSED(dimension);Q_UNUSED(sectionAvailable); // navigation and VP4 own their refusal reasons
+    setVisible(hasModel && !viewport->authorMode && collapse);
+    if(!collapse)return;
+    for(auto b:controls)b->setVisible(!collapsed);
+    collapseAction->setChecked(collapsed);
+    const QString title=collapsed?"Expand viewport controls":"Collapse viewport controls";
+    collapseAction->setText(title);collapseAction->setToolTip(title+" (View menu)");collapse->setAccessibleName(title);
+    const QList<QPair<QString,bool>> flags={{"xray",p.xray},{"grid",p.grid},{"edges",p.edgeClasses},{"vertices",p.vertexMarkers},{"tint",p.orientationTint},{"shrink",p.shrink>0}};
+    for(const auto &f:flags)if(auto a=viewport->findChild<QAction *>("viewport."+f.first))a->setChecked(f.second);
+    reposition();
+}
+
+void ViewportHud::reposition()
+{
+    if(layout())layout()->activate();adjustSize();
+    move(qMax(0,(viewport->width()-width())/2),qMax(0,viewport->height()-height()-12));
+}
+
+void ViewportHud::paintEvent(QPaintEvent *)
+{
+    QPainter painter(this);painter.setRenderHint(QPainter::Antialiasing);
+    auto background=Theme::tokens(Theme::current()).raised;background.setAlphaF(.85);
+    painter.setPen(Qt::NoPen);painter.setBrush(background);painter.drawRoundedRect(rect(),8,8);
+}

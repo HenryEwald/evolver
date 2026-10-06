@@ -22,6 +22,7 @@
 #include <QStatusBar>
 #include <QToolBar>
 #include "theme.h"
+#include "viewporthud.h"
 #include <QTemporaryDir>
 #include <QVBoxLayout>
 #include <QShortcut>
@@ -698,6 +699,12 @@ void Shell::attachEngine(Engine *controller)
             auto animate=view->addAction("Animate view changes");animate->setCheckable(true);animate->setChecked(viewport->presentation.animate);animate->setObjectName("animateViewAction");
             animate->setProperty("navigationId","viewport.animate");
             connect(animate,&QAction::triggered,this,[this](bool on){auto p=viewport->presentation;p.animate=on;viewport->setPresentation(p);});
+            viewport->hud=new ViewportHud(viewport);
+            viewport->hud->populate(view,findChild<QToolButton *>("sectionHudButton"));
+            connect(viewport,&QOpenGLWidget::frameSwapped,viewport->hud,[this] {
+                viewport->hud->sync(viewport->presentation,viewport->hasSnapshot(),viewport->snapshot().spaceDimension,
+                    viewport->sectionRefusal && viewport->sectionRefusal().isEmpty());
+            });
         }
         auto restart=findChild<QToolBar *>("workspace")->addAction("Restart engine");
         restart->setObjectName("restartEngineAction");

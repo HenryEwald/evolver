@@ -2473,13 +2473,21 @@ QList<ActionSpec> build()
     }
     list<<make("fluid.solve","Run generated fluid solve","Scripts","Run the visible generated fluid_solve command through Program.","fluid study solve","commands.htm","command definition","model_loaded","","fluid_solve");
     list.last().coverageRow="fluid.study_solve";
+    const QStringList hudIds={"style_0","style_1","style_2","style_3","style_4","lighting_0","lighting_1","xray","grid","edges","vertices","tint","shrink","collapse","screenshot"};
+    const QStringList hudTitles={"Engine style","Shaded style","Shaded with edges style","Wireframe style","Hidden line style","Studio lighting","Legacy lighting","X-ray","Ground grid","Edge classes","Vertex markers","Orientation tint","Element shrink","Collapse viewport controls","Save viewport image..."};
+    const QStringList hudIcons={"eye","style-shaded","style-shaded-edges","style-wireframe","style-hidden-line","sun","sun","ghost","grid-3x3","grid-2x2","circle-dot","eye","box","chevron-down","image"};
+    for(int i=0;i<hudIds.size();++i) {
+        list<<make("viewport."+hudIds[i],hudTitles[i],"View","Local viewport presentation; no engine command.",
+            "viewport display presentation","graphics.htm","graphics commands","","","",{},false);
+        list.last().coverageRow="display.zoom_fit_center";list.last().icon=hudIcons[i];
+    }
     const QHash<QString,QString> icons={
         {"startup.load","folder-open"},{"file.dump","save"},
         {"evolve.go","play"},{"mesh.refine","grid-2x2"},
         {"viewport.home","house"},{"viewport.selection","focus"},
         {"viewport.perspective","camera"},{"viewport.section","scissors"}};
     for(auto &spec:list) {
-        spec.icon=icons.value(spec.id);
+        if(icons.contains(spec.id))spec.icon=icons.value(spec.id);
         if(spec.id.startsWith("viewport.") && spec.icon.isEmpty())spec.icon="view-cube";
     }
     return list;

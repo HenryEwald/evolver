@@ -1,4 +1,5 @@
 #include "viewport.h"
+#include "viewporthud.h"
 #include "selection.h"
 #include <QMatrix4x4>
 #include <QVector4D>
@@ -61,6 +62,12 @@ Viewport::Viewport(QWidget *parent) : QOpenGLWidget(parent), navigation(*this)
         action->setObjectName(left?"viewport.roll_left":"viewport.roll_right");addAction(action);
         connect(action,&QAction::triggered,this,[this,left]{activateCube({left?ViewCube::HitKind::RollLeft:ViewCube::HitKind::RollRight,{0,0,0}});});
     }
+}
+
+void Viewport::resizeEvent(QResizeEvent *event)
+{
+    QOpenGLWidget::resizeEvent(event);
+    if(hud)hud->reposition();
 }
 
 Viewport::~Viewport()
