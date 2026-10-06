@@ -1,0 +1,22 @@
+[  4%] Building CXX object gui/CMakeFiles/evolver-gui-unit.dir/tests/test_generator.cpp.obj
+cmake : C:\Users\Henry\Documents\evolver\gui\tests\test_generator.cpp: In function 'void fluidMultiphase(Unit&)':
+At line:2 char:78
++ ... $env:PATH"; cmake --build build-21-gui --target evolver-gui-unit --pa ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\Users\Henry\...iphase(Unit&)'::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+C:\Users\Henry\Documents\evolver\gui\tests\test_generator.cpp:15:195: error: 'class Authoring::ModelDocument' has no
+member named 'facet'; did you mean 'facets'?
+   15 |     if(s.model.bodies.size()==2)for(auto x:s.model.bodies[0].boundary)for(auto
+y:s.model.bodies[1].boundary)if(x.target==y.target){++shared;reversed&=x.reversed!=y.reversed;const auto
+f=s.model.facet(x.target);tension&=f&&f->properties.density=="tension_Water_Oil";}
+      |
+                                                                                   ^~~~~
+      |
+                                                                                   facets
+mingw32-make.exe[3]: *** [gui\CMakeFiles\evolver-gui-unit.dir\build.make:580:
+gui/CMakeFiles/evolver-gui-unit.dir/tests/test_generator.cpp.obj] Error 1
+mingw32-make.exe[2]: *** [CMakeFiles\Makefile2:142: gui/CMakeFiles/evolver-gui-unit.dir/all] Error 2
+mingw32-make.exe[1]: *** [CMakeFiles\Makefile2:149: gui/CMakeFiles/evolver-gui-unit.dir/rule] Error 2
+mingw32-make.exe: *** [Makefile:146: evolver-gui-unit] Error 2

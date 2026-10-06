@@ -1,0 +1,7 @@
+FAIL fluidMultiphase: coincident boxes: multiple fluids arrive in FM4
+FAIL fluidMultiphase: two bodies
+FAIL fluidMultiphase: one shared interface with opposite body orientation and pair tension
+FAIL fluidMultiphase: opposite body gravity uses a negated twin
+FAIL fluidMultiphase: nested spheres: multiple fluids arrive in FM4
+FAIL fluidMultiphase: intersecting spheres refused naming both features
+1 suites, 0 passed, 6 failed

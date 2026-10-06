@@ -135,4 +135,23 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
     if(diagnostics)*diagnostics=md;
     return m;
 }
+SurfaceMesh meshFacesCached(const Solid &solid,const QVector<int> &faces,double h,MeshDiagnostics *diagnostics,InterfaceMeshCache &cache) {
+    auto key=[](const Face &f){QStringList points;for(const auto &l:f.loops)for(auto p:l.points)points.append(QString::number(p.x,'g',14)+","+QString::number(p.y,'g',14)+","+QString::number(p.z,'g',14));points.sort();
+        if(f.loops.isEmpty())points={QString::number(f.surface.point.x,'g',14),QString::number(f.surface.point.y,'g',14),QString::number(f.surface.point.z,'g',14),QString::number(f.surface.radius,'g',14)};
+        return QString::number(int(f.surface.type))+":"+points.join(";");};
+    QVector<int> fresh;for(int fi:faces)if(!cache.faces.contains(key(solid.faces[fi])))fresh.append(fi);
+    SurfaceMesh result;if(!fresh.isEmpty())result=meshFaces(solid,fresh,h,diagnostics);else if(diagnostics)*diagnostics={};
+    if(diagnostics&&!diagnostics->errors.isEmpty())return result;
+    for(int fi:fresh){SurfaceMesh face;QMap<int,int> ids;for(const auto &t:result.triangles)if(t.face==fi){auto copy=t;for(int j=0;j<3;++j){if(!ids.contains(t.v[j])){ids[t.v[j]]=face.vertices.size();face.vertices.append(result.vertices[t.v[j]]);}copy.v[j]=ids[t.v[j]];}face.triangles.append(copy);}const auto k=key(solid.faces[fi]);cache.faces[k]=face;cache.normals[k]=solid.faces[fi].outward;}
+    const double tolerance=h*1e-9;QMap<QString,int> vertices;
+    auto vertexKey=[&](Vec3 p){return QString::number(qRound64(p.x/tolerance))+","+QString::number(qRound64(p.y/tolerance))+","+QString::number(qRound64(p.z/tolerance));};
+    for(int i=0;i<result.vertices.size();++i)vertices[vertexKey(result.vertices[i].p)]=i;
+    for(int fi:faces)if(!fresh.contains(fi)){const auto k=key(solid.faces[fi]);const auto &face=cache.faces[k];QVector<int> ids;
+        for(const auto &v:face.vertices){const auto vk=vertexKey(v.p);if(!vertices.contains(vk)){vertices[vk]=result.vertices.size();result.vertices.append({v.p,{fi}});}ids.append(vertices[vk]);}
+        for(auto t:face.triangles){for(int &v:t.v)v=ids[v];t.face=fi;if(dot(cache.normals[k],solid.faces[fi].outward)<0)std::swap(t.v[1],t.v[2]);result.triangles.append(t);}
+    }
+    for(auto &v:result.vertices)v.faces.clear();
+    for(const auto &t:result.triangles)for(int v:t.v)if(!result.vertices[v].faces.contains(t.face))result.vertices[v].faces.append(t.face);
+    return result;
+}
 }

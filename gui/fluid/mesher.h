@@ -8,4 +8,6 @@ struct MeshDiagnostics { QStringList errors, warnings; int estimatedFacets = 0; 
 // Meshes the listed faces of one solid conformingly: shared boundary curves are
 // sampled once with spacing <= h (SI), so neighbouring faces share vertices.
 SurfaceMesh meshFaces(const Solid &, const QVector<int> &faces, double h, MeshDiagnostics *);
+struct InterfaceMeshCache { QMap<QString,SurfaceMesh> faces; QMap<QString,Vec3> normals; };
+SurfaceMesh meshFacesCached(const Solid &, const QVector<int> &, double, MeshDiagnostics *, InterfaceMeshCache &);
 }

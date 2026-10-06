@@ -3,6 +3,25 @@
 #include "fluid/geometry.h"
 #include "fluidfixture.h"
 using namespace Fluid;
+UNIT_SUITE(fluidMultiphase) {
+    auto d=FluidDesign::empty();d.gravity.enabled=false;d.mesh.targetLength="0.2";
+    auto fluid=d.fluids[1];fluid.id=Authoring::newAuthorId();fluid.name="Oil";d.fluids.append(fluid);
+    Feature a;a.id=Authoring::newAuthorId();a.name="Left";a.fluid=d.fluids[1].id;a.dims={{"width","1"},{"depth","1"},{"height","1"}};
+    auto b=a;b.id=Authoring::newAuthorId();b.name="Right";b.fluid=fluid.id;b.origin.x="1";
+    d.features={a,b};d.tensions={{a.fluid,b.fluid,"30"}};auto s=generate(d);
+    u.check(s.errors.isEmpty(),"coincident boxes: "+s.errors.join("; "));
+    u.check(s.model.bodies.size()==2,"two bodies");
+    int shared=0;bool reversed=true,tension=true;
+    if(s.model.bodies.size()==2)for(auto x:s.model.bodies[0].boundary)for(auto y:s.model.bodies[1].boundary)if(x.target==y.target){++shared;reversed&=x.reversed!=y.reversed;for(const auto &f:s.model.facets)if(f.authorId==x.target)tension&=f.properties.density=="tension_Water_Oil";}
+    u.check(shared>0&&reversed&&tension,"one shared interface with opposite body orientation and pair tension");
+    bool twin=false;for(const auto &i:s.model.methodInstances)twin|=i.name.contains("negated")&&i.method=="facet_vector_integral";
+    u.check(twin,"opposite body gravity uses a negated twin");
+    a.kind=b.kind=FeatureKind::Sphere;a.dims={{"radius","1"}};b.dims={{"radius","0.3"}};b.origin={};d.features={a,b};d.mesh.targetLength="0.1";s=generate(d);
+    u.check(s.errors.isEmpty()&&s.model.bodies.size()==2,"nested spheres: "+s.errors.join("; "));
+    if(s.model.bodies.size()==2){int count=0;for(auto x:s.model.bodies[0].boundary)for(auto y:s.model.bodies[1].boundary)if(x.target==y.target&&x.reversed!=y.reversed)++count;u.check(count==s.model.bodies[1].boundary.size(),"whole inner sphere bounds both bodies");
+        u.near(s.model.bodies[0].targetVolume->toDouble()+s.model.bodies[1].targetVolume->toDouble(),4*M_PI*1e-9/3/std::pow(s.scales.L0,3),1e-12,"nested targets partition outer volume");}
+    d.features[1].origin.x="0.9";s=generate(d);u.check(s.errors.join(" ").contains("Left")&&s.errors.join(" ").contains("Right"),"intersecting spheres refused naming both features");
+}
 UNIT_SUITE(fluidContainers) {
     auto d=FluidDesign::empty();d.gravity.enabled=false;d.units.length="m";d.mesh.targetLength="0.2";
     Feature tank;tank.id=Authoring::newAuthorId();tank.name="Tank";tank.kind=FeatureKind::CylinderTank;tank.role=Role::Wall;tank.dims={{"radius","1"},{"height","3"},{"wall","0.1"}};

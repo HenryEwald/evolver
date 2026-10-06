@@ -1,0 +1,36 @@
+[  0%] Building CXX object gui/CMakeFiles/evolver-gui-unit.dir/tests/test_mesher.cpp.obj
+[  0%] Building CXX object gui/CMakeFiles/evolver-gui-unit.dir/fluid/mesher.cpp.obj
+cmake : C:\Users\Henry\Documents\evolver\gui\fluid\mesher.cpp: In function 'Fluid::SurfaceMesh
+Fluid::meshFacesCached(const Solid&, QVector<int>&, double, MeshDiagnostics*, InterfaceMeshCache&)':
+At line:2 char:78
++ ... $env:PATH"; cmake --build build-21-gui --target evolver-gui-unit --pa ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\Users\Henry\...ceMeshCache&)'::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+C:\Users\Henry\Documents\evolver\gui\fluid\mesher.cpp:153:5: warning: this 'for' clause does not guard...
+[-Wmisleading-indentation]
+  153 |     for(auto &v:result.vertices)v.faces.clear();for(const auto &t:result.triangles)for(int
+v:t.v)if(!result.vertices[v].faces.contains(t.face))result.vertices[v].faces.append(t.face);
+      |     ^~~
+C:\Users\Henry\Documents\evolver\gui\fluid\mesher.cpp:153:49: note: ...this statement, but the latter is misleadingly
+indented as if it were guarded by the 'for'
+  153 |     for(auto &v:result.vertices)v.faces.clear();for(const auto &t:result.triangles)for(int
+v:t.v)if(!result.vertices[v].faces.contains(t.face))result.vertices[v].faces.append(t.face);
+      |                                                 ^~~
+[  4%] Building CXX object gui/CMakeFiles/evolver-gui-unit.dir/fluid/generator.cpp.obj
+C:\Users\Henry\Documents\evolver\gui\fluid\generator.cpp: In function 'Fluid::GeneratedStudy Fluid::generate(const
+FluidDesign&, const GenerateOptions&)':
+C:\Users\Henry\Documents\evolver\gui\fluid\generator.cpp:393:17: warning: this 'if' clause does not guard...
+[-Wmisleading-indentation]
+  393 |                 if(!reverse)out.errors.append("coincident fluids have the same outward
+orientation");facetReverse[original]=reverse;
+      |                 ^~
+C:\Users\Henry\Documents\evolver\gui\fluid\generator.cpp:393:102: note: ...this statement, but the latter is
+misleadingly indented as if it were guarded by the 'if'
+  393 |                 if(!reverse)out.errors.append("coincident fluids have the same outward
+orientation");facetReverse[original]=reverse;
+      |
+^~~~~~~~~~~~
+[ 20%] Linking CXX executable bin\evolver-gui-unit.exe
+[116%] Built target evolver-gui-unit
