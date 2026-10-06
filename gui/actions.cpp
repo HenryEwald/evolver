@@ -2454,8 +2454,8 @@ QList<ActionSpec> build()
         auto spec=list.last();spec.id=QString("viewport.section_%1").arg(i);spec.title=sectionTitles[i];
         list<<spec;
     }
-    const QStringList designIds={"new","open","save","save_as","move","rotate","place","duplicate","delete","suppress","preview_mesh"};
-    const QStringList designTitles={"New design","Open design...","Save design","Save design As...","Move feature","Rotate feature","Place on face","Duplicate feature","Delete feature","Suppress feature","Preview design mesh"};
+    const QStringList designIds={"new","open","save","save_as","move","rotate","place","duplicate","delete","suppress","preview_mesh","fill_tank"};
+    const QStringList designTitles={"New design","Open design...","Save design","Save design As...","Move feature","Rotate feature","Place on face","Duplicate feature","Delete feature","Suppress feature","Preview design mesh","Fill tank"};
     for(int i=0;i<designIds.size();++i) {
         list<<make("design."+designIds[i],designTitles[i],"Design","Edit the GUI-owned fluid design document; no engine command.",
                    "fluid design local document","datafile.htm","vertices section","","","",{},false);

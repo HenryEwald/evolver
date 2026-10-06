@@ -1070,3 +1070,5 @@ The tool requires an engine model in three dimensions at READY_MAIN. It is
 unavailable in Design, while busy or at an input prompt, or while slice_view is
 on (the engine gives slicing priority). A refused release sends nothing and
 retains the preview; apply again when the engine is ready, or turn Section off.
+
+FM4 containers: Design > Fluid > Fill tank creates a liquid matching the tank interior, using a fill height or fraction. Plates inside containers serve as baffle walls. Fully wetted corners contribute fixed content, wetting and gravity integrals; a moving contact line reaching a wall corner is refused.

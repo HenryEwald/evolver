@@ -11,4 +11,6 @@ struct Loop { QVector<Vec3> points; QVector<int> curveKind; };   // polyline sam
 struct Face { Id feature; int index = 0; Surface surface; QVector<Loop> loops; Vec3 outward; bool outwardAway = true; };
 struct Solid { Id feature; Role role; QVector<Face> faces; double volume = 0; };   // volume in SI (m^3)
 QVector<Solid> evaluate(const FluidDesign &, QStringList *diagnostics);            // suppressed features skipped
+std::optional<Feature> tankFill(const FluidDesign &, const Id &tank, const Id &fluid,
+                               const QString &height, bool fraction, QString *error);
 }

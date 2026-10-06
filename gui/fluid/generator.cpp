@@ -57,7 +57,6 @@ GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
     for(const auto &s:solids) {
         if(s.role==Role::Liquid||s.role==Role::Gas){if(liquid)out.errors.append("multiple fluids arrive in FM4");else {liquid=&s;feature=d.feature(s.feature);}}
         if(s.role==Role::Wall){const auto f=d.feature(s.feature);
-            if(f->kind==FeatureKind::CylinderTank||f->kind==FeatureKind::BoxTank)out.errors.append("containers arrive in FM4");
             if(f->kind==FeatureKind::Ring)out.errors.append("torus walls are not wettable");
         }
     }
@@ -141,14 +140,54 @@ GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
     if(d.gravity.enabled&&gravity>0&&contacts.isEmpty()&&std::none_of(solids.cbegin(),solids.cend(),[](const Solid &s){return s.role==Role::PinnedEdge;}))out.errors.append("liquid "+feature->name+" has no support under gravity");
     for(const auto &c:contacts)for(const auto &wall:solids)if(wall.role==Role::Wall)for(const auto &wf:wall.faces) {
         if(wall.feature==c.wall->id&&wf.index==c.wallFace.index)continue;
+        // Fully wetted neighbours have fixed corner curves, not a moving
+        // contact line. Only inspect vertices belonging to a free face.
         bool corner=false;
         for(const auto &loop:liquid->faces[c.face].loops)for(auto p:loop.points)
-            if(onSurface(p,wf,tolerance)&&(wf.surface.type!=SurfaceType::Plane||inside(p,wf,tolerance)))corner=true;
+            if(onSurface(p,wf,tolerance)&&(wf.surface.type!=SurfaceType::Plane||inside(p,wf,tolerance))) {
+                for(int fi=0;fi<liquid->faces.size();++fi)if(std::none_of(contacts.cbegin(),contacts.cend(),[&](const Contact &other){return other.face==fi;}))
+                    for(const auto &freeLoop:liquid->faces[fi].loops)for(auto q:freeLoop.points)if(norm(p-q)<=tolerance)corner=true;
+            }
         if(corner)out.errors.append("contact line on "+c.wall->name+" meets the corner with "+d.feature(wall.feature)->name);
     }
     if(!out.errors.isEmpty())return out;
     struct Pin {int face;PlaneFrame frame;double radius;Id boundary;QVector<Vec3> points;QVector<Id> segments;};QVector<Pin> pins;
     double volconst=0;
+    if(!options.closeWettedFaces)for(const auto &c:contacts) {
+        const auto &face=liquid->faces[c.face];
+        auto field=[&](Density density){return c.curved?revolutionField(density,c.revolution,g):planeField(density,c.frame,g);};
+        const auto content=field(Density::Content),wet=field(Density::Wetting),grav=field(Density::Gravity);
+        double theta=90;for(const auto &p:out.model.parameters)if(p.name==c.theta)theta=p.value.toDouble();
+        for(int li=0;li<face.loops.size();++li){const auto &loop=face.loops[li];
+            Vec3 centre{};for(auto p:loop.points)centre=centre+p;centre=centre*(1.0/loop.points.size());
+            for(int j=0;j<loop.points.size();++j){const auto a=loop.points[j],b=loop.points[(j+1)%loop.points.size()];
+                bool corner=false;for(const auto &other:contacts)if(other.face!=c.face) {
+                    const auto &neighbour=liquid->faces[other.face];
+                    if(onSurface(a,neighbour,tolerance)&&onSurface(b,neighbour,tolerance))corner=true;
+                }
+                if(!corner)continue;
+                const bool arc=loop.curveKind.value(j)==1;
+                const auto ca=centre*(1/out.scales.L0),aa=a*(1/out.scales.L0),bb=b*(1/out.scales.L0);
+                const auto u=aa-ca,v=bb-ca,n=unit(cross(u,v));const double angle=std::atan2(norm(cross(u,v)),dot(u,v));
+                // The cylinder chart's outward boundary is +phi at the
+                // bottom and -phi at the top. Plane loops already carry it.
+                const double sign=c.curved?(li==0?1:-1)*(face.outwardAway?1:-1):1;
+                auto integral=[&](const FieldText &f){
+                    static const double x[]={0.09501250983763744,0.2816035507792589,0.4580167776572274,0.6178762444026438,0.755404408355003,0.8656312023878318,0.9445750230732326,0.9894009349916499};
+                    static const double w[]={0.1894506104550685,0.1826034150449236,0.1691565193950025,0.1495959888165767,0.1246289712555339,0.09515851168249278,0.06225352393864789,0.02715245941175409};
+                    double sum=0;for(int k=0;k<8;++k)for(int side:{-1,1}){const double t=(1+side*x[k])/2;
+                        const auto p=arc?ca+u*std::cos(angle*t)+cross(n,u)*std::sin(angle*t):aa+(bb-aa)*t;
+                        const auto dp=arc?(u*(-std::sin(angle*t))+cross(n,u)*std::cos(angle*t))*angle:bb-aa;
+                        const QVector<double> at{p.x,p.y,p.z};const auto value=f.evaluate?f.evaluate(p):Vec3{f.p[0].evaluate(at),f.p[1].evaluate(at),f.p[2].evaluate(at)};
+                        sum+=w[k]*dot(value,dp)/2;
+                    }return sign*sum;
+                };
+                volconst+=integral(content);out.gravityConstants[bondName]+=integral(grav);
+                out.energyConstant+=-std::cos(theta*M_PI/180)*integral(wet);
+                out.energyConstant+=integral(grav)*(d.gravity.enabled?bond(rho-rhoA,gravity,out.scales.L0,sigma):0);
+            }
+        }
+    }
     for(int fi=0;fi<liquid->faces.size();++fi){const auto &face=liquid->faces[fi];
         if(face.surface.type!=SurfaceType::Plane||face.loops.size()!=1)continue;
         Vec3 centre{};for(auto p:face.loops[0].points)centre=centre+p;centre=centre*(1.0/face.loops[0].points.size());const double radius=norm(face.loops[0].points[0]-centre);

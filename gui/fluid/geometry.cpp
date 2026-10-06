@@ -4,6 +4,20 @@
 #include "units.h"
 #include <QJsonArray>
 namespace Fluid {
+std::optional<Feature> tankFill(const FluidDesign &d,const Id &id,const Id &fluid,const QString &height,bool fraction,QString *error) {
+    const auto tank=d.feature(id);const auto material=d.fluid(fluid);
+    auto refuse=[&](QString why)->std::optional<Feature>{if(error)*error=why;return {};};
+    if(!tank||tank->suppressed||tank->role!=Role::Wall||(tank->kind!=FeatureKind::CylinderTank&&tank->kind!=FeatureKind::BoxTank))return refuse("Choose an unsuppressed tank wall");
+    if(!material||material->ambient)return refuse("Choose a liquid fluid");
+    Evaluator evaluator(d);QString why;const auto maximum=evaluator.length(tank->dims.value("height"),&why);
+    const auto input=fraction?evaluator.value(height,&why):evaluator.length(height,&why);
+    if(!maximum||!input)return refuse(why);
+    const double h=*input*(fraction?*maximum:1);
+    if(!(h>0&&h<*maximum))return refuse("Fill must be strictly between the floor and tank rim");
+    Feature fill=*tank;fill.id=Authoring::newAuthorId();fill.name=tank->name+" fill";fill.role=Role::Liquid;fill.fluid=fluid;
+    fill.kind=tank->kind==FeatureKind::CylinderTank?FeatureKind::Cylinder:FeatureKind::Box;fill.dims.remove("wall");
+    fill.dims["height"]=fraction?"("+height+")*("+tank->dims.value("height")+")":height;fill.convex=false;fill.variableOffset.clear();return fill;
+}
 static Loop circle(double r,double z,bool reverse=false) {
     Loop l;for(int i=0;i<64;++i){const double t=(reverse?-1:1)*2*M_PI*i/64;l.points.append({r*std::cos(t),r*std::sin(t),z});l.curveKind.append(1);}return l;
 }

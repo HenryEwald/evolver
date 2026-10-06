@@ -1,7 +1,30 @@
 #include "unit.h"
 #include "fluid/generator.h"
+#include "fluid/geometry.h"
 #include "fluidfixture.h"
 using namespace Fluid;
+UNIT_SUITE(fluidContainers) {
+    auto d=FluidDesign::empty();d.gravity.enabled=false;d.units.length="m";d.mesh.targetLength="0.2";
+    Feature tank;tank.id=Authoring::newAuthorId();tank.name="Tank";tank.kind=FeatureKind::CylinderTank;tank.role=Role::Wall;tank.dims={{"radius","1"},{"height","3"},{"wall","0.1"}};
+    Feature fill;fill.id=Authoring::newAuthorId();fill.name="Fill";fill.kind=FeatureKind::Cylinder;fill.fluid=d.fluids[1].id;fill.dims={{"radius","1"},{"height","1"}};
+    d.features={tank,fill};d.angles={{fill.fluid,tank.id,"60"}};
+    QString why;const auto fraction=tankFill(d,tank.id,fill.fluid,"1/3",true,&why);
+    u.check(fraction&&fraction->kind==FeatureKind::Cylinder&&fraction->origin.z==tank.origin.z,"fill fraction preserves tank interior and placement");
+    u.check(!tankFill(d,tank.id,fill.fluid,"1",true,&why)&&why.contains("rim"),"rim fill refused");
+    u.check(tankFill(d,tank.id,fill.fluid,"1",false,&why).has_value(),"fill height accepted");
+    const auto s=generate(d);u.check(s.errors.isEmpty(),"tank generation: "+s.errors.join("; "));
+    if(!s.errors.isEmpty())return;
+    const auto floor=s.wallConstraintName.value(tank.id+"/0"),side=s.wallConstraintName.value(tank.id+"/1");
+    int floorEdges=0,sideEdges=0;for(const auto &e:s.model.edges)for(const auto &id:e.properties.constraints){const auto c=s.model.constraint(id);if(c&&!c->nonnegative&&!c->nonpositive){floorEdges+=c->sourceLabel==floor;sideEdges+=c->sourceLabel==side;}}
+    u.check(floorEdges==0&&sideEdges>0,"fully wetted floor, one side contact loop");
+    u.near(s.model.bodies[0].volconst.toDouble(),0,1e-12,"floor corner content independently zero at z=0");
+    u.near(s.energyConstant,-0.5*M_PI/std::pow(s.scales.L0,2),1e-12,"floor wetting constant");
+    d.features[0].origin.z="2";d.features[1].origin.z="2";const auto shifted=generate(d);
+    u.check(shifted.errors.isEmpty(),"translated tank generates");
+    if(shifted.errors.isEmpty())u.near(shifted.model.bodies[0].volconst.toDouble(),0,1e-12,"translated corner: floor -2pi/3 plus side +2pi/3 cancel");
+    auto corner=sessileDesign(60,false);auto wall=corner.features[0];wall.id=Authoring::newAuthorId();wall.name="Side";wall.rotationAxis={"0","1","0"};wall.rotationDegrees="90";wall.origin.x="-0.5";corner.features.append(wall);
+    u.check(generate(corner).errors.join(" ").contains("corner"),"free contact line meeting perpendicular walls refused");
+}
 UNIT_SUITE(fluidGenerator) {
     auto d=sessileDesign();auto s=generate(d);
     u.check(s.errors.isEmpty(),"sessile generation: "+s.errors.join("; "));

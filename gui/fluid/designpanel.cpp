@@ -344,6 +344,13 @@ void Shell::buildDesignTools()
 
 bool Shell::runDesignAction(const QString &id)
 {
+    if(id=="design.fill_tank") {
+        const auto tanks=findChild<QComboBox *>("designFillTank"),fluids=findChild<QComboBox *>("designFillFluid");
+        const auto height=findChild<QLineEdit *>("designFillHeight");const auto fraction=findChild<QCheckBox *>("designFillFraction");
+        if(!tanks||!fluids||!height||!fraction)return false;
+        QString why;auto fill=Fluid::tankFill(design,tanks->currentData().toString(),fluids->currentData().toString(),height->text(),fraction->isChecked(),&why);
+        if(!fill){statusBar()->showMessage(why);return false;}auto after=design;after.features.append(*fill);designSelection=fill->id;applyDesignEdit(after,"Fill tank");return true;
+    }
     if(id.startsWith("design.study_")) {
         if(!designDock)buildDesignWorkspace();
         const auto operation=id.mid(13);
@@ -448,6 +455,13 @@ void Shell::renderDesignTools()
         connect(input,&QLineEdit::editingFinished,this,[this,input,key,setter]{auto after=design;setter(after,input->text());applyDesignEdit(after,"Edit "+key,fieldId(design.id,key));});
     };
     if(index==2) {
+        auto tanks=new QComboBox;tanks->setObjectName("designFillTank");
+        for(const auto &f:design.features)if(f.role==Fluid::Role::Wall&&!f.suppressed&&(f.kind==Fluid::FeatureKind::CylinderTank||f.kind==Fluid::FeatureKind::BoxTank))tanks->addItem(f.name,f.id);
+        auto fluids=new QComboBox;fluids->setObjectName("designFillFluid");for(const auto &f:design.fluids)if(!f.ambient)fluids->addItem(f.name,f.id);
+        auto height=new QLineEdit("0.5");height->setObjectName("designFillHeight");auto fraction=new QCheckBox("Fill fraction");fraction->setObjectName("designFillFraction");fraction->setChecked(true);
+        auto fill=new QPushButton("Fill tank");fill->setObjectName("designFillTankButton");fill->setEnabled(tanks->count()>0);
+        form->addRow("Tank",tanks);form->addRow("Fill fluid",fluids);form->addRow("Fill height ("+design.units.length+") / fraction",height);form->addRow(fraction);form->addRow(fill);
+        connect(fill,&QPushButton::clicked,this,[this]{runDesignAction("design.fill_tank");});
         if(const auto selected=design.feature(designSelection)) {
             auto role=new QComboBox;role->setObjectName("designFluid_role");role->addItems(roles);role->setCurrentIndex(int(selected->role));form->addRow("Selected role",role);
             const auto id=selected->id;connect(role,&QComboBox::activated,this,[this,id](int i){auto d=design;for(auto &f:d.features)if(f.id==id)f.role=Fluid::Role(i);applyDesignEdit(d,"Set role");});
