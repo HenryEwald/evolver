@@ -243,16 +243,7 @@ void Shell::buildMeshPanel()
         button->setProperty("actionId",actionId);
         button->setProperty("meshScope","selected");
         connect(button,&QPushButton::clicked,this,[this,actionId,origin,mode] {
-            QString why;
-            const auto selector=meshSelectionSelector(&why);
-            if(selector.isEmpty()) {
-                transcript->appendPlainText("[Selection-scoped mesh operation "
-                    "not sent: "+why+"]");
-                return;
-            }
-            QMap<QString,QString> values{{"selector",selector}};
-            if(mode) values.insert("mode",mode->currentText());
-            runMeshAction(actionId,values,origin);
+            runSelectionMeshAction(actionId,origin,mode?mode->currentText():QString());
         });
         if(mode) {
             scopedGrid->addWidget(mode,scopedRow,0);
@@ -337,6 +328,23 @@ void Shell::buildMeshPanel()
             action->menu()->insertAction(action->menu()->actions().value(5),
                                          meshDock->toggleViewAction());
     renderMesh();
+}
+
+// The Selected elements buttons and the VP6 viewport context menu both send a
+// scoped operation here, so both carry the same generator and refuse alike.
+bool Shell::runSelectionMeshAction(const QString &actionId,const QString &origin,
+                                   const QString &mode)
+{
+    QString why;
+    const auto selector=meshSelectionSelector(&why);
+    if(selector.isEmpty()) {
+        transcript->appendPlainText("[Selection-scoped mesh operation "
+            "not sent: "+why+"]");
+        return false;
+    }
+    QMap<QString,QString> values{{"selector",selector}};
+    if(!mode.isEmpty()) values.insert("mode",mode);
+    return runMeshAction(actionId,values,origin);
 }
 
 bool Shell::runMeshAction(const QString &id,const QMap<QString,QString> &values,

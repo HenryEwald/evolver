@@ -1,5 +1,6 @@
 #include "modeltree.h"
 #include <QJsonArray>
+#include <QSet>
 
 // Every value below is copied from the published state as the engine wrote
 // it. An optional list the engine did not publish is "not published", never
@@ -85,16 +86,28 @@ QVector<TreeNode> ModelTree::build(const QJsonObject &state,const QVector<NamedV
         tree << boundaries;
 
         auto quantities=group("quantities","Quantities","quantities");
+        QSet<QString> listedMethods;
         for(const auto &item:state.value("quantities").toArray()) {
             const auto q=item.toObject();
             const auto name=q.value("name").toString();
-            quantities.children << node("quantities/"+name,name,
+            auto quantity=node("quantities/"+name,name,
                 q.value("value").toString()+" ("+q.value("kind").toString()+")","quantity");
+            // A quantity's published method instances are its children.
+            for(const auto &methodItem:q.value("methods").toArray()) {
+                const auto m=methodItem.toObject();
+                const auto method=m.value("name").toString();
+                listedMethods.insert(method);
+                quantity.children << node("method_instances/"+method,method,
+                    m.value("method").toString()+" on "+m.value("element_type").toString()+": "+
+                    m.value("value").toString(),"method_instance");
+            }
+            quantities.children << quantity;
         }
         for(const auto &item:state.value("symbols").toArray()) {
             const auto s=item.toObject();
             if(s.value("kind").toString()!="method_instance") continue;
             const auto name=s.value("name").toString();
+            if(listedMethods.contains(name)) continue;
             quantities.children << node("method_instances/"+name,name,"method instance","method_instance");
         }
         tree << quantities;

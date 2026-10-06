@@ -15,6 +15,10 @@
 #include <QSettings>
 #include <QJsonDocument>
 #include "fluid/vecmath.h"
+#include <QElapsedTimer>
+#include <QMenu>
+#include <QTimer>
+#include <QToolTip>
 
 namespace {
 double designTurn(const Viewport &v,Fluid::Vec3 anchor,int axis,QPointF from,QPointF to)
@@ -57,6 +61,13 @@ Viewport::Viewport(QWidget *parent) : QOpenGLWidget(parent), navigation(*this)
             QKeyEvent event(QEvent::KeyPress,codes[i],i>=3&&i<=5?Qt::ControlModifier:Qt::NoModifier);keyPressEvent(&event);
         });
     }
+    hoverTip=new QTimer(this);hoverTip->setSingleShot(true);hoverTip->setInterval(400);
+    connect(hoverTip,&QTimer::timeout,this,[this] {
+        if(!hover.hit || !hoverActive())return;
+        const auto text=hoverText(hover);
+        setProperty("hoverTip",text);
+        QToolTip::showText(mapToGlobal(hoverPixel),text,this);
+    });
     for(bool left:{true,false}) {
         auto action=new QAction(left?"Roll left 90 degrees":"Roll right 90 degrees",this);
         action->setObjectName(left?"viewport.roll_left":"viewport.roll_right");addAction(action);
@@ -120,6 +131,9 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
     if(sectionPending && next.valid) {sectionPending=false;sectionClipping=false;if(sectionChanged)sectionChanged();}
     scene = next;
     sceneDirty = true;
+    // VP6: a hover names primitives of the old snapshot; pick again in the new one.
+    clearHover();
+    if(underMouse()) hoverRequested=true;
     if (!scene.valid) {
         notice = "Snapshot rejected: " + scene.error;
         update();
@@ -153,6 +167,7 @@ void Viewport::clearSnapshot(const QString &why)
 {
     if(cameraMode==CameraMode::Local) {scene=Snapshot();engineCamera=Camera();notice=why;return;}
     cancelSection();
+    clearHover();
     navigation.cancelAnimation();
     loadedCamera=Camera();
     setProperty("navigationNote",QString());
@@ -232,6 +247,7 @@ void Viewport::paintGL()
     glClearColor(.08f, .10f, .14f, 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     const bool live = activeScene().valid && !camera.isEmpty();
+    if(hoverRequested) {hoverRequested=false;updateHover();}
     if (failure.isEmpty()) {
         if (sceneDirty) {
             sceneRenderer.setScene(scene, settings, presentation, highlight, highlightId);
@@ -515,17 +531,26 @@ Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
 {
     Pick best;
     if (!activeScene().valid || camera.isEmpty()) return best;
+    // VP6: hover runs this on every painted frame, so the matrices are formed
+    // once per call. Every point goes through exactly projectPoint's float
+    // arithmetic, so the answers are the ones a per-point projection gives.
+    const QMatrix4x4 clip = projectionMatrix() * camera.modelView();
+    const QMatrix4x4 unclip = clip.inverted();
+    const double pixelWidth = qMax(1, width()), pixelHeight = qMax(1, height());
     // A point behind the near plane is not pickable.
     auto project = [&](const double *p, double out[3]) {
-        QPointF at; double z = 0;
-        const bool visible = projectPoint(p, &at, &z);
-        out[0] = at.x(); out[1] = at.y(); out[2] = z;
-        return visible;
+        const QVector4D v = clip * QVector4D(float(p[0]), float(p[1]), float(p[2]), 1.f);
+        if (v.w() == 0.f) { out[0] = out[1] = out[2] = 0; return false; }
+        const double z = v.z() / v.w();
+        out[0] = (v.x() / v.w() + 1) * 0.5 * pixelWidth;
+        out[1] = (1 - v.y() / v.w()) * 0.5 * pixelHeight;
+        out[2] = z;
+        return z >= -1.0 && z <= 1.0;
     };
     const double x = pixel.x(), y = pixel.y();
     double candidate[3]={0,0,0};
     auto unproject = [&](double px,double py,double depth) {
-        QVector4D q=(projectionMatrix()*camera.modelView()).inverted()*QVector4D(2*px/width()-1,1-2*py/height(),depth,1);
+        QVector4D q=unclip*QVector4D(2*px/width()-1,1-2*py/height(),depth,1);
         for(int k=0;k<3;++k)candidate[k]=q[k]/q.w();
     };
     auto consider = [&](int type, quint64 id, int transform, double distance,
@@ -607,8 +632,93 @@ Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
     return best;
 }
 
+bool Viewport::hoverActive() const
+{
+    return activeScene().valid && !camera.isEmpty() && cameraMode==CameraMode::Engine &&
+           !authorMode && !sketchOverlay && !navigation.isDragging() && !sectionDragging &&
+           designDragAxis<0 && QGuiApplication::mouseButtons()==Qt::NoButton;
+}
+
+void Viewport::clearHover()
+{
+    hoverRequested=false;if(hoverTip)hoverTip->stop();
+    if(!hover.hit)return;
+    hover=Pick();sceneRenderer.setHover({});setProperty("hoverTip",QString());
+    QToolTip::hideText();update();
+}
+
+// Once per painted frame: the same pickAt a click runs, at the last pointer
+// position. The hovered element's primitives are found only when it changes.
+void Viewport::updateHover()
+{
+    if(!hoverActive()) {clearHover();return;}
+    QElapsedTimer clock;clock.start();
+    auto p=pickAt(hoverPixel);
+    hoverMilliseconds << clock.nsecsElapsed()/1e6;
+    if(hoverMilliseconds.size()>4096)hoverMilliseconds.remove(0,2048);
+    if(!p.hit || p.synthetic) {clearHover();return;}
+    const bool same=hover.hit && hover.type==p.type && hover.id==p.id;
+    hover=p;
+    if(same)return;
+    setProperty("hoverTip",QString());QToolTip::hideText();
+    sceneRenderer.setHover(elementSegments(p.type,p.id));
+}
+
+// Segment end points of every published primitive of one element, every copy
+// included, exactly as the selection highlight finds them.
+QVector<double> Viewport::elementSegments(int type,quint64 id) const
+{
+    QVector<double> out;
+    auto add=[&](const double *a,const double *b){for(int k=0;k<3;++k)out<<a[k];for(int k=0;k<3;++k)out<<b[k];};
+    const auto &shown=activeScene();
+    if(type==ElementKey::Vertex) {
+        double low[3],high[3],span=1;
+        if(shown.bounds(low,high)){span=0;for(int k=0;k<3;++k)span=qMax(span,high[k]-low[k]);if(span<=0)span=1;}
+        const double arm=span*0.015;
+        auto cross=[&](const double *p){for(int axis=0;axis<3;++axis){double a[3],b[3];for(int k=0;k<3;++k)a[k]=b[k]=p[k];a[axis]-=arm;b[axis]+=arm;add(a,b);}};
+        for(const auto &e:shown.edges)for(int i=0;i<2;++i)if(e.vertexId[i]==id)cross(e.point[i]);
+        for(const auto &f:shown.facets)for(int i=0;i<3;++i)if(f.vertexId[i]==id)cross(f.point[i]);
+    } else if(type==ElementKey::Edge) {
+        for(const auto &e:shown.edges)if(e.edgeId==id)add(e.point[0],e.point[1]);
+        for(const auto &f:shown.facets)for(int i=0;i<3;++i)if(f.edgeId[i]==id)add(f.point[i],f.point[(i+1)%3]);
+    } else if(type==ElementKey::Facet) {
+        for(const auto &f:shown.facets)if(f.facetId==id)for(int i=0;i<3;++i)add(f.point[i],f.point[(i+1)%3]);
+    }
+    return out;
+}
+
+QString Viewport::hoverText(const Pick &p) const
+{
+    if(!p.hit)return {};
+    const auto index=sceneRenderer.elementIndexText(p.id);
+    QStringList parts{elementTypeWord(p.type)+" "+(index.isEmpty()?"id "+QString::number(p.id):index)};
+    if(p.type==ElementKey::Edge) {
+        qint32 edgeType=-1;
+        for(const auto &e:activeScene().edges)if(e.edgeId==p.id){edgeType=e.type;break;}
+        if(edgeType<0)for(const auto &f:activeScene().facets){for(int i=0;i<3;++i)if(f.edgeId[i]==p.id){edgeType=f.edgeType[i];break;}if(edgeType>=0)break;}
+        if(edgeType>=0)parts << RenderRules::edgeClassName(RenderRules::edgeClass(edgeType)).toLower();
+    }
+    if(p.transformIndex>=0)parts << "copy "+QString::number(p.transformIndex);
+    return parts.join(" - ");
+}
+
+void Viewport::requestContextMenu(const QPoint &pixel,const QPoint &global)
+{
+    clearHover();
+    if(contextRequested) {contextRequested(pixel,global);return;}
+    QMenu menu(this);menu.addAction("Zoom to selection",this,[this]{zoomToSelection();});
+    menu.addAction("Home",this,[this]{homeView();});menu.exec(global);
+}
+
+void Viewport::leaveEvent(QEvent *event)
+{
+    clearHover();
+    QOpenGLWidget::leaveEvent(event);
+}
+
 void Viewport::mousePressEvent(QMouseEvent *event)
 {
+    clearHover();
     setFocus(); pressed=last=event->position().toPoint(); dragged=false;
     if(sketchOverlay&&event->button()==Qt::LeftButton&&event->modifiers()==Qt::NoModifier)return;
     if(sectionEnabled && event->button()==Qt::LeftButton && event->modifiers()==Qt::NoModifier &&
@@ -671,6 +781,8 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
     }
     const QPoint now=event->position().toPoint();
     if(!event->buttons()) {
+        if(hoverActive()) {hoverPixel=now;hoverRequested=true;hoverTip->start();}
+        else clearHover();
         setProperty("cubeHoverPixel",now);
         const auto l=ViewCube::layout(rect());
         setToolTip(activeScene().spaceDimension>3 && l.cube.contains(now)?
@@ -814,6 +926,7 @@ void Viewport::setPresentation(const ViewPresentation &next)
     sceneDirty = true;
     sceneRenderer.markDirty();
     update();
+    if(presentationChanged)presentationChanged();
 }
 
 QMatrix4x4 Viewport::projectionMatrix() const

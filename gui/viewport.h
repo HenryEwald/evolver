@@ -142,6 +142,24 @@ public:
                       double *depth = nullptr) const;
     // Set by the shell: called with each completed pick, including a miss.
     std::function<void(const Pick &)> picked;
+
+    // ---- VP6: hover pre-highlight and context menus ----------------------
+    // Hover runs exactly the pickAt a click runs, at most once per painted
+    // frame, and never while a button is held or dragging, in Author or
+    // Design mode, or without a snapshot. It is a local marker: nothing is
+    // sent, and the selection is unchanged.
+    Pick hover;
+    QVector<double> hoverMilliseconds;   // each hover pickAt, for evidence
+    bool hoverActive() const;
+    // "edge 7 - boundary - copy 2": type, the index the interpreter prints,
+    // the edge class and the view_transforms[] copy.
+    QString hoverText(const Pick &) const;
+    void clearHover();
+    // Set by the shell: a right click without a drag at `pixel`.
+    std::function<void(const QPoint &pixel,const QPoint &global)> contextRequested;
+    void requestContextMenu(const QPoint &pixel,const QPoint &global);
+    // Set by the shell: the local presentation (Home, saved views) changed.
+    std::function<void()> presentationChanged;
     // The element drawn as selected. Type is an ElementKey type, or -1 for
     // nothing; the ID is the packed one the engine published.
     void setHighlight(int type, quint64 id);
@@ -205,6 +223,7 @@ protected:
     void mouseReleaseEvent(QMouseEvent *) override;
     void wheelEvent(QWheelEvent *) override;
     void keyPressEvent(QKeyEvent *) override;
+    void leaveEvent(QEvent *) override;
 
 private:
     bool sectionPending=false, sectionCommitted=false;
@@ -245,4 +264,9 @@ private:
     QVector<QString> authorCopyLabels;
     QVector<QVector3D> authorCell;
     QPointF authorPixel(const QVector3D &) const;
+    QPoint hoverPixel;
+    bool hoverRequested=false;
+    class QTimer *hoverTip=nullptr;
+    void updateHover();
+    QVector<double> elementSegments(int type,quint64 id) const;
 };

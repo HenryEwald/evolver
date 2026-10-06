@@ -42,6 +42,12 @@ public:
     void paint(const Camera &, const QMatrix4x4 &projection, const ViewPresentation &, bool dragging = false, double dpr = 1);
     void paintDesign(const Fluid::DesignScene &,const Camera &,const QMatrix4x4 &);
     void setSectionPreview(bool enabled,const SectionPlane &p) { clipping=enabled;clipPlane=p; }
+    // VP6 hover: segment end points (pairs, model display space) of the hovered
+    // element, taken from the published primitives. Empty clears the hover.
+    void setHover(const QVector<double> &segments) { hoverPoints=segments;hoverDirty=true;if(segments.isEmpty())hoverFloats=0; }
+    int hoverSegments() const { return hoverFloats/(2*kVertexFloats); }
+    // The index the interpreter itself prints for a packed ID, or empty.
+    QString elementIndexText(quint64) const;
     bool previewClipping() const {return paintedClipping;}
     void paintSection(const SectionPlane &,const double low[3],const double high[3],const Camera &,const QMatrix4x4 &);
     int paintedTriangles() const { return facetFloats / (3 * kVertexFloats); }
@@ -61,7 +67,10 @@ private:
     static constexpr int kVertexFloats = 10;
     QOpenGLShaderProgram legacyProgram, studioProgram;
     QOpenGLShaderProgram *drawing = &legacyProgram;
-    QOpenGLBuffer backgroundBuffer,designBuffer;
+    QOpenGLBuffer backgroundBuffer,designBuffer,hoverBuffer;
+    QVector<double> hoverPoints;
+    int hoverFloats=0;
+    bool hoverDirty=false;
     ViewPresentation presentation;
     Theme::Scheme sceneTheme = Theme::Scheme::Dark;
     QVector<float> classVertices, pointVertices, gridVertices;
@@ -80,7 +89,6 @@ private:
     int highlight = -1;
     quint64 highlightId = 0;
     bool sceneDirty = true;
-    QString elementIndexText(quint64) const;
     void rebuild();
     void draw(int offsetFloats, int count, unsigned mode);
     void begin();

@@ -423,6 +423,10 @@ public:
     // The element generator a selection-scoped operation would carry, or an
     // empty string with `why` set when there is nothing it may safely name.
     QString meshSelectionSelector(QString *why) const;
+    // A selection-scoped mesh operation with the selection's own generator,
+    // refused (and said so) while no selection is confirmed.
+    bool runSelectionMeshAction(const QString &actionId,const QString &origin,
+                                const QString &mode=QString());
 
     // ---- phase 15: parameters, bodies, constraints and boundaries --------
     // Two distinctions the panel exists to keep visible:
@@ -450,6 +454,8 @@ public:
     // element types the engine accepts for it, or an empty string with `why`
     // set when there is nothing it may safely name.
     QString modelSelectionSelector(QString *why,const QStringList &types) const;
+    // Fix or unfix the confirmed selection (model.fix / model.unfix).
+    bool runSelectionFixed(const QString &actionId,const QString &origin);
     QMap<QString,QString> modelPublished,modelPending;
     int modelConstraint=-1,modelBoundary=-1;   // the rows the user has open
 
@@ -684,6 +690,31 @@ public:
     void renderCheckpoints();
     QString sessionId;
 
+    // ---- VP6: live Model tree and context menus (gui/contextmenus.cpp) ----
+    // The tree is a view of the last published state (ModelTree::build) and
+    // sends nothing by itself; opening an item opens its owning panel.
+    class QTreeWidget *modelTree=nullptr;
+    // The state publishes no datafile name. A path this window loaded names
+    // the first model generation published after it, and only that one; a
+    // model loaded any other way (a typed load) is shown unnamed.
+    QString treeNamePath,treeDatafile;
+    quint64 treeNameFrom=0,treeDatafileGeneration=0;
+    bool treeNamePending=false,treeNameFromState=false;
+    void renderModelTree();
+    void activateModelTreeItem(const QString &key);
+    void showModelTreeMenu(const QPoint &at);
+    // Right click in the viewport: on an element it picks and confirms exactly
+    // as a left click does, then offers the panels' selection-scoped actions.
+    void showViewportContextMenu(const QPoint &pixel,const QPoint &global);
+    // One element context action by its registry id (or selection.inspect),
+    // through the same function the owning panel calls, with its refusals.
+    bool runElementContextAction(const QString &id);
+    QString elementContextRefusal(const QString &id) const;
+    static const QList<QPair<QString,QString>> &elementContextActions();
+    static QStringList elementContextTypes(const QString &id);
+    QPointer<QMenu> contextMenu;   // the menu on screen, for evidence
+    void installContextMenus();
+
     QDockWidget *historyDock=nullptr;
     QListWidget *historyList=nullptr;
     QSpinBox *runCount=nullptr;
@@ -810,3 +841,4 @@ int verifySection(Shell &,Engine &,const QString &);
 
 int verifyChrome(Shell &,Engine &,const QString &);
 int verifySketch(Shell &,Engine &,const QString &);
+int verifyModelTree(Shell &,Engine &,const QString &);

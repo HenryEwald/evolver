@@ -64,7 +64,7 @@ bool SceneRenderer::initialize(QString *failure)
     }
     if(!studioReady) studioFailure="Studio lighting unavailable; using Legacy: "+studioProgram.log();
     else if(!legacyReady) studioFailure="Legacy lighting unavailable; using Studio: "+legacyLog;
-    if (!backgroundBuffer.create() || !sceneBuffer.create() || !designBuffer.create()) {
+    if (!backgroundBuffer.create() || !sceneBuffer.create() || !designBuffer.create() || !hoverBuffer.create()) {
         *failure = "Cannot create GPU geometry buffer";
         return false;
     }
@@ -393,6 +393,7 @@ void SceneRenderer::draw(int offsetFloats, int count, unsigned mode)
 
 void SceneRenderer::destroy()
 {
+    hoverBuffer.destroy();hoverFloats=0;hoverDirty=false;hoverPoints.clear();
     designBuffer.destroy();sceneBuffer.destroy();backgroundBuffer.destroy();studioProgram.removeAllShaders();studioFailure.clear();drawing=&legacyProgram;
     legacyProgram.removeAllShaders();
     snapshot_ = nullptr;
@@ -498,6 +499,23 @@ void SceneRenderer::paint(const Camera &camera,const QMatrix4x4 &projection,cons
             glLineWidth(1.f);glEnable(GL_DEPTH_TEST);
         }
         sceneBuffer.release();
+    }
+    // VP6 hover pre-highlight: the hovered element's published primitives in
+    // the hover token, thinner than the selection and drawn over it.
+    if(hoverDirty && hoverBuffer.isCreated() && hoverBuffer.bind()) {
+        QVector<float> joined;joined.reserve(int(hoverPoints.size()/3*kStride));
+        const auto c=Theme::tokens(Theme::current()).hover;
+        for(int i=0;i+2<hoverPoints.size();i+=3)
+            joined << float(hoverPoints[i]) << float(hoverPoints[i+1]) << float(hoverPoints[i+2])
+                   << 0.f << 0.f << 1.f << float(c.redF()) << float(c.greenF()) << float(c.blueF()) << 0.f;
+        hoverBuffer.allocate(joined.constData(),int(joined.size()*sizeof(float)));hoverBuffer.release();
+        hoverFloats=int(joined.size());hoverDirty=false;
+    }
+    if(hoverFloats>0 && hoverBuffer.bind()) {
+        float range[2];glGetFloatv(GL_ALIASED_LINE_WIDTH_RANGE,range);
+        glDisable(GL_DEPTH_TEST);glLineWidth(qBound(range[0],2.f,range[1]));
+        draw(0,hoverFloats,GL_LINES);
+        glLineWidth(1.f);glEnable(GL_DEPTH_TEST);hoverBuffer.release();
     }
     glDisable(GL_CULL_FACE);end();drawing=&legacyProgram;
 }

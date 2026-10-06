@@ -282,6 +282,23 @@ Section requires a three-dimensional engine model at Ready; it is
 unavailable in Design, while running, at a prompt, or while slice_view is on.
 A refused release retains the preview and sends nothing. Drag again when Ready
 or turn Section off.</p>
+<h2 id="model-tree">Model tree, context menus and hover</h2>
+<p>The Model tree lists what the engine published: the model, parameters,
+constraints, boundaries, quantities and method instances, bodies, element
+counts, procedures and functions, and your Home and saved views. It updates at
+every Ready boundary and keeps what you expanded or selected. It never sends a
+command. Double-click an item to open it in its panel; right-click for that
+panel's actions, such as Set target volume or Report quantities.</p>
+<p>Right-click an element in the viewport to select it and choose Inspect, Zoom
+to, Refine, Equiangulate, Delete, Dissolve, Set or Unset fixed, Set colour or
+Pop. These are the Mesh, Model and Selection panel operations: they send the
+same commands and are unavailable for the same reasons. Items enable once the
+engine confirms the selection. Right-click empty space for views, Fit, Home,
+Save view, Visual style, Perspective, Grid, Section and Copy view image.</p>
+<p>Moving the pointer without a button highlights the element under it; after a
+moment a tooltip names it, for example "edge 7 - boundary - copy 2". Hover
+uses the same pick as a click and is off while dragging, in Author and Design,
+and without a model.</p>
 <h2 id="fluid-multiphase">Containers and multiple fluids</h2>
 <p>In Design, open Fluid and choose a tank, a fluid, and a fill height or
 fraction. Fill tank creates a liquid matching the interior below the rim.

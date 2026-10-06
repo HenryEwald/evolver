@@ -1081,6 +1081,36 @@ unavailable in Design, while busy or at an input prompt, or while slice_view is
 on (the engine gives slicing priority). A refused release sends nothing and
 retains the preview; apply again when the engine is ready, or turn Section off.
 
+## VP6 Model tree, context menus and hover
+
+The Model tree dock is built only from the engine's last published state
+(`modeltree.cpp`): the model (datafile, representation, order, dimensions,
+energy), parameters, constraints and boundaries with their formulas,
+quantities with their method instances, bodies (volume, target, pressure),
+element counts per type, procedures and functions, and the local Home and
+saved views. A list the engine did not publish reads "not published"; a
+truncated one says how many were listed. Each boundary updates the tree in
+place, keeping expansion and selection. The tree sends nothing. Double-click
+opens the owning panel: a parameter or body field in Model, a constraint or
+boundary row, a quantity or method in Analysis, the element browser for a type,
+the procedure form, or the view. Right click offers that panel's actions.
+
+Right click on an element in the viewport picks it exactly as a left click
+does, then lists Inspect, Zoom to, Refine, Equiangulate, Delete, Dissolve,
+Set/Unset fixed, Set colour and Pop for that element type. Each calls the Mesh,
+Model or Selection panel's own function, so it sends the same command and is
+refused for the same reason; an item stays disabled until the engine confirms
+the selection. Right click on empty space offers Standard views, Fit, Home, Set
+current as Home, Save view, Visual style, Perspective, Grid, Section and Copy
+view image (a picture of the window, copied to the clipboard).
+
+With no button held, the element under the pointer is drawn in the hover token
+and named in a tooltip after 400 ms, for example "edge 7 - boundary - copy 2".
+Hover runs the same `pickAt` as a click, at most once per painted frame, and is
+off while dragging, in Author and Design, and without a snapshot. `pickAt`
+forms its matrices once per call; the route measures its median on the
+98304-facet fixture against the 8 ms budget (`--verify-model-tree`).
+
 ## FM4 containers and multiple fluids
 
 Design > Fluid > Fill tank creates a liquid matching the tank interior, using

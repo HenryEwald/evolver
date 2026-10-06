@@ -64,13 +64,15 @@ Shell::Shell()
         addDockWidget(area,result);
         return result;
     };
-    auto tree = new QTreeWidget;
-    tree->setHeaderLabel("Fixture categories — no model loaded");
-    for (const auto &name : {"Parameters", "Constraints", "Boundaries", "Quantities",
-                            "Bodies", "Element lists", "Procedures"})
-        new QTreeWidgetItem(tree, QStringList{name});
-    tree->setAccessibleName("Provisional model categories");
-    modelDock = dock("Model tree (fixture)","model",tree,Qt::LeftDockWidgetArea);
+    // VP6: the live Model tree, built only from published state.
+    modelTree = new QTreeWidget;
+    modelTree->setObjectName("modelTree");
+    modelTree->setColumnCount(2);
+    modelTree->setHeaderLabels({"Model","Value"});
+    modelTree->setAccessibleName("Model tree");
+    modelTree->setContextMenuPolicy(Qt::CustomContextMenu);
+    modelDock = dock("Model tree","model",modelTree,Qt::LeftDockWidgetArea);
+    renderModelTree();
     auto inspector = new QWidget;
     auto inspectorLayout = new QVBoxLayout(inspector);
     auto header = new QFormLayout;
@@ -200,6 +202,7 @@ Shell::~Shell()
         viewport->picked=nullptr; viewport->submitCommand=nullptr;
         viewport->cameraChanged=nullptr; viewport->authorClicked=nullptr;
         viewport->sketchClicked=nullptr;
+        viewport->contextRequested=nullptr; viewport->presentationChanged=nullptr;
     }
     delete authorDocument;
     delete authorApplyDirectory;
@@ -448,7 +451,7 @@ void Shell::attachEngine(Engine *controller)
     consoleDock->setWindowTitle("Console");
     consoleDock->setToolTip("Console - real engine");
     findChild<QLabel *>("consoleCaption")->setText("Console - real engine");
-    findChild<QTreeWidget *>()->setHeaderLabel("Fixture categories - runtime tree unavailable");
+    renderModelTree();
     for(auto entry:menuBar()->actions())if(entry->menu() && entry->text().remove('&')=="Help" && !entry->menu()->actions().isEmpty())
         entry->menu()->actions().first()->setText(
             "Author vertex/edge tools are available; facet/body and visual program tools are under development");
@@ -560,6 +563,7 @@ void Shell::attachEngine(Engine *controller)
         if(geometryGenerationShown && geometryGenerationShown!=engine->stateGeneration)
             viewport->clearSnapshot("Model reloaded; waiting for its geometry");
         renderState();
+        renderModelTree();
         // One plot sample per published boundary, then the panel is refreshed
         // from the published solver block. Neither asks the engine anything.
         sampleSolverHistory();
@@ -625,6 +629,7 @@ void Shell::attachEngine(Engine *controller)
         buildFilesPanel();
         buildCheckpointsPanel();
         buildAuthorPanel();
+        installContextMenus();
         // View actions share the engine's own camera operations, so each one is
         // the graphics command of the same name (src/grapher.c view_transform).
         QMenu *view=nullptr;

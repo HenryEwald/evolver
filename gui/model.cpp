@@ -125,6 +125,18 @@ QString Shell::modelSelectionSelector(QString *why,const QStringList &types) con
     return selection.reference();
 }
 
+// The Fixed elements buttons and the VP6 viewport context menu both send here.
+bool Shell::runSelectionFixed(const QString &actionId,const QString &origin)
+{
+    QString why;
+    const auto selector=modelSelectionSelector(&why,elementTypes);
+    if(selector.isEmpty()) {
+        transcript->appendPlainText("["+origin+" not sent: "+why+"]");
+        return false;
+    }
+    return runModelAction(actionId,{{"selector",selector}},origin);
+}
+
 // ---- construction -----------------------------------------------------------
 
 void Shell::buildModelPanel()
@@ -332,13 +344,7 @@ void Shell::buildModelPanel()
     unfixButton->setProperty("actionId","model.unfix");
     unfixButton->setProperty("modelScoped",true);
     auto sendFixed=[this](const QString &actionId,const QString &origin) {
-        QString why;
-        const auto selector=modelSelectionSelector(&why,elementTypes);
-        if(selector.isEmpty()) {
-            transcript->appendPlainText("["+origin+" not sent: "+why+"]");
-            return;
-        }
-        runModelAction(actionId,{{"selector",selector}},origin);
+        runSelectionFixed(actionId,origin);
     };
     connect(fixButton,&QPushButton::clicked,this,
             [sendFixed] { sendFixed("model.fix","Fix selection"); });

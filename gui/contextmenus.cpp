@@ -1,0 +1,367 @@
+// VP6 (viewport design section 9): the live Model tree, viewport context
+// menus and the tree's item menus.
+//
+// Nothing here adds a route to the engine. The tree is ModelTree::build over
+// the last published state and sends nothing by itself; opening an item opens
+// the panel that owns it. A context action calls the function the owning
+// panel's own control calls (runSelectionMeshAction, runSelectionFixed, an
+// ActionForm, a View QAction), so it carries the same generator and is refused
+// for the same reasons, in the same words.
+#include "shell.h"
+#include "actions.h"
+#include "engine.h"
+#include "modeltree.h"
+#include "viewport.h"
+#include <QAction>
+#include <QClipboard>
+#include <QComboBox>
+#include <QDockWidget>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QHash>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
+#include <QMenuBar>
+#include <QPlainTextEdit>
+#include <QSet>
+#include <QStatusBar>
+#include <QTimer>
+#include <QTreeWidget>
+
+namespace {
+constexpr int keyRole=Qt::UserRole, kindRole=Qt::UserRole+1;
+
+void raiseDock(QDockWidget *dock)
+{
+    if(!dock) return;
+    dock->show(); dock->raise();
+}
+
+QMenu *viewSubmenu(QMenuBar *bar,const QString &title)
+{
+    for(auto top:bar->actions())
+        if(top->menu() && QString(top->text()).remove('&')=="View")
+            for(auto a:top->menu()->actions())
+                if(a->menu() && a->text()==title) return a->menu();
+    return nullptr;
+}
+}
+
+// ---- the live tree ---------------------------------------------------------
+
+void Shell::renderModelTree()
+{
+    if(!modelTree) return;
+    const auto values=publishedValues();
+    QVector<NamedView> views;
+    if(viewport && viewport->presentation.home) {
+        auto home=*viewport->presentation.home; home.name="Home"; views << home;
+    }
+    if(viewport) views+=viewport->presentation.views;
+    // The datafile name is the path this window loaded; the state has none.
+    const bool present=values.value("model_present").toBool();
+    if(treeNamePending && engine && engine->haveState && present &&
+       (!treeNameFromState || engine->stateGeneration!=treeNameFrom)) {
+        treeNamePending=false; treeDatafile=treeNamePath;
+        treeDatafileGeneration=engine->stateGeneration;
+    }
+    const bool named=present && engine && !treeDatafile.isEmpty() &&
+                     treeDatafileGeneration==engine->stateGeneration;
+    const auto nodes=ModelTree::build(values,views,named?QFileInfo(treeDatafile).fileName():QString());
+    // Update in place by key, so expansion, selection and scrolling survive
+    // every published boundary.
+    std::function<void(QTreeWidgetItem *,const QVector<TreeNode> &)> apply=
+        [&](QTreeWidgetItem *parent,const QVector<TreeNode> &list) {
+        auto count=[&]{return parent?parent->childCount():modelTree->topLevelItemCount();};
+        auto at=[&](int i){return parent?parent->child(i):modelTree->topLevelItem(i);};
+        QSet<QString> keys;
+        for(const auto &n:list) keys.insert(n.key);
+        for(int i=count()-1;i>=0;--i)
+            if(!keys.contains(at(i)->data(0,keyRole).toString())) delete at(i);
+        QHash<QString,QTreeWidgetItem *> existing;
+        for(int i=0;i<count();++i) existing.insert(at(i)->data(0,keyRole).toString(),at(i));
+        for(int i=0;i<list.size();++i) {
+            const auto &n=list[i];
+            auto item=existing.value(n.key);
+            if(!item) {
+                item=new QTreeWidgetItem;
+                item->setData(0,keyRole,n.key);
+                if(parent) parent->insertChild(i,item); else modelTree->insertTopLevelItem(i,item);
+            } else if((parent?parent->indexOfChild(item):modelTree->indexOfTopLevelItem(item))!=i) {
+                const bool expanded=item->isExpanded();
+                if(parent) parent->insertChild(i,parent->takeChild(parent->indexOfChild(item)));
+                else modelTree->insertTopLevelItem(i,modelTree->takeTopLevelItem(modelTree->indexOfTopLevelItem(item)));
+                item->setExpanded(expanded);
+            }
+            if(item->text(0)!=n.text) item->setText(0,n.text);
+            if(item->text(1)!=n.value) { item->setText(1,n.value); item->setToolTip(1,n.value); }
+            item->setData(0,kindRole,n.kind);
+            apply(item,n.children);
+        }
+    };
+    apply(nullptr,nodes);
+    modelTree->setProperty("modelTreeRevision",engine?QVariant(engine->stateRevision):QVariant());
+}
+
+// Double-click: open the owning panel at that item. Nothing is sent, except
+// that restoring a view commits the camera exactly as View > Views does and
+// opening an element type asks the browser for its first page.
+void Shell::activateModelTreeItem(const QString &key)
+{
+    const auto group=key.section('/',0,0),name=key.section('/',1);
+    modelTree->setProperty("modelTreeActivated",key);
+    auto focus=[](QWidget *w) { if(!w) return; w->setFocus();
+        if(auto edit=qobject_cast<QLineEdit *>(w)) edit->selectAll(); };
+    if(group=="model") raiseDock(inspectorDock);
+    else if(group=="parameters" && !name.isEmpty()) {
+        raiseDock(modelPanelDock); focus(findChild<QLineEdit *>("modelParameter_"+name));
+    } else if(group=="bodies" && !name.isEmpty()) {
+        raiseDock(modelPanelDock);
+        auto field=findChild<QLineEdit *>("modelBodyTarget_"+name);
+        if(!field || !field->isEnabled()) field=findChild<QLineEdit *>("modelBodyPressure_"+name);
+        focus(field);
+    } else if((group=="constraints" || group=="boundaries") && !name.isEmpty()) {
+        raiseDock(modelPanelDock);
+        if(auto list=findChild<QListWidget *>(group=="constraints"?"modelConstraintList":"modelBoundaryList"))
+            for(int i=0;i<list->count();++i)
+                if(list->item(i)->data(Qt::UserRole).toString()==name) {
+                    list->setCurrentRow(i); list->scrollToItem(list->item(i)); list->setFocus(); break;
+                }
+    } else if((group=="quantities" || group=="method_instances") && !name.isEmpty()) {
+        raiseDock(analysisDock);
+        const bool method=group=="method_instances";
+        if(auto list=findChild<QListWidget *>(method?"analysisMethodList":"analysisQuantityList"))
+            for(int i=0;i<list->count();++i)
+                if(list->item(i)->text().startsWith(name+" ")) {
+                    list->setCurrentRow(i); list->scrollToItem(list->item(i)); break;
+                }
+        if(auto choice=findChild<QComboBox *>(method?"analysisMethodChoice":"analysisQuantityChoice")) {
+            const int index=choice->findText(name);
+            if(index>=0) choice->setCurrentIndex(index);
+        }
+    } else if(group=="elements" && !name.isEmpty()) {
+        raiseDock(selectionDock);
+        static const QHash<QString,int> plural={{"vertices",ElementKey::Vertex},{"edges",ElementKey::Edge},
+            {"facets",ElementKey::Facet},{"bodies",ElementKey::Body},{"facetedges",ElementKey::Facetedge}};
+        const int type=plural.value(name,ElementKey::None);
+        if(auto types=findChild<QComboBox *>("browseType")) {
+            const int index=types->findData(type);
+            if(index>=0 && index!=types->currentIndex()) types->setCurrentIndex(index);
+            else if(index>=0) { browseType=type; browseOffset=0; requestElementPage(type,0); }
+        }
+    } else if(group=="procedures" && !name.isEmpty()) {
+        raiseDock(sourceDock);
+        const int index=sourceProcedures?sourceProcedures->findData(name):-1;
+        if(index>=0) {
+            sourceProcedures->setCurrentIndex(index);
+            const auto fields=procedureFields?procedureFields->findChildren<QLineEdit *>():QList<QLineEdit *>();
+            focus(fields.isEmpty()?static_cast<QWidget *>(sourceProcedures):fields.first());
+        } else if(sourceSymbols)
+            for(int i=0;i<sourceSymbols->count();++i)
+                if(sourceSymbols->item(i)->data(Qt::UserRole).toString()==name) {
+                    sourceSymbols->setCurrentRow(i); sourceSymbols->scrollToItem(sourceSymbols->item(i)); break;
+                }
+    } else if(group=="views" && !name.isEmpty()) {
+        if(name=="Home" && viewport->presentation.home) viewport->homeView();
+        else for(const auto &v:viewport->presentation.views)
+            if(v.name==name) { viewport->restoreView(v); break; }
+    }
+}
+
+// The tree's item menu: the owning panel's actions for that item.
+void Shell::showModelTreeMenu(const QPoint &at)
+{
+    auto item=modelTree->itemAt(at);
+    if(!item) return;
+    const auto key=item->data(0,keyRole).toString();
+    const auto group=key.section('/',0,0),name=key.section('/',1);
+    if(name.isEmpty() && group!="model") return;
+    QMenu menu(this);
+    menu.setObjectName("modelTreeContextMenu");
+    menu.setToolTipsVisible(true);
+    contextMenu=&menu;
+    auto open=[&](const QString &text,const QString &id) {
+        auto a=menu.addAction(text,this,[this,key]{activateModelTreeItem(key);});
+        a->setObjectName(id); return a;
+    };
+    if(group=="model") open("Show in Inspector","treeShowInspector");
+    else if(group=="parameters") open("Edit parameter","treeEditParameter");
+    else if(group=="bodies") {
+        auto target=findChild<QLineEdit *>("modelBodyTarget_"+name);
+        auto pressure=findChild<QLineEdit *>("modelBodyPressure_"+name);
+        auto a=menu.addAction("Set target volume",this,[this,target]{raiseDock(modelPanelDock);if(target){target->setFocus();target->selectAll();}});
+        a->setObjectName("treeBodyTarget"); a->setEnabled(target && target->isEnabled());
+        a->setToolTip(target && target->isEnabled()?QString():target?target->toolTip():QString("the Model panel shows no target for this body"));
+        auto b=menu.addAction("Set pressure",this,[this,pressure]{raiseDock(modelPanelDock);if(pressure){pressure->setFocus();pressure->selectAll();}});
+        b->setObjectName("treeBodyPressure"); b->setEnabled(pressure && pressure->isEnabled());
+    } else if(group=="constraints" || group=="boundaries") open("Show in Model panel","treeShowModelPanel");
+    else if(group=="quantities") {
+        open("Show in Analysis panel","treeShowAnalysis");
+        const auto spec=Actions::find("analysis.quantity_report");
+        auto report=menu.addAction(spec?spec->title:QString("Report quantities"),this,[this] {
+            runAnalysisAction("analysis.quantity_report",{},"Model tree");
+        });
+        report->setObjectName("treeQuantityReport");
+        const auto status=spec?Actions::availability(*spec,publishedValues(),haveEngineState()):Actions::Status();
+        report->setEnabled(spec && status.usable());
+        report->setToolTip(status.usable()?spec->summary:status.explanation);
+    } else if(group=="method_instances") open("Show in Analysis panel","treeShowAnalysis");
+    else if(group=="elements") open("Browse "+name,"treeBrowseElements");
+    else if(group=="procedures") open(item->data(0,kindRole).toString()=="procedure"?
+                                      QString("Call procedure..."):QString("Show in Source symbols"),"treeProcedure");
+    else if(group=="views") open("Restore view","treeRestoreView");
+    menu.exec(modelTree->viewport()->mapToGlobal(at));
+}
+
+// ---- viewport context menus ------------------------------------------------
+
+const QList<QPair<QString,QString>> &Shell::elementContextActions()
+{
+    static const QList<QPair<QString,QString>> actions={
+        {"selection.inspect","Inspect"},{"viewport.selection","Zoom to"},
+        {"mesh.refine_selected","Refine"},{"mesh.equiangulate_selected","Equiangulate"},
+        {"mesh.delete_selected","Delete"},{"mesh.dissolve_selected","Dissolve"},
+        {"model.fix","Set fixed"},{"model.unfix","Unset fixed"},
+        {"model.set_attribute","Set colour..."},{"mesh.pop_selected","Pop"}};
+    return actions;
+}
+
+// The element types each operation applies to, as doc/commands.htm gives
+// them: refine edges and facets, equiangulate edges, delete edges and facets,
+// dissolve vertices, edges and facets, pop vertices and edges, fixed on
+// vertices, edges and facets, and colour on edges and facets.
+QStringList Shell::elementContextTypes(const QString &id)
+{
+    static const QHash<QString,QStringList> types={
+        {"selection.inspect",{"vertex","edge","facet"}},{"viewport.selection",{"vertex","edge","facet"}},
+        {"mesh.refine_selected",{"edge","facet"}},{"mesh.equiangulate_selected",{"edge"}},
+        {"mesh.delete_selected",{"edge","facet"}},{"mesh.dissolve_selected",{"vertex","edge","facet"}},
+        {"model.fix",{"vertex","edge","facet"}},{"model.unfix",{"vertex","edge","facet"}},
+        {"model.set_attribute",{"edge","facet"}},{"mesh.pop_selected",{"vertex","edge"}}};
+    return types.value(id);
+}
+
+QString Shell::elementContextRefusal(const QString &id) const
+{
+    if(id=="selection.inspect" || id=="viewport.selection")
+        return selection.isSet()?QString():QString("nothing is selected");
+    if(const auto spec=Actions::find(id)) {
+        const auto status=Actions::availability(*spec,publishedValues(),haveEngineState());
+        if(!status.usable()) return status.explanation;
+    }
+    QString why;
+    if(id.startsWith("mesh.")) meshSelectionSelector(&why);
+    else if(id=="model.fix" || id=="model.unfix") modelSelectionSelector(&why,{"vertex","edge","facet"});
+    else if(id=="model.set_attribute") modelSelectionSelector(&why,{"edge","facet"});
+    return why;
+}
+
+bool Shell::runElementContextAction(const QString &id)
+{
+    setProperty("lastContextAction",id);
+    if(id=="selection.inspect") { raiseDock(selectionDock); return selection.isSet(); }
+    if(id=="viewport.selection") { viewport->zoomToSelection(); return true; }
+    // The Mesh panel's own origins, so History reads the same either way.
+    static const QHash<QString,QString> meshOrigins={
+        {"mesh.refine_selected","Mesh refine (selection)"},
+        {"mesh.equiangulate_selected","Mesh equiangulate (selection)"},
+        {"mesh.delete_selected","Mesh delete (selection)"},
+        {"mesh.dissolve_selected","Mesh dissolve (selection)"},
+        {"mesh.pop_selected","Mesh pop (selection)"}};
+    if(meshOrigins.contains(id)) return runSelectionMeshAction(id,meshOrigins.value(id));
+    if(id=="model.fix") return runSelectionFixed(id,"Fix selection");
+    if(id=="model.unfix") return runSelectionFixed(id,"Unfix selection");
+    if(id=="model.set_attribute") {
+        QString why;
+        if(modelSelectionSelector(&why,{"edge","facet"}).isEmpty()) {
+            transcript->appendPlainText("[Set colour not sent: "+why+"]");
+            return false;
+        }
+        // The registry's own form: the user captures the selection and picks
+        // the colour there, and the form sends through Shell::dispatch.
+        auto form=openActionForm(id);
+        if(!form) return false;
+        form->setValue("scope","confirmed selection");
+        form->setValue("property","color");
+        return true;
+    }
+    return false;
+}
+
+void Shell::showViewportContextMenu(const QPoint &pixel,const QPoint &global)
+{
+    QMenu menu(this);
+    menu.setObjectName("viewportContextMenu");
+    menu.setToolTipsVisible(true);
+    contextMenu=&menu;
+    const bool engineView=viewport->cameraMode==CameraMode::Engine && !viewport->authorMode;
+    Viewport::Pick pick;
+    if(engineView) pick=viewport->pickAt(pixel);
+    QTimer refresh;
+    if(pick.hit && !pick.synthetic && viewport->picked) {
+        // Exactly the left-click path: select, then the engine confirms.
+        viewport->picked(pick);
+        const auto word=elementTypeWord(pick.type);
+        menu.setProperty("elementType",word);
+        menu.addSection(viewport->hoverText(pick));
+        QList<QAction *> actions;
+        for(const auto &entry:elementContextActions()) {
+            if(!elementContextTypes(entry.first).contains(word)) continue;
+            auto a=menu.addAction(entry.second);
+            a->setObjectName("context_"+entry.first);
+            a->setProperty("contextId",entry.first);
+            const auto id=entry.first;
+            connect(a,&QAction::triggered,this,[this,id]{runElementContextAction(id);});
+            actions << a;
+        }
+        // Confirmation is asynchronous: each item enables only once the
+        // engine has confirmed the selection and the capability is available.
+        auto update=[this,actions] {
+            for(auto a:actions) {
+                const auto id=a->property("contextId").toString();
+                const auto why=elementContextRefusal(id);
+                const auto spec=Actions::find(id);
+                a->setEnabled(why.isEmpty());
+                a->setToolTip(why.isEmpty()?(spec?spec->summary:a->text()):why);
+            }
+        };
+        update();
+        connect(&refresh,&QTimer::timeout,&menu,update);
+        refresh.start(50);
+    } else {
+        auto add=[&](QAction *a){ if(a) menu.addAction(a); };
+        auto sub=[&](const QString &title){ if(auto m=viewSubmenu(menuBar(),title)) menu.addMenu(m); };
+        sub("Standard views");
+        add(findChild<QAction *>("fitViewAction"));
+        add(viewport->navigationActions.value(7));                  // Home
+        add(findChild<QAction *>("setHomeViewAction"));
+        add(findChild<QAction *>("saveNamedViewAction"));
+        menu.addSeparator();
+        sub("Visual style");
+        add(viewport->navigationActions.value(8));                  // Perspective
+        add(viewport->findChild<QAction *>("viewport.grid"));
+        add(findChild<QAction *>("actionSectionPlane"));
+        menu.addSeparator();
+        auto copy=menu.addAction("Copy view image",this,[this] {
+            // A picture of what this window drew, never engine state.
+            QGuiApplication::clipboard()->setImage(viewport->grabFramebuffer());
+            statusBar()->showMessage("Viewport image copied to the clipboard");
+        });
+        copy->setObjectName("contextCopyViewImage");
+    }
+    menu.exec(global);
+}
+
+void Shell::installContextMenus()
+{
+    viewport->contextRequested=[this](const QPoint &pixel,const QPoint &global) {
+        showViewportContextMenu(pixel,global);
+    };
+    viewport->presentationChanged=[this] { renderModelTree(); };
+    connect(modelTree,&QTreeWidget::itemDoubleClicked,this,[this](QTreeWidgetItem *item) {
+        activateModelTreeItem(item->data(0,keyRole).toString());
+    });
+    connect(modelTree,&QTreeWidget::customContextMenuRequested,this,
+            [this](const QPoint &at) { showModelTreeMenu(at); });
+}

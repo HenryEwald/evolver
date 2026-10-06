@@ -81,8 +81,8 @@ bool NavigationController::release(QMouseEvent *e)
     bool consumed=dragging;
     if(!dragging&&cubePress) {v.activateCube(v.cubeHit(e->position()));consumed=true;}
     else if(!dragging&&Navigation::classifyClick(v.presentation.preset,e->button())==G::ContextMenu) {
-        QMenu menu(&v);menu.addAction("Zoom to selection",&v,[this]{v.zoomToSelection();});
-        menu.addAction("Home",&v,[this]{v.homeView();});menu.exec(e->globalPosition().toPoint());consumed=true;
+        // VP6: the shell's context menu picks exactly as a left click does.
+        v.requestContextMenu(e->position().toPoint(),e->globalPosition().toPoint());consumed=true;
     }
     dragging=changed=false;gesture=G::None;v.update();return consumed;
 }

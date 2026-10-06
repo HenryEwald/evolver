@@ -18,7 +18,9 @@ UNIT_SUITE(modelTree)
                       "energy":false,"content":false,"quantity_energy":false,"content_rank":"0","formula":"z = 0"}],
       "boundaries":[],
       "quantities":[{"name":"area_q","index":"1","kind":"info","value":"6","target":"0","modulus":"1","pressure":"0",
-                     "default_quantity":false,"stale":false}],
+                     "default_quantity":false,"stale":false,
+                     "methods":[{"name":"area_part","index":"1","method":"facet_area","element_type":"facet","value":"6",
+                                  "modulus":"1","global":true,"ignore_constraints":false,"ignore_fixed":false,"stale":false}]}],
       "symbols":[{"name":"go_more","kind":"procedure","type":"","permanent":false,"read_only":false},
                  {"name":"area_q_m","kind":"method_instance","type":"","permanent":false,"read_only":false},
                  {"name":"f","kind":"function","type":"real","permanent":false,"read_only":false},
@@ -44,6 +46,9 @@ UNIT_SUITE(modelTree)
             "published empty boundary list is none");
     u.check(find("quantities/area_q") && find("quantities/area_q")->value.contains("6"), "quantity value");
     u.check(find("method_instances/area_q_m"), "method instance from symbols");
+    u.check(find("quantities/area_q") && find("quantities/area_q")->children.size() == 1 &&
+            find("method_instances/area_part") && find("method_instances/area_part")->value.contains("facet_area"),
+            "published method instance under its quantity");
     u.check(find("procedures/go_more") && find("procedures/go_more")->kind == "procedure", "procedure from symbols");
     u.check(find("procedures/f") && find("procedures/f")->kind == "function", "function from symbols");
     u.check(!find("procedures/v"), "variables are not procedures");

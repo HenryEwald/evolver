@@ -130,3 +130,4 @@ target_sources(evolver-gui PRIVATE fluid/sketchpanel.cpp viewportsketch.cpp)
 
 target_sources(evolver-gui-unit PRIVATE tests/test_modeltree.cpp modeltree.cpp)
 target_sources(evolver-gui PRIVATE modeltree.cpp)
+target_sources(evolver-gui PRIVATE contextmenus.cpp)
