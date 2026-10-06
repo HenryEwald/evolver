@@ -260,4 +260,18 @@ Liquid target_volume uses cubed design length units.</p>
 Corners stay fixed and interior vertices slide along the lines. The omitted
 polygon contributes exact volume and gravity constants. The constrained sketch
 solver and interactive sketch editor arrive in the Sketch phase.</p>
+<h2 id="section-plane">Section plane</h2>
+<p>Choose View &gt; Section plane or the viewport Section button. A Z plane starts
+at the displayed model centre using the first unused engine clip plane. Drag the
+arrow to preview; release applies the section through History. The visible side
+is normal . x &lt;= offset. The engine replaces the preview with its own clipped
+snapshot. No closing cap is added.</p>
+<p>The Section menu offers X, Y, Z, Align to view and Flip side. Off sends
+clip_view off, retaining coefficients. Display remains the full control for all
+ten planes. All nonzero planes apply together, including the default X plane in
+a fresh model. Clear unwanted coefficients in Display to apply a lone section.
+Section requires a three-dimensional engine model at Ready; it is
+unavailable in Design, while running, at a prompt, or while slice_view is on.
+A refused release retains the preview and sends nothing. Drag again when Ready
+or turn Section off.</p>
 </html>

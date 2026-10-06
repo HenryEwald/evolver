@@ -11,6 +11,7 @@
 #include "scenerenderer.h"
 #include "navigationcontroller.h"
 #include "viewcube.h"
+#include "sectiontool.h"
 #include "fluid/gizmo.h"
 
 // The engine's own display settings, as published in the state snapshot's
@@ -104,6 +105,18 @@ public:
     ViewCube::Hit cubeHit(const QPointF &) const;
     void activateCube(const ViewCube::Hit &);
 
+    // VD-6: fragment-only preview, replaced by the next committed engine display.
+    bool sectionEnabled=false, sectionClipping=false, sectionDragging=false;
+    SectionPlane sectionCurrent;
+    std::function<QString()> sectionRefusal;
+    std::function<bool(const QString &)> submitSection;
+    std::function<void()> sectionChanged;
+    bool setSection(bool enabled);
+    void sectionChoice(int choice); // 0..2 axes, 3 align to view, 4 flip
+    void syncSection(const QJsonArray &,bool clipView);
+    QPointF sectionHandlePixel() const;
+    bool commitSection();
+
     // ---- phase 12: picking -----------------------------------------------
     // One pick answers with the packed, oriented source element ID the engine
     // put on the primitive, and the `view_transforms[]` copy index that
@@ -182,6 +195,13 @@ protected:
     void keyPressEvent(QKeyEvent *) override;
 
 private:
+    bool sectionPending=false, sectionCommitted=false;
+    double sectionLow[3]={0,0,0},sectionHigh[3]={0,0,0};
+    double sectionDragOffset=0;
+    QPointF sectionDragFrom;
+    void sectionAnchor(double out[3]) const;
+    void paintSection(QPainter &);
+    void cancelSection();
     // Navigation adapter only; these are GUI-owned triangles, never published values.
     Snapshot localNavigation;
     Fluid::DesignScene designGeometry,ghostGeometry;

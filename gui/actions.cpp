@@ -2444,6 +2444,16 @@ QList<ActionSpec> build()
             camera?"view_matrix[{row}][{column}] := {value}":"// Local navigation preference");
         list.last().coverageRow=camera?"display.rotate":"display.zoom_fit_center";
     }
+    list << make("viewport.section","Section plane","View",
+        "Drag a section plane and apply engine clip_coeff and clip_view through History.",
+        "viewport section clip plane","graphics.htm","clip view","model_loaded","",
+        "clip_coeff[{plane}][1] := {a}; clip_coeff[{plane}][2] := {b}; clip_coeff[{plane}][3] := {c}; clip_coeff[{plane}][4] := {d}; clip_view on");
+    list.last().coverageRow="display.clip_slice";
+    const QStringList sectionTitles={"Section X","Section Y","Section Z","Align section to view","Flip section side"};
+    for(int i=0;i<sectionTitles.size();++i) {
+        auto spec=list.last();spec.id=QString("viewport.section_%1").arg(i);spec.title=sectionTitles[i];
+        list<<spec;
+    }
     const QStringList designIds={"new","open","save","save_as","move","rotate","place","duplicate","delete","suppress","preview_mesh"};
     const QStringList designTitles={"New design","Open design...","Save design","Save design As...","Move feature","Rotate feature","Place on face","Duplicate feature","Delete feature","Suppress feature","Preview design mesh"};
     for(int i=0;i<designIds.size();++i) {

@@ -1052,3 +1052,21 @@ and back winding; turning it off restores engine colours. X-ray draws fills at
 alpha 0.3, sorting at rest and after a drag. Ground grid is available for space
 dimension 3 and reports its display spacing. These settings neither change the
 model nor enter History; engine display commands still use the shared dispatcher.
+
+## VP4 Section plane
+
+View > Section plane and the viewport Section button select the lowest unused
+engine clip plane (1 through 10) and start a Z plane through the displayed bounds.
+Drag its arrow to move it; the preview keeps normal . x <= offset. Release applies
+four clip_coeff assignments and clip_view on through History. The engine snapshot
+replaces the fragment preview. The button menu offers X, Y, Z, Align to view and
+Flip side. Turning the tool off sends clip_view off and retains coefficients;
+the Display panel still controls every engine plane. All nonzero engine planes
+apply together, including the default X plane initialized by a fresh model;
+clear unwanted coefficients in Display before applying a lone section. No cap
+faces are generated.
+
+The tool requires an engine model in three dimensions at READY_MAIN. It is
+unavailable in Design, while busy or at an input prompt, or while slice_view is
+on (the engine gives slicing priority). A refused release sends nothing and
+retains the preview; apply again when the engine is ready, or turn Section off.

@@ -358,6 +358,7 @@ void Shell::pumpStop()
 void Shell::updateWorkflow()
 {
     if(!stateLabel) return;
+    if(viewport->sectionChanged)viewport->sectionChanged();
     // Phase 22: tabbed dock titles scroll instead of eliding to "I..."; the
     // layout check found them unreadable at every scale factor.
     for(auto *tabs : findChildren<QTabBar *>(Qt::FindDirectChildrenOnly))

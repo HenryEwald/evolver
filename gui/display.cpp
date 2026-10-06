@@ -530,6 +530,7 @@ void Shell::renderDisplay()
     // engine's own decimal strings.
     QStringList rows;
     const auto clip=block.value("clip_coeff").toArray();
+    viewport->syncSection(clip,block.value("clip_view").toBool());
     for(int i=0;i<clip.size();++i) {
         QStringList values;
         bool any=false;

@@ -431,6 +431,11 @@ void Shell::buildActionMenus()
 {
     setProperty("availabilitySnapshot",QVariant());
     for(const auto &action : Actions::all()) {
+        // VP4 has boundary-aware checkable controls and the same popup in View
+        // and the HUD; action search routes to those production controls.
+        if(action.id=="viewport.section" || action.id.startsWith("viewport.section_")) {
+            registryActions.insert(action.id,nullptr);continue;
+        }
         // Open and Save snapshot already have File-menu entries that run these
         // same registry rows, so they are not added twice. They stay in the
         // registry for the action search and for their generated forms.

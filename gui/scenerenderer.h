@@ -9,6 +9,7 @@
 #include "renderrules.h"
 #include <QMap>
 #include "fluid/designscene.h"
+#include "sectiontool.h"
 struct DisplayState
 {
     bool known = false;
@@ -40,6 +41,9 @@ public:
     void markDirty();
     void paint(const Camera &, const QMatrix4x4 &projection, const ViewPresentation &, bool dragging = false, double dpr = 1);
     void paintDesign(const Fluid::DesignScene &,const Camera &,const QMatrix4x4 &);
+    void setSectionPreview(bool enabled,const SectionPlane &p) { clipping=enabled;clipPlane=p; }
+    bool previewClipping() const {return paintedClipping;}
+    void paintSection(const SectionPlane &,const double low[3],const double high[3],const Camera &,const QMatrix4x4 &);
     int paintedTriangles() const { return facetFloats / (3 * kVertexFloats); }
     int paintedSegments() const { return (edgeFloats + classFloats) / (2 * kVertexFloats); }
     QString studioFailure;
@@ -52,6 +56,8 @@ public:
     // The provisional fixture shares the shader, never the engine scene.
     void paintFixture(QOpenGLBuffer &, const QMatrix4x4 &);
 private:
+    bool clipping=false,paintedClipping=false;
+    SectionPlane clipPlane;
     static constexpr int kVertexFloats = 10;
     QOpenGLShaderProgram legacyProgram, studioProgram;
     QOpenGLShaderProgram *drawing = &legacyProgram;

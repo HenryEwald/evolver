@@ -154,6 +154,40 @@ Shell::Shell()
     auto info = help->addAction("Surface Evolver desktop - Explore/Evolve and Author workspaces");
     info->setEnabled(false);
     statusBar()->showMessage("Fixture ready | Engine disconnected | Energy / volume / counts unavailable");
+    // VP4/VD-6: all committed sections use the ordinary shared dispatcher.
+    viewport->sectionRefusal=[this]() -> QString {
+        if(designMode || viewport->authorMode || viewport->cameraMode==CameraMode::Local)return "Section plane requires the Explore / Evolve engine viewport";
+        if(!engine || !engine->stateValues.value("model_present").toBool() || !viewport->hasSnapshot())return "Section plane requires a loaded model";
+        if(viewport->snapshot().spaceDimension!=3)return "Section plane requires space dimension 3";
+        if(!engine->ready || engine->busy() || !engine->inputContext().isEmpty())return "Section plane requires READY_MAIN; engine busy or at a prompt";
+        if(engine->stateValues.value("display").toObject().value("slice_view").toBool())return "Turn slice_view off before using Section plane (the engine gives slicing priority)";
+        return {};
+    };
+    viewport->submitSection=[this](const QString &text) {
+        if(!viewport->sectionRefusal().isEmpty())return false;
+        if(!dispatch(text,"section plane"))return false;
+        requestDisplay();return true;
+    };
+    auto sectionAction=new QAction("Section plane",this);sectionAction->setCheckable(true);
+    sectionAction->setObjectName("actionSectionPlane");sectionAction->setProperty("navigationId","viewport.section");
+    sectionAction->setToolTip("Section plane: drag the arrow to apply engine clip_coeff; kept side normal . x <= offset");
+    for(auto menu:menuBar()->findChildren<QMenu *>())if(menu->title().remove('&')=="View") {menu->addAction(sectionAction);break;}
+    auto sectionButton=new QToolButton(viewport);sectionButton->setObjectName("sectionHudButton");
+    sectionButton->setAccessibleName("Section plane");sectionButton->setDefaultAction(sectionAction);
+    sectionButton->setPopupMode(QToolButton::MenuButtonPopup);sectionButton->setGeometry(16,40,130,28);
+    auto popup=new QMenu("Section plane options",sectionButton);sectionButton->setMenu(popup);
+    const QStringList choices={"X","Y","Z","Align to view","Flip side"};
+    for(int i=0;i<choices.size();++i){auto choice=popup->addAction(choices[i]);choice->setObjectName(QString("sectionChoice%1").arg(i));choice->setProperty("navigationId",QString("viewport.section_%1").arg(i));connect(choice,&QAction::triggered,this,[this,i]{viewport->sectionChoice(i);});}
+    connect(sectionAction,&QAction::triggered,this,[this](bool on){viewport->setSection(on);});
+    viewport->sectionChanged=[this,sectionAction,sectionButton,popup] {
+        sectionAction->setChecked(viewport->sectionEnabled);
+        const auto reason=viewport->sectionRefusal();
+        sectionAction->setEnabled(reason.isEmpty());
+        sectionAction->setToolTip(reason.isEmpty()?"Section plane: drag arrow to apply engine clipping; View > Section plane":reason);
+        for(auto choice:popup->actions())choice->setEnabled(reason.isEmpty() && viewport->sectionEnabled);
+        sectionButton->setText(viewport->sectionEnabled?QString("Section plane %1").arg(viewport->presentation.sectionPlane):"Section plane");
+    };
+    viewport->sectionChanged();
     auto cameraChip=new QWidget(this);cameraChip->setObjectName("cameraCommitChip");
     auto cameraLayout=new QHBoxLayout(cameraChip);cameraLayout->setContentsMargins(4,0,4,0);
     cameraLayout->addWidget(new QLabel("Camera not committed",cameraChip));
@@ -610,6 +644,8 @@ void Shell::attachEngine(Engine *controller)
             if(action->menu() && QString(action->text()).remove('&')=="View") view=action->menu();
         if(view) {
             view->clear();
+            view->addAction(findChild<QAction *>("actionSectionPlane"));
+            view->addMenu(findChild<QToolButton *>("sectionHudButton")->menu());
             auto fit=view->addAction("&Fit model",QKeySequence("Ctrl+F"),this,[this] {
                 if(!viewport->fit()&&viewport->cameraMode==CameraMode::Engine) transcript->appendPlainText(
                     "[Fit needs a published snapshot and a ready boundary]");

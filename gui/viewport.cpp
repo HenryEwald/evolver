@@ -108,8 +108,9 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
         if(next.viewDimension>0) {published.dimension=next.viewDimension;published.view=next.view;engineCamera=published;}
         return;
     }
-    if (generation != modelGeneration) { navigation.cancelAnimation(); previewing=false; committed=Camera(); loadedCamera=Camera(); }
+    if (generation != modelGeneration) { cancelSection(); navigation.cancelAnimation(); previewing=false; committed=Camera(); loadedCamera=Camera(); }
     modelGeneration=generation;
+    if(sectionPending && next.valid) {sectionPending=false;sectionClipping=false;if(sectionChanged)sectionChanged();}
     scene = next;
     sceneDirty = true;
     if (!scene.valid) {
@@ -138,11 +139,13 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
     if (scene.dropped) notice += QString(" (%1 primitive(s) dropped as non-finite)").arg(scene.dropped);
     update();
     if (cameraChanged) cameraChanged();
+    if(sectionChanged)sectionChanged();
 }
 
 void Viewport::clearSnapshot(const QString &why)
 {
     if(cameraMode==CameraMode::Local) {scene=Snapshot();engineCamera=Camera();notice=why;return;}
+    cancelSection();
     navigation.cancelAnimation();
     loadedCamera=Camera();
     setProperty("navigationNote",QString());
@@ -229,8 +232,10 @@ void Viewport::paintGL()
         }
         if(cameraMode==CameraMode::Local) sceneRenderer.paintDesign(designGeometry,camera,projectionMatrix());
         else if (live) {
+            sceneRenderer.setSectionPreview(sectionClipping,sectionCurrent);
             sceneRenderer.paint(camera, projectionMatrix(), presentation, navigation.isDragging() || navigation.animating(), devicePixelRatioF());
             if(!ghostGeometry.triangles.isEmpty())sceneRenderer.paintDesign(ghostGeometry,camera,projectionMatrix());
+            if(sectionEnabled)sceneRenderer.paintSection(sectionCurrent,sectionLow,sectionHigh,camera,projectionMatrix());
         }
         else {
             QMatrix4x4 matrix;
@@ -245,6 +250,7 @@ void Viewport::paintGL()
     }
     QPainter painter(this);
     if(cameraMode==CameraMode::Local)paintDesignGizmo(painter);
+    else if(sectionEnabled)paintSection(painter);
     setProperty("cubePainted",false);setProperty("triadPainted",false);setProperty("planarTriad",false);
     if(live && !authorMode) {
         const auto parts=camera.decompose();const auto &tokens=Theme::tokens(Theme::current());
@@ -345,6 +351,7 @@ void Viewport::paintGL()
         painter.setFont(small);
         for (const auto &entry : sceneRenderer.labels()) {
             QPointF at;
+            if(sectionClipping && !Section::kept(sectionCurrent,entry.point))continue;
             if (!projectPoint(entry.point, &at)) continue;
             painter.drawText(at + QPointF(3, -3), entry.text);
         }
@@ -428,6 +435,7 @@ void Viewport::setCameraMode(CameraMode mode)
 {
     if(mode==cameraMode) return;
     if(designDragAxis>=0){const int axis=designDragAxis;designDragAxis=-1;if(designDragged)designDragged(axis,0,0,true);}
+    cancelSection();
     navigation.cancelAnimation();
     if(mode==CameraMode::Local) {
         engineCamera=camera;camera=localCamera;if(camera.isEmpty())camera.setIdentity(4);
@@ -595,6 +603,14 @@ Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
 void Viewport::mousePressEvent(QMouseEvent *event)
 {
     setFocus(); pressed=last=event->position().toPoint(); dragged=false;
+    if(sectionEnabled && event->button()==Qt::LeftButton && event->modifiers()==Qt::NoModifier &&
+       QLineF(event->position(),sectionHandlePixel()).length()<=12) {
+        const QString reason=sectionRefusal?sectionRefusal():"Section plane requires READY_MAIN";
+        if(!reason.isEmpty()){if(navigationStatus)navigationStatus(reason);return;}
+        sectionDragging=true;sectionClipping=true;sectionDragFrom=event->position();sectionDragOffset=sectionCurrent.offset;
+        if(sectionChanged)sectionChanged();
+        update();return;
+    }
     if(cameraMode==CameraMode::Local && event->button()==Qt::LeftButton && event->modifiers()==Qt::NoModifier && !designSelected.isEmpty()) {
         double p[3]={designAnchor.x,designAnchor.y,designAnchor.z};QPointF centre;projectPoint(p,&centre);
         double closest=8;int axis=-1;
@@ -629,6 +645,16 @@ void Viewport::mousePressEvent(QMouseEvent *event)
 }
 void Viewport::mouseMoveEvent(QMouseEvent *event)
 {
+    if(sectionDragging) {
+        double anchor[3];sectionAnchor(anchor);
+        const auto &n=sectionCurrent.normal;
+        const double length=std::sqrt(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]);
+        // Keep the initial anchor fixed: perspective drag distance is measured
+        // from the press, not from the plane moved by the previous event.
+        if(length>0)for(int k=0;k<3;++k)anchor[k]+=n[k]*(sectionDragOffset-sectionCurrent.offset)/(length*length);
+        const double distance=Fluid::axisDragDistance(projectionMatrix()*camera.modelView(),size(),{anchor[0],anchor[1],anchor[2]},{n[0],n[1],n[2]},sectionDragFrom,event->position());
+        sectionCurrent.offset=sectionDragOffset+distance*length;update();return;
+    }
     if(designDragAxis>=0) {
         Fluid::Vec3 axis{designDragAxis==0?1.0:0,designDragAxis==1?1.0:0,designDragAxis==2?1.0:0};
         const double distance=Fluid::axisDragDistance(projectionMatrix()*camera.modelView(),size(),designDragAnchor,axis,designDragFrom,event->position());
@@ -651,6 +677,9 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
 }
 void Viewport::mouseReleaseEvent(QMouseEvent *event)
 {
+    if(sectionDragging && event->button()==Qt::LeftButton) {
+        mouseMoveEvent(event);sectionDragging=false;commitSection();return;
+    }
     if(designDragAxis>=0) {
         Fluid::Vec3 axis{designDragAxis==0?1.0:0,designDragAxis==1?1.0:0,designDragAxis==2?1.0:0};
         const double distance=Fluid::axisDragDistance(projectionMatrix()*camera.modelView(),size(),designDragAnchor,axis,designDragFrom,event->position());
@@ -764,8 +793,11 @@ void Viewport::keyPressEvent(QKeyEvent *event)
 
 void Viewport::setPresentation(const ViewPresentation &next)
 {
-    if (presentation == next) return;
-    presentation = next;
+    auto applied=next;
+    // A style/workspace update cannot retarget an active engine section.
+    if(sectionEnabled)applied.sectionPlane=presentation.sectionPlane;
+    if (presentation == applied) return;
+    presentation = applied;
     navigationActions[8]->setChecked(presentation.perspective);
     QSettings preferences("SurfaceEvolver","evolver-gui");preferences.beginGroup("viewport");
     auto defaults=presentation;defaults.home.reset();defaults.views.clear();defaults.perspective=false;
@@ -881,4 +913,90 @@ QString Viewport::presentationNotice() const
     if(presentation.grid)notes<< (scene.spaceDimension==3 ? QString("Grid spacing: %1 (display only)").arg(sceneRenderer.gridStep,0,'g',12)
                                                           : QString("Ground grid requires space dimension 3"));
     return notes.join("\n");
+}
+
+void Viewport::cancelSection()
+{
+    sectionEnabled=sectionClipping=sectionDragging=sectionPending=sectionCommitted=false;
+    if(sectionChanged)sectionChanged();
+    update();
+}
+bool Viewport::setSection(bool on)
+{
+    const QString reason=sectionRefusal?sectionRefusal():"Section plane requires a model at READY_MAIN";
+    if(!reason.isEmpty()){if(navigationStatus)navigationStatus(reason);if(sectionChanged)sectionChanged();return false;}
+    if(!on) {
+        if(!sectionEnabled)return true;
+        if(!submitSection || !submitSection(Section::offCommand()))return false;
+        cancelSection();return true;
+    }
+    if(sectionEnabled)return true;
+    const auto coeff=property("engineClipCoeff").value<QJsonArray>();
+    const int index=Section::choosePlane(coeff);
+    if(!index){if(navigationStatus)navigationStatus("All 10 engine clip planes are in use");if(sectionChanged)sectionChanged();return false;}
+    if(!scene.bounds(sectionLow,sectionHigh))return false;
+    presentation.sectionPlane=index;sectionCurrent=Section::axisPlane(2,sectionLow,sectionHigh);
+    sectionEnabled=true;sectionCommitted=false;sectionClipping=false;
+    if(sectionChanged)sectionChanged();
+    update();return true;
+}
+void Viewport::sectionAnchor(double out[3]) const
+{
+    double dot=0,length=0;for(int k=0;k<3;++k){out[k]=(sectionLow[k]+sectionHigh[k])/2;dot+=sectionCurrent.normal[k]*out[k];length+=sectionCurrent.normal[k]*sectionCurrent.normal[k];}
+    if(length>0)for(int k=0;k<3;++k)out[k]+=sectionCurrent.normal[k]*(sectionCurrent.offset-dot)/length;
+}
+QPointF Viewport::sectionHandlePixel() const
+{
+    double p[3];sectionAnchor(p);double extent=0,length=0;
+    for(int k=0;k<3;++k){extent=qMax(extent,sectionHigh[k]-sectionLow[k]);length+=sectionCurrent.normal[k]*sectionCurrent.normal[k];}
+    if(length>0)for(int k=0;k<3;++k)p[k]+=sectionCurrent.normal[k]*extent*.25/std::sqrt(length);
+    QPointF pixel;projectPoint(p,&pixel);return pixel;
+}
+void Viewport::paintSection(QPainter &painter)
+{
+    double p[3];sectionAnchor(p);QPointF from;projectPoint(p,&from);const QPointF to=sectionHandlePixel();
+    painter.save();painter.setRenderHint(QPainter::Antialiasing);painter.setPen(QPen(QColor(70,195,255),3));painter.drawLine(from,to);
+    const auto delta=to-from;const double length=std::hypot(delta.x(),delta.y());
+    if(length>1){const auto u=delta/length;const QPointF side(-u.y()*5,u.x()*5);painter.drawLine(to,to-u*10+side);painter.drawLine(to,to-u*10-side);}
+    painter.setBrush(QColor(70,195,255));painter.drawEllipse(to,5,5);
+    painter.setPen(Theme::tokens(Theme::current()).text);
+    painter.drawText(16,100,sectionClipping?(sectionPending?"Section applying - awaiting engine snapshot":"Section preview - release to apply"):QString("Section plane %1 - drag arrow to apply").arg(presentation.sectionPlane));
+    painter.restore();
+}
+bool Viewport::commitSection()
+{
+    if(!sectionEnabled)return false;
+    const QString reason=sectionRefusal?sectionRefusal():"Section plane requires READY_MAIN";
+    if(!reason.isEmpty()){if(navigationStatus)navigationStatus(reason+"; section preview not committed");if(sectionChanged)sectionChanged();update();return false;}
+    const auto command=Section::commitCommands(presentation.sectionPlane,sectionCurrent);
+    sectionPending=true;
+    if(command.isEmpty() || !submitSection || !submitSection(command)){sectionPending=false;return false;}
+    sectionCommitted=true;if(sectionChanged)sectionChanged();update();return true;
+}
+void Viewport::sectionChoice(int choice)
+{
+    if(!sectionEnabled || choice<0 || choice>4)return;
+    const QString reason=sectionRefusal?sectionRefusal():"Section plane requires READY_MAIN";
+    if(!reason.isEmpty()){if(navigationStatus)navigationStatus(reason);return;}
+    if(choice<3)sectionCurrent=Section::axisPlane(choice,sectionLow,sectionHigh);
+    else if(choice==4)sectionCurrent=Section::flipped(sectionCurrent);
+    else {
+        const auto inverse=camera.modelView().inverted();const auto d=inverse*QVector4D(1,0,0,0);
+        double dir[]={d.x(),d.y(),d.z()},centre[3];double length=std::sqrt(dir[0]*dir[0]+dir[1]*dir[1]+dir[2]*dir[2]);if(length<=0)return;
+        for(int k=0;k<3;++k){dir[k]/=length;centre[k]=(sectionLow[k]+sectionHigh[k])/2;}
+        sectionCurrent=Section::alignedToView(dir,centre);
+    }
+    sectionClipping=true;commitSection();
+}
+void Viewport::syncSection(const QJsonArray &coeff,bool clipView)
+{
+    setProperty("engineClipCoeff",QVariant::fromValue(coeff));
+    if(!sectionEnabled || sectionDragging || sectionPending || !sectionCommitted)return;
+    if(!clipView){cancelSection();return;}
+    const int index=presentation.sectionPlane-1;
+    if(index<0 || index>=coeff.size())return;
+    const auto row=coeff[index].toArray();if(row.size()<4)return;
+    SectionPlane next;
+    for(int k=0;k<4;++k){bool ok=row[k].isDouble();const double v=ok?row[k].toDouble():row[k].toString().toDouble(&ok);if(!ok||!std::isfinite(v))return;if(k<3)next.normal[k]=v;else next.offset=v;}
+    sectionCurrent=next;update();
 }

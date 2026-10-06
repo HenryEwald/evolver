@@ -15,7 +15,7 @@ bool SceneRenderer::initialize(QString *failure)
     // only shading input. Lines carry shaded = 0 and keep their flat colour.
     const bool legacyReady = !(!legacyProgram.addShaderFromSourceCode(QOpenGLShader::Vertex,
             "attribute vec3 position; attribute vec3 normal; attribute vec3 color;"
-            "attribute float shaded; varying vec3 rgb; varying float brightness; uniform float pointSize;"
+            "attribute float shaded; varying vec3 modelPos; varying vec3 rgb; varying float brightness; uniform float pointSize;"
             "uniform mat4 projection; uniform mat4 modelview; uniform mat4 normals;"
             "void main(){"
             "  vec4 eye = modelview*vec4(position,1.0);"
@@ -28,13 +28,13 @@ bool SceneRenderer::initialize(QString *failure)
             "  vec3 n = (len > 0.0) ? raw/len : vec3(0.0,0.0,1.0);"
             "  float lambert = abs(n.z);"
             "  brightness = mix(1.0,0.35+0.65*lambert,shaded);"
-            "  rgb = mix(color, color*(0.35+0.65*lambert), shaded);"
+            "  modelPos = position; rgb = mix(color, color*(0.35+0.65*lambert), shaded);"
             "  gl_PointSize = pointSize;"
             "  gl_Position = projection*eye;}") ||
         !legacyProgram.addShaderFromSourceCode(QOpenGLShader::Fragment,
-            "varying vec3 rgb; varying float brightness; uniform float opacity;"
+            "varying vec3 rgb; varying vec3 modelPos; varying float brightness; uniform float opacity; uniform vec4 clipPlane; uniform float clipping;"
             "uniform float tint; uniform vec3 frontTint; uniform vec3 backTint;"
-            "void main(){vec3 base = tint > 0.5 ? (gl_FrontFacing ? frontTint : backTint)*brightness : rgb;"
+            "void main(){if(clipping>0.5 && dot(clipPlane.xyz,modelPos)>clipPlane.w)discard;vec3 base = tint > 0.5 ? (gl_FrontFacing ? frontTint : backTint)*brightness : rgb;"
             "gl_FragColor=vec4(base,opacity);}") ||
         !legacyProgram.link());
     const QString legacyLog=legacyProgram.log();
@@ -416,7 +416,7 @@ void SceneRenderer::markDirty() { sceneDirty = true; }
 
 void SceneRenderer::begin()
 {
-    glEnable(GL_DEPTH_TEST);drawing->bind();
+    glEnable(GL_DEPTH_TEST);drawing->bind();drawing->setUniformValue("clipping",0.f);
     if(drawing==&studioProgram) {
         drawing->setUniformValue("skyColor",QVector3D(1,1,1));drawing->setUniformValue("groundColor",QVector3D(.45f,.45f,.5f));
         drawing->setUniformValue("keyDirection",QVector3D(-.4f,-.5f,.75f).normalized());
@@ -464,6 +464,10 @@ void SceneRenderer::paint(const Camera &camera,const QMatrix4x4 &projection,cons
         drawing->setUniformValue("keyDirection",QVector3D(-.4f,-.5f,.75f).normalized());
         drawing->setUniformValue("fillDirection",QVector3D(.5f,.3f,.6f).normalized());drawing->setUniformValue("clipping",0.f);
     }
+    paintedClipping=clipping;
+    drawing->setUniformValue("clipping",clipping?1.f:0.f);
+    drawing->setUniformValue("clipPlane",QVector4D(clipPlane.normal[0],clipPlane.normal[1],clipPlane.normal[2],clipPlane.offset));
+    float uniform=0;glGetUniformfv(drawing->programId(),drawing->uniformLocation("clipping"),&uniform);paintedClipping=uniform>0.5f;
     if(settings.backcull)glEnable(GL_CULL_FACE);else glDisable(GL_CULL_FACE);
     if(sceneBuffer.bind()) {
         const bool backgroundFill=RenderRules::rules(p.style,settings.hiddenSurface).fillsAsBackground;
@@ -548,4 +552,24 @@ void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &ca
         glLineWidth(1);designBuffer.release();
     }
     end();
+}
+
+// VD-6 transparent presentation quad, never an engine primitive.
+void SceneRenderer::paintSection(const SectionPlane &p,const double low[3],const double high[3],const Camera &camera,const QMatrix4x4 &projection)
+{
+    QVector3D n(p.normal[0],p.normal[1],p.normal[2]);if(n.lengthSquared()<1e-20)return;
+    QVector3D centre((low[0]+high[0])/2,(low[1]+high[1])/2,(low[2]+high[2])/2);
+    centre+=n*float((p.offset-QVector3D::dotProduct(n,centre))/n.lengthSquared());
+    n.normalize();const auto u=QVector3D::crossProduct(n,std::fabs(n.z())<.9?QVector3D(0,0,1):QVector3D(0,1,0)).normalized();
+    const auto v=QVector3D::crossProduct(n,u);double extent=0;
+    for(int k=0;k<3;++k)extent+=std::pow(high[k]-low[k],2);
+    const float radius=float(std::sqrt(extent)*.55);
+    const QVector3D corners[]={centre-u*radius-v*radius,centre+u*radius-v*radius,centre+u*radius+v*radius,centre-u*radius+v*radius};
+    QVector<float> vertices;
+    for(int i:{0,1,2,0,2,3})vertices<<corners[i].x()<<corners[i].y()<<corners[i].z()<<0.f<<0.f<<0.f<<.2f<<.7f<<1.f<<0.f;
+    drawing=legacyProgram.isLinked()?&legacyProgram:&studioProgram;begin();
+    drawing->setUniformValue("projection",projection);drawing->setUniformValue("modelview",camera.modelView());drawing->setUniformValue("normals",QMatrix4x4());
+    drawing->setUniformValue("opacity",.16f);glDisable(GL_CULL_FACE);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(GL_FALSE);
+    designBuffer.bind();designBuffer.allocate(vertices.constData(),int(vertices.size()*sizeof(float)));draw(0,vertices.size(),GL_TRIANGLES);designBuffer.release();
+    glDepthMask(GL_TRUE);glDisable(GL_BLEND);end();
 }
