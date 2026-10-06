@@ -1,5 +1,6 @@
 #pragma once
 #include "../authoring/modeldocument.h"
+#include "sketch.h"
 namespace Fluid {
 using Id = Authoring::AuthorId;
 struct Vec3Expr { QString x = "0", y = "0", z = "0"; };
@@ -26,7 +27,6 @@ struct ContactAngle { Id fluid, wall; QString degrees; };
 struct Gravity { bool enabled = true; QString magnitude = "9.80665"; Vec3Expr direction{"0", "0", "-1"}; };
 struct MeshSettings { QString targetLength = "0.25"; QString order = "linear"; };
 struct StudySettings { int refinements = 3; int iterations = 20; QString tolerance = "1e-7"; };
-struct Sketch { Id id; QJsonObject raw; };
 class FluidDesign {
 public:
     static constexpr int FormatVersion = 1;
@@ -36,7 +36,7 @@ public:
     QVector<FluidSpec> fluids;
     QVector<InterfaceTension> tensions;
     QVector<Feature> features;
-    QVector<Sketch> sketches;                  // empty until FM5
+    QVector<Sketch> sketches;
     QVector<ContactAngle> angles;
     Gravity gravity; MeshSettings mesh; StudySettings study;
     static FluidDesign empty();                // air ambient + water liquid, units mm

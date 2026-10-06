@@ -57,9 +57,9 @@ QVector<Solid> evaluate(const FluidDesign &d,QStringList *diagnostics) {
             // supplies the constrained sketch solver and interactive editor.
             const Sketch *sketch=nullptr;for(const auto &candidate:d.sketches)if(candidate.id==f.sketch)sketch=&candidate;
             if(!sketch)errors.append(f.name+": pinned sketch is missing");
-            else if(!sketch->raw.value("constraints").toArray().isEmpty())errors.append(f.name+": constrained sketches require the FM5 solver");
+            else if(!sketch->toJson().value("constraints").toArray().isEmpty())errors.append(f.name+": constrained sketches require the FM5 solver");
             else {
-                QMap<int,Vec3> points;const auto raw=sketch->raw;const QString planeName=raw.value("plane").toString("xy").toLower();
+                QMap<int,Vec3> points;const auto raw=sketch->toJson();const QString planeName=raw.value("plane").toString("xy").toLower();
                 const double offset=val(raw.value("offset").toVariant().toString().isEmpty()?"0":raw.value("offset").toVariant().toString(),true);
                 auto coordinate=[&](const QJsonValue &v){return val(v.toVariant().toString(),true);};
                 for(auto entry:raw.value("points").toArray()){auto p=entry.toObject();const double x=coordinate(p["x"]),y=coordinate(p["y"]);points[p["id"].toInt()]=planeName=="xz"?Vec3{x,offset,y}:planeName=="yz"?Vec3{offset,x,y}:Vec3{x,y,offset};}

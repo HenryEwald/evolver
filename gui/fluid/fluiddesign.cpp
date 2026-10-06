@@ -30,7 +30,7 @@ QJsonObject FluidDesign::toJson() const {
           {"revolve_degrees",f.revolveDegrees},{"axis_entity",f.axisEntity},{"suppressed",f.suppressed},
           {"mesh_length",f.meshLength},{"gas_model",f.gasModel},{"convex",f.convex},{"variable_offset",f.variableOffset}});
     }
-    for(const auto &s:sketches) { auto o=s.raw; o["id"]=s.id; ss.append(o); }
+    for(const auto &s:sketches) ss.append(s.toJson());
     for(const auto &a:angles) as.append(QJsonObject{{"fluid",a.fluid},{"wall",a.wall},{"degrees",a.degrees}});
     return {{"kind","evolver-fluid-design"},{"format_version",FormatVersion},{"id",id},{"name",name},
       {"units",QJsonObject{{"length",units.length},{"tension",units.tension},{"density",units.density},{"pressure",units.pressure},{"force",units.force}}},
@@ -77,7 +77,7 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
         x.revolveDegrees=f["revolve_degrees"].toString("360");x.axisEntity=f["axis_entity"].toInt(-1);x.suppressed=f["suppressed"].toBool();
         x.meshLength=f["mesh_length"].toString();x.gasModel=f["gas_model"].toString("fixed_volume");x.convex=f["convex"].toBool();x.variableOffset=f["variable_offset"].toString();d.features.append(x);
     }
-    for(const auto &v:o["sketches"].toArray()){auto s=v.toObject(); d.sketches.append({s["id"].toString(),s});}
+    for(const auto &v:o["sketches"].toArray()){QString why;auto s=Sketch::fromJson(v.toObject(),&why);if(!s)return fail(why);d.sketches.append(*s);}
     for(const auto &v:o["angles"].toArray()){auto a=v.toObject();d.angles.append({a["fluid"].toString(),a["wall"].toString(),a["degrees"].toString()});}
     auto g=o["gravity"].toObject();d.gravity.enabled=g["enabled"].toBool(true);d.gravity.magnitude=g["magnitude"].toString("9.80665");if(g.contains("direction"))d.gravity.direction=readVec(g["direction"]);
     auto m=o["mesh"].toObject();d.mesh={m["target_length"].toString("0.25"),m["order"].toString("linear")};

@@ -141,7 +141,7 @@ UNIT_SUITE(fluidCurvedGenerator) {
     u.check(fixed==8&&sliding>0,"polygon corners fixed and line interiors slide");
     if(!lines.model.bodies.isEmpty())u.near(lines.model.bodies[0].volconst.toDouble(),1e-9/3/std::pow(lines.scales.L0,3),1e-12,"pinned polygon content constant");
     u.near(lines.gravityConstants.value("bond_Water"),1e-12/2/std::pow(lines.scales.L0,4),1e-12,"pinned polygon gravity constant");
-    auto invalid=polygonPinDesign();invalid.sketches[0].raw["constraints"]=QJsonArray{QJsonObject{{"kind","distance"}}};
+    auto invalid=polygonPinDesign();invalid.sketches[0].constraints={{0,ConstraintKind::Distance,{0,1},"undefined"}};
     u.check(generate(invalid).errors.join(" ").contains("FM5 solver"),"unsolved sketch constraints refused");
     auto roundTrip=FluidDesign::fromJson(polygonPinDesign().toJson(),nullptr);u.check(roundTrip&&generate(*roundTrip).errors.isEmpty(),"pinned line design JSON round trip generates");
 }

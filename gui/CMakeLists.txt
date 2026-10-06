@@ -115,3 +115,7 @@ target_sources(evolver-gui PRIVATE sectiontool.cpp)
 target_sources(evolver-gui PRIVATE verify_section.cpp)
 
 target_sources(evolver-gui PRIVATE verify_chrome.cpp)
+
+target_sources(evolver-gui-unit PRIVATE tests/test_sketch.cpp)
+target_sources(evolver-gui PRIVATE fluid/sketch.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/sketch.cpp)

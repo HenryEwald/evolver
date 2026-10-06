@@ -21,10 +21,10 @@ inline Fluid::FluidDesign sphereDropDesign() {
 }
 inline Fluid::FluidDesign polygonPinDesign() {
     using namespace Fluid;auto d=sessileDesign(90,true);d.features.removeFirst();
-    Sketch sketch;sketch.id=Authoring::newAuthorId();QJsonArray points,entities;
+    Sketch sketch;sketch.id=Authoring::newAuthorId();
     const double xy[4][2]={{-0.5,-0.5},{0.5,-0.5},{0.5,0.5},{-0.5,0.5}};
-    for(int j=0;j<4;++j){points.append(QJsonObject{{"id",j},{"x",xy[j][0]},{"y",xy[j][1]}});entities.append(QJsonObject{{"kind","line"},{"a",j},{"b",(j+1)%4}});}
-    sketch.raw={{"plane","xy"},{"points",points},{"entities",entities}};d.sketches={sketch};
+    for(int j=0;j<4;++j){sketch.points.append({j,xy[j][0],xy[j][1]});sketch.entities.append({j,EntityKind::Line,j,(j+1)%4});}
+    d.sketches={sketch};
     Feature pin;pin.id=Authoring::newAuthorId();pin.name="Bottom lines";pin.kind=FeatureKind::Extrude;pin.role=Role::PinnedEdge;pin.sketch=sketch.id;
     auto top=pin;top.id=Authoring::newAuthorId();top.name="Top lines";top.origin.z="1";d.features.append(pin);d.features.append(top);d.study.refinements=1;return d;
 }
