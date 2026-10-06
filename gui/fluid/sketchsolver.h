@@ -1,0 +1,14 @@
+#pragma once
+#include "evaluator.h"
+#include "sketch.h"
+namespace Fluid {
+enum class SketchStatus { UnderConstrained, FullyConstrained, Conflicting, Redundant };
+struct SolveResult {
+    SketchStatus status=SketchStatus::UnderConstrained; int freedoms=0;
+    QVector<int> conflicting,freePoints; double residual=0; int iterations=0;
+};
+// Tangency expression: signed line side "+"/"-"; circles "external"/"internal".
+// Angle dimensions are in degrees, as in the rest of the Design document.
+SolveResult solve(Sketch &,const Evaluator &);
+QString sketchStatusName(SketchStatus);
+}

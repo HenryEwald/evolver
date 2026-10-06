@@ -1,0 +1,110 @@
+#include "sketchsolver.h"
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+namespace Fluid {
+namespace {
+using Vector=QVector<double>;
+using Matrix=QVector<Vector>;
+// Forward analytic differentiation applies the chain rule to each residual.
+// No finite differences, external solver, or engine expression evaluation.
+struct D {double v=0;Vector g;};
+D operator+(D a,const D &b){a.v+=b.v;for(int i=0;i<a.g.size();++i)a.g[i]+=b.g[i];return a;}
+D operator-(D a,const D &b){a.v-=b.v;for(int i=0;i<a.g.size();++i)a.g[i]-=b.g[i];return a;}
+D operator*(const D &a,const D &b){D c{a.v*b.v,a.g};for(int i=0;i<c.g.size();++i)c.g[i]=a.g[i]*b.v+a.v*b.g[i];return c;}
+D operator/(const D &a,const D &b){if(std::fabs(b.v)<1e-30)throw std::runtime_error("degenerate entity");D c{a.v/b.v,a.g};for(int i=0;i<c.g.size();++i)c.g[i]=(a.g[i]-c.v*b.g[i])/b.v;return c;}
+D root(const D &a){if(a.v<=1e-30)throw std::runtime_error("degenerate entity");D c{std::sqrt(a.v),a.g};for(auto &v:c.g)v/=2*c.v;return c;}
+D angle(const D &y,const D &x){const double n=x.v*x.v+y.v*y.v;if(n<1e-30)throw std::runtime_error("degenerate angle");D c{std::atan2(y.v,x.v),x.g};for(int i=0;i<c.g.size();++i)c.g[i]=(x.v*y.g[i]-y.v*x.g[i])/n;return c;}
+struct P {D x,y;};
+P operator+(P a,P b){return {a.x+b.x,a.y+b.y};}
+P operator-(P a,P b){return {a.x-b.x,a.y-b.y};}
+D dot(P a,P b){return a.x*b.x+a.y*b.y;}
+D cross(P a,P b){return a.x*b.y-a.y*b.x;}
+D length(P a){return root(dot(a,a));}
+struct Rows {Vector r;Matrix j;QVector<int> owners;};
+double norm2(const Vector &v){double n=0;for(double x:v)n+=x*x;return n;}
+// Householder QR with column pivoting. Permutation retained for null vectors.
+struct QR {Matrix r;QVector<int> order;int rank=0;};
+QR qr(Matrix a,int columns) {
+    QR q{a,{},0};for(int i=0;i<columns;++i)q.order.append(i);
+    const int rows=a.size();double reference=0;
+    for(int k=0;k<qMin(rows,columns);++k){int pivot=k;double best=-1;
+        for(int c=k;c<columns;++c){double n=0;for(int r=k;r<rows;++r)n+=q.r[r][c]*q.r[r][c];if(n>best){best=n;pivot=c;}}
+        for(auto &row:q.r)std::swap(row[k],row[pivot]);std::swap(q.order[k],q.order[pivot]);
+        double n=std::sqrt(qMax(0.0,best));if(k==0)reference=n;
+        if(n<=reference*1e-10||n<1e-30)break;
+        Vector v(rows-k);for(int r=k;r<rows;++r)v[r-k]=q.r[r][k];v[0]+=std::copysign(n,v[0]);const double vv=norm2(v);
+        for(int c=k;c<columns;++c){double d=0;for(int r=k;r<rows;++r)d+=v[r-k]*q.r[r][c];d*=2/vv;for(int r=k;r<rows;++r)q.r[r][c]-=d*v[r-k];}
+        ++q.rank;
+    }return q;
+}
+bool linear(Matrix a,Vector b,Vector *x) {
+    const int n=b.size();
+    for(int k=0;k<n;++k){int p=k;for(int i=k+1;i<n;++i)if(std::fabs(a[i][k])>std::fabs(a[p][k]))p=i;
+        if(std::fabs(a[p][k])<1e-30)return false;std::swap(a[p],a[k]);std::swap(b[p],b[k]);
+        for(int i=k+1;i<n;++i){double t=a[i][k]/a[k][k];for(int j=k;j<n;++j)a[i][j]-=t*a[k][j];b[i]-=t*b[k];}}
+    x->fill(0,n);for(int i=n-1;i>=0;--i){double v=b[i];for(int j=i+1;j<n;++j)v-=a[i][j]*(*x)[j];(*x)[i]=v/a[i][i];}return true;
+}
+}
+QString sketchStatusName(SketchStatus s) {
+    switch(s){case SketchStatus::UnderConstrained:return "Under-constrained";case SketchStatus::FullyConstrained:return "Fully constrained";case SketchStatus::Conflicting:return "Conflicting";case SketchStatus::Redundant:return "Redundant";}return {};
+}
+SolveResult solve(Sketch &s,const Evaluator &e) {
+    SolveResult result;Vector x;QMap<int,int> points,radii;QMap<int,SketchEntity> entities;
+    for(const auto &p:s.points){if(points.contains(p.id)){result.status=SketchStatus::Conflicting;return result;}points[p.id]=x.size();x<<p.x<<p.y;}
+    for(const auto &en:s.entities){entities[en.id]=en;if(en.kind!=EntityKind::Line){radii[en.id]=x.size();x<<en.radius;}}
+    const int n=x.size();result.freedoms=n;int owner=-1;
+    auto rows=[&](const Vector &values){Rows out;QVector<D> vars;for(int i=0;i<n;++i){D a{values[i],Vector(n,0)};a.g[i]=1;vars.append(a);}
+        auto constant=[&](double v){return D{v,Vector(n,0)};};
+        auto point=[&](int id){if(!points.contains(id))throw std::runtime_error("missing point");const int i=points[id];return P{vars[i],vars[i+1]};};
+        auto entity=[&](int id){if(!entities.contains(id))throw std::runtime_error("missing entity");return entities[id];};
+        auto direction=[&](int id){auto en=entity(id);if(en.kind!=EntityKind::Line)throw std::runtime_error("line required");return point(en.b)-point(en.a);};
+        auto radius=[&](int id){if(!radii.contains(id))throw std::runtime_error("circle required");return vars[radii[id]];};
+        auto row=[&](D a){if(!std::isfinite(a.v))throw std::runtime_error("nonfinite residual");out.r.append(a.v);out.j.append(a.g);out.owners.append(owner);};
+        auto dimension=[&](QString expr){QString why;auto v=e.value(expr,&why);if(!v)throw std::runtime_error("invalid dimension");return constant(*v);};
+        // Arcs carry intrinsic endpoint incidence, even before user constraints.
+        for(auto en:s.entities)if(en.kind==EntityKind::Arc){owner=-1;row(length(point(en.a)-point(en.centre))-radius(en.id));row(length(point(en.b)-point(en.centre))-radius(en.id));}
+        for(const auto &c:s.constraints){owner=c.id;auto ref=[&](int i){if(i>=c.refs.size())throw std::runtime_error("missing reference");return c.refs[i];};
+            switch(c.kind){
+            case ConstraintKind::Coincident:{auto p=point(ref(0))-point(ref(1));row(p.x);row(p.y);break;}
+            case ConstraintKind::Fixed:{auto xy=c.expression.split(',');if(xy.size()!=2)throw std::runtime_error("fixed coordinates required");auto p=point(ref(0));row(p.x-dimension(xy[0]));row(p.y-dimension(xy[1]));break;}
+            case ConstraintKind::Horizontal:row(direction(ref(0)).y);break;
+            case ConstraintKind::Vertical:row(direction(ref(0)).x);break;
+            case ConstraintKind::Parallel:case ConstraintKind::Perpendicular:{auto a=direction(ref(0)),b=direction(ref(1));row((c.kind==ConstraintKind::Parallel?cross(a,b):dot(a,b))/(length(a)*length(b)));break;}
+            case ConstraintKind::Tangent:{auto a=entity(ref(0)),b=entity(ref(1));if(b.kind==EntityKind::Line)std::swap(a,b);
+                if(a.kind==EntityKind::Line){auto d=direction(a.id);row(cross(d,point(b.centre)-point(a.a))/length(d)-radius(b.id)*constant(c.expression=="-"?-1:1));}
+                else {auto rr=radius(a.id)-radius(b.id);if(rr.v<0)rr=rr*constant(-1);row(length(point(a.centre)-point(b.centre))-(c.expression=="internal"?rr:radius(a.id)+radius(b.id)));}break;}
+            case ConstraintKind::Equal:{auto a=entity(ref(0)),b=entity(ref(1));if(a.kind==EntityKind::Line&&b.kind==EntityKind::Line)row(length(direction(a.id))-length(direction(b.id)));else row(radius(a.id)-radius(b.id));break;}
+            case ConstraintKind::Symmetric:{auto p=point(ref(0)),q=point(ref(1));auto a=entity(ref(2));auto d=direction(a.id);P mid{(p.x+q.x)/constant(2),(p.y+q.y)/constant(2)};row(cross(d,mid-point(a.a))/length(d));row(dot(q-p,d)/length(d));break;}
+            case ConstraintKind::PointOnEntity:{auto a=entity(ref(1));auto p=point(ref(0));if(a.kind==EntityKind::Line){auto d=direction(a.id);row(cross(d,p-point(a.a))/length(d));}else row(length(p-point(a.centre))-radius(a.id));break;}
+            case ConstraintKind::Distance:case ConstraintKind::HorizontalDistance:case ConstraintKind::VerticalDistance:{auto p=point(ref(1))-point(ref(0));auto d=dimension(c.expression);if(c.kind==ConstraintKind::Distance&&d.v<=0)throw std::runtime_error("distance must be positive");row((c.kind==ConstraintKind::Distance?length(p):c.kind==ConstraintKind::HorizontalDistance?p.x:p.y)-d);break;}
+            case ConstraintKind::Radius:case ConstraintKind::Diameter:{auto d=dimension(c.expression);if(d.v<=0)throw std::runtime_error("radius must be positive");row(radius(ref(0))*constant(c.kind==ConstraintKind::Diameter?2:1)-d);break;}
+            case ConstraintKind::Angle:{auto a=direction(ref(0)),b=direction(ref(1));D r=angle(cross(a,b),dot(a,b))-dimension(c.expression)*constant(M_PI/180);r.v=std::remainder(r.v,2*M_PI);row(r);break;}
+            }
+        }return out;
+    };
+    Rows current;
+    try {current=rows(x);}catch(const std::exception &){result.status=SketchStatus::Conflicting;result.residual=INFINITY;if(owner>=0)result.conflicting.append(owner);return result;}
+    double lambda=1e-3,scale=1;for(double v:x)scale=qMax(scale,std::fabs(v));
+    for(int iteration=0;iteration<100&&std::sqrt(norm2(current.r))>=1e-12*scale;++iteration){result.iterations=iteration+1;
+        Matrix a(n,Vector(n,0));Vector b(n,0);
+        for(int r=0;r<current.r.size();++r)for(int i=0;i<n;++i){b[i]-=current.j[r][i]*current.r[r];for(int j=0;j<n;++j)a[i][j]+=current.j[r][i]*current.j[r][j];}
+        for(int i=0;i<n;++i)a[i][i]+=lambda*qMax(a[i][i],1e-12);
+        Vector delta;if(!linear(a,b,&delta)){lambda*=10;continue;}Vector trial=x;for(int i=0;i<n;++i)trial[i]+=delta[i];
+        bool positive=true;for(int i:radii)positive&=trial[i]>0;
+        try {auto next=rows(trial);if(positive&&norm2(next.r)<norm2(current.r)){x=trial;current=next;lambda=qMax(1e-15,lambda/10);}else lambda*=10;}catch(const std::exception &){lambda*=10;}
+    }
+    result.residual=std::sqrt(norm2(current.r));const auto factor=qr(current.j,n);result.freedoms=n-factor.rank;
+    if(result.residual>=1e-12*scale){result.status=SketchStatus::Conflicting;double largest=0;QMap<int,double> errors;for(int i=0;i<current.r.size();++i)if(current.owners[i]>=0){errors[current.owners[i]]+=current.r[i]*current.r[i];largest=qMax(largest,errors[current.owners[i]]);}for(auto i=errors.cbegin();i!=errors.cend();++i)if(i.value()>largest*1e-4)result.conflicting.append(i.key());}
+    else if(factor.rank<current.r.size()){
+        result.status=SketchStatus::Redundant;Matrix independent;int rank=0;
+        for(int i=0;i<current.j.size();++i){auto trial=independent;trial.append(current.j[i]);const int next=qr(trial,n).rank;if(next==rank){if(current.owners[i]>=0&&!result.conflicting.contains(current.owners[i]))result.conflicting.append(current.owners[i]);}else {independent=trial;rank=next;}}
+    }else result.status=result.freedoms?SketchStatus::UnderConstrained:SketchStatus::FullyConstrained;
+    // Back-substitute R to obtain each null vector, then unpermute its entries.
+    Vector free(n,0);for(int c=factor.rank;c<n;++c){Vector v(n,0);v[c]=1;for(int i=factor.rank-1;i>=0;--i){double sum=0;for(int j=i+1;j<n;++j)sum+=factor.r[i][j]*v[j];v[i]=-sum/factor.r[i][i];}for(int i=0;i<n;++i)free[factor.order[i]]=qMax(free[factor.order[i]],std::fabs(v[i]));}
+    for(auto &p:s.points){int i=points[p.id];p.x=x[i];p.y=x[i+1];if(free[i]>1e-9||free[i+1]>1e-9)result.freePoints.append(p.id);}
+    for(auto &en:s.entities)if(radii.contains(en.id))en.radius=x[radii[en.id]];
+    return result;
+}
+}
+
