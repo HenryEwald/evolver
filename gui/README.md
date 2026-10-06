@@ -1071,4 +1071,24 @@ unavailable in Design, while busy or at an input prompt, or while slice_view is
 on (the engine gives slicing priority). A refused release sends nothing and
 retains the preview; apply again when the engine is ready, or turn Section off.
 
-FM4 containers: Design > Fluid > Fill tank creates a liquid matching the tank interior, using a fill height or fraction. Plates inside containers serve as baffle walls. Fully wetted corners contribute fixed content, wetting and gravity integrals; a moving contact line reaching a wall corner is refused.
+## FM4 containers and multiple fluids
+
+Design > Fluid > Fill tank creates a liquid matching the tank interior, using
+a fill height or fraction strictly below the rim. Placement and dimensions
+follow the chosen tank. Plates serve as baffle walls where liquid faces touch
+them exactly. Fully wetted corners contribute fixed content, wetting and
+gravity integrals; a moving contact line reaching a wall corner is refused.
+
+Exactly coincident fluid faces share one mesh, with opposite body orientations.
+A strictly nested fluid forms an inner boundary of its enclosing body. Set the
+pair's positive interface tension in Fluid. Intersecting and partially
+coincident faces are refused; no Boolean trimming is performed.
+
+For a selected Gas feature, choose Fixed volume or Ideal gas and enter ambient
+pressure in the displayed units. Ideal gas emits the manual's PRESSURE header
+and a body pressure declaration without a target volume. Each gas has its own
+gravity field and Bond parameter. Generate, Preview, Apply and Solve use the
+existing Study workflow. `--verify-fluid-multiphase DIR` runs the numerical
+container, bubble, double-bubble and three-phase wall checks with real graphics.
+Container solve programs explicitly turn conjugate gradients off before their
+refinement schedule, including when a previous engine session enabled it.

@@ -136,9 +136,16 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
     return m;
 }
 SurfaceMesh meshFacesCached(const Solid &solid,const QVector<int> &faces,double h,MeshDiagnostics *diagnostics,InterfaceMeshCache &cache) {
-    auto key=[](const Face &f){QStringList points;for(const auto &l:f.loops)for(auto p:l.points)points.append(QString::number(p.x,'g',14)+","+QString::number(p.y,'g',14)+","+QString::number(p.z,'g',14));points.sort();
-        if(f.loops.isEmpty())points={QString::number(f.surface.point.x,'g',14),QString::number(f.surface.point.y,'g',14),QString::number(f.surface.point.z,'g',14),QString::number(f.surface.radius,'g',14)};
-        return QString::number(int(f.surface.type))+":"+points.join(";");};
+    auto key=[&](const Face &f){const double tolerance=h*1e-9;auto number=[&](double v){return QString::number(qRound64(v/tolerance));};
+        auto point=[&](Vec3 p){return number(p.x)+","+number(p.y)+","+number(p.z);};
+        auto axis=[](Vec3 n){if(n.x<-1e-12||(std::fabs(n.x)<1e-12&&n.y<-1e-12)||(std::fabs(n.x)<1e-12&&std::fabs(n.y)<1e-12&&n.z<0))n=n*(-1);return n;};
+        QStringList points;for(const auto &l:f.loops)for(auto p:l.points)points.append(point(p));points.sort();
+        const auto &s=f.surface;QString surface;const auto n=axis(s.axis);
+        if(s.type==SurfaceType::Plane)surface=point(n)+":"+number(dot(n,s.point));
+        else if(s.type==SurfaceType::Sphere)surface=point(s.point)+":"+number(s.radius)+(f.loops.isEmpty()?QString():":"+point(s.axis));
+        else if(s.type==SurfaceType::Cylinder)surface=point(n)+":"+point(s.point-n*dot(s.point,n))+":"+number(s.radius);
+        else surface=point(s.axis)+":"+point(s.point+s.axis*s.s0)+":"+number(s.k);
+        return QString::number(int(s.type))+":"+surface+":"+points.join(";");};
     QVector<int> fresh;for(int fi:faces)if(!cache.faces.contains(key(solid.faces[fi])))fresh.append(fi);
     SurfaceMesh result;if(!fresh.isEmpty())result=meshFaces(solid,fresh,h,diagnostics);else if(diagnostics)*diagnostics={};
     if(diagnostics&&!diagnostics->errors.isEmpty())return result;

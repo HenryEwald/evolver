@@ -1,0 +1,544 @@
+[  1%] Building CXX object gui/CMakeFiles/evolver-gui-unit.dir/tests/test_generator.cpp.obj
+[  1%] Building CXX object gui/CMakeFiles/evolver-gui.dir/display.cpp.obj
+[  3%] Linking CXX executable bin\evolver-gui-unit.exe
+[ 25%] Built target evolver-gui-unit
+[ 25%] Building CXX object gui/CMakeFiles/evolver-gui.dir/sourceeditor.cpp.obj
+[ 26%] Building CXX object gui/CMakeFiles/evolver-gui.dir/files.cpp.obj
+[ 27%] Building CXX object gui/CMakeFiles/evolver-gui.dir/checkpoints.cpp.obj
+[ 27%] Building CXX object gui/CMakeFiles/evolver-gui.dir/session.cpp.obj
+[ 28%] Building CXX object gui/CMakeFiles/evolver-gui.dir/sessionfiles.cpp.obj
+[ 28%] Building CXX object gui/CMakeFiles/evolver-gui.dir/author.cpp.obj
+[ 28%] Building CXX object gui/CMakeFiles/evolver-gui.dir/authorbinding.cpp.obj
+[ 29%] Building CXX object gui/CMakeFiles/evolver-gui.dir/expressions.cpp.obj
+[ 29%] Building CXX object gui/CMakeFiles/evolver-gui.dir/declarations.cpp.obj
+[ 29%] Building CXX object gui/CMakeFiles/evolver-gui.dir/quantities.cpp.obj
+[ 29%] Building CXX object gui/CMakeFiles/evolver-gui.dir/modelsettings.cpp.obj
+[ 29%] Building CXX object gui/CMakeFiles/evolver-gui.dir/programs.cpp.obj
+cmake : C:\Users\Henry\Documents\evolver\gui\programs.cpp: In member function 'std::optional<Authoring::Statement>
+ProgramPanel::formStatement(QString*)':
+At line:2 char:78
++ ... $env:PATH"; cmake --build build-21-gui --parallel 2 *> planning/fluid ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\Users\Henry\...ent(QString*)'::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+C:\Users\Henry\Documents\evolver\gui\programs.cpp:1714:13: warning: this 'if' clause does not guard...
+[-Wmisleading-indentation]
+ 1714 |             if(why) *why="choose a quantity, method instance or variable and its attribute"; return
+std::nullopt;
+      |             ^~
+C:\Users\Henry\Documents\evolver\gui\programs.cpp:1714:94: note: ...this statement, but the latter is misleadingly
+indented as if it were guarded by the 'if'
+ 1714 |             if(why) *why="choose a quantity, method instance or variable and its attribute"; return
+std::nullopt;
+      |                                                                                              ^~~~~~
+C:\Users\Henry\Documents\evolver\gui\programs.cpp:1734:17: warning: this 'if' clause does not guard...
+[-Wmisleading-indentation]
+ 1734 |                 if(why) *why="'"+name+"' is an internal variable, not an array"; return std::nullopt;
+      |                 ^~
+C:\Users\Henry\Documents\evolver\gui\programs.cpp:1734:82: note: ...this statement, but the latter is misleadingly
+indented as if it were guarded by the 'if'
+ 1734 |                 if(why) *why="'"+name+"' is an internal variable, not an array"; return std::nullopt;
+      |                                                                                  ^~~~~~
+C:\Users\Henry\Documents\evolver\gui\programs.cpp:1893:13: warning: this 'if' clause does not guard...
+[-Wmisleading-indentation]
+ 1893 |             if(why) *why="enter how many times "+s.verb+" runs"; return std::nullopt;
+      |             ^~
+C:\Users\Henry\Documents\evolver\gui\programs.cpp:1893:66: note: ...this statement, but the latter is misleadingly
+indented as if it were guarded by the 'if'
+ 1893 |             if(why) *why="enter how many times "+s.verb+" runs"; return std::nullopt;
+      |                                                                  ^~~~~~
+C:\Users\Henry\Documents\evolver\gui\programs.cpp:1904:13: warning: this 'if' clause does not guard...
+[-Wmisleading-indentation]
+ 1904 |             if(why) *why="name the "+s.verb; return std::nullopt;
+      |             ^~
+C:\Users\Henry\Documents\evolver\gui\programs.cpp:1904:46: note: ...this statement, but the latter is misleadingly
+indented as if it were guarded by the 'if'
+ 1904 |             if(why) *why="name the "+s.verb; return std::nullopt;
+      |                                              ^~~~~~
+C:\Users\Henry\Documents\evolver\gui\programs.cpp:1990:21: warning: this 'if' clause does not guard...
+[-Wmisleading-indentation]
+ 1990 |                     if(why) *why="every step but the last needs an index"; return std::nullopt;
+      |                     ^~
+C:\Users\Henry\Documents\evolver\gui\programs.cpp:1990:76: note: ...this statement, but the latter is misleadingly
+indented as if it were guarded by the 'if'
+ 1990 |                     if(why) *why="every step but the last needs an index"; return std::nullopt;
+      |                                                                            ^~~~~~
+C:\Users\Henry\Documents\evolver\gui\programs.cpp:1993:17: warning: this 'if' clause does not guard...
+[-Wmisleading-indentation]
+ 1993 |                 if(why) *why="choose the enclosing element, or give the first step an index"; return
+std::nullopt;
+      |                 ^~
+C:\Users\Henry\Documents\evolver\gui\programs.cpp:1993:95: note: ...this statement, but the latter is misleadingly
+indented as if it were guarded by the 'if'
+ 1993 |                 if(why) *why="choose the enclosing element, or give the first step an index"; return
+std::nullopt;
+      |                                                                                               ^~~~~~
+C:\Users\Henry\Documents\evolver\gui\programs.cpp:2061:21: warning: this 'if' clause does not guard...
+[-Wmisleading-indentation]
+ 2061 |                     if(why) *why="'"+s.attribute+"' takes no index"; return std::nullopt;
+      |                     ^~
+C:\Users\Henry\Documents\evolver\gui\programs.cpp:2061:70: note: ...this statement, but the latter is misleadingly
+indented as if it were guarded by the 'if'
+ 2061 |                     if(why) *why="'"+s.attribute+"' takes no index"; return std::nullopt;
+      |                                                                      ^~~~~~
+[ 30%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify.cpp.obj
+[ 31%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_bridge.cpp.obj
+[ 31%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_viewport.cpp.obj
+[ 31%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_presentation.cpp.obj
+[ 32%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_workflow.cpp.obj
+[ 32%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_actions.cpp.obj
+[ 33%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_selection.cpp.obj
+[ 33%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_evolution.cpp.obj
+[ 34%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_mesh.cpp.obj
+[ 34%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_model.cpp.obj
+[ 35%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_analysis.cpp.obj
+[ 35%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_display.cpp.obj
+[ 36%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_source.cpp.obj
+[ 36%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_files.cpp.obj
+[ 36%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_checkpoints.cpp.obj
+[ 37%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_authoring.cpp.obj
+[ 37%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_expressions.cpp.obj
+C:\Users\Henry\Documents\evolver\gui\verify_authoring.cpp: In function 'Authoring::ModelDocument
+{anonymous}::cubeDocument()':
+C:\Users\Henry\Documents\evolver\gui\verify_authoring.cpp:47:30: warning: missing initializer for member
+'Authoring::Edge::lagrangePoints' [-Wmissing-field-initializers]
+   47 |         document.edges.append({fixtureId(30+n),QString::number(n+1),
+      |         ~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   48 |             document.vertices[endpoint[n][0]-1].authorId,
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   49 |             document.vertices[endpoint[n][1]-1].authorId,{},{},{},{}});
+      |             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\Henry\Documents\evolver\gui\verify_authoring.cpp:53:64: warning: missing initializer for member
+'Authoring::Facet::vertices' [-Wmissing-field-initializers]
+   53 |         Facet facet{fixtureId(50+n),QString::number(n+1),{}, {}};
+      |                                                                ^
+C:\Users\Henry\Documents\evolver\gui\verify_authoring.cpp:53:64: warning: missing initializer for member
+'Authoring::Facet::lagrangePoints' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_authoring.cpp:58:61: warning: missing initializer for member
+'Authoring::Body::pressure' [-Wmissing-field-initializers]
+   58 |     Body body{fixtureId(70),"1",{},QString("1"),std::nullopt};
+      |                                                             ^
+C:\Users\Henry\Documents\evolver\gui\verify_authoring.cpp:58:61: warning: missing initializer for member
+'Authoring::Body::volconst' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_authoring.cpp:58:61: warning: missing initializer for member
+'Authoring::Body::original' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_authoring.cpp:58:61: warning: missing initializer for member
+'Authoring::Body::extras' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_authoring.cpp: In function 'int verifyAuthoring(Shell&, Engine&, const
+QString&, const QString&)':
+C:\Users\Henry\Documents\evolver\gui\verify_authoring.cpp:154:35: warning: missing initializer for member
+'Authoring::Parameter::valueFile' [-Wmissing-field-initializers]
+  154 |     declarations.parameters.append({fixtureId(80),"side","1",false,{},{}});
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\Henry\Documents\evolver\gui\verify_authoring.cpp:155:36: warning: missing initializer for member
+'Authoring::Constraint::integrands' [-Wmissing-field-initializers]
+  155 |     declarations.constraints.append({fixtureId(81),"base_plane","x3 = 0"});
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\Henry\Documents\evolver\gui\verify_authoring.cpp:156:35: warning: missing initializer for member
+'Authoring::Parameter::valueFile' [-Wmissing-field-initializers]
+  156 |     declarations.parameters.append({fixtureId(82),"shape","1",true,"0.0001","2"});
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\Henry\Documents\evolver\gui\verify_authoring.cpp:232:33: warning: missing initializer for member
+'Authoring::Parameter::valueFile' [-Wmissing-field-initializers]
+  232 |     unparsable.parameters.append({fixtureId(90),"broken","(",false,{},{}});
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\Henry\Documents\evolver\gui\verify_authoring.cpp:240:36: warning: missing initializer for member
+'Authoring::Parameter::valueFile' [-Wmissing-field-initializers]
+  240 |     badExpression.parameters.append({fixtureId(90),"broken","undeclared_v07_name + 1",false,{},{}});
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[ 38%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_constraints.cpp.obj
+[ 38%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_quantities.cpp.obj
+[ 39%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_modelsettings.cpp.obj
+C:\Users\Henry\Documents\evolver\gui\verify_modelsettings.cpp: In function 'int verifyModelSettings(Shell&, Engine&,
+const QString&, const QString&)':
+C:\Users\Henry\Documents\evolver\gui\verify_modelsettings.cpp:362:27: warning: missing initializer for member
+'Authoring::Facet::vertices' [-Wmissing-field-initializers]
+  362 |
+film.facets.append({newAuthorId(),"7",{{film.edges[0].authorId,false},{film.edges[1].authorId,false}},{}});
+      |
+~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\Henry\Documents\evolver\gui\verify_modelsettings.cpp:362:27: warning: missing initializer for member
+'Authoring::Facet::lagrangePoints' [-Wmissing-field-initializers]
+[ 39%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_periodic.cpp.obj
+[ 40%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_simplex.cpp.obj
+[ 40%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_programs.cpp.obj
+[ 40%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_control.cpp.obj
+[ 41%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_procedures.cpp.obj
+[ 41%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_roundtrip.cpp.obj
+[ 42%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_integration.cpp.obj
+[ 42%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_acceptance.cpp.obj
+[ 43%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_modeltext.cpp.obj
+C:\Users\Henry\Documents\evolver\gui\verify_acceptance.cpp: In function 'int verifyAcceptance(Shell&, Engine&, const
+QString&, const QString&)':
+C:\Users\Henry\Documents\evolver\gui\verify_acceptance.cpp:1015:59: warning: missing initializer for member
+'Authoring::Edge::wrap' [-Wmissing-field-initializers]
+ 1015 |                 if(!previous.isEmpty())
+chain.edges.append({newAuthorId(),QString::number(i),previous,id,{},{}});
+      |
+~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\Henry\Documents\evolver\gui\verify_acceptance.cpp:1015:59: warning: missing initializer for member
+'Authoring::Edge::wrapCode' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_acceptance.cpp:1015:59: warning: missing initializer for member
+'Authoring::Edge::lagrangePoints' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_acceptance.cpp:1078:38: warning: loop variable 'ending' creates a copy
+from type 'const QByteArray' [-Wrange-loop-construct]
+ 1078 |                 for(const QByteArray ending:{QByteArray("\n"),QByteArray("\r\n")}) {
+      |                                      ^~~~~~
+C:\Users\Henry\Documents\evolver\gui\verify_acceptance.cpp:1078:38: note: use reference type to prevent copying
+ 1078 |                 for(const QByteArray ending:{QByteArray("\n"),QByteArray("\r\n")}) {
+      |                                      ^~~~~~
+      |                                      &
+C:\Users\Henry\Documents\evolver\gui\verify_acceptance.cpp:1090:39: warning: loop variable 'invalid' creates a copy
+from type 'const QString' [-Wrange-loop-construct]
+ 1090 |                     for(const QString invalid:{QString("("),QString("1+")}) {
+      |                                       ^~~~~~~
+C:\Users\Henry\Documents\evolver\gui\verify_acceptance.cpp:1090:39: note: use reference type to prevent copying
+ 1090 |                     for(const QString invalid:{QString("("),QString("1+")}) {
+      |                                       ^~~~~~~
+      |                                       &
+[ 43%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_binding.cpp.obj
+[ 44%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_lexical.cpp.obj
+[ 44%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_aliases.cpp.obj
+[  8%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_macros.cpp.obj
+[  8%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_internals.cpp.obj
+[ 12%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_special.cpp.obj
+[ 12%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_strings.cpp.obj
+[ 16%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_references.cpp.obj
+[ 16%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_integrands.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_elementvalues.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_elementflags.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_attributes.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_tolerances.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_evolutionsettings.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_quantitymethods.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_legacyenergies.cpp.obj
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp: In function 'int verifyQuantityMethods(Shell&,
+Engine&, const QString&, const QString&)':
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+  516 |     };
+      |     ^
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::one' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::five' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\verify_quantitymethods.cpp:516:5: warning: missing initializer for member
+'{anonymous}::Probe::after' [-Wmissing-field-initializers]
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_physicalsettings.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_torusdisplay.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_viewtransforms.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_metricview.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_selectors.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_elementops.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_variables.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_arrays.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_targets.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_definitions.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_output.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_filecommands.cpp.obj
+C:\Users\Henry\Documents\evolver\gui\verify_filecommands.cpp: In function 'int verifyFileCommands(Shell&, Engine&,
+const QString&, const QString&)':
+C:\Users\Henry\Documents\evolver\gui\verify_filecommands.cpp:635:80: warning: missing initializer for member
+'Authoring::EngineSymbol::argumentNames' [-Wmissing-field-initializers]
+  635 |         const auto
+diagnostics=typedRefusal.valid?typedRefusal.program.validate({},{{"hooke","method_instance"}}):
+      |
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+C:\Users\Henry\Documents\evolver\gui\verify_filecommands.cpp:635:80: warning: missing initializer for member
+'Authoring::EngineSymbol::argumentTypes' [-Wmissing-field-initializers]
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_startup.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_session.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_sessionfiles.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_externalio.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_runtime.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_geometrycalls.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_transformdefs.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_displayentry.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_displaytext.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_displaybackend.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_cameracommands.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_jiggle.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_gravity.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_optimization.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_topologysettings.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_topologytoggles.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_torusduplicate.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_mergerebody.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_deletedissolve.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_modelorder.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_runtimeattributes.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_elementcreation.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_elementorientation.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_quantitytools.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_elementreports.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_energyforce.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_infoqueries.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_geometryqueries.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_curvaturesettings.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_secondorder.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_flowmodels.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_numericsettings.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_outputsettings.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_debugger.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_memorydiagnostics.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_platformtoggles.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_optionalbuilds.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_usability.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_layout.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_package.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/scenerenderer.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/fluid/geometry.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/fluid/mesher.cpp.obj
+C:\Users\Henry\Documents\evolver\gui\fluid\mesher.cpp: In function 'Fluid::SurfaceMesh Fluid::meshFacesCached(const
+Solid&, QVector<int>&, double, MeshDiagnostics*, InterfaceMeshCache&)':
+C:\Users\Henry\Documents\evolver\gui\fluid\mesher.cpp:153:5: warning: this 'for' clause does not guard...
+[-Wmisleading-indentation]
+  153 |     for(auto &v:result.vertices)v.faces.clear();for(const auto &t:result.triangles)for(int
+v:t.v)if(!result.vertices[v].faces.contains(t.face))result.vertices[v].faces.append(t.face);
+      |     ^~~
+C:\Users\Henry\Documents\evolver\gui\fluid\mesher.cpp:153:49: note: ...this statement, but the latter is misleadingly
+indented as if it were guarded by the 'for'
+  153 |     for(auto &v:result.vertices)v.faces.clear();for(const auto &t:result.triangles)for(int
+v:t.v)if(!result.vertices[v].faces.contains(t.face))result.vertices[v].faces.append(t.face);
+      |                                                 ^~~
+[  0%] Building CXX object gui/CMakeFiles/evolver-gui.dir/fluid/generator.cpp.obj
+C:\Users\Henry\Documents\evolver\gui\fluid\generator.cpp: In function 'Fluid::GeneratedStudy Fluid::generate(const
+FluidDesign&, const GenerateOptions&)':
+C:\Users\Henry\Documents\evolver\gui\fluid\generator.cpp:393:17: warning: this 'if' clause does not guard...
+[-Wmisleading-indentation]
+  393 |                 if(!reverse)out.errors.append("coincident fluids have the same outward
+orientation");facetReverse[original]=reverse;
+      |                 ^~
+C:\Users\Henry\Documents\evolver\gui\fluid\generator.cpp:393:102: note: ...this statement, but the latter is
+misleadingly indented as if it were guarded by the 'if'
+  393 |                 if(!reverse)out.errors.append("coincident fluids have the same outward
+orientation");facetReverse[original]=reverse;
+      |
+^~~~~~~~~~~~
+[  4%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_fluidcore.cpp.obj
+[  8%] Building CXX object gui/CMakeFiles/evolver-gui.dir/navigationcontroller.cpp.obj
+[  8%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_navigation.cpp.obj
+[ 12%] Building CXX object gui/CMakeFiles/evolver-gui.dir/fluid/designpanel.cpp.obj
+[ 16%] Building CXX object gui/CMakeFiles/evolver-gui.dir/fluid/designscene.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/fluid/gizmo.cpp.obj
+C:\Users\Henry\Documents\evolver\gui\fluid\gizmo.cpp: In function 'Fluid::DesignPick Fluid::pickDesign(const
+DesignScene&, const QMatrix4x4&, const QSize&, const QPointF&)':
+C:\Users\Henry\Documents\evolver\gui\fluid\gizmo.cpp:26:9: warning: this 'if' clause does not guard...
+[-Wmisleading-indentation]
+   26 |         if(!visible)continue;const auto delta=projected[1]-projected[0];const double
+length=QPointF::dotProduct(delta,delta);if(length<1e-10)continue;
+      |         ^~
+C:\Users\Henry\Documents\evolver\gui\fluid\gizmo.cpp:26:30: note: ...this statement, but the latter is misleadingly
+indented as if it were guarded by the 'if'
+   26 |         if(!visible)continue;const auto delta=projected[1]-projected[0];const double
+length=QPointF::dotProduct(delta,delta);if(length<1e-10)continue;
+      |                              ^~~~~
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_designworkspace.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_visualstyles.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_fluidphysics.cpp.obj
+Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_section.cpp.obj
+Linking CXX executable bin\evolver-gui.exe
+Built target evolver-gui

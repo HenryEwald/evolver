@@ -1,0 +1,13 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+evolver.exe :
+At line:2 char:12
++ "q`nq`n" | & build-native/bin/evolver.exe -x build-21-gui/fm4-third/w ...
++            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+build-21-gui/fm4-third/wall.fe Line 108:
+DATAFILE ERROR 1559: No method 'wetting_Second_2_Plate_1_instance_negated' exists.
+  Input line so far:
+  method wetting_Second_2_Plate_1_instance_negated

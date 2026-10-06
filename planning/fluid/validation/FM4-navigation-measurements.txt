@@ -1,0 +1,8 @@
+PASS real hardware OpenGL draws navigation
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 591.86
+pivot displacement px 1.96397e-05
+Studio ShadedEdges expected 6144 snapshot facets 6144 engine facets 6144 orbit fps 102.307
+PASS Studio ShadedEdges 6144 model facets meets 60 fps floor
+Studio ShadedEdges expected 98304 snapshot facets 69904 engine facets 98304 orbit fps 90.7003
+NOTE existing engine snapshot ceiling: 69904 display facets from 98304 model facets; no engine/protocol change permitted
+PASS Studio ShadedEdges 98304 model facets meets 30 fps floor

@@ -274,4 +274,20 @@ Section requires a three-dimensional engine model at Ready; it is
 unavailable in Design, while running, at a prompt, or while slice_view is on.
 A refused release retains the preview and sends nothing. Drag again when Ready
 or turn Section off.</p>
+<h2 id="fluid-multiphase">Containers and multiple fluids</h2>
+<p>In Design, open Fluid and choose a tank, a fluid, and a fill height or
+fraction. Fill tank creates a liquid matching the interior below the rim.
+Wetted floors and side walls are omitted from the mesh. Their fixed corner
+contributions are included in volume and reported energy. Plates can serve as
+baffles where the liquid has an exactly matching face. A moving contact line
+that meets a wall corner is refused, including the top corners of a box fill.</p>
+<p>Place fluids with exactly coincident faces or nest one strictly inside another.
+Enter a positive interface tension for each touching pair in Fluid. A shared
+interface is meshed once and belongs to both bodies with opposite orientations.
+Intersections and partially coincident faces require trimming and are refused.</p>
+<p>A Gas feature offers Fixed volume and Ideal gas. For Ideal gas, enter ambient
+pressure in the displayed units. The generated source includes the PRESSURE
+header and prescribed body pressure. Generate, Preview, Apply and Solve work
+as for a single fluid. Container Solve turns conjugate gradients off before
+refining, even if a previous session enabled it. Sketch-based shapes arrive in FM5.</p>
 </html>

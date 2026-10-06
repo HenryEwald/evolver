@@ -1,0 +1,16 @@
+PASS fluidMultiphase: coincident boxes:
+PASS fluidMultiphase: two bodies
+PASS fluidMultiphase: one shared interface with opposite body orientation and pair tension
+PASS fluidMultiphase: opposite body gravity uses a negated twin
+PASS fluidMultiphase: nested spheres:
+PASS fluidMultiphase: whole inner sphere bounds both bodies
+PASS fluidMultiphase: nested targets partition outer volume (1 vs 0.99999999999999978)
+PASS fluidMultiphase: intersecting spheres refused naming both features
+PASS fluidMultiphase: solve refines contact lines of later bodies too
+PASS fluidMultiphase: sphere inside cap is nested, not spuriously separated
+PASS fluidMultiphase: upper liquid supported through shared interface:
+PASS fluidMultiphase: unsupported connected liquids refused
+PASS fluidMultiphase: unequal double-bubble boxes:
+PASS fluidMultiphase: rotated coincident disks share the complete interface:
+FAIL fluidMultiphase: wall twins fit legacy read_method_instance 40-byte buffer
+1 suites, 14 passed, 1 failed

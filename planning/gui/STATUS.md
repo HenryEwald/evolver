@@ -1,6 +1,6 @@
 # Integrated GUI implementation status
 
-Updated: 2026-10-05
+Updated: 2026-10-06
 
 ## Current state
 
@@ -10,7 +10,20 @@ Updated: 2026-10-05
 implementation plans beside them; sessions run in the order of
 [MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md),
 with per-phase summaries in `planning/viewport/validation/` and
-`planning/fluid/validation/`. **Last completed: VP4. Next: FM4 (Containers, multiple fluids, bubbles).**
+`planning/fluid/validation/`. **Last completed: FM4. Next: VP5 (Toolbars, HUD and theme).**
+FM4 implements tank fill, fully wetted corner constants, shared and nested
+fluid interfaces, pair tensions, and fixed-volume/ideal-gas bubbles. Shared
+interfaces reuse one mesh; reversed methods use explicit negated twins.
+All 709 unit checks and the real-window multiphase route (71/71) pass. Tank
+energy/pressure/height errors are 0.01346/0.00532/0.05091 percent; bubble
+pressure errors are 0.01047/0.06165 percent. All 432 double-bubble angles are
+119.424-120.790 degrees, its pressure/radius error is 0.01209 percent, and
+three-phase wall residual is zero. The full 102-route batch has zero FAIL
+and no retries. The matching package has 184/184 staged hashes and passes
+22/22 GUI checks; install/uninstall is blocked by the preserved per-user
+installation. Parser, solver, mesh and first-batch failures, stopping
+tolerances, every gate number and package hashes are recorded in
+[FM4 evidence](../fluid/validation/FM4.txt). No engine or sketch change.
 VP4 Section plane is implemented: the View/HUD controls select an unused engine
 plane, preview with fragment discards, and commit through Shell::dispatch.
 All 672 unit checks and the real-window section route (48/48) pass, including
@@ -21,7 +34,7 @@ published facets); state publication median is 12.38 ms. The matching package
 has 184/184 staged hashes and passes 22/22 GUI checks. Install/uninstall remains
 blocked by the existing per-user installation, which was preserved. Earlier
 failures, the default occupied engine X plane, and all evidence are recorded in
-[VP4 evidence](../viewport/validation/VP4.txt). No FM4 work is included.
+[VP4 evidence](../viewport/validation/VP4.txt).
 The VP3 affected routes pass: acceptance 48/48, usability 68/68, visual styles
 115/115 and navigation 142/142. Constraint segments come from the engine;
 Legacy probes remain unchanged. Final state arrival is 24.89 ms, below the
@@ -35,7 +48,7 @@ matrix has no FAIL or retries. The matching package passes 22/22 GUI and
 Earlier failures and the column example's missing density correction are recorded in
 [FM3 evidence](../fluid/validation/FM3.txt). The developer-machine pre-check
 does not replace D-140's clean-machine acceptance; the Unicode CLI limitation
-remains explicit. No FM4 or FM5 solver/editor work is included.
+remains explicit.
 FM2 Design workspace passes 520 unit checks and the real-window Design gate
 (56/56), including byte-identical Undo/Redo and `.evfd` round trips and unchanged
 History. The final 98-route matrix has no FAIL, with one isolated element-reports

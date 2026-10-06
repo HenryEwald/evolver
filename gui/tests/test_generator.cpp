@@ -12,6 +12,7 @@ UNIT_SUITE(fluidGas) {
     u.check(ideal.errors.isEmpty(),"ideal gas generates: "+ideal.errors.join("; "));
     u.check(ideal.model.bodies.size()==1&&!ideal.model.bodies[0].targetVolume&& !ideal.model.bodies[0].pressure.isEmpty(),"ideal gas prescribed ambient pressure, no target");
     u.check(emitDatafile(ideal).toUpper().contains("PRESSURE "),"ideal gas PRESSURE header emitted");
+    u.check(!emitDatafile(ideal).contains("parameter ambient_pressure =")&&ideal.model.bodies[0].pressure=="fluid_ambient_pressure","ideal gas parameter avoids reserved ambient_pressure token");
     d.features[0].gasModel="unknown";u.check(!generate(d).errors.isEmpty(),"unknown gas model refused");
     d.features[0].gasModel="fixed_volume";d.features[0].origin.z="0.5";d.features[0].dims["radius"]="0.1";d.mesh.targetLength="0.04";d.gravity.enabled=true;
     Feature tank;tank.id=Authoring::newAuthorId();tank.name="Tank";tank.kind=FeatureKind::CylinderTank;tank.role=Role::Wall;tank.dims={{"radius","1"},{"height","3"},{"wall","0.1"}};d.features.prepend(tank);
@@ -39,6 +40,31 @@ UNIT_SUITE(fluidMultiphase) {
     if(s.model.bodies.size()==2){int count=0;for(auto x:s.model.bodies[0].boundary)for(auto y:s.model.bodies[1].boundary)if(x.target==y.target&&x.reversed!=y.reversed)++count;u.check(count==s.model.bodies[1].boundary.size(),"whole inner sphere bounds both bodies");
         u.near(s.model.bodies[0].targetVolume->toDouble()+s.model.bodies[1].targetVolume->toDouble(),4*M_PI*1e-9/3/std::pow(s.scales.L0,3),1e-12,"nested targets partition outer volume");}
     d.features[1].origin.x="0.9";s=generate(d);u.check(s.errors.join(" ").contains("Left")&&s.errors.join(" ").contains("Right"),"intersecting spheres refused naming both features");
+    auto separated=sessileDesign(60,false);separated.fluids.append(fluid);auto floating=separated.features[1];floating.id=Authoring::newAuthorId();floating.name="Floating";floating.fluid=fluid.id;floating.origin={"3","0","2"};separated.features.prepend(floating);
+    const auto allContacts=generate(separated);bool refined=false;for(const auto &statement:allContacts.program.statements)for(const auto &operation:statement.body)refined|=operation.actionId=="mesh.refine_selected";
+    u.check(allContacts.errors.isEmpty()&&refined,"solve refines contact lines of later bodies too");
+    auto cap=sessileDesign(90,false);cap.mesh.targetLength="0.04";cap.fluids.append(fluid);cap.features[1].kind=FeatureKind::SphericalCap;cap.features[1].dims={{"base_radius","1"},{"height","1"}};
+    auto cavity=cap.features[1];cavity.id=Authoring::newAuthorId();cavity.name="Inner";cavity.fluid=fluid.id;cavity.kind=FeatureKind::Sphere;cavity.dims={{"radius","0.1"}};cavity.origin.z="0.5";cap.features.append(cavity);cap.tensions={{cap.fluids[1].id,fluid.id,"72.75"}};
+    const auto nestedCap=generate(cap);bool innerBoundary=false;if(nestedCap.model.bodies.size()==2)for(auto r:nestedCap.model.bodies[0].boundary)for(auto t:nestedCap.model.bodies[1].boundary)innerBoundary|=r.target==t.target&&r.reversed!=t.reversed;
+    u.check(nestedCap.errors.isEmpty()&&innerBoundary,"sphere inside cap is nested, not spuriously separated");
+    auto layers=sessileDesign(90,true);layers.fluids.append(fluid);auto upper=layers.features[1];upper.id=Authoring::newAuthorId();upper.name="Upper";upper.fluid=fluid.id;upper.origin.z="1";layers.features.append(upper);layers.tensions={{layers.fluids[1].id,fluid.id,"72.75"}};
+    const auto supported=generate(layers);u.check(supported.errors.isEmpty(),"upper liquid supported through shared interface: "+supported.errors.join("; "));
+    layers.features.removeFirst();u.check(generate(layers).errors.join(" ").contains("no support under gravity"),"unsupported connected liquids refused");
+    auto unequal=sessileDesign(90,false);unequal.features.removeFirst();unequal.units.length="m";unequal.mesh.targetLength="0.15";unequal.fluids.append(fluid);unequal.features[0].origin.x="-0.5";
+    auto small=unequal.features[0];small.id=Authoring::newAuthorId();small.name="Small";small.fluid=fluid.id;small.origin.x="0.3";small.dims["width"]="0.6";unequal.features.append(small);unequal.tensions={{unequal.fluids[1].id,fluid.id,"72.75"}};
+    const auto pair=generate(unequal);u.check(pair.errors.isEmpty(),"unequal double-bubble boxes: "+pair.errors.join("; "));
+    auto caps=unequal;caps.mesh.targetLength="0.2";for(int i=0;i<2;++i){auto &f=caps.features[i];f.kind=FeatureKind::SphericalCap;f.dims={{"base_radius","0.55"},{"height","0.9"}};f.origin={};f.rotationAxis={"0","1","0"};f.rotationDegrees=i?"-90":"90";}
+    const auto rotated=generate(caps);int commonFaces=0;if(rotated.model.bodies.size()==2)for(auto r:rotated.model.bodies[0].boundary)for(auto t:rotated.model.bodies[1].boundary)commonFaces+=r.target==t.target&&r.reversed!=t.reversed;
+    u.check(rotated.errors.isEmpty()&&commonFaces>0,"rotated coincident disks share the complete interface: "+rotated.errors.join("; "));
+    auto contactPair=unequal;auto plate=sessileDesign().features[0];plate.dims={{"width","10"},{"depth","10"},{"thickness","1"}};contactPair.features.prepend(plate);auto wallPair=generate(contactPair);
+    bool namesFit=true,twinWet=false;for(const auto &i:wallPair.model.methodInstances){namesFit&=i.name.size()<40;twinWet|=i.name.contains("negated")&&i.method=="edge_vector_integral";}
+    u.check(wallPair.errors.isEmpty()&&namesFit&&twinWet,"wall twins fit legacy read_method_instance 40-byte buffer");
+    auto annulus=unequal;annulus.mesh.targetLength="0.15";auto &ring=annulus.features[0];ring.kind=FeatureKind::Cylinder;ring.origin={};ring.dims={{"radius","2"},{"inner_radius","1"},{"height","2"}};
+    auto &core=annulus.features[1];core.kind=FeatureKind::Cylinder;core.origin={};core.dims={{"radius","1"},{"height","2"}};
+    const auto radial=generate(annulus);int commonCylinder=0;if(radial.model.bodies.size()==2)for(auto r:radial.model.bodies[0].boundary)for(auto t:radial.model.bodies[1].boundary)commonCylinder+=r.target==t.target&&r.reversed!=t.reversed;
+    u.check(radial.errors.isEmpty()&&commonCylinder>0,"coincident annulus/core cylinder interface: "+radial.errors.join("; "));
+    core.kind=FeatureKind::Sphere;core.origin={"1.5","0","1"};core.dims={{"radius","0.3"}};
+    const auto inRing=generate(annulus);u.check(inRing.errors.isEmpty(),"sphere nested outside annulus inner wall: "+inRing.errors.join("; "));
 }
 UNIT_SUITE(fluidContainers) {
     auto d=FluidDesign::empty();d.gravity.enabled=false;d.units.length="m";d.mesh.targetLength="0.2";
@@ -51,6 +77,7 @@ UNIT_SUITE(fluidContainers) {
     u.check(tankFill(d,tank.id,fill.fluid,"1",false,&why).has_value(),"fill height accepted");
     const auto s=generate(d);u.check(s.errors.isEmpty(),"tank generation: "+s.errors.join("; "));
     if(!s.errors.isEmpty())return;
+    const auto &first=s.program.statements[0].body[0];u.check(first.actionId=="evolve.conjugate_gradient"&&first.arguments.value("state")=="off","container solve explicitly resets inherited conjugate gradients");
     const auto floor=s.wallConstraintName.value(tank.id+"/0"),side=s.wallConstraintName.value(tank.id+"/1");
     int floorEdges=0,sideEdges=0;for(const auto &e:s.model.edges)for(const auto &id:e.properties.constraints){const auto c=s.model.constraint(id);if(c&&!c->nonnegative&&!c->nonpositive){floorEdges+=c->sourceLabel==floor;sideEdges+=c->sourceLabel==side;}}
     u.check(floorEdges==0&&sideEdges>0,"fully wetted floor, one side contact loop");
@@ -59,6 +86,7 @@ UNIT_SUITE(fluidContainers) {
     d.features[0].origin.z="2";d.features[1].origin.z="2";const auto shifted=generate(d);
     u.check(shifted.errors.isEmpty(),"translated tank generates");
     if(shifted.errors.isEmpty())u.near(shifted.model.bodies[0].volconst.toDouble(),0,1e-12,"translated corner: floor -2pi/3 plus side +2pi/3 cancel");
+    if(shifted.errors.isEmpty()){const double gravity=-2*M_PI/std::pow(shifted.scales.L0,4);u.near(shifted.gravityConstants.value("bond_Water"),gravity,1e-12*std::fabs(gravity),"translated floor gravity corner independently -area*z^2/2");}
     auto corner=sessileDesign(60,false);auto wall=corner.features[0];wall.id=Authoring::newAuthorId();wall.name="Side";wall.rotationAxis={"0","1","0"};wall.rotationDegrees="90";wall.origin.x="-0.5";corner.features.append(wall);
     u.check(generate(corner).errors.join(" ").contains("corner"),"free contact line meeting perpendicular walls refused");
 }

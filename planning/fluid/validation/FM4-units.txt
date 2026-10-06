@@ -1,0 +1,706 @@
+PASS sectionTool: first all-zero plane is chosen
+PASS sectionTool: no published planes -> plane 1
+PASS sectionTool: all ten occupied refused
+PASS sectionTool: numeric coefficients accepted
+PASS sectionTool: malformed row is never overwritten
+PASS sectionTool: Z plane normal (1 vs 1)
+PASS sectionTool: Z plane through centre (3 vs 3)
+PASS sectionTool: exact commit commands
+PASS sectionTool: off command
+PASS sectionTool: kept side includes boundary
+PASS sectionTool: flip swaps sides
+PASS sectionTool: aligned plane through centre (2 vs 2)
+PASS sectionTool: aligned normal toward viewer (1 vs 1)
+PASS sectionTool: invalid plane cannot commit
+PASS consoleNewlines: all chunk splits preserve example 0
+PASS consoleNewlines: all chunk splits preserve example 1
+PASS consoleNewlines: all chunk splits preserve example 2
+PASS consoleNewlines: all chunk splits preserve example 3
+PASS renderRules: Engine follows hidden-surface flag
+PASS renderRules: Engine keeps engine edge rules
+PASS renderRules: Shaded: fills only
+PASS renderRules: Shaded with edges
+PASS renderRules: Wireframe
+PASS renderRules: Hidden line
+PASS renderRules: BARE wins over FIXED
+PASS renderRules: FIXED wins over CONSTRAINT
+PASS renderRules: CONSTRAINT wins over BOUNDARY
+PASS renderRules: BOUNDARY wins over SINGLE
+PASS renderRules: SINGLE wins over TRIPLE
+PASS renderRules: TRIPLE, REGULAR
+PASS renderRules: label bits ignored
+PASS renderRules: grid 1 -> 0.1 (0.10000000000000001 vs 0.10000000000000001)
+PASS renderRules: grid 3 -> 0.2 (0.20000000000000001 vs 0.20000000000000001)
+PASS renderRules: grid 7 -> 0.5 (0.5 vs 0.5)
+PASS renderRules: grid 0.03 -> 0.002 (0.002 vs 0.002)
+PASS renderRules: grid 0 -> 0 (0 vs 0)
+PASS renderRules: negative extent (0 vs 0)
+PASS renderRules: infinite extent (0 vs 0)
+PASS renderRules: NaN extent (0 vs 0)
+PASS renderRules: class has a name
+PASS renderRules: class has a colour
+PASS renderRules: class has a name
+PASS renderRules: class has a colour
+PASS renderRules: class has a name
+PASS renderRules: class has a colour
+PASS renderRules: class has a name
+PASS renderRules: class has a colour
+PASS renderRules: class has a name
+PASS renderRules: class has a colour
+PASS renderRules: class has a name
+PASS renderRules: class has a colour
+PASS renderRules: class has a name
+PASS renderRules: class has a colour
+PASS renderRules: constraint label is explicit
+PASS renderRules: constraint uses its theme token
+PASS renderRules: constraint uses its theme token
+PASS renderRules: shrink by 0.2 (0.80000000000000004 vs 0.80000000000000004)
+PASS designUndo: consecutive same field edits merge
+PASS designUndo: merged Undo byte-identical
+PASS designUndo: merged Redo byte-identical
+PASS designUndo: saved boundary prevents merging across clean mark
+PASS designUndo: different fields do not merge
+PASS designUndo: all Undo byte-identical
+PASS designUndo: redo invokes document refresh only
+PASS designUndo: different document histories cannot merge
+PASS designGizmo: box bottom on plate top (0.002 vs 0.002)
+PASS designGizmo: opposite normals need no rotation (0 vs 0)
+PASS designGizmo: tilted plate rotation (20 vs 20)
+PASS designGizmo: 100 pixel X drag is one model unit (1 vs 1)
+PASS designGizmo: view-normal axis does not divide by zero (0 vs 0)
+PASS designGizmo: nearest design face picked
+PASS designGizmo: pick miss
+PASS designScene: box twelve triangles
+PASS designScene: box low x (-0.001 vs -0.001)
+PASS designScene: box high z (0.0040000000000000001 vs 0.0040000000000000001)
+PASS designScene: liquid alpha (0.55000001192092896 vs 0.55000000000000004)
+PASS designScene: hidden box omitted
+PASS designScene: wall opaque (1 vs 1)
+PASS designScene: ghost alpha (0.20000000298023224 vs 0.20000000000000001)
+PASS designScene: cylinder two 64 triangle caps and 128 side triangles
+PASS designScene: cylinder bound (0.001 vs 0.001)
+PASS designScene: sphere visible
+PASS designScene: sphere pole bound (0.001 vs 0.001)
+PASS navigationRegistry: window navigation cannot emit unresolved camera placeholders into an engine program
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000004 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000004 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000004 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.6653345369377348e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000004 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.6653345369377348e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000004 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.6653345369377348e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000004 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.6653345369377348e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999978 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.1102230246251565e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.1102230246251565e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999978 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999989 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999978 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.1102230246251565e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.1102230246251565e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999978 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999989 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.0816681711721685e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.0816681711721685e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.3877787807814457e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.3877787807814457e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999989 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.0816681711721685e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.0816681711721685e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.3877787807814457e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.3877787807814457e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999989 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999989 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.1102230246251565e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.1102230246251565e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999989 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.1102230246251565e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.1102230246251565e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.8980598183211441e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.8980598183211441e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-4.5102810375396984e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-4.5102810375396984e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.8980598183211441e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.8980598183211441e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (4.5102810375396984e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (4.5102810375396984e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (3.1225022567582528e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (3.1225022567582528e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999989 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (3.1225022567582528e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (3.1225022567582528e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999989 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: scale interpolates geometrically (2.6000000000000001 vs 2.6000000000000001)
+PASS navigationTransitions: translation interpolates linearly (2.1000000000000001 vs 2.1000000000000001)
+PASS navigationTransitions: sheared target uses cube root determinant scale (2 vs 2)
+PASS navigationTransitions: sheared target discloses scale in note
+PASS navigationTransitions: unspecified combined gestures are inert
+PASS navigationTransitions: unspecified combined gestures are inert
+PASS navigationTransitions: unspecified combined gestures are inert
+PASS navigationMath: pivot fixed in view space 0 (0.40983817216124979 vs 0.40983817216124979)
+PASS navigationMath: pivot fixed in view space 1 (0.23213522427999866 vs 0.23213522427999866)
+PASS navigationMath: pivot fixed in view space 2 (0.32500000000000001 vs 0.32500000000000001)
+PASS navigationMath: zoom point fixed 0 (0.40983817216124979 vs 0.40983817216124979)
+PASS navigationMath: zoom point fixed 1 (0.23213522427999864 vs 0.23213522427999866)
+PASS navigationMath: zoom point fixed 2 (0.32500000000000001 vs 0.32500000000000001)
+PASS navigationMath: zoom multiplies scale (1.8720000000000001 vs 1.8719999999999999)
+PASS navigationMath: standard view keeps scale (1.3 vs 1.3)
+PASS navigationMath: standard view TOP rotation (-1 vs -1)
+PASS navigationMath: centre stays put 0 (0.34556772360125249 vs 0.34556772360125249)
+PASS navigationMath: centre stays put 1 (1.0518115686024982 vs 1.0518115686024982)
+PASS navigationMath: centre stays put 2 (0.65000000000000002 vs 0.65000000000000002)
+PASS navigationMath: no note for a similarity
+PASS navigationMath: interpolate(0) is the start (-0.38941834230865058 vs -0.38941834230865058)
+PASS navigationMath: interpolate(1) is the end (-1 vs -1)
+PASS navigationMath: ease out at half time (0.875 vs 0.875)
+PASS navigationMath: Evolver left orbits
+PASS navigationMath: Evolver shift-left pans
+PASS navigationMath: Evolver middle pans
+PASS navigationMath: Fusion middle pans
+PASS navigationMath: Fusion shift-middle orbits
+PASS navigationMath: Fusion left drag does nothing
+PASS navigationMath: ANSYS middle orbits
+PASS navigationMath: ANSYS ctrl-middle pans
+PASS navigationMath: ANSYS shift-middle zooms
+PASS navigationMath: ANSYS right drag box-zooms
+PASS navigationMath: left click selects
+PASS navigationMath: right click opens the context menu
+PASS navigationMath: left click selects
+PASS navigationMath: right click opens the context menu
+PASS navigationMath: left click selects
+PASS navigationMath: right click opens the context menu
+PASS viewCube: FRONT is identity [0][0] (1 vs 1)
+PASS viewCube: FRONT is identity [0][1] (0 vs 0)
+PASS viewCube: FRONT is identity [0][2] (0 vs 0)
+PASS viewCube: FRONT is identity [1][0] (0 vs 0)
+PASS viewCube: FRONT is identity [1][1] (1 vs 1)
+PASS viewCube: FRONT is identity [1][2] (0 vs 0)
+PASS viewCube: FRONT is identity [2][0] (0 vs 0)
+PASS viewCube: FRONT is identity [2][1] (0 vs 0)
+PASS viewCube: FRONT is identity [2][2] (1 vs 1)
+PASS viewCube: TOP up is -X (-1 vs -1)
+PASS viewCube: TOP right is +Y (1 vs 1)
+PASS viewCube: BOTTOM up is +X (1 vs 1)
+PASS viewCube: BOTTOM right is +Y (1 vs 1)
+PASS viewCube: RIGHT: screen right is -X (-1 vs -1)
+PASS viewCube: 26 targets
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: cube has the specified top margin (16 vs 16)
+PASS viewCube: cube has the specified right margin (16 vs 16)
+PASS viewCube: centre click is FRONT
+PASS viewCube: upper band is FRONT/TOP edge (x) (0.70710678118654746 vs 0.70710678118654757)
+PASS viewCube: upper band is FRONT/TOP edge (z) (0.70710678118654746 vs 0.70710678118654757)
+PASS viewCube: home button
+PASS fluidGas: fixed-volume bubble generates and validates
+PASS fluidGas: ideal gas generates:
+PASS fluidGas: ideal gas prescribed ambient pressure, no target
+PASS fluidGas: ideal gas PRESSURE header emitted
+PASS fluidGas: unknown gas model refused
+PASS fluidGas: nested gas supported by filled tank:
+PASS fluidGas: gas owns negative Bond parameter for buoyancy
+PASS fluidMultiphase: coincident boxes:
+PASS fluidMultiphase: two bodies
+PASS fluidMultiphase: one shared interface with opposite body orientation and pair tension
+PASS fluidMultiphase: opposite body gravity uses a negated twin
+PASS fluidMultiphase: nested spheres:
+PASS fluidMultiphase: whole inner sphere bounds both bodies
+PASS fluidMultiphase: nested targets partition outer volume (1 vs 0.99999999999999978)
+PASS fluidMultiphase: intersecting spheres refused naming both features
+PASS fluidMultiphase: solve refines contact lines of later bodies too
+PASS fluidMultiphase: sphere inside cap is nested, not spuriously separated
+PASS fluidMultiphase: upper liquid supported through shared interface:
+PASS fluidMultiphase: unsupported connected liquids refused
+PASS fluidMultiphase: unequal double-bubble boxes:
+PASS fluidMultiphase: rotated coincident disks share the complete interface:
+PASS fluidMultiphase: wall twins fit legacy read_method_instance 40-byte buffer
+PASS fluidContainers: fill fraction preserves tank interior and placement
+PASS fluidContainers: rim fill refused
+PASS fluidContainers: fill height accepted
+PASS fluidContainers: tank generation:
+PASS fluidContainers: fully wetted floor, one side contact loop
+PASS fluidContainers: floor corner content independently zero at z=0 (0 vs 0)
+PASS fluidContainers: floor wetting constant (-0.7322959437807619 vs -0.73229594378076146)
+PASS fluidContainers: translated tank generates
+PASS fluidContainers: translated corner: floor -2pi/3 plus side +2pi/3 cancel (-2.7408630920433552e-16 vs 0)
+PASS fluidContainers: translated floor gravity corner independently -area*z^2/2 (-1.3655681265105912 vs -1.3655681265105908)
+PASS fluidContainers: free contact line meeting perpendicular walls refused
+PASS fluidGenerator: sessile generation:
+PASS fluidGenerator: author model validates:
+PASS fluidGenerator: contact and guard constraints
+PASS fluidGenerator: two-sided contact has content
+PASS fluidGenerator: guard one-sided without content
+PASS fluidGenerator: wetted facets omitted
+PASS fluidGenerator: contact edges have four instances
+PASS fluidGenerator: target volume scaled (0.049269502244549859 vs 0.049269502244549859)
+PASS fluidGenerator: closed variant has wet facets
+PASS fluidGenerator: closed variant has no wetting instance
+PASS fluidGenerator: unsupported liquid refused
+PASS fluidGenerator: contact angle limits
+PASS fluidGenerator: contact angle limits
+PASS fluidGenerator: near-limit contact angle warning
+PASS fluidGenerator: near-limit contact angle warning
+PASS fluidGenerator: unsupported floating drop still refused
+PASS fluidCurvedGenerator: sphere drop:
+PASS fluidCurvedGenerator: sphere constraint generated
+PASS fluidCurvedGenerator: initial sphere contact residual (-8.8817841970012523e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-8.8817841970012523e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: hemisphere-wide wetted support refused
+PASS fluidCurvedGenerator: convex on contact only
+PASS fluidCurvedGenerator: higher order quadratic:
+PASS fluidCurvedGenerator: higher order lagrange:
+PASS fluidCurvedGenerator: bridge:
+PASS fluidCurvedGenerator: two bridge contact loops
+PASS fluidCurvedGenerator: contact reaching another face of the same wall refused
+PASS fluidCurvedGenerator: pinned column:
+PASS fluidCurvedGenerator: two boundaries, no constraints
+PASS fluidCurvedGenerator: top disk symmetric content constant (0.33333333333333348 vs 0.33333333333333343)
+PASS fluidCurvedGenerator: top disk gravity constant independently integrated (0.17921340693530574 vs 0.17921340693530577)
+PASS fluidCurvedGenerator: pinned contact has exclusive boundary membership and no duplicate wall integrals
+PASS fluidCurvedGenerator: pinned sketch lines generate:
+PASS fluidCurvedGenerator: eight straight boundaries, no wall constraints
+PASS fluidCurvedGenerator: polygon corners fixed and line interiors slide
+PASS fluidCurvedGenerator: pinned polygon content constant (0.016423167414849952 vs 0.016423167414849952)
+PASS fluidCurvedGenerator: pinned polygon gravity constant (0.0090311052572890748 vs 0.0090311052572890731)
+PASS fluidCurvedGenerator: unsolved sketch constraints refused
+PASS fluidCurvedGenerator: pinned line design JSON round trip generates
+PASS fluidMesher: valid mesh settings
+PASS fluidMesher: every closed edge belongs to two triangles
+PASS fluidMesher: every edge respects target length
+PASS fluidMesher: Euler characteristic 2
+PASS fluidMesher: cube boundaries share vertex indices
+PASS fluidMesher: rectangular faces avoid sliver triangles
+PASS fluidMesher: valid mesh settings
+PASS fluidMesher: every closed edge belongs to two triangles
+PASS fluidMesher: every edge respects target length
+PASS fluidMesher: Euler characteristic 2
+PASS fluidMesher: sphere vertices exactly on sphere
+PASS fluidMesher: valid mesh settings
+PASS fluidMesher: every closed edge belongs to two triangles
+PASS fluidMesher: every edge respects target length
+PASS fluidMesher: Euler characteristic 2
+PASS fluidMesher: cap and disk share base circle
+PASS fluidMesher: valid mesh settings
+PASS fluidMesher: every closed edge belongs to two triangles
+PASS fluidMesher: every edge respects target length
+PASS fluidMesher: Euler characteristic 2
+PASS fluidMesher: mesh size diagnostics
+PASS fluidMesher: facet estimate limit
+PASS coneMesher: cone mesh:
+PASS coneMesher: cone and planar caps share all boundary identities
+PASS coneMesher: cone points satisfy exact surface
+PASS fluidGeometry: primitive evaluates
+PASS fluidGeometry: box has six faces
+PASS fluidGeometry: box SI volume (2.4e-08 vs 2.4e-08)
+PASS fluidGeometry: box unit outward normal (1 vs 1)
+PASS fluidGeometry: box unit outward normal (1 vs 1)
+PASS fluidGeometry: box unit outward normal (1 vs 1)
+PASS fluidGeometry: box unit outward normal (1 vs 1)
+PASS fluidGeometry: box unit outward normal (1 vs 1)
+PASS fluidGeometry: box unit outward normal (1 vs 1)
+PASS fluidGeometry: primitive evaluates
+PASS fluidGeometry: cylinder side and caps
+PASS fluidGeometry: cylinder exact radius (0.001 vs 0.001)
+PASS fluidGeometry: primitive evaluates
+PASS fluidGeometry: rotation sends +Z to -Y (-1 vs -1)
+PASS fluidGeometry: primitive evaluates
+PASS fluidGeometry: hemisphere volume (2.0943951023931954e-09 vs 2.0943951023931954e-09)
+PASS fluidGeometry: hemisphere radius (0.001 vs 0.001)
+PASS fluidGeometry: cap disk outward down (-1 vs -1)
+PASS fluidGeometry: primitive evaluates
+PASS fluidGeometry: plate top at origin (0 vs 0)
+PASS fluidGeometry: plate top outward up (1 vs 1)
+PASS fluidGeometry: primitive evaluates
+PASS fluidGeometry: tank floor into cavity (1 vs 1)
+PASS fluidGeometry: tank side points to axis
+PASS planeFields: Stokes exact on a tilted plane, density 0 (0.56000000000000005 vs 0.55999999999999606)
+PASS planeFields: Stokes exact on a tilted plane, density 1 (0.026398653164297785 vs 0.026398653164297334)
+PASS planeFields: Stokes exact on a tilted plane, density 2 (0.14080753788778438 vs 0.14080753788778444)
+PASS revolutionFields: surface 1 outside 0 density 0 second order
+PASS revolutionFields: surface 1 outside 0 density 0 relative below 1e-4
+PASS revolutionFields: surface 1 outside 0 density 1 second order
+PASS revolutionFields: surface 1 outside 0 density 1 relative below 1e-4
+PASS revolutionFields: surface 1 outside 0 density 2 second order
+PASS revolutionFields: surface 1 outside 0 density 2 relative below 1e-4
+PASS revolutionFields: surface 1 outside 1 density 0 second order
+PASS revolutionFields: surface 1 outside 1 density 0 relative below 1e-4
+PASS revolutionFields: surface 1 outside 1 density 1 second order
+PASS revolutionFields: surface 1 outside 1 density 1 relative below 1e-4
+PASS revolutionFields: surface 1 outside 1 density 2 second order
+PASS revolutionFields: surface 1 outside 1 density 2 relative below 1e-4
+PASS revolutionFields: surface 2 outside 1 density 0 second order
+PASS revolutionFields: surface 2 outside 1 density 0 relative below 1e-4
+PASS revolutionFields: surface 2 outside 1 density 1 second order
+PASS revolutionFields: surface 2 outside 1 density 1 relative below 1e-4
+PASS revolutionFields: surface 2 outside 1 density 2 second order
+PASS revolutionFields: surface 2 outside 1 density 2 relative below 1e-4
+PASS revolutionFields: surface 3 outside 1 density 0 second order
+PASS revolutionFields: surface 3 outside 1 density 0 relative below 1e-4
+PASS revolutionFields: surface 3 outside 1 density 1 second order
+PASS revolutionFields: surface 3 outside 1 density 1 relative below 1e-4
+PASS revolutionFields: surface 3 outside 1 density 2 second order
+PASS revolutionFields: surface 3 outside 1 density 2 relative below 1e-4
+PASS revolutionFields: sphere poles avoid wetted mean normal (0 vs 0)
+PASS wallExampleEquivalence: tankex cylinder wetting equivalence (-6.5052130349130266e-18 vs 0)
+PASS wallExampleEquivalence: tankex cylinder wetting equivalence (6.5052130349130266e-18 vs 0)
+PASS wallExampleEquivalence: tankex cylinder wetting equivalence (3.2959746043559335e-17 vs 0)
+PASS wallExampleEquivalence: mound plane field equivalence in the example orientation (0 vs 0)
+PASS fluidPoly: multiply and evaluate (66 vs 66)
+PASS fluidPoly: integrate x: 3x^3+3x^2 from 0 to 1 at y=0 (1.75 vs 1.75)
+PASS fluidPoly: compose (x+y)(x-y) (8 vs 8)
+PASS fluidPoly: F^3 with F^2 = 4 - s^2 (5.196152422706632 vs 5.196152422706632)
+PASS fluidPoly: mean of cos^2 is 1/2 (0.5 vs 0.5)
+PASS fluidPoly: integral of cos*sin (-0.25 vs -0.25)
+PASS fluidPoly: text spelling
+PASS fluidEvaluator: parameter defined from another parameter (7 vs 7)
+PASS fluidEvaluator: functions and powers (5 vs 5)
+PASS fluidEvaluator: length in metres (mm design) (0.0070000000000000001 vs 0.0070000000000000001)
+PASS fluidEvaluator: undefined name refused and named
+PASS fluidEvaluator: advisory parameter names are case insensitive (7 vs 7)
+PASS fluidEvaluator: advisory math function names (9 vs 9)
+PASS fluidEvaluator: scientific exponent is not a parameter (9.9999999999999995e-08 vs 9.9999999999999995e-08)
+PASS fluidEvaluator: circular parameter
+PASS fluidUnits: mm to m (0.0025000000000000001 vs 0.0025000000000000001)
+PASS fluidUnits: Pa to kPa (1.5 vs 1.5)
+PASS fluidUnits: dyn/cm to N/m (0.072800000000000004 vs 0.072800000000000004)
+PASS fluidUnits: mm^3 to m^3 (1.0000000000000001e-09 vs 1.0000000000000001e-09)
+PASS fluidUnits: unknown unit is NaN
+PASS fluidUnits: library has cited water
+PASS fluidUnits: capillary length (0.0027287179258108224 vs 0.0027287179258108224)
+PASS fluidUnits: Bond number is 1 at the capillary length (1 vs 1)
+PASS fluidUnits: no gravity: cube root of volume (0.002 vs 0.002)
+PASS fluidUnits: bond warnings
+PASS fluidOracles: hemisphere radius (0.78159264179677213 vs 0.78159264179677201)
+PASS fluidOracles: hemisphere height (0.78159264179677201 vs 0.78159264179677213)
+PASS fluidOracles: hemisphere footprint (0.78159264179677213 vs 0.78159264179677213)
+PASS fluidOracles: hemisphere energy (3.8383165853550265 vs 3.838316585355027)
+PASS fluidOracles: hemisphere pressure (2.5588777235700171 vs 2.5588777235700171)
+PASS fluidOracles: 60 degree cap volume (1.0000000000000007 vs 1)
+PASS fluidOracles: meniscus radius a/cos(theta) (1.9999999999999996 vs 2)
+PASS fluidOracles: meniscus pressure (-1.0000000000000002 vs -1)
+PASS fluidDesignJson: empty design has an Air ambient
+PASS fluidDesignJson: round trip parses
+PASS fluidDesignJson: round trip is byte-identical
+PASS fluidDesignJson: kind key
+PASS fluidDesignJson: format version 1
+PASS fluidDesignJson: future format refused
+PASS fluidDesignJson: other kinds refused
+PASS fluidDesignJson: sha256 hex
+PASS fluidDesignJson: malformed array item names parameters
+PASS fluidDesignJson: malformed array item names fluids
+PASS fluidDesignJson: malformed array item names tensions
+PASS fluidDesignJson: malformed array item names features
+PASS fluidDesignJson: malformed array item names sketches
+PASS fluidDesignJson: malformed array item names angles
+PASS themeContrast: black on white is 21:1 (21 vs 21)
+PASS themeContrast: dark text on panel >= 4.5
+PASS themeContrast: dark muted text on panel >= 4.5
+PASS themeContrast: dark text on window >= 4.5
+PASS themeContrast: light text on panel >= 4.5
+PASS themeContrast: light muted text on panel >= 4.5
+PASS themeContrast: light text on window >= 4.5
+PASS navigationPresentation: Legacy keeps the pre-overlay pixel baseline
+PASS navigationPresentation: navigation preferences and named views round trip exactly
+PASS presentationJson: round trip is exact
+PASS presentationJson: no warnings on a clean round trip
+PASS presentationJson: views keep 17 significant digits
+PASS presentationJson: fromJson tolerates a missing object: defaults
+PASS presentationJson: fromJson tolerates unknown values and keys with warnings
+PASS presentationJson: legacy preset
+PASS presentationJson: shrink clamps to 0.3
+PASS cameraBasics: spin cos (6.1230317691118863e-17 vs 0)
+PASS cameraBasics: spin sin in row 1 (1 vs 1)
+PASS cameraBasics: zoom scales x (2 vs 2)
+PASS cameraBasics: zoom keeps the homogeneous entry (1 vs 1)
+PASS cameraBasics: translation in the last column (0.5 vs 0.5)
+PASS cameraBasics: commands spelling
+PASS cameraParts: spin/tip/zoom/translate is a similarity
+PASS cameraParts: scale is the zoom (1.6999999999999997 vs 1.7)
+PASS cameraParts: compose(decompose()) reproduces the matrix (0 vs 0)
+PASS cameraParts: decompose sheared: not a similarity
+PASS cameraParts: decompose sheared: finite positive scale
+PASS cameraParts: apply(translation) adds to the last column (0.049999999999999989 vs 0.049999999999999989)
+PASS cameraParts: pixel x round trip (600 vs 600)
+PASS cameraParts: pixel y round trip (150 vs 150)
+PASS cameraParts: unprojected at view depth 0 (0 vs 0)
+PASS cameraParts: perspective x matches ortho at depth 0 (0.53571426868438721 vs 0.53571426868438721)
+PASS cameraParts: perspective y matches ortho at depth 0 (0.35714283585548401 vs 0.3571428656578064)
+PASS cameraParts: perspective x matches ortho at depth 0 (-0.37499997019767761 vs -0.37499997019767761)
+PASS cameraParts: perspective y matches ortho at depth 0 (-0.71428567171096802 vs -0.71428573131561279)
+31 suites, 705 passed, 0 failed

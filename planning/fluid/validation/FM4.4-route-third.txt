@@ -1,0 +1,54 @@
+PASS active real engine ready
+PASS real window exposed off desktop
+PASS real graphics context
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 591.86
+PASS Fill tank production controls
+PASS Fill tank creates matching cylindrical liquid
+PASS tank design saved:
+PASS tank production Generate:
+PASS tank source saved
+PASS tank production Apply completes
+PASS tank applied provenance
+PASS tank registered solver setting through dispatcher
+PASS tank generated solve through dispatcher
+tank energy including floor constant measured -0.39983557773524059 expected -0.39978177483120547 relative 0.00013458068231807894 tolerance 0.0050000000000000001
+PASS tank energy including floor constant
+tank pressure measured -1.2598540450156357 expected -1.2599210498948734 relative 5.318180789447928e-05 tolerance 0.0050000000000000001
+PASS tank pressure
+PASS FM4_HEIGHT explicit engine print
+PASS FM4_HEIGHT print complete
+tank contact-line height measured 0.61447870970983487 expected 0.61416600909941788 relative 0.00050914672219571754 tolerance 0.0050000000000000001
+PASS tank contact-line height
+PASS bubble design saved:
+PASS bubble production Generate:
+PASS bubble source saved
+PASS bubble production Apply completes
+PASS bubble applied provenance
+PASS bubble registered solver setting through dispatcher
+PASS bubble generated solve through dispatcher
+bubble volumes liquid 0.99999999999939404 gas 0.027749229188977362 radii outer 0.62603630115265629 inner 0.18781089034780776
+drop pressure from published volumes measured 3.1950374114799094 expected 3.1947029210887701 relative 0.00010470156361997888 tolerance 0.01
+PASS drop pressure from published volumes
+bubble absolute pressure from published volumes measured 13.852247824674365 expected 13.843712657937321 relative 0.00061653740928740335 tolerance 0.01
+PASS bubble absolute pressure from published volumes
+PASS double design saved:
+PASS double production Generate:
+PASS double source saved
+PASS double production Apply completes
+PASS double applied provenance
+PASS double registered solver setting through dispatcher
+PASS double generated solve through dispatcher
+PASS FM4_NORMAL_END explicit engine print
+PASS FM4_NORMAL_END print complete
+double bubble junction edges 144 angles 432 minimum 119.42373554358795 maximum 120.78966797369063 expected 120 tolerance 1 degree
+PASS double bubble all triple-junction angles within 1 degree
+PASS FM4_FILM_END explicit engine print
+PASS FM4_FILM_END print complete
+double film vertices 5321 fit centre -3.770699492765516 0.00022960793773284336 -0.0010134346701006422 radius 3.7833742797803303 pressures large 3.6185318043470653 small 4.147096514670916
+double bubble pressure/radius relation measured 0.52856471032385066 expected 0.52862863996530729 relative 0.00012093488060129266 tolerance 0.01
+PASS double bubble pressure/radius relation
+PASS wall design saved:
+PASS wall production Generate:
+PASS wall source saved
+PASS wall production Apply completes
+FAIL wall applied provenance

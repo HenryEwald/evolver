@@ -1,0 +1,6 @@
+[  0%] Building CXX object gui/CMakeFiles/evolver-gui-unit.dir/fluid/generator.cpp.obj
+[  1%] Building CXX object gui/CMakeFiles/evolver-gui.dir/fluid/generator.cpp.obj
+[  2%] Linking CXX executable bin\evolver-gui-unit.exe
+[ 25%] Built target evolver-gui-unit
+[ 25%] Linking CXX executable bin\evolver-gui.exe
+[100%] Built target evolver-gui

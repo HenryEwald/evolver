@@ -3053,3 +3053,33 @@ schedule, 1e-7 convergence tolerance and 0.1 percent energy-invariance limit.
 Print the engine's convergence step count and last energy change, and require
 tolerance before the iteration limit. Retain the earlier matching but
 unconverged trajectories as evidence, not as proof of the converged gate.
+
+## D-164 - Bound generated method-instance names to the datafile reader (2026-10-05)
+
+The FM4 three-phase wall gate reproduces DATAFILE ERROR 1559 in the fresh CLI:
+`wetting_Second_2_Plate_1_instance_negated` was declared but not found when the
+quantity referenced it. `src/lexinit2.c::read_method_instance()` copies the name
+into a 40-byte buffer, despite `method_instance.name` having 128 bytes.
+
+Keep generated instance names at most 39 ASCII characters. Longer names use a
+deterministic ten-hex-digit SHA-256 suffix while preserving `_instance` or
+`_negated`. AuthorIds still connect declarations, quantities and elements.
+Opposite orientations remain explicit negated twin integrands (D-143/MD-10);
+no trailing minus spelling, parser, engine or protocol change. The original
+CLI diagnostic and first wall gate are retained in FM4 validation evidence.
+
+## D-165 - Container programs reset inherited conjugate gradients (2026-10-05)
+
+The FM4 tank route passes with plain gradients. Enabling the registered
+conjugate-gradient operation before the same generated solve instead gives
+31.8394 percent energy error, 32.3756 percent pressure error and 6.3543 percent
+contact-height error, although the published volume remains exactly its target.
+Those results are preserved; no numerical acceptance bound is widened.
+
+For a study touching a tank, prepend the registered `conj_grad off` operation
+to the editable generated Program, including a tank touched by a later body.
+The final route deliberately seeds inherited conjugate gradients before Solve,
+and repeats that condition in an independent engine and fresh CLI. Other
+studies retain their selected solver. This confines the compatibility response
+to generated container studies and makes it visible through the shared
+Program/dispatcher route; it changes no engine algorithm or protocol.

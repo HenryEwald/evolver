@@ -1,0 +1,472 @@
+FM4: Containers and multiple fluids
+Feature branch: fluid-fm4-containers. Prerequisites VP1-VP4 and FM1-FM3.
+Scope: FM4 only; no engine, protocol, parser, sketch or Claude changes.
+
+Tasks executed in order, with failing tests before implementation:
+FM4.1 d673d73 Tanks, fill level, baffles and corner constants.
+FM4.2 5841d7b Multiple bodies with shared interfaces and interface tensions.
+FM4.3 cbbdbda Gas bubbles: fixed volume and ideal gas.
+FM4.4 numerical route, review fixes, full regression and phase evidence.
+
+Changes
+gui/fluid/geometry.*: validated height/fraction fill helper preserving tank pose.
+gui/fluid/designpanel.cpp, gui/actions.cpp: production Fluid
+controls and undoable fill action; selected gas model and ambient pressure.
+gui/fluid/generator.cpp: wetted corner content/gravity quadrature (16-point
+Gauss-Legendre per segment/arc), fixed wetting energy, multi-body common scales,
+shared/nested interfaces, pair tensions, per-body gravity, gas settings,
+contact refinements for every body and support through connected interfaces.
+gui/fluid/mesher.*: shared face cache, canonical analytic surface and boundary
+keys, including mirrored rotated disks; one mesh reused in both orientations.
+Opposite orientable methods use explicit negated twins, never '-' suffixes.
+Curved containment distinguishes annular inner walls; unsupported overlap and
+partial coincident planes are refused naming both features. Baffles require
+exact face contact; contact lines meeting wall corners remain refused.
+Legacy method names are bounded to 39 ASCII bytes with stable hashed names
+(D-164); no reader changes. Container Solve resets inherited CG (D-165).
+gui/tests/test_generator.cpp: container, corner, gas,
+shared orientation/tension, nesting, refusal, support and integration checks.
+gui/verify_fluidmultiphase.cpp, CMakeLists.txt, main.cpp, shell.h, regression
+registration: production controls, real engine, real GL, independent engine
+and plain CLI comparisons. README and user-guide document supported behavior.
+
+Preserved failures and adjustments
+FM4.1/2/3 failing unit/build attempts are retained alongside final logs.
+Initial overlapping builders caused a missing object at link; a missing
+geometry/validation include and wrong model facet accessor were corrected.
+The first smoke invocation lost '.exe' through unquoted PowerShell -D parsing;
+the quoted executable argument succeeds (FM4-cli-smoke-first.txt and final).
+FM4.4 double-bubble boxes at h=0.25 failed the four-edges-across guard on the
+0.6-wide face. h=0.15 is valid and tested; the numerical double-bubble fixture
+uses two ordinary mirrored spherical caps sharing a disk, volumes 1 and 0.6.
+No sketches or intersections are introduced. Initial rotated disk cache keys,
+nested cap support bounds, later-body contact refinement and connected support
+failures are kept in FM4.4-*-first.txt; the corresponding tests now pass.
+The wall route exposed DATAFILE ERROR 1559 at a 41-character twin name.
+FM4.4-wall-cli-first.txt and FM4.4-method-name-failure.fe retain the diagnostic
+and declaration reproducer. src/lexinit2.c read_method_instance uses mname[40]
+even though the struct name field is larger; generation alone was corrected.
+Inherited CG produced tank energy -0.5270699956250765 versus
+-0.39978177483120547 (31.83942560853712%), pressure -1.667827759129034 versus
+-1.2599210498948734 (32.375576967159647%), and height 0.65319168769575475
+versus 0.61416600909941788 (6.35425569%). Volume remained 1. This failed
+attempt is retained in FM4.4-route-second.txt. The generated container study
+now resets CG through its registered action; the final route deliberately
+enables CG before Solve, including independent engine/CLI replay.
+The first tank route at stopping tolerance 1e-10 passed energy 0.0154227%,
+pressure 0.0245746%, height 0.0579444%; bubble errors 0.00558167%, 0.0589274%.
+It finished before an attempted Stop-Process, which found no process; it was
+not terminated. Later fixtures use the existing Study default 1e-7 to avoid
+over-solving below mesh discretization. This changes the stopping tolerance,
+not any physics acceptance tolerance; convergence before the 2000-step limit
+and the actual final energy delta are explicitly checked and recorded.
+Annulus/core and sphere-in-annulus tests first failed overlap classification.
+After orientation correction h=0.04 exceeded 200000 facets (retained).
+A h=0.08 unit attempt was stopped after 77.6875 CPU seconds without a result;
+FM4-units-annulus-expensive.txt records this. Final h=0.15, sphere radius 0.3,
+checks actual shared opposite body references and fits the mesh guards.
+The first radial-bound build had a float INFINITY/double return deduction
+error, retained in FM4-annulus-build-final.txt; explicit double fixed it.
+The first full batch's added ideal-gas load check found WARNING 1672 and
+SYNTAX ERROR 1106: ambient_pressure is a reserved token. The declaration now
+uses fluid_ambient_pressure for both header and body expressions; the design
+field remains ambient_pressure. FM4-ideal-gas-first.txt retains the engine
+diagnostic and FM4-batch-first-multiphase.txt retains the failed route.
+The corrected source loads in the fresh CLI (FM4-ideal-gas-cli.txt).
+First full batch: 102 routes, 1 FAIL, 1031 seconds, parallel 4. Multiphase
+failed the ideal-gas load/flags checks in both attempts. Display-entry passed
+89/89 assertions but first exited -1073740940; its retry passed. Raw attempts
+remain in build-21-gui/fm4-regressions-first; summary is FM4-regressions-first.txt.
+
+Package staging initially aborted when PowerShell's combined native stream
+redirection converted windeployqt's unused dxcompiler.dll/dxil.dll warning to
+a terminating NativeCommandError. The subprocess completed staging and Inno
+Setup, with the same warning retained separately. A wrapper then treated an
+unavailable ExitCode after WaitForExit as failure; the completed build report,
+installer and all 184 independently checked payload hashes establish staging.
+No deployment script or runtime dependency was changed to suppress warnings.
+
+Validation commands (pinned native kits; windows exposed off desktop)
+PATH: Qt 6.8.3 MinGW-w64 GCC 13.1.0. Engine/CLI: TDM-GCC 10.3.0.
+cmake --build build-21-gui --parallel 2
+cmake --build build-21-gui --target evolver-gui-unit --parallel 2
+build-21-gui/gui/bin/evolver-gui-unit.exe
+ctest --test-dir build-21-gui -R gui-unit --output-on-failure
+cmake --build build-native --parallel 2
+EVOLVERPATH=<repo>/fe;<repo>/doc
+cmake "-DEVOLVER_EXECUTABLE=<repo>/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+Native build passes. CLI smoke: energy 6 -> 4.90465376266204; EVOLVER_SMOKE_OK.
+Final units: 31 suites, 709 passed, 0 failed (FM4-units-final.txt).
+CTest: 1/1 passed; 13.55 seconds (FM4-ctest-final.txt).
+Task completion suites: FM4.1 29 suites/682 passes; FM4.2 30/690;
+FM4.3 31/697; all zero failures.
+Independent corner numbers (scaled): floor content 0 versus 0; floor wetting
+-0.73229594378076190 versus -0.73229594378076146; translated floor/side
+content -2.7408630920433552e-16 versus 0, all absolute tolerance 1e-12.
+Translated floor gravity -1.3655681265105912 versus -1.3655681265105908,
+tolerance 1e-12 times absolute expected. Nested target sum 1 versus
+0.99999999999999978, absolute tolerance 1e-12.
+
+Final gate: all 71 multiphase assertions pass in 108 seconds. Full batch:
+102 routes, 0 FAIL, 850 seconds, parallel 4, Retry 0 (no retries).
+All four fixtures use SI m/N per m/kg per m cubed/Pa/N, no gravity, ambient
+tensions 1 N/m, pair tensions 1 N/m where required, 50 iterations per study
+stage, final stopping tolerance 1e-7 and limit 2000. Tank: radius 1, height 3,
+wall 0.1, fill height 2/pi (volume 2), theta 60, h=0.25, 3 refinements.
+Bubble: outer sphere radius 1, inner gas radius 0.3, h=0.12, 1 refinement.
+Double bubble: mirrored caps, base radius 0.55, heights solving cap volumes
+1 and 0.6, Y rotations +90/-90 degrees, h=0.2, 3 refinements. Wall: boxes
+widths 1/0.6, depth/height 1, X centres -0.5/0.3, plate 10x10x1 at z=0,
+both angles 90, h=0.15, 1 refinement. Ideal-gas load uses the bubble fixture
+with ambient pressure 101325 Pa, scaled parameter 161851.63673967522.
+Windows are exposed at 1400x900+-4000+-4000, with NVIDIA GeForce RTX 4080
+SUPER/PCIe/SSE2, OpenGL 4.6.0 NVIDIA 591.86. Active commands use the shared
+dispatcher; independent probes and CLI use real native binaries, -p1 -x.
+Tank errors: energy 0.013458068231807894%, pressure 0.005318180789447928%,
+height 0.050914672219571754%, acceptance 0.5% each. Bubble pressures:
+0.010470156361997888%, 0.061653740928740335%, acceptance 1% each.
+Double bubble: 144 edges/432 angles, 119.42373554358795-120.78966797369063
+degrees (120 +/- 1 degree); pressure/radius error 0.012093488060129266%
+(1% bound). Wall: 41 vertices, maximum residual 0 (absolute 1e-10 bound).
+Raw final vertices/normals, .evfd/.fe files, explicit print transcripts,
+state JSON, CLI replay and screenshot: build-21-gui/fm4-regressions-final/
+fluid-multiphase. Initial routes remain in fm4-first/second/third/fourth;
+failed full-batch attempts remain in fm4-regressions-first.
+
+Matching package: build-package-fm4-complete/SurfaceEvolver-2.30c-win64-setup.exe.
+184/184 staged SHA-256 values match (FM4-package-hashes.txt). Staged GUI
+passes 22/22 with only Windows on PATH and no EVOLVERPATH; its work directory
+is the isolated build-package-fm4-complete/gui-work, preserving Documents.
+Install/uninstall selftest exits 1 at its existing per-user installation guard
+(FM4-package-selftest.txt); installation and registry are preserved. This is
+blocked validation, not a passing install/uninstall or clean-machine gate.
+Package build report records the pre-FM4.4 commit plus dirty working tree;
+GUI/source inputs match the final verified binary by the hashes below.
+
+Final diff checks and changed path/guide anchor checks pass. Evidence-log
+trailing whitespace and EOF blank lines were trimmed without changing numbers
+or diagnostics, including the earlier FM4.1 final unit log. Log line endings
+were normalized to remove mixed CR/LF whitespace diagnostics. STATUS now says
+Last completed: FM4, Next: VP5 (Toolbars, HUD and theme).
+
+Final numerical route, regression results, measurements and package evidence
+follow verbatim, apart from trailing whitespace normalization.
+
+FM4-fluid-multiphase.txt
+PASS active real engine ready
+PASS real window exposed off desktop
+PASS real graphics context
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 591.86
+PASS Fill tank production controls
+PASS Fill tank creates matching cylindrical liquid
+PASS tank design saved:
+PASS tank production Generate:
+PASS tank source saved
+PASS tank production Apply completes
+PASS tank applied provenance
+PASS tank registered solver setting through dispatcher
+PASS tank generated solve through dispatcher
+PASS FM4_CONVERGENCE_tank explicit engine print
+PASS FM4_CONVERGENCE_tank print complete
+tank convergence steps 1 energy delta 8.4322909099654453e-08 tolerance 1e-7 limit 2000
+PASS tank converges before iteration limit
+tank energy including floor constant measured -0.39983557773524059 expected -0.39978177483120547 relative 0.00013458068231807894 tolerance 0.0050000000000000001
+PASS tank energy including floor constant
+tank pressure measured -1.2598540450156357 expected -1.2599210498948734 relative 5.318180789447928e-05 tolerance 0.0050000000000000001
+PASS tank pressure
+PASS FM4_HEIGHT explicit engine print
+PASS FM4_HEIGHT print complete
+tank contact-line height measured 0.61447870970983487 expected 0.61416600909941788 relative 0.00050914672219571754 tolerance 0.0050000000000000001
+PASS tank contact-line height
+PASS bubble design saved:
+PASS bubble production Generate:
+PASS bubble source saved
+PASS bubble production Apply completes
+PASS bubble applied provenance
+PASS bubble registered solver setting through dispatcher
+PASS bubble generated solve through dispatcher
+PASS FM4_CONVERGENCE_bubble explicit engine print
+PASS FM4_CONVERGENCE_bubble print complete
+bubble convergence steps 55 energy delta 8.8552839727640276e-08 tolerance 1e-7 limit 2000
+PASS bubble converges before iteration limit
+bubble volumes liquid 0.99999999999939404 gas 0.027749229188977362 radii outer 0.62603630115265629 inner 0.18781089034780776
+drop pressure from published volumes measured 3.1950374114799094 expected 3.1947029210887701 relative 0.00010470156361997888 tolerance 0.01
+PASS drop pressure from published volumes
+bubble absolute pressure from published volumes measured 13.852247824674365 expected 13.843712657937321 relative 0.00061653740928740335 tolerance 0.01
+PASS bubble absolute pressure from published volumes
+PASS double design saved:
+PASS double production Generate:
+PASS double source saved
+PASS double production Apply completes
+PASS double applied provenance
+PASS double registered solver setting through dispatcher
+PASS double generated solve through dispatcher
+PASS FM4_CONVERGENCE_double explicit engine print
+PASS FM4_CONVERGENCE_double print complete
+double convergence steps 1 energy delta 2.7599771357245118e-08 tolerance 1e-7 limit 2000
+PASS double converges before iteration limit
+double bubble large SI volume measured 0.999999999999994 expected 1 relative 5.9952043329758453e-15 tolerance 1.0000000000000001e-09
+PASS double bubble large SI volume
+double bubble small SI volume measured 0.59999999999999687 expected 0.59999999999999998 relative 5.1810407815840644e-15 tolerance 1.0000000000000001e-09
+PASS double bubble small SI volume
+PASS FM4_NORMAL_END explicit engine print
+PASS FM4_NORMAL_END print complete
+double bubble junction edges 144 angles 432 minimum 119.42373554358795 maximum 120.78966797369063 expected 120 tolerance 1 degree
+PASS double bubble all triple-junction angles within 1 degree
+PASS FM4_FILM_END explicit engine print
+PASS FM4_FILM_END print complete
+double film vertices 5321 fit centre -3.770699492765516 0.00022960793773284336 -0.0010134346701006422 radius 3.7833742797803303 pressures large 3.6185318043470653 small 4.147096514670916
+double bubble pressure/radius relation measured 0.52856471032385066 expected 0.52862863996530729 relative 0.00012093488060129266 tolerance 0.01
+PASS double bubble pressure/radius relation
+PASS wall design saved:
+PASS wall production Generate:
+PASS wall source saved
+PASS wall production Apply completes
+PASS wall applied provenance
+PASS wall registered solver setting through dispatcher
+PASS wall generated solve through dispatcher
+PASS FM4_CONVERGENCE_wall explicit engine print
+PASS FM4_CONVERGENCE_wall print complete
+wall convergence steps 270 energy delta 9.8580080987176189e-08 tolerance 1e-7 limit 2000
+PASS wall converges before iteration limit
+PASS FM4_WALL_END explicit engine print
+PASS FM4_WALL_END print complete
+three-phase wall vertices 41 maximum residual 0 tolerance 1e-10
+PASS every three-phase vertex remains on wall
+PASS independent real engine loads tank
+PASS independent real engine tank solve with inherited CG
+independent tank energy measured -0.39983557773524059 expected -0.39978177483120547 relative 0.00013458068231807894 tolerance 0.0050000000000000001
+PASS independent tank energy
+PASS fresh CLI tank replay completes
+fresh CLI equals independent engine energy measured 0.58970410087797775 expected 0.58970410087797775 relative 0 tolerance 9.9999999999999998e-13
+PASS fresh CLI equals independent engine energy
+PASS ideal gas generated with PRESSURE header
+PASS ideal gas accepted by real engine
+PASS ideal gas body has prescribed pressure and no fixed-volume flag
+RESULT PASS
+
+FM4-regressions.txt
+bridge PASS 48/48 2s
+state PASS 36/36 3s
+geometry PASS 28/28 3s
+viewport PASS 59/59 4s
+actions PASS 70/70 3s
+selection PASS 84/84 8s
+evolution PASS 97/97 11s
+mesh PASS 101/101 12s
+model PASS 100/100 13s
+analysis PASS 40/40 6s
+display PASS 74/74 11s
+source PASS 27/27 2s
+files PASS 84/84 2s
+checkpoints PASS 113/113 12s
+authoring PASS 99/99 3s
+expressions PASS 72/72 7s
+constraints PASS 74/74 9s
+quantities PASS 62/62 7s
+models PASS 86/86 8s
+periodic PASS 79/79 13s
+simplex PASS 51/51 6s
+programs PASS 42/42 5s
+control PASS 57/57 10s
+procedures PASS 63/63 10s
+roundtrip PASS 72/72 20s
+integration PASS 52/52 18s
+acceptance PASS 48/48 9s
+model-text PASS 63/63 4s
+binding PASS 25/25 3s
+lexical PASS 55/55 5s
+aliases PASS 54/54 3s
+macros PASS 49/49 8s
+internals PASS 18/18 5s
+special PASS 19/19 9s
+strings PASS 17/17 21s
+references PASS 21/21 14s
+integrands PASS 32/32 8s
+element-values PASS 27/27 14s
+element-flags PASS 19/19 5s
+attributes PASS 20/20 6s
+tolerances PASS 17/17 5s
+evolution-settings PASS 16/16 39s
+quantity-methods PASS 20/20 28s
+torus-display PASS 52/52 6s
+view-transforms PASS 27/27 3s
+metric-view PASS 39/39 3s
+selectors PASS 31/31 6s
+element-ops PASS 29/29 6s
+variables PASS 15/15 2s
+arrays PASS 27/27 2s
+targets PASS 21/21 13s
+definitions PASS 27/27 2s
+output PASS 35/35 8s
+file-commands PASS 41/41 6s
+startup PASS 169/169 16s
+session PASS 77/77 21s
+session-files PASS 70/70 16s
+runtime-commands PASS 24/24 5s
+geometry-calls PASS 29/29 6s
+transform-definitions PASS 24/24 5s
+workflow PASS 63/63 3s
+shell PASS 25/25 3s
+external-io PASS 50/50 4s
+display-entry PASS 89/89 9s
+display-text PASS 82/82 10s
+display-backend PASS 67/67 9s
+camera-commands PASS 180/180 19s
+jiggle PASS 135/135 18s
+gravity PASS 272/272 23s
+optimization PASS 230/230 22s
+topology-settings PASS 275/275 26s
+topology-toggles PASS 770/770 64s
+torus-duplicate PASS 137/137 17s
+merge-rebody PASS 185/185 22s
+delete-dissolve PASS 156/156 16s
+model-order PASS 329/329 25s
+runtime-attributes PASS 231/231 25s
+element-creation PASS 219/219 19s
+element-orientation PASS 306/306 26s
+quantity-tools PASS 161/161 15s
+element-reports PASS 187/187 22s
+energy-force PASS 167/167 15s
+info-queries PASS 291/291 22s
+geometry-queries PASS 330/330 22s
+curvature-settings PASS 403/403 58s
+second-order PASS 344/344 39s
+flow-models PASS 268/268 35s
+numeric-settings PASS 218/218 26s
+output-settings PASS 197/197 33s
+debugger PASS 93/93 11s
+memory-diagnostics PASS 109/109 14s
+platform-toggles PASS 144/144 16s
+optional-builds PASS 58/58 6s
+usability PASS 68/68 27s
+presentation PASS 337/337 7s
+fluid-core PASS 102/102 120s
+navigation PASS 142/142 30s
+design-workspace PASS 56/56 5s
+visual-styles PASS 115/115 25s
+fluid-physics PASS 170/170 225s
+section PASS 48/48 6s
+fluid-multiphase PASS 71/71 108s
+TOTAL 102 routes, 0 FAIL, 850s, parallel 4, evidence build-21-gui/fm4-regressions-final (not committed)
+
+FM4-usability-measurements.txt
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+keyboard_stop_gui_handling 1.67 ms  target < 100
+keyboard_stop_engine_cancellation 133.66 ms  target reported
+small_state_command_finished_median 8.09 ms
+small_state_published_median 8.09 ms  target < 250
+small_state_published_max 8.50 ms  target < 250
+small_geometry_published_median 8.09 ms
+small_painted_median 16.05 ms
+small_painted_max 18.59 ms
+typical_facets 6144
+typical_orbit_fps 91.18 frames/s  target >= 30
+typical_triangles 6144
+bridge_g20_typical_autodisplay_on 430.59 ms  target reported
+bridge_g20_typical_autodisplay_off 145.91 ms  target reported
+cli_g20_typical 113.60 ms  target reported
+large_facets 98304
+large_long_solve_event_loop_max_gap 23.02 ms  target < 100
+large_long_solve_event_loop_median_gap 11.73 ms
+large_long_solve_wall 1531.94 ms  target reported
+large_long_solve_console_insert_max 0.23 ms  target reported
+large_long_solve_console_insert_total 1.34 ms  target reported
+large_long_solve_stop_gui_handling 2.11 ms  target < 100
+large_long_solve_engine_cancellation 10.65 ms  target reported
+large_output_stress_event_loop_max_gap 26.29 ms  target < 100
+large_output_stress_event_loop_median_gap 17.56 ms
+large_output_stress_wall 303.94 ms  target reported
+large_output_stress_console_insert_max 9.03 ms  target reported
+large_output_stress_console_insert_total 353.10 ms  target reported
+transcript_blocks 2000 (maximum 2000)
+engine_stdout_bytes 1010699 dropped 0
+element_page_entries 10 (page size 50)
+large_gui_working_set 321.35 MB  target reported
+large_engine_working_set 63.31 MB  target reported
+geometry_bytes 16777024
+layout 1: scale 1 devicePixelRatio 1 window 1280x1118
+layout 1: visible text buttons 22 clipped 0
+layout 1: dock tabs 12 elided 0
+layout 1.5: scale 1.5 devicePixelRatio 1.5 window 1240x1117
+layout 1.5: visible text buttons 22 clipped 0
+layout 1.5: dock tabs 12 elided 0
+layout 2: scale 2 devicePixelRatio 2 window 920x1117
+layout 2: visible text buttons 22 clipped 0
+layout 2: dock tabs 12 elided 0
+
+FM4-navigation-measurements.txt
+PASS real hardware OpenGL draws navigation
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 591.86
+pivot displacement px 1.96397e-05
+Studio ShadedEdges expected 6144 snapshot facets 6144 engine facets 6144 orbit fps 102.307
+PASS Studio ShadedEdges 6144 model facets meets 60 fps floor
+Studio ShadedEdges expected 98304 snapshot facets 69904 engine facets 98304 orbit fps 90.7003
+NOTE existing engine snapshot ceiling: 69904 display facets from 98304 model facets; no engine/protocol change permitted
+PASS Studio ShadedEdges 98304 model facets meets 30 fps floor
+
+FM4-package-build.txt
+Surface Evolver Windows package
+built 2026-10-06 00:02:31 -04:00 on DESKTOP
+commit cbbdbdae94c9d6991f187be852f10d308a93b292, working tree modified: yes (uncommitted changes)
+installer C:\Users\Henry\Documents\evolver\build-package-fm4-complete\SurfaceEvolver-2.30c-win64-setup.exe
+installer bytes 20275723
+installer sha256 78c967a131ab8e87cc04c584d9db08820ef5312d11ba318c913cb0dfcef5698d
+staged files 184, staged bytes 62910691
+toolchain: Qt 6.8.3 (C:\Qt\6.8.3\mingw_64), MinGW-w64 gcc.exe (x86_64-posix-seh-rev1, Built by MinGW-Builds project) 13.1.0
+engine/CLI compiler: C:/Users/Henry/TDM-GCC-64/bin/gcc.exe
+Inno Setup 6.7.3 (C:\Users\Henry\AppData\Local\Programs\Inno Setup 6\ISCC.exe)
+gui sha256 608ac026c97f4d91f4d0818cb70074bb4b002a609a9d3e51ccc81d923d277e07
+engine sha256 c5a4e6a0f68ce1852e39ba7845c05c6ba2e84358efbf438ef35fc2b74d6a2836
+cli sha256 521ffcb82a8bd08bac5b5d6039f815fc0127bd9234e5634ec8114a2110123dd9
+
+FM4-package-hashes.txt
+Staged manifest: 184 files, 0 mismatches
+
+FM4-package-gui.txt
+install root C:\Users\Henry\Documents\evolver\build-package-fm4-complete\stage
+working directory C:\Users\Henry\Documents\evolver\build-package-fm4-complete\gui-work
+engine EVOLVERPATH C:\Users\Henry\Documents\evolver\build-package-fm4-complete\gui-work\fe;C:\Users\Henry\Documents\evolver\build-package-fm4-complete\gui-work\doc;C:\Users\Henry\Documents\evolver\build-package-fm4-complete\stage\fe;C:\Users\Henry\Documents\evolver\build-package-fm4-complete\stage\doc
+GUI EVOLVERPATH ""
+PASS the GUI recognizes its install directory (engine, fe/cube.fe and doc/commands.htm beside it)
+PASS the GUI was started without an EVOLVERPATH of its own
+PASS the engine is the installed evolver-engine.exe
+PASS the engine's EVOLVERPATH holds the installed fe and doc directories
+PASS the engine works outside the install directory
+PASS the working directory is writable
+PASS the GUI's own directory is the engine working directory
+PASS the GUI's manual is the installed doc directory
+PASS a manual link opens the installed page at its anchor: file:///C:/Users/Henry/Documents/evolver/build-package-fm4-complete/stage/doc/commands.htm#quit
+PASS Open model starts in the installed samples unless the working directory has datafiles
+PASS the engine waits at its file-name prompt with no model
+PASS the bare name cube.fe is sent
+PASS cube.fe resolves through the installed EVOLVERPATH (energy 6)
+PASS a real OpenGL context shows the published geometry
+energy after g 5 5.1124931277273973
+PASS g 5 lowers the energy
+PASS the engine's help reads the installed manual
+PASS Save snapshot writes C:\Users\Henry\Documents\evolver\build-package-fm4-complete\gui-work\package self-test ü测.dmp
+PASS Open reloads the snapshot
+energy after reload 5.1124931277273946
+PASS the reloaded energy equals the saved one within 1e-12 relative
+PASS window screenshot saved
+PASS File > Exit closes the window
+PASS the engine ended itself with exit code 0
+RESULT PASS 22 checks
+
+FM4-package-selftest.txt
+DEVELOPER-MACHINE PRE-CHECK (not the phase-23 gate)
+NOTE date 2026-10-06 00:03:02 -04:00
+NOTE computer DESKTOP user Henry
+NOTE os Microsoft Windows 11 Home 10.0.26200 build 26200 64-bit
+NOTE ansi code page 1252
+NOTE gpu NVIDIA GeForce RTX 4080 SUPER (driver 32.0.15.9186); AMD Radeon(TM) Graphics (driver 32.0.21036.18)
+NOTE installer C:\Users\Henry\Documents\evolver\build-package-fm4-complete\SurfaceEvolver-2.30c-win64-setup.exe
+NOTE installer sha256 78c967a131ab8e87cc04c584d9db08820ef5312d11ba318c913cb0dfcef5698d
+NOTE install directory C:\Users\Henry\AppData\Local\Programs\Surface Evolver Ü 测试 (self-test)
+NOTE developer tools on PATH: cmake=C:\Program Files\CMake\bin\cmake.exe
+NOTE Qt directories: C:\Qt
+NOTE WSL distributions: 2
+NOTE EVOLVERPATH: not set
+FAIL no per-user Surface Evolver install is present before the test

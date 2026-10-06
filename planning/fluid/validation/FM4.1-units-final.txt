@@ -1,4 +1,4 @@
-﻿PASS sectionTool: first all-zero plane is chosen
+PASS sectionTool: first all-zero plane is chosen
 PASS sectionTool: no published planes -> plane 1
 PASS sectionTool: all ten occupied refused
 PASS sectionTool: numeric coefficients accepted
@@ -431,15 +431,15 @@ PASS viewCube: home button
 PASS fluidContainers: fill fraction preserves tank interior and placement
 PASS fluidContainers: rim fill refused
 PASS fluidContainers: fill height accepted
-PASS fluidContainers: tank generation: 
+PASS fluidContainers: tank generation:
 PASS fluidContainers: fully wetted floor, one side contact loop
 PASS fluidContainers: floor corner content independently zero at z=0 (0 vs 0)
 PASS fluidContainers: floor wetting constant (-0.7322959437807619 vs -0.73229594378076146)
 PASS fluidContainers: translated tank generates
 PASS fluidContainers: translated corner: floor -2pi/3 plus side +2pi/3 cancel (-2.7408630920433552e-16 vs 0)
 PASS fluidContainers: free contact line meeting perpendicular walls refused
-PASS fluidGenerator: sessile generation: 
-PASS fluidGenerator: author model validates: 
+PASS fluidGenerator: sessile generation:
+PASS fluidGenerator: author model validates:
 PASS fluidGenerator: contact and guard constraints
 PASS fluidGenerator: two-sided contact has content
 PASS fluidGenerator: guard one-sided without content
@@ -454,7 +454,7 @@ PASS fluidGenerator: contact angle limits
 PASS fluidGenerator: near-limit contact angle warning
 PASS fluidGenerator: near-limit contact angle warning
 PASS fluidGenerator: unsupported floating drop still refused
-PASS fluidCurvedGenerator: sphere drop: 
+PASS fluidCurvedGenerator: sphere drop:
 PASS fluidCurvedGenerator: sphere constraint generated
 PASS fluidCurvedGenerator: initial sphere contact residual (-8.8817841970012523e-16 vs 0)
 PASS fluidCurvedGenerator: initial sphere contact residual (-8.8817841970012523e-16 vs 0)
@@ -500,17 +500,17 @@ PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e
 PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
 PASS fluidCurvedGenerator: hemisphere-wide wetted support refused
 PASS fluidCurvedGenerator: convex on contact only
-PASS fluidCurvedGenerator: higher order quadratic: 
-PASS fluidCurvedGenerator: higher order lagrange: 
-PASS fluidCurvedGenerator: bridge: 
+PASS fluidCurvedGenerator: higher order quadratic:
+PASS fluidCurvedGenerator: higher order lagrange:
+PASS fluidCurvedGenerator: bridge:
 PASS fluidCurvedGenerator: two bridge contact loops
 PASS fluidCurvedGenerator: contact reaching another face of the same wall refused
-PASS fluidCurvedGenerator: pinned column: 
+PASS fluidCurvedGenerator: pinned column:
 PASS fluidCurvedGenerator: two boundaries, no constraints
 PASS fluidCurvedGenerator: top disk symmetric content constant (0.33333333333333348 vs 0.33333333333333343)
 PASS fluidCurvedGenerator: top disk gravity constant independently integrated (0.17921340693530574 vs 0.17921340693530577)
 PASS fluidCurvedGenerator: pinned contact has exclusive boundary membership and no duplicate wall integrals
-PASS fluidCurvedGenerator: pinned sketch lines generate: 
+PASS fluidCurvedGenerator: pinned sketch lines generate:
 PASS fluidCurvedGenerator: eight straight boundaries, no wall constraints
 PASS fluidCurvedGenerator: polygon corners fixed and line interiors slide
 PASS fluidCurvedGenerator: pinned polygon content constant (0.016423167414849952 vs 0.016423167414849952)
@@ -539,7 +539,7 @@ PASS fluidMesher: every edge respects target length
 PASS fluidMesher: Euler characteristic 2
 PASS fluidMesher: mesh size diagnostics
 PASS fluidMesher: facet estimate limit
-PASS coneMesher: cone mesh: 
+PASS coneMesher: cone mesh:
 PASS coneMesher: cone and planar caps share all boundary identities
 PASS coneMesher: cone points satisfy exact surface
 PASS fluidGeometry: primitive evaluates
