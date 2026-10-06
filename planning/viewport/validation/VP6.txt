@@ -1,0 +1,111 @@
+VP6 - Model tree, context menus, hover
+Completed: 2026-10-06
+Branch: viewport-vp6-modeltree (started clean from fluid-fm5-sketches)
+Scope: VP6 only. No engine, CLI, bridge, protocol, numerical or fluid-model change.
+
+Task commits, in order
+ VP6.1 f98f429 Model tree builder from published state
+ VP6.2 b86c017 Live Model tree, context menus and hover pre-highlight
+ VP6.3 this commit: model-tree route, registration and completion evidence
+
+Implementation
+ ModelTree::build (gui/modeltree.cpp) reads only published state shapes from
+ gui/protocol/schema.json: model (representation, order, dimensions, energy),
+ parameters (value, or text for strings), constraints and boundaries with their
+ published formulas, quantities with their published method instances, symbol
+ method instances, bodies (volume, target when fixed, pressure), element counts,
+ procedures and functions from symbols, and local Home/saved views. Absent
+ optional lists read "not published"; truncated lists show "<count> (<n> listed)".
+ Interface note: the state has no datafile field, so build() takes a third,
+ defaulted argument. The shell passes the path File > Open loaded, bound to the
+ first generation published after it; a model loaded any other way (a typed
+ load) is shown unnamed rather than with a stale name.
+ The dock tree (objectName modelTree) updates in place by key at each state,
+ keeping expansion, current item and scroll. It sends nothing. Double-click and
+ the item menu open the owning panel (Model field/row, Analysis list/choice,
+ element browser type, procedure form, view restore, Inspector).
+ Viewport right click without drag: on an element, pickAt + the shell's picked
+ callback (the left-click path), then Inspect, Zoom to, Refine, Equiangulate,
+ Delete, Dissolve, Set/Unset fixed, Set colour..., Pop for that type. Items are
+ enabled only when the capability is usable and the selection is confirmed,
+ refreshed while the menu is open. Each calls the panel's own function:
+ Shell::runSelectionMeshAction (extracted from the Mesh scoped buttons, same
+ origins), Shell::runSelectionFixed (extracted from Fix/Unfix), the registry's
+ model.set_attribute ActionForm, Selection dock, Viewport::zoomToSelection.
+ Empty space: Standard views, Fit, Home, Set current as Home, Save view, Visual
+ style, Perspective, Grid, Section (existing View QActions) and Copy view image.
+ Hover: mouse move with no button stores the pixel; paintGL runs one pickAt per
+ frame; SceneRenderer draws the element's primitives (all copies) from a small
+ separate buffer in Tokens::hover at 2 px (selection 3 px); tooltip after 400 ms
+ ("facet 2", "edge 7 - boundary - copy 2"). Off while a button is held or
+ dragging, in Author/Design/sketch, without a snapshot; re-picked on a new
+ snapshot. pickAt now forms projection*modelview and its inverse once per call
+ instead of per point, with projectPoint's exact float arithmetic.
+ Bucket grid: not added. Median hover pickAt is below 8 ms (below).
+
+Gates and checks actually run
+ GUI built with Qt 6.8.3 / MinGW-w64 GCC 13.1.0 in build-vp6-gui (a fresh tree:
+ build-21-gui/gui/bin/evolver-gui.exe was held open by a separately launched,
+ argument-less GUI process, PID 4792, which was left running).
+ Engine: existing build-native/bin/evolver-engine.exe (engine source unchanged).
+ Pure units: 39 suites, 813 PASS, 0 failed (VP6-units.txt); CTest gui-unit 1/1.
+  modelTree suite 25/25; first run before implementation 2/24 (VP6-units-first.txt).
+ Model-tree route, isolated with --model fe/mound.fe: exit 0, 60/60 PASS.
+ Model-tree route in the batch (launched with cube.fe, opens mound.fe): 61/61
+  (VP6-model-tree.txt).
+  angle := 45 typed in the console reads 45; Parameters expansion and the
+  selected item survive; after typed r facets node 84 = published 84; tree
+  rebuilds and double-clicks add nothing to History; context Refine sent
+  "refine edge[78]" = Mesh panel preview, origin "Mesh refine (selection)";
+  after load the context Refine is disabled with tooltip and refusal equal to
+  the Mesh panel reason "nothing is selected - pick an element in the viewport
+  or the element browser first"; typed load leaves the model node unnamed;
+  hover equals pickAt and the click pick at 20/20 sampled pixels (13 element
+  hits, 7 empty); tooltip "facet 2"; hover off while dragging.
+ Hover pickAt timing, 98304 model facets (69904 published facets), 60 picks:
+  isolated run median 5.305 ms (min 4.9936, max 7.5294);
+  batch run median 6.187 ms (min 5.8532, max 15.3138). Budget 8 ms.
+ Full batch (VP6-regressions.txt): 105 routes, 0 FAIL, 1424 s, parallel 4.
+  model-tree runs serially (added to $serial in regressions.ps1, like the other
+  timed routes). One retry: debugger first run 91/93 ("hit"/"step": identical
+  stdout and stderr), passed 93/93 on its isolated retry; same intermittent as
+  VP3-regressions.txt line 103. First attempt kept in VP6-debugger-first.txt.
+ Native Windows, exposed off-desktop (1400x900+-4000+-4000), NVIDIA GeForce RTX
+ 5070 Laptop GPU, OpenGL 4.6.0 NVIDIA 592.01. No offscreen/minimal platform or
+ software renderer.
+ Not run: package rebuild/selftest (VP7 refreshes the package), CLI smoke and
+ numerical comparison (engine unchanged). git diff --check passes.
+
+Failures kept as found
+ VP6-model-tree-first.txt: first route run 56/58. Double-click checks failed
+ because the tree dock was tabbed behind Author; one hover sample differed.
+ Diagnosis: QTest::mouseDClick neither delivered itemDoubleClicked nor released
+ the global left button, so hover correctly refused while a button read as
+ held. The route now raises the Model dock and sends the press/release/double-
+ click/release sequence itself. Production fix from the same work: a new
+ snapshot now clears and re-picks the hover so it never marks old primitives.
+ VP6-units-first.txt: failing builder suite before implementation.
+
+Changed files
+ gui/CMakeLists.txt
+ gui/README.md
+ gui/contextmenus.cpp (new)
+ gui/main.cpp
+ gui/mesh.cpp
+ gui/model.cpp
+ gui/modeltree.cpp, gui/modeltree.h (new)
+ gui/navigationcontroller.cpp
+ gui/scenerenderer.cpp, gui/scenerenderer.h
+ gui/shell.cpp, gui/shell.h
+ gui/tests/test_modeltree.cpp (new)
+ gui/user-guide.html
+ gui/verify_modeltree.cpp (new)
+ gui/viewport.cpp, gui/viewport.h
+ gui/workflow.cpp
+ planning/gui/STATUS.md
+ planning/gui/validation/regression-routes.txt
+ planning/gui/validation/regressions.ps1
+ planning/viewport/validation/VP6*.txt
+
+STATUS pointer: Last completed: VP6.
+Next phase: FM6 - Results, forces and stability.

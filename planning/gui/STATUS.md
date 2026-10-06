@@ -10,7 +10,18 @@ Updated: 2026-10-06
 implementation plans beside them; sessions run in the order of
 [MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md),
 with per-phase summaries in `planning/viewport/validation/` and
-`planning/fluid/validation/`. **Last completed: FM5. Next: VP6 (Model tree, context menus, hover).**
+`planning/fluid/validation/`. **Last completed: VP6. Next: FM6 (Results, forces and stability).**
+VP6 replaces the fixture Model tree with a live tree built only from published
+state (updated in place, sends nothing; double-click and item menus open the
+owning panel), adds viewport context menus that pick like a left click and call
+the Mesh, Model and Selection panels' own functions and refusals, and adds hover
+pre-highlight through the same `pickAt` with a 400 ms tooltip. All 813 checks
+across 39 unit suites pass; the real-window model-tree route passes 60/60
+isolated and 61/61 in the full 105-route batch, which has zero FAIL (one
+debugger retry, the VP3 intermittent, kept). Hover `pickAt` median on the
+98304-facet fixture is 5.305 ms isolated and 6.187 ms in the batch (budget 8 ms),
+so no bucket grid was added. No engine, bridge or protocol change; the package
+refresh is left to VP7. Details in [VP6 evidence](../viewport/validation/VP6.txt).
 FM5 adds typed sketches, an in-house analytic-Jacobian LM solver with rank and
 freedom status, closed profiles and holes, exact extrude/revolve surfaces and
 volumes, and the Sketch workspace with snapping, constraints, dimensions and
