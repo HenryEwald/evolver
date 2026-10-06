@@ -10,7 +10,12 @@ Updated: 2026-10-06
 implementation plans beside them; sessions run in the order of
 [MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md),
 with per-phase summaries in `planning/viewport/validation/` and
-`planning/fluid/validation/`. **Last completed: FM6. Next: VP7 (Release refresh).**
+`planning/fluid/validation/`. **Last completed: VP7. Next: FM7 (Fluid templates, documentation, package).**
+VP7 documents the viewport plan in gui/README.md, the user guide, CLAUDE.md and
+gui/AGENTS.md. The full 106-route batch has zero FAIL and no retries; 833/833
+unit checks, 24-numerical (9/9 at 17 digits), protocol ctest, mock and
+real-engine tests and the CLI smoke pass. The package rebuild is deferred to
+FM7. Details in [VP7 evidence](../viewport/validation/VP7.txt).
 FM6 adds explicit generated reports, physical Results with units and CSV, wall
 offsets, virtual work and stability through the shared dispatcher. All 833
 checks across 42 unit suites pass; the real-window Results route passes 110/110

@@ -11,14 +11,6 @@ th,td{border:1px solid #cbd4dc;padding:9px;text-align:left;vertical-align:top}na
 @media print{body{font-size:11pt;margin:0;max-width:none}nav{display:none}h2{break-after:avoid}tr{break-inside:avoid}}
 </style>
 <h1>Surface Evolver desktop user guide</h1>
-<p>The bottom viewport HUD shares View-menu actions for Home, Fit, selection
-framing, standard views, perspective, style, lighting, section and display
-options. Its chevron collapses it. Author hides it; Design uses a local camera.
-Toolbar commands keep their shortcuts and menu paths. Preferences &gt; Theme
-offers System, Dark and Light. Dock captions provide Float and Close buttons;
-short tabs retain full-title tooltips. Status chips display engine state,
-published energy, volume residual, counts and camera commit state. A progress
-indicator shows engine execution.</p>
 <p>Surface Evolver 2.30c minimizes constrained surface energies. The desktop
 application offers controls, visual model and program editors, a source editor
 and the usual command language. The isolated Evolver engine owns the simulation
@@ -28,6 +20,7 @@ and its numerical results.</p>
 <a href="#author">Build a model</a> &middot;
 <a href="#program">Build a program</a> &middot;
 <a href="#recover">Save and recover</a> &middot;
+<a href="#navigate">Navigate and present</a> &middot;
 <a href="#reference">Terminal reference</a> &middot;
 <a href="#limits">Limits</a></nav>
 
@@ -238,6 +231,69 @@ file kind. Unsaved designs are marked with an asterisk and protected on close.
 The Design camera is local, including the cube, standard views and perspective;
 Design actions send no engine commands. Study, Results and Sketch are added in
 later phases.</p>
+<h2 id="navigate">Navigating and presenting the model</h2>
+<p>Every view change you finish (a drag, a wheel step, a key, a cube click or
+a standard view) is sent to the engine once as its view matrix and appears in
+History. If the engine is running or waiting at a prompt, a Commit chip
+appears in the status bar; click it when the engine is Ready. Nothing is sent
+automatically. Front is the view from +X with +Z up.</p>
+<p>Choose View &gt; Mouse preset. In every preset a left click selects, a right
+click opens the context menu and the wheel zooms about the point under the
+cursor. Orbit turns about the surface point you pressed on, or the model
+centre when you press on empty space.</p>
+<table><thead><tr><th>Preset</th><th>Orbit</th><th>Pan</th><th>Drag zoom</th><th>Box zoom</th></tr></thead><tbody>
+<tr><td>Evolver (default)</td><td>Left drag</td><td>Middle drag, Shift+left drag</td><td>Wheel only</td><td>None</td></tr>
+<tr><td>Fusion 360</td><td>Shift+middle drag</td><td>Middle drag</td><td>Wheel only</td><td>None</td></tr>
+<tr><td>ANSYS</td><td>Middle drag</td><td>Ctrl+middle drag</td><td>Shift+middle drag</td><td>Right drag</td></tr>
+</tbody></table>
+<p>Keys work while the viewport has focus:</p>
+<table><thead><tr><th>Key</th><th>Action</th></tr></thead><tbody>
+<tr><td>1, 3, 7</td><td>Front, Right, Top</td></tr>
+<tr><td>Ctrl+1, Ctrl+3, Ctrl+7</td><td>Back, Left, Bottom</td></tr>
+<tr><td>0</td><td>Isometric</td></tr>
+<tr><td>H</td><td>Home: the view saved with Set current as Home, otherwise the loaded view</td></tr>
+<tr><td>Z</td><td>Zoom to the confirmed selection, keeping the rotation</td></tr>
+<tr><td>P</td><td>Perspective on or off (display only)</td></tr>
+<tr><td>F or Ctrl+F</td><td>Fit the model</td></tr>
+<tr><td>Arrow keys</td><td>Orbit one step</td></tr>
+<tr><td>+ and -</td><td>Zoom one wheel step</td></tr>
+</tbody></table>
+<p>The view cube in the top-right corner turns to any of its 6 faces, 12 edges
+and 8 corners when clicked; drag it to orbit. Its house button goes Home and
+its arrows roll the view 90 degrees. The cube appears only for
+three-dimensional models. A two-dimensional model shows an X/Y triad instead;
+a higher-dimensional model shows the cube disabled with the reason. View also
+offers Isometric 2 to 4, Set current as Home, Save view, the saved Views and
+Animate view changes. Home and saved views are stored in the GUI workspace
+(.evw).</p>
+<p>Perspective changes only this window's picture. It sends nothing to the
+engine, is not recorded in History and does not change exports. It is off
+each time the GUI starts.</p>
+<p>In Display &gt; Local presentation choose a visual style and lighting. They
+apply to this window only and are remembered between sessions.</p>
+<table><thead><tr><th>Style</th><th>Shows</th></tr></thead><tbody>
+<tr><td>Engine (default)</td><td>Faces and edges as the engine display settings say</td></tr>
+<tr><td>Shaded</td><td>Faces without regular edges</td></tr>
+<tr><td>Shaded with edges</td><td>Faces and every visible edge</td></tr>
+<tr><td>Wireframe</td><td>Edges only</td></tr>
+<tr><td>Hidden line</td><td>Edges, with rear edges hidden by background-coloured faces</td></tr>
+</tbody></table>
+<table><thead><tr><th>Lighting</th><th>Picture</th></tr></thead><tbody>
+<tr><td>Studio (default)</td><td>Key and fill lights with a gradient background</td></tr>
+<tr><td>Legacy</td><td>The classic headlight and flat background</td></tr>
+</tbody></table>
+<p>Mesh display options, the section plane, and the Model tree, context menus
+and hover have their own chapters: <a href="#visual-styles">Visual styles and
+mesh display</a>, <a href="#section-plane">Section plane</a> and
+<a href="#model-tree">Model tree, context menus and hover</a>.</p>
+<p>The bottom viewport HUD shares View-menu actions for Home, Fit, selection
+framing, standard views, perspective, style, lighting, section and display
+options. Its chevron collapses it. Author hides it; Design uses a local camera.
+Toolbar commands keep their shortcuts and menu paths. Preferences &gt; Theme
+offers System, Dark and Light. Dock captions provide Float and Close buttons;
+short tabs retain full-title tooltips. Status chips display engine state,
+published energy, volume residual, counts and camera commit state. A progress
+indicator shows engine execution.</p>
 <h2 id="visual-styles">Visual styles and mesh display</h2>
 <p>In Display, Local presentation changes this window only. Studio provides a
 key light, fill light and gradient; Legacy preserves the classic picture.

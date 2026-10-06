@@ -1,0 +1,1044 @@
+﻿py : test_absolute_deadlines_and_all_truncations 
+(__main__.ClientTransport.test_absolute_deadlines_and_all_truncations) ... ok
+At line:1 char:477
++ ... -first.txt; py -3 gui/protocol/test_protocol.py build-fm3-protocol/pr ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_absolute_d...cations) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_client_json_resource_budget (__main__.ClientTransport.test_client_json_resource_budget) ... ok
+test_client_limits_mismatch_and_fail_closed (__main__.ClientTransport.test_client_limits_mismatch_and_fail_closed) ... 
+ok
+test_duplicate_chunk_bad_end_and_invalidation (__main__.ClientTransport.test_duplicate_chunk_bad_end_and_invalidation) 
+... ok
+test_every_split_unicode_coalesced_geometry_and_output 
+(__main__.ClientTransport.test_every_split_unicode_coalesced_geometry_and_output) ... ok
+test_full_geometry_bound_and_generation_replacement 
+(__main__.ClientTransport.test_full_geometry_bound_and_generation_replacement) ... ok
+test_malformed_client_messages_and_unknown_family 
+(__main__.ClientTransport.test_malformed_client_messages_and_unknown_family) ... ok
+test_partial_geometry_never_published (__main__.ClientTransport.test_partial_geometry_never_published) ... ok
+test_busy_and_stale_ids (__main__.NativeTransport.test_busy_and_stale_ids) ... 
+  test_busy_and_stale_ids (__main__.NativeTransport.test_busy_and_stale_ids) [{'protocol_version': 1, 'message_type': 
+'submit_input', 'session_id': '0123456789abcdef0123456789abcdef', 'sequence': '2', 'payload': {'input_context': 
+'main', 'text': 'α soap 🫧 C:/模型 with spaces/cube.fe', 'chunk_index': '0', 'final': True}, 'request_id': '1', 
+'model_generation': '0'}] ... ERROR
+C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py:172: ResourceWarning: unclosed <socket.socket 
+fd=324, family=2, type=1, proto=0, laddr=('127.0.0.1', 61724)>
+  with self.subTest(msg=msg):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+  test_busy_and_stale_ids (__main__.NativeTransport.test_busy_and_stale_ids) [{'protocol_version': 1, 'message_type': 
+'submit_input', 'session_id': '0123456789abcdef0123456789abcdef', 'sequence': '2', 'payload': {'input_context': 
+'main', 'text': 'α soap 🫧 C:/模型 with spaces/cube.fe', 'chunk_index': '0', 'final': True}, 'request_id': '0', 
+'model_generation': '1'}] ... ERROR
+C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py:172: ResourceWarning: unclosed <socket.socket 
+fd=324, family=2, type=1, proto=0, laddr=('127.0.0.1', 61725)>
+  with self.subTest(msg=msg):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+  test_busy_and_stale_ids (__main__.NativeTransport.test_busy_and_stale_ids) [{'protocol_version': 1, 'message_type': 
+'submit_input', 'session_id': '0123456789abcdef0123456789abcdef', 'sequence': '2', 'payload': {'input_context': 
+'main', 'text': 'α soap 🫧 C:/模型 with spaces/cube.fe', 'chunk_index': '1', 'final': True}, 'request_id': '1', 
+'model_generation': '1'}] ... ERROR
+C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py:172: ResourceWarning: unclosed <socket.socket 
+fd=324, family=2, type=1, proto=0, laddr=('127.0.0.1', 61726)>
+  with self.subTest(msg=msg):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+  test_busy_and_stale_ids (__main__.NativeTransport.test_busy_and_stale_ids) [{'protocol_version': 1, 'message_type': 
+'submit_input', 'session_id': '0123456789abcdef0123456789abcdef', 'sequence': '2', 'payload': {'input_context': 
+'main', 'text': 'α soap 🫧 C:/模型 with spaces/cube.fe', 'chunk_index': '0', 'final': True}, 'request_id': 
+'18446744073709551616', 'model_generation': '1'}] ... ERROR
+C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py:172: ResourceWarning: unclosed <socket.socket 
+fd=324, family=2, type=1, proto=0, laddr=('127.0.0.1', 61727)>
+  with self.subTest(msg=msg):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+  test_busy_and_stale_ids (__main__.NativeTransport.test_busy_and_stale_ids) [{'protocol_version': 1, 'message_type': 
+'submit_input', 'session_id': '0123456789abcdef0123456789abcdef', 'sequence': '2', 'payload': {'input_context': 
+'main', 'text': 'α soap 🫧 C:/模型 with spaces/cube.fe', 'chunk_index': '0', 'final': True}, 'request_id': '01', 
+'model_generation': '1'}] ... ERROR
+C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py:172: ResourceWarning: unclosed <socket.socket 
+fd=324, family=2, type=1, proto=0, laddr=('127.0.0.1', 61728)>
+  with self.subTest(msg=msg):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+  test_busy_and_stale_ids (__main__.NativeTransport.test_busy_and_stale_ids) [{'protocol_version': 1, 'message_type': 
+'command_finished', 'session_id': '0123456789abcdef0123456789abcdef', 'sequence': '2', 'payload': {}}] ... ERROR
+C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py:172: ResourceWarning: unclosed <socket.socket 
+fd=324, family=2, type=1, proto=0, laddr=('127.0.0.1', 61729)>
+  with self.subTest(msg=msg):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+  test_busy_and_stale_ids (__main__.NativeTransport.test_busy_and_stale_ids) [{'protocol_version': 1, 'message_type': 
+'cancel_request', 'session_id': '0123456789abcdef0123456789abcdef', 'sequence': '2', 'payload': {}, 'request_id': '1', 
+'execution_id': '1', 'model_generation': '1'}] ... ERROR
+C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py:172: ResourceWarning: unclosed <socket.socket 
+fd=324, family=2, type=1, proto=0, laddr=('127.0.0.1', 61730)>
+  with self.subTest(msg=msg):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_busy_and_stale_ids (__main__.NativeTransport.test_busy_and_stale_ids) ... ERROR
+C:\Python314\Lib\unittest\case.py:668: ResourceWarning: unclosed <socket.socket fd=324, family=2, type=1, proto=0, 
+laddr=('127.0.0.1', 61731)>
+  with outcome.testPartExecutor(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_cancellation_bypasses_running_command (__main__.NativeTransport.test_cancellation_bypasses_running_command) ... 
+  test_cancellation_bypasses_running_command (__main__.NativeTransport.test_cancellation_bypasses_running_command) 
+(scenario='hold') ... ERROR
+C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py:152: ResourceWarning: unclosed <socket.socket 
+fd=324, family=2, type=1, proto=0, laddr=('127.0.0.1', 61732)>
+  with self.subTest(scenario=scenario), peer(scenario) as p:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_cancellation_bypasses_running_command (__main__.NativeTransport.test_cancellation_bypasses_running_command) ... 
+ERROR
+test_disconnect_at_every_frame_offset (__main__.NativeTransport.test_disconnect_at_every_frame_offset) ... 
+  test_disconnect_at_every_frame_offset (__main__.NativeTransport.test_disconnect_at_every_frame_offset) (offset=0) 
+... ERROR
+C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py:227: ResourceWarning: unclosed <socket.socket 
+fd=324, family=2, type=1, proto=0, laddr=('127.0.0.1', 61733)>
+  with self.subTest(offset=offset), peer() as p:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_disconnect_at_every_frame_offset (__main__.NativeTransport.test_disconnect_at_every_frame_offset) ... ERROR
+test_disconnect_recovery_uses_new_session (__main__.NativeTransport.test_disconnect_recovery_uses_new_session) ... 
+ERROR
+C:\Python314\Lib\unittest\case.py:668: ResourceWarning: unclosed <socket.socket fd=324, family=2, type=1, proto=0, 
+laddr=('127.0.0.1', 61734)>
+  with outcome.testPartExecutor(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_exact_control_input_limits_and_queue_bound 
+(__main__.NativeTransport.test_exact_control_input_limits_and_queue_bound) ... ERROR
+C:\Python314\Lib\unittest\case.py:668: ResourceWarning: unclosed <socket.socket fd=324, family=2, type=1, proto=0, 
+laddr=('127.0.0.1', 61735)>
+  with outcome.testPartExecutor(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_fragmentation_unicode_and_coalescing (__main__.NativeTransport.test_fragmentation_unicode_and_coalescing) ... 
+ERROR
+C:\Python314\Lib\unittest\case.py:668: ResourceWarning: unclosed <socket.socket fd=324, family=2, type=1, proto=0, 
+laddr=('127.0.0.1', 61736)>
+  with outcome.testPartExecutor(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_header_limits_and_malformed_json (__main__.NativeTransport.test_header_limits_and_malformed_json) ... ERROR
+C:\Python314\Lib\unittest\case.py:668: ResourceWarning: unclosed <socket.socket fd=324, family=2, type=1, proto=0, 
+laddr=('127.0.0.1', 61737)>
+  with outcome.testPartExecutor(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_input_chunks_and_repeated_prompt (__main__.NativeTransport.test_input_chunks_and_repeated_prompt) ... ERROR
+C:\Python314\Lib\unittest\case.py:668: ResourceWarning: unclosed <socket.socket fd=324, family=2, type=1, proto=0, 
+laddr=('127.0.0.1', 61738)>
+  with outcome.testPartExecutor(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_interleaved_transcript_drains_separately (__main__.NativeTransport.test_interleaved_transcript_drains_separately) 
+... ERROR
+C:\Python314\Lib\unittest\case.py:668: ResourceWarning: unclosed <socket.socket fd=324, family=2, type=1, proto=0, 
+laddr=('127.0.0.1', 61739)>
+  with outcome.testPartExecutor(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_json_nesting_and_token_budget (__main__.NativeTransport.test_json_nesting_and_token_budget) ... ERROR
+C:\Python314\Lib\unittest\case.py:668: ResourceWarning: unclosed <socket.socket fd=324, family=2, type=1, proto=0, 
+laddr=('127.0.0.1', 61740)>
+  with outcome.testPartExecutor(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_mismatch_session_sequence (__main__.NativeTransport.test_mismatch_session_sequence) ... ERROR
+C:\Python314\Lib\unittest\case.py:668: ResourceWarning: unclosed <socket.socket fd=324, family=2, type=1, proto=0, 
+laddr=('127.0.0.1', 61741)>
+  with outcome.testPartExecutor(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_slow_drip_does_not_extend_frame_deadline (__main__.NativeTransport.test_slow_drip_does_not_extend_frame_deadline) 
+... ERROR
+C:\Python314\Lib\unittest\case.py:668: ResourceWarning: unclosed <socket.socket fd=324, family=2, type=1, proto=0, 
+laddr=('127.0.0.1', 61742)>
+  with outcome.testPartExecutor(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_stalled_partial_read_is_bounded (__main__.NativeTransport.test_stalled_partial_read_is_bounded) ... ERROR
+C:\Python314\Lib\unittest\case.py:668: ResourceWarning: unclosed <socket.socket fd=352, family=2, type=1, proto=0, 
+laddr=('127.0.0.1', 61743)>
+  with outcome.testPartExecutor(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_unicode_surrogate_pair_encoding_roundtrip 
+(__main__.NativeTransport.test_unicode_surrogate_pair_encoding_roundtrip) ... ERROR
+C:\Python314\Lib\unittest\case.py:668: ResourceWarning: unclosed <socket.socket fd=352, family=2, type=1, proto=0, 
+laddr=('127.0.0.1', 61744)>
+  with outcome.testPartExecutor(self):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+
+======================================================================
+ERROR: test_busy_and_stale_ids (__main__.NativeTransport.test_busy_and_stale_ids) [{'protocol_version': 1, 
+'message_type': 'submit_input', 'session_id': '0123456789abcdef0123456789abcdef', 'sequence': '2', 'payload': 
+{'input_context': 'main', 'text': 'α soap 🫧 C:/模型 with spaces/cube.fe', 'chunk_index': '0', 'final': True}, 
+'request_id': '1', 'model_generation': '0'}]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 173, in test_busy_and_stale_ids
+    self.invalid(frame(msg), True)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 97, in invalid
+    with peer() as p:
+         ~~~~^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_busy_and_stale_ids (__main__.NativeTransport.test_busy_and_stale_ids) [{'protocol_version': 1, 
+'message_type': 'submit_input', 'session_id': '0123456789abcdef0123456789abcdef', 'sequence': '2', 'payload': 
+{'input_context': 'main', 'text': 'α soap 🫧 C:/模型 with spaces/cube.fe', 'chunk_index': '0', 'final': True}, 
+'request_id': '0', 'model_generation': '1'}]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 173, in test_busy_and_stale_ids
+    self.invalid(frame(msg), True)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 97, in invalid
+    with peer() as p:
+         ~~~~^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_busy_and_stale_ids (__main__.NativeTransport.test_busy_and_stale_ids) [{'protocol_version': 1, 
+'message_type': 'submit_input', 'session_id': '0123456789abcdef0123456789abcdef', 'sequence': '2', 'payload': 
+{'input_context': 'main', 'text': 'α soap 🫧 C:/模型 with spaces/cube.fe', 'chunk_index': '1', 'final': True}, 
+'request_id': '1', 'model_generation': '1'}]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 173, in test_busy_and_stale_ids
+    self.invalid(frame(msg), True)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 97, in invalid
+    with peer() as p:
+         ~~~~^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_busy_and_stale_ids (__main__.NativeTransport.test_busy_and_stale_ids) [{'protocol_version': 1, 
+'message_type': 'submit_input', 'session_id': '0123456789abcdef0123456789abcdef', 'sequence': '2', 'payload': 
+{'input_context': 'main', 'text': 'α soap 🫧 C:/模型 with spaces/cube.fe', 'chunk_index': '0', 'final': True}, 
+'request_id': '18446744073709551616', 'model_generation': '1'}]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 173, in test_busy_and_stale_ids
+    self.invalid(frame(msg), True)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 97, in invalid
+    with peer() as p:
+         ~~~~^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_busy_and_stale_ids (__main__.NativeTransport.test_busy_and_stale_ids) [{'protocol_version': 1, 
+'message_type': 'submit_input', 'session_id': '0123456789abcdef0123456789abcdef', 'sequence': '2', 'payload': 
+{'input_context': 'main', 'text': 'α soap 🫧 C:/模型 with spaces/cube.fe', 'chunk_index': '0', 'final': True}, 
+'request_id': '01', 'model_generation': '1'}]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 173, in test_busy_and_stale_ids
+    self.invalid(frame(msg), True)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 97, in invalid
+    with peer() as p:
+         ~~~~^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_busy_and_stale_ids (__main__.NativeTransport.test_busy_and_stale_ids) [{'protocol_version': 1, 
+'message_type': 'command_finished', 'session_id': '0123456789abcdef0123456789abcdef', 'sequence': '2', 'payload': {}}]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 173, in test_busy_and_stale_ids
+    self.invalid(frame(msg), True)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 97, in invalid
+    with peer() as p:
+         ~~~~^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_busy_and_stale_ids (__main__.NativeTransport.test_busy_and_stale_ids) [{'protocol_version': 1, 
+'message_type': 'cancel_request', 'session_id': '0123456789abcdef0123456789abcdef', 'sequence': '2', 'payload': {}, 
+'request_id': '1', 'execution_id': '1', 'model_generation': '1'}]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 173, in test_busy_and_stale_ids
+    self.invalid(frame(msg), True)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 97, in invalid
+    with peer() as p:
+         ~~~~^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_busy_and_stale_ids (__main__.NativeTransport.test_busy_and_stale_ids)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 174, in test_busy_and_stale_ids
+    with peer('hold') as p:
+         ~~~~^^^^^^^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_cancellation_bypasses_running_command 
+(__main__.NativeTransport.test_cancellation_bypasses_running_command) (scenario='hold')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 152, in 
+test_cancellation_bypasses_running_command
+    with self.subTest(scenario=scenario), peer(scenario) as p:
+                                          ~~~~^^^^^^^^^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_cancellation_bypasses_running_command (__main__.NativeTransport.test_cancellation_bypasses_running_command)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 165, in 
+test_cancellation_bypasses_running_command
+    self.assertEqual(p.process.returncode, 0)
+                     ^
+UnboundLocalError: cannot access local variable 'p' where it is not associated with a value
+
+======================================================================
+ERROR: test_disconnect_at_every_frame_offset (__main__.NativeTransport.test_disconnect_at_every_frame_offset) 
+(offset=0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 227, in 
+test_disconnect_at_every_frame_offset
+    with self.subTest(offset=offset), peer() as p:
+                                      ~~~~^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_disconnect_at_every_frame_offset (__main__.NativeTransport.test_disconnect_at_every_frame_offset)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 232, in 
+test_disconnect_at_every_frame_offset
+    self.assertEqual(p.process.returncode, 0 if offset == 0 else 3)
+                     ^
+UnboundLocalError: cannot access local variable 'p' where it is not associated with a value
+
+======================================================================
+ERROR: test_disconnect_recovery_uses_new_session (__main__.NativeTransport.test_disconnect_recovery_uses_new_session)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 240, in 
+test_disconnect_recovery_uses_new_session
+    with peer() as old:
+         ~~~~^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_exact_control_input_limits_and_queue_bound 
+(__main__.NativeTransport.test_exact_control_input_limits_and_queue_bound)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 272, in 
+test_exact_control_input_limits_and_queue_bound
+    with peer() as p:
+         ~~~~^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_fragmentation_unicode_and_coalescing (__main__.NativeTransport.test_fragmentation_unicode_and_coalescing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 107, in 
+test_fragmentation_unicode_and_coalescing
+    with peer() as p:
+         ~~~~^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_header_limits_and_malformed_json (__main__.NativeTransport.test_header_limits_and_malformed_json)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 191, in 
+test_header_limits_and_malformed_json
+    self.invalid(HEADER.pack(b'EVG1', 1, kind, 0, n))
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 97, in invalid
+    with peer() as p:
+         ~~~~^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_input_chunks_and_repeated_prompt (__main__.NativeTransport.test_input_chunks_and_repeated_prompt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 132, in 
+test_input_chunks_and_repeated_prompt
+    with peer('prompt') as p:
+         ~~~~^^^^^^^^^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_interleaved_transcript_drains_separately 
+(__main__.NativeTransport.test_interleaved_transcript_drains_separately)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 293, in 
+test_interleaved_transcript_drains_separately
+    with peer('transcript') as p:
+         ~~~~^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_json_nesting_and_token_budget (__main__.NativeTransport.test_json_nesting_and_token_budget)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 208, in 
+test_json_nesting_and_token_budget
+    with peer() as p:
+         ~~~~^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_mismatch_session_sequence (__main__.NativeTransport.test_mismatch_session_sequence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 187, in 
+test_mismatch_session_sequence
+    self.invalid(frame(msg))
+    ~~~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 97, in invalid
+    with peer() as p:
+         ~~~~^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_slow_drip_does_not_extend_frame_deadline 
+(__main__.NativeTransport.test_slow_drip_does_not_extend_frame_deadline)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 262, in 
+test_slow_drip_does_not_extend_frame_deadline
+    with peer() as p:
+         ~~~~^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_stalled_partial_read_is_bounded (__main__.NativeTransport.test_stalled_partial_read_is_bounded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 256, in 
+test_stalled_partial_read_is_bounded
+    with peer() as p:
+         ~~~~^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+======================================================================
+ERROR: test_unicode_surrogate_pair_encoding_roundtrip 
+(__main__.NativeTransport.test_unicode_surrogate_pair_encoding_roundtrip)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 120, in 
+test_unicode_surrogate_pair_encoding_roundtrip
+    with peer() as p:
+         ~~~~^^
+  File "C:\Python314\Lib\contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 83, in peer
+    p = Peer(scenario, session)
+  File "C:\Users\Henry\Documents\Research\evolver\gui\protocol\test_protocol.py", line 26, in __init__
+    self.process = subprocess.Popen([ENGINE, str(self.listener.getsockname()[1]), session, scenario],
+                   ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 1552, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.197s
+
+FAILED (errors=23)

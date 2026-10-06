@@ -136,3 +136,12 @@ self-test stopped at its existing per-user-install guard; its failure is
 retained, and no new installation pass is claimed. The existing installation
 and original distribution remain preserved. No publishing was performed.
 [FM2 checks, retained attempts and package evidence](../fluid/validation/FM2.txt).
+
+## Viewport refresh (VP7, 2026-10-06)
+
+VP7 updated the documentation for the viewport plan and reran the full
+matrix on the FM6 executables: 106 routes with zero FAIL and no retries,
+24-numerical 9/9 at 17 digits, protocol ctest/mock/real-engine tests and the
+CLI smoke. The package rebuild, selftest and new hashes are deferred to FM7,
+which stages Qt6Svg and its plugins; no VP7 package or hash is claimed.
+[VP7 checks](../viewport/validation/VP7.txt).

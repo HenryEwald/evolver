@@ -66,8 +66,21 @@ decision entry.
   appended once to `../planning/gui/validation/regression-routes.txt`. A gate
   drives the production controls against the real engine and, where it
   applies, compares an independent typed engine and a fresh CLI.
-- Run `../planning/gui/validation/regressions.ps1` (94 routes, off-desktop
-  windows) for the affected routes or the full matrix. Run windows off the
+- Pure logic (presentation, camera and navigation, cube, render rules,
+  section, theme, Model tree, fluid design, mesher, generator, sketch solver,
+  units, report and results) has unit tests in `tests/`, built as the
+  `evolver-gui-unit` target. Run them with
+  `ctest --test-dir <gui build> -R gui-unit --output-on-failure`; list a new
+  test file and any logic source it needs on that target in `CMakeLists.txt`.
+- A route that asserts pixel colours pins the Legacy presentation at its start
+  (`shell.viewport->setPresentation(ViewPresentation::legacy())`, viewport
+  design VD-5) so its evidence stays comparable with the phase-17 picture;
+  keep probes in fill interiors, at least 2 px from an edge, since
+  multisampling changes edge pixels. Studio is the default and is never the
+  basis of a pixel comparison.
+- Run `../planning/gui/validation/regressions.ps1` (every route in
+  `regression-routes.txt`, 106 after VP7, off-desktop windows) for the
+  affected routes or the full matrix. Run windows off the
   desktop (`-qwindowgeometry 1400x900+-4000+-4000`) or minimized, never over
   the user's screen. Routes that need keyboard focus run serially.
 - Never use the offscreen or minimal Qt platform, a software renderer or the

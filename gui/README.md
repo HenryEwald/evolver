@@ -1042,6 +1042,103 @@ Evidence and the fluid-library source audit are in `planning/fluid/validation/`.
 Runtime angle and gravity parameters occur in integrands, since method
 moduli are load-time scalars (D-144).
 
+## Viewport and navigation (viewport plan)
+
+The viewport plan (D-142, `../planning/viewport/`) adds navigation,
+orientation, presentation and chrome around the existing engine camera. The
+camera is still `view_matrix` (D-029): every finished gesture, key, cube click
+or standard view commits as `view_matrix[i][j] := value` through
+`Shell::dispatch` and History. If the engine cannot take the commit (running,
+or at a prompt), the status bar shows a Commit chip; nothing is sent
+automatically on the return to Ready, and the chip sends one explicit commit.
+The identity camera is Front: viewed from +X with +Z up.
+
+View > Mouse preset chooses one of three gesture maps. In every preset a left
+click selects, a right click opens the context menu (VP6, below) and the wheel
+zooms about the point under the cursor. Orbit pivots about the picked surface
+point under the press, or the displayed centre when nothing is hit, and draws
+a pivot marker while dragging.
+
+| Preset | Orbit | Pan | Drag zoom | Box zoom |
+|---|---|---|---|---|
+| Evolver (default) | left drag | middle drag, Shift+left drag | wheel only | none |
+| Fusion 360 | Shift+middle drag | middle drag | wheel only | none |
+| ANSYS | middle drag | Ctrl+middle drag | Shift+middle drag, about the model origin | right drag |
+
+With the viewport focused:
+
+| Key | Action |
+|---|---|
+| 1 / 3 / 7 | Front / Right / Top |
+| Ctrl+1 / Ctrl+3 / Ctrl+7 | Back / Left / Bottom |
+| 0 | Isometric |
+| H | Home (Set current as Home, else the loaded view) |
+| Z | Zoom to the confirmed selection, all published copies, rotation kept |
+| P | Perspective on/off (display only) |
+| F, Ctrl+F | Fit (engine fit rule) |
+| arrows | Orbit one engine graphics step |
+| + / = / - | Zoom one wheel notch |
+
+View > Standard views also lists Isometric 2-4 and roll left/right 90 degrees;
+View has Set current as Home, Save view..., the Views menu and Animate view
+changes (eased transitions; a reload cancels one mid-flight without
+committing). Home and saved views travel with the GUI workspace (`.evw`).
+
+The view cube (`viewcube.cpp`) in the top-right corner has 26 targets (6
+faces, 12 edges, 8 corners), a Home button and two roll arrows; dragging on it
+orbits. It is shown only for space dimension 3. A 2D model hides it and draws
+an X/Y triad, and standard-view keys are inert there. A model of higher dimension
+shows it disabled with the projection reason; orbit, pan and zoom still work.
+
+Perspective is display only. It is a local projection of the snapshot: it
+sends nothing, adds nothing to History, and a PostScript export is
+byte-identical with it on or off. Picking uses the
+displayed projection. It always starts off.
+
+Display > Local presentation sets a visual style and lighting for this window;
+they persist in preferences and never reach the engine.
+
+| Style | Faces | Edges |
+|---|---|---|
+| Engine (default) | engine `hidden_surface` rules | engine edge rules |
+| Shaded | yes | regular edges hidden |
+| Shaded with edges | yes | every non-CLEAR edge |
+| Wireframe | no | every non-CLEAR edge |
+| Hidden line | background-colour fills occlude rear edges | every non-CLEAR edge |
+
+| Lighting | Picture |
+|---|---|
+| Studio (default) | per-pixel hemisphere, key and fill lights, vertical gradient background |
+| Legacy | the phase-17 headlight and flat background; matches all 224 pre-plan baseline probes |
+
+Mesh display (edge classes, constraint edges, vertex markers, shrink,
+orientation tint, X-ray, ground grid) is described in "VP3 visual styles and
+mesh display", the section plane in "VP4 Section plane", and the Model tree,
+context menus and hover in "VP6".
+
+The bottom viewport HUD (`viewporthud.cpp`) shares the production View
+QActions: Home, Fit, Zoom to selection, standard views, perspective, style,
+lighting, Section and display options. Its chevron collapses it to one button
+and the state persists locally. It hides without a snapshot and in Author; in
+Design it drives the local Design camera. Preferences > Theme offers System,
+Dark and Light (`theme.cpp`, Fusion palette); toolbar and registry actions
+carry Lucide icons (`gui/resources/icons/lucide/`, through Qt6::Svg). Dock
+captions have Float and Close buttons, tabs use short labels with full-title
+tooltips, and status chips show engine state, published energy, volume
+residual, counts, camera commit state and an execution indicator.
+
+Measured on the release machine (NVIDIA RTX 4080 SUPER, OpenGL 4.6), with
+evidence in `../planning/viewport/validation/`: all 26 cube targets, roll,
+Home and the key views reach their matrices within 1e-12 with one
+`view_matrix` command each, and an independent engine given those commands
+publishes the same view (VP2). Pivot drift during orbit is 0.0000196 pixels
+and cursor drift during wheel zoom is zero (limit 1 pixel). Studio, Shaded
+with edges orbits at 74.019 FPS with 6144 facets and 77.266 FPS with 98304
+model facets, of which the engine snapshot ceiling publishes 69904 (VP5).
+Hover `pickAt` median on the 98304-facet fixture is 5.305 ms (budget 8 ms,
+VP6). Multisampling requests 4 samples; this Qt/NVIDIA configuration granted
+0, and Display shows the fallback notice (VP1).
+
 ## VP3 visual styles and mesh display
 
 Display > Local presentation controls affect this window only. Studio uses

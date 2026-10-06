@@ -1,0 +1,78 @@
+VP7 - Release refresh (documentation and full matrix)
+Completed: 2026-10-06
+Branch: viewport-vp7-release (started clean from fluid-fm6-results, 39fb2f5)
+Scope: task VP7.1 documentation and checks. No GUI, engine, bridge, protocol
+or packaging source changed. Documentation describes only what earlier phases
+built and measured (VP1-VP6 summaries).
+
+Package rebuild: DEFERRED to FM7
+ FM7 is the next session and its gate rebuilds the installer with Qt6Svg,
+ iconengines/qsvgicon.dll and imageformats/qsvg.dll, runs selftest.ps1 in an
+ ASCII and a Unicode path and records hashes in release-checklist.md. VP7.1
+ step 2 (stage.ps1, selftest.ps1, "Viewport refresh" hashes) was therefore not
+ run here; no package, hash or install result is claimed. NOTICES.txt already
+ lists Lucide 0.468.0 and earcut 2.2.4 and was not changed.
+
+Documentation changed
+ gui/README.md: new "Viewport and navigation (viewport plan)" section - commit
+  model and Commit chip, mouse presets table, keys table, view cube and triad,
+  perspective display-only rule, style and lighting tables, pointers to the
+  VP3 mesh display, VP4 section plane and VP6 sections, HUD/theme/chrome, and
+  measured results from VP1/VP2/VP5/VP6.
+ gui/user-guide.html: new "Navigating and presenting the model" chapter
+  (#navigate, linked from Contents) with the same preset, key, style and
+  lighting tables; the HUD/theme paragraph that sat before the introduction
+  moved into it. CRLF line endings kept.
+ CLAUDE.md: GUI process structure bullet lists presentation.cpp,
+  scenerenderer.cpp/renderrules.cpp, navigation.cpp/navigationcontroller.cpp,
+  viewcube.cpp, sectiontool.cpp, viewporthud.cpp, theme.cpp, modeltree.cpp,
+  contextmenus.cpp and the evolver-gui-unit target; route count 106.
+ gui/AGENTS.md: unit tests via ctest -R gui-unit; Legacy pinning rule for
+  pixel-asserting routes (VD-5, probes 2 px from edges); route count 106.
+ planning/gui/release-checklist.md: "Viewport refresh (VP7)" note.
+ planning/gui/STATUS.md: pointer "Last completed: VP7. Next: FM7".
+
+Builds
+ Native engine/CLI: TDM-GCC 10.3, build-fm6-native, up to date, exit 0
+  (VP7-native-build.txt). build-native's cache records an old checkout path
+  (FM6-native-build.txt) and was not used; bin/ holds the FM6 fresh binaries.
+ GUI: Qt 6.8.3 / MinGW-w64 GCC 13.1.0 Release, fresh build-vp7-gui, exit 0
+  (VP7-gui-configure.txt, VP7-gui-build.txt). build-21-gui could not relink
+  evolver-gui.exe ("Permission denied") because the user's interactive GUI
+  from that directory was running; it was left running and untouched.
+
+Checks and results
+ PASS unit: evolver-gui-unit 42 suites, 833 passed, 0 failed (VP7-units.txt);
+  ctest -R gui-unit 1/1 (VP7-units-ctest.txt). First ctest attempt exited
+  0xc0000135 (Qt DLLs not on PATH) - kept as VP7-units-ctest-first.txt.
+ PASS full regression batch: TOTAL 106 routes, 0 FAIL, no retries, 929 s,
+  parallel 4, off-desktop windows, real engine bin/evolver-engine.exe
+  (VP7-regressions.txt; raw evidence build-vp7-gui/regressions, not committed).
+  Viewport routes: presentation 337/337, navigation 142/142, visual-styles
+  115/115, section 48/48, chrome 193/193, model-tree 61/61, usability 68/68.
+  Fluid routes: sketch 78/78, fluid-results 110/110.
+ PASS 24-numerical.py: 9/9 fixtures (cube, mound, knotty, twointor, quad,
+  qmound, simplex3, 100grain, lagrange2), fresh CLI vs bridge, tolerance 0 at
+  17 digits (VP7-numerical.txt). The script rewrites the phase-24 transcripts;
+  the only differences were "Created N worker threads on N processor machine"
+  (18 lines) and "Total data memory" (8 lines) (VP7-numerical-transcripts.txt).
+  Those committed phase-24 transcripts were restored unchanged.
+ PASS protocol ctest (build-fm3-protocol): 2/2, protocol-c-codec and
+  protocol-v1-adversarial (VP7-protocol-ctest.txt).
+ PASS test_protocol.py with the mock engine: 22 tests OK (VP7-protocol-mock.txt).
+  Two first invocations failed from wrong arguments, kept as found:
+  VP7-protocol-mock-first.txt (passed the real engine instead of the mock,
+  timeouts) and VP7-protocol-mock-second.txt (wrong mock path,
+  FileNotFoundError).
+ PASS test_real_engine.py bin/evolver-engine.exe: 50 PASS groups, exit 0
+  (VP7-protocol-real-engine.txt).
+ PASS CLI smoke: cmake -P scripts/smoke.cmake, energy 6 -> 4.90465376266204,
+  EVOLVER_SMOKE_OK (VP7-smoke.txt).
+ Hardware: native windows platform, NVIDIA GeForce RTX 4080 SUPER. No
+ offscreen/minimal platform, software renderer or mock engine was used for a
+ graphics or real-engine check.
+
+Not run
+ Package rebuild, selftest.ps1 and package hashes (deferred to FM7, above).
+
+Next phase: FM7 (Fluid templates, documentation, package).

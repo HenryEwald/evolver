@@ -1,0 +1,7 @@
+Test project C:/Users/Henry/Documents/Research/evolver/build-vp7-gui
+    Start 1: gui-unit
+1/1 Test #1: gui-unit .........................   Passed   14.77 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =  14.77 sec
