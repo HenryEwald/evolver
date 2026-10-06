@@ -6,6 +6,7 @@
 #include "units.h"
 #include <QQuaternion>
 #include "../theme.h"
+#include "../docktitle.h"
 #include <QAction>
 #include <QComboBox>
 #include <QDockWidget>
@@ -84,6 +85,7 @@ void Shell::buildDesignWorkspace()
     auto scroll=new QScrollArea; scroll->setWidgetResizable(true);
     propertiesDock=new QDockWidget("Properties",this); propertiesDock->setObjectName("designProperties");
     propertiesDock->setWidget(scroll); addDockWidget(Qt::RightDockWidgetArea,propertiesDock);
+    DockTitle::install(designDock);DockTitle::install(propertiesDock);
     connect(tree,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem *item) {
         designSelection=item?item->data(0,Qt::UserRole).toString():QString();
         // Never delete a QTreeWidgetItem while Qt is emitting its change signal.

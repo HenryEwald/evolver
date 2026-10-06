@@ -6,6 +6,10 @@
 #include <QFile>
 #include <QPainter>
 #include <QSvgRenderer>
+#include <QStyle>
+#include <QAction>
+#include <QLabel>
+#include <QDockWidget>
 #include <cmath>
 
 namespace {
@@ -34,6 +38,7 @@ void Theme::setOverride(std::optional<Scheme> scheme) { overrideScheme = scheme;
 
 void Theme::apply(QApplication &app)
 {
+    if(!app.style() || app.style()->objectName().compare("fusion",Qt::CaseInsensitive)!=0)app.setStyle("Fusion");
     const auto &t = tokens(current());
     QPalette palette;
     palette.setColor(QPalette::Window, t.window);
@@ -52,8 +57,29 @@ void Theme::apply(QApplication &app)
     for (auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
         palette.setColor(QPalette::Disabled, role, t.mutedText);
     app.setPalette(palette);
-    app.setStyleSheet(QString("QToolTip { color: %1; background: %2; border: 1px solid %3; }")
-                      .arg(t.text.name(), t.raised.name(), t.border.name()));
+    app.setStyleSheet(QString(
+        "QToolTip { color: %1; background: %2; border: 1px solid %3; }"
+        "QWidget#dockTitle { background: %2; }"
+        "QToolButton { border-radius: 4px; padding: 4px; }"
+        "QToolButton:hover { background: %3; }"
+        "QToolButton:checked { background: %3; }"
+        "QTabBar::tab { padding: 4px 6px; }"
+        "QTabBar::tab:selected { background: %2; }"
+        "QStatusBar QLabel[statusChip=\"true\"], QWidget#cameraCommitChip { background: %2; border-radius: 4px; padding: 3px; }")
+        .arg(t.text.name(), t.raised.name(), t.border.name()));
+    // Icons are rasterized with the current text colour; replace them on a live switch.
+    for(auto widget:app.allWidgets()) {
+        for(auto action:widget->findChildren<QAction *>()) {
+            const auto name=action->property("themeIcon").toString();
+            if(!name.isEmpty())action->setIcon(icon(name));
+        }
+        const auto name=widget->property("themeIcon").toString();
+        if(!name.isEmpty()) {
+            if(auto label=qobject_cast<QLabel *>(widget))label->setPixmap(icon(name).pixmap(16,16));
+            if(auto dock=qobject_cast<QDockWidget *>(widget))dock->setWindowIcon(icon(name));
+        }
+        widget->update();
+    }
 }
 
 static double channel(double c) { c /= 255.0; return c <= 0.03928 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4); }

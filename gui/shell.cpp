@@ -22,6 +22,9 @@
 #include <QStatusBar>
 #include <QToolBar>
 #include "theme.h"
+#include "docktitle.h"
+#include <QApplication>
+#include <QSettings>
 #include "viewporthud.h"
 #include <QTemporaryDir>
 #include <QVBoxLayout>
@@ -45,6 +48,7 @@ Shell::Shell()
     setWindowTitle("Surface Evolver — provisional desktop feasibility shell");
     resize(1280,800);
     setDockOptions(AllowNestedDocks | AllowTabbedDocks | AnimatedDocks);
+    setDocumentMode(true);
     viewport = new Viewport(this);
     // Keep the OpenGL widget's parent stable when a workspace adds tool tabs.
     // Reparenting an exposed QOpenGLWidget destroys its native GL context.
@@ -55,33 +59,7 @@ Shell::Shell()
                        Qt::DockWidgetArea area) {
         auto result = new QDockWidget(title,this);
         result->setObjectName(name);
-        // Keep the same draggable/double-clickable title in docked and floating
-        // states; Windows native floating captions have a different event path.
-        auto titleBar = new QWidget(result);
-        auto titleLayout = new QHBoxLayout(titleBar);
-        titleLayout->setContentsMargins(6,2,2,2);
-        auto caption = new QLabel(title);
-        caption->setObjectName(name+"Caption");
-        caption->setAttribute(Qt::WA_TransparentForMouseEvents);
-        titleLayout->addWidget(caption,1);
-        auto floatButton = new QToolButton;
-        floatButton->setText("Float");
-        connect(result,&QDockWidget::topLevelChanged,floatButton,[floatButton](bool floating) {
-            floatButton->setText(floating ? "Dock" : "Float");
-        });
-        floatButton->setAccessibleName("Float or dock " + title);
-        floatButton->setToolTip("Float / dock");
-        connect(floatButton,&QToolButton::clicked,result,[result] {
-            result->setFloating(!result->isFloating());
-        });
-        auto closeButton = new QToolButton;
-        closeButton->setText("×");
-        closeButton->setAccessibleName("Close " + title);
-        closeButton->setToolTip("Close panel");
-        connect(closeButton,&QToolButton::clicked,result,&QWidget::close);
-        titleLayout->addWidget(floatButton);
-        titleLayout->addWidget(closeButton);
-        result->setTitleBarWidget(titleBar);
+        DockTitle::install(result);
         result->setWidget(content);
         addDockWidget(area,result);
         return result;
@@ -375,7 +353,7 @@ void Shell::renderState()
     }
     if(values.value("detail_truncated").toBool())
         row("Detail lists:",QString("truncated to fit one control frame"),"stateTruncated");
-    statusBar()->showMessage("Generation "+QString::number(engine->stateGeneration)+
+    statusBar()->setToolTip("Generation "+QString::number(engine->stateGeneration)+
         " revision "+QString::number(engine->stateRevision)+
         (pendingEdits.isEmpty()?QString():QString(" | %1 pending edit(s)")
             .arg(pendingEdits.size())));
@@ -549,7 +527,8 @@ void Shell::attachEngine(Engine *controller)
     engine->printed=[this](const QString &text) { if(outputTap) outputTap(text); };
     engine->status=[this](const QString &text) {
         const auto note=viewport->property("navigationNote").toString();
-        statusBar()->showMessage(text+(note.isEmpty()?QString():" | "+note));
+        if(engine->failed || engine->finished || !note.isEmpty())statusBar()->showMessage(text+(note.isEmpty()?QString():" | "+note));
+        else statusBar()->clearMessage();
         if(engine->failed || engine->finished)
             findChild<QLabel *>("engineLabel")->setText(text);
         if(engine->failed || engine->finished) finishVertexInspection("error");
@@ -722,6 +701,20 @@ void Shell::attachEngine(Engine *controller)
                             "developer flags) and restart the engine with them");
         connect(startup,&QAction::triggered,this,[this] { showStartupOptions(); });
         buildSessionControls();
+        for(auto dock:findChildren<QDockWidget *>())DockTitle::install(dock);
+        auto preferences=menuBar()->addMenu("&Preferences");
+        auto themes=preferences->addMenu("Theme");
+        const QStringList schemes={"System","Dark","Light"};
+        setProperty("themeScheme",viewport->property("verification").toBool()?0:QStringList{"system","dark","light"}.indexOf(QSettings("SurfaceEvolver","evolver-gui").value("theme","system").toString()));
+        for(int i=0;i<schemes.size();++i) {
+            auto a=themes->addAction(schemes[i]);a->setCheckable(true);a->setObjectName("themeScheme"+QString::number(i));
+            connect(a,&QAction::triggered,this,[this,i] {
+                Theme::setOverride(i==0?std::nullopt:std::optional<Theme::Scheme>(i==1?Theme::Scheme::Dark:Theme::Scheme::Light));
+                if(!viewport->property("verification").toBool())QSettings("SurfaceEvolver","evolver-gui").setValue("theme",QStringList{"system","dark","light"}[i]);
+                Theme::apply(*qApp);setProperty("themeScheme",i);
+            });
+            connect(themes,&QMenu::aboutToShow,this,[this,a,i] {a->setChecked(property("themeScheme").toInt()==i);});
+        }
         // VP5: preserve every operation and use the same actions in menus.
         const QHash<QString,QString> chromeIcons={
             {"openModelAction","folder-open"},{"saveSnapshotAction","save"},

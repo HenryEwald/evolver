@@ -1,0 +1,47 @@
+#include "docktitle.h"
+#include "theme.h"
+#include <QDockWidget>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QToolButton>
+#include <QAction>
+#include <QHash>
+
+DockTitle::DockTitle(QDockWidget *dock,const QString &icon) : QWidget(dock)
+{
+    setObjectName("dockTitle");
+    auto row=new QHBoxLayout(this);row->setContentsMargins(6,2,2,2);row->setSpacing(4);
+    auto picture=new QLabel(this);picture->setProperty("themeIcon",icon);
+    picture->setPixmap(Theme::icon(icon).pixmap(16,16));picture->setAttribute(Qt::WA_TransparentForMouseEvents);
+    row->addWidget(picture);
+    auto caption=new QLabel(dock->toolTip(),this);caption->setObjectName(dock->objectName()+"Caption");
+    caption->setMinimumWidth(0);caption->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);caption->setToolTip(dock->toolTip());
+    caption->setAttribute(Qt::WA_TransparentForMouseEvents);row->addWidget(caption,1);
+    for(bool floating:{true,false}) {
+        auto a=new QAction(floating?"Float panel":"Close panel",this);
+        a->setProperty("themeIcon",floating?"copy":"x");a->setIcon(Theme::icon(floating?"copy":"x"));
+        a->setToolTip(a->text());
+        auto b=new QToolButton(this);b->setDefaultAction(a);b->setAccessibleName(a->text());row->addWidget(b);
+        connect(a,&QAction::triggered,dock,[dock,floating]{if(floating)dock->setFloating(!dock->isFloating());else dock->close();});
+    }
+}
+
+void DockTitle::install(QDockWidget *dock)
+{
+    if(dynamic_cast<DockTitle *>(dock->titleBarWidget()))return;
+    const QHash<QString,QString> names={{"model","Tree"},{"advancedAnalysis","Analysis"},{"author","Author"},
+        {"declarations","Constraints"},{"expressions","Expressions"},{"quantities","Quantities"},
+        {"modelSettings","Settings"},{"program","Program"},{"console","Console"}};
+    const QHash<QString,QString> icons={{"model","list-tree"},{"modelPanel","box"},{"inspector","info"},
+        {"console","terminal"},{"history","list-tree"},{"author","pen-line"},{"declarations","pin"},
+        {"expressions","settings-2"},{"quantities","droplets"},{"modelSettings","sliders-horizontal"},
+        {"program","play"},{"designBrowser","list-tree"},{"designProperties","settings-2"},
+        {"mesh","grid-2x2"},{"displayPanel","eye"},{"files","folder-open"},{"checkpoints","save"},
+        {"selection","focus"},{"evolution","play"},{"advancedAnalysis","search"},{"source","terminal"}};
+    dock->setToolTip(dock->windowTitle());
+    if(names.contains(dock->objectName()))dock->setWindowTitle(names.value(dock->objectName()));
+    const auto icon=icons.value(dock->objectName(),"box");
+    dock->setProperty("themeIcon",icon);dock->setWindowIcon(Theme::icon(icon));
+    auto old=dock->titleBarWidget();dock->setTitleBarWidget(new DockTitle(dock,icon));
+    if(old)old->deleteLater();
+}

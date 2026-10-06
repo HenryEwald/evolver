@@ -11,6 +11,8 @@
 #include "engine.h"
 #include "install.h"
 #include "programs.h"
+#include "theme.h"
+#include <QProgressBar>
 #include <QAction>
 #include <QDateTime>
 #include <QDir>
@@ -178,9 +180,16 @@ void Shell::buildWorkflow()
     countsLabel=new QLabel("V/E/F -");
     countsLabel->setObjectName("workflowCounts");
     for(auto label : {stateLabel,energyLabel,residualLabel,countsLabel}) {
+        label->setProperty("statusChip",true);
         label->setTextInteractionFlags(Qt::TextSelectableByMouse);
         statusBar()->addPermanentWidget(label);
     }
+    auto dot=new QLabel(QString::fromUtf8("\xe2\x97\x8f"));dot->setObjectName("engineStateDot");
+    statusBar()->insertPermanentWidget(0,dot);
+    auto progress=new QProgressBar(this);progress->setObjectName("busyIndicator");
+    progress->setRange(0,0);progress->setTextVisible(false);progress->setFixedWidth(64);progress->setFixedHeight(12);
+    progress->setAccessibleName("Engine execution in progress");statusBar()->addPermanentWidget(progress);progress->hide();
+    statusBar()->clearMessage();
 
     recentModels=workflowSettings().value("recentModels").toStringList();
     rebuildRecent();
@@ -402,6 +411,12 @@ void Shell::updateWorkflow()
     else if(ready) state="Ready";
     else state="Starting";
     stateLabel->setText(state);
+    if(auto dot=findChild<QLabel *>("engineStateDot")) {
+        auto palette=dot->palette();const auto &tokens=Theme::tokens(Theme::current());
+        palette.setColor(QPalette::WindowText,stopping||prompting?tokens.warning:working?tokens.accent:ready?tokens.axisY:tokens.error);
+        dot->setPalette(palette);dot->setAccessibleName("Engine state: "+state);
+    }
+    if(auto progress=findChild<QProgressBar *>("busyIndicator"))progress->setVisible(live && engine->busy());
     stateLabel->setAccessibleName("Engine state: "+state);
     // An engine that died takes the session with it. The recovery record is
     // already unclean on disk, so what is offered here is the choice, never an

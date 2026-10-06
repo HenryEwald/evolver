@@ -44,6 +44,7 @@ target_sources(evolver-gui-unit PRIVATE tests/test_theme.cpp)
 
 target_sources(evolver-gui PRIVATE theme.cpp)
 target_sources(evolver-gui PRIVATE viewporthud.cpp)
+target_sources(evolver-gui PRIVATE docktitle.cpp)
 target_sources(evolver-gui-unit PRIVATE theme.cpp)
 target_link_libraries(evolver-gui PRIVATE Qt6::Svg)
 target_link_libraries(evolver-gui-unit PRIVATE Qt6::Svg Qt6::Widgets)

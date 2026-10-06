@@ -1,5 +1,15 @@
 # Native desktop console and fixture workspace
 
+The Workflow and Workspace toolbars use icons; Run retains its label and all
+commands keep their shortcuts and menu paths. The bottom viewport HUD shares
+View-menu actions for Home, Fit, selection framing, standard views, perspective,
+style, lighting, section and display options. Its chevron collapses it; the
+preference is saved locally. Author hides it, while Design uses its local camera.
+Preferences > Theme selects System, Dark or Light. Dock captions have Float and
+Close buttons; tabs use short labels with full-title tooltips. Status chips show
+engine state, published energy, volume residual, counts and uncommitted camera;
+an indeterminate indicator appears during an engine execution.
+
 Select **Design** in the workspace selector to build a fluid design. Browser
 visibility is display-only; Suppress and feature order are document edits.
 Properties accepts dimension and placement expressions and shows evaluation

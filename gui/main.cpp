@@ -1,6 +1,9 @@
 #include "shell.h"
 #include "engine.h"
 #include "install.h"
+#include "theme.h"
+#include <QSettings>
+#include <QStyleHints>
 #include <QDir>
 #include <QFileInfo>
 #include <QFileDialog>
@@ -85,6 +88,12 @@ int main(int argc, char **argv)
     format.setSwapInterval(0);
     QSurfaceFormat::setDefaultFormat(format);
     QApplication app(argc,argv);
+    QSettings themeSettings("SurfaceEvolver","evolver-gui");
+    const auto scheme=verifying?QString("system"):themeSettings.value("theme","system").toString();
+    Theme::setOverride(scheme=="dark"?std::optional<Theme::Scheme>(Theme::Scheme::Dark):
+        scheme=="light"?std::optional<Theme::Scheme>(Theme::Scheme::Light):std::nullopt);
+    Theme::apply(app);
+    QObject::connect(app.styleHints(),&QStyleHints::colorSchemeChanged,&app,[&app]{Theme::apply(app);});
     Shell shell;
     VerificationWindows verificationWindows(shell);
     if (verifying) app.installEventFilter(&verificationWindows);
