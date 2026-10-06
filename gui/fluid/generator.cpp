@@ -63,7 +63,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     if(!liquid)out.errors.append("no liquid to generate");
     const auto ambient=d.ambient();const auto fluid=feature?d.fluid(feature->fluid):nullptr;
     if(!ambient||!fluid)out.errors.append("liquid and ambient fluids must be defined");
-    if(feature&&feature->role==Role::Gas&&feature->gasModel!="fixed_volume")out.errors.append("ideal gas arrives in FM4");
+    if(feature&&feature->role==Role::Gas&&feature->gasModel!="fixed_volume"&&feature->gasModel!="ideal_gas")out.errors.append("unknown gas model on "+feature->name);
     if(d.mesh.order!="linear"&&d.mesh.order!="quadratic"&&d.mesh.order!="lagrange")out.errors.append("unknown mesh element order");
     if(!out.errors.isEmpty())return out;
     const double sigma=toSI(Quantity::Tension,d.units.tension,value(fluid->tension));
@@ -296,6 +296,12 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         out.model.facets.append(f);
     }
     Authoring::Body body;body.authorId=Authoring::newAuthorId();body.sourceLabel="1";body.volconst=num(volconst);body.targetVolume=num(liquid->volume/std::pow(out.scales.L0,3));for(const auto &f:out.model.facets)body.boundary.append({f.authorId,false});out.model.bodies={body};
+    if(feature->role==Role::Gas&&feature->gasModel=="ideal_gas") {
+        const double pressure=(feature->dims.contains("ambient_pressure")?toSI(Quantity::Pressure,d.units.pressure,value(feature->dims["ambient_pressure"])):101325)*out.scales.L0/out.scales.sigma0;
+        if(!(pressure>0)||!std::isfinite(pressure)){out.errors.append("ambient pressure must be positive on "+feature->name);return out;}
+        parameter("ambient_pressure",num(pressure));out.model.settings.physicalSettings["pressure"]="ambient_pressure";
+        out.model.bodies[0].targetVolume.reset();out.model.bodies[0].pressure="ambient_pressure";
+    }
     auto action=[&](const QString &id,const QMap<QString,QString> &args=QMap<QString,QString>{}){Authoring::Statement s;s.authorId=Authoring::newAuthorId();s.kind=Authoring::Statement::Kind::Action;s.actionId=id;s.arguments=args;return s;};
     Authoring::ProgramVariable solve;solve.authorId=Authoring::newAuthorId();solve.name="fluid_solve";solve.role="command";out.program.variables.append(solve);
     Authoring::Statement command;command.authorId=Authoring::newAuthorId();command.kind=Authoring::Statement::Kind::Command;command.variable=solve.authorId;
@@ -372,7 +378,7 @@ GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
     auto interfaceTension=[&](int a,int b)->QString{const auto fa=d.feature(fluids[a].feature)->fluid,fb=d.feature(fluids[b].feature)->fluid;double tension=NAN;
         for(const auto &t:d.tensions)if((t.a==fa&&t.b==fb)||(t.a==fb&&t.b==fa))tension=toSI(Quantity::Tension,d.units.tension,value(t.tension));
         const QString n="tension_"+name(d.fluid(fa)->name)+"_"+name(d.fluid(fb)->name);
-        if(!(tension>0)){out.errors.append("positive interface tension required between "+d.feature(fluids[a].feature)->name+" and "+d.feature(fluids[b].feature)->name);return n;}
+        if(!(tension>0)){const auto error="positive interface tension required between "+d.feature(fluids[a].feature)->name+" and "+d.feature(fluids[b].feature)->name;if(!out.errors.contains(error))out.errors.append(error);return n;}
         bool exists=false;for(const auto &p:out.model.parameters)exists|=p.name==n;if(!exists){Authoring::Parameter p;p.authorId=Authoring::newAuthorId();p.name=n;p.value=num(tension/sigma);out.model.parameters.append(p);}return n;};
     auto setInterface=[&](Authoring::Facet &f,int a,int b){const auto tension=interfaceTension(a,b);f.properties.density=tension;
         f.properties.quantities.removeIf([&](const Id &id){for(const auto &i:out.model.methodInstances)if(i.authorId==id)return i.name.startsWith("tension_update_");return false;});
@@ -389,7 +395,8 @@ GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
         for(auto &f:one.features)if(f.id==fluids[bi].feature)f.meshLength=num(fromSI(Quantity::Length,d.units.length,meshLength));
         auto s=generateOne(one,options,&out.scales,&cache,"_"+QString::number(bi+1),parent[bi]>=0);out.errors+=s.errors;out.warnings+=s.warnings;if(!s.errors.isEmpty())return out;
         if(bi==0)out.model.settings=s.model.settings;
-        for(const auto &p:s.model.parameters){bool exists=false;for(const auto &q:out.model.parameters)exists|=p.name==q.name;if(!exists)out.model.parameters.append(p);}
+        if(s.model.settings.physicalSettings.contains("pressure"))out.model.settings.physicalSettings["pressure"]=s.model.settings.physicalSettings["pressure"];
+        for(const auto &p:s.model.parameters){bool exists=false;for(const auto &q:out.model.parameters)if(p.name==q.name){exists=true;if(p.name=="ambient_pressure"&&p.value!=q.value)out.errors.append("ideal-gas bodies must share the same ambient pressure");}if(!exists)out.model.parameters.append(p);}
         out.model.methodInstances+=s.model.methodInstances;out.model.quantities+=s.model.quantities;
         Id gravityId;for(const auto &i:s.model.methodInstances)if(i.name.startsWith("gravity_")&&i.method=="facet_vector_integral")gravityId=i.authorId;bodyGravity.append(gravityId);
         QMap<Id,Id> declarations;

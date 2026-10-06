@@ -1,0 +1,6 @@
+PASS fluidGas: fixed-volume bubble generates and validates
+FAIL fluidGas: ideal gas generates: ideal gas arrives in FM4
+FAIL fluidGas: ideal gas prescribed ambient pressure, no target
+FAIL fluidGas: ideal gas PRESSURE header emitted
+PASS fluidGas: unknown gas model refused
+1 suites, 2 passed, 3 failed

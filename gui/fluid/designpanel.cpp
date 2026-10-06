@@ -465,6 +465,10 @@ void Shell::renderDesignTools()
         if(const auto selected=design.feature(designSelection)) {
             auto role=new QComboBox;role->setObjectName("designFluid_role");role->addItems(roles);role->setCurrentIndex(int(selected->role));form->addRow("Selected role",role);
             const auto id=selected->id;connect(role,&QComboBox::activated,this,[this,id](int i){auto d=design;for(auto &f:d.features)if(f.id==id)f.role=Fluid::Role(i);applyDesignEdit(d,"Set role");});
+            if(selected->role==Fluid::Role::Gas){auto gas=new QComboBox;gas->setObjectName("designGasModel");gas->addItem("Fixed volume","fixed_volume");gas->addItem("Ideal gas","ideal_gas");gas->setCurrentIndex(selected->gasModel=="ideal_gas"?1:0);form->addRow("Bubble model",gas);
+                connect(gas,&QComboBox::activated,this,[this,id,gas]{auto after=design;for(auto &f:after.features)if(f.id==id)f.gasModel=gas->currentData().toString();applyDesignEdit(after,"Set gas model");});
+                text("Ambient pressure ("+design.units.pressure+")","ambientPressure",selected->dims.value("ambient_pressure",QString::number(Fluid::fromSI(Fluid::Quantity::Pressure,design.units.pressure,101325),'g',17)),[id](auto &d,QString v){for(auto &f:d.features)if(f.id==id)f.dims["ambient_pressure"]=v;});
+            }
         }
         auto table=new QTableWidget(int(design.fluids.size()),4);table->setObjectName("designFluids");
         table->setHorizontalHeaderLabels({"Name","Tension ("+design.units.tension+")","Density ("+design.units.density+")","Source"});

@@ -3,6 +3,24 @@
 #include "fluid/geometry.h"
 #include "fluidfixture.h"
 using namespace Fluid;
+UNIT_SUITE(fluidGas) {
+    auto d=FluidDesign::empty();d.gravity.enabled=false;d.mesh.targetLength="0.1";
+    auto gas=d.fluids[1];gas.id=Authoring::newAuthorId();gas.name="Gas";gas.density="1";d.fluids.append(gas);
+    Feature bubble;bubble.id=Authoring::newAuthorId();bubble.name="Bubble";bubble.role=Role::Gas;bubble.fluid=gas.id;bubble.kind=FeatureKind::Sphere;bubble.dims={{"radius","0.3"},{"ambient_pressure","101325"}};d.features={bubble};
+    auto fixed=generate(d);u.check(fixed.errors.isEmpty()&&fixed.model.bodies.size()==1&&fixed.model.bodies[0].targetVolume.has_value(),"fixed-volume bubble generates and validates");
+    d.features[0].gasModel="ideal_gas";auto ideal=generate(d);
+    u.check(ideal.errors.isEmpty(),"ideal gas generates: "+ideal.errors.join("; "));
+    u.check(ideal.model.bodies.size()==1&&!ideal.model.bodies[0].targetVolume&& !ideal.model.bodies[0].pressure.isEmpty(),"ideal gas prescribed ambient pressure, no target");
+    u.check(emitDatafile(ideal).toUpper().contains("PRESSURE "),"ideal gas PRESSURE header emitted");
+    d.features[0].gasModel="unknown";u.check(!generate(d).errors.isEmpty(),"unknown gas model refused");
+    d.features[0].gasModel="fixed_volume";d.features[0].origin.z="0.5";d.features[0].dims["radius"]="0.1";d.mesh.targetLength="0.04";d.gravity.enabled=true;
+    Feature tank;tank.id=Authoring::newAuthorId();tank.name="Tank";tank.kind=FeatureKind::CylinderTank;tank.role=Role::Wall;tank.dims={{"radius","1"},{"height","3"},{"wall","0.1"}};d.features.prepend(tank);
+    const auto fill=tankFill(d,tank.id,d.fluids[1].id,"1",false,nullptr);if(fill)d.features.insert(1,*fill);
+    d.tensions={{d.fluids[1].id,gas.id,"72.75"}};
+    const auto buoyant=generate(d);u.check(buoyant.errors.isEmpty(),"nested gas supported by filled tank: "+buoyant.errors.join("; "));
+    bool negative=false;for(const auto &p:buoyant.model.parameters)if(p.name.startsWith("bond_Gas"))negative=p.value.toDouble()<0;
+    u.check(negative,"gas owns negative Bond parameter for buoyancy");
+}
 UNIT_SUITE(fluidMultiphase) {
     auto d=FluidDesign::empty();d.gravity.enabled=false;d.mesh.targetLength="0.2";
     auto fluid=d.fluids[1];fluid.id=Authoring::newAuthorId();fluid.name="Oil";d.fluids.append(fluid);
