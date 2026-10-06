@@ -1,4 +1,5 @@
 #pragma once
+
 #include "selection.h"
 #include "viewport.h"
 #include "fluid/fluiddesign.h"
@@ -98,6 +99,16 @@ public:
     void pickDesignFace(const Fluid::DesignPick &);
     void buildDesignTools();
     void renderDesignTools();
+    Fluid::Id sketchEditing;
+    QString sketchTool="Select",sketchDimension;
+    QVector<QPointF> sketchPending;
+    QVector<int> sketchRefs;
+    bool sketchConstruction=false;
+    int sketchConstraintKind=0,sketchProfileIndex=0;
+    void renderSketchTools(QFormLayout *);
+    void renderSketchOverlay();
+    bool runSketchAction(const QString &);
+    void sketchClick(QPointF);
     bool runDesignAction(const QString &);
     bool saveDesign(const QString &,QString *why);
     bool openDesign(const QString &,QString *why);
@@ -798,3 +809,4 @@ int verifyFluidMultiphase(Shell &,Engine &,const QString &);
 int verifySection(Shell &,Engine &,const QString &);
 
 int verifyChrome(Shell &,Engine &,const QString &);
+int verifySketch(Shell &,Engine &,const QString &);

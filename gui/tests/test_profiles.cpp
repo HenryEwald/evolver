@@ -24,6 +24,18 @@ UNIT_SUITE(sketchSweepMeshes){
     checkMesh("torus");
     d.sketches[0]=profileRectangle(0,0,1,1);d.sketches[0].id=s.id;d.sketches[0].points[2].x=2;d.sketches[0].points.append({4,0,2});d.sketches[0].entities.append({4,EntityKind::Line,0,4,-1,0,true});checkMesh("cone");
 }
+UNIT_SUITE(sketchPlacementProfiles){
+    auto d=FluidDesign::empty();d.gravity.enabled=false;Sketch s;s.id=Authoring::newAuthorId();s.points={{0,0,0},{1,3,0}};s.entities={{0,EntityKind::Circle,-1,-1,0,0.5},{1,EntityKind::Circle,-1,-1,1,1}};d.sketches={s};
+    Feature f;f.id=Authoring::newAuthorId();f.name="Second profile";f.kind=FeatureKind::Extrude;f.sketch=s.id;f.distance="2";f.dims={{"profile_index","1"}};d.features={f};QStringList errors;auto solids=evaluate(d,&errors);
+    u.check(errors.isEmpty()&&solids.size()==1,"choose a separate closed profile");if(!solids.isEmpty())u.near(solids[0].volume,2*M_PI*1e-9,1e-22,"selected profile volume");
+    auto tiny=d;tiny.mesh.targetLength="1e-8";auto dense=evaluate(tiny,&errors);MeshDiagnostics md;
+    if(!dense.isEmpty())meshFaces(dense[0],{0,1,2},1e-11,&md);
+    u.check(errors.isEmpty()&&!dense.isEmpty()&&md.errors.join(';').contains("200000"),"tiny sweep mesh refused before grid allocation");
+    Sketch attached;attached.id=Authoring::newAuthorId();attached.plane=SketchPlane::Face;attached.faceFeature=f.id;attached.faceIndex=1;attached.points={{0,0,0},{1,0.5,0},{2,0.5,0.5},{3,0,0.5}};for(int i=0;i<4;++i)attached.entities.append({i,EntityKind::Line,i,(i+1)%4});
+    auto upper=f;upper.id=Authoring::newAuthorId();upper.sketch=attached.id;upper.dims.clear();upper.distance="1";d.sketches.append(attached);d.features.append(upper);solids=evaluate(d,&errors);u.check(errors.isEmpty()&&solids.size()==2,"sketch on an extruded planar face evaluates");
+    if(solids.size()==2)u.near(solids[1].faces[0].surface.point.z,0.002,1e-15,"attached sketch follows support plane");
+    d.sketches[0].plane=SketchPlane::Face;d.sketches[0].faceFeature=upper.id;d.sketches[0].faceIndex=1;solids=evaluate(d,&errors);u.check(!errors.isEmpty()&&errors.join(';').contains("cycle"),"cyclic sketch face dependencies refused");
+}
 UNIT_SUITE(sketchProfiles){
     auto s=profileRectangle(0,0,2,1);s.points.append({4,1,0.5});s.entities.append({4,EntityKind::Circle,-1,-1,4,0.2});QStringList errors;
     auto p=profiles(s,&errors);u.check(errors.isEmpty()&&p.size()==1&&p[0].holes.size()==1,"rectangle with circular hole");

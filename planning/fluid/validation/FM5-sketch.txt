@@ -1,0 +1,82 @@
+PASS real engine ready
+PASS real window exposed off desktop
+PASS real graphics context
+renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2 GL 4.6.0 NVIDIA 592.01
+PASS Sketch tab
+PASS control sketchNew
+PASS new typed sketch created
+PASS sketch camera local
+PASS draw tool Rectangle
+PASS sketch click inside viewport
+PASS sketch click inside viewport
+PASS synthetic rectangle has four lines and H/V constraints
+PASS control sketchAddConstraint
+PASS control sketchAddConstraint
+PASS control sketchAddConstraint
+PASS rectangle fully constrained
+PASS fully constrained entities white
+PASS control sketchDeleteConstraint
+PASS deleted height: one freedom and free points
+PASS under constrained entities blue
+PASS control sketchAddConstraint
+PASS conflicting dimension named
+PASS conflicting entities red
+PASS conflict listed in Properties
+PASS control sketchDeleteConstraint
+PASS control sketchAddConstraint
+PASS conflict recovered through production controls
+PASS sketch edits have Design Undo
+PASS sketch Undo/Redo exact
+PASS sketch editing and camera leave runtime unchanged
+PASS control sketchFinish
+PASS Finish exits sketch overlay
+PASS Create kind 9
+PASS Extrude takes selected sketch profile
+PASS production Place on face starts
+PASS extruded liquid placed onto plate
+PASS drop .evfd saved:
+PASS control designStudy_generate
+PASS extruded drop production Generate: Generated. Preview validates in a disposable engine; Apply loads explicitly.
+PASS control designStudy_apply
+PASS production Apply validates and reloads
+PASS CG through shared dispatcher
+PASS control designStudy_solve
+PASS production Solve completes
+extruded drop relaxes to spherical cap energy within 0.5 percent measured 3.8383890534667517 expected 3.8383165853550265 relative 1.8880180963115998e-05 tolerance 0.0050000000000000001
+PASS extruded drop relaxes to spherical cap energy within 0.5 percent
+PASS independent engine loads extruded source
+PASS independent extruded drop solve
+independent engine agrees with production solve measured 3.8383890534667517 expected 3.8383890534667517 relative 0 tolerance 9.9999999999999998e-13
+PASS independent engine agrees with production solve
+PASS fresh CLI replay completes
+CLI energy equals GUI engine measured 3.8383890534667517 expected 3.8383890534667517 relative 0 tolerance 9.9999999999999998e-13
+PASS CLI energy equals GUI engine
+PASS control sketchNew
+PASS draw tool Rectangle
+PASS sketch click inside viewport
+PASS sketch click inside viewport
+PASS draw tool Line
+PASS sketch click inside viewport
+PASS sketch click inside viewport
+PASS ring profile and construction axis drawn
+PASS control sketchFinish
+PASS Create kind 10
+PASS Revolve takes selected profile
+PASS control designStudy_generate
+PASS revolved ring in cylindrical tank generates without errors: Generated. Preview validates in a disposable engine; Apply loads explicitly.
+PASS real engine accepts generated ring
+PASS control sketchNew
+PASS all constraint and dimension kinds available
+PASS draw tool Circle
+PASS sketch click inside viewport
+PASS sketch click inside viewport
+PASS draw tool Arc
+PASS sketch click inside viewport
+PASS sketch click inside viewport
+PASS sketch click inside viewport
+PASS draw tool Polyline
+PASS sketch click inside viewport
+PASS sketch click inside viewport
+PASS sketch click inside viewport
+PASS sketch click inside viewport
+PASS Circle Arc and closed Polyline use production clicks

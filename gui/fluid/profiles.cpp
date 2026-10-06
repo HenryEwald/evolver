@@ -7,6 +7,8 @@
 #include <cmath>
 namespace Fluid {
 namespace {
+// Bound preview sampling before the mesher applies the 200000-facet guard.
+int boundedSamples(double count){return int(qBound(1.0,std::ceil(count),4096.0));}
 double dot2(QPointF a,QPointF b){return QPointF::dotProduct(a,b);}
 double cross2(QPointF a,QPointF b){return a.x()*b.y()-a.y()*b.x();}
 double length(QPointF a){return std::hypot(a.x(),a.y());}
@@ -58,30 +60,42 @@ QVector<Profile> profiles(const Sketch &s,QStringList *errors){QStringList why;Q
     if(errors)*errors=why;return result;
 }
 
+std::optional<PlaneFrame> sketchPlaneFrame(const FluidDesign &d,const Sketch &s,QString *error) {
+    if(error)error->clear();auto fail=[&](QString why)->std::optional<PlaneFrame>{if(error)*error=why;return {};};
+    Evaluator e(d);auto offset=e.length(s.offset,error);if(!offset)return {};
+    if(s.plane==SketchPlane::XY)return PlaneFrame{{0,0,*offset},{1,0,0},{0,1,0},{0,0,1}};
+    if(s.plane==SketchPlane::XZ)return PlaneFrame{{0,*offset,0},{1,0,0},{0,0,1},{0,-1,0}};
+    if(s.plane==SketchPlane::YZ)return PlaneFrame{{*offset,0,0},{0,1,0},{0,0,1},{1,0,0}};
+    const auto target=d.feature(s.faceFeature);if(!target)return fail("sketch face is missing");
+    QSet<Id> visited;QVector<Feature> dependencies;const Feature *current=target;
+    while(current){if(visited.contains(current->id))return fail("sketch face dependency cycle");visited.insert(current->id);dependencies.prepend(*current);const Sketch *sketch=nullptr;for(const auto &candidate:d.sketches)if(candidate.id==current->sketch)sketch=&candidate;
+        if(!sketch||sketch->plane!=SketchPlane::Face)break;current=d.feature(sketch->faceFeature);if(!current)return fail("sketch face dependency is missing");}
+    auto base=d;base.features=dependencies;QStringList diagnostics;auto solids=evaluate(base,&diagnostics);
+    if(!diagnostics.isEmpty())return fail(diagnostics.join("; "));
+    for(const auto &solid:solids)if(solid.feature==target->id){if(s.faceIndex<0||s.faceIndex>=solid.faces.size())return fail("sketch face is missing");const auto &face=solid.faces[s.faceIndex];if(face.surface.type!=SurfaceType::Plane)return fail("sketch face must be planar");auto fr=frame(face.surface.point,face.outward);fr.origin=fr.origin+fr.n*(*offset);return fr;}
+    return fail("sketch face is suppressed or missing");
+}
+
 std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Evaluator &e,QStringList *errors){
     auto fail=[&](QString why)->std::optional<Solid>{if(errors)errors->append(f.name+": "+why);return {};};
     const Sketch *original=nullptr;for(const auto &s:d.sketches)if(s.id==f.sketch)original=&s;if(!original)return fail("missing sketch");Sketch sketch=*original;
-    auto status=solve(sketch,e);if(status.status==SketchStatus::Conflicting)return fail("conflicting sketch constraints");QStringList why;auto ps=profiles(sketch,&why);if(!why.isEmpty())return fail(why.join("; "));if(ps.size()!=1)return fail("select one closed profile");
-    const auto &profile=ps[0];QVector<Segments> loops{profile.outer};for(auto hole:profile.holes)loops.append(hole);
-    const double unitLength=toSI(Quantity::Length,d.units.length,1);auto offset=e.length(sketch.offset,nullptr);if(!offset)return fail("invalid sketch offset");
-    Vec3 o,eu{1,0,0},ev{0,1,0},normal{0,0,1};
-    if(sketch.plane==SketchPlane::XZ){ev={0,0,1};normal={0,-1,0};o={0,*offset,0};}
-    else if(sketch.plane==SketchPlane::YZ){eu={0,1,0};ev={0,0,1};normal={1,0,0};o={*offset,0,0};}
-    else if(sketch.plane==SketchPlane::XY)o={0,0,*offset};
-    else {auto target=d.feature(sketch.faceFeature);if(!target||!target->sketch.isEmpty())return fail("sketch face must reference a primitive planar face");auto base=d;base.features={*target};QStringList diagnostics;auto solids=evaluate(base,&diagnostics);if(solids.isEmpty()||!diagnostics.isEmpty()||sketch.faceIndex>=solids[0].faces.size())return fail("sketch face is missing");auto face=solids[0].faces[sketch.faceIndex];if(face.surface.type!=SurfaceType::Plane)return fail("sketch face must be planar");auto fr=frame(face.surface.point,face.outward);eu=fr.eu;ev=fr.ev;normal=fr.n;o=fr.origin+normal*(*offset);}
+    auto status=solve(sketch,e);if(status.status==SketchStatus::Conflicting)return fail("conflicting sketch constraints");QStringList why;auto ps=profiles(sketch,&why);if(!why.isEmpty())return fail(why.join("; "));auto index=e.value(f.dims.value("profile_index","0"),nullptr);if(!index||*index<0||std::floor(*index)!=*index||*index>=ps.size())return fail("select a closed profile");
+    const auto &profile=ps[int(*index)];QVector<Segments> loops{profile.outer};for(auto hole:profile.holes)loops.append(hole);
+    const double unitLength=toSI(Quantity::Length,d.units.length,1);QString frameError;auto basis=sketchPlaneFrame(d,sketch,&frameError);if(!basis)return fail(frameError);
+    Vec3 o=basis->origin,eu=basis->eu,ev=basis->ev,normal=basis->n;
     auto embed=[=](QPointF p){return o+eu*(p.x()*unitLength)+ev*(p.y()*unitLength);};
     Solid solid;solid.feature=f.id;solid.role=f.role;
     auto addPlane=[&](Vec3 n,QVector<Loop> boundary){Face face;face.feature=f.id;face.surface={SurfaceType::Plane,boundary[0].points[0],n};face.outward=n;face.loops=boundary;solid.faces.append(face);};
     auto h=e.length(f.meshLength.isEmpty()?d.mesh.targetLength:f.meshLength,nullptr);if(!h||*h<=0)return fail("invalid mesh length");
     auto sampledLoop=[&](const Segments &segments,std::function<Vec3(QPointF)> position,bool force=false){Loop loop;bool curved=force;for(auto p:segments)curved|=p.kind!=EntityKind::Line;
-        for(auto p:segments){int count=curved?qMax(1,int(std::ceil(std::sqrt(2.0)*(p.kind==EntityKind::Line?length(p.b-p.a):p.radius*std::fabs(profileSweep(p)))*unitLength/(*h)))):1;
+        for(auto p:segments){int count=curved?qMax(1,boundedSamples(std::sqrt(2.0)*(p.kind==EntityKind::Line?length(p.b-p.a):p.radius*std::fabs(profileSweep(p)))*unitLength/(*h))):1;
             for(int i=0;i<count;++i){loop.points.append(position(profilePoint(p,double(i)/count)));loop.curveKind.append(0);}}loop.sampled=curved;return loop;};
     if(f.role==Role::PinnedEdge){QVector<Loop> boundary;for(auto l:loops)boundary.append(sampledLoop(l,embed));addPlane(normal,boundary);return solid;}
     if(f.kind==FeatureKind::Extrude){auto distance=e.length(f.distance,nullptr);if(!distance||*distance<=0)return fail("extrude distance must be positive");double bottom=f.symmetric?-*distance/2:0,top=bottom+*distance;
         for(int cap=0;cap<2;++cap){QVector<Loop> boundary;for(auto l:loops){auto loop=sampledLoop(l,[&](QPointF p){return embed(p)+normal*(cap?top:bottom);});if(!cap)std::reverse(loop.points.begin(),loop.points.end());boundary.append(loop);}addPlane(normal*(cap?1:-1),boundary);}
         for(auto l:loops)for(auto p:l){if(p.kind==EntityKind::Line){auto a=embed(p.a),b=embed(p.b);addPlane(unit(cross(b-a,normal)),{{{a+normal*bottom,b+normal*bottom,b+normal*top,a+normal*top},QVector<int>(4,0)}});}
             else {Face face;face.feature=f.id;face.surface={SurfaceType::Cylinder,embed(p.centre),normal,p.radius*unitLength};face.outward=unit(embed(profilePoint(p,0.5))-embed(p.centre))*(p.ccw?1:-1);face.outwardAway=p.ccw;
-                const int cols=qMax(1,int(std::ceil(std::sqrt(2.0)*p.radius*std::fabs(profileSweep(p))*unitLength/(*h)))),rows=qMax(1,int(std::ceil(std::sqrt(2.0)*(*distance)/(*h))));
+                const int cols=qMax(1,boundedSamples(std::sqrt(2.0)*p.radius*std::fabs(profileSweep(p))*unitLength/(*h))),rows=qMax(1,boundedSamples(std::sqrt(2.0)*(*distance)/(*h)));
                 face.patch=[=](double u,double v){return embed(profilePoint(p,u))+normal*(bottom+(top-bottom)*v);};face.patchCols=cols;face.patchRows=rows;face.patchWidth=p.radius*std::fabs(profileSweep(p))*unitLength;face.patchHeight=*distance;
                 Loop boundary;for(int i=0;i<cols;++i)boundary.points.append(face.patch(double(i)/cols,0));for(int j=0;j<rows;++j)boundary.points.append(face.patch(1,double(j)/rows));for(int i=cols;i>0;--i)boundary.points.append(face.patch(double(i)/cols,1));for(int j=rows;j>0;--j)boundary.points.append(face.patch(0,double(j)/rows));boundary.curveKind=QVector<int>(boundary.points.size(),0);boundary.sampled=true;face.loops={boundary};solid.faces.append(face);}}
         double a=0;for(auto l:loops)a+=area(l);solid.volume=a*unitLength*unitLength*(*distance);return solid;
@@ -94,7 +108,7 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
     auto local=[=](QPointF p){auto y=p-axisOrigin;return QPointF(dot2(y,radial)*unitLength,dot2(y,axisDirection)*unitLength);};
     auto degrees=e.value(f.revolveDegrees,nullptr);if(!degrees||*degrees<=0||*degrees>360)return fail("revolve angle must be in (0,360]");double sweep=*degrees*M_PI/180;bool full=*degrees==360;
     auto revolved=[=](QPointF p,double phi){auto q=local(p);return axisPoint+axisAx*q.y()+(radialAx*std::cos(phi)+azimuth*std::sin(phi))*q.x();};
-    const int angularCount=qMax(full?8:1,int(std::ceil(std::sqrt(2.0)*qMax(std::fabs(minimum),std::fabs(maximum))*sweep/(*h))));
+    const int angularCount=qMax(full?8:1,boundedSamples(std::sqrt(2.0)*qMax(std::fabs(minimum),std::fabs(maximum))*sweep/(*h)));
     bool simpleRing=full;for(auto l:loops)for(auto p:l){auto a=local(p.a),b=local(p.b);simpleRing&=p.kind==EntityKind::Line&&(std::fabs(a.x()-b.x())<1e-14||std::fabs(a.y()-b.y())<1e-14);}
     for(auto l:loops)for(auto p:l){auto a=local(p.a),b=local(p.b);if(p.kind==EntityKind::Line&&std::fabs(a.x())<1e-14&&std::fabs(b.x())<1e-14)continue;Face face;face.feature=f.id;
         auto delta=local(profilePoint(p,0.50001))-local(profilePoint(p,0.49999));double handed=cross2(radial,axisDirection);bool away=delta.y()*handed>0;
@@ -107,7 +121,7 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
         if(face.surface.type==SurfaceType::Torus){auto mid=revolved(profilePoint(p,0.5),0),y=mid-face.surface.point;auto c=face.surface.point+unit(y-axisAx*dot(y,axisAx))*face.surface.radius;face.outwardAway=dot(face.outward,mid-c)>0;}
         double maxR=0;for(int i=0;i<=64;++i)maxR=qMax(maxR,std::fabs(local(profilePoint(p,double(i)/64)).x()));
         face.patchWidth=(p.kind==EntityKind::Line?length(p.b-p.a):p.radius*std::fabs(profileSweep(p)))*unitLength;face.patchHeight=maxR*sweep;
-        face.patchCols=qMax(1,int(std::ceil(std::sqrt(2.0)*face.patchWidth/(*h))));face.patchRows=angularCount;
+        face.patchCols=qMax(1,boundedSamples(std::sqrt(2.0)*face.patchWidth/(*h)));face.patchRows=angularCount;
         face.patch=[=](double u,double v){return revolved(profilePoint(p,u),v*sweep);};
         // Full planar and cylindrical rings use the established exact mesher.
         if(simpleRing&&p.kind==EntityKind::Line){auto ring=[&](QPointF q,bool reverse){Loop loop;if(std::fabs(local(q).x())<1e-14)return loop;for(int i=0;i<64;++i){loop.points.append(revolved(q,(reverse?-1:1)*2*M_PI*i/64));loop.curveKind.append(1);}return loop;};

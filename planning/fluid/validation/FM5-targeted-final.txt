@@ -1,0 +1,3 @@
+﻿sketch FAIL 78/78 60s exit -1073740940
+design-workspace PASS 56/56 5s
+TOTAL 2 routes, 1 FAIL, 65s, parallel 4, evidence build-21-gui/fm5-targeted-final (not committed)

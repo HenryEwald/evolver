@@ -1,0 +1,164 @@
+FM5 ? Sketches, extrude and revolve
+Date: 2026-10-06
+Branch: fluid-fm5-sketches. Initial git status was clean.
+Scope: FM5 only; no src/, engine, bridge, protocol, or Claude configuration change.
+Prerequisites: VP1?VP5 and FM1?FM4. D-143 and MD-2/MD-7 preserved.
+
+Tasks executed in order, with failing tests before implementation:
+FM5.1 fc2d216 ? Sketch model and JSON
+FM5.2 f8bed3c ? Sketch solver with Levenberg-Marquardt and rank status
+FM5.3 f39d96d ? Profiles, extrude and revolve features
+FM5.4 ? Sketch UI, compatibility, real-window route and phase gate (this commit).
+
+Implementation and changed files:
+- gui/fluid/sketch.h/.cpp, fluiddesign.h/.cpp: typed points, line/arc/circle
+  entities, all sixteen constraint kinds, identity/reference validation,
+  stable JSON round trip. Narrow FM3 line-only migration retains fixed point
+  expressions through the FM1 Evaluator (D-166).
+- gui/fluid/sketchsolver.h/.cpp: in-house LM, analytic chain-rule Jacobians,
+  pivoted Householder QR rank and null space, named conflicting/redundant
+  constraints and free points. No added dependency or GPL/LGPL solver.
+- gui/fluid/profiles.h/.cpp, geometry.h/.cpp, mesher.cpp, designscene.cpp:
+  closed loops, analytical intersections, holes and nested islands, exact
+  area and sweep volumes, selectable profiles, picked planar-face dependency
+  validation, extrude caps/planes/cylinders, revolve planes/cylinders/cones/
+  spheres/tori, partial caps, common angular grids and axis fans. Sampling
+  is bounded before the existing facet budget guard. Torus stays not wettable.
+- gui/fluid/sketchpanel.cpp, viewportsketch.cpp, designpanel.cpp, shell.h/.cpp,
+  viewport.h/.cpp: Sketch tab, all draw tools and constraint/dimension kinds,
+  point/midpoint/grid snaps, construction axes, local normal-view transition,
+  white/blue/red status, free-point marks, conflict Properties, Design Undo,
+  selected-profile Extrude/Revolve. Detach widget and sketch callbacks before
+  Shell member teardown to prevent focused sketch exit heap corruption.
+- gui/tests/test_sketch.cpp, test_sketchsolver.cpp, test_profiles.cpp,
+  test_generator.cpp, fluidfixture.h: typed fixtures and meaningful geometry,
+  solver, mesh, volume, migration, picked-face and budget checks.
+- gui/verify_sketch.cpp, main.cpp, CMakeLists.txt, actions.cpp,
+  verify_designworkspace.cpp, commands/coverage.csv: registered production
+  route/actions, preserved existing tool tab order with Sketch appended.
+- gui/README.md, user-guide.html; planning/gui/DECISIONS.md, coverage-operational.md,
+  validation/regression-routes.txt, regressions.ps1; phase plan, STATUS and
+  planning/fluid/validation/FM5* evidence.
+
+Build and unit validation:
+Pinned Qt 6.8.3, MinGW-w64 GCC 13.1.0, C++17; no solver library added.
+Fresh native cache build-native-fm5 uses TDM-GCC 10.3 Release/headless engine
+and CLI, independently of the Qt kit.
+  cmake --build build-21-gui --parallel 2
+  ctest --test-dir build-21-gui --output-on-failure
+  build-21-gui/gui/bin/evolver-gui-unit.exe
+PASS: 38 suites, 788 checks, zero failures; CTest 1/1 passed.
+Includes full/under/conflicting rectangles and every residual kind; rectangle
+extrude volume 6, ring revolve volume 3*pi, sphere and hole/partial/cone/torus
+meshes, orientation and watertightness checks. See FM5-units-final.txt and
+FM5-ctest-final.txt plus per-task test-first evidence.
+PASS: both fresh native targets built; CLI cube smoke loads, evolves, refines
+and evolves again with decreasing positive energy. FM5-cli-smoke-rebuilt.txt.
+Engine and CLI .text/.rdata/.data/.bss match the inherited binaries byte for
+byte (FM5-native-code-comparison.txt); full PE hashes differ by build metadata.
+
+Real graphics:
+Off-desktop exposed windows, -qwindowgeometry 1400x900+-4000+-4000.
+NVIDIA GeForce RTX 5070 Laptop GPU, desktop OpenGL 4.6 NVIDIA 592.01.
+No offscreen/minimal platform or software renderer. Synthetic production
+clicks draw and constrain the rectangle, verify white/full, blue/one freedom,
+red/named conflict, Properties, Undo/Redo, Finish and runtime/camera isolation.
+Production Place on face, Generate, Apply and dispatcher Solve relax the
+extruded liquid onto a theta=90 plate with no gravity. Ring in cylindrical
+tank generates and is accepted by the real engine. Additional production
+clicks exercise Circle, Arc, closed Polyline and construction axis tools.
+Extruded-drop energy 3.8383890534667517 versus sphericalCap reference
+3.8383165853550265: relative error 1.8880180963115998e-5 = 0.0018880181 percent,
+well within the 0.5 percent gate. Independent typed engine and fresh CLI give
+exactly the same energy (relative 0, tolerance 1e-12).
+
+Final regression, package self-test, coverage and diff results recorded below.
+
+Failures retained, not relabeled as successes:
+FM5.1/2/3 first compilation and failing unit logs remain beside passing results.
+Initial GUI route lacked Sketch controls; first integrated route had an axis
+click outside the viewport. Corrected the local empty-design camera origin
+and the fixture click position; retained FM5.4-first.txt and FM5-sketch-first.txt.
+Initial coverage invocation used V14's historical source-only tally; retained
+FM5-coverage-first.txt. Use current acceptance tally for final coverage.
+Inherited build-native cache points to the former checkout and failed; retained
+FM5-native-build-first.txt. Configured fresh build-native-fm5 rather than
+changing the legacy build system. First legacy load failed before migration;
+first expression test used reserved coordinate name w; replaced fixture name
+with width, no Evaluator change. FM5-legacy-first/expression-first.txt retained.
+First 104-route run: old five-tab assertion failed, and Sketch passed 78/78
+checks but exited with Windows heap corruption 0xC0000374. Targeted ordinary
+run reproduced it; debugger runs exited normally. Detached child-widget and
+undo callbacks before Shell members disappear; subsequent ordinary sketch
+route passes 78/78 and exit 0. First batch, targeted failures and debugger
+logs retained. Package staging retains missing optional translation catalog,
+DirectX compiler DLL and runtime-search warnings; they did not fail staging.
+
+Coverage: FM5-coverage.txt PASS, 200/200 operational and 80/80 authoring,
+zero unresolved rows. Uses FM5-source-only-tally.csv from this batch's real
+acceptance corpus, not the historical V14 tally. Registry/manual anchors are
+included in the passing unit suite. Matching installer:
+build-package-fm5-final/SurfaceEvolver-2.30c-win64-setup.exe (20,398,109 bytes)
+SHA256 caa6e3ec94ee3cb8a433089cb88d2023675d0acb5e0f89983fbbfc7a96dae1d9
+GUI SHA256 0491d427963dcf7dfdc157cb08d572cdd7f77551cb4185a64d368518aed29bb7
+Engine SHA256 63c38b5656ea5ee2c60def9d3bd90b02b28e349ccac54a5af0b05495d75d0dac
+CLI SHA256 6a09b4541c6959eeca57363f2140dd411d23b75e9f6d4577ae405f419a98cacf
+PASS: staged manifest verified independently, 184/184 matching hashes.
+FM5-package-build.txt records pinned kit provenance; earlier pre-teardown
+package build output is preserved and is superseded by the final package.
+
+Shared final commands:
+  planning/gui/validation/regressions.ps1 -Build build-21-gui
+    -Engine build-native-fm5/bin/evolver-engine.exe
+    -Out build-21-gui/fm5-regressions-final -Retry 0
+    -Summary planning/fluid/validation/FM5-regressions.txt
+  python planning/gui/validation/V14-coverage.py
+    --tally planning/fluid/validation/FM5-source-only-tally.csv
+  packaging/windows/stage.ps1 -GuiBuild build-21-gui
+    -EngineBuild build-native-fm5 -Out build-package-fm5-final
+  packaging/windows/selftest.ps1
+    -Installer build-package-fm5-final/SurfaceEvolver-2.30c-win64-setup.exe
+    -Out build-21-gui/fm5-package-selftest -OffDesktop
+PowerShell hidden helper processes capture separate stdout/stderr for package
+scripts. Runtime checks use exposed off-desktop windows and physical graphics.
+No installation was present at the start of package self-test; user data and
+prior release distributions are preserved. No public publishing requested.
+
+FINAL GATE PASS: FM5-regressions.txt records 104/104 routes PASS, zero FAIL,
+zero KNOWN and no retries, 886 seconds with parallel 4. Sketch 78/78, fluid
+physics 170/170, multiphase 71/71, Design workspace 56/56, chrome 193/193,
+navigation 142/142 and usability 68/68. Matching graphics benchmark has no
+OpenGL errors and Studio 98304-facet orbit 99.6334 FPS (floor 30).
+Final Sketch checks and screenshots, authored documents, generated sources
+and engine states are committed under FM5-sketch/ (also FM5-sketch.txt).
+Full raw route transcripts and screenshots remain under
+build-21-gui/fm5-regressions-final/. Failed first-batch raw artifacts remain
+under build-21-gui/fm5-regressions/ and fm5-targeted-final/; debugger artifacts
+under sketch-debug/ and sketch-debug-normalheap/. No failure was whitelisted.
+STATUS pointer is last completed FM5, next VP6 (Model tree, context menus,
+hover). Only FM5 checkboxes in the fluid plan were marked complete.
+
+Package developer-machine pre-check PASS (not a clean-machine phase-23 claim):
+14/14 install/uninstall checks, installed real GUI 22/22. Spaces and Chinese
+Unicode path, matching 184 installed hashes, manual, samples, engine discovery,
+OpenGL, saved/reloaded energy within 1e-12, natural engine exit, silent uninstall,
+registry/shortcut cleanup and retained user snapshot all pass.
+Known legacy CLI limitation kept as found: its ANSI code-page-1252 environment
+cannot represent the Chinese install path; that CLI check was explicitly
+skipped in the first self-test, not reported as passed. FM5-package-selftest.txt
+records the limitation. A second representable Latin Unicode path exercises
+that CLI gate separately. No engine or packaging-script change was made.
+Second package self-test PASS: 17/17 checks in a path with spaces and Latin
+Unicode U+00DC representable in ANSI code page 1252; installed GUI again 22/22.
+Packaged CLI with only Windows on PATH and no EVOLVERPATH finds cube.fe,
+matches GUI energy after g 5 to 1e-12 relative, and reads the installed manual.
+Both installs naturally exit and uninstall; existing user files are retained.
+Final git diff --check PASS and changed-document links/paths PASS.
+Initial staged diff check found an extra verifier EOF blank and whitespace
+in copied passing route/generated-source evidence. Normalized only whitespace
+in committed copies; raw real-route files remain byte-for-byte as captured.
+FM5-diff-first.txt preserves the diagnostic; failed test logs were not edited.
+Full four-commit range check also found trailing EOF blanks in sketch.cpp
+and sketchsolver.cpp; normalized in FM5.4, diagnostic retained in
+FM5-diff-range-first.txt. Native PowerShell unit/build logs retain their
+original UTF-16 encoding; the final unit result is 38 suites, 788 passed.

@@ -1,4 +1,5 @@
 #include "fluiddesign.h"
+#include "evaluator.h"
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QCryptographicHash>
@@ -77,7 +78,25 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
         x.revolveDegrees=f["revolve_degrees"].toString("360");x.axisEntity=f["axis_entity"].toInt(-1);x.suppressed=f["suppressed"].toBool();
         x.meshLength=f["mesh_length"].toString();x.gasModel=f["gas_model"].toString("fixed_volume");x.convex=f["convex"].toBool();x.variableOffset=f["variable_offset"].toString();d.features.append(x);
     }
-    for(const auto &v:o["sketches"].toArray()){QString why;auto s=Sketch::fromJson(v.toObject(),&why);if(!s)return fail(why);d.sketches.append(*s);}
+    for(const auto &v:o["sketches"].toArray()){
+        QString why;auto object=v.toObject();
+        // D-166: FM3 emitted the declared-line subset without entity IDs or
+        // a constraints array. Migrate only that subset, retaining expressions.
+        bool legacy=!object.contains("constraints")&&object["entities"].isArray()&&!object["entities"].toArray().isEmpty();
+        for(auto entry:object["entities"].toArray()){auto line=entry.toObject();legacy&=line["kind"].toString()=="line"&&!line.contains("id");}
+        if(legacy){Evaluator evaluator(d);QJsonArray points,entities,constraints;int eid=0,cid=0;
+            if(!object["points"].isArray())return fail("Sketch: malformed points");
+            for(auto entry:object["points"].toArray()){auto point=entry.toObject();QStringList xy;
+                for(QString key:{"x","y"}){auto coordinate=point[key];QString expression=coordinate.isString()?coordinate.toString():coordinate.isDouble()?QString::number(coordinate.toDouble(),'g',17):QString();auto value=evaluator.value(expression,&why);if(!value)return fail("Sketch coordinate: "+why);point[key]=*value;xy.append(expression);}
+                points.append(point);constraints.append(QJsonObject{{"id",cid++},{"kind","fixed"},{"refs",QJsonArray{point["id"]}},{"expression",xy.join(',')}});
+            }
+            for(auto entry:object["entities"].toArray()){auto line=entry.toObject();line["id"]=eid++;entities.append(line);}
+            object["points"]=points;object["entities"]=entities;object["constraints"]=constraints;
+            if(object["offset"].isDouble())object["offset"]=QString::number(object["offset"].toDouble(),'g',17);
+            if(!object.contains("name"))object["name"]="Sketch";
+        }
+        auto s=Sketch::fromJson(object,&why);if(!s)return fail(why);d.sketches.append(*s);
+    }
     for(const auto &v:o["angles"].toArray()){auto a=v.toObject();d.angles.append({a["fluid"].toString(),a["wall"].toString(),a["degrees"].toString()});}
     auto g=o["gravity"].toObject();d.gravity.enabled=g["enabled"].toBool(true);d.gravity.magnitude=g["magnitude"].toString("9.80665");if(g.contains("direction"))d.gravity.direction=readVec(g["direction"]);
     auto m=o["mesh"].toObject();d.mesh={m["target_length"].toString("0.25"),m["order"].toString("linear")};

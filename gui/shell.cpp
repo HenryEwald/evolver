@@ -183,6 +183,10 @@ Shell::Shell()
 
 Shell::~Shell()
 {
+    // Sketch forms may still own focus at exit. Child-widget teardown must
+    // not emit an editing callback after the Design members are destroyed.
+    for(auto child:findChildren<QObject *>())QObject::disconnect(child,nullptr,this,nullptr);
+    designUndo.disconnect(this);
     if(studyValidation){studyValidation->completed=nullptr;delete studyValidation.data();}
     // Every one of these callbacks captures this shell and its widgets. A late
     // engine event or viewport gesture during teardown must not reach a
@@ -195,6 +199,7 @@ Shell::~Shell()
     if(viewport) {
         viewport->picked=nullptr; viewport->submitCommand=nullptr;
         viewport->cameraChanged=nullptr; viewport->authorClicked=nullptr;
+        viewport->sketchClicked=nullptr;
     }
     delete authorDocument;
     delete authorApplyDirectory;

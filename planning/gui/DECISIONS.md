@@ -3083,3 +3083,19 @@ and repeats that condition in an independent engine and fresh CLI. Other
 studies retain their selected solver. This confines the compatibility response
 to generated container studies and makes it visible through the shared
 Program/dispatcher route; it changes no engine algorithm or protocol.
+
+## D-166 - Preserve FM3 declared-line sketches when loading FM5 (2026-10-06)
+
+FM3's accepted declared-coordinate subset (D-160) serialized format-1 sketches
+without entity IDs or a constraints array. The FM5 typed loader initially
+refused these existing documents with "Sketch: malformed constraints"; the
+reproducer and failed test are retained in FM5-legacy-first.txt.
+
+Migrate only this recognizable line-only subset on load. Assign local entity
+IDs and one Fixed constraint per declared point. Evaluate initial coordinate
+expressions with the FM1 Evaluator, keeping their original expressions in those
+constraints so parameter changes still move the declared geometry. Emit normal
+typed sketch JSON on the next save. Missing references and invalid expressions
+still refuse loading; malformed typed sketches receive no general fallback.
+The format version remains 1. This preserves the earlier supported subset while
+implementing D-143's in-house sketch solver, with no engine or protocol change.

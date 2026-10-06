@@ -107,4 +107,3 @@ SolveResult solve(Sketch &s,const Evaluator &e) {
     return result;
 }
 }
-

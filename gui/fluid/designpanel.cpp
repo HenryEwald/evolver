@@ -4,6 +4,7 @@
 #include "designscene.h"
 #include "vecmath.h"
 #include "units.h"
+#include "sketchsolver.h"
 #include <QQuaternion>
 #include "../theme.h"
 #include "../docktitle.h"
@@ -192,6 +193,7 @@ void Shell::setDesignMode(bool on)
     if(on && !designDock) buildDesignWorkspace();
     if(!designDock || designMode==on) return;
     designMode=on;
+    if(!on)viewport->sketchOverlay.reset();
     viewport->setCameraMode(on?CameraMode::Local:CameraMode::Engine);
     // Preserve the user's dock layout while the design owns the centre view.
     for(auto dock:findChildren<QDockWidget *>()) {
@@ -227,7 +229,7 @@ void Shell::renderDesign()
     };
     for(const auto &p:design.parameters) add(0,p.name,p.id);
     for(const auto &f:design.fluids) add(1,f.name,f.id);
-    for(const auto &s:design.sketches) add(2,"Sketch",s.id);
+    for(const auto &s:design.sketches) add(2,s.name,s.id);
     for(const auto &f:design.features) {
         auto item=add(3,f.name+(f.suppressed?" (suppressed)":""),f.id);
         item->setIcon(0,Theme::icon(icons[int(f.role)])); item->setCheckState(0,designHidden.contains(f.id)?Qt::Unchecked:Qt::Checked);
@@ -258,6 +260,9 @@ void Shell::renderDesign()
     if(const auto f=design.feature(selected)) {
         text("Name","name",f->name,[selected](auto &d,const auto &v){for(auto &x:d.features) if(x.id==selected)x.name=v;},false);
         form->addRow("Kind",new QLabel(kinds[int(f->kind)]));
+        if(f->kind==Fluid::FeatureKind::Extrude){text("Distance","distance",f->distance,[selected](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected)x.distance=v;});auto symmetric=new QCheckBox("Symmetric extrusion");symmetric->setObjectName("designExtrudeSymmetric");symmetric->setChecked(f->symmetric);form->addRow(symmetric);connect(symmetric,&QCheckBox::toggled,this,[this,selected](bool on){auto after=design;for(auto &x:after.features)if(x.id==selected)x.symmetric=on;applyDesignEdit(after,"Symmetric extrusion");});}
+        if(f->kind==Fluid::FeatureKind::Revolve){text("Angle (degrees)","revolve_degrees",f->revolveDegrees,[selected](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected)x.revolveDegrees=v;});auto axis=new QComboBox;axis->setObjectName("designRevolveAxis");for(auto s:design.sketches)if(s.id==f->sketch)for(auto en:s.entities)if(en.kind==Fluid::EntityKind::Line)axis->addItem(QString("Line %1").arg(en.id),en.id);axis->setCurrentIndex(axis->findData(f->axisEntity));form->addRow("Axis",axis);connect(axis,&QComboBox::activated,this,[this,axis,selected](int i){auto after=design;for(auto &x:after.features)if(x.id==selected)x.axisEntity=axis->itemData(i).toInt();applyDesignEdit(after,"Revolve axis");});}
+
         for(auto it=f->dims.cbegin();it!=f->dims.cend();++it) {
             const auto key=it.key(); text(key,"dim_"+key,it.value(),[selected,key](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected)x.dims[key]=v;});
         }
@@ -295,6 +300,10 @@ void Shell::renderDesign()
         text("Name","name",p.name,[selected](auto &d,const auto &v){for(auto &x:d.parameters)if(x.id==selected)x.name=v;},false);
         text("Expression","expression",p.expression,[selected](auto &d,const auto &v){for(auto &x:d.parameters)if(x.id==selected)x.expression=v;});
     }
+    for(auto s:design.sketches)if(s.id==selected){auto result=Fluid::solve(s,Fluid::Evaluator(design));QStringList ids;for(int id:result.conflicting)ids<<QString::number(id);auto status=new QLabel(Fluid::sketchStatusName(result.status)+QString("; %1 free degrees of freedom; constraints: %2").arg(result.freedoms).arg(ids.join(", ")));status->setObjectName("sketchPropertyStatus");status->setWordWrap(true);form->addRow(status);
+        text("Sketch name","sketch_name",s.name,[selected](auto &d,const auto &v){for(auto &x:d.sketches)if(x.id==selected)x.name=v;},false);
+        text("Plane offset","sketch_offset",s.offset,[selected](auto &d,const auto &v){for(auto &x:d.sketches)if(x.id==selected)x.offset=v;});}
+    renderSketchOverlay();
     auto diagnostic=new QLabel(Fluid::Evaluator(design).diagnostics().join('\n'));diagnostic->setWordWrap(true);form->addRow(diagnostic);
     if(auto mode=findChild<QComboBox *>("workspaceMode")) mode->setItemText(2,designUndo.isClean()?"Design":"Design *");
     if(designMode) {
@@ -306,7 +315,7 @@ void Shell::renderDesign()
         }
         diagnostic->setText((Fluid::Evaluator(design).diagnostics()+errors).join('\n'));
         viewport->setDesignScene(scene);
-        viewport->designSelected=design.feature(designSelection)?designSelection:QString();
+        viewport->designSelected=sketchEditing.isEmpty()&&design.feature(designSelection)?designSelection:QString();
         if(const auto f=design.feature(designSelection)) {
             Fluid::Evaluator e(design);QString why;
             viewport->designAnchor={e.length(f->origin.x,&why).value_or(0),e.length(f->origin.y,&why).value_or(0),e.length(f->origin.z,&why).value_or(0)};
@@ -319,12 +328,12 @@ void Shell::buildDesignTools()
 {
     auto layout=static_cast<QVBoxLayout *>(centralWidget()->layout());
     designTools=new QWidget;auto tools=new QVBoxLayout(designTools);tools->setContentsMargins(0,0,0,0);
-    auto tabs=new QTabBar;tabs->setObjectName("designTabs");for(const auto &name:QStringList{"Create","Modify","Fluid","Mesh","Study"})tabs->addTab(name);
+    auto tabs=new QTabBar;tabs->setObjectName("designTabs");for(const auto &name:QStringList{"Create","Modify","Fluid","Mesh","Study","Sketch"})tabs->addTab(name);
     auto pages=new QStackedWidget;pages->setObjectName("designToolPages");tools->addWidget(tabs);tools->addWidget(pages);
     layout->insertWidget(0,designTools);designTools->hide();
     auto createPage=new QWidget;auto createLayout=new QVBoxLayout(createPage);createLayout->setContentsMargins(0,0,0,0);
     auto create=new QToolBar;auto createMore=new QToolBar;createLayout->addWidget(create);createLayout->addWidget(createMore);pages->addWidget(createPage);
-    for(int i=0;i<9;++i) {
+    for(int i=0;i<11;++i) {
         auto bar=i<5?create:createMore;
         auto a=bar->addAction(kinds[i]);a->setObjectName("designCreate_"+QString::number(i));a->setData(i);
         connect(a,&QAction::triggered,this,[this,i]{runDesignAction("design.create_"+QString::number(i));});
@@ -335,7 +344,7 @@ void Shell::buildDesignTools()
         auto a=modify->addAction(id=="place"?"Place on face":id);a->setObjectName("design_"+id);
         connect(a,&QAction::triggered,this,[this,id]{runDesignAction("design."+id);});modify->widgetForAction(a)->setObjectName(a->objectName()+"Button");
     }
-    pages->addWidget(new QWidget);pages->addWidget(new QWidget);pages->addWidget(new QWidget);
+    pages->addWidget(new QWidget);pages->addWidget(new QWidget);pages->addWidget(new QWidget);pages->addWidget(new QWidget);
     connect(tabs,&QTabBar::currentChanged,this,[this,pages](int index){pages->setCurrentIndex(index);renderDesignTools();});
     QMenu *file=nullptr;for(auto a:menuBar()->actions())if(a->menu()&&QString(a->text()).remove('&')=="File")file=a->menu();
     if(file)for(const auto &id:QStringList{"new","open","save","save_as"}) {
@@ -346,6 +355,7 @@ void Shell::buildDesignTools()
 
 bool Shell::runDesignAction(const QString &id)
 {
+    if(id.startsWith("design.sketch_")){if(!designDock)buildDesignWorkspace();if(!designMode)if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(2);if(auto tabs=findChild<QTabBar *>("designTabs"))for(int i=0;i<tabs->count();++i)if(tabs->tabText(i)=="Sketch")tabs->setCurrentIndex(i);return runSketchAction(id);}
     if(id=="design.fill_tank") {
         const auto tanks=findChild<QComboBox *>("designFillTank"),fluids=findChild<QComboBox *>("designFillFluid");
         const auto height=findChild<QLineEdit *>("designFillHeight");const auto fraction=findChild<QCheckBox *>("designFillFraction");
@@ -370,7 +380,7 @@ bool Shell::runDesignAction(const QString &id)
     const auto operation=id.section('.',1);
     if(operation=="new") {
         if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
-        design=Fluid::FluidDesign::empty();designPath.clear();designSelection.clear();designHidden.clear();designMeshPreview=false;designUndo.clear();designUndo.setClean();renderDesign();return true;
+        design=Fluid::FluidDesign::empty();sketchEditing.clear();sketchPending.clear();sketchRefs.clear();designPath.clear();designSelection.clear();designHidden.clear();designMeshPreview=false;designUndo.clear();designUndo.setClean();renderDesign();return true;
     }
     if(operation=="open"||operation=="save"||operation=="save_as") {
         const auto path=operation=="open"?QFileDialog::getOpenFileName(this,"Open design",designPath,"Fluid designs (*.evfd);;All files (*)"):
@@ -381,14 +391,15 @@ bool Shell::runDesignAction(const QString &id)
         return ok;
     }
     if(operation.startsWith("create_")) {
-        const int kind=operation.mid(7).toInt();if(kind<0||kind>8)return false;
+        const int kind=operation.mid(7).toInt();if(kind<0||kind>10)return false;
         const auto scene=viewport->designScene();double extent=0;for(int i=0;i<3;++i)extent=qMax(extent,scene.high[i]-scene.low[i]);
         const double length=extent>0?Fluid::fromSI(Fluid::Quantity::Length,design.units.length,extent/4):Fluid::fromSI(Fluid::Quantity::Length,design.units.length,0.001);
         auto value=[&](double scale=1){return QString::number(length*scale,'g',17);};
         auto after=design;Fluid::Feature feature;feature.id=Authoring::newAuthorId();feature.kind=Fluid::FeatureKind(kind);feature.name=kinds[kind]+" "+QString::number(design.features.size()+1);
         feature.role=kind==4||kind==7||kind==8?Fluid::Role::Wall:kind==6?Fluid::Role::PinnedEdge:Fluid::Role::Liquid;
         for(const auto &f:design.fluids)if(!f.ambient){feature.fluid=f.id;break;}
-        if(kind==0||kind==4||kind==8){feature.dims={{"width",value()},{"depth",value()},{kind==4?"thickness":"height",value(kind==4?0.1:1)}};if(kind==8)feature.dims["wall"]=value(0.1);}
+        if(kind>=9){const Fluid::Sketch *sketch=nullptr;for(const auto &s:design.sketches)if(s.id==designSelection)sketch=&s;if(!sketch){statusBar()->showMessage("Select a finished sketch profile");return false;}feature.sketch=sketch->id;feature.distance=value();feature.dims={{"profile_index",QString::number(sketchProfileIndex)}};for(auto en:sketch->entities)if(en.construction&&en.kind==Fluid::EntityKind::Line){feature.axisEntity=en.id;break;}}
+        else if(kind==0||kind==4||kind==8){feature.dims={{"width",value()},{"depth",value()},{kind==4?"thickness":"height",value(kind==4?0.1:1)}};if(kind==8)feature.dims["wall"]=value(0.1);}
         else {feature.dims={{"radius",value(0.5)}};if(kind==1||kind==5||kind==7)feature.dims["height"]=value();if(kind==3)feature.dims["contact_angle"]="90";if(kind==7)feature.dims["wall"]=value(0.1);}
         after.features<<feature;
         if(designMovingFace.hit&&designMovingFace.feature==designSelection) {
@@ -436,7 +447,7 @@ bool Shell::openDesign(const QString &path,QString *why)
     QFile file(path);if(!file.open(QIODevice::ReadOnly)||file.size()>8*1024*1024){if(why)*why="Cannot read design (limit 8 MiB): "+file.errorString();return false;}
     auto parsed=Fluid::FluidDesign::fromJson(QJsonDocument::fromJson(file.readAll()).object(),why);if(!parsed)return false;
     if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
-    design=*parsed;designPath=QFileInfo(path).absoluteFilePath();designSelection.clear();designHidden.clear();designUndo.clear();designUndo.setClean();designMeshPreview=false;
+    design=*parsed;sketchEditing.clear();sketchPending.clear();sketchRefs.clear();designPath=QFileInfo(path).absoluteFilePath();designSelection.clear();designHidden.clear();designUndo.clear();designUndo.setClean();designMeshPreview=false;
     renderDesign();refreshDesignGhosts();viewport->fit();renderFiles();return true;
 }
 
@@ -456,6 +467,7 @@ void Shell::renderDesignTools()
         connect(input,&QLineEdit::textChanged,this,[validate]{validate();});validate();
         connect(input,&QLineEdit::editingFinished,this,[this,input,key,setter]{auto after=design;setter(after,input->text());applyDesignEdit(after,"Edit "+key,fieldId(design.id,key));});
     };
+    if(index==5){renderSketchTools(form);return;}
     if(index==2) {
         auto tanks=new QComboBox;tanks->setObjectName("designFillTank");
         for(const auto &f:design.features)if(f.role==Fluid::Role::Wall&&!f.suppressed&&(f.kind==Fluid::FeatureKind::CylinderTank||f.kind==Fluid::FeatureKind::BoxTank))tanks->addItem(f.name,f.id);

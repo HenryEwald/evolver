@@ -297,5 +297,28 @@ Intersections and partially coincident faces require trimming and are refused.</
 pressure in the displayed units. The generated source includes the PRESSURE
 header and prescribed body pressure. Generate, Preview, Apply and Solve work
 as for a single fluid. Container Solve turns conjugate gradients off before
-refining, even if a previous session enabled it. Sketch-based shapes arrive in FM5.</p>
+refining, even if a previous session enabled it.</p>
+<h2 id="fluid-sketch">Sketches, extrude and revolve</h2>
+<p>In Design &gt; Sketch choose XY, XZ or YZ with an offset expression, or pick
+a planar feature face, then New sketch. The local camera turns to the sketch
+plane. Line, Arc (centre, start, counterclockwise end), Circle, Rectangle and
+Polyline snap to points and midpoints within 8 pixels and to a 0.1-unit grid.
+Rectangle adds horizontal/vertical constraints. Close a polyline by clicking
+its first point. Mark axis lines as Construction geometry.</p>
+<p>Choose Select and a constraint or dimension. Click references in order, or
+enter their displayed IDs. Point pairs define distance and horizontal/vertical
+distance; a line defines horizontal/vertical; circles or arcs define radius and
+diameter; two lines define angle in degrees. Dimensions accept design parameter
+expressions. Fixed captures the point's current position, or accepts explicit
+x,y coordinates. For Tangent, enter + or - for the line's signed side, or external
+or internal for two circles. White means fully constrained, blue shows free
+degrees of freedom and free points, and red means conflicting. Properties lists
+the conflicting IDs. Delete a selected constraint to remove a dimension.</p>
+<p>Finish sketch and select the desired closed profile. Create &gt; Extrude
+sweeps it by a distance expression, optionally symmetrically. Create &gt; Revolve
+turns it about a sketch line through an angle in (0,360]. Partial revolutions
+have end caps. Loops inside a profile become holes; open, branching or crossing
+profiles are refused. Torus faces from revolved arcs cannot be wetted. Use the
+usual Role, Fluid, Place on face and Study controls for the resulting feature.
+Design Undo covers sketch and feature edits.</p>
 </html>

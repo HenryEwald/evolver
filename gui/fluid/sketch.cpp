@@ -53,4 +53,3 @@ std::optional<Sketch> Sketch::fromJson(const QJsonObject &o,QString *error) {
     return s;
 }
 }
-

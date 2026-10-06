@@ -1,0 +1,4 @@
+Warning: Translations will not be available due to the following error.
+Cannot open C:/Qt/6.8.3/mingw_64/translations/catalogs.json
+Warning: Cannot find any version of the dxcompiler.dll and dxil.dll.
+Warning: Runtime libraries not found in Qt binary folder, defaulting to looking in path

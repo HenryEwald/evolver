@@ -1,6 +1,7 @@
 #include "unit.h"
 #include "fluid/sketch.h"
 #include "fluid/fluiddesign.h"
+#include "fluid/sketchsolver.h"
 #include <QJsonDocument>
 #include <QJsonArray>
 using namespace Fluid;
@@ -23,4 +24,15 @@ UNIT_SUITE(sketchJson)
     u.check(!Sketch::fromJson(s.toJson(),&error),"missing constraint entity refused");
     s.constraints[0].refs={0}; s.points.append(s.points[0]);
     u.check(!Sketch::fromJson(s.toJson(),&error),"duplicate identity refused");
+}
+UNIT_SUITE(sketchLegacyJson) {
+    auto d=FluidDesign::empty();d.parameters={{Authoring::newAuthorId(),"width","2",false}};
+    QJsonObject raw{{"id",Authoring::newAuthorId()},{"plane","xy"},
+      {"points",QJsonArray{QJsonObject{{"id",0},{"x",0},{"y",0}},QJsonObject{{"id",1},{"x","width"},{"y",0}},QJsonObject{{"id",2},{"x","width"},{"y",1}},QJsonObject{{"id",3},{"x",0},{"y",1}}}},
+      {"entities",QJsonArray{QJsonObject{{"kind","line"},{"a",0},{"b",1}},QJsonObject{{"kind","line"},{"a",1},{"b",2}},QJsonObject{{"kind","line"},{"a",2},{"b",3}},QJsonObject{{"kind","line"},{"a",3},{"b",0}}}}};
+    auto json=d.toJson();json["sketches"]=QJsonArray{raw};QString error;auto migrated=FluidDesign::fromJson(json,&error);
+    u.check(migrated&&migrated->sketches.size()==1,"FM3 declared line sketch still loads: "+error);
+    if(migrated){auto s=migrated->sketches[0];auto result=solve(s,Evaluator(*migrated));u.check(result.status==SketchStatus::FullyConstrained,"legacy declared points remain fixed");u.near(s.points[1].x,2,0,"legacy coordinate expression evaluated with FM1 evaluator");
+        migrated->parameters[0].expression="3";s=migrated->sketches[0];result=solve(s,Evaluator(*migrated));u.near(s.points[1].x,3,1e-10,"legacy coordinate parameter dependency retained");auto back=FluidDesign::fromJson(migrated->toJson(),&error);u.check(back&&back->serialize()==migrated->serialize(),"migration writes stable typed JSON");}
+    auto bad=raw;auto points=bad["points"].toArray();auto p=points[1].toObject();p["x"]="missing";points[1]=p;bad["points"]=points;json["sketches"]=QJsonArray{bad};u.check(!FluidDesign::fromJson(json,&error),"bad legacy expression refused");
 }

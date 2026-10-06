@@ -256,7 +256,7 @@ void Viewport::paintGL()
         ++frames;
     }
     QPainter painter(this);
-    if(cameraMode==CameraMode::Local)paintDesignGizmo(painter);
+    if(cameraMode==CameraMode::Local){paintDesignGizmo(painter);paintSketch(painter);}
     else if(sectionEnabled)paintSection(painter);
     setProperty("cubePainted",false);setProperty("triadPainted",false);setProperty("planarTriad",false);
     if(live && !authorMode) {
@@ -610,6 +610,7 @@ Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
 void Viewport::mousePressEvent(QMouseEvent *event)
 {
     setFocus(); pressed=last=event->position().toPoint(); dragged=false;
+    if(sketchOverlay&&event->button()==Qt::LeftButton&&event->modifiers()==Qt::NoModifier)return;
     if(sectionEnabled && event->button()==Qt::LeftButton && event->modifiers()==Qt::NoModifier &&
        QLineF(event->position(),sectionHandlePixel()).length()<=12) {
         const QString reason=sectionRefusal?sectionRefusal():"Section plane requires READY_MAIN";
@@ -677,13 +678,14 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
         update();
     }
     if((now-pressed).manhattanLength()>3 && event->buttons()) dragged=true;
-    if(authorMode)return;
+    if(authorMode||sketchOverlay)return;
     if(activeScene().valid) {navigation.move(event);return;}
     if(event->buttons()&Qt::LeftButton) {QPoint delta=now-last;yaw+=delta.x();pitch+=delta.y();update();}
     last=now;
 }
 void Viewport::mouseReleaseEvent(QMouseEvent *event)
 {
+    if(sketchOverlay&&event->button()==Qt::LeftButton&&event->modifiers()==Qt::NoModifier){auto p=sketchCoordinate(event->position());if(!dragged&&std::isfinite(p.x())&&std::isfinite(p.y())&&sketchClicked)sketchClicked(p);dragged=false;return;}
     if(sectionDragging && event->button()==Qt::LeftButton) {
         mouseMoveEvent(event);sectionDragging=false;commitSection();return;
     }

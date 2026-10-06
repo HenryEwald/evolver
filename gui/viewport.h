@@ -1,4 +1,5 @@
 #pragma once
+#include "fluid/sketchsolver.h"
 #include <QOpenGLWidget>
 #include <QOpenGLFunctions>
 #include <QOpenGLShaderProgram>
@@ -171,6 +172,15 @@ public:
     QPointF authorCoordinate(const QPoint &pixel) const;
     std::function<void(const QPointF &)> authorClicked;
     bool authorMode=false;
+    // FM5 sketch graphics are the Design document, in its own plane and units.
+    std::optional<Fluid::Sketch> sketchOverlay;
+    Fluid::SolveResult sketchResult;
+    Fluid::PlaneFrame sketchFrame;
+    double sketchUnit=0.001;
+    std::function<void(QPointF)> sketchClicked;
+    QPointF sketchPixel(QPointF) const;
+    QPointF sketchCoordinate(QPointF) const;
+    void paintSketch(QPainter &);
 
     static constexpr double vertexPickPixels = 9.0;
     static constexpr double edgePickPixels = 6.0;

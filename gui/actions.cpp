@@ -2461,11 +2461,15 @@ QList<ActionSpec> build()
                    "fluid design local document","datafile.htm","vertices section","","","",{},false);
         list.last().coverageRow="design.workspace";
     }
-    const QStringList primitiveNames={"Box","Cylinder","Sphere","Spherical cap","Plate","Rod","Ring","Cylindrical tank","Box tank"};
+    const QStringList primitiveNames={"Box","Cylinder","Sphere","Spherical cap","Plate","Rod","Ring","Cylindrical tank","Box tank","Extrude","Revolve"};
     for(int i=0;i<primitiveNames.size();++i) {
         list<<make("design.create_"+QString::number(i),"Create "+primitiveNames[i],"Design","Insert a parametric primitive in the local Design document.",
                    "fluid design primitive create","datafile.htm","vertices section","","","",{},false);
         list.last().coverageRow="design.workspace";
+    }
+    for(const auto &id:QStringList{"new","edit","finish","constraint","delete_constraint","tool_select","tool_line","tool_arc","tool_circle","tool_rectangle","tool_polyline"}) {
+        list<<make("design.sketch_"+id,"Sketch "+id,"Design","Edit the local constrained sketch with Design Undo.","fluid sketch dimension profile","datafile.htm","vertices section","","","",{},false);
+        list.last().coverageRow="design.sketch";
     }
     for(const auto &id:QStringList{"generate","preview","apply","solve","stop","detach"}) {
         list<<make("design.study_"+id,"Study "+id,"Design","Generate, validate or run the fluid study.","fluid study workflow","constrnt.htm","general constraints","","","",{},false);

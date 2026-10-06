@@ -701,8 +701,8 @@ struct Sketch {
 };
 }
 ```
-- [ ] **Step 1: Tests**: JSON round trip byte-identical; an entity referring to a missing point is refused on load.
-- [ ] **Step 2: Implement; Step 3: Commit** — `git commit -m "Sketch model and JSON"`
+- [x] **Step 1: Tests**: JSON round trip byte-identical; an entity referring to a missing point is refused on load.
+- [x] **Step 2: Implement; Step 3: Commit** — `git commit -m "Sketch model and JSON"`
 
 ### Task FM5.2: Sketch solver
 
@@ -726,7 +726,7 @@ Unknowns: every point's x, y and every circle/arc radius. Residual rows (r) per 
 - Distance(p, q) = d: `|q - p| - d`; HorizontalDistance: `qx - px - d`; VerticalDistance: `qy - py - d`; Radius: `r - d`; Diameter: `2r - d`; Angle(l1, l2) = t: `atan2(d1 x d2, d1 . d2) - t` (radians).
 Levenberg–Marquardt: solve `(J^T J + lambda diag(J^T J)) delta = -J^T r`, `lambda` from 1e-3, ×10 on a rejected step, ÷10 on an accepted one; stop when `|r| < 1e-12 * scale` (scale = largest absolute coordinate, at least 1) or after 100 iterations. Rank: Householder QR with column pivoting of J; rank = number of `|R_ii| > 1e-10 |R_00|`; freedoms = unknowns − rank. Status: residual not reached → Conflicting, `conflicting` = constraints whose rows have the largest residual contributions after the last step; rank < rows with zero residual → Redundant (the dependent rows' constraints listed); else freedoms > 0 → UnderConstrained (free points = points with a nonzero component in the null space basis); else FullyConstrained.
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 ```cpp
 #include "unit.h"
 #include "fluid/sketchsolver.h"
@@ -757,7 +757,7 @@ UNIT_SUITE(sketchSolver)
     u.check(c.status == SketchStatus::Conflicting && c.conflicting.contains(7), "conflicting width named");
 }
 ```
-- [ ] **Step 2: Implement; Step 3: Run; Step 4: Commit** — `git commit -m "Sketch solver with Levenberg-Marquardt and rank status"`
+- [x] **Step 2: Implement; Step 3: Run; Step 4: Commit** — `git commit -m "Sketch solver with Levenberg-Marquardt and rank status"`
 
 ### Task FM5.3: Profiles, extrude and revolve
 
@@ -773,14 +773,14 @@ QVector<Profile> profiles(const Sketch &, QStringList *errors);     // closed lo
 ```
 Extrude faces: caps are planes; each line segment gives a plane, each arc a cylinder (axis = extrude direction). Revolve (about a sketch line): segment perpendicular to the axis → plane; parallel → cylinder (radius = distance); slanted → cone (`k = tan` of its angle to the axis, `s0` where it meets the axis); arc centred on the axis → sphere; other arcs → torus (not wettable). Partial revolve adds two planar end caps. Mesher: side faces of extrudes as `(t, height)` grids; revolved faces as `(t, phi)` grids with fans where a profile point lies on the axis.
 
-- [ ] **Step 1: Tests**: a rectangle with a circular hole gives one profile with one hole; a figure-eight polyline is refused ("profile crosses itself"); extruding a 2x1 rectangle by 3 gives volume 6 and 6 planes; revolving a rectangle [1,2]x[0,1] about the y axis 360 degrees gives a ring with two cylinders and two planes and volume `pi (4 - 1) * 1`; revolving a quarter-circle arc centred on the axis gives a sphere face.
-- [ ] **Step 2: Implement; Step 3: Run; Step 4: Commit** — `git commit -m "Profiles, extrude and revolve features"`
+- [x] **Step 1: Tests**: a rectangle with a circular hole gives one profile with one hole; a figure-eight polyline is refused ("profile crosses itself"); extruding a 2x1 rectangle by 3 gives volume 6 and 6 planes; revolving a rectangle [1,2]x[0,1] about the y axis 360 degrees gives a ring with two cylinders and two planes and volume `pi (4 - 1) * 1`; revolving a quarter-circle arc centred on the axis gives a sphere face.
+- [x] **Step 2: Implement; Step 3: Run; Step 4: Commit** — `git commit -m "Profiles, extrude and revolve features"`
 
 ### Task FM5.4: Sketch UI and `--verify-sketch` route; phase gate
 
-- [ ] **Step 1: UI** (Sketch tab): New sketch (pick XY/XZ/YZ with offset, or a planar face); the viewport animates to look normal to the sketch plane (VP2 transition, Local camera); draw tools Line, Arc, Circle, Rectangle, Polyline with snapping to points (8 px), entity midpoints and the grid; constraint tools for each `ConstraintKind`; dimension tool (click entities, type an expression); entities drawn white when the sketch is fully constrained, blue when free (free points highlighted), red for conflicting constraints (listed in Properties); Finish sketch; Create ▸ Extrude and Revolve take the selected profile.
-- [ ] **Step 2: Route checks**: draw a rectangle with synthetic clicks, add H/V and two dimensions and a fixed corner → status Fully constrained and colour white; delete one dimension → Under-constrained with one freedom; add a conflicting dimension → Conflicting, the constraint named; extrude it as a liquid onto a plate (Place on face) and generate/solve a drop (theta 90, no gravity): the converged energy equals `sphericalCap(V, 90).energy` within 0.5 percent (the shape relaxes to the cap); revolve a profile into a ring liquid in a cylindrical tank and generate without errors.
-- [ ] **Step 3: Full batch; `FM5.txt`; STATUS pointer. Step 4: Commit.**
+- [x] **Step 1: UI** (Sketch tab): New sketch (pick XY/XZ/YZ with offset, or a planar face); the viewport animates to look normal to the sketch plane (VP2 transition, Local camera); draw tools Line, Arc, Circle, Rectangle, Polyline with snapping to points (8 px), entity midpoints and the grid; constraint tools for each `ConstraintKind`; dimension tool (click entities, type an expression); entities drawn white when the sketch is fully constrained, blue when free (free points highlighted), red for conflicting constraints (listed in Properties); Finish sketch; Create ▸ Extrude and Revolve take the selected profile.
+- [x] **Step 2: Route checks**: draw a rectangle with synthetic clicks, add H/V and two dimensions and a fixed corner → status Fully constrained and colour white; delete one dimension → Under-constrained with one freedom; add a conflicting dimension → Conflicting, the constraint named; extrude it as a liquid onto a plate (Place on face) and generate/solve a drop (theta 90, no gravity): the converged energy equals `sphericalCap(V, 90).energy` within 0.5 percent (the shape relaxes to the cap); revolve a profile into a ring liquid in a cylindrical tank and generate without errors.
+- [x] **Step 3: Full batch; `FM5.txt`; STATUS pointer. Step 4: Commit.**
 
 ---
 

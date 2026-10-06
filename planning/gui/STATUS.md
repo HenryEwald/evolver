@@ -10,7 +10,23 @@ Updated: 2026-10-06
 implementation plans beside them; sessions run in the order of
 [MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md),
 with per-phase summaries in `planning/viewport/validation/` and
-`planning/fluid/validation/`. **Last completed: VP5. Next: FM5 (Sketches, extrude and revolve).**
+`planning/fluid/validation/`. **Last completed: FM5. Next: VP6 (Model tree, context menus, hover).**
+FM5 adds typed sketches, an in-house analytic-Jacobian LM solver with rank and
+freedom status, closed profiles and holes, exact extrude/revolve surfaces and
+volumes, and the Sketch workspace with snapping, constraints, dimensions and
+Design Undo. All 788 checks across 38 unit suites pass; the real-window sketch
+route passes 78/78 and the full 104-route batch has zero FAIL and no retries.
+The extruded drop relaxes to the spherical-cap reference within 0.001888 percent
+(the gate is 0.5 percent), with exact agreement from an independent engine and
+fresh CLI at tolerance 1e-12. The fresh native build and CLI smoke pass; engine
+code and protocol are unchanged. D-166 preserves FM3 declared-line documents.
+The matching package has 184/184 verified hashes, passes 22/22 installed GUI
+checks and 14/14 install/uninstall checks on this developer machine; the Chinese
+install path retains the documented ANSI CLI limitation; the Latin Unicode
+path passes 17/17 checks including packaged CLI energy and manual lookup. Initial failures and
+final checks, changed files and package provenance are in
+[FM5 evidence](../fluid/validation/FM5.txt). The next task is VP6.
+
 VP5 adds registry and toolbar icons, the shared-action viewport HUD, System/Dark/
 Light preferences, icon dock captions, short tab labels with full-title tooltips,
 and engine/status chips with an immediate execution indicator. The real-window
@@ -1321,9 +1337,9 @@ card's own gate directory. See the procedure in [session 21](sessions/21.md).
 
 ## Exact next task
 
-Implement VP4 (Section plane) using the viewport plan and its prompt in
+Implement VP6 (Model tree, context menus, hover) using the viewport plan and its prompt in
 [MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md).
-The matching current installer is under `build-package-fm3-complete/`, with
-build provenance and hashes in the FM3 evidence. Public publishing has not
+The matching current installer is under `build-package-fm5-final/`, with
+build provenance and hashes in the FM5 evidence. Public publishing has not
 been requested. Preserve the historical release distribution and D-140's
 installation acceptance and platform limits.

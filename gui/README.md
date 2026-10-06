@@ -1102,3 +1102,35 @@ existing Study workflow. `--verify-fluid-multiphase DIR` runs the numerical
 container, bubble, double-bubble and three-phase wall checks with real graphics.
 Container solve programs explicitly turn conjugate gradients off before their
 refinement schedule, including when a previous engine session enabled it.
+
+## FM5 sketches and sweeps
+
+In Design > Sketch, choose XY, XZ, YZ and an offset expression, or pick a
+planar feature face, then New sketch. The local camera turns normal to the
+plane. Rectangle adds four connected lines with horizontal/vertical constraints.
+Line, centre/start/end Arc (counterclockwise), Circle and Polyline snap to
+points and midpoints within 8 pixels, then to the 0.1 design-unit grid.
+Click the first polyline point again to close it. Construction geometry is
+excluded from profiles and can provide a revolve axis.
+
+Choose Select and a constraint/dimension kind, then click its references in
+order (the displayed point/entity IDs can also be entered). Distances use point
+pairs, H/V use a line, radius/diameter use a circle or arc, and angle uses two
+lines in degrees. Dimensions accept design parameter expressions. Fixed records
+the selected point's position unless an explicit `x,y` is entered. Tangent uses
+`+` or `-` for a line's signed side, and `external` or `internal` for two circles.
+All edits use Design Undo. White means fully constrained; blue shows remaining
+freedoms and highlights free points; red means conflicting. Constraint IDs and
+status appear in Properties. Select a constraint in the list to delete it.
+
+Finish sketch, select a closed profile, then Create > Extrude or Revolve.
+Extrude has a distance expression and a symmetric option. Revolve has an axis
+line and an angle in (0,360], with planar end caps for partial angles. Inner
+loops become holes. Open, branching and intersecting profiles are refused.
+Planar, cylindrical, conical and spherical faces retain exact surface parameters;
+other revolved arcs form torus faces, which cannot be wetted. Place on face and
+the existing Generate/Preview/Apply/Solve workflow also work with sweeps.
+`--verify-sketch DIR` exercises drawing, constraint status and colours, an
+extruded drop relaxing on a plate, and a revolved liquid ring in a tank.
+Existing FM3 declared-line sketches migrate to typed entities and Fixed point
+constraints on load, keeping coordinate parameter expressions (D-166).
