@@ -2473,6 +2473,15 @@ QList<ActionSpec> build()
     }
     list<<make("fluid.solve","Run generated fluid solve","Scripts","Run the visible generated fluid_solve command through Program.","fluid study solve","commands.htm","command definition","model_loaded","","fluid_solve");
     list.last().coverageRow="fluid.study_solve";
+    const QHash<QString,QString> icons={
+        {"startup.load","folder-open"},{"file.dump","save"},
+        {"evolve.go","play"},{"mesh.refine","grid-2x2"},
+        {"viewport.home","house"},{"viewport.selection","focus"},
+        {"viewport.perspective","camera"},{"viewport.section","scissors"}};
+    for(auto &spec:list) {
+        spec.icon=icons.value(spec.id);
+        if(spec.id.startsWith("viewport.") && spec.icon.isEmpty())spec.icon="view-cube";
+    }
     return list;
 }
 

@@ -59,6 +59,7 @@ struct ActionSpec
     QString coverageRow; // Optional grouped operational inventory row.
     QString id;            // the id used in gui/commands/coverage.csv
     QString title,menu,summary,keywords;
+    QString icon;          // optional Theme resource name (VP5 / VD-7)
     QString manualFile,manualAnchor;
     QString capability;    // published capability key; empty means no gate
     bool needsModel=true;

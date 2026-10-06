@@ -7,6 +7,7 @@
 // `Shell::runAction`, which is `Shell::dispatch` (D-031), so a form, a toolbar
 // button and a typed line are the same thing to the engine.
 #include "actions.h"
+#include "theme.h"
 #include "engine.h"
 #include "shell.h"
 #include <QCheckBox>
@@ -60,6 +61,7 @@ ActionForm::ActionForm(const ActionSpec &action,Shell *owner,QWidget *parent)
         setProperty("annotationSession",shell->engine->session);
     }
     setWindowTitle(action.title);
+    if(!action.icon.isEmpty())setWindowIcon(Theme::icon(action.icon));
     auto layout=new QVBoxLayout(this);
     auto summary=new QLabel(action.summary);
     summary->setObjectName("actionSummary");
@@ -487,6 +489,7 @@ ActionSearch::ActionSearch(Shell *owner,QWidget *parent)
             auto item=new QListWidgetItem(QString("%1   [%2]   %3")
                 .arg(action->title,availabilityWord(status.state),
                      action->id.startsWith("viewport.")?action->summary:preview.isEmpty()?action->commandTemplate:preview));
+            if(!action->icon.isEmpty())item->setIcon(Theme::icon(action->icon));
             item->setData(Qt::UserRole,action->id);
             item->setToolTip(describe(*action));
             results->addItem(item);

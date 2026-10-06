@@ -21,6 +21,7 @@
 #include <QMenuBar>
 #include <QStatusBar>
 #include <QToolBar>
+#include "theme.h"
 #include <QTemporaryDir>
 #include <QVBoxLayout>
 #include <QShortcut>
@@ -714,6 +715,33 @@ void Shell::attachEngine(Engine *controller)
                             "developer flags) and restart the engine with them");
         connect(startup,&QAction::triggered,this,[this] { showStartupOptions(); });
         buildSessionControls();
+        // VP5: preserve every operation and use the same actions in menus.
+        const QHash<QString,QString> chromeIcons={
+            {"openModelAction","folder-open"},{"saveSnapshotAction","save"},
+            {"stepAction","step-forward"},{"runAction","play"},{"stopAction","square"},
+            {"forceTerminateAction","octagon-x"},{"refineAction","grid-2x2"},
+            {"actionSearchAction","search"},{"refreshStateAction","refresh-cw"},
+            {"restartEngineAction","power"},{"startupOptionsAction","sliders-horizontal"}};
+        auto windowMenu=menuBar()->actions();
+        QMenu *windowPath=nullptr;
+        for(auto a:windowMenu)if(a->menu() && a->text().remove('&')=="Window")windowPath=a->menu();
+        for(auto bar:findChildren<QToolBar *>()) {
+            bar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+            for(auto a:bar->actions()) {
+                auto button=qobject_cast<QToolButton *>(bar->widgetForAction(a));
+                if(!button || a->isSeparator())continue;
+                QString icon=chromeIcons.value(a->objectName());
+                if(icon.isEmpty() && a->text()=="Reset layout")icon="layout-dashboard";
+                if(icon.isEmpty() && a->text()=="Focus console")icon="terminal";
+                if(icon.isEmpty())icon="settings-2";
+                a->setProperty("themeIcon",icon);a->setIcon(Theme::icon(icon));
+                auto title=a->text().remove('&');
+                a->setToolTip(title+(a->shortcut().isEmpty()?" (Window menu)":" ("+a->shortcut().toString()+")"));
+                button->setAccessibleName(title);
+                if(a->objectName()=="runAction")button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+                if(windowPath)windowPath->addAction(a);
+            }
+        }
         // Capture the complete default workspace, after every panel and
         // toolbar exists. The constructor's snapshot is only the fixture shell.
         QTimer::singleShot(0,this,[this] {
