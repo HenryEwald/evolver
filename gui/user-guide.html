@@ -324,6 +324,13 @@ Energy and fixed-face constants are separate. Results clear on the next
 revision; Export CSV writes every table row with its unit. Contact-vertex and
 guard readings warn when a contact line runs off the drawn wall, or a free
 surface is held by a wall without wetting it.</p>
+<p>To use Virtual work, enable Variable wall offset in Properties, Generate and
+Apply again. The action moves the wall by +/-1e-4 model units, recalculates and
+restores; vertices are re-projected. It subtracts pressure work for fixed body
+volumes. Planar offsets point out of the liquid into the wall; curved offsets
+follow the wall axis. Check stability explicitly runs an eigenvalue probe and
+five Ritz values. Solve first to set pressures. Both actions appear in History
+and are unavailable while the engine is running.</p>
 <h2 id="fluid-sketch">Sketches, extrude and revolve</h2>
 <p>In Design &gt; Sketch choose XY, XZ or YZ with an offset expression, or pick
 a planar feature face, then New sketch. The local camera turns to the sketch

@@ -3099,3 +3099,22 @@ typed sketch JSON on the next save. Missing references and invalid expressions
 still refuse loading; malformed typed sketches receive no general fallback.
 The format version remains 1. This preserves the earlier supported subset while
 implementing D-143's in-house sketch solver, with no engine or protocol change.
+
+## D-167 - FM6 constrained virtual work (2026-10-06)
+
+Plain CLI evidence `planning/fluid/validation/FM6.3-cli-offset-first.txt` shows
+that parameter assignment plus `recalc` reprojects contact vertices, but does
+not enforce body target volumes. On the radius-1 bridge the plan's raw energy
+difference is -3.1540632940907365 in model units, twice the expected -pi r
+(r = 0.5021965 in model units). That sequence cannot meet FM6's 2 percent gate.
+Subtract fixed-volume pressure work from each perturbed energy:
+`total_energy - sum(body where volfixed,pressure*(volume-target))`.
+The CLI accepts the aggregate and gives -1.5774998423223607, with the original
+offset and contact coordinates restored. No extra solve, engine or protocol
+change is needed. The visible action retains the +/-1e-4, recalc and restore
+sequence and reports its pressure-work correction. Offset direction for a
+planar contact is the liquid outward normal into the wall; curved offsets use
+the wall's geometric axis. This makes negative bridge forces pulling forces
+on both plates, consistent with the required -pi r oracle. A positive offset
+moves an upper bridge plate upwards. Report contact angles still use the wall
+normal into the liquid.

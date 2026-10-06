@@ -20,7 +20,7 @@ RevolutionFrame chooseSphereAxis(const RevolutionFrame &f,const Vec3 &mean) {
     auto r=f;const auto basis=frame(f.c0,mean);r.a=basis.eu;
     const auto transverse=frame(f.c0,r.a);r.e1=transverse.eu;r.e2=transverse.ev;return r;
 }
-FieldText revolutionField(Density d,const RevolutionFrame &f,const Vec3 &g,bool runtimeGravity) {
+FieldText revolutionField(Density d,const RevolutionFrame &f,const Vec3 &g,bool runtimeGravity,const QString &offset,Vec3 direction) {
     const int n=6;const Poly s=Poly::var(n,0),F=Poly::var(n,1),G=Poly::var(n,2);
     const Poly ga=Poly::var(n,3),g1=Poly::var(n,4),g2=Poly::var(n,5);
     const Poly one=Poly::constant(n,1),zero=Poly::zero(n);
@@ -46,13 +46,16 @@ FieldText revolutionField(Density d,const RevolutionFrame &f,const Vec3 &g,bool 
     auto B=density.zeroMeanIntegral()*Poly::constant(n,-o);
     for(auto i=B.modes.begin();i!=B.modes.end();++i){i.value().first=reduce(i.value().first);i.value().second=reduce(i.value().second);}
     auto number=[](double v){return QString::number(v,'g',17);};
-    const QString y[3]={"(x-("+number(f.c0.x)+"))","(y-("+number(f.c0.y)+"))","(z-("+number(f.c0.z)+"))"};
+    auto origin=[&](double c,double dir){return number(c)+(offset.isEmpty()?QString():"+("+number(dir)+")*"+offset);};
+    const QString c0[3]={origin(f.c0.x,direction.x),origin(f.c0.y,direction.y),origin(f.c0.z,direction.z)};
+    const QString y[3]={"(x-("+c0[0]+"))","(y-("+c0[1]+"))","(z-("+c0[2]+"))"};
     auto dotText=[&](Vec3 v,const QStringList &coords){return "("+number(v.x)+"*"+coords[0]+"+"+number(v.y)+"*"+coords[1]+"+"+number(v.z)+"*"+coords[2]+")";};
     const QString st=dotText(f.a,{y[0],y[1],y[2]});
     const QString r2="("+y[0]+"^2+"+y[1]+"^2+"+y[2]+"^2-("+st+")^2)",rt="sqrt("+r2+")";
     const QString C="("+dotText(f.e1,{y[0],y[1],y[2]})+"/"+rt+")",S="("+dotText(f.e2,{y[0],y[1],y[2]})+"/"+rt+")";
     QStringList vars{st,rt,"("+number(dot(g,f.c0))+")","("+number(dot(g,f.a))+")","("+number(dot(g,f.e1))+")","("+number(dot(g,f.e2))+")"};
     if(runtimeGravity){vars[2]=dotText(f.c0,{"gx","gy","gz"});vars[3]=dotText(f.a,{"gx","gy","gz"});vars[4]=dotText(f.e1,{"gx","gy","gz"});vars[5]=dotText(f.e2,{"gx","gy","gz"});}
+    if(!offset.isEmpty())vars[2]="("+vars[2]+"+"+offset+"*"+(runtimeGravity?dotText(direction,{"gx","gy","gz"}):number(dot(g,direction)))+")";
     QString bt="0",cm="1",sm="0";
     for(int m=1;m<=3;++m){auto nextC="("+cm+"*"+C+"-"+sm+"*"+S+")",nextS="("+sm+"*"+C+"+"+cm+"*"+S+")";cm=nextC;sm=nextS;
         if(B.modes.contains(m)){const auto coeff=B.modes[m];if(!coeff.first.terms.isEmpty())bt+="+("+coeff.first.text(vars)+")*"+cm;if(!coeff.second.terms.isEmpty())bt+="+("+coeff.second.text(vars)+")*"+sm;}
@@ -61,7 +64,7 @@ FieldText revolutionField(Density d,const RevolutionFrame &f,const Vec3 &g,bool 
     const double av[]={f.a.x,f.a.y,f.a.z};FieldText result;
     for(int j=0;j<3;++j){result.c[j]="("+A.text(vars)+")*"+ax[j]+"/"+r2+"+("+bt+")*"+number(av[j]);result.p[j]=Poly::zero(3);}
     // curl(c0 x x)/6 = c0/3 supplies the translated content term.
-    if(d==Density::Content){result.c[0]+="+("+number(f.c0.y)+"*z-"+number(f.c0.z)+"*y)/6";result.c[1]+="+("+number(f.c0.z)+"*x-"+number(f.c0.x)+"*z)/6";result.c[2]+="+("+number(f.c0.x)+"*y-"+number(f.c0.y)+"*x)/6";}
+    if(d==Density::Content){result.c[0]+="+(("+c0[1]+")*z-("+c0[2]+")*y)/6";result.c[1]+="+(("+c0[2]+")*x-("+c0[0]+")*z)/6";result.c[2]+="+(("+c0[0]+")*y-("+c0[1]+")*x)/6";}
     result.evaluate=[A,B,f,g,d](const Vec3 &x){const auto y=x-f.c0;const double s=dot(f.a,y),rho=norm(y-f.a*s),phi=std::atan2(dot(f.e2,y),dot(f.e1,y));
         QVector<double> vars{s,rho,dot(g,f.c0),dot(g,f.a),dot(g,f.e1),dot(g,f.e2)};double b=0;
         for(auto i=B.modes.cbegin();i!=B.modes.cend();++i)b+=i.value().first.evaluate(vars)*std::cos(i.key()*phi)+i.value().second.evaluate(vars)*std::sin(i.key()*phi);

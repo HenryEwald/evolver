@@ -1,6 +1,8 @@
 #include "unit.h"
 #include "fluid/results.h"
 #include <QJsonArray>
+#include "fluidfixture.h"
+#include <QFile>
 UNIT_SUITE(fluidResults) {
     Fluid::GeneratedStudy s;s.scales={0.07,0.002,0,false};s.bodyNames["1"]="Drop";
     Fluid::GeneratedStudy::Wall wall;wall.label="1";wall.body="1";wall.name="Plate";wall.area="wet";wall.length="line";wall.tension="sigma";s.reportWalls={wall};
@@ -19,4 +21,15 @@ UNIT_SUITE(fluidResults) {
     s.reportWalls[0].face.surface.axis={0,0,1};Fluid::Loop loop;loop.points={{-0.001,-0.001,0},{0.001,-0.001,0},{0.001,0.001,0},{-0.001,0.001,0}};s.reportWalls[0].face.loops={loop};
     report.vertices.append({"1","1",{2,0,0}});report.guards["1"]=1;
     const auto warned=Fluid::toPhysical(s,state,report);u.check(warned.warnings.contains("the contact line has run off Plate")&&warned.warnings.contains("the free surface is held by Plate without wetting it"),"explicit vertex and guard warnings");
+}
+UNIT_SUITE(fluidResultsActions) {
+    auto d=bridgeDesign();d.features[1].variableOffset="enabled";const auto s=Fluid::generate(d);
+    bool parameter=false,content=false;for(auto p:s.model.parameters)parameter|=p.name=="delta_Top";
+    for(auto c:s.model.constraints)if(c.formula.contains("delta_Top")){for(auto x:c.integrands.content)content|=x.contains("delta_Top");}
+    u.check(parameter&&content,"variable wall offset in parameter, formula and content field");
+    const auto command=Fluid::virtualWorkCommand("delta_Top");u.check(command.count("recalc")==3&&command.contains("fluid_virtual_work delta_Top")&&command.contains("0.0001"),"virtual work explicit plus minus restore command");
+    auto stability=Fluid::parseStability("\nEigencounts: 1 <, 0 ==, 99 >\nfluid_ritz 1 -0.2\n");
+    u.check(stability.valid&&stability.negative==1&&stability.values.size()==1,"stability inertia and Ritz parse");
+    u.check(!Fluid::parseStability("no inertia").valid,"missing inertia not Stable");
+    const auto path=qEnvironmentVariable("FM6_OFFSET_FIXTURE");if(!path.isEmpty()){QFile f(path);u.check(f.open(QIODevice::WriteOnly)&&f.write(Fluid::emitDatafile(s))>0,"CLI offset fixture written");}
 }

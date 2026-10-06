@@ -126,10 +126,13 @@ public:
     void refreshDesignGhosts();
     QWidget *buildFluidResults();
     bool updateFluidReport();
+    bool runFluidResultsAction(const QString &,const QString &offset={});
+    bool submitFluidResults(const QString &command,const QString &operation);
     bool exportFluidResults(const QString &);
     void finishFluidResults(const QString &);
     void retireFluidResults();
     std::optional<Fluid::PhysicalResults> fluidResults;
+    std::optional<Fluid::PhysicalResults> fluidResultsBase;
     QString fluidResultsStatus,fluidResultsPending,fluidResultsOperation;
     QTemporaryDir fluidResultsDirectory;
     quint64 fluidResultsGeneration=0,fluidResultsRevision=0;

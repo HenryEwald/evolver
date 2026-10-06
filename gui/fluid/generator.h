@@ -6,7 +6,7 @@
 namespace Fluid {
 struct GenerateOptions { bool closeWettedFaces = false; };   // closed variant for the self-check only
 struct GeneratedStudy {
-    struct Wall { QString label, guard, body, name, area, length, tension, theta, offset; Face face; QVector<QString> normal; bool planar=true; };
+    struct Wall { QString label, guard, body, name, area, length, tension, theta, offset; Face face; Vec3 offsetDirection; QVector<QString> normal; bool planar=true; };
     QVector<Wall> reportWalls;
     QMap<QString,QString> bodyNames;
     Authoring::ModelDocument model;

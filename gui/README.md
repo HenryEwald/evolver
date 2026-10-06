@@ -1173,3 +1173,12 @@ the contact-line tension contribution; curved walls use virtual work.
 Results clear on a later revision. Export CSV writes every table row with units.
 Explicit contact-vertex and guard-count readings warn about running off a wall
 or a free surface held by a guard without wetting it. No report runs on refresh.
+
+Mark a wall's Variable wall offset in Properties, then Generate and Apply to
+enable Results > Virtual work. It moves the wall by +/-1e-4 model units,
+recalculates and restores; vertices are re-projected. Fixed-volume pressure
+work is subtracted from the perturbed energies (D-167). Planar offsets point
+out of the liquid into the wall; curved offsets follow the wall axis.
+Check stability explicitly runs eigenprobe -1e-6 and ritz(-1e-3,5), showing the
+negative count and five Ritz values. Solve first to establish body pressures.
+Both actions are unavailable while the engine runs and are recorded in History.

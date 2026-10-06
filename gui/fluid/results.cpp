@@ -1,6 +1,8 @@
 #include "results.h"
 #include "vecmath.h"
 #include <QJsonArray>
+#include <QRegularExpression>
+#include "../actions.h"
 namespace Fluid {
 namespace {
 double number(const QJsonValue &v){bool ok=false;double n=v.toString().toDouble(&ok);return ok&&std::isfinite(n)?n:NAN;}
@@ -36,7 +38,7 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
             if(w.planar)p.normalForce=(pressures.value(w.body,NAN)*quantities.value(w.area,NAN)-parameters.value(w.tension,NAN)*r.sinWeightedLength)*S*L;
         }
         for(const auto &v:report.vertices)if(v.wall==w.label&&v.body==w.body){
-            auto point=v.point*L;const double delta=parameters.value(w.offset,0)*L;point=point-w.face.surface.axis*delta;
+            auto point=v.point*L;const double delta=parameters.value(w.offset,0)*L;point=point-w.offsetDirection*delta;
             bool contained=true;
             if(w.planar)contained=inside(point,w.face);
             else if(w.face.surface.type!=SurfaceType::Sphere&&!w.face.loops.isEmpty()){
@@ -67,6 +69,20 @@ QVector<ResultRow> resultRows(const PhysicalResults &r,const Units &u) {
     rows.append({"Capillary number","not applicable (static equilibrium)","1"});
     if(!r.stability.isEmpty())rows.append({"Stability",r.stability,"1"});
     return rows;
+}
+QString virtualWorkCommand(const QString &parameter) {
+    return Actions::preview(*Actions::find("fluid.virtual_work"),{{"offset",parameter}},nullptr);
+}
+QString stabilityCommand() {
+    return Actions::preview(*Actions::find("analysis.eigenprobe"),{{"probe","-1e-6"}},nullptr)+"; "+
+        Actions::preview(*Actions::find("analysis.ritz"),{{"shift","-1e-3"},{"count","5"}},nullptr)+"; for (fluid_ritz_index := 1; fluid_ritz_index <= 5; fluid_ritz_index += 1) { printf \"fluid_ritz %d %.17g\\n\",fluid_ritz_index,eigenvalues[fluid_ritz_index]; }";
+}
+StabilityResult parseStability(const QString &text) {
+    StabilityResult r;const auto counts=QRegularExpression("Eigencounts:\\s*(\\d+)\\s*<,\\s*(\\d+)\\s*==,\\s*(\\d+)\\s*>").match(text);
+    if(counts.hasMatch()){r.valid=true;r.negative=counts.captured(1).toInt();}
+    auto values=QRegularExpression("(?:^|\\n)fluid_ritz \\d+ ([-+0-9.eE]+)").globalMatch(text);
+    while(values.hasNext()){bool ok=false;const auto v=values.next().captured(1).toDouble(&ok);if(ok&&std::isfinite(v))r.values.append(v);else r.valid=false;}
+    return r;
 }
 QByteArray toCsv(const PhysicalResults &r,const Units &u) {
     QByteArray csv="quantity,value,unit\n";

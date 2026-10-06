@@ -35,7 +35,7 @@ bool inside(Vec3 p,const Face &wall,double tolerance) {
     }
     return contained;
 }
-struct Contact {int face;const Feature *wall;Face wallFace;Id constraint,guard;QVector<Id> instances;QString theta;PlaneFrame frame;RevolutionFrame revolution;bool curved=false;};
+struct Contact {int face;const Feature *wall;Face wallFace;Id constraint,guard;QVector<Id> instances;QString theta,offset;Vec3 offsetDirection;PlaneFrame frame;RevolutionFrame revolution;bool curved=false;};
 bool onSurface(Vec3 p,const Face &face,double tolerance) {
     auto y=p-face.surface.point;const auto &s=face.surface;
     if(s.type==SurfaceType::Plane)return std::fabs(dot(y,s.axis))<=tolerance;
@@ -56,6 +56,21 @@ QVector<QString> gravityField(const PlaneFrame &f) {
     const QStringList names{"x","y","z","gx","gy","gz"};
     return {(global*f.ev.x).text(names),(global*f.ev.y).text(names),(global*f.ev.z).text(names)};
 }
+}
+static QVector<QString> variablePlaneField(Density density,const PlaneFrame &f,const QString &offset,Vec3 direction) {
+    // Preserve y.n/3 + c0.n/3 and G=g.c0 symbolically at the shifted origin.
+    const int n=6;const auto u=Poly::var(n,0),v=Poly::var(n,1),delta=Poly::var(n,5);
+    const Poly gx=Poly::var(n,2),gy=Poly::var(n,3),gz=Poly::var(n,4);
+    auto coord=[&](double o,double eu,double ev,double dir){return Poly::constant(n,o)+u*eu+v*ev+delta*dir;};
+    const auto x=coord(f.origin.x,f.eu.x,f.ev.x,direction.x),y=coord(f.origin.y,f.eu.y,f.ev.y,direction.y),z=coord(f.origin.z,f.eu.z,f.ev.z,direction.z);
+    auto p=Poly::constant(n,1);
+    if(density==Density::Content)p=(x*f.n.x+y*f.n.y+z*f.n.z)*(1.0/3);
+    if(density==Density::Gravity){const auto ht=gx*x+gy*y+gz*z;p=ht*ht*(gx*f.n.x+gy*f.n.y+gz*f.n.z)*(-0.5);}
+    const auto X=Poly::var(7,0),Y=Poly::var(7,1),Z=Poly::var(7,2),D=Poly::var(7,6);
+    auto local=[&](Vec3 e){return X*e.x+Y*e.y+Z*e.z-Poly::constant(7,dot(f.origin,e))-D*dot(direction,e);};
+    const auto field=p.integrate(0).compose({local(f.eu),local(f.ev),Poly::var(7,3),Poly::var(7,4),Poly::var(7,5),D});
+    const QStringList vars{"x","y","z","gx","gy","gz",offset};
+    return {(field*f.ev.x).text(vars),(field*f.ev.y).text(vars),(field*f.ev.z).text(vars)};
 }
 static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &options,const Scales *common=nullptr,InterfaceMeshCache *cache=nullptr,const QString &suffix={},bool nested=false) {
     GeneratedStudy out;out.model=Authoring::ModelDocument::linearSoapFilm();out.program=Authoring::ProgramDocument::empty();
@@ -162,6 +177,16 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         if(corner)out.errors.append("contact line on "+c.wall->name+" meets the corner with "+d.feature(wall.feature)->name);
     }
     if(!out.errors.isEmpty())return out;
+    for(auto &c:contacts)if(!c.wall->variableOffset.isEmpty()) {
+        c.offset="delta_"+name(c.wall->name);c.offsetDirection=c.curved?c.wallFace.surface.axis:c.frame.n;
+        for(const auto &previous:contacts)if(previous.wall->id==c.wall->id&&!previous.offset.isEmpty()){c.offsetDirection=previous.offsetDirection;break;}
+        bool exists=false;for(const auto &p:out.model.parameters)exists|=p.name==c.offset;if(!exists)parameter(c.offset,"0");
+        auto shifted=[&](QString text){const QStringList axes{"x","y","z"};const double direction[]={c.offsetDirection.x,c.offsetDirection.y,c.offsetDirection.z};for(int j=0;j<3;++j)text.replace(QRegularExpression("\\b"+axes[j]+"\\b"),"("+axes[j]+"-("+num(direction[j])+")*"+c.offset+")");return text;};
+        for(auto &constraint:out.model.constraints)if(constraint.authorId==c.constraint||constraint.authorId==c.guard) {
+            constraint.formula=shifted(constraint.formula);
+            if(!options.closeWettedFaces&&constraint.authorId==c.constraint){constraint.integrands.content.clear();const auto field=c.curved?revolutionField(Density::Content,c.revolution,g,false,c.offset,c.offsetDirection):FieldText{};const auto components=c.curved?QVector<QString>{field.c[0],field.c[1],field.c[2]}:variablePlaneField(Density::Content,c.frame,c.offset,c.offsetDirection);for(const auto &component:components)constraint.integrands.content.append("-("+component+")");}
+        }
+    }
     struct Pin {int face;PlaneFrame frame;double radius;Id boundary;QVector<Vec3> points;QVector<Id> segments;};QVector<Pin> pins;
     double volconst=0;
     if(!options.closeWettedFaces)for(const auto &c:contacts) {
@@ -261,14 +286,17 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     for(auto &c:contacts)if(!options.closeWettedFaces) {
         const QString suffix=fluidName+"_"+name(c.wall->name)+"_"+QString::number(c.wallFace.index);
         const auto wet=c.curved?revolutionField(Density::Wetting,c.revolution,g):planeField(Density::Wetting,c.frame,g);
+        QVector<QString> wetText{wet.c[0],wet.c[1],wet.c[2]};
+        if(!c.offset.isEmpty()){if(c.curved){const auto field=revolutionField(Density::Wetting,c.revolution,g,false,c.offset,c.offsetDirection);wetText={field.c[0],field.c[1],field.c[2]};}else wetText=variablePlaneField(Density::Wetting,c.frame,c.offset,c.offsetDirection);}
         QVector<QString> correction;
-        if(c.curved){const auto w=revolutionField(Density::Gravity,c.revolution,g,true);correction={w.c[0],w.c[1],w.c[2]};}else correction=gravityField(c.frame);
-        c.instances={instance("wetting_"+suffix,"edge_vector_integral","-"+tension+"*cos("+c.theta+"*pi/180)",{wet.c[0],wet.c[1],wet.c[2]}),
+        if(c.curved){const auto w=revolutionField(Density::Gravity,c.revolution,g,true,c.offset,c.offsetDirection);correction={w.c[0],w.c[1],w.c[2]};}else correction=c.offset.isEmpty()?gravityField(c.frame):variablePlaneField(Density::Gravity,c.frame,c.offset,c.offsetDirection);
+        c.instances={instance("wetting_"+suffix,"edge_vector_integral","-"+tension+"*cos("+c.theta+"*pi/180)",wetText),
           instance("gravity_wall_"+suffix,"edge_vector_integral",bondName,correction),
-          instance("wetted_area_"+suffix,"edge_vector_integral","1",{wet.c[0],wet.c[1],wet.c[2]},"info_only"),
+          instance("wetted_area_"+suffix,"edge_vector_integral","1",wetText,"info_only"),
           instance("contact_length_"+suffix,"edge_length","1",{},"info_only")};
         GeneratedStudy::Wall w;w.label=out.model.constraint(c.constraint)->sourceLabel;w.guard=out.model.constraint(c.guard)->sourceLabel;
         w.body="1";w.name=c.wall->name;w.face=c.wallFace;w.planar=!c.curved;w.theta=c.theta;w.tension=tension;
+        w.offset=c.offset;w.offsetDirection=c.offsetDirection;
         w.area="wetted_area_"+suffix;w.length="contact_length_"+suffix;
         if(!c.curved)w.normal={num(-c.frame.n.x),num(-c.frame.n.y),num(-c.frame.n.z)};
         else {
@@ -278,6 +306,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             QVector<QString> n;for(int j=0;j<3;++j){QString v=y[j];if(r.type!=SurfaceType::Sphere)v+="-("+axial+")*"+num(a[j]);if(r.type==SurfaceType::Cone)v+="-"+num(r.k*r.k*a[j])+"*("+axial+"-("+num(r.s0)+"))";n.append("("+v+")");}
             const auto len="sqrt(("+n[0]+")^2+("+n[1]+")^2+("+n[2]+")^2)";for(const auto &v:n)w.normal.append((r.liquidOutside?"":"-")+v+"/"+len);
         }
+        if(c.curved&&!c.offset.isEmpty()){const QStringList axes{"x","y","z"};const double dirs[]={c.offsetDirection.x,c.offsetDirection.y,c.offsetDirection.z};for(auto &component:w.normal)for(int j=0;j<3;++j)component.replace(QRegularExpression("\\b"+axes[j]+"\\b"),"("+axes[j]+"-("+num(dirs[j])+")*"+c.offset+")");}
         out.reportWalls.append(w);
     }
     auto on=[&](int v,const Contact &c){
