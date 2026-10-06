@@ -12,6 +12,7 @@ Vec3 centre(const Loop &l){Vec3 c;for(auto p:l.points)c=c+p;return c*(1.0/l.poin
 bool circular(const Loop &l){return !l.curveKind.isEmpty()&&std::all_of(l.curveKind.cbegin(),l.curveKind.cend(),[](int k){return k==1;});}
 QVector<Vec3> sampled(const Loop &l,double h) {
     QVector<Vec3> result;
+    if(l.sampled)return l.points;
     if(circular(l)) {
         const Vec3 c=centre(l),u=unit(l.points[0]-c),n=unit(cross(l.points[1]-l.points[0],l.points[2]-l.points[0])),v=cross(n,u);
         const double r=norm(l.points[0]-c);const int count=qMax(3,int(std::ceil(2*M_PI*r/h)));
@@ -22,6 +23,7 @@ QVector<Vec3> sampled(const Loop &l,double h) {
 }
 double area(const Face &f) {
     const auto &s=f.surface;
+    if(f.patch)return f.patchWidth*f.patchHeight;
     if(s.type==SurfaceType::Sphere){if(f.loops.isEmpty())return 4*M_PI*s.radius*s.radius;const double z=dot(centre(f.loops[0])-s.point,s.axis);return 2*M_PI*s.radius*(s.radius-z);}
     if(s.type==SurfaceType::Cylinder)return 2*M_PI*s.radius*norm(centre(f.loops[1])-centre(f.loops[0]));
     if(s.type==SurfaceType::Cone){const double z0=dot(centre(f.loops[0])-s.point,s.axis),z1=dot(centre(f.loops[1])-s.point,s.axis);return M_PI*(s.k*(z0-s.s0)+s.k*(z1-s.s0))*std::fabs(z1-z0)*std::sqrt(1+s.k*s.k);}
@@ -34,7 +36,8 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
     for(int fi:faces) {
         if(fi<0||fi>=solid.faces.size()){md.errors.append("invalid face index");continue;}
         const auto &f=solid.faces[fi];double smallest=0;total+=area(f);
-        if(f.surface.type==SurfaceType::Sphere)smallest=2*f.surface.radius;
+        if(f.patch)smallest=qMin(f.patchWidth,f.patchHeight);
+        else if(f.surface.type==SurfaceType::Sphere)smallest=2*f.surface.radius;
         else if(f.surface.type==SurfaceType::Cone)smallest=qMin(2*M_PI*qMin(norm(f.loops[0].points[0]-centre(f.loops[0])),norm(f.loops[1].points[0]-centre(f.loops[1]))),norm(centre(f.loops[1])-centre(f.loops[0])));
         else if(f.surface.type==SurfaceType::Cylinder)smallest=qMin(2*M_PI*f.surface.radius,norm(centre(f.loops[1])-centre(f.loops[0])));
         else if(f.surface.type==SurfaceType::Plane) {
@@ -55,14 +58,21 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
     auto triangle=[&](int a,int b,int c,int fi){const auto &f=solid.faces[fi];const Vec3 p=m.vertices[a].p,q=m.vertices[b].p,r=m.vertices[c].p;Vec3 n=f.outward;
         if(f.surface.type==SurfaceType::Sphere)n=((p+q+r)*(1.0/3)-f.surface.point)*(f.outwardAway?1:-1);
         if(f.surface.type==SurfaceType::Cylinder||f.surface.type==SurfaceType::Cone){auto y=(p+q+r)*(1.0/3)-f.surface.point;n=(y-f.surface.axis*dot(y,f.surface.axis));if(f.surface.type==SurfaceType::Cone)n=n-f.surface.axis*(norm(n)*f.surface.k);n=n*(f.outwardAway?1:-1);}
+        if(f.surface.type==SurfaceType::Torus){auto y=(p+q+r)*(1.0/3)-f.surface.point;auto radial=unit(y-f.surface.axis*dot(y,f.surface.axis));n=(y-radial*f.surface.radius)*(f.outwardAway?1:-1);}
         if(dot(cross(q-p,r-p),n)<0)std::swap(b,c);
+        if(a==b||b==c||a==c||norm(cross(q-p,r-p))<h*h*1e-14)return;
         m.triangles.append({{a,b,c},fi});};
     int coneCount=0;
-    for(const auto &f:solid.faces)if(f.surface.type==SurfaceType::Cone)for(const auto &l:f.loops)coneCount=qMax(coneCount,int(std::ceil(2*M_PI*norm(l.points[0]-centre(l))/h)));
+    for(const auto &f:solid.faces)if(f.surface.type==SurfaceType::Cone&&!f.patch)for(const auto &l:f.loops)coneCount=qMax(coneCount,int(std::ceil(2*M_PI*norm(l.points[0]-centre(l))/h)));
     auto boundarySamples=[&](const Loop &l){if(!coneCount||!circular(l))return sampled(l,h);QVector<Vec3> result;auto c=centre(l),u=unit(l.points[0]-c),n=unit(cross(l.points[1]-l.points[0],l.points[2]-l.points[0])),v=cross(n,u);const double r=norm(l.points[0]-c);for(int i=0;i<coneCount;++i){double t=2*M_PI*i/coneCount;result.append(c+(u*std::cos(t)+v*std::sin(t))*r);}return result;};
     for(int fi:faces) {
         const auto &f=solid.faces[fi];const auto &s=f.surface;
-        if(s.type==SurfaceType::Plane) {
+        if(f.patch) {
+            const int cols=qMax(f.patchCols,int(std::ceil(std::sqrt(2.0)*f.patchWidth/h))),rows=qMax(f.patchRows,int(std::ceil(std::sqrt(2.0)*f.patchHeight/h)));
+            QVector<QVector<int>> grid(cols+1,QVector<int>(rows+1));
+            for(int i=0;i<=cols;++i)for(int j=0;j<=rows;++j)grid[i][j]=vertex(f.patch(double(i)/cols,double(j)/rows),fi);
+            for(int i=0;i<cols;++i)for(int j=0;j<rows;++j){triangle(grid[i][j],grid[i+1][j],grid[i+1][j+1],fi);triangle(grid[i][j],grid[i+1][j+1],grid[i][j+1],fi);}
+        } else if(s.type==SurfaceType::Plane) {
             // A tensor grid avoids the long, thin diagonals produced by earcut
             // on a densely sampled rectangle. Use the same boundary counts as
             // sampled(), so adjacent faces retain identical welded vertices.
@@ -117,6 +127,8 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
             Vec3 p=(a+b)*0.5;const auto &s=solid.faces[t.face].surface;
             if(s.type==SurfaceType::Sphere)p=s.point+unit(p-s.point)*s.radius;
             else if(s.type==SurfaceType::Cone){auto y=p-s.point;const double z=dot(y,s.axis);p=s.point+s.axis*z+unit(y-s.axis*z)*(s.k*(z-s.s0));}
+            else if(s.type==SurfaceType::Cylinder&&solid.faces[t.face].patch){auto y=p-s.point;p=s.point+s.axis*dot(y,s.axis)+unit(y-s.axis*dot(y,s.axis))*s.radius;}
+            else if(s.type==SurfaceType::Torus){auto y=p-s.point;auto radial=unit(y-s.axis*dot(y,s.axis));auto c=s.point+radial*s.radius;p=c+unit(p-c)*s.minor;}
             else if(s.type==SurfaceType::Cylinder){const auto &f=solid.faces[t.face];const auto lo=centre(f.loops[0]),hi=centre(f.loops[1]);const double fraction=dot(p-lo,s.axis)/dot(hi-lo,s.axis);const auto c=lo+(hi-lo)*fraction;auto y=p-c;p=c+unit(y-s.axis*dot(y,s.axis))*s.radius;}
             splits[key]=vertex(p,t.face);
         }

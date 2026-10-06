@@ -2,6 +2,7 @@
 #include "evaluator.h"
 #include "vecmath.h"
 #include "units.h"
+#include "profiles.h"
 #include <QJsonArray>
 namespace Fluid {
 std::optional<Feature> tankFill(const FluidDesign &d,const Id &id,const Id &fluid,const QString &height,bool fraction,QString *error) {
@@ -50,31 +51,10 @@ QVector<Solid> evaluate(const FluidDesign &d,QStringList *diagnostics) {
         Vec3 axis{val(f.rotationAxis.x),val(f.rotationAxis.y),val(f.rotationAxis.z)};
         const double angle=val(f.rotationDegrees)*M_PI/180;
         if(norm(axis)==0)errors.append(f.name+": rotation axis must be nonzero");else axis=unit(axis);
-        auto rotate=[&](Vec3 p){return p*std::cos(angle)+cross(axis,p)*std::sin(angle)+axis*(dot(axis,p)*(1-std::cos(angle)));};
+        auto rotate=[=](Vec3 p){return p*std::cos(angle)+cross(axis,p)*std::sin(angle)+axis*(dot(axis,p)*(1-std::cos(angle)));};
         Solid s;s.feature=f.id;s.role=f.role;
         if(f.role==Role::PinnedEdge&&!f.sketch.isEmpty()) {
-            // FM3 accepts a declared polygon of fixed line coordinates. FM5
-            // supplies the constrained sketch solver and interactive editor.
-            const Sketch *sketch=nullptr;for(const auto &candidate:d.sketches)if(candidate.id==f.sketch)sketch=&candidate;
-            if(!sketch)errors.append(f.name+": pinned sketch is missing");
-            else if(!sketch->toJson().value("constraints").toArray().isEmpty())errors.append(f.name+": constrained sketches require the FM5 solver");
-            else {
-                QMap<int,Vec3> points;const auto raw=sketch->toJson();const QString planeName=raw.value("plane").toString("xy").toLower();
-                const double offset=val(raw.value("offset").toVariant().toString().isEmpty()?"0":raw.value("offset").toVariant().toString(),true);
-                auto coordinate=[&](const QJsonValue &v){return val(v.toVariant().toString(),true);};
-                for(auto entry:raw.value("points").toArray()){auto p=entry.toObject();const double x=coordinate(p["x"]),y=coordinate(p["y"]);points[p["id"].toInt()]=planeName=="xz"?Vec3{x,offset,y}:planeName=="yz"?Vec3{offset,x,y}:Vec3{x,y,offset};}
-                QVector<Vec3> polygon;int first=-1,last=-1;
-                for(auto entry:raw.value("entities").toArray()){auto line=entry.toObject();if(line.value("construction").toBool())continue;const int a=line["a"].toInt(-1),b=line["b"].toInt(-1);
-                    if(line["kind"].toString().toLower()!="line"||!points.contains(a)||!points.contains(b)||a==b||(last!=-1&&last!=a)){errors.append(f.name+": pinned sketch must be an ordered closed line loop");break;}
-                    if(first==-1)first=a;
-                    polygon.append(points[a]);last=b;
-                }
-                if(polygon.size()<3||last!=first)errors.append(f.name+": pinned sketch must be a closed line loop");
-                else {const auto n=unit(cross(polygon[1]-polygon[0],polygon[2]-polygon[0]));bool convex=norm(n)>0;
-                    for(int j=0;j<polygon.size();++j){const auto a=polygon[j],b=polygon[(j+1)%polygon.size()],c=polygon[(j+2)%polygon.size()];convex&=norm(b-a)>0&&dot(cross(b-a,c-b),n)>0;for(int k=0;k<polygon.size();++k)convex&=dot(cross(b-a,polygon[k]-a),n)>=-1e-20;for(int k=j+1;k<polygon.size();++k)convex&=norm(a-polygon[k])>0;}
-                    if(!convex)errors.append(f.name+": pinned line loop must be a nondegenerate convex polygon");else s.faces={plane(f.id,0,n,polygon)};}
-                if(planeName!="xy"&&planeName!="xz"&&planeName!="yz")errors.append(f.name+": pinned sketch plane must be XY, XZ or YZ");
-            }
+            auto swept=sketchSolid(d,f,e,&errors);if(swept)s=*swept;
         } else switch(f.kind) {
         case FeatureKind::Box:case FeatureKind::Plate:case FeatureKind::BoxTank: {
             const double w=dim("width"),depth=dim("depth");
@@ -131,11 +111,11 @@ QVector<Solid> evaluate(const FluidDesign &d,QStringList *diagnostics) {
             break;
         }
         case FeatureKind::Ring: {const double r=dim("radius");auto a=disk(f.id,0,r,0,{0,0,1});s.faces={a};break;}
-        case FeatureKind::Extrude:case FeatureKind::Revolve:errors.append(f.name+": sketches arrive in FM5");break;
+        case FeatureKind::Extrude:case FeatureKind::Revolve:{auto swept=sketchSolid(d,f,e,&errors);if(swept)s=*swept;break;}
         }
         if(f.dims.contains("target_volume")) {const double volume=val(f.dims["target_volume"])*toSI(Quantity::Volume,d.units.length,1);if(!(volume>0))errors.append(f.name+": target volume must be positive");else s.volume=volume;}
         if(errors.size()!=before)continue;
-        for(int i=0;i<s.faces.size();++i){auto &a=s.faces[i];a.index=i;a.outward=rotate(a.outward);a.surface.point=rotate(a.surface.point)+o;a.surface.axis=rotate(a.surface.axis);for(auto &l:a.loops)for(auto &p:l.points)p=rotate(p)+o;}
+        for(int i=0;i<s.faces.size();++i){auto &a=s.faces[i];a.index=i;if(a.patch){auto patch=a.patch;a.patch=[patch,rotate,o](double u,double v){return rotate(patch(u,v))+o;};}a.outward=rotate(a.outward);a.surface.point=rotate(a.surface.point)+o;a.surface.axis=rotate(a.surface.axis);for(auto &l:a.loops)for(auto &p:l.points)p=rotate(p)+o;}
         result.append(s);
     }
     if(diagnostics)*diagnostics=errors;

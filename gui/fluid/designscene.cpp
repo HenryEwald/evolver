@@ -21,6 +21,8 @@ DesignScene tessellate(const QVector<Solid> &solids,const Theme::Tokens &tokens,
             Vec3 n=f.outward;
             if(f.surface.type==SurfaceType::Sphere)n=unit((a+b+c)*(1.0/3)-f.surface.point)*(f.outwardAway?1:-1);
             if(f.surface.type==SurfaceType::Cylinder){auto y=(a+b+c)*(1.0/3)-f.surface.point;n=unit(y-f.surface.axis*dot(y,f.surface.axis))*(f.outwardAway?1:-1);}
+            if(f.surface.type==SurfaceType::Cone){auto y=(a+b+c)*(1.0/3)-f.surface.point;auto radial=y-f.surface.axis*dot(y,f.surface.axis);n=unit(radial-f.surface.axis*(norm(radial)*f.surface.k))*(f.outwardAway?1:-1);}
+            if(f.surface.type==SurfaceType::Torus){auto y=(a+b+c)*(1.0/3)-f.surface.point;auto radial=unit(y-f.surface.axis*dot(y,f.surface.axis));n=unit(y-radial*f.surface.radius)*(f.outwardAway?1:-1);}
             if(dot(cross(b-a,c-a),n)<0)std::swap(b,c);
             DesignTriangle t{};t.feature=s.feature;t.face=f.index;
             int i=0;for(auto p:{a,b,c}){bound(p);t.p[i][0]=float(p.x);t.p[i][1]=float(p.y);t.p[i++][2]=float(p.z);}
@@ -32,7 +34,10 @@ DesignScene tessellate(const QVector<Solid> &solids,const Theme::Tokens &tokens,
             for(const auto &l:f.loops) for(int i=0;i<l.points.size();++i)line(l.points[i],l.points[(i+1)%l.points.size()],f.index);
             if(s.role==Role::PinnedEdge) continue;
             const auto &surface=f.surface;
-            if(surface.type==SurfaceType::Plane) {
+            if(f.patch) {
+                const int cols=qMin(128,qMax(8,f.patchCols)),rows=qMin(128,qMax(8,f.patchRows));
+                for(int i=0;i<cols;++i)for(int j=0;j<rows;++j){auto a=f.patch(double(i)/cols,double(j)/rows),b=f.patch(double(i+1)/cols,double(j)/rows),c=f.patch(double(i+1)/cols,double(j+1)/rows),d=f.patch(double(i)/cols,double(j+1)/rows);if(norm(cross(b-a,c-a))>1e-24)triangle(f,a,b,c);if(norm(cross(c-a,d-a))>1e-24)triangle(f,a,c,d);}
+            } else if(surface.type==SurfaceType::Plane) {
                 if(f.loops.size()==1&&f.loops[0].points.size()==64&&f.loops[0].curveKind.value(0)==1) {
                     const auto &p=f.loops[0].points;const auto c=centre(f.loops[0]);
                     for(int i=0;i<64;++i)triangle(f,c,p[i],p[(i+1)%64]);
