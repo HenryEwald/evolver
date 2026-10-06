@@ -19,27 +19,34 @@ QWidget *Shell::buildFluidResults() {
     if(fluidResults){const auto rows=Fluid::resultRows(*fluidResults,design.units);table->setRowCount(rows.size());for(int i=0;i<rows.size();++i){table->setItem(i,0,new QTableWidgetItem(rows[i].quantity));table->setItem(i,1,new QTableWidgetItem(rows[i].value));table->setItem(i,2,new QTableWidgetItem(rows[i].unit));}}
     layout->addWidget(table);
     auto label=new QLabel(fluidResultsStatus+(fluidResults?"\n"+fluidResults->warnings.join('\n'):QString()));label->setObjectName("fluidResultsStatus");label->setWordWrap(true);layout->addWidget(label);
+    const auto capability=Actions::availability(*Actions::find("fluid.report"),publishedValues(),haveEngineState());
+    bool threaded=false;if(engine)for(const auto &option:engine->options)threaded|=option.startsWith("-p");
+    const QString threadReason="Fluid stability requires Restart engine without -p: threaded constrained Hessian incompatibility (D-170).";
     const bool matched=engine&&generatedStudy&&generatedDesignHash==design.sha256Hex()&&loadedDesignHash==generatedDesignHash&&loadedDesignGeneration==engine->stateGeneration;
-    auto update=new QPushButton("Update report");update->setObjectName("fluidResultsUpdate");layout->addWidget(update);update->setEnabled(matched&&engine->ready&&!engine->busy()&&fluidResultsPending.isEmpty());update->setToolTip(matched?"Explicit fluid_report() through History":"Apply this design before requesting Results");connect(update,&QPushButton::clicked,this,[this]{updateFluidReport();});
+    auto update=new QPushButton("Update report");update->setObjectName("fluidResultsUpdate");layout->addWidget(update);update->setEnabled(capability.usable()&&matched&&engine->ready&&!engine->busy()&&fluidResultsPending.isEmpty());update->setToolTip(!capability.usable()?capability.explanation:matched?"Explicit fluid_report() through History":"Apply this design before requesting Results");connect(update,&QPushButton::clicked,this,[this]{updateFluidReport();});
     auto csv=new QPushButton("Export CSV...");csv->setObjectName("fluidResultsCsv");layout->addWidget(csv);csv->setEnabled(fluidResults.has_value());connect(csv,&QPushButton::clicked,this,[this]{const auto file=QFileDialog::getSaveFileName(this,"Export fluid results",{},"CSV (*.csv)");if(!file.isEmpty())exportFluidResults(file);});
     auto walls=new QComboBox;walls->setObjectName("fluidResultsWall");if(generatedStudy){QSet<QString> offsets;for(const auto &w:generatedStudy->reportWalls)if(!w.offset.isEmpty()&&!offsets.contains(w.offset)){offsets.insert(w.offset);walls->addItem(w.name,w.offset);}}layout->addWidget(walls);
     auto vw=new QPushButton("Virtual work...");vw->setObjectName("fluidResultsVirtualWork");layout->addWidget(vw);vw->setEnabled(update->isEnabled()&&walls->count()>0);vw->setToolTip("Moves the wall by +/-h, recalculates and restores; vertices are re-projected. h = 1e-4 in model units.");
     vw->setToolTip(vw->toolTip()+" Fixed-volume pressure work is subtracted (D-167).");
     connect(vw,&QPushButton::clicked,this,[this,walls]{runFluidResultsAction("fluid.virtual_work",walls->currentData().toString());});
-    auto stability=new QPushButton("Check stability");stability->setObjectName("fluidResultsStability");layout->addWidget(stability);stability->setEnabled(update->isEnabled());stability->setToolTip(engine&&engine->busy()?"Unavailable while the engine is running":"Explicit eigenprobe -1e-6, then ritz(-1e-3,5); solve first to set pressures");connect(stability,&QPushButton::clicked,this,[this]{runFluidResultsAction("fluid.stability");});
+    auto stability=new QPushButton("Check stability");stability->setObjectName("fluidResultsStability");layout->addWidget(stability);stability->setEnabled(update->isEnabled()&&!threaded);stability->setToolTip(!capability.usable()?capability.explanation:engine&&(!engine->ready||engine->busy())?"Unavailable while the engine is running":threaded?threadReason:"Explicit eigenprobe -1e-6, then ritz(-1e-3,5); solve first to set pressures");connect(stability,&QPushButton::clicked,this,[this]{runFluidResultsAction("fluid.stability");});
     return widget;
 }
 bool Shell::updateFluidReport() {
     return submitFluidResults(Actions::find("fluid.report")->commandTemplate,"report");
 }
 bool Shell::runFluidResultsAction(const QString &id,const QString &offset) {
-    if(id=="fluid.stability")return submitFluidResults(Fluid::stabilityCommand(),"stability");
+    if(id=="fluid.stability") {
+        if(engine&&engine->ready&&!engine->busy())for(const auto &option:engine->options)if(option.startsWith("-p")){fluidResultsStatus="Fluid stability requires Restart engine without -p: threaded constrained Hessian incompatibility (D-170).";renderDesignTools();return false;}
+        return submitFluidResults(Fluid::stabilityCommand(),"stability");
+    }
     if(id!="fluid.virtual_work"||!generatedStudy)return false;
     QString parameter=offset;if(parameter.isEmpty())for(const auto &w:generatedStudy->reportWalls)if(!w.offset.isEmpty()){parameter=w.offset;break;}
     bool found=false;for(const auto &w:generatedStudy->reportWalls)found|=w.offset==parameter&&!parameter.isEmpty();if(!found)return false;
     return submitFluidResults(Fluid::virtualWorkCommand(parameter)+"; fluid_report()","virtual_work");
 }
 bool Shell::submitFluidResults(const QString &command,const QString &operation) {
+    if(!Actions::availability(*Actions::find("fluid.report"),publishedValues(),haveEngineState()).usable())return false;
     if(!engine||!generatedStudy||generatedDesignHash!=design.sha256Hex()||loadedDesignHash!=generatedDesignHash||loadedDesignGeneration!=engine->stateGeneration||!engine->ready||engine->busy()||!engine->inputContext().isEmpty()||!fluidResultsPending.isEmpty()||!fluidResultsDirectory.isValid())return false;
     fluidResultsPending=fluidResultsDirectory.filePath(QUuid::createUuid().toString(QUuid::WithoutBraces)+".txt");fluidResultsOperation=operation;fluidResultsBase=fluidResults;
     fluidResultsGeneration=engine->stateGeneration;fluidResultsSession=engine->session;
@@ -78,5 +85,5 @@ void Shell::finishFluidResults(const QString &outcome) {
     fluidResultsBase.reset();file.close();QFile::remove(fluidResultsPending);fluidResultsPending.clear();renderDesignTools();
 }
 void Shell::retireFluidResults() {
-    if(fluidResults&&engine&&(fluidResultsGeneration!=engine->stateGeneration||fluidResultsRevision!=engine->stateRevision||loadedDesignHash!=design.sha256Hex())) {fluidResults.reset();fluidResultsStatus="Results cleared after revision; Update report explicitly.";renderDesignTools();}
+    if(fluidResults&&engine&&(fluidResultsSession!=engine->session||fluidResultsGeneration!=engine->stateGeneration||fluidResultsRevision!=engine->stateRevision||loadedDesignHash!=design.sha256Hex())) {fluidResults.reset();fluidResultsStatus="Results cleared after revision; Update report explicitly.";renderDesignTools();}
 }

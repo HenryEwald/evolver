@@ -25,6 +25,7 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
     QMap<QString,double> parameters,quantities,pressures;
     for(auto p:state["parameters"].toArray()){auto o=p.toObject();parameters[o["name"].toString()]=number(o["value"]);}
     for(auto p:state["quantities"].toArray()){auto o=p.toObject();quantities[o["name"].toString()]=number(o["value"]);}
+    for(auto i=report.quantities.cbegin();i!=report.quantities.cend();++i)quantities[i.key()]=i.value();
     for(auto i=parameters.cbegin();i!=parameters.cend();++i)if(i.key().startsWith("bond_"))out.bond[i.key().mid(5)]=i.value();
     if(s.scales.capillary)out.capillaryLength=L;
     for(auto i=s.bodyNames.cbegin();i!=s.bodyNames.cend();++i){PhysicalResults::Body b;b.name=i.value();
@@ -35,15 +36,16 @@ PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,cons
     for(const auto &w:s.reportWalls){PhysicalResults::Wall p;p.name=w.name+" / "+s.bodyNames.value(w.body,w.body);p.planar=w.planar;
         p.wettedArea=quantities.value(w.area,NAN)*L*L;p.contactLength=quantities.value(w.length,NAN)*L;p.inputAngle=parameters.value(w.theta,NAN);
         for(const auto &r:report.walls)if(r.wall==w.label&&r.body==w.body){p.angleMean=r.angleMean;p.angleMin=r.angleMin;p.angleMax=r.angleMax;
-            if(w.planar)p.normalForce=(pressures.value(w.body,NAN)*quantities.value(w.area,NAN)-parameters.value(w.tension,NAN)*r.sinWeightedLength)*S*L;
+            const double bond=parameters.value(w.bond,0),heightWork=bond==0?0:bond*quantities.value(w.heightMoment,NAN);
+            if(w.planar)p.normalForce=(pressures.value(w.body,NAN)*quantities.value(w.area,NAN)+heightWork-parameters.value(w.tension,NAN)*r.sinWeightedLength)*S*L;
         }
         for(const auto &v:report.vertices)if(v.wall==w.label&&v.body==w.body){
             auto point=v.point*L;const double delta=parameters.value(w.offset,0)*L;point=point-w.offsetDirection*delta;
             bool contained=true;
             if(w.planar)contained=inside(point,w.face);
-            else if(w.face.surface.type!=SurfaceType::Sphere&&!w.face.loops.isEmpty()){
+            else if(!w.face.loops.isEmpty()){
                 double lo=INFINITY,hi=-INFINITY;for(const auto &loop:w.face.loops)for(auto q:loop.points){const double axial=dot(q-w.face.surface.point,w.face.surface.axis);lo=qMin(lo,axial);hi=qMax(hi,axial);}
-                const double axial=dot(point-w.face.surface.point,w.face.surface.axis);contained=axial>=lo-1e-10&&axial<=hi+1e-10;
+                const double axial=dot(point-w.face.surface.point,w.face.surface.axis);contained=axial>=lo-1e-10&&(w.face.surface.type==SurfaceType::Sphere||axial<=hi+1e-10);
             }
             const auto warning="the contact line has run off "+w.name;if(!contained&&!out.warnings.contains(warning))out.warnings.append(warning);
         }
@@ -74,8 +76,8 @@ QString virtualWorkCommand(const QString &parameter) {
     return Actions::preview(*Actions::find("fluid.virtual_work"),{{"offset",parameter}},nullptr);
 }
 QString stabilityCommand() {
-    return Actions::preview(*Actions::find("analysis.eigenprobe"),{{"probe","-1e-6"}},nullptr)+"; "+
-        Actions::preview(*Actions::find("analysis.ritz"),{{"shift","-1e-3"},{"count","5"}},nullptr)+"; for (fluid_ritz_index := 1; fluid_ritz_index <= 5; fluid_ritz_index += 1) { printf \"fluid_ritz %d %.17g\\n\",fluid_ritz_index,eigenvalues[fluid_ritz_index]; }";
+    return "{ local fluid_ritz_index; "+Actions::preview(*Actions::find("analysis.eigenprobe"),{{"probe","-1e-6"}},nullptr)+"; "+
+        Actions::preview(*Actions::find("analysis.ritz"),{{"shift","-1e-3"},{"count","5"}},nullptr)+"; for (fluid_ritz_index := 1; fluid_ritz_index <= 5; fluid_ritz_index += 1) { printf \"fluid_ritz %d %.17g\\n\",fluid_ritz_index,eigenvalues[fluid_ritz_index]; }; }";
 }
 StabilityResult parseStability(const QString &text) {
     StabilityResult r;const auto counts=QRegularExpression("Eigencounts:\\s*(\\d+)\\s*<,\\s*(\\d+)\\s*==,\\s*(\\d+)\\s*>").match(text);

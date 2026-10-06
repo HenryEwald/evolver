@@ -3118,3 +3118,72 @@ the wall's geometric axis. This makes negative bridge forces pulling forces
 on both plates, consistent with the required -pi r oracle. A positive offset
 moves an upper bridge plate upwards. Report contact angles still use the wall
 normal into the liquid.
+
+## D-168 - FM6 wall-force convention and hydrostatic report readings (2026-10-06)
+
+The required bridge formula `p A - sigma sum sin(theta) l` gives negative
+pulling forces on both plates. Its scalar direction is liquid-outward into the
+wall (also D-167's positive offset), rather than section 11's stated normal
+into the liquid. Keep that formula and bridge oracle; with the report normal
+`m` into liquid, the weight oracle is `-Bond V (g.m)`. The original opposite
+sign fails for both pendant and inclined drops; FM6.4-third.txt preserves it.
+
+Published body pressure is referenced to the global origin. Under gravity the
+local pressure is `p + Bond (g.x)`, so the pressure-area contribution on a
+translated or inclined plane additionally needs `Bond integral_wall(g.x) dA`.
+Generate an info-only edge integral for that moment using the existing plane
+polynomial machinery. Read it and the area/length quantities explicitly from
+`fluid_report`: the CLI proves info-only quantities otherwise retain cached
+values during ordinary iteration (FM6-info-refresh-cli.txt). No refresh sends
+any command. The initially reversed hydrostatic correction is retained in
+FM6-hydrostatic-unit-first.txt; its corrected unit check passes.
+
+D-163 already requires tangential support for a stationary inclined drop.
+The force fixture uses a circular radial constraint in the plate plane, whose
+reaction has no plate-normal component, leaving the wetting methods attached.
+Use gravity 100 m/s^2 for both weight fixtures: the Earth-gravity force is a
+small difference between pressure and tension and the original coarse mesh
+misses the 1 percent bound. The stronger finite load also reduces the physical
+mesh length under capillary scaling; the acceptance bound remains 1 percent.
+An attempted 1000 m/s^2 pendant load was stopped as excessive; all attempts
+remain recorded. Stability fixtures use separate real sessions so this
+multi-model harness respects the existing bounded session-event retention.
+The gravity fixtures explicitly select the registered conjugate-gradient
+action with two pendant and three inclined refinements (the sessile gate
+retains three), avoiding the
+long plain-gradient prototype. The inclined fixture is translated 0.2 mm
+upwards to exercise the pressure-origin correction. No engine, bridge,
+protocol or solver algorithm change is made.
+
+## D-169 - Keep FM6 action temporaries local (2026-10-06)
+
+A real-engine raw-wire reproduction (FM6-snapshot-budget-probe.txt) emits
+2084 JSON tokens after the original virtual-work helper globals and the
+stability loop variable. The frozen client parser permits 2048; the production
+GUI correctly terminates this invalid session. Without virtual-work helpers,
+the unstable fixture emits 2036 tokens and completes. This explains the
+FM6.4-third/sixth stable-analysis failures; the earlier retention-limit theory
+was disproved by the sixth run's 152742 retained bytes.
+
+Declare `fluid_vw_plus`, `fluid_vw_minus` and `fluid_ritz_index` local inside
+their explicit action blocks. The plain CLI accepts these declarations and
+the nested for loop (FM6-cli-block-locals.txt). These are temporary readings,
+not model parameters; keeping them local also avoids publishing unintended
+editable globals. Preserve the frozen protocol, parser bounds and engine.
+
+## D-170 - Refuse fluid stability in legacy threaded sessions (2026-10-06)
+
+The same emitted 0.8 pi r bridge, identical solve and `eigenprobe -1e-6`
+reports one negative mode with `-p1` or `-p2`, but zero without `-p`.
+The old native CLI and the fresh TDM-GCC CLI agree on the threaded failure.
+Tighter conjugate-gradient convergence, a regular initial cylinder, named
+quantities before Solve and an extra iteration do not remove that mode.
+FM6-stability-*-probe/compare.txt preserve these reproductions. The earlier
+large CLI success used the default non-threaded interpreter configuration.
+
+Keep the engine and protocol frozen. Fluid Check stability refuses a session
+launched with `-p`, explaining that the user must select Startup options
+without it and restart, Apply and Solve. No restart, solve or analysis occurs
+automatically. The real-window route checks this refusal in its initial -p1
+session, then explicitly attaches fresh real non-threaded sessions for the
+physical fixtures. The eigenprobe shift and all acceptance bounds stay fixed.

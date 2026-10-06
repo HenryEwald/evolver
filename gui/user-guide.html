@@ -319,7 +319,9 @@ refining, even if a previous session enabled it.</p>
 <p>After Apply and Solve, choose Design &gt; Results &gt; Update report.
 This explicit command measures contact angles and height. Tables combine the
 report with published pressure, volumes, wetted areas and contact lengths in
-display units. Planar forces act along the wall normal into the liquid.
+display units. Planar signed forces act out of the liquid into the wall; a pulling bridge
+force is negative. Under gravity, pressure-area includes the reported
+hydrostatic area moment (D-168).
 Energy and fixed-face constants are separate. Results clear on the next
 revision; Export CSV writes every table row with its unit. Contact-vertex and
 guard readings warn when a contact line runs off the drawn wall, or a free
@@ -329,7 +331,11 @@ Apply again. The action moves the wall by +/-1e-4 model units, recalculates and
 restores; vertices are re-projected. It subtracts pressure work for fixed body
 volumes. Planar offsets point out of the liquid into the wall; curved offsets
 follow the wall axis. Check stability explicitly runs an eigenvalue probe and
-five Ritz values. Solve first to set pressures. Both actions appear in History
+five Ritz values. Solve first to set pressures. Fluid stability requires
+a session started without the <code>-p</code> thread option: the legacy
+threaded constrained Hessian gives a spurious negative bridge mode (D-170).
+The disabled control explains this; use Startup options, restart without
+<code>-p</code>, Apply and Solve. No restart or solve runs automatically. Both actions appear in History
 and are unavailable while the engine is running.</p>
 <h2 id="fluid-sketch">Sketches, extrude and revolve</h2>
 <p>In Design &gt; Sketch choose XY, XZ or YZ with an offset expression, or pick

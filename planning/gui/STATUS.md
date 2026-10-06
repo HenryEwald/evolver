@@ -10,7 +10,19 @@ Updated: 2026-10-06
 implementation plans beside them; sessions run in the order of
 [MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md),
 with per-phase summaries in `planning/viewport/validation/` and
-`planning/fluid/validation/`. **Last completed: VP6. Next: FM6 (Results, forces and stability).**
+`planning/fluid/validation/`. **Last completed: FM6. Next: VP7 (Release refresh).**
+FM6 adds explicit generated reports, physical Results with units and CSV, wall
+offsets, virtual work and stability through the shared dispatcher. All 833
+checks across 42 unit suites pass; the real-window Results route passes 110/110
+isolated and in the full 106-route batch, which has zero FAIL and no retries.
+Contact-angle error is 0.566 degrees; area, pendant/inclined force, bridge force
+and virtual-work errors are 0.1332%, 0.2549%/0.8672%, 0.02365% and 0.001116%,
+respectively. The bridges at 0.8/1.2 pi r report Stable/Unstable. D-170 requires
+an explicit restart without -p for Fluid stability because threaded CLI
+Hessians produce a spurious negative mode. Initial failures, every number,
+builds and CSV evidence are retained in [FM6 evidence](../fluid/validation/FM6.txt).
+No engine or protocol change; the package refresh belongs to VP7.
+
 VP6 replaces the fixture Model tree with a live tree built only from published
 state (updated in place, sends nothing; double-click and item menus open the
 owning panel), adds viewport context menus that pick like a left click and call
@@ -1348,7 +1360,7 @@ card's own gate directory. See the procedure in [session 21](sessions/21.md).
 
 ## Exact next task
 
-Implement VP6 (Model tree, context menus, hover) using the viewport plan and its prompt in
+Implement VP7 (Release refresh) using the viewport plan and its prompt in
 [MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md).
 The matching current installer is under `build-package-fm5-final/`, with
 build provenance and hashes in the FM5 evidence. Public publishing has not

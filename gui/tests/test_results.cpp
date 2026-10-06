@@ -21,6 +21,9 @@ UNIT_SUITE(fluidResults) {
     s.reportWalls[0].face.surface.axis={0,0,1};Fluid::Loop loop;loop.points={{-0.001,-0.001,0},{0.001,-0.001,0},{0.001,0.001,0},{-0.001,0.001,0}};s.reportWalls[0].face.loops={loop};
     report.vertices.append({"1","1",{2,0,0}});report.guards["1"]=1;
     const auto warned=Fluid::toPhysical(s,state,report);u.check(warned.warnings.contains("the contact line has run off Plate")&&warned.warnings.contains("the free surface is held by Plate without wetting it"),"explicit vertex and guard warnings");
+    s.reportWalls[0].bond="bond_Water";s.reportWalls[0].heightMoment="height_area";
+    state["parameters"]=QJsonArray{QJsonObject{{"name","sigma"},{"value","1"}},QJsonObject{{"name","bond_Water"},{"value","2"}}};report.quantities["height_area"]=3;
+    u.near(Fluid::toPhysical(s,state,report).walls[0].normalForce,(-M_PI*r+6)*s.scales.sigma0*s.scales.L0,1e-18,"published hydrostatic pressure moment on inclined or translated wall");
 }
 UNIT_SUITE(fluidResultsActions) {
     auto d=bridgeDesign();d.features[1].variableOffset="enabled";const auto s=Fluid::generate(d);

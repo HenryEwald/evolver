@@ -1,0 +1,4 @@
+snapshot sequence 5 bytes 23647 tokens 1770 parameters tension_Water,bond_Water,gx,gy,gz,theta_Water_Bottom,theta_Water_Top,delta_Top,gui_converge_previous,gui_converge_steps
+snapshot sequence 9 bytes 23685 tokens 1770 parameters tension_Water,bond_Water,gx,gy,gz,theta_Water_Bottom,theta_Water_Top,delta_Top,gui_converge_previous,gui_converge_steps
+snapshot sequence 13 bytes 23686 tokens 1770 parameters tension_Water,bond_Water,gx,gy,gz,theta_Water_Bottom,theta_Water_Top,delta_Top,gui_converge_previous,gui_converge_steps
+snapshot sequence 17 bytes 25946 tokens 2012 parameters tension_Water,bond_Water,gx,gy,gz,theta_Water_Bottom,theta_Water_Top,delta_Top,gui_converge_previous,gui_converge_steps

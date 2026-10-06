@@ -544,6 +544,7 @@ void Shell::attachEngine(Engine *controller)
         if(engine->failed || engine->finished) finishVertexInspection("error");
         if(engine->failed || engine->finished) finishFluidResults("error");
         updateWorkflow();
+        if(findChild<QPushButton *>("fluidResultsUpdate"))renderDesignTools();
     };
     engine->commandFinished=[this](const QString &outcome,const QString &at) {
         finishHistory(outcome,at);

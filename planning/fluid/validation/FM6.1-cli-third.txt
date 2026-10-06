@@ -28,7 +28,7 @@ more>       gui_converge_steps := gui_converge_steps + 1;  // @author a03b469c-6
 more>     } while (gui_converge_steps < 2000 and abs(gui_converge_previous - total_energy) > 1e-7 and breakflag == 0);  // @author 8a9c0e6e-eb89-468f-9246-54482bcf640e
 more>   };  // @author 0613e1cc-a55f-409b-af44-3b6baab954e5
 more> }  // @author e0b9c343-c881-4648-8d71-b88ad7246388
-Enter command: 
+Enter command:
 Enter command: procedure fluid_report ( ) {  // @author 6f76d5c5-abd5-4110-b502-b89247689fa3
 more>   local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine;  // @author c9be2fd0-93db-4a8c-9f0a-33d56e16bde9
 more>   contacttotal := 0;  // @author 9279dd39-3bf7-4859-aae6-79e8a7db12c7
@@ -82,7 +82,7 @@ more>     };  // @author 2fdfaa88-a559-4d32-b396-49f56a8e2441
 more>   };  // @author 2369749e-d2bb-482c-a633-63b3270bd936
 more>   printf "fluid_report body 1 height %.17g\n", hmax-hmin;  // @author 0ca3a0db-0b1a-42eb-a1d2-1833e8b30d8d
 more> }  // @author 6f76d5c5-abd5-4110-b502-b89247689fa3
-Enter command: 
+Enter command:
 Enter command: fluid_report wall 1 body 1 mean 90 min 90 max 90 length 4 sinlength 4
 fluid_report vertex 1 body 1 -0.5 -0.5 0
 fluid_report vertex 1 body 1 -0.375 -0.5 0
@@ -118,5 +118,5 @@ fluid_report vertex 1 body 1 -0.5 -0.25 0
 fluid_report vertex 1 body 1 -0.5 -0.375 0
 fluid_report guard 1 count 0
 fluid_report body 1 height 1
-Enter command: Enter new datafile name (none to continue, q to quit): 
+Enter command: Enter new datafile name (none to continue, q to quit):
 EXIT 0

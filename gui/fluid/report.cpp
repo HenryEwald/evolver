@@ -20,6 +20,9 @@ QString reportProcedureText(const GeneratedStudy &s) {
         text+=" if contacttotal > 0 then printf \"fluid_report wall "+k+" body "+b+" mean %.17g min %.17g max %.17g length %.17g sinlength %.17g\\n\", weighted/contacttotal, amin, amax, contacttotal, sinsum;\n";
         text+=" foreach vertex vv where on_constraint "+k+" do printf \"fluid_report vertex "+k+" body "+b+" %.17g %.17g %.17g\\n\",vv.x,vv.y,vv.z;\n";
         text+=" printf \"fluid_report guard "+k+" count %d\\n\",count(vertex where hit_constraint "+w.guard+",1);\n";
+        // info_only values stay stale during ordinary iteration. Reading the
+        // quantity explicitly asks the engine to evaluate it at this revision.
+        for(const auto &quantity:QStringList{w.area,w.length,w.heightMoment})if(!quantity.isEmpty())text+=" printf \"fluid_report quantity "+quantity+" %.17g\\n\","+quantity+".value;\n";
     }
     for(auto i=s.bodyNames.cbegin();i!=s.bodyNames.cend();++i) {
         text+=" hmax := -1e300; hmin := 1e300;\n foreach body["+i.key()+"].facet ff do foreach ff.vertex vv do {\n  ht := -(gx*vv.x + gy*vv.y + gz*vv.z); if ht > hmax then hmax := ht; if ht < hmin then hmin := ht;\n };\n printf \"fluid_report body "+i.key()+" height %.17g\\n\",hmax-hmin;\n";
@@ -43,6 +46,8 @@ ReportResult parseReport(const QString &text) {
             ContactVertex v;v.wall=id(2);v.body=id(4);v.point={value(5),value(6),value(7)};if(ok)out.vertices.append(v);
         } else if(t.size()==5&&t[1]=="guard"&&t[3]=="count") {
             const auto k=id(2);double count=value(4);ok&=count>=0&&count==std::floor(count);if(ok)out.guards[k]=int(count);
+        } else if(t.size()==4&&t[1]=="quantity"&&QRegularExpression("^[A-Za-z_][A-Za-z_0-9]*$").match(t[2]).hasMatch()) {
+            const auto v=value(3);if(ok)out.quantities[t[2]]=v;
         } else ok=false;
         if(!ok)out.errors.append("Malformed report: "+line.trimmed());
     }

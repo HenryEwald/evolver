@@ -1,0 +1,138 @@
+#include "shell.h"
+#include "engine.h"
+#include "actions.h"
+#include "programs.h"
+#include "authoring/validation.h"
+#include "fluid/results.h"
+#include "fluid/oracles.h"
+#include "fluid/vecmath.h"
+#include "tests/fluidfixture.h"
+#include <QCheckBox>
+#include <QComboBox>
+#include <QTabBar>
+#include <QPushButton>
+#include <QTableWidget>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QElapsedTimer>
+#include <QTextStream>
+#include <QJsonDocument>
+#include <QJsonArray>
+#include <QProcess>
+#include <QWindow>
+#include <QPlainTextEdit>
+#include <QRegularExpression>
+#include <QtTest/QTest>
+
+int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directory) {
+    Engine *engine=&initialEngine;
+    const auto executable=engine->executablePath(),workingDirectory=engine->workingDirectory();
+    using namespace Fluid;QDir().mkpath(directory);QDir out(QFileInfo(directory).absoluteFilePath());
+    QFile checks(out.filePath("checks.txt"));if(!checks.open(QIODevice::WriteOnly|QIODevice::Text))return 2;QTextStream log(&checks);bool passed=true;
+    auto check=[&](bool ok,const QString &name){log<<(ok?"PASS ":"FAIL ")<<name<<'\n';log.flush();passed&=ok;};
+    auto wait=[&](auto pred,int limit=60000){QElapsedTimer timer;timer.start();while(!pred()&&timer.elapsed()<limit)QTest::qWait(10);return pred();};
+    auto settle=[&]{return wait([&]{return engine->failed||engine->finished||(engine->ready&&!engine->busy()&&engine->inputContext().isEmpty());},600000)&&!engine->failed&&!engine->finished;};
+    auto save=[&](const QString &name,const QByteArray &bytes){QFile f(out.filePath(name));return f.open(QIODevice::WriteOnly)&&f.write(bytes)==bytes.size();};
+    auto read=[&](const QString &name){QFile f(out.filePath(name));return f.open(QIODevice::ReadOnly)?f.readAll():QByteArray{};};
+    auto relative=[&](double measured,double expected,double tolerance,const QString &name){const double error=std::fabs(measured-expected)/qMax(std::fabs(expected),1e-30);log<<name<<" measured "<<QString::number(measured,'g',17)<<" expected "<<QString::number(expected,'g',17)<<" relative "<<QString::number(error,'g',17)<<" tolerance "<<tolerance<<'\n';check(std::isfinite(error)&&error<=tolerance,name);};
+    check(settle(),"real engine ready");check(shell.isVisible()&&shell.windowHandle()->isExposed()&&shell.frameGeometry().right()<0,"real window exposed off desktop");check(shell.viewport->isValid(),"real OpenGL context");log<<"renderer "<<shell.viewport->renderer<<" GL "<<shell.viewport->version<<'\n';
+    if(auto c=shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))c->setChecked(false);
+    shell.programPanel->checkpointFirst->setChecked(false);
+    auto tabs=[&]{return shell.findChild<QTabBar *>("designTabs");};
+    auto click=[&](const QString &id){auto button=shell.findChild<QPushButton *>(id);check(button&&button->isEnabled(),id+" production control enabled");if(button&&button->isEnabled())button->click();};
+    auto load=[&](FluidDesign d,const QString &name,bool solve=true){
+        if(name!="sessile") {
+            save("before-"+name+"-engine-stdout.txt",engine->stdoutBytes);
+            save("before-"+name+"-console.txt",shell.transcript->toPlainText().toUtf8());
+            save("before-"+name+"-events.jsonl",engine->records.join("\n").toUtf8());
+            engine->stop();check(wait([&]{return engine->finished;}),name+" previous session closed");
+            engine=new Engine(&shell);engine->options={"-x"};shell.attachEngine(engine);
+            engine->launch(executable,QDir(workingDirectory).filePath("fe/cube.fe"),workingDirectory);
+            if(!settle()){check(false,name+" fresh real session ready");return false;}
+            check(true,name+" fresh real session ready");
+        }
+        shell.design=d;shell.designUndo.clear();shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);QString why;
+        check(shell.saveDesign(out.filePath(name+".evfd"),&why),name+" design saved "+why);tabs()->setCurrentIndex(4);QTest::qWait(50);click("designStudy_generate");
+        check(shell.generatedStudy&&shell.generatedStudy->errors.isEmpty(),name+" generated: "+(shell.generatedStudy?shell.generatedStudy->errors.join("; "):shell.studyStatus));if(!shell.generatedStudy||!shell.generatedStudy->errors.isEmpty())return false;
+        if(name=="inclined") {
+            // D-163: an infinite uniform tilted plate supplies no tangential
+            // support. A circular constraint pins the rim radially in the
+            // plane, preserving the wetting measures unlike a boundary rim.
+            auto &study=*shell.generatedStudy;const auto &w=study.reportWalls[0];const auto basis=frame({0,0,0.0002},w.face.outward);
+            auto dotText=[&](Vec3 v){return "("+QString::number(v.x,'g',17)+"*x+"+QString::number(v.y,'g',17)+"*y+"+QString::number(v.z,'g',17)+"*z-("+QString::number(dot(v,basis.origin)/study.scales.L0,'g',17)+"))";};
+            Authoring::Constraint rim;rim.authorId=Authoring::newAuthorId();rim.sourceLabel=QString::number(study.model.constraints.size()+1);const double radius=sphericalCap(1e-9,90).footprint/study.scales.L0;
+            rim.formula=dotText(basis.eu)+"^2+"+dotText(basis.ev)+"^2="+QString::number(radius*radius,'g',17);
+            auto addRim=[&](auto &properties){bool contact=false;for(const auto &id:properties.constraints)contact|=study.model.constraint(id)->sourceLabel==w.label;if(contact)properties.constraints.append(rim.authorId);};
+            for(auto &v:study.model.vertices)addRim(v.properties);
+            for(auto &e:study.model.edges)addRim(e.properties);
+            study.model.constraints.append(rim);
+            log<<"inclined fixture: a circular rim constraint supplies tangential support (D-163), with no normal component; wall measures remain attached\n";
+        }
+        click("designStudy_apply");check(wait([&]{return !shell.studyValidation;})&&settle(),name+" Apply real engine");check(shell.loadedDesignHash==d.sha256Hex(),name+" provenance matches");
+        if(solve){
+            if(name=="pendant"||name=="inclined")check(shell.dispatch(Actions::preview(*Actions::find("evolve.conjugate_gradient"),{{"state","on"}},nullptr),"FM6 gravity fixture solver")&&settle(),name+" explicit conjugate-gradient action");
+            click("designStudy_solve");check(wait([&]{return engine->busy()||shell.studyStatus.startsWith("Solve submitted");})&&settle(),name+" solve finishes");}
+        tabs()->setCurrentIndex(6);QTest::qWait(50);return true;
+    };
+    auto report=[&](const QString &name){
+        click("fluidResultsUpdate");check(settle()&&wait([&]{return shell.fluidResultsPending.isEmpty();}),name+" report boundary");check(shell.fluidResults.has_value(),name+" parsed production report: "+shell.fluidResultsStatus);
+        save(name+"-state.json",QJsonDocument(engine->stateValues).toJson());
+        if(shell.fluidResults){check(shell.exportFluidResults(out.filePath(name+".csv")),name+" export production CSV");return *shell.fluidResults;}
+        return PhysicalResults{};
+    };
+    auto sessile=sessileDesign(60,false);sessile.mesh.targetLength="0.45";sessile.study.refinements=3;
+    const auto cap=sphericalCap(1e-9,60);sessile.features[1].kind=FeatureKind::SphericalCap;sessile.features[1].dims={{"radius",QString::number(cap.R*1000,'g',17)},{"contact_angle","60"},{"target_volume","1"}};
+    if(!load(sessile,"sessile"))return 1;
+    const auto sessileResult=report("sessile");
+    const auto angle=sessileResult.walls.value(0).angleMean;log<<"contact angle mean "<<QString::number(angle,'g',17)<<" target 60 tolerance 2 degrees\n";check(std::isfinite(angle)&&std::fabs(angle-60)<=2,"sessile contact angle within 2 degrees");
+    relative(sessileResult.walls.value(0).wettedArea,M_PI*cap.footprint*cap.footprint,0.01,"sessile wetted area within 1 percent");
+    // Independent typed engine and a fresh CLI use the emitted source and the
+    // identical visible solve command. Redirected files close at the boundary.
+    const auto generated=out.filePath("sessile.generated.fe");
+    Engine second(nullptr);second.options={"-p1","-x"};second.launch(engine->executablePath(),generated,engine->workingDirectory());
+    auto settleSecond=[&]{return wait([&]{return second.ready&&!second.busy();},600000);};
+    check(settleSecond()&&second.submit("fluid_solve")&&settleSecond(),"independent real engine identical solve");
+    check(second.submit("fluid_report() >>> "+Actions::quoteString(out.filePath("sessile-typed-report.txt")))&&settleSecond(),"independent typed report");
+    const auto independent=toPhysical(*shell.generatedStudy,second.stateValues,parseReport(QString::fromUtf8(read("sessile-typed-report.txt"))));
+    relative(sessileResult.energy,independent.energy,1e-12,"independent engine energy");relative(sessileResult.walls.value(0).angleMean,independent.walls.value(0).angleMean,1e-12,"independent engine contact angle");
+    save("independent-state.json",QJsonDocument(second.stateValues).toJson());second.stop();wait([&]{return second.finished;});
+    const QByteArray script=("fluid_solve\nfluid_report() >>> "+Actions::quoteString(out.filePath("sessile-cli-report.txt"))+"\nprintf \"FM6_CLI_ENERGY %.17g\\n\",total_energy\nq\nq\n").toUtf8();save("sessile-cli.cmd",script);
+    QProcess cli;cli.setWorkingDirectory(engine->workingDirectory());cli.start(QFileInfo(engine->executablePath()).dir().filePath("evolver.exe"),{"-p1","-x",generated});
+    check(cli.waitForStarted(),"fresh CLI starts");cli.write(script);cli.closeWriteChannel();check(wait([&]{return cli.state()==QProcess::NotRunning;},600000)&&cli.exitCode()==0,"fresh CLI identical solve finishes");const auto cliBytes=cli.readAllStandardOutput();save("cli-stdout.txt",cliBytes);save("cli-stderr.txt",cli.readAllStandardError());
+    const auto cliEnergy=QRegularExpression("FM6_CLI_ENERGY ([-+0-9.eE]+)").match(QString::fromUtf8(cliBytes));bool energyOk=false;
+    const auto energyValue=cliEnergy.captured(1).toDouble(&energyOk);check(energyOk,"fresh CLI energy reading");
+    relative(sessileResult.energy,energyValue*shell.generatedStudy->scales.sigma0*std::pow(shell.generatedStudy->scales.L0,2),1e-12,"fresh CLI energy");
+    const auto cliReport=parseReport(QString::fromUtf8(read("sessile-cli-report.txt")));check(cliReport.errors.isEmpty()&&cliReport.walls.size()==1,"fresh CLI report parses");if(!cliReport.walls.isEmpty())relative(sessileResult.walls.value(0).angleMean,cliReport.walls[0].angleMean,1e-12,"fresh CLI contact angle");
+    auto table=shell.findChild<QTableWidget *>("fluidResultsTable");const auto rows=resultRows(sessileResult,sessile.units);check(table&&table->rowCount()==rows.size(),"every physical result displayed");bool csvExact=read("sessile.csv")==toCsv(sessileResult,sessile.units);for(int i=0;table&&i<table->rowCount();++i)csvExact&=table->item(i,0)->text()==rows[i].quantity&&table->item(i,1)->text()==rows[i].value&&table->item(i,2)->text()==rows[i].unit;check(csvExact,"CSV contains every displayed value and unit");
+    check(!shell.runFluidResultsAction("fluid.stability"),"threaded constrained Hessian refused explicitly");
+    if(auto button=shell.findChild<QPushButton *>("fluidResultsStability"))check(!button->isEnabled()&&button->toolTip().contains("without -p"),"threaded stability refusal explains startup configuration");
+    const auto revision=engine->stateRevision;QTest::qWait(250);check(engine->stateRevision==revision,"Results refresh sends no command");
+    check(shell.dispatch("go 10000","FM6 busy refusal")&&wait([&]{return engine->busy();}),"explicit running engine for refusal check");
+    check(!shell.runFluidResultsAction("fluid.stability"),"stability refused while engine running");
+    if(auto button=shell.findChild<QPushButton *>("fluidResultsStability"))check(!button->isEnabled()&&button->toolTip().contains("running"),"running stability capability explanation");
+    engine->cancel();check(settle(),"explicit Stop returns to ready boundary");
+    check(shell.dispatch("go 1","FM6 stale result check")&&settle(),"explicit new revision");check(!shell.fluidResults,"report cleared on next revision");
+    for(int kind=0;kind<2;++kind){auto d=sessileDesign(90,true);d.mesh.targetLength="0.2";d.study.refinements=kind?3:2;d.study.tolerance="1e-7";
+        const auto initial=sphericalCap(1e-9,90);d.features[1].kind=FeatureKind::SphericalCap;d.features[1].dims={{"radius",QString::number(initial.R*1000,'g',17)},{"contact_angle","90"},{"target_volume","1"}};
+        d.gravity.magnitude="100";
+        if(!kind){for(auto &f:d.features){f.rotationAxis={"1","0","0"};f.rotationDegrees="180";}d.gravity.direction={"0","0","1"};}
+        else for(auto &f:d.features){f.rotationAxis={"0","1","0"};f.rotationDegrees="20";f.origin.z="0.2";}
+        const QString name=kind?"inclined":"pendant";if(!load(d,name))continue;const auto results=report(name);const auto scale=shell.generatedStudy->scales;
+        const auto m=shell.generatedStudy->reportWalls.value(0).face.outward;const Vec3 g=kind?Vec3{0,0,-1}:Vec3{0,0,1};
+        const double expected=-results.bodies.value(0).volume/std::pow(scale.L0,3)*results.bond.value("Water")*dot(g,m)*scale.sigma0*scale.L0;
+        relative(results.walls.value(0).normalForce,expected,0.01,name+" normal force weight component within 1 percent");
+    }
+    auto bridge=bridgeDesign();bridge.mesh.targetLength="0.3";bridge.study.refinements=2;bridge.features[1].variableOffset="enabled";
+    if(load(bridge,"bridge")){const auto results=report("bridge");for(const auto &wall:results.walls)relative(wall.normalForce,-M_PI*0.001*shell.generatedStudy->scales.sigma0,0.01,wall.name+" bridge force within 1 percent");
+        click("fluidResultsVirtualWork");check(settle()&&wait([&]{return shell.fluidResultsPending.isEmpty();})&&shell.fluidResults.has_value(),"production virtual work finishes");
+        if(shell.fluidResults)relative(shell.fluidResults->virtualForces.value("delta_Top",NAN),results.walls.value(1).normalForce,0.02,"bridge virtual work within 2 percent");
+        bool restored=false;for(auto p:engine->stateValues["parameters"].toArray()){auto o=p.toObject();if(o["name"].toString()=="delta_Top")restored=o["value"].toString().toDouble()==0;}check(restored,"virtual work restores offset");
+        click("fluidResultsStability");check(settle()&&wait([&]{return shell.fluidResultsPending.isEmpty();})&&shell.fluidResults.has_value(),"production stable check finishes");check(shell.fluidResults&&shell.fluidResults->stability.startsWith("Stable:"),"bridge 0.8 pi r Stable");if(shell.fluidResults){log<<"0.8 pi r "<<shell.fluidResults->stability<<'\n';
+            check(shell.exportFluidResults(out.filePath("bridge-stability.csv"))&&read("bridge-stability.csv")==toCsv(*shell.fluidResults,bridge.units),"CSV includes virtual work and stability with units");
+        }
+    }
+    bridge.features[2].dims["height"]=QString::number(1.2*M_PI,'g',17);bridge.features[1].origin.z=bridge.features[2].dims["height"];bridge.study.refinements=1;
+    if(load(bridge,"unstable",false)){check(shell.dispatch("go 30","FM6 establish cylinder saddle pressures")&&settle(),"unstable cylinder saddle pressures set by explicit iteration");report("unstable");click("fluidResultsStability");check(settle()&&wait([&]{return shell.fluidResultsPending.isEmpty();})&&shell.fluidResults.has_value(),"production unstable check finishes");check(shell.fluidResults&&shell.fluidResults->stability.startsWith("Unstable:"),"bridge 1.2 pi r Unstable with negative eigenvalue");if(shell.fluidResults)log<<"1.2 pi r "<<shell.fluidResults->stability<<'\n';}
+    save("console.txt",shell.transcript->toPlainText().toUtf8());save("events.jsonl",engine->records.join("\n").toUtf8());save("engine-stdout.txt",engine->stdoutBytes);save("engine-stderr.txt",engine->stderrBytes);shell.viewport->grabFramebuffer().save(out.filePath("results.png"));log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
+}

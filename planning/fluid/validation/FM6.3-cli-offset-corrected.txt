@@ -19,7 +19,7 @@ more>       gui_converge_steps := gui_converge_steps + 1;  // @author e464f035-4
 more>     } while (gui_converge_steps < 2000 and abs(gui_converge_previous - total_energy) > 1e-7 and breakflag == 0);  // @author 0c206cff-07e5-4f1f-b1bd-c0c3d994c6fd
 more>   };  // @author 44b49bd1-9e18-4384-a2ab-9ffb06be9418
 more> }  // @author 3bf4f246-33be-487a-8a07-4c8ac5aecafe
-Enter command: 
+Enter command:
 Enter command: procedure fluid_report ( ) {  // @author e9aad6ad-7c29-41fc-9efb-516aba9adcb5
 more>   local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine;  // @author c04e4d9c-bd79-415d-a398-14d3a670dd94
 more>   contacttotal := 0;  // @author b81439d7-72e0-4ff9-a0a1-21a4f1096dce
@@ -109,7 +109,7 @@ more>     };  // @author 2111e67c-ad87-4483-aa3a-e1a4d115f027
 more>   };  // @author 8fa9808a-aaa6-418c-8c46-c729dc8092a5
 more>   printf "fluid_report body 1 height %.17g\n", hmax-hmin;  // @author 699c71c1-32fd-431e-b4d7-a45e6c94fccc
 more> }  // @author e9aad6ad-7c29-41fc-9efb-516aba9adcb5
-Enter command: 
+Enter command:
 Enter command:  20. area:  3.98684652986713 energy:  3.98684652986713  scale: 0.0825495
  19. area:  3.98665615472135 energy:  3.98665615472135  scale: 0.268308
  18. area:  3.98663353955707 energy:  3.98663353955707  scale: 0.164392
@@ -200,5 +200,5 @@ Edges refined: 64
 Enter command: VW_BASE 1.9918612615576325 1.0000000000000002 1.0000000000000002
 Enter command: Enter command: Enter command: VW_PLUS 3.9832521383651533 1.0000791502642379
 Enter command: Enter command: Enter command: VW_CORRECTED -1.5774998423223607
-Enter command: Enter new datafile name (none to continue, q to quit): 
+Enter command: Enter new datafile name (none to continue, q to quit):
 EXIT 0

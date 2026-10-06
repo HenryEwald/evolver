@@ -8,6 +8,7 @@ struct ContactVertex { QString wall, body; Vec3 point; };
 struct ReportResult {
     QVector<WallReport> walls; QVector<BodyReport> bodies;
     QVector<ContactVertex> vertices; QMap<QString,int> guards; QStringList errors;
+    QMap<QString,double> quantities;
 };
 ReportResult parseReport(const QString &);
 }

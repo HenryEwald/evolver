@@ -57,7 +57,7 @@ QVector<QString> gravityField(const PlaneFrame &f) {
     return {(global*f.ev.x).text(names),(global*f.ev.y).text(names),(global*f.ev.z).text(names)};
 }
 }
-static QVector<QString> variablePlaneField(Density density,const PlaneFrame &f,const QString &offset,Vec3 direction) {
+static QVector<QString> variablePlaneField(Density density,const PlaneFrame &f,const QString &offset,Vec3 direction,bool heightMoment=false) {
     // Preserve y.n/3 + c0.n/3 and G=g.c0 symbolically at the shifted origin.
     const int n=6;const auto u=Poly::var(n,0),v=Poly::var(n,1),delta=Poly::var(n,5);
     const Poly gx=Poly::var(n,2),gy=Poly::var(n,3),gz=Poly::var(n,4);
@@ -66,6 +66,7 @@ static QVector<QString> variablePlaneField(Density density,const PlaneFrame &f,c
     auto p=Poly::constant(n,1);
     if(density==Density::Content)p=(x*f.n.x+y*f.n.y+z*f.n.z)*(1.0/3);
     if(density==Density::Gravity){const auto ht=gx*x+gy*y+gz*z;p=ht*ht*(gx*f.n.x+gy*f.n.y+gz*f.n.z)*(-0.5);}
+    if(heightMoment)p=gx*x+gy*y+gz*z;
     const auto X=Poly::var(7,0),Y=Poly::var(7,1),Z=Poly::var(7,2),D=Poly::var(7,6);
     auto local=[&](Vec3 e){return X*e.x+Y*e.y+Z*e.z-Poly::constant(7,dot(f.origin,e))-D*dot(direction,e);};
     const auto field=p.integrate(0).compose({local(f.eu),local(f.ev),Poly::var(7,3),Poly::var(7,4),Poly::var(7,5),D});
@@ -177,16 +178,22 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         if(corner)out.errors.append("contact line on "+c.wall->name+" meets the corner with "+d.feature(wall.feature)->name);
     }
     if(!out.errors.isEmpty())return out;
+    QMap<QString,Id> offsetOwners;
     for(auto &c:contacts)if(!c.wall->variableOffset.isEmpty()) {
         c.offset="delta_"+name(c.wall->name);c.offsetDirection=c.curved?c.wallFace.surface.axis:c.frame.n;
+        if(offsetOwners.contains(c.offset)&&offsetOwners[c.offset]!=c.wall->id){out.errors.append("variable wall offset parameter collision: "+c.offset+"; use distinct wall names");continue;}
         for(const auto &previous:contacts)if(previous.wall->id==c.wall->id&&!previous.offset.isEmpty()){c.offsetDirection=previous.offsetDirection;break;}
-        bool exists=false;for(const auto &p:out.model.parameters)exists|=p.name==c.offset;if(!exists)parameter(c.offset,"0");
+        bool exists=false;for(const auto &p:out.model.parameters)exists|=p.name==c.offset;
+        if(exists&&!offsetOwners.contains(c.offset)){out.errors.append("runtime parameter collides with generated wall offset: "+c.offset);continue;}
+        if(!exists)parameter(c.offset,"0");
+        offsetOwners[c.offset]=c.wall->id;
         auto shifted=[&](QString text){const QStringList axes{"x","y","z"};const double direction[]={c.offsetDirection.x,c.offsetDirection.y,c.offsetDirection.z};for(int j=0;j<3;++j)text.replace(QRegularExpression("\\b"+axes[j]+"\\b"),"("+axes[j]+"-("+num(direction[j])+")*"+c.offset+")");return text;};
         for(auto &constraint:out.model.constraints)if(constraint.authorId==c.constraint||constraint.authorId==c.guard) {
             constraint.formula=shifted(constraint.formula);
             if(!options.closeWettedFaces&&constraint.authorId==c.constraint){constraint.integrands.content.clear();const auto field=c.curved?revolutionField(Density::Content,c.revolution,g,false,c.offset,c.offsetDirection):FieldText{};const auto components=c.curved?QVector<QString>{field.c[0],field.c[1],field.c[2]}:variablePlaneField(Density::Content,c.frame,c.offset,c.offsetDirection);for(const auto &component:components)constraint.integrands.content.append("-("+component+")");}
         }
     }
+    if(!out.errors.isEmpty())return out;
     struct Pin {int face;PlaneFrame frame;double radius;Id boundary;QVector<Vec3> points;QVector<Id> segments;};QVector<Pin> pins;
     double volconst=0;
     if(!options.closeWettedFaces)for(const auto &c:contacts) {
@@ -294,9 +301,11 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
           instance("gravity_wall_"+suffix,"edge_vector_integral",bondName,correction),
           instance("wetted_area_"+suffix,"edge_vector_integral","1",wetText,"info_only"),
           instance("contact_length_"+suffix,"edge_length","1",{},"info_only")};
+        if(!c.curved)c.instances.append(instance("pressure_height_"+suffix,"edge_vector_integral","1",variablePlaneField(Density::Wetting,c.frame,c.offset.isEmpty()?"0":c.offset,c.offsetDirection,true),"info_only"));
         GeneratedStudy::Wall w;w.label=out.model.constraint(c.constraint)->sourceLabel;w.guard=out.model.constraint(c.guard)->sourceLabel;
         w.body="1";w.name=c.wall->name;w.face=c.wallFace;w.planar=!c.curved;w.theta=c.theta;w.tension=tension;
         w.offset=c.offset;w.offsetDirection=c.offsetDirection;
+        w.bond=bondName;if(!c.curved)w.heightMoment="pressure_height_"+suffix;
         w.area="wetted_area_"+suffix;w.length="contact_length_"+suffix;
         if(!c.curved)w.normal={num(-c.frame.n.x),num(-c.frame.n.y),num(-c.frame.n.z)};
         else {
@@ -531,8 +540,8 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
 GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
     auto s=generateBodies(d,options);
     if(s.errors.isEmpty()) {
-        const auto imported=Authoring::importProgramText(s.program.emitReadSection(1).source+reportProcedureText(s).toUtf8());
-        if(imported.valid)s.program=imported.program;
+        const auto imported=Authoring::importProgramText(reportProcedureText(s).toUtf8());
+        if(imported.valid){s.program.variables+=imported.program.variables;s.program.statements+=imported.program.statements;}
         else for(const auto &diagnostic:imported.diagnostics)s.errors.append("fluid report import: "+diagnostic.message);
     }
     return s;

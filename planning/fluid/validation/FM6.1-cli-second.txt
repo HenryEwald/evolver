@@ -28,7 +28,7 @@ more>       gui_converge_steps := gui_converge_steps + 1;  // @author be7d82bf-5
 more>     } while (gui_converge_steps < 2000 and abs(gui_converge_previous - total_energy) > 1e-7 and breakflag == 0);  // @author 7362018e-b510-4f4d-bfb8-22cce1a0d650
 more>   };  // @author 9ed808d9-f775-4614-ba24-cc616fc8a279
 more> }  // @author 45e92798-e398-4c78-94f6-74d2bfba7ca1
-Enter command: 
+Enter command:
 Enter command: procedure fluid_report ( ) {  // @author fc745576-4013-435a-86c7-2192910bdf1e
 more>   local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine;  // @author 04d32adb-8eb3-4160-add9-bd9d98615c6a
 more>   contacttotal := 0;  // @author 95bf85ff-7b57-4ad8-b5ff-f13432c35a04

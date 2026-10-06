@@ -1,0 +1,475 @@
+FM6 - Results (2026-10-06)
+Feature branch: fluid-fm6-results. Initial worktree was clean; unrelated user work preserved.
+Scope: FM6.1 through FM6.4 only; no engine, bridge, protocol or CLAUDE/configuration change.
+Task commits: 39c59d4 report; 66f5d25 Results/CSV; 509ba2f offsets, virtual work and stability.
+FM6.4 commit contains the route, compatibility corrections and completion evidence.
+
+Implementation
+Generated fluid_report, strict parser, explicit wall/body/contact/guard readings.
+Physical Results with units, warnings and CSV; runtime offsets and ghost placement.
+Update report, virtual work and stability are explicit actions through Shell::dispatch
+and History. Refresh does not send anything; results retire across revisions/sessions.
+Action temporaries are block-local; failures remove captured files and clear pending state.
+D-167 corrects pressure work when recalc does not enforce target volume.
+D-168 defines the scalar force direction consistently with -pi r and includes the
+published hydrostatic area moment. Info-only quantities are read explicitly, avoiding caches.
+D-169 keeps snapshots within the frozen JSON resource bound (2084 -> 2012 tokens).
+D-170 refuses threaded Fluid stability, with explicit startup/restart instructions.
+The default CLI gives Stable; -p1/-p2 give a spurious negative mode on the same model.
+No restart, solve, virtual work or stability runs automatically.
+
+Builds/checks
+Pinned Qt 6.8.3, MinGW-w64 GCC 13.1.0 GUI build PASS (FM6.4-build-thirteenth.txt).
+Fresh TDM-GCC 10.3 Release headless CLI and engine build PASS (build-fm6-native).
+Original build-native cache still points to the old checkout path: failure retained;
+fresh dedicated cache used, no cache mixing or build-system change.
+CLI smoke PASS; fresh and existing CLI smoke output byte-identical (True).
+42 unit suites, 833 passed, zero failed (FM6-units-locals.txt and suite log).
+Current coverage PASS: 201/201 operational, 80/80 visual authoring.
+Real-window Results gate PASS: 110/110, exit 0, windows exposed off desktop.
+Real GPU: NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2, GL 4.6.0 NVIDIA 592.01.
+Full regression batch PASS: 106/106 routes, 11349 checks, zero FAIL, no retries; 945 s, parallel 4.
+Final evidence: FM6-regressions.txt, FM6-regression-complete-run.txt, build-21-gui/FM6-batch-final.
+Final batch Results PASS 110/110; all measured numbers and six exported CSVs byte-identical to the isolated ninth route.
+
+Fixed numerical bounds
+Angle 2 degrees; wetted area/weight/plate forces 1 percent; virtual work 2 percent.
+Identical sessile engine/CLI replay 1e-12 relative. No bound was widened.
+Sessile: V 1 mm^3, theta 60, no gravity, target mesh length 0.45, 3 refinements.
+Gravity fixtures: V 1 mm^3, theta 90, gravity 100 m/s^2, mesh length 0.2,
+explicit registered conjugate-gradient action, convergence tolerance 1e-7.
+Pendant: 2 refinements, plate/drop rotated 180 degrees, gravity +Z.
+Inclined: 3 refinements, plate/drop rotated 20 degrees, centre translated +0.2 mm Z;
+circular radial rim supplies tangential support and no normal reaction (D-163).
+Bridge: r 1 mm, theta 90, zero gravity, target mesh length 0.3, 2 refinements;
+upper offset delta_Top, virtual work h 1e-4 model units, restored offset exactly 0.
+Stability uses fresh non-threaded real sessions. Stable length 0.8*pi*r;
+unstable length 1.2*pi*r, 1 refinement setting, explicit go 30 at the cylinder saddle.
+Eigenprobe -1e-6; Ritz shift -1e-3, count 5. All real engine readings below.
+
+Every route check and measured/oracle number (SI where applicable)
+PASS real engine ready
+PASS real window exposed off desktop
+PASS real OpenGL context
+renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2 GL 4.6.0 NVIDIA 592.01
+PASS sessile design saved
+PASS designStudy_generate production control enabled
+PASS sessile generated:
+PASS designStudy_apply production control enabled
+PASS sessile Apply real engine
+PASS sessile provenance matches
+PASS designStudy_solve production control enabled
+PASS sessile solve finishes
+PASS fluidResultsUpdate production control enabled
+PASS sessile report boundary
+PASS sessile parsed production report: Explicit report
+PASS sessile export production CSV
+contact angle mean 59.434383669739034 target 60 tolerance 2 degrees
+PASS sessile contact angle within 2 degrees
+sessile wetted area within 1 percent measured 3.1298003142952792e-06 expected 3.1256382472068282e-06 relative 0.0013315895056538898 tolerance 0.01
+PASS sessile wetted area within 1 percent
+PASS independent real engine identical solve
+PASS independent typed report
+independent engine energy measured 1.8950513898879934e-07 expected 1.8950513898879934e-07 relative 0 tolerance 1e-12
+PASS independent engine energy
+independent engine contact angle measured 59.434383669739034 expected 59.434383669739034 relative 0 tolerance 1e-12
+PASS independent engine contact angle
+PASS fresh CLI starts
+PASS fresh CLI identical solve finishes
+PASS fresh CLI energy reading
+fresh CLI energy measured 1.8950513898879934e-07 expected 1.8950513898879932e-07 relative 1.3967842636321002e-16 tolerance 1e-12
+PASS fresh CLI energy
+PASS fresh CLI report parses
+fresh CLI contact angle measured 59.434383669739034 expected 59.434383669739034 relative 0 tolerance 1e-12
+PASS fresh CLI contact angle
+PASS every physical result displayed
+PASS CSV contains every displayed value and unit
+PASS threaded constrained Hessian refused explicitly
+PASS threaded stability refusal explains startup configuration
+PASS Results refresh sends no command
+PASS explicit running engine for refusal check
+PASS stability refused while engine running
+PASS running stability capability explanation
+PASS explicit Stop returns to ready boundary
+PASS explicit new revision
+PASS report cleared on next revision
+PASS pendant previous session closed
+PASS pendant fresh real session ready
+PASS pendant design saved
+PASS designStudy_generate production control enabled
+PASS pendant generated:
+PASS designStudy_apply production control enabled
+PASS pendant Apply real engine
+PASS pendant provenance matches
+PASS pendant explicit conjugate-gradient action
+PASS designStudy_solve production control enabled
+PASS pendant solve finishes
+PASS fluidResultsUpdate production control enabled
+PASS pendant report boundary
+PASS pendant parsed production report: Explicit report
+PASS pendant export production CSV
+pendant normal force weight component within 1 percent measured 9.9954702360002188e-05 expected 9.9700599999996028e-05 relative 0.0025486542709489261 tolerance 0.01
+PASS pendant normal force weight component within 1 percent
+PASS inclined previous session closed
+PASS inclined fresh real session ready
+PASS inclined design saved
+PASS designStudy_generate production control enabled
+PASS inclined generated:
+inclined fixture: a circular rim constraint supplies tangential support (D-163), with no normal component; wall measures remain attached
+PASS designStudy_apply production control enabled
+PASS inclined Apply real engine
+PASS inclined provenance matches
+PASS inclined explicit conjugate-gradient action
+PASS designStudy_solve production control enabled
+PASS inclined solve finishes
+PASS fluidResultsUpdate production control enabled
+PASS inclined report boundary
+PASS inclined parsed production report: Explicit report
+PASS inclined export production CSV
+inclined normal force weight component within 1 percent measured 9.2875436456813624e-05 expected 9.3687918107927492e-05 relative 0.0086722137445502633 tolerance 0.01
+PASS inclined normal force weight component within 1 percent
+PASS bridge previous session closed
+PASS bridge fresh real session ready
+PASS bridge design saved
+PASS designStudy_generate production control enabled
+PASS bridge generated:
+PASS designStudy_apply production control enabled
+PASS bridge Apply real engine
+PASS bridge provenance matches
+PASS designStudy_solve production control enabled
+PASS bridge solve finishes
+PASS fluidResultsUpdate production control enabled
+PASS bridge report boundary
+PASS bridge parsed production report: Explicit report
+PASS bridge export production CSV
+Bottom / Bridge bridge force within 1 percent measured -0.00022849682996017623 expected -0.00022855086554865746 relative 0.00023642696933792197 tolerance 0.01
+PASS Bottom / Bridge bridge force within 1 percent
+Top / Bridge bridge force within 1 percent measured -0.00022849682996017653 expected -0.00022855086554865746 relative 0.00023642696933661741 tolerance 0.01
+PASS Top / Bridge bridge force within 1 percent
+PASS fluidResultsVirtualWork production control enabled
+PASS production virtual work finishes
+bridge virtual work within 2 percent measured -0.00022849427997787239 expected -0.00022849682996017653 relative 1.1159814797372276e-05 tolerance 0.02
+PASS bridge virtual work within 2 percent
+PASS virtual work restores offset
+PASS fluidResultsStability production control enabled
+PASS production stable check finishes
+PASS bridge 0.8 pi r Stable
+0.8 pi r Stable: no negative eigenvalues; Ritz: 1.2905804236081932e-07, 1.2905804237426342e-07, 0.0012582065748379233, 0.003492004188729937, 0.003492004188729957
+PASS CSV includes virtual work and stability with units
+PASS unstable previous session closed
+PASS unstable fresh real session ready
+PASS unstable design saved
+PASS designStudy_generate production control enabled
+PASS unstable generated:
+PASS designStudy_apply production control enabled
+PASS unstable Apply real engine
+PASS unstable provenance matches
+PASS unstable cylinder saddle pressures set by explicit iteration
+PASS fluidResultsUpdate production control enabled
+PASS unstable report boundary
+PASS unstable parsed production report: Explicit report
+PASS unstable export production CSV
+PASS fluidResultsStability production control enabled
+PASS production unstable check finishes
+PASS bridge 1.2 pi r Unstable with negative eigenvalue
+1.2 pi r Unstable: 1 negative eigenvalue(s); Ritz: 0.0008848794961228831, 0.00088487949612291021, 0.02827617863407764, -0.012470286237205128, 0.028276178634077109
+RESULT PASS
+
+Every exported physical value and display unit
+
+sessile.csv
+quantity,value,unit
+"Drop volume","1","mm^3"
+"Drop target","1","mm^3"
+"Drop pressure","126.32103992140573","Pa"
+"Drop height up","0.57563986835539227","mm"
+"Plate / Drop wetted area","3.1298003142952795","mm^2"
+"Plate / Drop contact length","6.2715958426953922","mm"
+"Plate / Drop angle input","60","deg"
+"Plate / Drop angle mean","59.434383669739034","deg"
+"Plate / Drop angle min","59.355552291743301","deg"
+"Plate / Drop angle max","59.645499303486496","deg"
+"Plate / Drop normal force","2.499742217912968","uN"
+"Water Bond","0","1"
+"Capillary length","unavailable","mm"
+"L0","1","mm"
+"sigma0","72.75","mN/m"
+"Energy","0.18950513898879934","uJ"
+"Fixed-face energy constant","0","uJ"
+"Capillary number","not applicable (static equilibrium)","1"
+
+pendant.csv
+quantity,value,unit
+"Drop volume","0.99999999999995992","mm^3"
+"Drop target","1.0000000000000002","mm^3"
+"Drop pressure","221.98691062006876","Pa"
+"Drop height up","0.70190869052079419","mm"
+"Plate / Drop wetted area","2.1553872005432635","mm^2"
+"Plate / Drop contact length","5.2046473736380667","mm"
+"Plate / Drop angle input","90","deg"
+"Plate / Drop angle mean","88.598749235505025","deg"
+"Plate / Drop angle min","88.006563758710115","deg"
+"Plate / Drop angle max","89.269703520655099","deg"
+"Plate / Drop normal force","99.954702360002187","uN"
+"Water Bond","1","1"
+"Capillary length","0.85421582514005412","mm"
+"L0","0.85421582514005412","mm"
+"sigma0","72.75","mN/m"
+"Energy","0.30682117609965737","uJ"
+"Fixed-face energy constant","0","uJ"
+"Capillary number","not applicable (static equilibrium)","1"
+
+inclined.csv
+quantity,value,unit
+"Drop volume","0.99999999999999922","mm^3"
+"Drop target","1.0000000000000002","mm^3"
+"Drop pressure","251.74279538567552","Pa"
+"Drop height up","0.99358508671528634","mm"
+"Plate / Drop wetted area","1.9190788386311359","mm^2"
+"Plate / Drop contact length","4.9108405743621821","mm"
+"Plate / Drop angle input","90","deg"
+"Plate / Drop angle mean","96.239394177583563","deg"
+"Plate / Drop angle min","85.767931340539079","deg"
+"Plate / Drop angle max","107.71907806381795","deg"
+"Plate / Drop normal force","92.875436456813631","uN"
+"Water Bond","1","1"
+"Capillary length","0.85421582514005412","mm"
+"L0","0.85421582514005412","mm"
+"sigma0","72.75","mN/m"
+"Energy","0.32549311612189841","uJ"
+"Fixed-face energy constant","0","uJ"
+"Capillary number","not applicable (static equilibrium)","1"
+
+bridge.csv
+quantity,value,unit
+"Bridge volume","7.8956835208714855","mm^3"
+"Bridge target","7.8956835208714873","mm^3"
+"Bridge pressure","72.775609220723439","Pa"
+"Bridge height up","2.513274122871834","mm"
+"Bottom / Bridge wetted area","3.1373643817561327","mm^2"
+"Bottom / Bridge contact length","6.279332906106764","mm"
+"Bottom / Bridge angle input","90","deg"
+"Bottom / Bridge angle mean","90.108640543281169","deg"
+"Bottom / Bridge angle min","90.05792015334724","deg"
+"Bottom / Bridge angle max","90.201205875461127","deg"
+"Bottom / Bridge normal force","-228.49682996017623","uN"
+"Top / Bridge wetted area","3.1373643817561323","mm^2"
+"Top / Bridge contact length","6.2793329061067649","mm"
+"Top / Bridge angle input","90","deg"
+"Top / Bridge angle mean","90.108640543281211","deg"
+"Top / Bridge angle min","90.057920153347169","deg"
+"Top / Bridge angle max","90.201205875461127","deg"
+"Top / Bridge normal force","-228.49682996017654","uN"
+"Water Bond","0","1"
+"Capillary length","unavailable","mm"
+"L0","1.9912688994803374","mm"
+"sigma0","72.75","mN/m"
+"Energy","1.1488890880776303","uJ"
+"Fixed-face energy constant","0","uJ"
+"Capillary number","not applicable (static equilibrium)","1"
+
+bridge-stability.csv
+quantity,value,unit
+"Bridge volume","7.8956835208714873","mm^3"
+"Bridge target","7.8956835208714873","mm^3"
+"Bridge pressure","72.775609220723439","Pa"
+"Bridge height up","2.5132741228718345","mm"
+"Bottom / Bridge wetted area","3.1373643817561327","mm^2"
+"Bottom / Bridge contact length","6.279332906106764","mm"
+"Bottom / Bridge angle input","90","deg"
+"Bottom / Bridge angle mean","90.108640543281169","deg"
+"Bottom / Bridge angle min","90.05792015334724","deg"
+"Bottom / Bridge angle max","90.201205875461127","deg"
+"Bottom / Bridge normal force","-228.49682996017623","uN"
+"Top / Bridge wetted area","3.1373643817561323","mm^2"
+"Top / Bridge contact length","6.2793329061067649","mm"
+"Top / Bridge angle input","90","deg"
+"Top / Bridge angle mean","90.108640543281211","deg"
+"Top / Bridge angle min","90.057920153347169","deg"
+"Top / Bridge angle max","90.201205875461127","deg"
+"Top / Bridge normal force","-228.49682996017654","uN"
+"delta_Top virtual work force","-228.4942799778724","uN"
+"Water Bond","0","1"
+"Capillary length","unavailable","mm"
+"L0","1.9912688994803374","mm"
+"sigma0","72.75","mN/m"
+"Energy","1.1488890880776306","uJ"
+"Fixed-face energy constant","0","uJ"
+"Capillary number","not applicable (static equilibrium)","1"
+"Stability","Stable: no negative eigenvalues; Ritz: 1.2905804236081932e-07, 1.2905804237426342e-07, 0.0012582065748379233, 0.003492004188729937, 0.003492004188729957","1"
+
+unstable.csv
+quantity,value,unit
+"Bridge volume","11.84352528130723","mm^3"
+"Bridge target","11.84352528130723","mm^3"
+"Bridge pressure","73.028641803785774","Pa"
+"Bridge height up","3.7699111843077509","mm"
+"Bottom / Bridge wetted area","3.1247552477026108","mm^2"
+"Bottom / Bridge contact length","6.2898656675697246","mm"
+"Bottom / Bridge angle input","90","deg"
+"Bottom / Bridge angle mean","92.876610284752743","deg"
+"Bottom / Bridge angle min","92.876610284752687","deg"
+"Bottom / Bridge angle max","92.876610284752815","deg"
+"Bottom / Bridge normal force","-228.8145018480819","uN"
+"Top / Bridge wetted area","3.1247552477026108","mm^2"
+"Top / Bridge contact length","6.2898656675697264","mm"
+"Top / Bridge angle input","90","deg"
+"Top / Bridge angle mean","92.876610284752815","deg"
+"Top / Bridge angle min","92.876610284752743","deg"
+"Top / Bridge angle max","92.876610284752829","deg"
+"Top / Bridge normal force","-228.81450184808173","uN"
+"Water Bond","0","1"
+"Capillary length","unavailable","mm"
+"L0","2.2794338699886412","mm"
+"sigma0","72.75","mN/m"
+"Energy","1.7276034974277614","uJ"
+"Fixed-face energy constant","0","uJ"
+"Capillary number","not applicable (static equilibrium)","1"
+
+Failures and limitations kept as found
+FM6-attempts.txt indexes the failed construct, compile, unit, route and matrix attempts.
+The old cache failure, info-only cache failures, reversed force sign, reversed moment,
+coarse/pinned-rim fixtures, snapshot overflow and threaded stability reproductions
+remain in planning/fluid/validation/FM6*.txt; raw models, states, transcripts and images
+remain in their distinct build-21-gui directories. None is relabelled as passing.
+The first matrix's sessile CLI timeout had empty stderr; standalone stdin and original
+command-file replays exit 0 in 14.21/13.74 seconds with energy 2.6047431448454281.
+Its cause remains unresolved. The first two obsolete matrices were stopped before
+completion; neither is presented as a completed/zero-FAIL batch.
+Installer refresh is the accepted next phase VP7; the existing distribution is preserved.
+
+Next: VP7 (Release refresh).
+
+Committed text evidence normalizes trailing output whitespace only; original
+byte-for-byte output copies are retained under build-21-gui/FM6-raw-evidence.
+Diagnostics, failed checks and all numerical values are unchanged.
+
+Changed code and documentation
+- gui/fluid/report.h/.cpp, results.h/.cpp, resultspanel.cpp: report generation,
+  parsing, physical conversion, table/CSV, action capture and cleanup.
+- gui/fluid/generator.h/.cpp, wallfields.h/.cpp, designpanel.cpp: metadata,
+  runtime offset fields, pressure moment, Results tab, variable-offset property.
+- gui/actions.cpp, actionshell.cpp, shell.h/.cpp: registry, dispatcher integration,
+  generation/session/revision retirement and busy refusals.
+- gui/CMakeLists.txt, main.cpp, verify_fluidresults.cpp: real-window gate registration.
+- gui/tests/test_report.cpp, test_results.cpp, test_generator.cpp and
+  verify_designworkspace.cpp: tests first, parser/units/actions and updated tab inventory.
+- gui/commands/coverage.csv, README.md, user-guide.html: operation coverage and usage.
+- planning/gui/DECISIONS.md (D-167..D-170), STATUS.md, coverage reports and
+  validation/regression-routes.txt, regressions.ps1: decisions, pointer and gates.
+- planning/fluid/validation/FM6*.txt: every result, attempts, builds and raw diagnostics.
+
+Diff validation: staged code, documentation and normalized text evidence PASS.
+The initial whitespace check found an extra source EOF line (removed) and raw
+output trailing whitespace (original bytes retained). Initial normalization
+skipped the live redirected matrix log after its write lock refused access;
+the final log is read/staged only after the batch completes.
+
+Full final regression matrix
+bridge PASS 48/48 3s
+state PASS 36/36 3s
+geometry PASS 28/28 3s
+viewport PASS 59/59 4s
+actions PASS 70/70 3s
+selection PASS 84/84 9s
+evolution PASS 97/97 11s
+mesh PASS 101/101 13s
+model PASS 100/100 13s
+analysis PASS 40/40 6s
+display PASS 74/74 12s
+source PASS 27/27 2s
+files PASS 84/84 3s
+checkpoints PASS 113/113 12s
+authoring PASS 99/99 3s
+expressions PASS 72/72 8s
+constraints PASS 74/74 9s
+quantities PASS 62/62 8s
+models PASS 86/86 9s
+periodic PASS 79/79 14s
+simplex PASS 51/51 7s
+programs PASS 42/42 6s
+control PASS 57/57 11s
+procedures PASS 63/63 12s
+roundtrip PASS 72/72 21s
+integration PASS 52/52 19s
+acceptance PASS 48/48 10s
+model-text PASS 63/63 4s
+binding PASS 25/25 3s
+lexical PASS 55/55 5s
+aliases PASS 54/54 4s
+macros PASS 49/49 9s
+internals PASS 18/18 5s
+special PASS 19/19 10s
+strings PASS 17/17 22s
+references PASS 21/21 16s
+integrands PASS 32/32 9s
+element-values PASS 27/27 16s
+element-flags PASS 19/19 6s
+attributes PASS 20/20 7s
+tolerances PASS 17/17 6s
+evolution-settings PASS 16/16 32s
+quantity-methods PASS 20/20 29s
+torus-display PASS 52/52 6s
+view-transforms PASS 27/27 4s
+metric-view PASS 39/39 3s
+selectors PASS 31/31 6s
+element-ops PASS 29/29 7s
+variables PASS 15/15 2s
+arrays PASS 27/27 2s
+targets PASS 21/21 13s
+definitions PASS 27/27 2s
+output PASS 35/35 8s
+file-commands PASS 41/41 6s
+startup PASS 169/169 17s
+session PASS 77/77 22s
+session-files PASS 70/70 17s
+runtime-commands PASS 24/24 5s
+geometry-calls PASS 29/29 7s
+transform-definitions PASS 24/24 6s
+workflow PASS 63/63 4s
+shell PASS 25/25 3s
+external-io PASS 50/50 5s
+display-entry PASS 89/89 9s
+display-text PASS 82/82 11s
+display-backend PASS 67/67 9s
+camera-commands PASS 180/180 19s
+jiggle PASS 135/135 19s
+gravity PASS 272/272 23s
+optimization PASS 230/230 23s
+topology-settings PASS 275/275 27s
+topology-toggles PASS 770/770 65s
+torus-duplicate PASS 137/137 18s
+merge-rebody PASS 185/185 23s
+delete-dissolve PASS 156/156 17s
+model-order PASS 329/329 25s
+runtime-attributes PASS 231/231 25s
+element-creation PASS 219/219 20s
+element-orientation PASS 306/306 27s
+quantity-tools PASS 161/161 15s
+element-reports PASS 187/187 23s
+energy-force PASS 167/167 16s
+info-queries PASS 291/291 24s
+geometry-queries PASS 330/330 24s
+curvature-settings PASS 403/403 59s
+second-order PASS 344/344 40s
+flow-models PASS 268/268 35s
+numeric-settings PASS 218/218 28s
+output-settings PASS 197/197 33s
+debugger PASS 93/93 12s
+memory-diagnostics PASS 109/109 14s
+platform-toggles PASS 144/144 17s
+optional-builds PASS 58/58 6s
+usability PASS 68/68 28s
+presentation PASS 337/337 9s
+fluid-core PASS 102/102 117s
+navigation PASS 142/142 29s
+design-workspace PASS 56/56 5s
+visual-styles PASS 115/115 24s
+fluid-physics PASS 170/170 195s
+section PASS 48/48 6s
+fluid-multiphase PASS 71/71 102s
+chrome PASS 193/193 15s
+sketch PASS 78/78 58s
+model-tree PASS 61/61 10s
+fluid-results PASS 110/110 35s
+TOTAL 106 routes, 0 FAIL, 945s, parallel 4, evidence build-21-gui/FM6-batch-final (not committed)

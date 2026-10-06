@@ -1,0 +1,11 @@
+Obsolete first matrix stopped after known failures, before rebuild; raw evidence retained under build-21-gui/FM6-regressions.
+No completion or zero-FAIL claim for this batch.
+debugger:
+FAIL hit: identical stdout and stderr
+FAIL step: identical stdout and stderr
+design-workspace:
+FAIL FM2 tool tabs retained in order with FM5 Sketch added
+fluid-core:
+FAIL sessile-60.fe: CLI replay exits
+FAIL sessile-60.fe: CLI replay energy
+FAIL fluid-core gate

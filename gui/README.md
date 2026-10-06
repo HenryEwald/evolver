@@ -1169,7 +1169,9 @@ Design > Results > Update report explicitly runs `fluid_report()` through
 History on the applied design. Tables show published volume, target, pressure,
 energy, wetted area and contact length, plus measured contact angles and height
 from the report, in display units. Planar normal forces use pressure-area minus
-the contact-line tension contribution; curved walls use virtual work.
+the contact-line tension contribution, with the published hydrostatic area
+moment under gravity (D-168); curved walls use virtual work. The signed force
+points out of the liquid into the wall, so a pulling bridge force is negative.
 Results clear on a later revision. Export CSV writes every table row with units.
 Explicit contact-vertex and guard-count readings warn about running off a wall
 or a free surface held by a guard without wetting it. No report runs on refresh.
@@ -1182,3 +1184,11 @@ out of the liquid into the wall; curved offsets follow the wall axis.
 Check stability explicitly runs eigenprobe -1e-6 and ritz(-1e-3,5), showing the
 negative count and five Ritz values. Solve first to establish body pressures.
 Both actions are unavailable while the engine runs and are recorded in History.
+
+`--verify-fluid-results DIR` exercises the production report, physical-unit
+CSV, pendant/inclined force balances, bridge virtual work and stability gates.
+Fluid stability requires a session started without `-p`: the legacy threaded
+constrained Hessian gives a spurious negative bridge mode even with `-p1`
+(D-170). Choose Startup options without `-p`, restart, Apply and Solve, then
+request stability explicitly. The control explains this refusal in a threaded
+session; it never restarts or solves automatically.

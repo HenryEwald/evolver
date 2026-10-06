@@ -1,0 +1,49 @@
+PASS real engine ready
+PASS real window exposed off desktop
+PASS real OpenGL context
+renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2 GL 4.6.0 NVIDIA 592.01
+PASS sessile design saved
+PASS designStudy_generate production control enabled
+PASS sessile generated:
+PASS designStudy_apply production control enabled
+PASS sessile Apply real engine
+PASS sessile provenance matches
+PASS designStudy_solve production control enabled
+PASS sessile solve finishes
+PASS fluidResultsUpdate production control enabled
+PASS sessile report boundary
+PASS sessile parsed production report: Explicit report
+PASS sessile export production CSV
+contact angle mean 59.434383669739034 target 60 tolerance 2 degrees
+PASS sessile contact angle within 2 degrees
+sessile wetted area within 1 percent measured 3.1298003142952792e-06 expected 3.1256382472068282e-06 relative 0.0013315895056538898 tolerance 0.01
+PASS sessile wetted area within 1 percent
+PASS independent real engine identical solve
+PASS independent typed report
+independent engine energy measured 1.8950513898879934e-07 expected 1.8950513898879934e-07 relative 0 tolerance 1e-12
+PASS independent engine energy
+independent engine contact angle measured 59.434383669739034 expected 59.434383669739034 relative 0 tolerance 1e-12
+PASS independent engine contact angle
+PASS fresh CLI starts
+PASS fresh CLI identical solve finishes
+PASS fresh CLI report parses
+fresh CLI contact angle measured 59.434383669739034 expected 59.434383669739034 relative 0 tolerance 1e-12
+PASS fresh CLI contact angle
+PASS every physical result displayed
+PASS CSV contains every displayed value and unit
+PASS Results refresh sends no command
+PASS explicit running engine for refusal check
+PASS stability refused while engine running
+PASS running stability capability explanation
+PASS explicit Stop returns to ready boundary
+PASS explicit new revision
+PASS report cleared on next revision
+PASS pendant previous session closed
+PASS pendant fresh real session ready
+PASS pendant design saved
+PASS designStudy_generate production control enabled
+PASS pendant generated:
+PASS designStudy_apply production control enabled
+PASS pendant Apply real engine
+PASS pendant provenance matches
+PASS designStudy_solve production control enabled

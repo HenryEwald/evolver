@@ -1,0 +1,7 @@
+PASS real engine ready
+PASS real window exposed off desktop
+PASS real OpenGL context
+renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2 GL 4.6.0 NVIDIA 592.01
+PASS sessile design saved
+PASS designStudy_generate production control enabled
+FAIL sessile generated
