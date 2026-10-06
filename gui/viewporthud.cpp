@@ -1,6 +1,7 @@
 #include "viewporthud.h"
 #include "viewport.h"
 #include "theme.h"
+#include "actions.h"
 #include <QAction>
 #include <QMenu>
 #include <QToolButton>
@@ -27,6 +28,12 @@ QToolButton *ViewportHud::button(QAction *action,const QString &icon)
     control->setToolButtonStyle(Qt::ToolButtonIconOnly);control->setAccessibleName(title);
     control->setObjectName("hud_"+action->objectName());
     if(action->menu())control->setPopupMode(QToolButton::InstantPopup);
+    const QHash<QString,QString> navigation={{"viewport.home","home"},{"fitViewAction","fit"},
+        {"viewport.selection","zoom_selection"},{"viewport.perspective","perspective"}};
+    if(navigation.contains(action->objectName())) {
+        const auto command=navigation.value(action->objectName());
+        connect(action,&QAction::triggered,this,[this,command]{if(triggered)triggered(command);});
+    }
     layout()->addWidget(control);controls<<control;return control;
 }
 
@@ -35,7 +42,8 @@ void ViewportHud::populate(QMenu *view,QToolButton *section)
     if(collapse)return;
     auto action=[&](const QString &id,const QString &title,const QString &icon) {
         auto a=new QAction(title,viewport);a->setObjectName(id);a->setProperty("navigationId",id);
-        a->setProperty("themeIcon",icon);a->setIcon(Theme::icon(icon));view->addAction(a);return a;
+        const auto spec=Actions::find(id);const auto resource=spec&&!spec->icon.isEmpty()?spec->icon:icon;
+        a->setProperty("themeIcon",resource);a->setIcon(Theme::icon(resource));view->addAction(a);return a;
     };
     button(viewport->navigationActions[7],"house");
     for(auto a:view->actions())if(a->objectName()=="fitViewAction")button(a,"maximize");
@@ -47,6 +55,7 @@ void ViewportHud::populate(QMenu *view,QToolButton *section)
         auto a=action("viewport.style_"+QString::number(i),styleName(ViewPresentation::Style(i)),"eye");
         view->removeAction(a);styles->addAction(a);a->setCheckable(true);
         connect(a,&QAction::triggered,this,[this,i]{auto p=viewport->presentation;p.style=ViewPresentation::Style(i);viewport->setPresentation(p);});
+        connect(a,&QAction::triggered,this,[this,i]{if(triggered)triggered("style:"+styleName(ViewPresentation::Style(i)));});
         connect(styles,&QMenu::aboutToShow,this,[this,a,i]{a->setChecked(int(viewport->presentation.style)==i);});
     }
     button(styles->menuAction(),"eye");
@@ -55,6 +64,7 @@ void ViewportHud::populate(QMenu *view,QToolButton *section)
         auto a=action("viewport.lighting_"+QString::number(i),i?"Legacy":"Studio","sun");
         view->removeAction(a);lights->addAction(a);a->setCheckable(true);
         connect(a,&QAction::triggered,this,[this,i]{auto p=viewport->presentation;p.lighting=ViewPresentation::Lighting(i);viewport->setPresentation(p);});
+        connect(a,&QAction::triggered,this,[this,i]{if(triggered)triggered(i?"lighting:Legacy":"lighting:Studio");});
         connect(lights,&QMenu::aboutToShow,this,[this,a,i]{a->setChecked(int(viewport->presentation.lighting)==i);});
     }
     button(lights->menuAction(),"sun");
@@ -62,6 +72,7 @@ void ViewportHud::populate(QMenu *view,QToolButton *section)
     section->setParent(this);layout()->addWidget(section);controls<<section;
     section->setToolButtonStyle(Qt::ToolButtonIconOnly);
     section->defaultAction()->setProperty("themeIcon","scissors");section->defaultAction()->setIcon(Theme::icon("scissors"));
+    connect(section->defaultAction(),&QAction::triggered,this,[this]{if(triggered)triggered("section");});
     auto options=view->addMenu("Display options (local)");
     using Flag=bool ViewPresentation::*;
     const QList<Flag> flags={&ViewPresentation::xray,&ViewPresentation::grid,&ViewPresentation::edgeClasses,&ViewPresentation::vertexMarkers,&ViewPresentation::orientationTint};
@@ -71,9 +82,11 @@ void ViewportHud::populate(QMenu *view,QToolButton *section)
         if(i<2)button(a,icons[i]);else {view->removeAction(a);options->addAction(a);}
         const auto field=flags[i];
         connect(a,&QAction::triggered,this,[this,field](bool on){auto p=viewport->presentation;p.*field=on;viewport->setPresentation(p);});
+        const auto command=ids[i];connect(a,&QAction::triggered,this,[this,command]{if(triggered)triggered(command);});
     }
     auto shrink=action("viewport.shrink","Element shrink (0.15)","box");shrink->setCheckable(true);view->removeAction(shrink);options->addAction(shrink);
     connect(shrink,&QAction::triggered,this,[this](bool on){auto p=viewport->presentation;p.shrink=on?.15:0;viewport->setPresentation(p);});
+    connect(shrink,&QAction::triggered,this,[this]{if(triggered)triggered("shrink");});
     button(options->menuAction(),"settings-2");
     auto shot=action("viewport.screenshot","Save viewport image...","image");
     connect(shot,&QAction::triggered,this,[this]{const auto path=QFileDialog::getSaveFileName(viewport,"Save viewport image",{},"PNG image (*.png)");if(!path.isEmpty())viewport->grabFramebuffer().save(path);});
@@ -98,12 +111,13 @@ void ViewportHud::sync(const ViewPresentation &p,bool hasModel,int dimension,boo
     collapseAction->setText(title);collapseAction->setToolTip(title+" (View menu)");collapse->setAccessibleName(title);
     const QList<QPair<QString,bool>> flags={{"xray",p.xray},{"grid",p.grid},{"edges",p.edgeClasses},{"vertices",p.vertexMarkers},{"tint",p.orientationTint},{"shrink",p.shrink>0}};
     for(const auto &f:flags)if(auto a=viewport->findChild<QAction *>("viewport."+f.first))a->setChecked(f.second);
-    reposition();
+    if(size()!=sizeHint())reposition();
 }
 
 void ViewportHud::reposition()
 {
-    if(layout())layout()->activate();adjustSize();
+    if(layout())layout()->activate();
+    adjustSize();
     move(qMax(0,(viewport->width()-width())/2),qMax(0,viewport->height()-height()-12));
 }
 

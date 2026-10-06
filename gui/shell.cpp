@@ -441,10 +441,12 @@ void Shell::attachEngine(Engine *controller)
         "Live console; authoritative state published at safe boundaries");
     setWindowTitle("Surface Evolver - real engine console");
     consoleDock->setWindowTitle("Console");
+    consoleDock->setToolTip("Console - real engine");
     findChild<QLabel *>("consoleCaption")->setText("Console - real engine");
     findChild<QTreeWidget *>()->setHeaderLabel("Fixture categories - runtime tree unavailable");
-    menuBar()->actions().last()->menu()->actions().first()->setText(
-        "Author vertex/edge tools are available; facet/body and visual program tools are under development");
+    for(auto entry:menuBar()->actions())if(entry->menu() && entry->text().remove('&')=="Help" && !entry->menu()->actions().isEmpty())
+        entry->menu()->actions().first()->setText(
+            "Author vertex/edge tools are available; facet/body and visual program tools are under development");
     displayRequested=false; geometryShown=0; geometryGenerationShown=0;
     // A new engine process is a new world: no selection survives it.
     selection=ElementKey(); selectionEntry=QJsonObject(); selectionStale=false;
@@ -727,6 +729,9 @@ void Shell::attachEngine(Engine *controller)
         for(auto a:windowMenu)if(a->menu() && a->text().remove('&')=="Window")windowPath=a->menu();
         for(auto bar:findChildren<QToolBar *>()) {
             bar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+            if(auto overflow=bar->findChild<QToolButton *>("qt_toolbar_ext_button")) {
+                overflow->setAccessibleName("More toolbar actions");overflow->setToolTip("More toolbar actions");
+            }
             for(auto a:bar->actions()) {
                 auto button=qobject_cast<QToolButton *>(bar->widgetForAction(a));
                 if(!button || a->isSeparator())continue;

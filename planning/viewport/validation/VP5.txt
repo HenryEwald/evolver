@@ -1,0 +1,126 @@
+VP5 - Toolbars, HUD and theme
+Completed: 2026-10-06
+Branch: viewport-vp5-chrome (started clean from fluid-fm4-containers)
+Scope: VP5 only. No engine, CLI, bridge, protocol, numerical or fluid-model change.
+
+Task commits, in order
+ VP5.1 0dc4f44 Icons on registry actions and toolbars
+ VP5.2 2a27b6a Viewport HUD bar
+ VP5.3 d9d8402 Theme, dock title bars, tab labels and status chips
+ VP5.4 this commit: chrome route, gate corrections and completion evidence
+
+Implementation
+ ActionSpec icons serve menus, forms and search. Workflow/Workspace retain
+ every action; Run keeps its text label, other buttons use icons and named
+ tooltips. Shortcuts remain; toolbar actions also have Window menu paths.
+ The bottom HUD shares production View QActions for camera, style, lighting,
+ section and display options. It collapses to one button, persists locally,
+ hides without a snapshot/in Author, and uses the Design camera locally.
+ Fusion palette follows System or Dark/Light override. Live switches recolour
+ icons; dock captions have accessible Float/Close controls. Stable objectNames
+ are unchanged. Short dock tabs have icons and full-title tooltips, restored
+ when Qt recreates a dock group. Status chips retain engine-published values;
+ the indeterminate indicator shows from submission through execution completion.
+ Dock lookup audit before shortening: no verification route finds a dock by
+ windowTitle. The four remaining windowTitle calls describe ActionForm results.
+ Layout checks continue to check painted text; IconOnly action text is retained
+ for menus/accessibility and is not treated as clipped painted text.
+
+Gates and checks actually run
+ Both native engine/CLI targets built with TDM-GCC 10.3 (VP5-native-build.txt).
+ GUI built with Qt 6.8.3 / MinGW-w64 GCC 13.1.0 (VP5-build.txt).
+ Pure units: 31 suites, 709 PASS, 0 failed; CTest gui-unit 1/1 PASS.
+ CLI cube smoke: PASS, energy 6 -> 4.90465376266204 (VP5-smoke.txt).
+ Corrected isolated gates (VP5-affected.txt):
+  actions 70/70, chrome 193/193, layout 13/13, usability 68/68.
+ Usability runs alone as regressions.ps1 requires, including its keyboard focus.
+ Full final batch (VP5-regressions.txt): 103 routes, 0 FAIL, no retries, 858 s.
+  Chrome 193/193; layout 13/13; usability 68/68; presentation 337/337;
+  navigation 142/142; visual-styles 115/115; section 48/48;
+  fluid-physics 170/170; fluid-multiphase 71/71.
+ Native Windows, exposed off-desktop, NVIDIA GeForce RTX 4080 SUPER,
+ OpenGL 4.6.0 NVIDIA 591.86. No offscreen/minimal platform or software renderer.
+ Both palette switches pass applied text/panel and muted/panel contrast:
+  Dark 12.4694 / 6.55342; Light 16.5606 / 5.98175 (minimum 4.5).
+ Toolbar/HUD names, tooltips, QAction menu/shortcut paths and icons pass.
+ Immediate go 200 busy state and hidden-after-completion pass.
+ Layout child routes at QT_SCALE_FACTOR 1, 1.5 and 2 each pass with 0 elided
+ tabs and 0 clipped painted button text. Logged sizes follow native dock
+ minimum sizes; these are not fixed 1280x800 captures:
+  scale 1 devicePixelRatio 1 window 1280x1229
+  visible text buttons 3 clipped 0
+  dock tabs 12 elided 0
+  scale 1.5 devicePixelRatio 1.5 window 1240x1229
+  visible text buttons 3 clipped 0
+  dock tabs 12 elided 0
+  scale 2 devicePixelRatio 2 window 920x1229
+  visible text buttons 3 clipped 0
+  dock tabs 12 elided 0
+ Performance on Studio / Shaded with edges:
+  6144 model/published facets: 74.0189 FPS (minimum 60).
+  98304 model facets / 69904 published facets: 77.2655 FPS (minimum 30).
+  State publication median/max: 9.41/10.44 ms. Median is below the unchanged
+  phase-22 baseline 23.00 ms +10% limit 25.30 ms. Baseline is inherited from
+  another GPU/host; no general cross-machine speedup is claimed.
+  Usability long-solve/output max event-loop gaps: 31.01/23.98 ms (<100).
+  Presentation orbit: 72.7245 FPS, above its phase-22 90% floor 67.779.
+
+Matching local Windows package
+ build-package-vp5-complete/SurfaceEvolver-2.30c-win64-setup.exe
+ Stage build exit 0; 184/184 manifest hashes match, and staged GUI equals build.
+ Staged --verify-package: exit 0, 22/22 PASS with only Windows directories on
+ PATH and no EVOLVERPATH, using real off-desktop desktop OpenGL.
+ Install/uninstall selftest: exit 1 at existing per-user installation guard.
+ That FAIL is retained in VP5-package-selftest.txt; nothing was installed,
+ replaced or uninstalled. No clean-machine result or publication is claimed.
+ Package records the pending VP5.4 tree and GUI hash. No executable changes
+ followed the successful final batch; the completion edits are documentation.
+ installer sha256 d52fece74fea0c516993d478375782cc63ff69e46bcaa4e66c7b8c965efb88e9
+ gui sha256 5fa67f51110acdfe45cfd54cb4fdf2c8568ef2d1ea88e1add74878bd6c00741e
+ engine sha256 c5a4e6a0f68ce1852e39ba7845c05c6ba2e84358efbf438ef35fc2b74d6a2836
+ cli sha256 521ffcb82a8bd08bac5b5d6039f815fc0127bd9234e5634ec8114a2110123dd9
+
+Failures kept as found
+ First full batch: 103 routes, 2 FAIL. Actions rejected missing descriptive
+ local command templates; chrome missed a short execution between 100 ms UI
+ refreshes. Both first attempts and failed retries remain in
+ build-21-gui/vp5-regressions/, with first checks and the compact summary also
+ committed. Templates now follow existing local viewport conventions; the
+ progress indicator uses the existing submitted-or-active Running state.
+ VP5-attempts.txt explains corrections. No tests, numerical tolerances or
+ performance floors were weakened and no failure whitelist was introduced.
+ VP5-smoke-first.txt retains the unquoted PowerShell -D parsing failure.
+ VP5-package-first.txt retains windeployqt stderr becoming a PowerShell error;
+ separate native stream capture succeeds and retains its unused DirectX warning.
+ The install/uninstall guard remains a blocked check, not a passing result.
+ Existing compiler warnings were kept without unrelated modernization.
+ Relative documentation paths and git diff --check pass.
+
+Changed files
+ gui/CMakeLists.txt
+ gui/README.md
+ gui/actionform.cpp
+ gui/actions.cpp
+ gui/actions.h
+ gui/actionshell.cpp
+ gui/docktitle.cpp
+ gui/docktitle.h
+ gui/fluid/designpanel.cpp
+ gui/main.cpp
+ gui/shell.cpp
+ gui/shell.h
+ gui/theme.cpp
+ gui/user-guide.html
+ gui/verify_chrome.cpp
+ gui/verify_layout.cpp
+ gui/viewport.cpp
+ gui/viewport.h
+ gui/viewporthud.cpp
+ gui/viewporthud.h
+ gui/workflow.cpp
+ planning/gui/STATUS.md
+ planning/gui/validation/regression-routes.txt
+ planning/viewport/validation/VP5*.txt (phase summary, checks, preserved attempts and package provenance)
+
+STATUS pointer: Last completed: VP5.
+Next phase: FM5 - Sketches, extrude and revolve.

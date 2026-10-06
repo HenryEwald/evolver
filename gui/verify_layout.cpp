@@ -82,6 +82,9 @@ int verifyLayout(Shell &shell,Engine &active,const QString &,const QString &dire
     for(auto *b : shell.findChildren<QAbstractButton *>()) {
         if(!b->isVisibleTo(&shell) || b->text().isEmpty() || !b->window()->isVisible() || b->window()!=&shell) continue;
         if(!b->visibleRegion().isEmpty()==false) continue; // scrolled out of view
+        // VP5 icons retain QAction::text for menus/accessibility. That text is
+        // not painted by an IconOnly tool button; check actual text controls.
+        if(auto tool=qobject_cast<QToolButton *>(b);tool && tool->toolButtonStyle()==Qt::ToolButtonIconOnly)continue;
         ++buttons;
         const auto need=b->fontMetrics().horizontalAdvance(QString(b->text()).remove('&'));
         if(b->width()<need) { ++clipped; names<<b->objectName()+" \""+b->text()+"\" "+QString::number(b->width())+"<"+QString::number(need); }

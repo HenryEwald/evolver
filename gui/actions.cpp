@@ -2478,7 +2478,7 @@ QList<ActionSpec> build()
     const QStringList hudIcons={"eye","style-shaded","style-shaded-edges","style-wireframe","style-hidden-line","sun","sun","ghost","grid-3x3","grid-2x2","circle-dot","eye","box","chevron-down","image"};
     for(int i=0;i<hudIds.size();++i) {
         list<<make("viewport."+hudIds[i],hudTitles[i],"View","Local viewport presentation; no engine command.",
-            "viewport display presentation","graphics.htm","graphics commands","","","",{},false);
+            "viewport display presentation","graphics.htm","graphics commands","","","// Local viewport presentation",{},false);
         list.last().coverageRow="display.zoom_fit_center";list.last().icon=hudIcons[i];
     }
     const QHash<QString,QString> icons={

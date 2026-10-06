@@ -113,3 +113,5 @@ target_sources(evolver-gui-unit PRIVATE sectiontool.cpp)
 target_sources(evolver-gui PRIVATE sectiontool.cpp)
 
 target_sources(evolver-gui PRIVATE verify_section.cpp)
+
+target_sources(evolver-gui PRIVATE verify_chrome.cpp)

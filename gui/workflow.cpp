@@ -370,8 +370,17 @@ void Shell::updateWorkflow()
     if(viewport->sectionChanged)viewport->sectionChanged();
     // Phase 22: tabbed dock titles scroll instead of eliding to "I..."; the
     // layout check found them unreadable at every scale factor.
-    for(auto *tabs : findChildren<QTabBar *>(Qt::FindDirectChildrenOnly))
+    const auto docks=findChildren<QDockWidget *>();
+    for(auto *tabs : findChildren<QTabBar *>(Qt::FindDirectChildrenOnly)) {
         if(tabs->elideMode()!=Qt::ElideNone) { tabs->setElideMode(Qt::ElideNone); tabs->setUsesScrollButtons(true); }
+        // Qt owns the dock tabs. Keep their public presentation in sync when
+        // a group is recreated by restoreState/tabify; identities stay objectName.
+        for(int i=0;i<tabs->count();++i)for(auto dock:docks)if(tabs->tabText(i)==dock->windowTitle()) {
+            if(tabs->tabIcon(i).cacheKey()!=dock->windowIcon().cacheKey())tabs->setTabIcon(i,dock->windowIcon());
+            if(tabs->tabToolTip(i)!=dock->toolTip())tabs->setTabToolTip(i,dock->toolTip());
+            break;
+        }
+    }
     pumpStop();
     // Phase 19: an export that goes through the engine's own output menu is
     // waiting on a prompt the engine publishes, and a loaded workspace is
@@ -416,7 +425,9 @@ void Shell::updateWorkflow()
         palette.setColor(QPalette::WindowText,stopping||prompting?tokens.warning:working?tokens.accent:ready?tokens.axisY:tokens.error);
         dot->setPalette(palette);dot->setAccessibleName("Engine state: "+state);
     }
-    if(auto progress=findChild<QProgressBar *>("busyIndicator"))progress->setVisible(live && engine->busy());
+    // A submitted execution is already Running, even before command_started.
+    // Show immediately; a short command can finish between periodic refreshes.
+    if(auto progress=findChild<QProgressBar *>("busyIndicator"))progress->setVisible(live && (working || engine->busy()));
     stateLabel->setAccessibleName("Engine state: "+state);
     // An engine that died takes the session with it. The recovery record is
     // already unclean on disk, so what is offered here is the choice, never an

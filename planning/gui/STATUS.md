@@ -10,7 +10,19 @@ Updated: 2026-10-06
 implementation plans beside them; sessions run in the order of
 [MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md),
 with per-phase summaries in `planning/viewport/validation/` and
-`planning/fluid/validation/`. **Last completed: FM4. Next: VP5 (Toolbars, HUD and theme).**
+`planning/fluid/validation/`. **Last completed: VP5. Next: FM5 (Sketches, extrude and revolve).**
+VP5 adds registry and toolbar icons, the shared-action viewport HUD, System/Dark/
+Light preferences, icon dock captions, short tab labels with full-title tooltips,
+and engine/status chips with an immediate execution indicator. The real-window
+chrome route passes 193/193; layout at scales 1/1.5/2 has zero elided tabs,
+and usability passes 68/68. All 709 unit checks and the full 103-route batch
+pass, zero FAIL and no retries. Studio orbit measures 74.019/77.266 FPS on the
+6144/98304-facet fixtures; state publication median is 9.41 ms. The matching
+package has 184/184 verified hashes and passes 22/22 staged GUI checks.
+Install/uninstall remains blocked by the existing per-user installation, which
+was preserved. Initial registry and busy-indicator failures, packaging warnings,
+measurements, changed files and hashes are retained in
+[VP5 evidence](../viewport/validation/VP5.txt). No engine or protocol change.
 FM4 implements tank fill, fully wetted corner constants, shared and nested
 fluid interfaces, pair tensions, and fixed-volume/ideal-gas bubbles. Shared
 interfaces reuse one mesh; reversed methods use explicit negated twins.

@@ -103,3 +103,4 @@ visual-styles
 fluid-physics
 section
 fluid-multiphase
+chrome

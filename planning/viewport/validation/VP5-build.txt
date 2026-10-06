@@ -1,0 +1,9 @@
+[  1%] Building CXX object gui/CMakeFiles/evolver-gui-unit.dir/actions.cpp.obj
+[  2%] Building CXX object gui/CMakeFiles/evolver-gui.dir/shell.cpp.obj
+[  2%] Building CXX object gui/CMakeFiles/evolver-gui.dir/workflow.cpp.obj
+[  3%] Building CXX object gui/CMakeFiles/evolver-gui.dir/actions.cpp.obj
+[  4%] Linking CXX executable bin\evolver-gui-unit.exe
+[ 25%] Built target evolver-gui-unit
+[ 25%] Building CXX object gui/CMakeFiles/evolver-gui.dir/verify_chrome.cpp.obj
+[ 26%] Linking CXX executable bin\evolver-gui.exe
+[100%] Built target evolver-gui
