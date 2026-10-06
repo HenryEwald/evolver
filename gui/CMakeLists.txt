@@ -108,3 +108,5 @@ target_sources(evolver-gui PRIVATE verify_fluidphysics.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_sectiontool.cpp)
 target_sources(evolver-gui-unit PRIVATE sectiontool.cpp)
 target_sources(evolver-gui PRIVATE sectiontool.cpp)
+
+target_sources(evolver-gui PRIVATE verify_section.cpp)

@@ -10,7 +10,18 @@ Updated: 2026-10-05
 implementation plans beside them; sessions run in the order of
 [MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md),
 with per-phase summaries in `planning/viewport/validation/` and
-`planning/fluid/validation/`. **Last completed: FM3. Next: VP4 (Section plane).**
+`planning/fluid/validation/`. **Last completed: VP4. Next: FM4 (Containers, multiple fluids, bubbles).**
+VP4 Section plane is implemented: the View/HUD controls select an unused engine
+plane, preview with fragment discards, and commit through Shell::dispatch.
+All 672 unit checks and the real-window section route (48/48) pass, including
+byte-identical snapshots and SHA-256 equality with an independent engine.
+The full 101-route batch has zero FAIL and no retries. Studio orbit measures
+213.959 FPS at 6144 facets and 303.830 FPS on the 98304-facet fixture (69904
+published facets); state publication median is 12.38 ms. The matching package
+has 184/184 staged hashes and passes 22/22 GUI checks. Install/uninstall remains
+blocked by the existing per-user installation, which was preserved. Earlier
+failures, the default occupied engine X plane, and all evidence are recorded in
+[VP4 evidence](../viewport/validation/VP4.txt). No FM4 work is included.
 The VP3 affected routes pass: acceptance 48/48, usability 68/68, visual styles
 115/115 and navigation 142/142. Constraint segments come from the engine;
 Legacy probes remain unchanged. Final state arrival is 24.89 ms, below the

@@ -1,0 +1,111 @@
+VP4 - Section plane (2026-10-05)
+Branch: viewport-vp4-section. Tasks VP4.1, VP4.2, VP4.3 implemented in order,
+with test-first evidence and one commit per task. No engine, bridge or protocol
+source change; CLAUDE.md and Claude configuration preserved. Initial git status
+was clean on fluid-fm3-curved-study.
+
+Changed implementation files
+ gui/sectiontool.h, gui/sectiontool.cpp, gui/tests/test_sectiontool.cpp
+ gui/viewport.h, gui/viewport.cpp, gui/scenerenderer.h, gui/scenerenderer.cpp
+ gui/actions.cpp, gui/actionshell.cpp, gui/shell.cpp, gui/workflow.cpp, gui/display.cpp
+ gui/verify_section.cpp, gui/shell.h, gui/main.cpp, gui/CMakeLists.txt
+ gui/README.md, gui/user-guide.html
+ planning/gui/validation/regression-routes.txt, planning/gui/STATUS.md
+ planning/viewport/validation/VP4*.txt (checks, raw logs, measurements and summary)
+
+Behavior
+Lowest all-zero engine clip_coeff row is chosen; existing nonzero rows are
+preserved. Z starts through displayed bounds. The translucent GPU plane and
+QPainter arrow support model-unit dragging; Legacy and Studio discard only
+normal . point > offset during preview. Release commits the four coefficients
+and clip_view on once through Shell::dispatch, origin "section plane", then
+calls the existing requestDisplay. The next engine snapshot clears the local
+clipping uniform. Off dispatches clip_view off and retains coefficients.
+View and HUD offer X/Y/Z, Align to view and Flip side. Published coefficients
+synchronize the gizmo. Lighting changes cannot change the owned plane index.
+No model, non-3D, Design/Author, busy/prompt, and slice_view states are refused
+with reasons. A refused release retains preview and queues nothing. The engine
+gives slice_view priority (graphics.htm), so it must be turned off first.
+Preview only discards existing fragments; newly exposed geometry comes from
+the engine after release. No cap or new model geometry is constructed.
+
+Checks actually run
+Pinned Qt 6.8.3 / MinGW-w64 GCC 13.1.0 Release GUI build:
+ cmake --build build-21-gui --parallel 2 : exit 0 (VP4-build-second.txt).
+Existing native TDM-GCC engine and CLI used unchanged; no engine rebuild.
+ ctest --test-dir build-21-gui -R gui-unit --output-on-failure : 1/1 PASS.
+ evolver-gui-unit : 28 suites, 672 checks PASS, 0 failed.
+ sectionTool : 14/14 PASS; expected initial missing-header/API failures retained.
+ --verify-section : exit 0, 48/48 PASS in an exposed off-desktop real window.
+Renderer NVIDIA GeForce RTX 4080 SUPER, desktop OpenGL 4.6.0 NVIDIA 591.86.
+The section route exercises the production checkable View action, HUD popup,
+60-pixel mouse drag, actual shader clipping uniform, unchanged History during
+preview, exactly one committed command, all popup choices, typed state sync,
+other-plane preservation, busy enabling and release refusal, and full restoration.
+The 60-pixel offset also matches an independent projected model-unit calculation.
+An independent engine types the same commands and show/q; primitive bytes and
+SHA-256 are identical:
+ fb2fe74e80d1c1e359360a034d283827e0c72af3d3e98bbd56e111948d5fa24a
+The outside probe is background in both preview and committed framebuffer;
+Off restores the exact full-cube primitive bytes.
+
+Full regression batch:
+ planning/gui/validation/regressions.ps1 -Build build-21-gui
+ -Engine build-native/bin/evolver-engine.exe -Retry 0
+ -Out build-21-gui/vp4-regressions-first
+ -Summary planning/viewport/validation/VP4-regressions-first.txt
+101 routes, 0 FAIL, no retries, 882 seconds, parallel 4; focus/performance routes
+run serially. Section 48/48, visual-styles 115/115, usability 68/68,
+fluid-core 102/102 and fluid-physics 170/170. No offscreen/minimal Qt, software
+renderer or mock engine used for graphics gates.
+Measurements from this batch:
+ Studio ShadedEdges 6144 facets: 213.959 FPS (floor 60).
+ 98304-facet fixture: 303.830 FPS (floor 30), 69904 published display facets;
+ the pre-existing snapshot ceiling truncates that large fixture.
+ Presentation orbit: 76.4305 FPS (floor 67.779).
+ State publication median 12.38 ms, maximum 13.56 ms, below unchanged 25.30 ms
+ phase-22-plus-10-percent limit. The inherited baseline used another GPU/host;
+ no same-machine before/after improvement claim is made.
+ CLI smoke: PASS, positive decreasing energy 6 -> 4.90465376266204, unchanged.
+ Guide anchor/HTML parse and source-path checks: PASS.
+ git diff --check: PASS.
+Raw screenshots/transcripts remain in build-21-gui/routes/section-first,
+section-second and build-21-gui/vp4-regressions-first. Compact first and final
+section checks, complete batch summary and measurements are retained here.
+
+Failures kept as found
+VP4-unit-first.txt / VP4-section-compile-first.txt: expected test-first missing
+sectiontool.h. VP4-interaction-first.txt: expected missing controller API.
+VP4-interaction-syntax.txt: standalone syntax invocation lacked QT_WIDGETS_LIB;
+rerunning with the actual widget define passes (syntax-final file).
+VP4-section-first.txt: five FAIL checks. lexinit.c initializes clip plane 1 to
+{1,0,0,0}, so lowest-unused correctly chose plane 2. The test fixture now
+explicitly clears that default row through dispatch before asserting plane 1;
+production still preserves every occupied row. Changing lighting during the
+drag also replaced the presentation plane index with zero, preventing release
+commit and consequently failing snapshot checks. Active ownership is now kept
+across presentation changes. The corrected route passes every check.
+Original build warnings and PowerShell native-stderr wrappers are retained;
+final native build exit is explicitly zero.
+VP4-package-build.txt: initial windeployqt DirectX-DLL warning became a PowerShell
+exception. Running stage.ps1 with native stream redirection exits 0 and retains
+the warning (desktop OpenGL package needs no DirectX/software renderer change).
+
+Matching package
+ build-package-vp4/SurfaceEvolver-2.30c-win64-setup.exe
+ installer SHA256 c24ae655ea4aecbfc75b6fe8d906f2e893e32e8b63ceed87ea231bc460a5fab0
+ GUI SHA256 93d3388c5fc200674cef9ac2c853911435ffb63b716fbea71f51b0c9add4498d
+ engine SHA256 c5a4e6a0f68ce1852e39ba7845c05c6ba2e84358efbf438ef35fc2b74d6a2836
+ CLI SHA256 521ffcb82a8bd08bac5b5d6039f815fc0127bd9234e5634ec8114a2110123dd9
+184/184 staged manifest hashes verified independently (VP4-manifest.txt).
+Staged --verify-package: exit 0, 22/22 PASS on real off-desktop graphics.
+Install/uninstall developer-machine selftest: exit 1, blocked at the existing
+per-user Surface Evolver installation guard. No installation, replacement or
+uninstall was performed. VP4-package-selftest-checks.txt retains that FAIL;
+it is not described as passing or as a clean-machine result. The existing
+installation and unrelated work are preserved. Package was built with the
+pending route/docs changes and records its GUI hash; no executable changes
+followed the successful batch. No distribution was published.
+
+All requested VP4 gates pass. STATUS pointer: Last completed: VP4.
+Next: FM4 - Containers, multiple fluids, bubbles.

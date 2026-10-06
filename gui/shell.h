@@ -793,3 +793,5 @@ int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);
 
 int verifyFluidPhysics(Shell &,Engine &,const QString &);
+
+int verifySection(Shell &,Engine &,const QString &);
