@@ -271,6 +271,7 @@ bool Shell::runAction(const ActionSpec &action,const QMap<QString,QString> &valu
                       const QString &origin,bool useLetterDefinition)
 {
     if(action.id.startsWith("design."))return runDesignAction(action.id);
+    if(action.id=="fluid.report")return updateFluidReport();
     const auto status=Actions::availability(action,publishedValues(),haveEngineState());
     if(!status.usable()&&!(designMode&&action.id.startsWith("viewport."))) {
         transcript->appendPlainText("["+action.title+" not sent: "+

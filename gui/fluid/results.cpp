@@ -1,0 +1,77 @@
+#include "results.h"
+#include "vecmath.h"
+#include <QJsonArray>
+namespace Fluid {
+namespace {
+double number(const QJsonValue &v){bool ok=false;double n=v.toString().toDouble(&ok);return ok&&std::isfinite(n)?n:NAN;}
+bool inside(Vec3 p,const Face &face) {
+    const auto f=frame(face.surface.point,face.surface.axis);const auto y=p-f.origin;
+    const double x=dot(y,f.eu),v=dot(y,f.ev);bool contained=false;
+    for(const auto &loop:face.loops){bool in=false;
+        for(int i=0,j=loop.points.size()-1;i<loop.points.size();j=i++){
+            const auto a=loop.points[i]-f.origin,b=loop.points[j]-f.origin,ab=b-a;const double t=dot(y-a,ab)/dot(ab,ab);
+            if(t>=0&&t<=1&&norm(y-a-ab*t)<1e-10)return true;
+            const double ax=dot(a,f.eu),ay=dot(a,f.ev),bx=dot(b,f.eu),by=dot(b,f.ev);
+            if((ay>v)!=(by>v)&&x<(bx-ax)*(v-ay)/(by-ay)+ax)in=!in;
+        }contained^=in;
+    }return contained;
+}
+}
+PhysicalResults toPhysical(const GeneratedStudy &s,const QJsonObject &state,const ReportResult &report) {
+    PhysicalResults out;const double L=s.scales.L0,S=s.scales.sigma0;out.sigma0=S;out.L0=L;
+    out.energy=number(state["total_energy"])*S*L*L;out.energyConstant=s.energyConstant*S*L*L;out.warnings=report.errors;
+    QMap<QString,double> parameters,quantities,pressures;
+    for(auto p:state["parameters"].toArray()){auto o=p.toObject();parameters[o["name"].toString()]=number(o["value"]);}
+    for(auto p:state["quantities"].toArray()){auto o=p.toObject();quantities[o["name"].toString()]=number(o["value"]);}
+    for(auto i=parameters.cbegin();i!=parameters.cend();++i)if(i.key().startsWith("bond_"))out.bond[i.key().mid(5)]=i.value();
+    if(s.scales.capillary)out.capillaryLength=L;
+    for(auto i=s.bodyNames.cbegin();i!=s.bodyNames.cend();++i){PhysicalResults::Body b;b.name=i.value();
+        for(auto p:state["bodies"].toArray()){auto o=p.toObject();if(o["ordinal"].toString()!=i.key())continue;b.volume=number(o["volume"])*L*L*L;b.target=number(o["target_volume"])*L*L*L;b.pressure=number(o["pressure"])*S/L;pressures[i.key()]=number(o["pressure"]);}
+        for(const auto &r:report.bodies)if(r.body==i.key())b.height=r.heightUp*L;
+        out.bodies.append(b);
+    }
+    for(const auto &w:s.reportWalls){PhysicalResults::Wall p;p.name=w.name+" / "+s.bodyNames.value(w.body,w.body);p.planar=w.planar;
+        p.wettedArea=quantities.value(w.area,NAN)*L*L;p.contactLength=quantities.value(w.length,NAN)*L;p.inputAngle=parameters.value(w.theta,NAN);
+        for(const auto &r:report.walls)if(r.wall==w.label&&r.body==w.body){p.angleMean=r.angleMean;p.angleMin=r.angleMin;p.angleMax=r.angleMax;
+            if(w.planar)p.normalForce=(pressures.value(w.body,NAN)*quantities.value(w.area,NAN)-parameters.value(w.tension,NAN)*r.sinWeightedLength)*S*L;
+        }
+        for(const auto &v:report.vertices)if(v.wall==w.label&&v.body==w.body){
+            auto point=v.point*L;const double delta=parameters.value(w.offset,0)*L;point=point-w.face.surface.axis*delta;
+            bool contained=true;
+            if(w.planar)contained=inside(point,w.face);
+            else if(w.face.surface.type!=SurfaceType::Sphere&&!w.face.loops.isEmpty()){
+                double lo=INFINITY,hi=-INFINITY;for(const auto &loop:w.face.loops)for(auto q:loop.points){const double axial=dot(q-w.face.surface.point,w.face.surface.axis);lo=qMin(lo,axial);hi=qMax(hi,axial);}
+                const double axial=dot(point-w.face.surface.point,w.face.surface.axis);contained=axial>=lo-1e-10&&axial<=hi+1e-10;
+            }
+            const auto warning="the contact line has run off "+w.name;if(!contained&&!out.warnings.contains(warning))out.warnings.append(warning);
+        }
+        if(report.guards.value(w.label)>0){const auto warning="the free surface is held by "+w.name+" without wetting it";if(!out.warnings.contains(warning))out.warnings.append(warning);}
+        out.walls.append(p);
+    }
+    if(state["values_stale"].toBool())out.warnings.append("Published solver values are marked stale; use an explicit Recalculate action if needed.");
+    return out;
+}
+QVector<ResultRow> resultRows(const PhysicalResults &r,const Units &u) {
+    QVector<ResultRow> rows;
+    auto add=[&](QString name,double v,QString unit){rows.append({name,std::isfinite(v)?QString::number(v,'g',17):"unavailable",unit});};
+    auto converted=[&](QString name,double v,Quantity q,QString unit){add(name,fromSI(q,unit,v),unit);};
+    for(const auto &b:r.bodies){converted(b.name+" volume",b.volume,Quantity::Volume,u.length);rows.last().unit+="^3";converted(b.name+" target",b.target,Quantity::Volume,u.length);rows.last().unit+="^3";converted(b.name+" pressure",b.pressure,Quantity::Pressure,u.pressure);converted(b.name+" height up",b.height,Quantity::Length,u.length);}
+    for(const auto &w:r.walls){converted(w.name+" wetted area",w.wettedArea,Quantity::Area,u.length);rows.last().unit+="^2";converted(w.name+" contact length",w.contactLength,Quantity::Length,u.length);
+        add(w.name+" angle input",w.inputAngle,"deg");add(w.name+" angle mean",w.angleMean,"deg");add(w.name+" angle min",w.angleMin,"deg");add(w.name+" angle max",w.angleMax,"deg");
+        if(w.planar)converted(w.name+" normal force",w.normalForce,Quantity::Force,u.force);
+    }
+    for(auto i=r.virtualForces.cbegin();i!=r.virtualForces.cend();++i)converted(i.key()+" virtual work force",i.value(),Quantity::Force,u.force);
+    for(auto i=r.bond.cbegin();i!=r.bond.cend();++i)add(i.key()+" Bond",i.value(),"1");
+    converted("Capillary length",r.capillaryLength,Quantity::Length,u.length);converted("L0",r.L0,Quantity::Length,u.length);converted("sigma0",r.sigma0,Quantity::Tension,u.tension);
+    converted("Energy",r.energy,Quantity::Energy,"uJ");converted("Fixed-face energy constant",r.energyConstant,Quantity::Energy,"uJ");
+    rows.append({"Capillary number","not applicable (static equilibrium)","1"});
+    if(!r.stability.isEmpty())rows.append({"Stability",r.stability,"1"});
+    return rows;
+}
+QByteArray toCsv(const PhysicalResults &r,const Units &u) {
+    QByteArray csv="quantity,value,unit\n";
+    auto quote=[](QString s){s.replace('"',"\"\"");return '"'+s+'"';};
+    for(const auto &row:resultRows(r,u))csv+=(quote(row.quantity)+","+quote(row.value)+","+quote(row.unit)+"\n").toUtf8();
+    return csv;
+}
+}

@@ -4,6 +4,7 @@
 #include "viewport.h"
 #include "fluid/fluiddesign.h"
 #include "fluid/generator.h"
+#include "fluid/results.h"
 #include <QUndoStack>
 #include <QDateTime>
 #include <QHash>
@@ -123,6 +124,16 @@ public:
     bool solveDesignStudy();
     bool detachDesignStudy();
     void refreshDesignGhosts();
+    QWidget *buildFluidResults();
+    bool updateFluidReport();
+    bool exportFluidResults(const QString &);
+    void finishFluidResults(const QString &);
+    void retireFluidResults();
+    std::optional<Fluid::PhysicalResults> fluidResults;
+    QString fluidResultsStatus,fluidResultsPending,fluidResultsOperation;
+    QTemporaryDir fluidResultsDirectory;
+    quint64 fluidResultsGeneration=0,fluidResultsRevision=0;
+    QString fluidResultsSession;
     bool applyValidatedSource(const QString &path,const QByteArray &source);
     // ---- V06: visual expression builder (gui/expressions.cpp) ----------
     ExpressionPanel *expressionPanel=nullptr;

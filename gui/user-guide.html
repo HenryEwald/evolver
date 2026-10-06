@@ -315,6 +315,15 @@ pressure in the displayed units. The generated source includes the PRESSURE
 header and prescribed body pressure. Generate, Preview, Apply and Solve work
 as for a single fluid. Container Solve turns conjugate gradients off before
 refining, even if a previous session enabled it.</p>
+<h2 id="fluid-results">Fluid Results</h2>
+<p>After Apply and Solve, choose Design &gt; Results &gt; Update report.
+This explicit command measures contact angles and height. Tables combine the
+report with published pressure, volumes, wetted areas and contact lengths in
+display units. Planar forces act along the wall normal into the liquid.
+Energy and fixed-face constants are separate. Results clear on the next
+revision; Export CSV writes every table row with its unit. Contact-vertex and
+guard readings warn when a contact line runs off the drawn wall, or a free
+surface is held by a wall without wetting it.</p>
 <h2 id="fluid-sketch">Sketches, extrude and revolve</h2>
 <p>In Design &gt; Sketch choose XY, XZ or YZ with an offset expression, or pick
 a planar feature face, then New sketch. The local camera turns to the sketch

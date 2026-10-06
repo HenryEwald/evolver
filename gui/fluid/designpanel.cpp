@@ -68,6 +68,7 @@ int fieldId(const QString &id,const QString &field) {
 void Shell::applyDesignEdit(const Fluid::FluidDesign &after,const QString &what,int mergeId)
 {
     if(after.serialize()==design.serialize()) return;
+    fluidResults.reset();fluidResultsStatus="Design changed; Apply and Update report explicitly.";
     designUndo.push(new SetDesignCommand(design,design,after,what,[this]{renderDesign();},mergeId));
 }
 
@@ -328,7 +329,7 @@ void Shell::buildDesignTools()
 {
     auto layout=static_cast<QVBoxLayout *>(centralWidget()->layout());
     designTools=new QWidget;auto tools=new QVBoxLayout(designTools);tools->setContentsMargins(0,0,0,0);
-    auto tabs=new QTabBar;tabs->setObjectName("designTabs");for(const auto &name:QStringList{"Create","Modify","Fluid","Mesh","Study","Sketch"})tabs->addTab(name);
+    auto tabs=new QTabBar;tabs->setObjectName("designTabs");for(const auto &name:QStringList{"Create","Modify","Fluid","Mesh","Study","Sketch","Results"})tabs->addTab(name);
     auto pages=new QStackedWidget;pages->setObjectName("designToolPages");tools->addWidget(tabs);tools->addWidget(pages);
     layout->insertWidget(0,designTools);designTools->hide();
     auto createPage=new QWidget;auto createLayout=new QVBoxLayout(createPage);createLayout->setContentsMargins(0,0,0,0);
@@ -344,7 +345,7 @@ void Shell::buildDesignTools()
         auto a=modify->addAction(id=="place"?"Place on face":id);a->setObjectName("design_"+id);
         connect(a,&QAction::triggered,this,[this,id]{runDesignAction("design."+id);});modify->widgetForAction(a)->setObjectName(a->objectName()+"Button");
     }
-    pages->addWidget(new QWidget);pages->addWidget(new QWidget);pages->addWidget(new QWidget);pages->addWidget(new QWidget);
+    pages->addWidget(new QWidget);pages->addWidget(new QWidget);pages->addWidget(new QWidget);pages->addWidget(new QWidget);pages->addWidget(new QWidget);
     connect(tabs,&QTabBar::currentChanged,this,[this,pages](int index){pages->setCurrentIndex(index);renderDesignTools();});
     QMenu *file=nullptr;for(auto a:menuBar()->actions())if(a->menu()&&QString(a->text()).remove('&')=="File")file=a->menu();
     if(file)for(const auto &id:QStringList{"new","open","save","save_as"}) {
@@ -468,6 +469,7 @@ void Shell::renderDesignTools()
         connect(input,&QLineEdit::editingFinished,this,[this,input,key,setter]{auto after=design;setter(after,input->text());applyDesignEdit(after,"Edit "+key,fieldId(design.id,key));});
     };
     if(index==5){renderSketchTools(form);return;}
+    if(index==6){form->addRow(buildFluidResults());return;}
     if(index==2) {
         auto tanks=new QComboBox;tanks->setObjectName("designFillTank");
         for(const auto &f:design.features)if(f.role==Fluid::Role::Wall&&!f.suppressed&&(f.kind==Fluid::FeatureKind::CylinderTank||f.kind==Fluid::FeatureKind::BoxTank))tanks->addItem(f.name,f.id);

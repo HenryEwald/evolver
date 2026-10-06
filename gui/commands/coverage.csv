@@ -203,3 +203,4 @@ design.workspace,design,none (GUI-local),gui/fluid/designpanel.cpp,gui/user-guid
 design.study,design,local orchestration of generated documents,gui/fluid/designpanel.cpp,gui/user-guide.html#fluid-study,always,local,none,Design Study,implemented,planning/fluid/validation/FM3.txt,,
 fluid.study_solve,fluid,fluid_solve,gui/fluid/generator.cpp;gui/programs.cpp,doc/commands.htm#command definition,model_loaded,main,none,Design Study Solve and Program,implemented,planning/fluid/validation/FM3.txt,,
 design.sketch,design,none (GUI-local),gui/fluid/sketchpanel.cpp,gui/user-guide.html#fluid-sketch,always,local,none,Design Sketch and Create,implemented,planning/fluid/validation/FM5.txt,,
+fluid.results,fluid,fluid_report(),gui/fluid/resultspanel.cpp;gui/fluid/report.cpp,doc/commands.htm#procedure definition,model_loaded,main,none,Design Results explicit report and CSV,implemented,planning/fluid/validation/FM6.txt,,

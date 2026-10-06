@@ -542,11 +542,13 @@ void Shell::attachEngine(Engine *controller)
         if(engine->failed || engine->finished)
             findChild<QLabel *>("engineLabel")->setText(text);
         if(engine->failed || engine->finished) finishVertexInspection("error");
+        if(engine->failed || engine->finished) finishFluidResults("error");
         updateWorkflow();
     };
     engine->commandFinished=[this](const QString &outcome,const QString &at) {
         finishHistory(outcome,at);
         finishVertexInspection(outcome);
+        finishFluidResults(outcome);
         // V13: a program Run learns its outcome from the same record.
         if(programPanel) programPanel->commandFinished(outcome,at);
         // A boundary snapshot arrives before the engine is ready again, so a
@@ -560,6 +562,7 @@ void Shell::attachEngine(Engine *controller)
     };
     engine->exited=[this](int) { if(!isVisible()) return; if(closingEngine) close(); };
     engine->stateChanged=[this] {
+        retireFluidResults();
         if(geometryGenerationShown && geometryGenerationShown!=engine->stateGeneration)
             viewport->clearSnapshot("Model reloaded; waiting for its geometry");
         renderState();

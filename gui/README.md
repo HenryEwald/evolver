@@ -1164,3 +1164,12 @@ the existing Generate/Preview/Apply/Solve workflow also work with sweeps.
 extruded drop relaxing on a plate, and a revolved liquid ring in a tank.
 Existing FM3 declared-line sketches migrate to typed entities and Fixed point
 constraints on load, keeping coordinate parameter expressions (D-166).
+
+Design > Results > Update report explicitly runs `fluid_report()` through
+History on the applied design. Tables show published volume, target, pressure,
+energy, wetted area and contact length, plus measured contact angles and height
+from the report, in display units. Planar normal forces use pressure-area minus
+the contact-line tension contribution; curved walls use virtual work.
+Results clear on a later revision. Export CSV writes every table row with units.
+Explicit contact-vertex and guard-count readings warn about running off a wall
+or a free surface held by a guard without wetting it. No report runs on refresh.

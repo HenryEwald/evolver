@@ -2477,6 +2477,8 @@ QList<ActionSpec> build()
     }
     list<<make("fluid.solve","Run generated fluid solve","Scripts","Run the visible generated fluid_solve command through Program.","fluid study solve","commands.htm","command definition","model_loaded","","fluid_solve");
     list.last().coverageRow="fluid.study_solve";
+    list<<make("fluid.report","Update fluid report","Analysis","Explicit generated contact angle and height report.","fluid results angles","commands.htm","procedure definition","model_loaded","","fluid_report()");
+    list.last().coverageRow="fluid.results";
     const QStringList hudIds={"style_0","style_1","style_2","style_3","style_4","lighting_0","lighting_1","xray","grid","edges","vertices","tint","shrink","collapse","screenshot"};
     const QStringList hudTitles={"Engine style","Shaded style","Shaded with edges style","Wireframe style","Hidden line style","Studio lighting","Legacy lighting","X-ray","Ground grid","Edge classes","Vertex markers","Orientation tint","Element shrink","Collapse viewport controls","Save viewport image..."};
     const QStringList hudIcons={"eye","style-shaded","style-shaded-edges","style-wireframe","style-hidden-line","sun","sun","ghost","grid-3x3","grid-2x2","circle-dot","eye","box","chevron-down","image"};
