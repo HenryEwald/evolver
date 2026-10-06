@@ -1,0 +1,51 @@
+#include "report.h"
+#include <QRegularExpression>
+#include <QSet>
+#include <cmath>
+namespace Fluid {
+QString reportProcedureText(const GeneratedStudy &s) {
+    QString text="procedure fluid_report () {\n local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine;\n";
+    for(const auto &w:s.reportWalls) {
+        const auto k=w.label,b=w.body;
+        auto normal=w.normal;
+        if(!w.planar)for(auto &component:normal)for(const auto &axis:QStringList{"x","y","z"})
+            component.replace(QRegularExpression("\\b"+axis+"\\b"),"((ee.vertex[1]."+axis+"+ee.vertex[2]."+axis+")/2)");
+        text+=" contacttotal := 0; weighted := 0; sinsum := 0; amin := 180; amax := 0;\n";
+        text+=" foreach edge ee where on_constraint "+k+" do {\n  foreach ee.facet ff where ff.frontbody == "+b+" or ff.backbody == "+b+" do {\n";
+        // CLI verified: edge adjacency gives oriented facets; frontbody is
+        // relative to that orientation. Clamp roundoff before acos.
+        text+="   nn := sqrt(ff.x^2 + ff.y^2 + ff.z^2);\n   if nn > 0 then {\n";
+        text+="    cosine := (ff.frontbody == "+b+" ? 1 : -1)*(ff.x*("+normal.value(0)+") + ff.y*("+normal.value(1)+") + ff.z*("+normal.value(2)+"))/nn;\n";
+        text+="    if cosine > 1 then cosine := 1; if cosine < -1 then cosine := -1;\n    ang := acos(cosine)*180/pi;\n    weighted += ang*ee.length; contacttotal += ee.length; sinsum += sin(ang*pi/180)*ee.length;\n    if ang < amin then amin := ang; if ang > amax then amax := ang;\n   };\n  };\n };\n";
+        text+=" if contacttotal > 0 then printf \"fluid_report wall "+k+" body "+b+" mean %.17g min %.17g max %.17g length %.17g sinlength %.17g\\n\", weighted/contacttotal, amin, amax, contacttotal, sinsum;\n";
+        text+=" foreach vertex vv where on_constraint "+k+" do printf \"fluid_report vertex "+k+" body "+b+" %.17g %.17g %.17g\\n\",vv.x,vv.y,vv.z;\n";
+        text+=" printf \"fluid_report guard "+k+" count %d\\n\",count(vertex where hit_constraint "+w.guard+",1);\n";
+    }
+    for(auto i=s.bodyNames.cbegin();i!=s.bodyNames.cend();++i) {
+        text+=" hmax := -1e300; hmin := 1e300;\n foreach body["+i.key()+"].facet ff do foreach ff.vertex vv do {\n  ht := -(gx*vv.x + gy*vv.y + gz*vv.z); if ht > hmax then hmax := ht; if ht < hmin then hmin := ht;\n };\n printf \"fluid_report body "+i.key()+" height %.17g\\n\",hmax-hmin;\n";
+    }
+    return text+"}\n";
+}
+ReportResult parseReport(const QString &text) {
+    ReportResult out;QSet<QString> seen;
+    for(const auto &line:text.split('\n')) {
+        if(!line.startsWith("fluid_report "))continue;
+        const auto t=line.trimmed().split(QRegularExpression("\\s+"));bool ok=true;
+        auto value=[&](int i){bool valid=false;double v=t.value(i).toDouble(&valid);ok&=valid&&std::isfinite(v);return v;};
+        auto id=[&](int i){bool valid=false;int n=t.value(i).toInt(&valid);ok&=valid&&n>0;return t.value(i);};
+        if(t.size()==15&&t[1]=="wall"&&t[3]=="body"&&t[5]=="mean"&&t[7]=="min"&&t[9]=="max"&&t[11]=="length"&&t[13]=="sinlength") {
+            WallReport w;w.wall=id(2);w.body=id(4);w.angleMean=value(6);w.angleMin=value(8);w.angleMax=value(10);w.length=value(12);w.sinWeightedLength=value(14);
+            ok&=w.angleMin>=0&&w.angleMax<=180&&w.angleMin<=w.angleMean&&w.angleMean<=w.angleMax&&w.length>0&&w.sinWeightedLength>=0&&w.sinWeightedLength<=w.length*(1+1e-12);
+            const auto key="wall/"+w.wall+"/"+w.body;ok&=!seen.contains(key);seen.insert(key);if(ok)out.walls.append(w);
+        } else if(t.size()==5&&t[1]=="body"&&t[3]=="height") {
+            BodyReport b;b.body=id(2);b.heightUp=value(4);ok&=b.heightUp>=0;const auto key="body/"+b.body;ok&=!seen.contains(key);seen.insert(key);if(ok)out.bodies.append(b);
+        } else if(t.size()==8&&t[1]=="vertex"&&t[3]=="body") {
+            ContactVertex v;v.wall=id(2);v.body=id(4);v.point={value(5),value(6),value(7)};if(ok)out.vertices.append(v);
+        } else if(t.size()==5&&t[1]=="guard"&&t[3]=="count") {
+            const auto k=id(2);double count=value(4);ok&=count>=0&&count==std::floor(count);if(ok)out.guards[k]=int(count);
+        } else ok=false;
+        if(!ok)out.errors.append("Malformed report: "+line.trimmed());
+    }
+    return out;
+}
+}

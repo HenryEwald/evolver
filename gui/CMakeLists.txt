@@ -132,3 +132,7 @@ target_sources(evolver-gui-unit PRIVATE tests/test_modeltree.cpp modeltree.cpp)
 target_sources(evolver-gui PRIVATE modeltree.cpp)
 target_sources(evolver-gui PRIVATE contextmenus.cpp)
 target_sources(evolver-gui PRIVATE verify_modeltree.cpp)
+
+target_sources(evolver-gui-unit PRIVATE tests/test_report.cpp)
+target_sources(evolver-gui PRIVATE fluid/report.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/report.cpp)

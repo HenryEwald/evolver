@@ -1,0 +1,50 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Enter command: fluid_solve := {  // @author 45e92798-e398-4c78-94f6-74d2bfba7ca1
+more>   refine edge where on_constraint 1;  // @author 433fabea-4f1c-41f4-b5b4-c4927bebbd6b
+more>   go 20;  // @author 35d79bbf-f504-4023-903d-f7a893871efa
+more>   'u';  // @author 93f3d14b-3d1e-4362-a7b7-85ea9f0799fc
+more>   'V';  // @author 110d88c1-19de-4606-b2b1-68c7035dbac7
+more>   go 20;  // @author 270c7e8c-6ab4-4e91-a3e4-6372ea512964
+more>   'r';  // @author 7e734651-7bb4-4289-8347-e920e7aecad8
+more>   go 20;  // @author e0153917-cd7d-48f0-ade6-411d5c5e0a02
+more>   'u';  // @author e35bb908-eb54-4ca2-bc50-0d45b34d41b9
+more>   'V';  // @author 00d8fea3-9102-4fad-89e2-5f7033b4dd02
+more>   go 20;  // @author ef7bccf1-7faf-42e7-9223-e9bb7fa74cf5
+more>   'r';  // @author e34d52ba-6131-4e5a-9d22-4cdcbd68ffdb
+more>   go 20;  // @author ab2ce57a-c827-4464-8300-22973b497c0a
+more>   'u';  // @author bb69b93d-19a1-41e3-9e45-39ce518da458
+more>   'V';  // @author e336fa40-1346-4dec-ac47-d028728cabaf
+more>   go 20;  // @author 76f52596-5823-4ef0-bbd5-f0ecc6062670
+more>   'r';  // @author a5908910-9d4f-41c1-83ed-0949d6cabf85
+more>   go 40;  // @author ec650cfc-a68e-459c-9cf0-13bbb36a9ea7
+more>   {  // @author 9ed808d9-f775-4614-ba24-cc616fc8a279
+more>     gui_converge_previous := 0;  // @author 3dc85505-bff2-4ea0-8a31-38bd500107e3
+more>     gui_converge_steps := 0;  // @author 55161337-138c-45c8-b1bf-c02c7dd34bf4
+more>     do {  // @author 7362018e-b510-4f4d-bfb8-22cce1a0d650
+more>       gui_converge_previous := total_energy;  // @author 2077749c-54e8-4541-bf93-4ebab1d00dd8
+more>       g;  // @author 74b3b647-ea41-4f44-bb1a-a4e7e8243257
+more>       gui_converge_steps := gui_converge_steps + 1;  // @author be7d82bf-5e30-4d2a-8642-49bb103e9aa7
+more>     } while (gui_converge_steps < 2000 and abs(gui_converge_previous - total_energy) > 1e-7 and breakflag == 0);  // @author 7362018e-b510-4f4d-bfb8-22cce1a0d650
+more>   };  // @author 9ed808d9-f775-4614-ba24-cc616fc8a279
+more> }  // @author 45e92798-e398-4c78-94f6-74d2bfba7ca1
+Enter command: 
+Enter command: procedure fluid_report ( ) {  // @author fc745576-4013-435a-86c7-2192910bdf1e
+more>   local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine;  // @author 04d32adb-8eb3-4160-add9-bd9d98615c6a
+more>   contacttotal := 0;  // @author 95bf85ff-7b57-4ad8-b5ff-f13432c35a04
+more>   weighted := 0;  // @author 9fd90b64-cba9-4183-a66c-eb4c2318ed2d
+more>   sinsum := 0;  // @author 16c586ea-61f0-4f3d-84c2-ce2c0a140504
+more>   amin := 180;  // @author b1a98c1f-2dc7-4568-bfdc-06ab592868ec
+more>   amax := 0;  // @author 8d96ec97-8788-4424-93f7-91dfc4d70a4b
+more>   foreach edge ee where on_constraint 1 do {  // @author b2ec68b8-dc90-4cba-a847-531ef06acf34
+more>     foreach ee.facet ff where ff.frontbody == 1 or ff.backbody == 1 do {  // @author 4e76bbed-e58a-4fee-87b8-1138592613e6
+more>       nn := sqrt(ff.x^2 + ff.y^2 + ff.z^2);  // @author cc1f247b-1c01-425b-9292-5aabc3de5db6
+more>       if nn > 0 then {  // @author e60c0ae0-1a21-44c9-9ab8-0e6e50615869
+more>         cosine := (ff.frontbody == 1 ? 1 : -1)*(ff.x*(0) + ff.y*(0) + ff.z*(1))/nn;  // @author 9a946def-cb47-4a96-a520-efbe05ae01ea
+more>         ang := acos(max(-1,min(1,cosine)))*180/pi;  // @author 9c1a303c-1f4b-4f9f-9b5c-cd201357f609
+
+build-21-gui/fm6-report.fe Line 2060:
+syntax error
+
+
+EXIT 2408

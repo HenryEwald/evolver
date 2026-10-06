@@ -1,0 +1,4 @@
+Initial plain CLI probe: FAILED with syntax error because local a is a single-letter command token. Corrected to val; conditional, ee.facet, frontbody/backbody, hit_constraint and body facet traversal then passed (FM6-cli-constructs.txt).
+Generated procedure first attempt: FAILED because total is an engine keyword (FM6.1-cli-first.txt; local probes confirm).
+Generated procedure second attempt: FAILED because scalar max/min function spelling is not supported (FM6.1-cli-second.txt). Replaced clamping with explicit if assignments.
+Third generated CLI attempt: EXIT 0, wall angle/length, contact vertices, guard count and body height printed.

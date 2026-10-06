@@ -3,6 +3,8 @@
 #include "mesher.h"
 #include "evaluator.h"
 #include "vecmath.h"
+#include "report.h"
+#include "../authoring/programsource.h"
 #include "../actions.h"
 #include <QRegularExpression>
 #include <QSet>
@@ -265,6 +267,18 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
           instance("gravity_wall_"+suffix,"edge_vector_integral",bondName,correction),
           instance("wetted_area_"+suffix,"edge_vector_integral","1",{wet.c[0],wet.c[1],wet.c[2]},"info_only"),
           instance("contact_length_"+suffix,"edge_length","1",{},"info_only")};
+        GeneratedStudy::Wall w;w.label=out.model.constraint(c.constraint)->sourceLabel;w.guard=out.model.constraint(c.guard)->sourceLabel;
+        w.body="1";w.name=c.wall->name;w.face=c.wallFace;w.planar=!c.curved;w.theta=c.theta;w.tension=tension;
+        w.area="wetted_area_"+suffix;w.length="contact_length_"+suffix;
+        if(!c.curved)w.normal={num(-c.frame.n.x),num(-c.frame.n.y),num(-c.frame.n.z)};
+        else {
+            // Normal into liquid: normalized gradient of the exact wall.
+            const auto &r=c.revolution;QStringList y{"(x-("+num(r.c0.x)+"))","(y-("+num(r.c0.y)+"))","(z-("+num(r.c0.z)+"))"};
+            const double a[]={r.a.x,r.a.y,r.a.z};const auto axial="("+y[0]+"*"+num(a[0])+"+"+y[1]+"*"+num(a[1])+"+"+y[2]+"*"+num(a[2])+")";
+            QVector<QString> n;for(int j=0;j<3;++j){QString v=y[j];if(r.type!=SurfaceType::Sphere)v+="-("+axial+")*"+num(a[j]);if(r.type==SurfaceType::Cone)v+="-"+num(r.k*r.k*a[j])+"*("+axial+"-("+num(r.s0)+"))";n.append("("+v+")");}
+            const auto len="sqrt(("+n[0]+")^2+("+n[1]+")^2+("+n[2]+")^2)";for(const auto &v:n)w.normal.append((r.liquidOutside?"":"-")+v+"/"+len);
+        }
+        out.reportWalls.append(w);
     }
     auto on=[&](int v,const Contact &c){
         if(!c.curved)return std::fabs(dot(mesh.vertices[v].p-liquid->faces[c.face].surface.point,c.frame.n))<=tolerance;
@@ -324,9 +338,10 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     for(int level=0;level<d.study.refinements;++level){command.body+=QVector<Authoring::Statement>{action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.equiangulate"),action("mesh.average"),action("evolve.go",{{"count",QString::number(d.study.iterations)}}),action("mesh.refine")};}
     command.body.append(action("evolve.go",{{"count","40"}}));command.body.append(action("evolve.converge",{{"tolerance",d.study.tolerance},{"limit","2000"}}));out.program.statements.append(command);
     for(const auto &diagnostic:out.model.validate())if(diagnostic.severity==Authoring::Diagnostic::Error)out.errors.append(diagnostic.message);
+    out.bodyNames["1"]=feature->name;
     return out;
 }
-GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
+static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions &options) {
     QStringList errors;const auto evaluated=evaluate(d,&errors);QVector<Solid> fluids;
     for(const auto &s:evaluated)if(s.role==Role::Liquid||s.role==Role::Gas)fluids.append(s);
     if(fluids.size()<2)return generateOne(d,options);
@@ -439,6 +454,8 @@ GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
             if(id.isEmpty()){c.sourceLabel=QString::number(out.model.constraints.size()+1);out.model.constraints.append(c);id=c.authorId;}declarations[c.authorId]=id;}
         for(auto b:s.model.boundaries){b.sourceLabel=QString::number(out.model.boundaries.size()+1);out.model.boundaries.append(b);}
         for(auto i=s.wallConstraintName.cbegin();i!=s.wallConstraintName.cend();++i)for(const auto &c:s.model.constraints)if(c.sourceLabel==i.value())out.wallConstraintName[i.key()]=out.model.constraint(declarations[c.authorId])->sourceLabel;
+        for(auto w:s.reportWalls){const auto label=w.label,guard=w.guard;for(const auto &c:s.model.constraints){if(c.sourceLabel==label)w.label=out.model.constraint(declarations[c.authorId])->sourceLabel;if(c.sourceLabel==guard)w.guard=out.model.constraint(declarations[c.authorId])->sourceLabel;}w.body=QString::number(bi+1);out.reportWalls.append(w);}
+        out.bodyNames[QString::number(bi+1)]=d.feature(fluids[bi].feature)->name;
         auto remap=[&](auto &properties){for(auto &c:properties.constraints)c=declarations.value(c,c);};
         QMap<Id,Id> vertices,edges,facets;QMap<Id,bool> edgeReverse,facetReverse;
         for(auto v:s.model.vertices){remap(v.properties);Vec3 p{v.coordinates.value(0).toDouble()*out.scales.L0,v.coordinates.value(1).toDouble()*out.scales.L0,v.coordinates.value(2).toDouble()*out.scales.L0};const auto k=key(p);
@@ -481,6 +498,15 @@ GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
     if(containerSolver)for(auto &statement:out.program.statements)if(statement.kind==Authoring::Statement::Kind::Command){statement.body.removeIf([](const Authoring::Statement &operation){return operation.actionId=="evolve.conjugate_gradient";});statement.body.prepend(*containerSolver);}
     for(const auto &diagnostic:out.model.validate())if(diagnostic.severity==Authoring::Diagnostic::Error)out.errors.append(diagnostic.message);
     return out;
+}
+GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
+    auto s=generateBodies(d,options);
+    if(s.errors.isEmpty()) {
+        const auto imported=Authoring::importProgramText(s.program.emitReadSection(1).source+reportProcedureText(s).toUtf8());
+        if(imported.valid)s.program=imported.program;
+        else for(const auto &diagnostic:imported.diagnostics)s.errors.append("fluid report import: "+diagnostic.message);
+    }
+    return s;
 }
 QByteArray emitDatafile(const GeneratedStudy &s) {
     if(!s.errors.isEmpty())return {};
