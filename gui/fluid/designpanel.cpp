@@ -66,7 +66,7 @@ void Shell::pickDesignFace(const Fluid::DesignPick &pick)
     if(!pick.hit)return;
     if(pick.feature=="datafile") {
         showDatafileOwner(datafilePickOwners.value(pick.face),true);
-        renderDesign();
+        updateDatafileScene();
         return;
     }
     if(designPlaceStage==1) {
@@ -98,52 +98,83 @@ void Shell::pickDesignFace(const Fluid::DesignPick &pick)
     designMovingFace=pick;designSelection=pick.feature;renderDesign();
 }
 
-// The datafile text the Design view draws: the Datafile dock's whole file
-// when it has been shown, otherwise the user's own text.  Coordinates are
-// design length units, or the generated L0 scaling when the design has features.
+// The datafile text the Design view draws is the whole file the Datafile dock
+// shows for the current design (designFileBytes).  Coordinates are metres per
+// design length unit, or the generated L0 scaling when the design has features.
+// Returns true when the drawn scene changed.
+bool Shell::refreshDatafileScene()
+{
+    if(design.userText.isEmpty()) {
+        const bool had=!datafileSceneKey.isEmpty();
+        datafileDrawn=Fluid::DatafileScene();
+        datafileSceneKey.clear();
+        return had;
+    }
+    const auto scheme=Theme::current();
+    QByteArray key=design.serialize();
+    key+=char(31);
+    key+=design.userText;
+    key+=char(31);
+    key+=QByteArray::number(int(scheme));
+    if(key==datafileSceneKey)
+        return false;
+    datafileSceneKey=key;
+    double scale=Fluid::datafileUnitScale(design.units.length);
+    if(!design.features.isEmpty()) {
+        if(!generatedStudy||generatedDesignHash!=design.sha256Hex()) {
+            generatedStudy=Fluid::generate(design);
+            generatedDesignHash=design.sha256Hex();
+        }
+        if(generatedStudy->errors.isEmpty())
+            scale=generatedStudy->scales.L0;
+    }
+    QStringList ignored;
+    const QByteArray text=designFileBytes(&ignored);
+    datafileDrawn=Fluid::datafileScene(text,Theme::tokens(scheme));
+    Fluid::scaleDatafileScene(datafileDrawn,scale);
+    if(!datafileDrawn.problems.isEmpty())
+        statusBar()->showMessage("Datafile geometry: "+datafileDrawn.problems.join("; "));
+    return true;
+}
+
+// Appends the drawn datafile to `scene` and records how much of `scene` was
+// not the datafile, so updateDatafileScene can take it off again.
 void Shell::appendDatafileScene(Fluid::DesignScene &scene)
 {
     datafilePickOwners.clear();
-    if(design.userText.isEmpty()) {
-        datafileDrawn=Fluid::DatafileScene();
-        datafileSceneKey.clear();
+    datafileBase.triangles=int(scene.triangles.size());
+    datafileBase.lines=int(scene.lines.size());
+    datafileBase.pinned=int(scene.pinnedLines.size());
+    datafileBase.picks=int(scene.pickEdges.size());
+    for(int k=0;k<3;++k) {
+        datafileBase.low[k]=scene.low[k];
+        datafileBase.high[k]=scene.high[k];
+    }
+    if(design.userText.isEmpty())
         return;
-    }
-    QByteArray text=design.userText;
-    if(datafilePanel&&!datafileShownHash.isEmpty()&&!datafilePanel->text().isEmpty())text=datafilePanel->text();
-    double scale=1;
-    if(!design.features.isEmpty()) {
-        if(!generatedStudy||generatedDesignHash!=design.sha256Hex()){generatedStudy=Fluid::generate(design);generatedDesignHash=design.sha256Hex();}
-        if(generatedStudy->errors.isEmpty())scale=generatedStudy->scales.L0;
-    }
-    const auto scheme=Theme::current();
-    const QByteArray key=text+'\0'+QByteArray::number(int(scheme))+'\0'+QByteArray::number(scale,'g',17);
-    if(key!=datafileSceneKey) {
-        datafileDrawn=Fluid::datafileScene(text,Theme::tokens(scheme));
-        datafileSceneKey=key;
-        datafileSceneScale=scale;
-        if(!datafileDrawn.problems.isEmpty())statusBar()->showMessage("Datafile geometry: "+datafileDrawn.problems.join("; "));
-    }
-    if(!designDatafileGeometry)return;
+    if(!designDatafileGeometry)
+        return;
     const auto &drawn=datafileDrawn;
-    const auto selection=Theme::tokens(scheme).selection;
-    const bool empty=scene.triangles.isEmpty()&&scene.lines.isEmpty()&&scene.pinnedLines.isEmpty();
-    bool have=!empty;
+    const auto selection=Theme::tokens(Theme::current()).selection;
+    bool have=datafileBase.triangles>0||datafileBase.lines>0||datafileBase.pinned>0;
     auto bound=[&](const float *p) {
         for(int k=0;k<3;++k) {
-            const double v=p[k]*scale;
-            if(!have){scene.low[k]=scene.high[k]=v;}
-            else {scene.low[k]=qMin(scene.low[k],v);scene.high[k]=qMax(scene.high[k],v);}
+            const double v=p[k];
+            if(!have) {
+                scene.low[k]=v;
+                scene.high[k]=v;
+            } else {
+                scene.low[k]=qMin(scene.low[k],v);
+                scene.high[k]=qMax(scene.high[k],v);
+            }
         }
+        have=true;
     };
     for(int i=0;i<drawn.scene.triangles.size();++i) {
         auto t=drawn.scene.triangles[i];
-        for(int j=0;j<3;++j) {
+        for(int j=0;j<3;++j)
             bound(t.p[j]);
-            have=true;
-            for(int k=0;k<3;++k)t.p[j][k]*=float(scale);
-        }
-        t.face=datafilePickOwners.size();
+        t.face=int(datafilePickOwners.size());
         const auto owner=drawn.triangleOwner.value(i);
         if(!datafileOwnerShown.isEmpty()&&owner==datafileOwnerShown) {
             t.rgba[0]=float(selection.redF());
@@ -155,32 +186,58 @@ void Shell::appendDatafileScene(Fluid::DesignScene &scene)
         scene.triangles<<t;
     }
     for(int i=0;i<drawn.scene.lines.size();++i) {
-        auto line=drawn.scene.lines[i];
+        const auto line=drawn.scene.lines[i];
         bound(line.data());
         bound(line.data()+3);
-        have=true;
-        for(auto &value:line)value*=float(scale);
         const auto owner=drawn.lineOwner.value(i);
         scene.pickEdges.append({line,"datafile",int(datafilePickOwners.size())});
         datafilePickOwners<<owner;
-        if(!datafileOwnerShown.isEmpty()&&owner==datafileOwnerShown)scene.pinnedLines<<line;
-        else scene.lines<<line;
+        if(!datafileOwnerShown.isEmpty()&&owner==datafileOwnerShown)
+            scene.pinnedLines<<line;
+        else
+            scene.lines<<line;
     }
 }
 
-// Highlights `owner` in the viewport (on the next render) and, when asked,
-// its lines in the Datafile dock.  Never sends an engine command.
+// Redraws only the datafile part of the viewport scene: the highlight, the
+// geometry check and a refreshed text.  No tree, properties or tessellation.
+void Shell::updateDatafileScene()
+{
+    if(!designMode||!viewport)
+        return;
+    auto scene=viewport->designScene();
+    if(scene.triangles.size()>datafileBase.triangles)
+        scene.triangles.resize(datafileBase.triangles);
+    if(scene.lines.size()>datafileBase.lines)
+        scene.lines.resize(datafileBase.lines);
+    if(scene.pinnedLines.size()>datafileBase.pinned)
+        scene.pinnedLines.resize(datafileBase.pinned);
+    if(scene.pickEdges.size()>datafileBase.picks)
+        scene.pickEdges.resize(datafileBase.picks);
+    for(int k=0;k<3;++k) {
+        scene.low[k]=datafileBase.low[k];
+        scene.high[k]=datafileBase.high[k];
+    }
+    appendDatafileScene(scene);
+    viewport->setDesignScene(scene);
+}
+
+// Highlights `owner` in the viewport (on the next scene update) and, when
+// asked, its lines in the Datafile dock.  Never sends an engine command.
 void Shell::showDatafileOwner(const QString &owner,bool moveEditor)
 {
     datafileOwnerShown=owner;
-    if(!moveEditor||!datafilePanel||owner.isEmpty())return;
+    if(!moveEditor||!datafilePanel||owner.isEmpty())
+        return;
     const auto range=datafileDrawn.ownerLines.value(owner,qMakePair(-1,-1));
-    if(range.first>=0)datafilePanel->highlightLines(range.first,range.second);
+    if(range.first>=0)
+        datafilePanel->highlightLines(range.first,range.second);
 }
 
 void Shell::renderDesign()
 {
     if(!browser) return;
+    refreshDatafileScene();
     setWindowTitle(designDisplayName()+" - Surface Evolver");
     if (ribbon) {
         ribbon->setDocumentName(designDisplayName());
@@ -221,11 +278,16 @@ void Shell::renderDesign()
         auto show=new QTreeWidgetItem(group,{"Show geometry"});
         show->setData(0,Qt::UserRole,"datafile/geometry");
         show->setCheckState(0,designDatafileGeometry?Qt::Checked:Qt::Unchecked);
-        for(const auto &line:datafileDrawn.summary)new QTreeWidgetItem(group,{line});
+        for(const auto &line:datafileDrawn.summary)
+            new QTreeWidgetItem(group,{line});
         QVector<QPair<int,QString>> declared;
-        for(auto it=datafileDrawn.ownerLines.cbegin();it!=datafileDrawn.ownerLines.cend();++it)
-            for(const auto &kind:QStringList{"parameter ","constraint ","boundary ","quantity ","method instance ","header array "})
-                if(it.key().startsWith(kind))declared<<qMakePair(it.value().first,it.key());
+        const QStringList declaredKinds={"parameter ","constraint ","boundary ","quantity ","method instance ","header array "};
+        for(auto it=datafileDrawn.ownerLines.cbegin();it!=datafileDrawn.ownerLines.cend();++it) {
+            for(const auto &kind:declaredKinds) {
+                if(it.key().startsWith(kind))
+                    declared<<qMakePair(it.value().first,it.key());
+            }
+        }
         std::sort(declared.begin(),declared.end());
         for(const auto &entry:declared) {
             auto item=new QTreeWidgetItem(group,{entry.second});

@@ -1,5 +1,6 @@
-﻿// gui/fluid/datafilescene.cpp
+// gui/fluid/datafilescene.cpp
 #include "datafilescene.h"
+#include "units.h"
 #include "vecmath.h"
 #include "../authoring/editordocument.h"
 #include <QMap>
@@ -159,5 +160,31 @@ DatafileScene datafileScene(const QByteArray &fileText, const Theme::Tokens &tok
 QString ownerAtLine(const DatafileScene &d, int line)
 {
     return d.lineOwners.value(line);
+}
+
+double datafileUnitScale(const QString &lengthUnit)
+{
+    const double metres = toSI(Quantity::Length, lengthUnit, 1.0);
+    if (!std::isfinite(metres) || metres <= 0)
+        return 1.0;
+    return metres;
+}
+
+void scaleDatafileScene(DatafileScene &d, double scale)
+{
+    for (auto &t : d.scene.triangles) {
+        for (int i = 0; i < 3; ++i) {
+            for (int k = 0; k < 3; ++k)
+                t.p[i][k] *= float(scale);
+        }
+    }
+    for (auto &line : d.scene.lines) {
+        for (auto &value : line)
+            value *= float(scale);
+    }
+    for (int k = 0; k < 3; ++k) {
+        d.scene.low[k] *= scale;
+        d.scene.high[k] *= scale;
+    }
 }
 }

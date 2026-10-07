@@ -16,4 +16,16 @@ UNIT_SUITE(datafileScene)
     u.check(d.summary.contains("3 vertices"), "summary counts");
     const Fluid::DatafileScene broken = Fluid::datafileScene("vertices\n1 0 0\nedges\n1 1 7\n", Theme::tokens(Theme::Scheme::Dark));
     u.check(!broken.problems.isEmpty() && broken.scene.triangles.isEmpty(), "an import failure reports problems and draws nothing");
+    // Counts describe the text that was drawn.
+    const Fluid::DatafileScene noFacets = Fluid::datafileScene("vertices\n1 0 0 0\n2 1 0 0\nedges\n1 1 2\n", Theme::tokens(Theme::Scheme::Dark));
+    u.check(noFacets.summary.contains("2 vertices") && noFacets.summary.contains("1 edge") && noFacets.summary.contains("0 facets"), "counts follow the text");
+    // Length unit scaling.
+    u.near(Fluid::datafileUnitScale("m"), 1.0, 1e-15, "metre scale");
+    u.near(Fluid::datafileUnitScale("mm"), 0.001, 1e-15, "millimetre scale");
+    u.near(Fluid::datafileUnitScale("no-such-unit"), 1.0, 1e-15, "unknown unit scale is 1");
+    Fluid::DatafileScene scaled = Fluid::datafileScene(text, Theme::tokens(Theme::Scheme::Dark));
+    Fluid::scaleDatafileScene(scaled, 0.001);
+    u.near(scaled.scene.lines.value(0)[3], 0.001, 1e-9, "line coordinates scale");
+    u.near(scaled.scene.triangles.value(0).p[1][0], 0.001, 1e-9, "triangle coordinates scale");
+    u.near(scaled.scene.high[0], 0.001, 1e-12, "bounds scale");
 }

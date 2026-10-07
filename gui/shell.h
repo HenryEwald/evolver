@@ -120,9 +120,19 @@ public:
     QString datafileOwnerShown;
     QByteArray datafileSceneKey;
     Fluid::DatafileScene datafileDrawn;
-    double datafileSceneScale = 1;
+    struct DatafileBase {
+        int triangles = 0;
+        int lines = 0;
+        int pinned = 0;
+        int picks = 0;
+        double low[3] = {0, 0, 0};
+        double high[3] = {0, 0, 0};
+    };
+    DatafileBase datafileBase;
     QVector<QString> datafilePickOwners;
+    bool refreshDatafileScene();
     void appendDatafileScene(Fluid::DesignScene &scene);
+    void updateDatafileScene();
     void showDatafileOwner(const QString &owner, bool moveEditor);
     void unlinkDesign();
     void stepDesignUndo(bool redo);

@@ -18,4 +18,8 @@ struct DatafileScene {
 };
 DatafileScene datafileScene(const QByteArray &fileText, const Theme::Tokens &);
 QString ownerAtLine(const DatafileScene &, int line);
+// Metres per design length unit; 1 when the unit is unknown.
+double datafileUnitScale(const QString &lengthUnit);
+// Multiplies every drawn coordinate and the bounds by `scale`.
+void scaleDatafileScene(DatafileScene &, double scale);
 }
