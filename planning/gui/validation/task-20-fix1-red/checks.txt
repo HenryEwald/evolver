@@ -1,0 +1,20 @@
+PASS real engine ready
+PASS real window exposed off desktop
+PASS real graphics context
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 591.86
+PASS new production sketch
+PASS production Coincident and On Curve buttons
+PASS production sketch click inside viewport
+PASS production sketch click inside viewport
+PASS two points selected through viewport
+PASS two points keep Coincident enabled
+FAIL two points disable On Curve
+FAIL On Curve disabled tooltip explains selection
+FAIL two-point On Curve dispatch rejected
+FAIL rejected On Curve leaves document unchanged
+PASS production sketch click inside viewport
+PASS production sketch click inside viewport
+PASS point and valid line selected through viewport
+PASS point and entity enable On Curve
+PASS production On Curve button adds one constraint
+PASS On Curve delegates point-on-entity through Coincident

@@ -35,6 +35,7 @@ namespace {
 struct SketchConstraintAction {
     const char *name;
     Fluid::ConstraintKind kind;
+    bool pointAndCurve = false;
 };
 const SketchConstraintAction sketchConstraintActions[] = {
     {"horizontal", Fluid::ConstraintKind::Horizontal},
@@ -48,8 +49,19 @@ const SketchConstraintAction sketchConstraintActions[] = {
     {"concentric", Fluid::ConstraintKind::Concentric},
     {"collinear", Fluid::ConstraintKind::Collinear},
     {"symmetric", Fluid::ConstraintKind::Symmetric},
-    {"on_curve", Fluid::ConstraintKind::Coincident},
+    {"on_curve", Fluid::ConstraintKind::Coincident, true},
 };
+bool sketchConstraintApplicable(const Fluid::Sketch &sketch, const SketchConstraintAction &action,
+                                const Fluid::SketchSelection &selection, QString *why)
+{
+    if (action.pointAndCurve && (selection.points.size() != 1 || selection.entities.size() != 1 || !selection.constraints.isEmpty())) {
+        if (why)
+            *why = "Select a point and a curve";
+        return false;
+    }
+    Fluid::constraintsForSelection(sketch, action.kind, selection, 0, why);
+    return Fluid::constraintApplicable(sketch, action.kind, selection);
+}
 class PropertiesExpandButton : public QToolButton {
 public:
     using QToolButton::QToolButton;
@@ -221,6 +233,8 @@ bool Shell::runSketchAction(const QString &id)
         bool found = false;
         for (const auto &action : sketchConstraintActions)
             if (id == "design.sketch_constraint_" + QString(action.name)) {
+                if (action.pointAndCurve && !sketchConstraintApplicable(sketchController->sketch(), action, sketchController->view().selection, nullptr))
+                    return false;
                 sketchController->applyConstraint(action.kind);
                 found = true;
             }
@@ -287,8 +301,7 @@ void Shell::buildDesignWorkspace()
         for (const auto &action : sketchConstraintActions) {
             const QString id = "design.sketch_constraint_" + QString(action.name);
             QString why;
-            Fluid::constraintsForSelection(sketch, action.kind, selection, 0, &why);
-            const bool enabled = Fluid::constraintApplicable(sketch, action.kind, selection);
+            const bool enabled = sketchConstraintApplicable(sketch, action, selection, &why);
             const auto spec = Actions::find(id);
             ribbon->setActionEnabled(id, enabled, enabled && spec ? spec->title : why);
         }
