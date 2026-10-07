@@ -296,4 +296,48 @@ UNIT_SUITE(sketchController)
         h.controller.key(Qt::Key_Delete, Qt::NoModifier);
         u.check(h.count(EntityKind::Line) == 1, "Delete then leaves the line in place");
     }
+    {
+        Harness h;
+        h.design.parameters.append({Authoring::newAuthorId(), "r_width", "40", false});
+        QString why;
+        const auto width = Evaluator(h.design).value("r_width", &why);
+        u.check(width.has_value(), qPrintable("rectangle width parameter evaluates: " + why));
+        h.controller.setTool(SketchTool::Rectangle);
+        h.click({0, 0});
+        h.controller.move({40, 20}, Qt::NoModifier);
+        const bool widthLocked = h.controller.setInput(0, "r_width");
+        u.check(widthLocked, qPrintable("rectangle width locks: " + h.controller.view().message));
+        const bool heightLocked = h.controller.setInput(1, "20");
+        u.check(heightLocked, qPrintable("rectangle height locks: " + h.controller.view().message));
+        const bool rectangleCommitted = h.controller.key(Qt::Key_Return, Qt::NoModifier);
+        u.check(rectangleCommitted, qPrintable("rectangle commits: " + h.controller.view().message));
+        const auto &view = h.controller.view();
+        u.check(view.glyphs.size() == 5, "four H/V glyphs and the origin's Fixed glyph");
+        u.check(view.dimensions.size() == 2, "two dimension views");
+        QStringList texts;
+        for (const auto &d : view.dimensions)
+            texts << d.text;
+        u.check(texts.contains("r_width = 40") && texts.contains("20"), "dimension text shows parameter values");
+        bool bottom = false;
+        for (const auto &g : view.glyphs)
+            bottom |= g.kind == ConstraintKind::Horizontal && std::fabs(g.anchor.x() - 20) < 1e-9 && std::fabs(g.anchor.y() - 1.4) < 1e-9;
+        u.check(bottom, "the bottom line's glyph sits 14 px above its midpoint");
+        h.controller.setTool(SketchTool::Select);
+        QPointF anchor;
+        int id = -1;
+        for (const auto &g : view.glyphs)
+            if (g.kind == ConstraintKind::Vertical) {
+                anchor = g.anchor;
+                id = g.constraintId;
+            }
+        h.click(anchor);
+        u.check(h.controller.view().selection.constraints == QVector<int>({id}), "clicking a glyph selects its constraint");
+        h.controller.key(Qt::Key_Delete, Qt::NoModifier);
+        bool gone = true;
+        for (const auto &c : h.latest.constraints)
+            gone &= c.id != id;
+        u.check(gone, "Delete removes the selected constraint");
+        h.controller.setTool(SketchTool::Line);
+        u.check(h.controller.view().hint.contains("Esc"), "Line hint names Esc");
+    }
 }
