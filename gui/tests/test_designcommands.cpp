@@ -1,6 +1,7 @@
 #include "unit.h"
 #include "fluid/designcommands.h"
 #include <QUndoStack>
+#include <QJsonDocument>
 UNIT_SUITE(designUndo) {
     auto document=Fluid::FluidDesign::empty();const auto empty=document.serialize();QUndoStack stack;int changes=0;
     auto push=[&](QString name,int id){auto before=document,after=document;after.name=name;stack.push(new SetDesignCommand(document,before,after,"Edit name",[&]{++changes;},id));};
@@ -13,4 +14,16 @@ UNIT_SUITE(designUndo) {
     auto other=Fluid::FluidDesign::empty();const auto before=other,after=document;
     SetDesignCommand first(document,document,document,"one",[]{},9),second(other,before,after,"two",[]{},9);
     u.check(!first.mergeWith(&second),"different document histories cannot merge");
+    {
+        auto target=Fluid::FluidDesign::empty();
+        auto edited=target;
+        edited.userText="vertices\n1 0 0 0\n";
+        SetDesignCommand text(target,target,edited,"Edit datafile",[]{},-1);
+        text.redo();
+        u.check(target.userText==edited.userText,"redo applies a text edit");
+        text.undo();
+        u.check(target.userText.isEmpty(),"undo restores the text");
+        u.check(!target.sameDocument(edited)&&edited.sameDocument(edited),"sameDocument compares the text too");
+        u.check(!QJsonDocument(edited.toJson()).toJson().contains("vertices"),"user text is not part of the design JSON");
+    }
 }

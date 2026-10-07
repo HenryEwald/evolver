@@ -1,5 +1,6 @@
 #include "../shell.h"
 #include "designcommands.h"
+#include "datafiledoc.h"
 #include "browseroverlay.h"
 #include "evaluator.h"
 #include "designscene.h"
@@ -53,7 +54,7 @@ const QStringList icons={"ev-liquid","ev-bubble","ev-wall","ev-pinned","ev-ghost
 
 void Shell::applyDesignEdit(const Fluid::FluidDesign &after,const QString &what,int mergeId)
 {
-    if(after.serialize()==design.serialize()) return;
+    if(after.sameDocument(design)) return;
     fluidResults.reset();fluidResultsStatus="Design changed; Apply and Update report explicitly.";
     designUndo.push(new SetDesignCommand(design,design,after,what,[this]{renderDesign();},mergeId));
 }
@@ -94,7 +95,9 @@ void Shell::pickDesignFace(const Fluid::DesignPick &pick)
 void Shell::renderDesign()
 {
     if(!browser) return;
+    setWindowTitle(designDisplayName()+" - Surface Evolver");
     if (ribbon) {
+        ribbon->setDocumentName(designDisplayName());
         auto tabs = ribbon->findChild<QTabBar *>("designRibbonTabs");
         bool visible = false;
         for (int i = 0; tabs && i < tabs->count(); ++i)
@@ -291,6 +294,7 @@ bool Shell::runDesignAction(const QString &id)
         if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
         finishSketch();
         design = Fluid::FluidDesign::empty();
+        design.userText.clear();
         designPath.clear();
         designSelection.clear();
         designHidden.clear();
@@ -335,8 +339,8 @@ bool Shell::runDesignAction(const QString &id)
         designSelection=parameter.id;applyDesignEdit(after,"Add parameter");return true;
     }
     if(operation=="open"||operation=="save"||operation=="save_as") {
-        const auto path=operation=="open"?QFileDialog::getOpenFileName(this,"Open design",designPath,"Fluid designs (*.evfd);;All files (*)"):
-            operation=="save"&&!designPath.isEmpty()?designPath:QFileDialog::getSaveFileName(this,"Save design",designPath.isEmpty()?"design.evfd":designPath,"Fluid designs (*.evfd)");
+        const auto path=operation=="open"?QFileDialog::getOpenFileName(this,"Open design",designPath,"Evolver datafiles and designs (*.fe *.evfd);;All files (*)"):
+            operation=="save"&&!designPath.isEmpty()?designPath:QFileDialog::getSaveFileName(this,"Save design",designPath.isEmpty()?"Untitled.fe":designPath,"Evolver datafile (*.fe);;Fluid design (*.evfd)");
         if(path.isEmpty())return false;
         QString why;const bool ok=operation=="open"?openDesign(path,&why):saveDesign(path,&why);
         if(!ok)statusBar()->showMessage(why);
@@ -385,20 +389,60 @@ bool Shell::runDesignAction(const QString &id)
     applyDesignEdit(after,operation+" feature");return true;
 }
 
+QString Shell::designDisplayName() const
+{
+    return designPath.isEmpty()?QString("Untitled.fe"):QFileInfo(designPath).fileName();
+}
+
+QByteArray Shell::designFileBytes(QStringList *problems) const
+{
+    const bool hasDesign=!design.features.isEmpty()||!design.sketches.isEmpty();
+    QByteArray generated;
+    if(!design.features.isEmpty()) {
+        const auto study=Fluid::generate(design);
+        if(study.errors.isEmpty())
+            generated=Fluid::emitDatafile(study);
+        else if(problems)
+            *problems<<study.errors;
+    }
+    return Fluid::writeDesignFile(design.userText,generated,hasDesign?&design:nullptr,problems);
+}
+
 bool Shell::saveDesign(const QString &path,QString *why)
 {
-    if(QFileInfo::exists(path)&&fileKind(path)!=FileKind::FluidDesign) {
-        if(why)*why=QFileInfo(path).fileName()+" is "+fileKindName(fileKind(path))+". Nothing was written.";
+    const bool asDatafile=QFileInfo(path).suffix().toLower()=="fe";
+    const auto existing=fileKind(path);
+    const bool allowed=asDatafile?(existing==FileKind::Datafile||existing==FileKind::DatafileWithDesign):existing==FileKind::FluidDesign;
+    if(QFileInfo::exists(path)&&!allowed) {
+        if(why)*why=QFileInfo(path).fileName()+" is "+fileKindName(existing)+". Nothing was written.";
         return false;
     }
-    const auto bytes=design.serialize();QSaveFile file(path);
+    QStringList problems;
+    const auto bytes=asDatafile?designFileBytes(&problems):design.serialize();
+    if(!problems.isEmpty())statusBar()->showMessage("Saved with problems: "+problems.join("; "));
+    QSaveFile file(path);
     if(!file.open(QIODevice::WriteOnly)||file.write(bytes)!=bytes.size()||!file.commit()){if(why)*why=file.errorString();return false;}
     designPath=QFileInfo(path).absoluteFilePath();designUndo.setClean();renderDesign();renderFiles();return true;
 }
 bool Shell::openDesign(const QString &path,QString *why)
 {
     QFile file(path);if(!file.open(QIODevice::ReadOnly)||file.size()>8*1024*1024){if(why)*why="Cannot read design (limit 8 MiB): "+file.errorString();return false;}
-    auto parsed=Fluid::FluidDesign::fromJson(QJsonDocument::fromJson(file.readAll()).object(),why);if(!parsed)return false;
+    std::optional<Fluid::FluidDesign> parsed;
+    if(QFileInfo(path).suffix().toLower()=="fe") {
+        const auto read=Fluid::readDesignFile(file.readAll());
+        if(read.design) {
+            parsed=read.design;
+        } else {
+            parsed=Fluid::FluidDesign::empty();
+            parsed->name=QFileInfo(path).completeBaseName();
+        }
+        parsed->userText=read.userText;
+        if(!read.problems.isEmpty())
+            statusBar()->showMessage(read.problems.join("; "));
+    } else {
+        parsed=Fluid::FluidDesign::fromJson(QJsonDocument::fromJson(file.readAll()).object(),why);
+    }
+    if(!parsed)return false;
     if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
     finishSketch();
     design = *parsed;
@@ -455,7 +499,7 @@ void Shell::previewDesignStudy(bool apply)
             bool inward=false;for(const auto &v:result.state.value("bodies").toArray()){auto b=v.toObject();inward|=b.value("volume").toString().toDouble()*b.value("target_volume").toString().toDouble()<0;}
             const auto target=QFileInfo(path).dir().filePath(QFileInfo(path).completeBaseName()+".generated.fe");
             if(inward)studyStatus="Apply refused: generated facets face inward.";
-            else if(QFileInfo::exists(target)&&fileKind(target)!=FileKind::Datafile)studyStatus="Apply refused: generated path contains another file kind.";
+            else if(QFileInfo::exists(target)&&fileKind(target)!=FileKind::Datafile&&fileKind(target)!=FileKind::DatafileWithDesign)studyStatus="Apply refused: generated path contains another file kind.";
             else if(!engine->ready||engine->busy()||!engine->inputContext().isEmpty())studyStatus="Apply waits for a ready engine boundary.";
             else {QSaveFile file(target);const bool written=file.open(QIODevice::WriteOnly)&&file.write(source)==source.size()&&file.commit();
                 if(written&&applyValidatedSource(target,source)){loadedDesignPath=path;loadedDesignHash=QString::fromUtf8(hash);studyStatus="Applied generated model. Solve runs the Program document.";}
@@ -498,8 +542,12 @@ void Shell::refreshDesignGhosts()
         loadedDesignHash.clear();loadedDesignGeneration=0;
         QFile file(ghostCandidateGeneration==engine->stateGeneration?ghostCandidatePath:QString());
         if(file.open(QIODevice::ReadOnly)) {
+            const auto read=Fluid::readDesignFile(file.readAll());
+            file.seek(0);
             const auto line=QString::fromUtf8(file.readLine(256)).trimmed();
-            if(line=="// evolver-fluid-design "+design.id+" sha256 "+design.sha256Hex()) {loadedDesignHash=design.sha256Hex();loadedDesignPath=designPath;loadedDesignGeneration=engine->stateGeneration;}
+            if(read.design) {
+                if(read.design->sha256Hex()==design.sha256Hex()) {loadedDesignHash=design.sha256Hex();loadedDesignPath=designPath;loadedDesignGeneration=engine->stateGeneration;}
+            } else if(line=="// evolver-fluid-design "+design.id+" sha256 "+design.sha256Hex()) {loadedDesignHash=design.sha256Hex();loadedDesignPath=designPath;loadedDesignGeneration=engine->stateGeneration;}
         }
     }
     if(loadedDesignHash!=design.sha256Hex()||loadedDesignGeneration!=engine->stateGeneration){viewport->setGhostScene({});return;}

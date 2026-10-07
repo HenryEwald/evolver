@@ -3297,7 +3297,7 @@ bool ProgramPanel::saveForCli(const QString &directory,const QString &base,bool 
         const auto kind=Shell::fileKind(it.key());
         const bool isModel=it.key()==model;
         if(kind!=Shell::FileKind::Unknown &&
-           (isModel?kind!=Shell::FileKind::Datafile:
+           (isModel?kind!=Shell::FileKind::Datafile&&kind!=Shell::FileKind::DatafileWithDesign:
                     kind!=Shell::FileKind::CommandFile && kind!=Shell::FileKind::HistoryScript)) {
             if(why) *why=QFileInfo(it.key()).fileName()+" is "+Shell::fileKindName(kind)+"; nothing was written";
             return false;

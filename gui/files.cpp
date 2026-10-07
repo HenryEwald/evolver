@@ -139,7 +139,17 @@ Shell::FileKind Shell::fileKind(const QString &path)
         const auto magic=QString::fromLatin1(format.magic);
         if(!magic.isEmpty() && head.startsWith(magic)) return FileKind::Export;
     }
-    if(suffix=="fe") return FileKind::Datafile;
+    if(suffix=="fe") {
+        QFile file(path);
+        if(file.open(QIODevice::ReadOnly)) {
+            const auto size=file.size();
+            if(size>65536)
+                file.seek(size-65536);
+            if(file.readAll().contains("/* evolver-design 1"))
+                return FileKind::DatafileWithDesign;
+        }
+        return FileKind::Datafile;
+    }
     if(suffix=="cmd"||suffix=="inc") return FileKind::CommandFile;
     return FileKind::Unknown;
 }
@@ -152,6 +162,7 @@ QString Shell::fileKindName(FileKind kind)
     case FileKind::Snapshot: return "an engine runtime snapshot (dump)";
     case FileKind::HistoryScript: return "a GUI history script";
     case FileKind::Datafile: return "an Evolver datafile";
+    case FileKind::DatafileWithDesign: return "Datafile with design";
     case FileKind::CommandFile: return "an Evolver command file";
     case FileKind::Export: return "a graphics export";
     case FileKind::Image: return "an image";
@@ -167,7 +178,9 @@ namespace {
 bool overwriteRefused(Shell *shell,const QString &path,Shell::FileKind writing,
                       QString *why)
 {
-    const auto found=Shell::fileKind(path);
+    auto found=Shell::fileKind(path);
+    if(found==Shell::FileKind::DatafileWithDesign && writing==Shell::FileKind::Datafile)
+        found=Shell::FileKind::Datafile;
     if(found==Shell::FileKind::Unknown || found==writing) return false;
     // A command file and a history script are both Evolver command files; a
     // script may be saved over a script, and source over source.

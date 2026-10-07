@@ -312,6 +312,7 @@ void Shell::startUntitledDesign()
     if (auto mode = findChild<QComboBox *>("workspaceMode"))
         mode->setCurrentIndex(2);
     design = Fluid::FluidDesign::empty();
+    design.userText.clear();
     finishSketch();
     designPath.clear();
     designSelection.clear();
@@ -320,7 +321,7 @@ void Shell::startUntitledDesign()
     designUndo.clear();
     designUndo.setClean();
     renderDesign();
-    ribbon->setDocumentName("Untitled.fe");
+    ribbon->setDocumentName(designDisplayName());
 }
 
 void Shell::buildDesignWorkspace()
@@ -591,7 +592,7 @@ void Shell::setDesignMode(bool on)
         }
     ribbonHost->setVisible(on);
     if (on)
-        ribbon->setDocumentName(designPath.isEmpty() ? "Untitled" : QFileInfo(designPath).fileName());
+        ribbon->setDocumentName(designDisplayName());
     browser->setVisible(on);
     propertiesDock->setVisible(on);
     for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock})

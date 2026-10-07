@@ -18,6 +18,9 @@ FluidDesign FluidDesign::empty() {
               {Authoring::newAuthorId(),"Water","72.75","998.21",source+", 84th ed., Properties of Water, p. 6-3",false}};
     return d;
 }
+bool FluidDesign::sameDocument(const FluidDesign &other) const {
+    return serialize()==other.serialize() && userText==other.userText;
+}
 QJsonObject FluidDesign::toJson() const {
     QJsonArray ps,fs,ts,featuresJson,ss,as;
     for(const auto &p:parameters) ps.append(QJsonObject{{"id",p.id},{"name",p.name},{"expression",p.expression},{"runtime",p.runtime}});

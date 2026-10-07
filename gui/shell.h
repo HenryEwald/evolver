@@ -109,6 +109,8 @@ public:
     QString designPath;
     void buildDesignWorkspace();
     void startUntitledDesign();
+    QString designDisplayName() const;
+    QByteArray designFileBytes(QStringList *problems) const;
     void setDesignMode(bool on);
     bool runRibbonAction(const QString &id);
     bool showDesignPanel(const QString &name);
@@ -558,7 +560,7 @@ public:
     // that are pictures rather than state. Each writes a file whose kind is
     // detectable, and a save refuses to overwrite a file of another kind.
     enum class FileKind { Unknown, Workspace, FluidDesign, Snapshot, HistoryScript,
-                          Datafile, CommandFile, Export, Image };
+                          Datafile, CommandFile, Export, Image, DatafileWithDesign };
     static FileKind fileKind(const QString &path);
     static QString fileKindName(FileKind);
 

@@ -39,10 +39,12 @@ public:
     QVector<Sketch> sketches;
     QVector<ContactAngle> angles;
     Gravity gravity; MeshSettings mesh; StudySettings study;
+    QByteArray userText;                       // the datafile text the user owns; never part of toJson()
     static FluidDesign empty();                // air ambient + water liquid, units mm
     QJsonObject toJson() const;
     static std::optional<FluidDesign> fromJson(const QJsonObject &, QString *error);
     QByteArray serialize() const;              // QJsonDocument::Indented of toJson()
+    bool sameDocument(const FluidDesign &) const;
     QString sha256Hex() const;                 // of serialize()
     const FluidSpec *fluid(const Id &) const;
     const Feature *feature(const Id &) const;

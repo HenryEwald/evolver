@@ -1347,7 +1347,7 @@ bool Shell::saveAuthorModel(const QString &path,QString *why)
     const auto absolute=QFileInfo(path).absoluteFilePath();
     // A save refuses to write over a file of another kind (phase 19).
     const auto found=fileKind(absolute);
-    if(found!=FileKind::Unknown && found!=FileKind::Datafile) {
+    if(found!=FileKind::Unknown && found!=FileKind::Datafile && found!=FileKind::DatafileWithDesign) {
         if(why) *why=QFileInfo(absolute).fileName()+" is "+fileKindName(found)+", not an Evolver datafile";
         return false;
     }
