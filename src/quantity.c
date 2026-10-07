@@ -2113,6 +2113,11 @@ int mode; /* energy or constraint, or Q_COMPOUND for aiding hessian */
 *
 */
 
+#if defined(SHARED_MEMORY)
+/* Row offsets of S, for m_calc_quant_hess() */
+static int m_bodyrowstart,m_quanrowstart;
+#endif
+
 void calc_quant_hess(S,rhs_mode,hess_mode,rhs)
 struct linsys *S; /* to gather hessian */
 int rhs_mode;    /* whether to do rhs */
@@ -2261,11 +2266,11 @@ REAL *rhs;
       }
       m_hess_mode = hess_mode;
       m_rhs_mode  = rhs_mode;
+      m_quanrowstart = S->quanrowstart;
+      m_bodyrowstart = S->bodyrowstart;
 #ifdef SGI_MULTI
       if ( mpflag == M_INACTIVE ) m_rele_procs();  /* resume parked procs */
       mpflag = M_ACTIVE;
-      m_quanrowstart = S->quanrowstart;
-      m_bodyrowstart = S->bodyrowstart;
       m_fork(m_calc_quant_hess,type,mode,rhs);
       m_park_procs();
       mpflag = M_INACTIVE; 
@@ -2605,7 +2610,7 @@ static int m_max_fill[MAXPROCS];     /* max number of entries until enlarge */
 static int m_hashcount[MAXPROCS];    /* current number of entries */
 static int m_hash_per_row[MAXPROCS];    /* estimate size of table */
 static int m_hash_extraprobes; /* for measuring efficiency */
-static int m_bodyrowstart,m_quanrowstart,m_total_rows;
+static int m_total_rows;
 struct hess_entry *m_hashtable[MAXPROCS];  /* the table */
 int m_table_size[MAXPROCS];  /* hashtable size */
 void m_hess_hash_search(int,int,REAL,int);

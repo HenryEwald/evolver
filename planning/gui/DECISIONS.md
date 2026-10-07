@@ -3326,3 +3326,29 @@ in phases R1 to R7. The spec's rulings RD-1 to RD-21 are:
 R1 (Tasks 1-10) delivered RD-1, RD-2 (without the Datafile dock, which
 arrives with RD-16), RD-17 and RD-19, with the `design-layout` and `design-start` routes. Evidence:
 `planning/fluid/validation/R1.txt` and `R1-captures/`.
+
+## D-175 - Threaded quantity Hessian uses the real constraint rows (2026-10-07)
+
+Every GUI engine starts with `-p1`, and `-p N` (even N = 1) sets `threadflag`,
+which sends `calc_quant_hess()` through `m_calc_quant_hess()`. That routine
+puts each fixed quantity's constraint gradient at row
+`m_quanrowstart + mi->quant`, but `m_quanrowstart` and `m_bodyrowstart` were
+assigned only in the `SGI_MULTI` branch, never under `THREADS`. They stayed 0,
+so after `hessian` converts to named quantities the fixed-volume gradient
+landed in the first vertex's rows. Newton steps then ignored the volume
+constraint, `eigenprobe` counted spurious negative modes and continuation
+diverged. A user's square-tube Bond scan (`sqtube.fe`, THETA 60) found the
+critical Bond number between 8.10 and 8.15 in the plain CLI but "unstable at
+BOND 0.5" in the GUI; `evolver -p1` reproduced the GUI result exactly
+(energy 2.488082722e+73).
+
+`src/quantity.c` now sets both offsets before either parallel branch launches,
+and declares them above `calc_quant_hess()`. Unthreaded results are
+bit-identical before and after; threaded runs of the scan now equal the
+unthreaded run at every printed digit with `-p1` and `-p2`, in the CLI and in
+the engine over the bridge. Small pre-existing `-p` differences elsewhere in
+the threaded quantity path (about 1e-8 relative on `fe/column.fe`, smaller on
+`catbody`, `twointor`, `cube`) are unchanged by this fix and are not addressed
+here. D-170's refusal of Fluid stability in threaded sessions stays until its
+bridge fixture is re-run against this engine. Evidence:
+`planning/gui/validation/D-175-threaded-hessian.txt`.

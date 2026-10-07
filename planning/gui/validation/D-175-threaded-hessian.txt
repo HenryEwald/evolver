@@ -1,0 +1,62 @@
+D-175 - threaded quantity Hessian constraint rows (2026-10-07)
+
+Change: src/quantity.c calc_quant_hess() sets m_quanrowstart and
+m_bodyrowstart before the SGI_MULTI and THREADS launches (previously only
+SGI_MULTI set them); the static declaration moved above calc_quant_hess().
+
+Build: build-fm7-native (TDM-GCC 10.3, Release, EVOLVER_HEADLESS=ON,
+EVOLVER_BUILD_ENGINE=ON). "Old" = build-fm7-native binaries before the change.
+New SHA-256:
+  evolver.exe        7e7d02635fce2ca1091827c771800669b7c194c2a6b6dd43b0d4b84551903cef
+  evolver-engine.exe 58bd415c665ec17b8c23b08371f8d37495390329e7717dba111ee5ed4c0b291e
+
+Smoke: cmake -DEVOLVER_EXECUTABLE=.../build-fm7-native/bin/evolver.exe
+       -P scripts/smoke.cmake  ->  "Evolver smoke check passed"
+
+1. User case: sqtube.fe (square tube, liquid above the interface,
+   fixed volume, wall wetting edge integrals, gravity), commands
+     set_theta(60)
+     setup_mesh
+     bond_scan(0.5,0.5,7.5)
+     bond_scan(7.55,0.05,9)
+
+Old CLI, no -p:
+  energy 63.6446109145  volume 1  pressure -140.004269277
+  SCAN BOND   0.5000  converged 1  eigenneg 0  lowest-eig 0.365494  z-span 0.296319  energy 63.70832979
+  SCAN BOND   8.1000  converged 1  eigenneg 0  lowest-eig 0.00134353  z-span 0.390032  energy 62.42435436
+  SCAN BOND   8.1500  converged 1  eigenneg 2  lowest-eig -0.00157974  z-span 0.391017  energy 62.4126352
+  RESULT: stable at BOND 8.1000, unstable at BOND 8.1500
+
+Old CLI -p1 (and old engine -p1 over the bridge, as the GUI runs it):
+  energy 63.6606319545  volume 0.999998559323  pressure -140.048915154
+  SCAN BOND   0.5000  converged 0  eigenneg 1064  lowest-eig -5.28034e+24  z-span 8.96696e+18  energy 2.488082722e+73
+  RESULT: stable at BOND -1.0000, unstable at BOND 0.5000
+
+New CLI with no -p, -p1 and -p2, and new engine -p1 over the bridge
+(autodisplay on, same commands) - all four identical:
+  energy 63.6446109145  volume 1  pressure -140.004269277
+  SCAN BOND   0.5000  converged 1  eigenneg 0  lowest-eig 0.365494  z-span 0.296319  energy 63.70832979
+  SCAN BOND   7.5000  converged 1  eigenneg 0  lowest-eig 0.0354237  z-span 0.378866  energy 62.56007331
+  SCAN BOND   7.5500  converged 1  eigenneg 0  lowest-eig 0.0326487  z-span 0.379754  energy 62.54909435
+  SCAN BOND   8.1000  converged 1  eigenneg 0  lowest-eig 0.00134353  z-span 0.390032  energy 62.42435436
+  SCAN BOND   8.1500  converged 1  eigenneg 2  lowest-eig -0.00157974  z-span 0.391017  energy 62.4126352
+  RESULT: stable at BOND 8.1000, unstable at BOND 8.1500
+
+2. Sample files: g 10; r; g 20; hessian; hessian; hessian; total_energy (%.15g)
+
+  file      old               new               old -p1           new -p1
+  cube      4.90256851288597  4.90256851288597  4.90256851288593  4.90256851288593
+  mound     3.88355569823596  3.88355569823596  3.88355569823596  3.88355569823596
+  column    10.5591288923953  10.5591288923953  10.559129190485   10.5591291774435
+  quadm     1.76061924535902  1.76061924535902  1.76061924535902  1.76061924535902
+  catbody   7.93735695076757  7.93735695076757  7.93735694926295  7.93735694926295
+  twointor  3.34429838041657  3.34429838041657  3.3442983799554   3.3442983799554
+
+Unthreaded results are unchanged. Under -p1 only column moves, toward the
+unthreaded value; its remaining ~3e-8 relative offset and the smaller
+catbody/twointor/cube offsets come from other differences in the threaded
+quantity path and are outside this fix.
+
+Not run: GUI real-window routes, the regression batch and the installer
+rebuild (package hashes are stale after this executable change). D-170's
+fluid bridge stability fixture was not re-run.
