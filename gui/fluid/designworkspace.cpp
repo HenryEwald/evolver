@@ -729,6 +729,16 @@ void Shell::stepDesignUndo(bool redo)
     if (designDatafileDock && designDatafileDock->isVisible()) {
         datafileRegenerate->stop();
         regenerateDatafile(true);
+        Authoring::EditorDocument scratch;
+        QString why;
+        QList<Authoring::SourceDiagnostic> diagnostics;
+        const bool imported = scratch.openSource(datafilePanel->text(), designPath, &why, &diagnostics);
+        if (!imported && diagnostics.isEmpty() && !why.isEmpty()) {
+            Authoring::SourceDiagnostic diagnostic;
+            diagnostic.message = why;
+            diagnostics << diagnostic;
+        }
+        datafilePanel->setDiagnostics(diagnostics);
     }
 }
 

@@ -49,7 +49,22 @@ QByteArray withoutComment(const QByteArray &line)
 
 std::optional<Section> keywordOf(const QByteArray &content)
 {
-    const QByteArray word = withoutComment(content).toLower();
+    QByteArray word = content.toLower();
+    while (true) {
+        const int lineComment = word.indexOf("//");
+        const int blockComment = word.indexOf("/*");
+        if (lineComment >= 0 && (blockComment < 0 || lineComment < blockComment)) {
+            word.truncate(lineComment);
+            break;
+        }
+        if (blockComment < 0)
+            break;
+        const int end = word.indexOf("*/", blockComment + 2);
+        if (end < 0)
+            return std::nullopt;
+        word.replace(blockComment, end + 2 - blockComment, " ");
+    }
+    word = word.trimmed();
     if (word == "vertices")
         return Section::Vertices;
     if (word == "edges")

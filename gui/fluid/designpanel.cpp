@@ -135,10 +135,13 @@ bool Shell::refreshDatafileScene()
     datafileSceneKey=key;
     QStringList ignored;
     const QByteArray text=Fluid::composeDatafile(design,generated,&ignored);
-    datafileDrawn=Fluid::datafileScene(text,Theme::tokens(scheme));
-    Fluid::scaleDatafileScene(datafileDrawn,scale);
-    if(!datafileDrawn.problems.isEmpty())
-        statusBar()->showMessage("Datafile geometry: "+datafileDrawn.problems.join("; "));
+    auto candidate=Fluid::datafileScene(text,Theme::tokens(scheme));
+    if(!candidate.problems.isEmpty()) {
+        statusBar()->showMessage("Datafile geometry: "+candidate.problems.join("; "));
+        return false;
+    }
+    Fluid::scaleDatafileScene(candidate,scale);
+    datafileDrawn=candidate;
     return true;
 }
 

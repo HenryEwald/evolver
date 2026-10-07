@@ -31,6 +31,22 @@ UNIT_SUITE(datafileDoc)
     const QByteArray crlf = QByteArray(user).replace("\n", "\r\n").replace("faces", "FACETS");
     u.check(sections(crlf).size() == 6, "CRLF and upper-case FACETS are sections");
     u.check(sections("read\nvertices\n").size() == 2, "nothing after read is a keyword");
+    const QByteArray commentedUser = QByteArray(user)
+        .replace("vertices\n", "vertices /* cube vertices */ // note\n")
+        .replace("edges\n", "edges  /* given by endpoints and attribute */\n")
+        .replace("faces\n", "faces /* given by oriented edge loop */\n")
+        .replace("bodies\n", "bodies /* one body, defined by its oriented faces */\n");
+    u.check(sections(commentedUser).size() == 6, "cube-style section comments and mixed comments keep six sections");
+    QStringList commentedProblems;
+    const auto commentedFile = writeDesignFile(commentedUser, generated, nullptr, &commentedProblems);
+    for (Section section : {Section::Vertices, Section::Edges, Section::Faces, Section::Bodies}) {
+        const auto marker = "// >>> design " + sectionName(section) + "\n";
+        const auto next = sectionName(Section(int(section) + 1));
+        const int begin = commentedFile.indexOf(marker);
+        const int end = commentedFile.indexOf("\n" + next);
+        u.check(begin >= 0 && begin < end && !commentedFile.contains("// >>> design " + sectionName(section) + " new\n"), "commented " + QString::fromLatin1(sectionName(section)) + " splices before the next existing section");
+    }
+    u.check(readDesignFile(commentedFile).userText == commentedUser, "commented section splicing preserves original user bytes on read roundtrip");
 
     const IdOffsets o = offsetsFor(user);
     u.check(o.vertex == 1000 && o.edge == 1000 && o.constraint == 1000 && o.face == 0 && o.body == 0, "offsets above the user's ids; 0 when none");

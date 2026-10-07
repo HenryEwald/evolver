@@ -176,3 +176,4 @@ target_sources(evolver-gui-unit PRIVATE fluid/datafiledoc.cpp tests/test_datafil
 target_sources(evolver-gui PRIVATE fluid/datafilescene.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/datafilescene.cpp tests/test_datafilescene.cpp
   authoring/editordocument.cpp)
+target_sources(evolver-gui PRIVATE verify_designdatafile.cpp)

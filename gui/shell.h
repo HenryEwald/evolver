@@ -932,3 +932,4 @@ int verifyDesignLayout(Shell &,Engine &,const QString &);
 int verifyDesignStart(Shell &,Engine &,const QString &);
 int verifyModelTree(Shell &,Engine &,const QString &);
 int verifyFluidResults(Shell &,Engine &,const QString &);
+int verifyDesignDatafile(Shell &, Engine &, const QString &);
