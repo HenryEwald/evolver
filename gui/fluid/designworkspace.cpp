@@ -724,6 +724,12 @@ void Shell::stepDesignUndo(bool redo)
         designUndo.redo();
     else
         designUndo.undo();
+    // Show the undone text at once, so typing straight after Undo builds on
+    // it; a worker result from before the step fails its hash check.
+    if (designDatafileDock && designDatafileDock->isVisible()) {
+        datafileRegenerate->stop();
+        regenerateDatafile(true);
+    }
 }
 
 bool Shell::showDatafileDock()
@@ -749,15 +755,15 @@ void Shell::scheduleDatafileRegeneration()
     datafileRegenerate->start();
 }
 
-void Shell::regenerateDatafile()
+void Shell::regenerateDatafile(bool now)
 {
     if (!designDatafileDock || !designDatafileDock->isVisible())
         return;
     // A running worker regenerates again when it finishes, if the design moved on.
-    if (datafileWorker)
+    if (datafileWorker && !now)
         return;
     const QByteArray hash = datafileHash(design);
-    if (datafileGenerationMs <= 50) {
+    if (now || datafileGenerationMs <= 50) {
         QElapsedTimer clock;
         clock.start();
         QStringList problems;
@@ -848,16 +854,22 @@ void Shell::compareDatafile()
 
 void Shell::unlinkDesign()
 {
-    const auto answer = QMessageBox::question(this, "Unlink design",
-        "The generated blocks become ordinary text and the design is cleared. Undo restores it.");
-    if (answer != QMessageBox::Yes)
-        return;
     // The burst and the generated blocks are both current, not what the
     // panel showed up to 300 ms ago.
     datafilePanel->flushPendingEdit();
     QStringList problems;
+    const QByteArray fileText = designFileBytes(&problems);
+    QString question = "The generated blocks become ordinary text and the design is cleared. Undo restores it.";
+    // Generation problems can leave generated blocks out of the text; the
+    // user unlinks only after reading them.
+    if (!problems.isEmpty())
+        question += "\n\nGenerating the datafile reported problems, so generated blocks may be missing:\n- " + problems.join("\n- ");
+    const auto answer = QMessageBox::question(this, "Unlink design", question, QMessageBox::Yes | QMessageBox::No,
+        problems.isEmpty() ? QMessageBox::Yes : QMessageBox::No);
+    if (answer != QMessageBox::Yes)
+        return;
     auto after = design;
-    after.userText = Fluid::unlinkedText(designFileBytes(&problems));
+    after.userText = Fluid::unlinkedText(fileText);
     after.features.clear();
     after.sketches.clear();
     designSelection.clear();

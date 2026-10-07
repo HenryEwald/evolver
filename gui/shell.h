@@ -110,7 +110,7 @@ public:
     void buildDatafileDock();
     bool showDatafileDock();
     void scheduleDatafileRegeneration();
-    void regenerateDatafile();
+    void regenerateDatafile(bool now = false);                  // now: synchronous, even with a worker running
     void showGeneratedDatafile(const QByteArray &fileText, const QByteArray &hash, const QStringList &problems);
     void editDatafileUserText(const QByteArray &userText);
     void compareDatafile();
