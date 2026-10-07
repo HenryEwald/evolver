@@ -3223,3 +3223,23 @@ refuses, so template 10 is an oil layer resting on a water layer on the box
 tank's floor, clear of the side walls, with a water/oil tension that satisfies
 the Neumann triangle (72.75 < 30 + 50 mN/m). Templates 4, 7, 11 and 12 are
 zero-gravity references, as their known-solution gates are.
+
+## D-173 - Tank ring comparison schedule (2026-10-06)
+
+The FM7 gate compares template 9 with fe/tankex.fe "run to convergence with
+the same schedule". The generated container schedule uses plain gradients
+(D-165); on the template's mesh it stops at a stationary state 9 to 10
+percent above tankex.fe's energy, while the same functional without gravity
+agrees within 0.43 percent and conjugate gradients from the same start reach
+tankex.fe's energy (FM7-tank-investigation.txt). The engine's Hessian is
+unavailable with CONVEX gap energy.
+
+The route runs both datafiles from their own files in fresh CLI processes with
+one schedule: refine the floor and wall contact edges, `g 20; u; V; g 20; r`
+per refinement, `g 40`, then conjugate gradients until the energy changes by
+less than 1e-9 or 20000 steps. Engine energies are compared directly, without
+the generator's constants. The gate uses one refinement for both files
+(0.419 percent); the route also checks matched resolution, the unrefined
+template against tankex.fe refined twice (0.085 percent). The bound stays 0.5
+percent. The user guide tells template 9 users to finish with conjugate
+gradients after Solve; the generated program is unchanged.

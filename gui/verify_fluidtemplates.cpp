@@ -2,7 +2,17 @@
 #include "engine.h"
 #include "fluid/generator.h"
 #include "fluid/templates.h"
+#include "programs.h"
+#include "authoring/validation.h"
 #include <QAction>
+#include <QApplication>
+#include <QDialog>
+#include <QJsonDocument>
+#include <QLabel>
+#include <QListWidget>
+#include <QProcess>
+#include <QRegularExpression>
+#include <QTimer>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
@@ -172,5 +182,104 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
     place("Large bubble","0","0","0","0","1","0","90");place("Small bubble","0","0","0","0","1","0","-90");
     tension("Air A","Air B","50");gravity(false);mesh("0.2");study(1);save("12-double-bubble.evfd");
 
+    log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
+}
+
+// FM7.2: every template opens from the production chooser, generates,
+// passes DisposableValidation, applies and solves with one refinement in a
+// real engine; the fresh CLI replays the generated file and program to 1e-12;
+// template 9 and fe/tankex.fe run to convergence with the same schedule.
+int verifyFluidTemplates(Shell &shell,Engine &initialEngine,const QString &directory)
+{
+    using namespace Fluid;Engine *engine=&initialEngine;
+    const auto executable=engine->executablePath(),workingDirectory=engine->workingDirectory();
+    const auto cliExecutable=QFileInfo(executable).dir().filePath("evolver.exe");
+    QDir().mkpath(directory);QDir out(QFileInfo(directory).absoluteFilePath());
+    QFile file(out.filePath("checks.txt"));if(!file.open(QIODevice::WriteOnly|QIODevice::Text))return 2;
+    QTextStream log(&file);log.setRealNumberPrecision(17);bool passed=true;
+    auto check=[&](bool ok,QString text){log<<(ok?"PASS ":"FAIL ")<<text.trimmed()<<'\n';log.flush();passed&=ok;return ok;};
+    auto wait=[&](auto predicate,int limit=60000){QElapsedTimer t;t.start();while(!predicate()&&t.elapsed()<limit)QTest::qWait(20);return predicate();};
+    auto settle=[&](int limit=900000){return wait([&]{return engine->failed||engine->finished||(engine->ready&&!engine->busy()&&engine->inputContext().isEmpty());},limit)&&!engine->failed&&!engine->finished;};
+    auto save=[&](QString name,QByteArray bytes){QFile f(out.filePath(name));return f.open(QIODevice::WriteOnly)&&f.write(bytes)==bytes.size();};
+    auto relative=[&](double measured,double expected,double tolerance,QString name){const double error=std::fabs(measured-expected)/qMax(std::fabs(expected),1e-30);
+        log<<name<<" measured "<<QString::number(measured,'g',17)<<" expected "<<QString::number(expected,'g',17)<<" relative "<<QString::number(error,'g',17)<<" tolerance "<<tolerance<<'\n';return check(std::isfinite(error)&&error<=tolerance,name);};
+    auto number=[](QJsonValue v){return v.isString()?v.toString().toDouble():v.toDouble(NAN);};
+    check(settle(60000),"real engine ready");
+    check(QGuiApplication::platformName()=="windows"&&shell.isVisible()&&shell.windowHandle()->isExposed()&&shell.frameGeometry().right()<0,"real window exposed off desktop");
+    const auto renderer=shell.viewport->renderer.toLower();
+    check(shell.viewport->isValid()&&!renderer.contains("software")&&!renderer.contains("llvmpipe")&&!renderer.contains("gdi generic"),"real hardware OpenGL");
+    log<<"renderer "<<shell.viewport->renderer<<" GL "<<shell.viewport->version<<'\n';
+    if(auto autosave=shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))autosave->setChecked(false);
+    shell.programPanel->checkpointFirst->setChecked(false);
+    shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);QTest::qWait(100);
+    auto tabs=shell.findChild<QTabBar *>("designTabs");
+    auto tab=[&](QString name){for(int i=0;i<tabs->count();++i)if(tabs->tabText(i)==name){tabs->setCurrentIndex(i);QTest::qWait(40);return true;}return false;};
+    auto button=[&](QString name){auto b=shell.findChild<QPushButton *>(name);check(b&&b->isEnabled(),name+" production control enabled");if(b&&b->isEnabled())b->click();QTest::qWait(40);};
+    auto runCli=[&](QStringList arguments){auto p=new QProcess(&shell);p->setWorkingDirectory(workingDirectory);p->start(cliExecutable,QStringList{"-p1","-x"}+arguments);return p;};
+    auto finish=[&](QProcess *p,QString name,QString marker){const bool done=wait([&]{return p->state()==QProcess::NotRunning;},1800000);
+        const auto stdoutBytes=p->readAllStandardOutput();save(name+"-stdout.txt",stdoutBytes);save(name+"-stderr.txt",p->readAllStandardError());
+        check(done&&p->exitStatus()==QProcess::NormalExit&&p->exitCode()==0,name+" fresh CLI completes");
+        const auto m=QRegularExpression(marker+" ([-+0-9.eE]+)").match(QString::fromUtf8(stdoutBytes));return m.hasMatch()?m.captured(1).toDouble():NAN;};
+
+    // Template 9 against fe/tankex.fe, both from their own files in fresh CLI
+    // processes with one schedule: the template's refinement stage (contact
+    // edges, then g 20; u; V; g 20; r per refinement; g 40), then conjugate
+    // gradients to an energy change of 1e-9 (D-173). Started now, read later.
+    const auto library=templateLibrary();
+    auto schedule=[&](int wall,int refinements,QString marker){QString s="conj_grad off; refine edge where on_constraint 1; refine edge where on_constraint "+QString::number(wall)+";";
+        for(int i=0;i<refinements;++i)s+=" g 20; u; V; g 20; r;";
+        return s+" g 40; conj_grad on;\n{ fm7_previous := 0; fm7_steps := 0; do { fm7_previous := total_energy; g; fm7_steps := fm7_steps + 1 } while (fm7_steps < 20000 and abs(fm7_previous - total_energy) > 1e-9 and breakflag == 0) };\n"
+                 "printf \""+marker+" %.17g\\n\",total_energy\nprintf \"steps %g facets %d\\n\",fm7_steps,facet_count\nq\nq\n";};
+    QString why;auto tank=loadTemplate(library.value(8).resource,&why);check(tank.has_value(),"tank ring template loads "+why);
+    QVector<QPair<QString,QProcess *>> tankRuns;
+    if(tank){const auto tankStudy=generate(*tank);check(tankStudy.errors.isEmpty()&&save("tank-ring-reference.fe",emitDatafile(tankStudy)),"tank ring reference source written");
+        // Constraint 1 is the floor contact in both files; the tank wall contact is 3 in the generated file and 2 in tankex.fe.
+        const auto tankex=QDir(workingDirectory).filePath("fe/tankex.fe");
+        for(const auto &[name,wall,refinements,source]:QVector<std::tuple<QString,int,int,QString>>{{"tank-ring-1",3,1,out.filePath("tank-ring-reference.fe")},{"tankex-1",2,1,tankex},{"tank-ring-0",3,0,out.filePath("tank-ring-reference.fe")},{"tankex-2",2,2,tankex}}){
+            save(name+".cmd",schedule(wall,refinements,"FM7_TANK").toUtf8());tankRuns.append({name,runCli({"-f",out.filePath(name+".cmd"),source})});}
+    }
+
+    QVector<std::tuple<QString,double,QProcess *>> replays;
+    for(int i=0;i<library.size();++i) {
+        const auto &t=library[i];const QString name=QFileInfo(t.resource).completeBaseName();
+        // A fresh real session per template keeps the bounded session-event retention (D-169).
+        if(i>0){engine->stop();check(wait([&]{return engine->finished;}),name+" previous session closed");
+            engine=new Engine(&shell);engine->options={"-p1","-x"};shell.attachEngine(engine);
+            engine->launch(executable,QDir(workingDirectory).filePath("fe/cube.fe"),workingDirectory);check(settle(60000),name+" fresh real session ready");}
+        // Production chooser: File > New design from template...
+        bool shown=false,thumbnail=false;QString description;
+        QTimer::singleShot(300,&shell,[&]{auto dialog=qobject_cast<QDialog *>(QApplication::activeModalWidget());if(!dialog||dialog->objectName()!="designTemplateDialog")return;shown=true;
+            auto list=dialog->findChild<QListWidget *>("designTemplateList");if(list&&list->count()==library.size())list->setCurrentRow(i);
+            auto picture=dialog->findChild<QLabel *>("designTemplateThumbnail");thumbnail=picture&&!picture->pixmap().isNull();if(thumbnail)picture->pixmap().save(out.filePath(name+"-thumbnail.png"));
+            if(auto text=dialog->findChild<QLabel *>("designTemplateDescription"))description=text->text();dialog->accept();});
+        auto action=shell.findChild<QAction *>("designFile_new_template");check(action!=nullptr,"New design from template action");if(!action)return 1;action->trigger();QTest::qWait(100);
+        check(shown&&thumbnail&&description==t.description,name+" chooser shows thumbnail and description");
+        check(shell.design.name==t.title&&shell.designPath.isEmpty()&&shell.designUndo.isClean(),name+" opens as a new unsaved design: "+shell.design.name);
+        tab("Study");if(auto refinements=shell.findChild<QLineEdit *>("design_studyRefinements")){refinements->setText("1");QMetaObject::invokeMethod(refinements,"editingFinished",Qt::DirectConnection);QTest::qWait(60);}
+        check(shell.design.study.refinements==1,name+" short schedule: one refinement through the Study tab");
+        check(shell.saveDesign(out.filePath(name+".evfd"),&why),name+" saved "+why);
+        tab("Study");button("designStudy_generate");
+        const bool generated=shell.generatedStudy&&shell.generatedStudy->errors.isEmpty();
+        check(generated,name+" generates with no errors "+(shell.generatedStudy?shell.generatedStudy->errors.join("; "):shell.studyStatus));if(!generated)continue;
+        if(!shell.generatedStudy->warnings.isEmpty())log<<name<<" warnings: "<<shell.generatedStudy->warnings.join("; ")<<'\n';
+        tab("Study");button("designStudy_preview");check(wait([&]{return !shell.studyValidation;},120000)&&shell.studyStatus.startsWith("Preview accepted"),name+" passes DisposableValidation: "+shell.studyStatus);
+        tab("Study");button("designStudy_apply");check(wait([&]{return !shell.studyValidation;},120000)&&settle(120000)&&shell.loadedDesignHash==shell.design.sha256Hex(),name+" Apply loads the generated model: "+shell.studyStatus);
+        QElapsedTimer clock;clock.start();
+        tab("Study");button("designStudy_solve");check(wait([&]{return engine->busy()||shell.studyStatus.startsWith("Solve submitted");},30000)&&settle(),name+" production Solve finishes");
+        const double energy=number(engine->stateValues["total_energy"]);log<<name<<" solve "<<clock.elapsed()/1000.0<<" s, energy "<<QString::number(energy,'g',17)<<'\n';
+        check(std::isfinite(energy),name+" published energy");
+        save(name+"-state.json",QJsonDocument(engine->stateValues).toJson());
+        const auto generatedFile=out.filePath(name+".generated.fe");check(QFileInfo::exists(generatedFile),name+" generated datafile beside the design");
+        save(name+".cmd","fluid_solve\nprintf \"FM7_ENERGY %.17g\\n\",total_energy\nq\nq\n");
+        replays.append({name,energy,runCli({"-f",out.filePath(name+".cmd"),generatedFile})});
+        shell.viewport->grabFramebuffer().save(out.filePath(name+"-solved.png"));
+    }
+    for(const auto &[name,energy,process]:replays)relative(finish(process,name+"-cli","FM7_ENERGY"),energy,1e-12,name+" fresh CLI replay energy equals the GUI engine");
+    QMap<QString,double> tankEnergy;for(const auto &[name,process]:tankRuns){tankEnergy[name]=finish(process,name,"FM7_TANK");log<<name<<" converged energy "<<QString::number(tankEnergy[name],'g',17)<<'\n';}
+    if(tank) {
+        relative(tankEnergy.value("tank-ring-1"),tankEnergy.value("tankex-1"),0.005,"template 9 and fe/tankex.fe, same schedule (one refinement), within 0.5 percent");
+        relative(tankEnergy.value("tank-ring-0"),tankEnergy.value("tankex-2"),0.005,"template 9 (no refinement) and fe/tankex.fe (two refinements), matched resolution, within 0.5 percent");
+    }
+    save("engine-stderr.txt",engine->stderrBytes);
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
 }

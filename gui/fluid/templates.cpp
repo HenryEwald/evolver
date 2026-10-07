@@ -52,7 +52,7 @@ QImage designThumbnail(const FluidDesign &design, const Theme::Tokens &tokens, Q
         Projected p;p.depth=0;
         for(int i=0;i<3;++i){const Vec3 v{t.p[i][0],t.p[i][1],t.p[i][2]};const QPointF q(dot(v,right),-dot(v,up));p.polygon<<q;p.depth+=dot(v,toward);
             low[0]=qMin(low[0],q.x());low[1]=qMin(low[1],q.y());high[0]=qMax(high[0],q.x());high[1]=qMax(high[1],q.y());}
-        const Vec3 n{t.n[0],t.n[1],t.n[2]};const double light=0.35+0.65*std::fabs(dot(unit(n),unit(Vec3{0.3,-0.5,0.8})));
+        const Vec3 n{t.n[0],t.n[1],t.n[2]};const double light=0.55+0.75*std::fabs(dot(unit(n),unit(Vec3{0.3,-0.5,0.8})));
         p.color=QColor::fromRgbF(float(qMin(1.0,t.rgba[0]*light)),float(qMin(1.0,t.rgba[1]*light)),float(qMin(1.0,t.rgba[2]*light)),qMax(0.35f,t.rgba[3]));
         faces<<p;
     }
@@ -60,8 +60,9 @@ QImage designThumbnail(const FluidDesign &design, const Theme::Tokens &tokens, Q
     const double span=qMax(high[0]-low[0],high[1]-low[1]);if(!(span>0))return image;
     const double scale=0.88*qMin(size.width(),size.height())/span;
     const QPointF offset(size.width()/2.0-scale*(low[0]+high[0])/2,size.height()/2.0-scale*(low[1]+high[1])/2);
-    QPainter painter(&image);painter.setRenderHint(QPainter::Antialiasing);painter.setPen(Qt::NoPen);
-    for(const auto &f:faces){QPolygonF polygon;for(auto q:f.polygon)polygon<<q*scale+offset;painter.setBrush(f.color);painter.drawPolygon(polygon);}
+    QPainter painter(&image);painter.setRenderHint(QPainter::Antialiasing);
+    // A hairline of the fill colour closes the antialiasing seams between facets.
+    for(const auto &f:faces){QPolygonF polygon;for(auto q:f.polygon)polygon<<q*scale+offset;painter.setPen(QPen(f.color,0.8));painter.setBrush(f.color);painter.drawPolygon(polygon);}
     return image;
 }
 }

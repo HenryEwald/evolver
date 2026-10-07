@@ -782,6 +782,7 @@ int verifyVisualStyles(Shell &,Engine &,const QString &);
 int verifyPresentation(Shell &,Engine &,const QString &);
 int verifyNavigation(Shell &,Engine &,const QString &);
 int verifyDesignWorkspace(Shell &,Engine &,const QString &);
+int verifyFluidTemplates(Shell &,Engine &,const QString &);
 int authorFluidTemplates(Shell &,Engine &,const QString &);
 int verifyFluidCore(Shell &,Engine &,const QString &);
 int verifyWorkflow(Shell &,Engine &,const QString &);

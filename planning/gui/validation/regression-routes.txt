@@ -107,3 +107,4 @@ chrome
 sketch
 model-tree
 fluid-results
+fluid-templates
