@@ -1,5 +1,6 @@
 #pragma once
 #include "fluid/sketchsolver.h"
+#include "fluid/sketchcontroller.h"
 #include <QOpenGLWidget>
 #include <QOpenGLFunctions>
 #include <QOpenGLShaderProgram>
@@ -190,7 +191,12 @@ public:
     QPointF authorCoordinate(const QPoint &pixel) const;
     std::function<void(const QPointF &)> authorClicked;
     bool authorMode=false;
-    // FM5 sketch graphics are the Design document, in its own plane and units.
+    // Owned by Shell; the viewport only routes input and draws its current view.
+    Fluid::SketchController *sketchController = nullptr;
+    std::function<void()> sketchChanged;
+    std::function<void(QPoint globalPos)> sketchContextMenu;
+    double sketchPixelsPerUnit() const;
+    // Temporary FM5 compatibility until Task 20 migrates the Shell callers.
     std::optional<Fluid::Sketch> sketchOverlay;
     Fluid::SolveResult sketchResult;
     Fluid::PlaneFrame sketchFrame;
@@ -226,6 +232,7 @@ protected:
     void leaveEvent(QEvent *) override;
 
 private:
+    void updateSketchScale();
     bool sectionPending=false, sectionCommitted=false;
     double sectionLow[3]={0,0,0},sectionHigh[3]={0,0,0};
     double sectionDragOffset=0;

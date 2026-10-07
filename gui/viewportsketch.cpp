@@ -1,28 +1,333 @@
 #include "viewport.h"
 #include "fluid/profiles.h"
 #include "fluid/vecmath.h"
+#include "theme.h"
 #include <QPainter>
-QPointF Viewport::sketchPixel(QPointF p) const {
-    auto q=sketchFrame.origin+sketchFrame.eu*(p.x()*sketchUnit)+sketchFrame.ev*(p.y()*sketchUnit);double xyz[]={q.x,q.y,q.z};QPointF pixel;projectPoint(xyz,&pixel);return pixel;
+#include <QPainterPath>
+#include <QSet>
+#include <cmath>
+
+namespace {
+QString glyphIcon(Fluid::ConstraintKind kind)
+{
+    using Fluid::ConstraintKind;
+    switch (kind) {
+    case ConstraintKind::Horizontal:
+    case ConstraintKind::Vertical: return "ev-c-horizontal";
+    case ConstraintKind::Parallel: return "ev-c-parallel";
+    case ConstraintKind::Perpendicular: return "ev-c-perpendicular";
+    case ConstraintKind::Tangent: return "ev-c-tangent";
+    case ConstraintKind::Equal: return "ev-c-equal";
+    case ConstraintKind::Symmetric: return "ev-c-symmetric";
+    case ConstraintKind::Fixed: return "ev-c-fix";
+    case ConstraintKind::PointOnEntity: return "ev-c-on-curve";
+    case ConstraintKind::Midpoint: return "ev-c-midpoint";
+    case ConstraintKind::Concentric: return "ev-c-concentric";
+    case ConstraintKind::Collinear: return "ev-c-collinear";
+    default: return "ev-c-coincident";
+    }
 }
-QPointF Viewport::sketchCoordinate(QPointF pixel) const {
-    bool ok=false;auto inverse=(projectionMatrix()*camera.modelView()).inverted(&ok);if(!ok)return {NAN,NAN};
-    auto point=[&](float z){auto p=inverse*QVector4D(float(2*pixel.x()/width()-1),float(1-2*pixel.y()/height()),z,1);return Fluid::Vec3{p.x()/p.w(),p.y()/p.w(),p.z()/p.w()};};
-    auto a=point(-1),b=point(1),direction=b-a;double d=Fluid::dot(direction,sketchFrame.n);if(std::fabs(d)<1e-20)return {NAN,NAN};auto p=a+direction*(Fluid::dot(sketchFrame.origin-a,sketchFrame.n)/d)-sketchFrame.origin;
+}
+
+QPointF Viewport::sketchPixel(QPointF p) const
+{
+    const auto q=sketchFrame.origin+sketchFrame.eu*(p.x()*sketchUnit)+sketchFrame.ev*(p.y()*sketchUnit);
+    double xyz[]={q.x,q.y,q.z};
+    QPointF pixel;
+    projectPoint(xyz,&pixel);
+    return pixel;
+}
+
+QPointF Viewport::sketchCoordinate(QPointF pixel) const
+{
+    bool ok=false;
+    const auto inverse=(projectionMatrix()*camera.modelView()).inverted(&ok);
+    if(!ok || width()<=0 || height()<=0 || sketchUnit<=0)
+        return {NAN,NAN};
+    const auto point=[&](float z) {
+        const auto p=inverse*QVector4D(float(2*pixel.x()/width()-1),float(1-2*pixel.y()/height()),z,1);
+        return Fluid::Vec3{p.x()/p.w(),p.y()/p.w(),p.z()/p.w()};
+    };
+    const auto a=point(-1);
+    const auto b=point(1);
+    const auto direction=b-a;
+    const double d=Fluid::dot(direction,sketchFrame.n);
+    if(std::fabs(d)<1e-20)
+        return {NAN,NAN};
+    const auto p=a+direction*(Fluid::dot(sketchFrame.origin-a,sketchFrame.n)/d)-sketchFrame.origin;
     return {Fluid::dot(p,sketchFrame.eu)/sketchUnit,Fluid::dot(p,sketchFrame.ev)/sketchUnit};
 }
-void Viewport::paintSketch(QPainter &painter) {
-    if(!sketchOverlay)return;using namespace Fluid;const auto &s=*sketchOverlay;
-    painter.save();painter.setRenderHint(QPainter::Antialiasing);QMap<int,QPointF> points;for(auto p:s.points)points[p.id]={p.x,p.y};
-    auto low=sketchCoordinate({0,double(height())}),high=sketchCoordinate({double(width()),0});
-    if(std::isfinite(low.x())&&std::isfinite(high.x())){
-        double x0=qMin(low.x(),high.x()),x1=qMax(low.x(),high.x()),y0=qMin(low.y(),high.y()),y1=qMax(low.y(),high.y());double step=qMax(0.1,std::pow(10,std::ceil(std::log10(qMax(x1-x0,y1-y0)/60))));
-        painter.setPen(QPen(QColor(120,140,160,70),1));for(double x=std::ceil(x0/step)*step;x<=x1;x+=step)painter.drawLine(sketchPixel({x,y0}),sketchPixel({x,y1}));for(double y=std::ceil(y0/step)*step;y<=y1;y+=step)painter.drawLine(sketchPixel({x0,y}),sketchPixel({x1,y}));
+
+double Viewport::sketchPixelsPerUnit() const
+{
+    return QLineF(sketchPixel({0,0}),sketchPixel({1,0})).length();
+}
+
+void Viewport::updateSketchScale()
+{
+    if(!sketchController)
+        return;
+    const double ppu=sketchPixelsPerUnit();
+    if(std::isfinite(ppu) && ppu>0 &&
+       std::fabs(ppu-sketchController->pixelsPerUnit())>sketchController->pixelsPerUnit()*0.001)
+        sketchController->setPixelsPerUnit(ppu);
+}
+
+void Viewport::paintSketch(QPainter &painter)
+{
+    if(!sketchController)
+        return;
+    updateSketchScale();
+    using namespace Fluid;
+    const auto &sketch=sketchController->sketch();
+    const auto &view=sketchController->view();
+    const auto &status=sketchController->status();
+    const auto &tokens=Theme::tokens(Theme::current());
+    const QColor constrained=Theme::current()==Theme::Scheme::Light?QColor("#141413"):QColor("#f2f4f8");
+    const QColor free("#5aa9ff");
+    const QColor conflict("#ff6b6b");
+    const QColor construction("#f0a24a");
+    const QColor pending("#8cc4ff");
+    const QColor snapColor("#3ecf8e");
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setBrush(Qt::NoBrush);
+
+    // Bound the grid in sketch coordinates using all four logical-pixel corners.
+    double x0=INFINITY;
+    double x1=-INFINITY;
+    double y0=INFINITY;
+    double y1=-INFINITY;
+    bool gridValid=true;
+    const QPointF corners[]={{0,0},{double(width()),0},{0,double(height())},{double(width()),double(height())}};
+    for(const auto &corner:corners) {
+        const auto p=sketchCoordinate(corner);
+        if(!std::isfinite(p.x()) || !std::isfinite(p.y())) {
+            gridValid=false;
+            break;
+        }
+        x0=qMin(x0,p.x());
+        x1=qMax(x1,p.x());
+        y0=qMin(y0,p.y());
+        y1=qMax(y1,p.y());
     }
-    const QColor color=sketchResult.status==SketchStatus::Conflicting?QColor("#ff4545"):sketchResult.freedoms?QColor("#438dff"):QColor(Qt::white);
-    setProperty("sketchColour",color);painter.setPen(QPen(color,2));
-    for(auto en:s.entities){ProfileSegment segment{en.kind,points.value(en.a),points.value(en.b),points.value(en.centre),en.radius,true};if(en.kind==EntityKind::Circle)segment.a=segment.b=segment.centre+QPointF(en.radius,0);painter.setPen(QPen(color,2,en.construction?Qt::DashLine:Qt::SolidLine));
-        int count=en.kind==EntityKind::Line?1:96;QPolygonF polygon;for(int i=0;i<=count;++i)polygon.append(sketchPixel(profilePoint(segment,double(i)/count)));painter.drawPolyline(polygon);painter.drawText(sketchPixel(profilePoint(segment,0.5))+QPointF(5,-5),QString("e%1").arg(en.id));}
-    for(auto p:s.points){auto pixel=sketchPixel({p.x,p.y});painter.setPen(color);painter.setBrush(sketchResult.freePoints.contains(p.id)?QColor("#438dff"):color);painter.drawEllipse(pixel,sketchResult.freePoints.contains(p.id)?5:3,sketchResult.freePoints.contains(p.id)?5:3);painter.drawText(pixel+QPointF(5,12),QString("p%1").arg(p.id));}
-    painter.setPen(color);painter.drawText(12,height()-35,sketchStatusName(sketchResult.status)+QString(" - %1 free degrees of freedom").arg(sketchResult.freedoms));painter.restore();
+    const double step=adaptiveGridStep(sketchController->pixelsPerUnit());
+    if(gridValid && std::isfinite(step) && step>0) {
+        const auto gridLine=[&](double index,QPointF from,QPointF to) {
+            const bool major=std::fabs(std::remainder(index,10.0))<0.1;
+            painter.setPen(QPen(QColor(255,255,255,major?26:12),1));
+            painter.drawLine(sketchPixel(from),sketchPixel(to));
+        };
+        // Edge-on cameras can produce unbounded inverse projections.
+        if((x1-x0)/step<=10000 && (y1-y0)/step<=10000) {
+            for(double i=std::ceil(x0/step);i<=std::floor(x1/step);++i)
+                gridLine(i,{i*step,y0},{i*step,y1});
+            for(double i=std::ceil(y0/step);i<=std::floor(y1/step);++i)
+                gridLine(i,{x0,i*step},{x1,i*step});
+        }
+        QColor firstAxis("#ff5d5d");
+        firstAxis.setAlpha(115);
+        painter.setPen(QPen(firstAxis,1));
+        painter.drawLine(sketchPixel({x0,0}),sketchPixel({x1,0}));
+        const double second[]={std::fabs(sketchFrame.ev.x),std::fabs(sketchFrame.ev.y),std::fabs(sketchFrame.ev.z)};
+        int axis=0;
+        for(int i=1;i<3;++i)
+            if(second[i]>second[axis])
+                axis=i;
+        QColor axisColor=axis==0?tokens.axisX:axis==1?tokens.axisY:tokens.axisZ;
+        axisColor.setAlpha(115);
+        painter.setPen(QPen(axisColor,1));
+        painter.drawLine(sketchPixel({0,y0}),sketchPixel({0,y1}));
+    }
+
+    const auto sampled=[&](const ProfileSegment &segment) {
+        QPolygonF polygon;
+        const int count=segment.kind==EntityKind::Line?1:96;
+        for(int i=0;i<=count;++i)
+            polygon.append(sketchPixel(profilePoint(segment,double(i)/count)));
+        return polygon;
+    };
+    QStringList errors;
+    QColor profileFill=tokens.accent;
+    profileFill.setAlpha(20);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(profileFill);
+    for(const auto &profile:profiles(sketch,&errors)) {
+        QPainterPath path;
+        path.setFillRule(Qt::OddEvenFill);
+        const auto loop=[&](const QVector<ProfileSegment> &segments) {
+            QPolygonF polygon;
+            for(const auto &segment:segments)
+                polygon+=sampled(segment);
+            path.addPolygon(polygon);
+            path.closeSubpath();
+        };
+        loop(profile.outer);
+        for(const auto &hole:profile.holes)
+            loop(hole);
+        painter.drawPath(path);
+    }
+
+    QMap<int,QPointF> points;
+    for(const auto &point:sketch.points)
+        points[point.id]={point.x,point.y};
+    QSet<int> conflictingEntities;
+    QSet<int> conflictingPoints;
+    for(const auto &constraint:sketch.constraints) {
+        if(!status.conflicting.contains(constraint.id))
+            continue;
+        for(int i=0;i<constraint.refs.size();++i) {
+            if(constraintRefIsPoint(constraint.kind,i))
+                conflictingPoints.insert(constraint.refs[i]);
+            else
+                conflictingEntities.insert(constraint.refs[i]);
+        }
+    }
+    painter.setBrush(Qt::NoBrush);
+    for(const auto &entity:sketch.entities) {
+        QColor color=constrained;
+        if(status.freePoints.contains(entity.a) || status.freePoints.contains(entity.b) || status.freePoints.contains(entity.centre))
+            color=free;
+        if(entity.construction)
+            color=construction;
+        if(conflictingEntities.contains(entity.id) || conflictingPoints.contains(entity.a) ||
+           conflictingPoints.contains(entity.b) || conflictingPoints.contains(entity.centre))
+            color=conflict;
+        double width=view.hoverEntity==entity.id?3:2;
+        if(view.selection.entities.contains(entity.id)) {
+            color=tokens.accent;
+            width=2.5;
+        }
+        painter.setPen(QPen(color,width,entity.construction?Qt::DashLine:Qt::SolidLine));
+        ProfileSegment segment{entity.kind,points.value(entity.a),points.value(entity.b),points.value(entity.centre),entity.radius,true};
+        if(entity.kind==EntityKind::Circle)
+            segment.a=segment.b=segment.centre+QPointF(entity.radius,0);
+        painter.drawPolyline(sampled(segment));
+    }
+    for(const auto &point:sketch.points) {
+        const auto pixel=sketchPixel({point.x,point.y});
+        if(point.id==0) {
+            Theme::icon("ev-origin",constrained).paint(&painter,QRect(qRound(pixel.x())-8,qRound(pixel.y())-8,16,16));
+            continue;
+        }
+        const bool isFree=status.freePoints.contains(point.id);
+        QColor color=isFree?free:constrained;
+        if(conflictingPoints.contains(point.id))
+            color=conflict;
+        if(view.selection.points.contains(point.id))
+            color=tokens.accent;
+        painter.setPen(QPen(color,1.5));
+        painter.setBrush(isFree?QBrush(color):QBrush(Qt::NoBrush));
+        painter.drawEllipse(pixel,4,4);
+    }
+
+    painter.setBrush(Qt::NoBrush);
+    painter.setPen(QPen(pending,2));
+    for(const auto &line:view.pendingLines)
+        painter.drawLine(sketchPixel(line.p1()),sketchPixel(line.p2()));
+    for(const auto &curve:view.pendingCurves) {
+        ProfileSegment segment{curve.full?EntityKind::Circle:EntityKind::Arc,curve.start,curve.end,curve.centre,curve.radius,true};
+        if(curve.full)
+            segment.a=segment.b=curve.centre+QPointF(curve.radius,0);
+        painter.drawPolyline(sampled(segment));
+    }
+
+    for(const auto &dimension:view.dimensions) {
+        painter.save();
+        if(dimension.driven)
+            painter.setOpacity(150.0/255);
+        const auto from=sketchPixel(dimension.from);
+        const auto to=sketchPixel(dimension.to);
+        const auto label=sketchPixel(dimension.label);
+        const double length=QLineF(from,to).length();
+        const QPointF direction=length>1e-6?(to-from)/length:QPointF(1,0);
+        const QPointF normal(-direction.y(),direction.x());
+        const double offset=QPointF::dotProduct(label-from,normal);
+        const auto first=from+normal*offset;
+        const auto last=to+normal*offset;
+        painter.setPen(QPen(constrained,1));
+        painter.setBrush(Qt::NoBrush);
+        painter.drawLine(from,first);
+        painter.drawLine(to,last);
+        painter.drawLine(first,last);
+        const auto arrow=[&](QPointF at,QPointF along) {
+            painter.drawLine(at,at+along*7+normal*3);
+            painter.drawLine(at,at+along*7-normal*3);
+        };
+        arrow(first,direction);
+        arrow(last,-direction);
+        const auto bounds=painter.fontMetrics().boundingRect(dimension.text);
+        const QRectF box(label.x()-bounds.width()/2.0-5,label.y()-bounds.height()/2.0-3,bounds.width()+10,bounds.height()+6);
+        painter.setBrush(tokens.panel);
+        painter.setPen(QPen(tokens.border,1));
+        painter.drawRoundedRect(box,3,3);
+        painter.setPen(constrained);
+        painter.drawText(box,Qt::AlignCenter,dimension.text);
+        painter.restore();
+    }
+
+    const auto glyph=[&](ConstraintKind kind,QPointF pixel,bool hovered,bool inferred) {
+        painter.save();
+        painter.translate(pixel);
+        painter.setBrush(QColor("#2a3344"));
+        painter.setPen(QPen(hovered||inferred?tokens.accent:QColor("#4a5874"),1,inferred?Qt::DashLine:Qt::SolidLine));
+        painter.drawRoundedRect(QRectF(-8,-8,16,16),3,3);
+        if(kind==ConstraintKind::Vertical)
+            painter.rotate(90);
+        Theme::icon(glyphIcon(kind),QColor("#f2f4f8")).paint(&painter,QRect(-6,-6,12,12));
+        painter.restore();
+    };
+    for(const auto &constraint:view.glyphs)
+        glyph(constraint.kind,sketchPixel(constraint.anchor),view.hoverConstraint==constraint.constraintId,false);
+
+    if(view.snap.kind!=SnapKind::None && view.snap.kind!=SnapKind::Grid) {
+        const auto pixel=sketchPixel(view.snap.point);
+        painter.save();
+        painter.translate(pixel);
+        painter.setPen(QPen(snapColor,1.5));
+        painter.setBrush(Qt::NoBrush);
+        switch(view.snap.kind) {
+        case SnapKind::Endpoint:
+            painter.drawRect(QRectF(-4,-4,8,8));
+            break;
+        case SnapKind::Centre:
+            painter.drawEllipse(QPointF(),4,4);
+            break;
+        case SnapKind::Midpoint:
+            painter.drawPolygon(QPolygonF({{0,-5},{5,4},{-5,4}}));
+            break;
+        case SnapKind::Intersection:
+            painter.drawLine(QPointF(-4,-4),QPointF(4,4));
+            painter.drawLine(QPointF(-4,4),QPointF(4,-4));
+            break;
+        case SnapKind::Tangent:
+            painter.drawLine(QPointF(-5,-4),QPointF(5,-4));
+            painter.drawLine(QPointF(0,-4),QPointF(0,5));
+            break;
+        case SnapKind::OnCurve:
+            painter.drawPolygon(QPolygonF({{-4,-5},{4,-5},{-4,5},{4,5}}));
+            break;
+        default:
+            break;
+        }
+        painter.drawText(QPointF(12,4),snapName(view.snap.kind));
+        painter.restore();
+    }
+    const auto cursor=sketchPixel(view.cursor);
+    for(int i=0;i<view.inferred.size();++i)
+        glyph(view.inferred[i].kind,cursor+QPointF(18+20*i,-18),false,true);
+
+    if(view.window) {
+        QPolygonF window;
+        window<<sketchPixel(view.window->topLeft());
+        window<<sketchPixel(view.window->topRight());
+        window<<sketchPixel(view.window->bottomRight());
+        window<<sketchPixel(view.window->bottomLeft());
+        QColor fill=tokens.accent;
+        fill.setAlpha(16);
+        painter.setBrush(fill);
+        painter.setPen(QPen(tokens.accent,1,view.crossing?Qt::DashLine:Qt::SolidLine));
+        painter.drawPolygon(window);
+    }
+    painter.restore();
 }

@@ -78,6 +78,7 @@ Viewport::Viewport(QWidget *parent) : QOpenGLWidget(parent), navigation(*this)
 void Viewport::resizeEvent(QResizeEvent *event)
 {
     QOpenGLWidget::resizeEvent(event);
+    updateSketchScale();
     if(hud)hud->reposition();
 }
 
@@ -158,6 +159,7 @@ void Viewport::setSnapshot(const Snapshot &next, quint64 generation)
     notice += camerastate;
     if (scene.truncated) notice += " (snapshot truncated at the protocol ceiling)";
     if (scene.dropped) notice += QString(" (%1 primitive(s) dropped as non-finite)").arg(scene.dropped);
+    updateSketchScale();
     update();
     if (cameraChanged) cameraChanged();
     if(sectionChanged)sectionChanged();
@@ -419,6 +421,7 @@ bool Viewport::fit()
     if (!activeScene().valid || camera.isEmpty() || !activeScene().bounds(low, high)) return false;
     camera.fit(low, high);
     previewing = true;
+    updateSketchScale();
     update();
     if (cameraChanged) cameraChanged();
     return commitCamera();
@@ -426,6 +429,7 @@ bool Viewport::fit()
 
 bool Viewport::commitCamera()
 {
+    updateSketchScale();
     // MD-7: every navigation path ends here; Design must never submit a command.
     if(cameraMode==CameraMode::Local) {previewing=false;setProperty("cameraCommitRefused",false);return false;}
     if (camera.isEmpty()) return false;
@@ -469,7 +473,10 @@ void Viewport::setCameraMode(CameraMode mode)
     } else {localCamera=camera;localPresentation=presentation;presentation=enginePresentation;camera=engineCamera;loadedCamera=published;}
     cameraMode=mode;previewing=false;setProperty("cameraCommitRefused",false);
     navigationActions[8]->setChecked(presentation.perspective);
-    sceneDirty=true;update();if(cameraChanged)cameraChanged();
+    sceneDirty=true;
+    updateSketchScale();
+    update();
+    if(cameraChanged)cameraChanged();
 }
 
 void Viewport::setDesignScene(const Fluid::DesignScene &geometry)
@@ -487,6 +494,7 @@ void Viewport::orbit(double horizontalPixels, double verticalPixels)
     camera.spin(horizontalPixels * degrees);
     camera.tip(-verticalPixels * degrees);
     previewing = true;
+    updateSketchScale();
     update();
     if (cameraChanged) cameraChanged();
 }
@@ -500,6 +508,7 @@ void Viewport::pan(double horizontalPixels, double verticalPixels)
     camera.translate(plane ? 0 : 1, horizontalPixels * panPerPixel);
     camera.translate(plane ? 1 : 2, -verticalPixels * panPerPixel);
     previewing = true;
+    updateSketchScale();
     update();
     if (cameraChanged) cameraChanged();
 }
@@ -509,6 +518,7 @@ void Viewport::zoomBy(double factor)
     if (camera.isEmpty() || factor <= 0) return;
     camera.zoom(factor);
     previewing = true;
+    updateSketchScale();
     update();
     if (cameraChanged) cameraChanged();
 }
@@ -635,7 +645,7 @@ Viewport::Pick Viewport::pickAt(const QPoint &pixel) const
 bool Viewport::hoverActive() const
 {
     return activeScene().valid && !camera.isEmpty() && cameraMode==CameraMode::Engine &&
-           !authorMode && !sketchOverlay && !navigation.isDragging() && !sectionDragging &&
+           !authorMode && !sketchController && !navigation.isDragging() && !sectionDragging &&
            designDragAxis<0 && QGuiApplication::mouseButtons()==Qt::NoButton;
 }
 
@@ -718,9 +728,21 @@ void Viewport::leaveEvent(QEvent *event)
 
 void Viewport::mousePressEvent(QMouseEvent *event)
 {
+    updateSketchScale();
     clearHover();
-    setFocus(); pressed=last=event->position().toPoint(); dragged=false;
-    if(sketchOverlay&&event->button()==Qt::LeftButton&&event->modifiers()==Qt::NoModifier)return;
+    setFocus();
+    pressed=last=event->position().toPoint();
+    dragged=false;
+    if (sketchController && event->button() == Qt::LeftButton) {
+        const QPointF p = sketchCoordinate(event->position());
+        if (std::isfinite(p.x()) && std::isfinite(p.y())) {
+            sketchController->press(p, event->modifiers());
+            if (sketchChanged)
+                sketchChanged();
+        }
+        update();
+        return;
+    }
     if(sectionEnabled && event->button()==Qt::LeftButton && event->modifiers()==Qt::NoModifier &&
        QLineF(event->position(),sectionHandlePixel()).length()<=12) {
         const QString reason=sectionRefusal?sectionRefusal():"Section plane requires READY_MAIN";
@@ -763,6 +785,17 @@ void Viewport::mousePressEvent(QMouseEvent *event)
 }
 void Viewport::mouseMoveEvent(QMouseEvent *event)
 {
+    updateSketchScale();
+    if (sketchController && !(event->buttons() & ~Qt::LeftButton)) {
+        const QPointF p = sketchCoordinate(event->position());
+        if (std::isfinite(p.x()) && std::isfinite(p.y())) {
+            sketchController->move(p, event->modifiers());
+            if (sketchChanged)
+                sketchChanged();
+        }
+        update();
+        return;
+    }
     if(sectionDragging) {
         double anchor[3];sectionAnchor(anchor);
         const auto &n=sectionCurrent.normal;
@@ -790,14 +823,36 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
         update();
     }
     if((now-pressed).manhattanLength()>3 && event->buttons()) dragged=true;
-    if(authorMode||sketchOverlay)return;
-    if(activeScene().valid) {navigation.move(event);return;}
+    if(authorMode)return;
+    if(activeScene().valid) {
+        navigation.move(event);
+        updateSketchScale();
+        return;
+    }
     if(event->buttons()&Qt::LeftButton) {QPoint delta=now-last;yaw+=delta.x();pitch+=delta.y();update();}
     last=now;
 }
 void Viewport::mouseReleaseEvent(QMouseEvent *event)
 {
-    if(sketchOverlay&&event->button()==Qt::LeftButton&&event->modifiers()==Qt::NoModifier){auto p=sketchCoordinate(event->position());if(!dragged&&std::isfinite(p.x())&&std::isfinite(p.y())&&sketchClicked)sketchClicked(p);dragged=false;return;}
+    updateSketchScale();
+    if (sketchController && event->button() == Qt::LeftButton) {
+        const QPointF p = sketchCoordinate(event->position());
+        if (std::isfinite(p.x()) && std::isfinite(p.y())) {
+            sketchController->release(p, event->modifiers());
+            if (sketchChanged)
+                sketchChanged();
+        }
+        dragged=false;
+        update();
+        return;
+    }
+    if (sketchController && event->button() == Qt::RightButton && !dragged) {
+        navigation.cancelAnimation();
+        if (sketchContextMenu)
+            sketchContextMenu(event->globalPosition().toPoint());
+        update();
+        return;
+    }
     if(sectionDragging && event->button()==Qt::LeftButton) {
         mouseMoveEvent(event);sectionDragging=false;commitSection();return;
     }
@@ -881,9 +936,18 @@ void Viewport::wheelEvent(QWheelEvent *event)
 {
     if(authorMode || !activeScene().valid) {QOpenGLWidget::wheelEvent(event);return;}
     navigation.wheel(event);
+    updateSketchScale();
 }
 void Viewport::keyPressEvent(QKeyEvent *event)
 {
+    updateSketchScale();
+    if (sketchController && sketchController->key(event->key(), event->modifiers())) {
+        event->accept();
+        update();
+        if (sketchChanged)
+            sketchChanged();
+        return;
+    }
     if (!activeScene().valid || camera.isEmpty()) { QOpenGLWidget::keyPressEvent(event); return; }
     const bool back=event->modifiers()&Qt::ControlModifier;
     double direction[3]={0,0,0};
@@ -925,6 +989,7 @@ void Viewport::setPresentation(const ViewPresentation &next)
     if(!property("verification").toBool())preferences.setValue("presentation",QJsonDocument(defaults.toJson()).toJson(QJsonDocument::Compact));
     sceneDirty = true;
     sceneRenderer.markDirty();
+    updateSketchScale();
     update();
     if(presentationChanged)presentationChanged();
 }
