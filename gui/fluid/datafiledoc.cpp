@@ -1,6 +1,8 @@
 // gui/fluid/datafiledoc.cpp
 #include "datafiledoc.h"
 #include <QJsonDocument>
+#include <QJsonObject>
+#include <QMap>
 #include <QRegularExpression>
 #include <QSet>
 #include <algorithm>
@@ -279,28 +281,225 @@ QByteArray offsetIds(const QByteArray &text, const IdOffsets &o)
     return out;
 }
 
-QByteArray renameCollisions(const QByteArray &generatedText, const QByteArray &, QStringList *)
+namespace {
+QSet<QString> declaredNames(const QByteArray &text)
 {
-    return generatedText;
+    static const QRegularExpression patterns[] = {
+        QRegularExpression(R"((?mi)^\s*parameter\s+([A-Za-z_]\w*))"),
+        QRegularExpression(R"((?mi)^\s*quantity\s+([A-Za-z_]\w*))"),
+        QRegularExpression(R"((?m)^\s*#define\s+([A-Za-z_]\w*))"),
+        QRegularExpression(R"((?mi)^\s*define\s+(?:vertex|edge|facet|body)\s+attribute\s+([A-Za-z_]\w*))"),
+        QRegularExpression(R"((?m)^\s*([A-Za-z_]\w*)\s*:=)"),
+    };
+    QSet<QString> names;
+    const QString s = QString::fromUtf8(text);
+    for (const QRegularExpression &pattern : patterns) {
+        auto it = pattern.globalMatch(s);
+        while (it.hasNext())
+            names << it.next().captured(1);
+    }
+    return names;
 }
 
-QByteArray designBlock(const FluidDesign &)
+bool hasContent(const QByteArray &text)
 {
-    return {};
+    for (const Line &line : linesOf(text))
+        if (!withoutComment(contentOf(text, line)).isEmpty())
+            return true;
+    return false;
 }
 
-DesignFile readDesignFile(const QByteArray &fileText)
+std::optional<Section> sectionFromName(const QByteArray &name)
 {
-    return {fileText, {}, {}};
+    for (Section s : {Section::Header, Section::Vertices, Section::Edges, Section::Faces, Section::Bodies, Section::Read})
+        if (sectionName(s) == name)
+            return s;
+    return std::nullopt;
 }
 
-QByteArray writeDesignFile(const QByteArray &userText, const QByteArray &, const FluidDesign *, QStringList *)
+// Inserts `block` at `at`; at the end of a text without a final newline it
+// adds one and marks the block's first line " joined".
+void insertBlock(QByteArray &out, int at, QByteArray block)
 {
-    return userText;
+    if (at >= out.size() && !out.isEmpty() && !out.endsWith('\n')) {
+        const int firstBreak = block.indexOf('\n');
+        block.insert(firstBreak, " joined");
+        out += '\n';
+        out += block;
+        return;
+    }
+    out.insert(at, block);
+}
 }
 
-QVector<LockedRange> generatedRanges(const QByteArray &)
+QByteArray renameCollisions(const QByteArray &generated, const QByteArray &user, QStringList *problems)
 {
-    return {};
+    const QSet<QString> mine = declaredNames(generated);
+    const QSet<QString> theirs = declaredNames(user);
+    QStringList sorted(mine.begin(), mine.end());
+    std::sort(sorted.begin(), sorted.end());
+    QString text = QString::fromUtf8(generated);
+    for (const QString &name : sorted) {
+        if (!theirs.contains(name))
+            continue;
+        QString renamed = name + "_d";
+        while (theirs.contains(renamed) || mine.contains(renamed))
+            renamed += "_d";
+        text.replace(QRegularExpression("\\b" + QRegularExpression::escape(name) + "\\b"), renamed);
+        if (problems)
+            *problems << QString("generated name %1 renamed %2 (the datafile already declares it)").arg(name, renamed);
+    }
+    return text.toUtf8();
+}
+
+QByteArray designBlock(const FluidDesign &design)
+{
+    QByteArray json = QJsonDocument(design.toJson()).toJson(QJsonDocument::Indented);
+    json.replace("*/", "*\\/");
+    if (!json.endsWith('\n'))
+        json += '\n';
+    return "/* evolver-design 1\n" + json + "*/\n";
+}
+
+QByteArray writeDesignFile(const QByteArray &user, const QByteArray &generated, const FluidDesign *design, QStringList *problems)
+{
+    QByteArray out = user;
+    if (hasContent(generated)) {
+        const QByteArray shifted = offsetIds(renameCollisions(generated, user, problems), offsetsFor(user));
+        QMap<int, QByteArray> chunks;
+        for (const SectionSpan &span : sections(shifted)) {
+            QByteArray body = shifted.mid(span.begin, span.end - span.begin);
+            if (span.section != Section::Header)
+                body = body.mid(body.indexOf('\n') + 1);
+            else if (body.startsWith("// evolver-fluid-design "))
+                body = body.mid(body.indexOf('\n') + 1);
+            if (hasContent(body))
+                chunks[int(span.section)] += body;
+        }
+        const QVector<Section> order = {Section::Header, Section::Vertices, Section::Edges, Section::Faces, Section::Bodies, Section::Read};
+        for (Section s : order) {
+            if (!chunks.contains(int(s)))
+                continue;
+            QByteArray body = chunks.value(int(s));
+            if (!body.endsWith('\n'))
+                body += '\n';
+            const QByteArray name = sectionName(s);
+            const QVector<SectionSpan> spans = sections(out);
+            const SectionSpan *existing = nullptr;
+            for (const SectionSpan &span : spans)
+                if (span.section == s)
+                    existing = &span;
+            if (existing) {
+                insertBlock(out, existing->end, "// >>> design " + name + "\n" + body + "// <<< design " + name + "\n");
+                continue;
+            }
+            int at = int(out.size());
+            for (const SectionSpan &span : spans)
+                if (int(span.section) > int(s) && span.keywordAt >= 0) {
+                    at = span.keywordAt;
+                    break;
+                }
+            insertBlock(out, at, "// >>> design " + name + " new\n" + name + "\n" + body + "// <<< design " + name + "\n");
+        }
+    }
+    if (design) {
+        QByteArray block = designBlock(*design);
+        insertBlock(out, int(out.size()), block);
+    }
+    return out;
+}
+
+DesignFile readDesignFile(const QByteArray &file)
+{
+    DesignFile result;
+    QByteArray text = file;
+    const int at = text.lastIndexOf("/* evolver-design 1");
+    if (at >= 0 && (at == 0 || text[at - 1] == '\n')) {
+        const int headerEnd = text.indexOf('\n', at);
+        const int close = text.indexOf("*/", headerEnd);
+        if (headerEnd > 0 && close > 0) {
+            const bool joined = text.mid(at, headerEnd - at).contains(" joined");
+            const QByteArray json = text.mid(headerEnd + 1, close - headerEnd - 1);
+            QString why;
+            const auto parsed = FluidDesign::fromJson(QJsonDocument::fromJson(json).object(), &why);
+            if (parsed) {
+                result.design = parsed;
+                int end = close + 2;
+                if (end < text.size() && text[end] == '\r')
+                    ++end;
+                if (end < text.size() && text[end] == '\n')
+                    ++end;
+                int begin = at;
+                if (joined && begin > 0 && text[begin - 1] == '\n')
+                    --begin;
+                text.remove(begin, end - begin);
+            } else {
+                result.problems << "The embedded design could not be read: " + why;
+            }
+        }
+    }
+    QByteArray out;
+    const QVector<Line> list = linesOf(text);
+    for (int i = 0; i < list.size(); ++i) {
+        const QByteArray content = contentOf(text, list[i]);
+        if (!content.startsWith("// >>> design ")) {
+            out += text.mid(list[i].begin, list[i].end - list[i].begin);
+            continue;
+        }
+        const QList<QByteArray> words = content.mid(14).split(' ');
+        const QByteArray name = words.value(0);
+        const bool created = words.contains("new");
+        const bool joined = words.contains("joined");
+        int j = i + 1;
+        while (j < list.size() && contentOf(text, list[j]) != "// <<< design " + name)
+            ++j;
+        if (created && i + 1 < list.size()) {
+            bool userContent = false;
+            for (int k = j + 1; k < list.size(); ++k) {
+                const QByteArray c = contentOf(text, list[k]);
+                if (keywordOf(c) || c.startsWith("// >>> design ") || c.startsWith("/* evolver-design"))
+                    break;
+                if (!withoutComment(c).isEmpty()) {
+                    userContent = true;
+                    break;
+                }
+            }
+            if (userContent)
+                out += text.mid(list[i + 1].begin, list[i + 1].end - list[i + 1].begin);
+        }
+        if (joined && out.endsWith('\n'))
+            out.chop(1);
+        i = j;
+    }
+    result.userText = out;
+    return result;
+}
+
+QVector<LockedRange> generatedRanges(const QByteArray &file)
+{
+    QVector<LockedRange> result;
+    const QVector<Line> list = linesOf(file);
+    for (int i = 0; i < list.size(); ++i) {
+        const QByteArray content = contentOf(file, list[i]);
+        if (content.startsWith("// >>> design ")) {
+            const QByteArray name = content.mid(14).split(' ').value(0);
+            int j = i;
+            while (j < list.size() && contentOf(file, list[j]) != "// <<< design " + name)
+                ++j;
+            const int last = std::min(j, int(list.size()) - 1);
+            result << LockedRange{list[i].begin, list[last].end, sectionFromName(name).value_or(Section::Header)};
+            i = j;
+        } else if (content.startsWith("/* evolver-design 1")) {
+            const int close = file.indexOf("*/", list[i].begin);
+            int end = close < 0 ? int(file.size()) : close + 2;
+            if (end < file.size() && file[end] == '\r')
+                ++end;
+            if (end < file.size() && file[end] == '\n')
+                ++end;
+            result << LockedRange{list[i].begin, end, Section::Read};
+            break;
+        }
+    }
+    return result;
 }
 }

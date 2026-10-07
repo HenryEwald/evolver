@@ -43,4 +43,42 @@ UNIT_SUITE(datafileDoc)
     u.check(shifted.contains("\n1 1 volume 0.5\n"), "body line unchanged with zero offsets");
     u.check(shifted.contains("fluid_solve := { g 10 }"), "read section unchanged");
     u.check(offsetIds(QByteArray(generated).replace("\n", "\r\n"), o).contains("\r\n1001 0 0 0 constraint 1001\r\n"), "CRLF kept");
+    QStringList problems;
+    const QByteArray file = writeDesignFile(user, generated, nullptr, &problems);
+    u.check(problems.join('\n').contains("theta_wall_d"), "colliding parameter renamed and reported");
+    u.check(file.contains("// >>> design vertices\n") && file.contains("// <<< design vertices\n"), "vertex block marked");
+    u.check(!file.contains("evolver-fluid-design abc"), "the generator's provenance line is not spliced");
+    u.check(readDesignFile(file).userText == user, "user text survives byte for byte");
+
+    FluidDesign d = FluidDesign::empty();
+    d.name = "close */ comment";
+    const QByteArray withDesign = writeDesignFile(user, generated, &d, &problems);
+    const DesignFile back = readDesignFile(withDesign);
+    u.check(back.design && back.design->name == "close */ comment", "embedded design round-trips, including */");
+    u.check(writeDesignFile(back.userText, generated, &*back.design, &problems) == withDesign, "write is idempotent");
+
+    const QByteArray plain = "vertices\n1 0 0 0\n";
+    const DesignFile opened = readDesignFile(plain);
+    u.check(opened.userText == plain && !opened.design, "a plain datafile is all user text");
+
+    const QByteArray headerOnly = "// nothing yet\n";
+    const QByteArray created = writeDesignFile(headerOnly, generated, nullptr, &problems);
+    u.check(created.contains("// >>> design vertices new\nvertices\n"), "a missing section is created inside its block");
+    u.check(readDesignFile(created).userText == headerOnly, "created sections leave no trace in the user text");
+
+    const QByteArray noNewline = "vertices\n1 0 0 0";
+    const QByteArray joined = writeDesignFile(noNewline, generated, &d, &problems);
+    u.check(readDesignFile(joined).userText == noNewline, "a file without a final newline round-trips");
+
+    const QByteArray crlfUser = QByteArray(user).replace("\n", "\r\n").replace("faces", "FACETS");
+    u.check(readDesignFile(writeDesignFile(crlfUser, generated, nullptr, &problems)).userText == crlfUser, "CRLF user text survives");
+
+    const auto locked = generatedRanges(withDesign);
+    bool covers = !locked.isEmpty();
+    for (const auto &range : locked) {
+        const QByteArray part = withDesign.mid(range.begin, range.end - range.begin);
+        covers &= part.startsWith("// >>> design") || part.startsWith("/* evolver-design");
+    }
+    u.check(covers, "locked ranges are exactly the blocks and the design block");
+    u.check(writeDesignFile("", "", nullptr, &problems).isEmpty(), "an empty Untitled.fe writes nothing");
 }
