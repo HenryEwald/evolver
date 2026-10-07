@@ -2475,6 +2475,18 @@ QList<ActionSpec> build()
         list<<make("design.study_"+id,"Study "+id,"Design","Generate, validate or run the fluid study.","fluid study workflow","constrnt.htm","general constraints","","","",{},false);
         list.last().coverageRow="design.study";
     }
+    const QStringList extraIds = {"show_fluid_setup", "show_mesh", "show_study", "show_results",
+                                  "role_liquid", "role_gas", "role_wall", "role_pinned", "role_constraint",
+                                  "contact_angles", "gravity", "measure", "offset_plane", "axis"};
+    const QStringList extraTitles = {"Fluid setup", "Mesh settings", "Study settings", "Results",
+                                     "Liquid", "Gas bubble", "Wall", "Pinned edge", "Constraint surface",
+                                     "Contact angles", "Gravity", "Measure", "Offset plane", "Axis"};
+    for (int i = 0; i < extraIds.size(); ++i) {
+        list << make("design." + extraIds[i], extraTitles[i], "Design",
+                     "Edit the GUI-owned design document; no engine command.",
+                     "fluid design ribbon", "datafile.htm", "vertices section", "", "", "", {}, false);
+        list.last().coverageRow = "design.workspace";
+    }
     list<<make("fluid.solve","Run generated fluid solve","Scripts","Run the visible generated fluid_solve command through Program.","fluid study solve","commands.htm","command definition","model_loaded","","fluid_solve");
     list.last().coverageRow="fluid.study_solve";
     list<<make("fluid.report","Update fluid report","Analysis","Explicit generated contact angle and height report.","fluid results angles","commands.htm","procedure definition","model_loaded","","fluid_report()");
@@ -2502,6 +2514,69 @@ QList<ActionSpec> build()
         if(icons.contains(spec.id))spec.icon=icons.value(spec.id);
         if(spec.id.startsWith("viewport.") && spec.icon.isEmpty())spec.icon="view-cube";
     }
+    struct Placement {
+        const char *id;
+        const char *tab;
+        const char *group;
+        int order;
+        const char *icon;
+        bool large;
+    };
+    static const Placement placements[] = {
+        {"design.sketch_new", "DESIGN", "CREATE", 0, "ev-sketch", true},
+        {"design.create_9", "DESIGN", "CREATE", 1, "ev-extrude", false},
+        {"design.create_10", "DESIGN", "CREATE", 2, "ev-revolve", false},
+        {"design.create_0", "DESIGN", "CREATE", 3, "ev-box", false},
+        {"design.create_1", "DESIGN", "CREATE", 4, "ev-cylinder", false},
+        {"design.create_2", "DESIGN", "CREATE", 5, "ev-sphere", false},
+        {"design.create_4", "DESIGN", "CREATE", 6, "ev-plate", false},
+        {"design.create_7", "DESIGN", "CREATE", 7, "ev-tank", false},
+        {"design.move", "DESIGN", "MODIFY", 0, "ev-move", false},
+        {"design.rotate", "DESIGN", "MODIFY", 1, "ev-rotate", false},
+        {"design.place", "DESIGN", "MODIFY", 2, "ev-place", false},
+        {"design.duplicate", "DESIGN", "MODIFY", 3, "ev-duplicate", false},
+        {"design.delete", "DESIGN", "MODIFY", 4, "ev-delete", false},
+        {"design.add_parameter", "DESIGN", "MODIFY", 5, "ev-parameter", false},
+        {"design.role_liquid", "DESIGN", "ASSIGN", 0, "ev-liquid", false},
+        {"design.role_gas", "DESIGN", "ASSIGN", 1, "ev-bubble", false},
+        {"design.role_wall", "DESIGN", "ASSIGN", 2, "ev-wall", false},
+        {"design.role_pinned", "DESIGN", "ASSIGN", 3, "ev-pinned", false},
+        {"design.role_constraint", "DESIGN", "ASSIGN", 4, "ev-constraint", false},
+        {"design.offset_plane", "DESIGN", "CONSTRUCT", 0, "ev-plane", false},
+        {"design.axis", "DESIGN", "CONSTRUCT", 1, "ev-axis", false},
+        {"design.measure", "DESIGN", "INSPECT", 0, "ev-measure", false},
+        {"viewport.section", "DESIGN", "INSPECT", 1, "ev-section", false},
+        {"design.preview_mesh", "DESIGN", "INSPECT", 2, "ev-mesh", false},
+        {"design.study_generate", "DESIGN", "STUDY", 0, "ev-generate", true},
+        {"design.show_fluid_setup", "FLUID", "MATERIALS", 0, "ev-fluids", false},
+        {"design.contact_angles", "FLUID", "CONTACT", 0, "ev-contact", false},
+        {"design.gravity", "FLUID", "LOADS", 0, "ev-gravity", false},
+        {"design.fill_tank", "FLUID", "LOADS", 1, "ev-fill", false},
+        {"design.show_mesh", "MESH", "SIZING", 0, "ev-sizing", false},
+        {"design.show_study", "STUDY", "GENERATE", 0, "ev-settings", false},
+        {"design.study_preview", "STUDY", "GENERATE", 1, "ev-preview", false},
+        {"design.study_apply", "STUDY", "RUN", 0, "ev-apply", false},
+        {"design.study_solve", "STUDY", "RUN", 1, "ev-solve", true},
+        {"evolve.go", "STUDY", "RUN", 2, "ev-run", false},
+        {"design.study_stop", "STUDY", "RUN", 3, "ev-stop", false},
+        {"design.study_detach", "STUDY", "EXPORT", 0, "ev-detach", false},
+        {"design.show_results", "RESULTS", "REPORT", 0, "ev-results", false},
+        {"design.sketch_tool_select", "SKETCH", "CREATE", 0, "ev-select", false},
+        {"design.sketch_tool_line", "SKETCH", "CREATE", 1, "ev-line", false},
+        {"design.sketch_tool_rectangle", "SKETCH", "CREATE", 2, "ev-rectangle", false},
+        {"design.sketch_tool_circle", "SKETCH", "CREATE", 3, "ev-circle", false},
+        {"design.sketch_tool_arc", "SKETCH", "CREATE", 4, "ev-arc", false},
+        {"design.sketch_finish", "SKETCH", "FINISH", 0, "ev-finish", true},
+    };
+    for (ActionSpec &spec : list)
+        for (const Placement &p : placements)
+            if (spec.id == QLatin1String(p.id)) {
+                spec.ribbonTab = p.tab;
+                spec.ribbonGroup = p.group;
+                spec.ribbonOrder = p.order;
+                spec.ribbonLarge = p.large;
+                spec.icon = p.icon;
+            }
     return list;
 }
 

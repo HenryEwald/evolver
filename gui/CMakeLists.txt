@@ -147,3 +147,6 @@ target_sources(evolver-gui-unit PRIVATE fluid/templates.cpp)
 file(GLOB EVOLVER_FLUID_TEMPLATES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} fluid/templates/*.evfd)
 qt_add_resources(evolver-gui fluid-templates PREFIX "/fluid" BASE fluid FILES ${EVOLVER_FLUID_TEMPLATES})
 qt_add_resources(evolver-gui-unit fluid-templates-unit PREFIX "/fluid" BASE fluid FILES ${EVOLVER_FLUID_TEMPLATES})
+
+target_sources(evolver-gui-unit PRIVATE ribbonmodel.cpp tests/test_ribbonmodel.cpp)
+target_sources(evolver-gui PRIVATE ribbonmodel.cpp)

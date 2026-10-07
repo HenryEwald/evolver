@@ -60,6 +60,12 @@ struct ActionSpec
     QString id;            // the id used in gui/commands/coverage.csv
     QString title,menu,summary,keywords;
     QString icon;          // optional Theme resource name (VP5 / VD-7)
+    // D-174 / RD-1: placement in the Design ribbon. An empty ribbonTab keeps
+    // the action off the ribbon; menus and action search are unaffected.
+    QString ribbonTab;
+    QString ribbonGroup;
+    int ribbonOrder = 0;
+    bool ribbonLarge = false;
     QString manualFile,manualAnchor;
     QString capability;    // published capability key; empty means no gate
     bool needsModel=true;

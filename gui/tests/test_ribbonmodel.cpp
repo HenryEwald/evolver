@@ -1,0 +1,49 @@
+// gui/tests/test_ribbonmodel.cpp
+#include "unit.h"
+#include "actions.h"
+#include "ribbonmodel.h"
+#include <QSet>
+
+UNIT_SUITE(ribbonModel)
+{
+    const QList<RibbonTab> tabs = Ribbon::build(Actions::all());
+    QStringList names;
+    for (const RibbonTab &tab : tabs)
+        names << tab.name;
+    u.check(names == QStringList({"DESIGN", "FLUID", "MESH", "STUDY", "RESULTS", "SKETCH"}), "tab order");
+
+    QSet<QString> seen;
+    bool unique = true;
+    bool registered = true;
+    bool iconed = true;
+    for (const RibbonTab &tab : tabs)
+        for (const RibbonGroup &group : tab.groups)
+            for (const QString &id : group.actionIds) {
+                unique &= !seen.contains(id);
+                seen.insert(id);
+                const ActionSpec *spec = Actions::find(id);
+                registered &= spec != nullptr;
+                iconed &= spec && spec->icon.startsWith("ev-");
+            }
+    u.check(unique, "each action appears once on the ribbon");
+    u.check(registered, "every ribbon action is registered");
+    u.check(iconed, "every ribbon action names an Evolver icon");
+
+    QStringList designGroups;
+    for (const RibbonGroup &group : tabs[0].groups)
+        designGroups << group.name;
+    u.check(designGroups == QStringList({"CREATE", "MODIFY", "ASSIGN", "CONSTRUCT", "INSPECT", "STUDY"}), "DESIGN groups in order");
+    u.check(tabs[0].groups[0].actionIds.value(0) == "design.sketch_new", "Create sketch leads CREATE");
+    u.check(tabs[5].contextual && !tabs[0].contextual, "only SKETCH is contextual");
+
+    bool run = false;
+    for (const RibbonGroup &group : tabs[3].groups)
+        if (group.name == "RUN")
+            run = group.actionIds.contains("evolve.go") && group.actionIds.contains("design.study_stop");
+    u.check(run, "STUDY RUN holds Run and Stop");
+
+    u.check(Ribbon::collapse({300, 200, 100}, {60, 60, 60}, 700) == QVector<bool>({false, false, false}), "fits: nothing collapses");
+    u.check(Ribbon::collapse({300, 200, 100}, {60, 60, 60}, 580) == QVector<bool>({false, false, true}), "rightmost group collapses first");
+    u.check(Ribbon::collapse({300, 200, 100}, {60, 60, 60}, 500) == QVector<bool>({false, true, true}), "then the next one left");
+    u.check(Ribbon::collapse({300, 200, 100}, {60, 60, 60}, 100) == QVector<bool>({true, true, true}), "everything collapses when nothing fits");
+}
