@@ -1,0 +1,256 @@
+{
+    "angles": [
+        {
+            "degrees": "90",
+            "fluid": "b451e510-2c84-4abc-a688-9267374a0246",
+            "wall": "9fd24edc-8887-49e2-9660-e6ec2811f0a9"
+        }
+    ],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "profile_index": "0"
+            },
+            "distance": "1",
+            "fluid": "b451e510-2c84-4abc-a688-9267374a0246",
+            "gas_model": "fixed_volume",
+            "id": "4757cf9a-1a23-4d42-a5e3-25fbe51e7935",
+            "kind": "extrude",
+            "mesh_length": "",
+            "name": "Extruded drop",
+            "origin": {
+                "x": "-1.8973538018496328e-16",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "b3f3f724-443e-47f4-afa5-91e68f825fe5",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "depth": "6",
+                "thickness": "0.2",
+                "width": "6"
+            },
+            "distance": "",
+            "fluid": "",
+            "gas_model": "fixed_volume",
+            "id": "9fd24edc-8887-49e2-9660-e6ec2811f0a9",
+            "kind": "plate",
+            "mesh_length": "",
+            "name": "Plate",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "1.204",
+            "id": "9e4249f4-d62b-40ee-a60d-a2e4f394c1d7",
+            "name": "Air",
+            "source": "CRC Handbook of Chemistry and Physics",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "998.21",
+            "id": "b451e510-2c84-4abc-a688-9267374a0246",
+            "name": "Water",
+            "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+            "tension": "72.75"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": false,
+        "magnitude": "9.80665"
+    },
+    "id": "0deda9be-3e40-4730-b628-75455814c79a",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.2"
+    },
+    "name": "Untitled design",
+    "parameters": [
+    ],
+    "sketches": [
+        {
+            "constraints": [
+                {
+                    "expression": "",
+                    "id": 0,
+                    "kind": "horizontal",
+                    "refs": [
+                        0
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 1,
+                    "kind": "vertical",
+                    "refs": [
+                        1
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 2,
+                    "kind": "horizontal",
+                    "refs": [
+                        2
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 3,
+                    "kind": "vertical",
+                    "refs": [
+                        3
+                    ]
+                },
+                {
+                    "expression": "-0.5,-0.5",
+                    "id": 4,
+                    "kind": "fixed",
+                    "refs": [
+                        0
+                    ]
+                },
+                {
+                    "expression": "1",
+                    "id": 5,
+                    "kind": "distance",
+                    "refs": [
+                        0,
+                        1
+                    ]
+                },
+                {
+                    "expression": "1",
+                    "id": 6,
+                    "kind": "distance",
+                    "refs": [
+                        1,
+                        2
+                    ]
+                }
+            ],
+            "entities": [
+                {
+                    "a": 0,
+                    "b": 1,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 0,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 1,
+                    "b": 2,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 1,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 2,
+                    "b": 3,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 2,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 3,
+                    "b": 0,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 3,
+                    "kind": "line",
+                    "radius": 0
+                }
+            ],
+            "face_feature": "",
+            "face_index": -1,
+            "id": "b3f3f724-443e-47f4-afa5-91e68f825fe5",
+            "name": "Sketch 1",
+            "offset": "0",
+            "plane": "xy",
+            "points": [
+                {
+                    "id": 0,
+                    "x": -0.49999999999999983,
+                    "y": -0.5
+                },
+                {
+                    "id": 1,
+                    "x": 0.5000000000000001,
+                    "y": -0.5
+                },
+                {
+                    "id": 2,
+                    "x": 0.5000000000000002,
+                    "y": 0.5
+                },
+                {
+                    "id": 3,
+                    "x": -0.49999999999999983,
+                    "y": 0.5
+                }
+            ]
+        }
+    ],
+    "study": {
+        "iterations": 50,
+        "refinements": 3,
+        "tolerance": "1e-7"
+    },
+    "tensions": [
+    ],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m"
+    }
+}

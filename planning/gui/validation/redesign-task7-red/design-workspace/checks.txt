@@ -1,0 +1,7 @@
+PASS engine and published snapshot ready
+PASS real window exposed off desktop
+PASS real hardware OpenGL
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86
+PASS three workspace modes
+PASS Design Browser and Properties with local camera
+FAIL FM2 tool tabs retained in order with FM5 Sketch and FM6 Results added

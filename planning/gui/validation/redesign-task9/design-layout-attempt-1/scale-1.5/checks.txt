@@ -1,0 +1,98 @@
+PASS real engine ready
+PASS real window exposed off desktop
+PASS real graphics context
+PASS real hardware OpenGL
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 591.86
+scale 1.5
+PASS workspace switch exists
+narrow button Create Extrude width 36 required 85
+narrow button Create Revolve width 36 required 86
+narrow button Create Box width 36 required 65
+narrow button Create Cylinder width 36 required 89
+narrow button Create Sphere width 36 required 82
+narrow button Create Plate width 36 required 72
+narrow button Create Cylindrical tank width 36 required 126
+narrow button Move feature width 36 required 78
+narrow button Rotate feature width 36 required 83
+narrow button Place on face width 36 required 78
+narrow button Duplicate feature width 36 required 99
+narrow button Delete feature width 36 required 83
+narrow button Add design parameter width 36 required 126
+narrow button Liquid width 36 required 40
+narrow button Gas bubble width 36 required 68
+narrow button Pinned edge width 36 required 74
+narrow button Constraint surface width 36 required 103
+narrow button Offset plane width 36 required 72
+narrow button Measure width 36 required 53
+narrow button Section plane width 36 required 79
+narrow button Preview design mesh width 36 required 119
+FAIL visible ribbon text fits 1366x768
+FAIL ribbon groups collapsed at 1366x768
+PASS full window capture 1366x768
+viewport 1600x960 height 0.83958333333333335 area 0.66327083333333337
+PASS viewport height share 1600x960
+PASS viewport area share 1600x960
+narrow button Create Extrude width 36 required 85
+narrow button Create Revolve width 36 required 86
+narrow button Create Box width 36 required 65
+narrow button Create Cylinder width 36 required 89
+narrow button Create Sphere width 36 required 82
+narrow button Create Plate width 36 required 72
+narrow button Create Cylindrical tank width 36 required 126
+narrow button Move feature width 36 required 78
+narrow button Rotate feature width 36 required 83
+narrow button Place on face width 36 required 78
+narrow button Duplicate feature width 36 required 99
+narrow button Delete feature width 36 required 83
+narrow button Add design parameter width 36 required 126
+narrow button Liquid width 36 required 40
+narrow button Gas bubble width 36 required 68
+narrow button Pinned edge width 36 required 74
+narrow button Constraint surface width 36 required 103
+narrow button Offset plane width 36 required 72
+narrow button Measure width 36 required 53
+narrow button Section plane width 36 required 79
+narrow button Preview design mesh width 36 required 119
+FAIL visible ribbon text fits 1600x960
+PASS full window capture 1600x960
+viewport 1920x1080 height 0.8574074074074074 area 0.70736111111111111
+PASS viewport height share 1920x1080
+PASS viewport area share 1920x1080
+narrow button Create Extrude width 36 required 85
+narrow button Create Revolve width 36 required 86
+narrow button Create Box width 36 required 65
+narrow button Create Cylinder width 36 required 89
+narrow button Create Sphere width 36 required 82
+narrow button Create Plate width 36 required 72
+narrow button Create Cylindrical tank width 36 required 126
+narrow button Move feature width 36 required 78
+narrow button Rotate feature width 36 required 83
+narrow button Place on face width 36 required 78
+narrow button Duplicate feature width 36 required 99
+narrow button Delete feature width 36 required 83
+narrow button Add design parameter width 36 required 126
+narrow button Liquid width 36 required 40
+narrow button Gas bubble width 36 required 68
+narrow button Pinned edge width 36 required 74
+narrow button Constraint surface width 36 required 103
+narrow button Offset plane width 36 required 72
+narrow button Measure width 36 required 53
+narrow button Section plane width 36 required 79
+narrow button Preview design mesh width 36 required 119
+FAIL visible ribbon text fits 1920x1080
+PASS full window capture 1920x1080
+PASS browser mask equals row and header regions
+PASS visible browser row backing exists
+PASS point 40 pixels right of widest row outside mask
+FAIL browser pass-through point inside viewport
+PASS browser pass-through click reaches Design picking
+PASS New sketch action
+FAIL contextual SKETCH tab current
+PASS full window capture sketch tab
+PASS Finish sketch action
+PASS DESIGN tab current after Finish
+PASS workspace toolbars exist
+PASS Simulation shows workflow and workspace and hides Design ribbon
+PASS Design hides workflow and workspace and shows Design ribbon
+PASS no engine command from layout or Design
+RESULT FAIL

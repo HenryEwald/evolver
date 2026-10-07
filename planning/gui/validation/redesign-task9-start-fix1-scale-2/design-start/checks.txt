@@ -1,0 +1,13 @@
+PASS Design workspace selected within 5 seconds
+PASS ribbon document Untitled.fe
+PASS new Design has no features
+PASS new Design Undo clean
+PASS real engine ready without model
+PASS startup sends no engine command
+engine ready 0 busy 0 haveState 1 failed 0 boundary NO_MODEL inputContext file_name model_present available 1 model_present 0
+PASS real window exposed off desktop
+PASS real hardware OpenGL
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 591.86
+scale 2
+PASS full window capture start
+RESULT PASS
