@@ -116,4 +116,39 @@ UNIT_SUITE(sketchController)
         h.controller.move({0.6, 0.3}, Qt::NoModifier);
         u.check(h.controller.view().snap.kind != SnapKind::Endpoint, "at 20 px per unit the 10 px radius is 0.5 units, so it does not");
     }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Rectangle);
+        h.click({0.2, 0.1});
+        h.controller.move({37, 18}, Qt::NoModifier);
+        const auto inputs = h.controller.view().inputs;
+        u.check(inputs.size() == 2 && inputs[0].kind == SketchInputKind::Width && inputs[1].kind == SketchInputKind::Height, "rectangle offers width and height boxes");
+        u.check(h.controller.setInput(0, "40") && h.controller.setInput(1, "20"), "typed values lock");
+        u.check(h.controller.key(Qt::Key_Return, Qt::NoModifier), "Enter commits");
+        auto s = h.latest;
+        const auto result = solve(s, Evaluator(h.design));
+        u.check(h.count(EntityKind::Line) == 4 && result.status == SketchStatus::FullyConstrained, "rectangle at the origin is fully constrained");
+        bool corner = false;
+        for (const auto &p : s.points)
+            corner |= std::fabs(p.x - 40) < 1e-9 && std::fabs(p.y - 20) < 1e-9;
+        u.check(corner, "far corner at (40, 20)");
+        u.check(h.keys.size() == 1 && h.keys.first() == 0, "one Undo entry");
+    }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Circle);
+        h.click({20, 0});
+        h.controller.move({25, 0}, Qt::NoModifier);
+        u.check(h.controller.view().inputs.size() == 1 && h.controller.view().inputs[0].kind == SketchInputKind::Diameter, "circle offers a diameter box");
+        h.click({25, 0});
+        u.check(h.count(EntityKind::Circle) == 1 && std::fabs(h.latest.entities.last().radius - 5) < 1e-9, "circle radius 5 from two clicks");
+        h.controller.setTool(SketchTool::Arc);
+        h.click({0, 0});
+        h.click({5, 0});
+        h.click({0.3, 4.6});
+        u.check(h.count(EntityKind::Arc) == 1, "arc from three clicks");
+        const auto arc = h.latest.entities.last();
+        u.near(arc.radius, 5, 1e-9, "arc radius from centre to start");
+        u.near(pointPosition(h.latest, arc.b).y(), 5, 1e-9, "arc end projected onto the circle");
+    }
 }
