@@ -281,4 +281,19 @@ UNIT_SUITE(sketchController)
         h.controller.release({2, 2}, Qt::NoModifier);
         u.check(h.keys.size() == afterDrag, "dragging the fixed origin commits nothing");
     }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Line);
+        h.click({20, 0});
+        h.click({24, 9});
+        h.controller.key(Qt::Key_Escape, Qt::NoModifier);
+        h.controller.setTool(SketchTool::Select);
+        h.controller.move({19, -1}, Qt::NoModifier);
+        h.controller.press({19, -1}, Qt::NoModifier);
+        h.controller.move({21, 1}, Qt::NoModifier);
+        h.controller.release({21, 1}, Qt::NoModifier);
+        u.check(h.controller.view().selection.isEmpty(), "a left-to-right window around one end of a line selects nothing on it");
+        h.controller.key(Qt::Key_Delete, Qt::NoModifier);
+        u.check(h.count(EntityKind::Line) == 1, "Delete then leaves the line in place");
+    }
 }

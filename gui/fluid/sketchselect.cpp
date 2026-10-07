@@ -108,6 +108,7 @@ void SketchController::selectRelease(QPointF p)
         const bool crossing = shown.crossing;
         if (!additive)
             selection = {};
+        QSet<int> fullyInside;
         for (const auto &e : current.entities) {
             const QVector<QPointF> samples = samplesOf(current, e);
             bool all = true;
@@ -117,12 +118,27 @@ void SketchController::selectRelease(QPointF p)
                 all &= inside;
                 any |= inside;
             }
+            if (all)
+                fullyInside.insert(e.id);
             if ((crossing ? any : all) && !selection.entities.contains(e.id))
                 selection.entities << e.id;
         }
-        for (const auto &q : current.points)
-            if (box.contains(QPointF(q.x, q.y)) && !selection.points.contains(q.id))
+        QSet<int> heldOutside;
+        if (!crossing) {
+            for (const auto &e : current.entities) {
+                if (fullyInside.contains(e.id))
+                    continue;
+                heldOutside << e.a << e.b << e.centre;
+            }
+        }
+        for (const auto &q : current.points) {
+            if (!box.contains(QPointF(q.x, q.y)))
+                continue;
+            if (heldOutside.contains(q.id))
+                continue;
+            if (!selection.points.contains(q.id))
                 selection.points << q.id;
+        }
         shown.window.reset();
         dragCandidate = -1;
         return;
