@@ -105,19 +105,57 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         keys = 0;
         digits = 0;
     };
-    auto key = [&](int code, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    bool inputLost = false;
+    // Make this window the active window and give the viewport focus when
+    // nothing has it. Windows may refuse the foreground to a background
+    // process, so retry requestActivate within a bound and log the outcome.
+    auto activate = [&](const QString &why) {
+        QElapsedTimer clock;
+        clock.start();
+        int attempts = 0;
+        while (!(shell.isActiveWindow() && QApplication::focusWidget()) && clock.elapsed() < 3000) {
+            ++attempts;
+            shell.raise();
+            shell.activateWindow();
+            if (auto handle = shell.windowHandle())
+                handle->requestActivate();
+            QTest::qWait(50);
+            if (shell.isActiveWindow() && !QApplication::focusWidget())
+                shell.viewport->setFocus();
+        }
+        const bool active = shell.isActiveWindow() && QApplication::focusWidget();
+        log << "activate " << why << " attempts " << attempts << " active " << shell.isActiveWindow() << " focus " << (QApplication::focusWidget() ? QApplication::focusWidget()->metaObject()->className() : "none") << " ms " << clock.elapsed() << '\n';
+        log.flush();
+        return active;
+    };
+    // A lost focus retries activation once; if that fails the block stops
+    // counting and typing, and only the first failure is logged.
+    auto focused = [&]() -> QWidget * {
+        if (inputLost)
+            return nullptr;
         auto focus = QApplication::focusWidget();
-        check(focus != nullptr, "keyboard input has focus");
-        if (focus)
-            QTest::keyClick(focus, Qt::Key(code), modifiers);
+        if (!focus && activate("retry before key"))
+            focus = QApplication::focusWidget();
+        if (!focus) {
+            inputLost = true;
+            check(false, "keyboard input has focus");
+        }
+        return focus;
+    };
+    auto key = [&](int code, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+        auto focus = focused();
+        if (!focus)
+            return;
+        QTest::keyClick(focus, Qt::Key(code), modifiers);
         ++keys;
         QTest::qWait(30);
     };
     auto type = [&](const QString &text) {
-        auto focus = QApplication::focusWidget();
+        auto focus = focused();
+        if (!focus)
+            return;
         check(qobject_cast<QLineEdit *>(focus) != nullptr, "typed input targets value box");
-        if (focus)
-            QTest::keyClicks(focus, text);
+        QTest::keyClicks(focus, text);
         digits += int(text.size());
         QTest::qWait(30);
     };
@@ -160,6 +198,8 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         shell.viewport->zoomBy(ppu / shell.viewport->sketchPixelsPerUnit());
         QTest::qWait(400);
         shell.viewport->setFocus();
+        inputLost = false;
+        check(activate("start"), "window active with focus at sketch start");
         const auto &s = shell.design.sketches.last();
         check(s.points.size() == 1 && s.points[0].id == 0 && s.points[0].x == 0 && s.points[0].y == 0 && s.constraints.size() == 1 && s.constraints[0].kind == ConstraintKind::Fixed && s.constraints[0].refs == QVector<int>{0}, "new sketch has fixed origin zero");
         check(shell.sketchController && shell.viewport->sketchController == shell.sketchController.get(), "controller and viewport attached");
@@ -331,6 +371,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
     QTest::qWait(50);
     check(!shell.sketchController && !shell.viewport->sketchController && shell.design.sketches.last().entities.size() == entityCount && shell.designUndo.count() == switchUndo && shell.ribbon->currentTab() != "SKETCH", "workspace switch cancels pending geometry without entity or Undo and clears both pointers and SKETCH tab");
     mode->setCurrentIndex(2);
+    activate("after workspace switch back");
     budget("workspace switch mid draw", 1, 0, 2);
 
     shell.designSelection = rectangleId;
@@ -343,6 +384,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
     const QString referencedName = shell.design.features.last().name;
     shell.editSketch(rectangleId);
     QTest::qWait(400);
+    activate("after edit sketch");
     shell.viewport->zoomBy(3 / shell.viewport->sketchPixelsPerUnit());
     QTest::qWait(50);
     action("design.sketch_tool_select");
@@ -353,6 +395,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
     if (shell.design.sketches.first().entities.size() != 3)
         return 1;
     shell.finishSketch();
+    activate("after finish sketch");
     shell.showDesignPanel("Study");
     button("designStudy_generate");
     log << "broken profile diagnostic " << shell.studyStatus << " generated " << bool(shell.generatedStudy) << '\n';
@@ -376,6 +419,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
     const Id physicsId = shell.design.sketches.last().id;
     check(shell.design.sketches.last().entities.size() == 4, "real input creates original unit square physics fixture");
     shell.finishSketch();
+    activate("after finish sketch");
     check(!shell.sketchController && !shell.viewport->sketchController, "Finish clears both controller pointers");
     check(shell.viewport->hud && shell.viewport->hud->isVisible(), "Finish restores HUD");
     shell.designSelection = physicsId;
@@ -541,6 +585,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
     shell.finishSketch();
     shell.editSketch(dragId);
     QTest::qWait(400);
+    activate("after edit sketch");
     shell.viewport->zoomBy(8 / shell.viewport->sketchPixelsPerUnit());
     const int separateUndo = shell.designUndo.count();
     key(Qt::Key_L);
@@ -550,6 +595,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
     shell.finishSketch();
     shell.editSketch(dragId);
     QTest::qWait(400);
+    activate("after edit sketch");
     shell.viewport->zoomBy(8 / shell.viewport->sketchPixelsPerUnit());
     key(Qt::Key_L);
     click({-20, 15});

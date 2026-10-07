@@ -1,4 +1,5 @@
 #include "sketchpalette.h"
+#include "valueboxplacement.h"
 #include "../shell.h"
 #include "../actions.h"
 #include "../ribbon.h"
@@ -289,12 +290,13 @@ void SketchPalette::reposition()
         QPoint position = anchor - QPoint(inputs[i]->width() / 2, inputs[i]->height() / 2);
         if (view.inputs[i].kind == Fluid::SketchInputKind::Diameter) {
             // Match the viewport's 96 projected circle segments, including rotated planes.
-            position = anchor - QPoint(0, inputs[i]->height() + 18);
             const QRect available(shell->viewport->mapTo(centre, QPoint()), shell->viewport->size());
-            if (!view.pendingCurves.isEmpty()) {
+            const bool hasBounds = !view.pendingCurves.isEmpty();
+            QRectF bounds;
+            if (hasBounds) {
                 const auto &curve = view.pendingCurves.first();
                 const QPointF origin = shell->viewport->sketchPixel(curve.centre) + available.topLeft();
-                QRectF bounds(origin, QSizeF());
+                bounds = QRectF(origin, QSizeF());
                 for (int step = 0; step <= 96; ++step) {
                     const double angle = 2 * M_PI * step / 96;
                     const QPointF point = shell->viewport->sketchPixel(curve.centre + QPointF(std::cos(angle), std::sin(angle)) * curve.radius) + available.topLeft();
@@ -303,15 +305,8 @@ void SketchPalette::reposition()
                     bounds.setTop(qMin(bounds.top(), point.y()));
                     bounds.setBottom(qMax(bounds.bottom(), point.y()));
                 }
-                position.setX(qMax(position.x(), int(std::ceil(bounds.right())) + 18));
-                position.setY(qMin(position.y(), int(std::floor(bounds.top())) - inputs[i]->height() - 18));
-                if (position.x() + inputs[i]->width() > available.right() + 1 && bounds.left() - inputs[i]->width() - 18 >= available.left())
-                    position.setX(int(std::floor(bounds.left())) - inputs[i]->width() - 18);
-                if (position.y() < available.top() && bounds.bottom() + 18 + inputs[i]->height() <= available.bottom() + 1)
-                    position.setY(int(std::ceil(bounds.bottom())) + 18);
             }
-            position.setX(qBound(available.left(), position.x(), qMax(available.left(), available.right() + 1 - inputs[i]->width())));
-            position.setY(qBound(available.top(), position.y(), qMax(available.top(), available.bottom() + 1 - inputs[i]->height())));
+            position = Fluid::placeDiameterBox(anchor, inputs[i]->size(), available, hasBounds, bounds);
         }
         inputs[i]->move(position);
     }
@@ -340,12 +335,12 @@ bool SketchPalette::eventFilter(QObject *object, QEvent *event)
                 return true;
             const bool accepted = shell->sketchController->setInput(inputs.indexOf(input), input->text());
             input->setProperty("sketchInputRejected", !accepted);
-            if (!accepted) {
+            const int step = key->key() == Qt::Key_Backtab || key->modifiers().testFlag(Qt::ShiftModifier) ? -1 : 1;
+            const int next = Fluid::tabTarget(accepted, inputs.indexOf(input), inputs.size(), step);
+            if (next < 0) {
                 changed();
                 return true;
             }
-            const int step = key->key() == Qt::Key_Backtab || key->modifiers().testFlag(Qt::ShiftModifier) ? -1 : 1;
-            const int next = (inputs.indexOf(input) + step + inputs.size()) % inputs.size();
             inputs[next]->setFocus(Qt::TabFocusReason);
             inputs[next]->selectAll();
             return true;
