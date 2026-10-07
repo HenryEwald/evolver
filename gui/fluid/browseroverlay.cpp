@@ -6,6 +6,7 @@
 #include <QLabel>
 #include <QPainter>
 #include <QScrollBar>
+#include <QStyle>
 #include <QToolButton>
 #include <QTreeWidgetItemIterator>
 #include <QVBoxLayout>
@@ -52,7 +53,8 @@ QRect DesignTree::backingRect(const QModelIndex &index) const
 {
     const QRect cell = visualRect(index);
     const int text = fontMetrics().horizontalAdvance(index.data(Qt::DisplayRole).toString());
-    const int icon = index.data(Qt::DecorationRole).isNull() ? 0 : iconSize().width() + 6;
+    const int iconExtent = iconSize().isValid() ? iconSize().width() : style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, this);
+    const int icon = index.data(Qt::DecorationRole).isNull() ? 0 : iconExtent + 6;
     const int check = index.data(Qt::CheckStateRole).isValid() ? 22 : 0;
     return QRect(0, cell.top() + 1, cell.left() + check + icon + text + 16, cell.height() - 2);
 }

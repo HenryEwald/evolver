@@ -7,6 +7,7 @@
 #include <QMenu>
 #include <QResizeEvent>
 #include <QStackedWidget>
+#include <QStyle>
 #include <QTabBar>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -150,12 +151,14 @@ QWidget *RibbonBar::buildGroup(const QString &tab, const RibbonGroup &group)
     column->addLayout(row);
     auto label = new QToolButton;
     label->setObjectName("ribbonGroupLabel_" + tab + "_" + group.name);
-    label->setFixedHeight(14);
     label->setText(group.name.toUpper());
     label->setAutoRaise(true);
     label->setPopupMode(QToolButton::InstantPopup);
     label->setMenu(menu);
-    label->setStyleSheet("QToolButton { border: none; font-size: 10.5px; font-weight: 600; }");
+    const int indicator = label->style()->pixelMetric(QStyle::PM_MenuButtonIndicator, nullptr, label);
+    label->setStyleSheet(QString("QToolButton { border: none; padding: 0px; padding-right: %1px; font-size: 10.5px; font-weight: 600; }").arg(indicator));
+    label->ensurePolished();
+    label->setFixedHeight(label->fontMetrics().height());
     column->addWidget(label, 0, Qt::AlignHCenter);
     auto collapsed = new QToolButton;
     collapsed->setText(group.name);

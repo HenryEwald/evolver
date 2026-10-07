@@ -883,5 +883,7 @@ int verifySection(Shell &,Engine &,const QString &);
 
 int verifyChrome(Shell &,Engine &,const QString &);
 int verifySketch(Shell &,Engine &,const QString &);
+int verifyDesignLayout(Shell &,Engine &,const QString &);
+int verifyDesignStart(Shell &,Engine &,const QString &);
 int verifyModelTree(Shell &,Engine &,const QString &);
 int verifyFluidResults(Shell &,Engine &,const QString &);

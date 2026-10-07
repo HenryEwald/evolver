@@ -128,6 +128,7 @@ target_sources(evolver-gui-unit PRIVATE tests/test_profiles.cpp)
 target_sources(evolver-gui PRIVATE fluid/profiles.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/profiles.cpp)
 target_sources(evolver-gui PRIVATE verify_sketch.cpp)
+target_sources(evolver-gui PRIVATE verifycapture.cpp verify_designlayout.cpp verify_designstart.cpp)
 target_sources(evolver-gui PRIVATE fluid/sketchpanel.cpp viewportsketch.cpp)
 
 target_sources(evolver-gui-unit PRIVATE tests/test_modeltree.cpp modeltree.cpp)

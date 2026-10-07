@@ -9,6 +9,7 @@
 #include <QQuaternion>
 #include "../theme.h"
 #include "../docktitle.h"
+#include "../ribbon.h"
 #include <QAction>
 #include <QComboBox>
 #include <QDockWidget>
@@ -25,6 +26,7 @@
 #include <QToolBar>
 #include <QToolButton>
 #include <QTableWidget>
+#include <QTabBar>
 #include <QCheckBox>
 #include <QPushButton>
 #include <QFileDialog>
@@ -65,6 +67,7 @@ void Shell::applyDesignEdit(const Fluid::FluidDesign &after,const QString &what,
 
 void Shell::pickDesignFace(const Fluid::DesignPick &pick)
 {
+    viewport->setProperty("designPickCount", viewport->property("designPickCount").toInt() + 1);
     if(!pick.hit)return;
     if(designPlaceStage==1) {
         if(pick.feature!=designSelection){statusBar()->showMessage("Pick a face of the selected feature first");return;}
@@ -98,6 +101,15 @@ void Shell::pickDesignFace(const Fluid::DesignPick &pick)
 void Shell::renderDesign()
 {
     if(!browser) return;
+    if (ribbon) {
+        auto tabs = ribbon->findChild<QTabBar *>("designRibbonTabs");
+        bool visible = false;
+        for (int i = 0; tabs && i < tabs->count(); ++i)
+            visible |= tabs->tabText(i) == "SKETCH";
+        const bool editing = !sketchEditing.isEmpty();
+        if (visible != editing)
+            ribbon->setContextualVisible("SKETCH", editing);
+    }
     auto tree=browser->tree();
     tree->blockSignals(true);
     tree->clear();

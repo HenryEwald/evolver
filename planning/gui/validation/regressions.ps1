@@ -12,7 +12,7 @@
 #   FAIL   anything else; its unexpected FAIL lines are printed under it
 # The script exits 1 if any route is FAIL.
 #
-# Windows are placed off the desktop (-qwindowgeometry 1400x900+-4000+-4000),
+# Windows are placed off the desktop (-qwindowgeometry 1600x960+-4000+-4000),
 # so they are exposed and painted but never cover the screen. -Minimized starts
 # them minimized instead; routes that assert an exposed window or keyboard
 # focus then fail those checks.
@@ -50,7 +50,7 @@ $known=@{}
 # Keep the VP1 orbit benchmark isolated, like phase 22's usability measurement.
 $serial='bridge','workflow','shell','usability','presentation','navigation','design-workspace','visual-styles','fluid-core','fluid-physics','fluid-multiphase','sketch','model-tree','fluid-results','fluid-templates'
 $style=if($Minimized){'Minimized'}else{'Normal'}
-$place=if($Minimized){@()}else{@('-qwindowgeometry','1400x900+-4000+-4000')}
+$place=if($Minimized){@()}else{@('-qwindowgeometry','1600x960+-4000+-4000')}
 $engine=(Resolve-Path -LiteralPath $Engine).Path
 $workspacePath=[IO.Path]::GetFullPath("$PWD")
 $outputPath=[IO.Path]::GetFullPath($Out)
@@ -66,6 +66,7 @@ function Start-Route($route){
     if(Test-Path $routePath){ Remove-Item -Recurse -Force -LiteralPath $routePath }
     $argv=switch($route){
         'workflow' { @('--engine',$engine,'--directory','.','--verify-workflow',$dir) }
+        'design-start' { @('--engine',$engine,'--directory','.','--verify-design-start',$dir) }
         'shell'    { @('--verify',$dir) }
         default    { @('--engine',$engine,'--model','fe/cube.fe','--directory','.',"--verify-$route",$dir) }
     }

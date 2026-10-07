@@ -224,7 +224,8 @@ void Shell::refreshEngineChip()
     QString text = "No engine";
     QString color = "#b8c0cc";
     if (engine && !engine->failed && !engine->finished) {
-        const bool available = engine->ready && !engine->busy() && engine->inputContext().isEmpty();
+        const bool noModel = engine->boundary == "NO_MODEL" && engine->inputContext() == "file_name" && engine->haveState && engine->stateValues.contains("model_present") && !engine->stateValues.value("model_present").toBool();
+        const bool available = !engine->busy() && ((engine->ready && engine->inputContext().isEmpty()) || noModel);
         text = available ? "Engine ready" : "Engine busy";
         color = available ? "#3ecf8e" : "#ffb454";
     }
