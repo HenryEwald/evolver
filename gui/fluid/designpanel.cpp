@@ -708,36 +708,83 @@ bool Shell::generateDesignStudy()
 
 void Shell::previewDesignStudy(bool apply)
 {
-    if(studyValidation||!engine)return;
-    if(apply&&designPath.isEmpty()){studyStatus="Save the design as .evfd before Apply.";renderDesignPanels();return;}
-    if(!generatedStudy||generatedDesignHash!=design.sha256Hex())if(!generateDesignStudy())return;
-    const auto source=Fluid::emitDatafile(*generatedStudy),hash=design.sha256Hex().toUtf8();
+    if(studyValidation||!engine)
+        return;
+    if(apply&&designPath.isEmpty()) {
+        studyStatus="Save the design before Apply.";
+        renderDesignPanels();
+        return;
+    }
+    if(design.features.isEmpty()&&design.sketches.isEmpty()&&design.userText.isEmpty()) {
+        studyStatus="Nothing to validate yet";
+        renderDesignPanels();
+        return;
+    }
+    QStringList problems;
+    const auto source=designFileBytes(&problems);
+    if(!problems.isEmpty()) {
+        studyStatus=problems.join("\n");
+        renderDesignPanels();
+        return;
+    }
+    const auto hash=design.sha256Hex().toUtf8();
     const auto path=designPath;
-    auto validation=new Authoring::DisposableValidation(this);studyValidation=validation;
+    auto validation=new Authoring::DisposableValidation(this);
+    studyValidation=validation;
     validation->completed=[this,validation,apply,source,hash,path](const Authoring::ValidationResult &result){
         studyValidation=nullptr;
         if(!result.accepted)studyStatus="Preview rejected: "+result.failure;
         else if(!apply)studyStatus="Preview accepted. Active simulation unchanged.";
-        else if(design.sha256Hex().toUtf8()!=hash||designPath!=path)studyStatus="Design changed during validation; Generate and Apply again.";
+        else if(design.sha256Hex().toUtf8()!=hash||designPath!=path||designFileBytes(nullptr)!=source)
+            studyStatus="Design changed during validation; Preview and Apply again.";
         else {
-            bool inward=false;for(const auto &v:result.state.value("bodies").toArray()){auto b=v.toObject();inward|=b.value("volume").toString().toDouble()*b.value("target_volume").toString().toDouble()<0;}
-            const auto target=QFileInfo(path).dir().filePath(QFileInfo(path).completeBaseName()+".generated.fe");
+            bool inward=false;
+            for(const auto &v:result.state.value("bodies").toArray()) {
+                auto b=v.toObject();
+                inward|=b.value("volume").toString().toDouble()*b.value("target_volume").toString().toDouble()<0;
+            }
+            const bool asDatafile=QFileInfo(path).suffix().toLower()=="fe";
+            const auto target=asDatafile?path:QFileInfo(path).dir().filePath(QFileInfo(path).completeBaseName()+".generated.fe");
             if(inward)studyStatus="Apply refused: generated facets face inward.";
             else if(QFileInfo::exists(target)&&fileKind(target)!=FileKind::Datafile&&fileKind(target)!=FileKind::DatafileWithDesign)studyStatus="Apply refused: generated path contains another file kind.";
             else if(!engine->ready||engine->busy()||!engine->inputContext().isEmpty())studyStatus="Apply waits for a ready engine boundary.";
-            else {QSaveFile file(target);const bool written=file.open(QIODevice::WriteOnly)&&file.write(source)==source.size()&&file.commit();
-                if(written&&applyValidatedSource(target,source)){loadedDesignPath=path;loadedDesignHash=QString::fromUtf8(hash);studyStatus="Applied generated model. Solve runs the Program document.";}
-                else studyStatus="Apply could not write or load the generated file.";
+            else {
+                QString why;
+                bool written=false;
+                if(asDatafile) {
+                    written=saveDesign(target,&why);
+                } else {
+                    QSaveFile file(target);
+                    written=file.open(QIODevice::WriteOnly)&&file.write(source)==source.size()&&file.commit();
+                    if(!written)
+                        why=file.errorString();
+                }
+                if(written&&applyValidatedSource(target,source)) {
+                    loadedDesignPath=path;
+                    loadedDesignHash=QString::fromUtf8(hash);
+                    studyStatus="Applied design document. Solve runs the Program document.";
+                } else {
+                    studyStatus="Apply could not write or load the datafile.";
+                    if(!why.isEmpty())
+                        studyStatus+=" "+why;
+                }
             }
         }
-        validation->deleteLater();renderDesignPanels();
+        validation->deleteLater();
+        renderDesignPanels();
     };
-    studyStatus=apply?"Validating before Apply...":"Validating in a disposable engine...";renderDesignPanels();
+    studyStatus=apply?"Validating before Apply...":"Validating in a disposable engine...";
+    renderDesignPanels();
     validation->startDatafile(source,engine->executablePath(),engine->workingDirectory());
 }
 
 bool Shell::solveDesignStudy()
 {
+    if(design.features.isEmpty()) {
+        studyStatus=QString::fromUtf8("Use STUDY \xe2\x80\xba RUN, or define fluid_solve in the read section");
+        renderDesignPanels();
+        return false;
+    }
     refreshDesignGhosts();
     if(!generatedStudy||generatedDesignHash!=design.sha256Hex()||loadedDesignHash!=generatedDesignHash||loadedDesignGeneration!=engine->stateGeneration){studyStatus="Apply this design before Solve.";renderDesignPanels();return false;}
     if(programPanel->keepUnsavedProgram("the generated solve program"))return false;
@@ -750,9 +797,16 @@ bool Shell::solveDesignStudy()
 
 bool Shell::detachDesignStudy()
 {
-    if(!generatedStudy||generatedDesignHash!=design.sha256Hex())if(!generateDesignStudy())return false;
+    QStringList problems;
+    const auto source=designFileBytes(&problems);
+    if(!problems.isEmpty()) {
+        studyStatus=problems.join("\n");
+        renderDesignPanels();
+        return false;
+    }
     if(authorDocument->isDirty()&&!askDiscard("The Author document has unsaved changes."))return false;
-    QString why;const bool ok=authorDocument->openSource(Fluid::emitDatafile(*generatedStudy),{},&why);
+    QString why;
+    const bool ok=authorDocument->openSource(source,{},&why);
     if(!ok){studyStatus=why;renderDesignPanels();return false;}
     loadedDesignHash.clear();loadedDesignPath.clear();loadedDesignGeneration=0;
     ghostCandidatePath.clear();ghostCandidateGeneration=0;viewport->setGhostScene({});
