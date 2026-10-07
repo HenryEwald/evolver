@@ -15,6 +15,8 @@
 #include <QSettings>
 #include <QJsonDocument>
 #include "fluid/vecmath.h"
+#include "fluid/originplanes.h"
+#include "fluid/sketchsnap.h"
 #include <QElapsedTimer>
 #include <QMenu>
 #include <QTimer>
@@ -255,7 +257,11 @@ void Viewport::paintGL()
             sceneRenderer.setScene(scene, settings, presentation, highlight, highlightId);
             sceneDirty = false;
         }
-        if(cameraMode==CameraMode::Local) sceneRenderer.paintDesign(designGeometry,camera,projectionMatrix());
+        if(cameraMode==CameraMode::Local) {
+            paintDesignGuideLines();
+            sceneRenderer.paintDesign(designGeometry,camera,projectionMatrix());
+            paintDesignPlanes();
+        }
         else if (live) {
             sceneRenderer.setSectionPreview(sectionClipping,sectionCurrent);
             sceneRenderer.paint(camera, projectionMatrix(), presentation, navigation.isDragging() || navigation.animating(), devicePixelRatioF());
@@ -274,7 +280,7 @@ void Viewport::paintGL()
         ++frames;
     }
     QPainter painter(this);
-    if(cameraMode==CameraMode::Local){paintDesignGizmo(painter);paintSketch(painter);}
+    if(cameraMode==CameraMode::Local){paintDesignOrigin(painter);paintDesignGizmo(painter);paintSketch(painter);}
     else if(sectionEnabled)paintSection(painter);
     setProperty("cubePainted",false);setProperty("triadPainted",false);setProperty("planarTriad",false);
     if(live && !authorMode) {
@@ -300,7 +306,7 @@ void Viewport::paintGL()
         if(presentation.edgeClasses)for(auto i=sceneRenderer.classCounts.cbegin();i!=sceneRenderer.classCounts.cend();++i)
             legend(RenderRules::edgeClassColor(i.key(),tokens),RenderRules::edgeClassName(i.key()));
         if(presentation.orientationTint) {legend(tokens.frontTint,"front orientation");legend(tokens.backTint,"back orientation");}
-        if(sceneRenderer.gridStep>0 && presentation.grid) {
+        if(sceneRenderer.gridStep>0 && presentation.grid && cameraMode==CameraMode::Engine) {
             painter.setPen(tokens.text);painter.drawText(16,80,QString("Grid spacing: %1 (display only)").arg(sceneRenderer.gridStep,0,'g',12));
         }
         if(presentation.perspective) {
@@ -467,7 +473,17 @@ void Viewport::setCameraMode(CameraMode mode)
     if(mode==CameraMode::Local) {
         engineCamera=camera;camera=localCamera;if(camera.isEmpty())camera.setIdentity(4);
         enginePresentation=presentation;
-        if(localCamera.isEmpty()) {localPresentation=presentation;localPresentation.home.reset();localPresentation.views.clear();}
+        if(localCamera.isEmpty()) {
+            localPresentation=presentation;
+            localPresentation.home.reset();
+            localPresentation.views.clear();
+            // Task 23a: the Design ground grid is on by default, and the first
+            // Design camera is isometric so the grid on z = 0 is not edge-on.
+            localPresentation.grid=true;
+            const double origin[3]={0,0,0};
+            const double isometric[3]={1,1,1};
+            camera.compose(Navigation::standardTarget(camera,origin,isometric,nullptr));
+        }
         presentation=localPresentation;
         loadedCamera=camera;
     } else {localCamera=camera;localPresentation=presentation;presentation=enginePresentation;camera=engineCamera;loadedCamera=published;}
@@ -825,6 +841,13 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
         return;
     }
     const QPoint now=event->position().toPoint();
+    if(designPlanePick && cameraMode==CameraMode::Local && !event->buttons()) {
+        const int plane=designPlaneAt(event->position());
+        if(plane!=designPlaneHover) {
+            designPlaneHover=plane;
+            update();
+        }
+    }
     if(!event->buttons()) {
         if(hoverActive()) {hoverPixel=now;hoverRequested=true;hoverTip->start();}
         else clearHover();
@@ -884,7 +907,23 @@ void Viewport::mouseReleaseEvent(QMouseEvent *event)
     if(authorMode) {
         if(!dragged && event->button()==Qt::LeftButton && authorClicked) authorClicked(authorCoordinate(event->position().toPoint()));
     } else if(activeScene().valid && !navigation.release(event) && event->button()==Qt::LeftButton) {
-        if(cameraMode==CameraMode::Local) {if(designPicked)designPicked(Fluid::pickDesign(designGeometry,projectionMatrix()*camera.modelView(),size(),event->position()));}
+        if(cameraMode==CameraMode::Local) {
+            const auto pick=Fluid::pickDesign(designGeometry,projectionMatrix()*camera.modelView(),size(),event->position());
+            double planeDepth=0;
+            const int plane=designPlanePick?designPlaneAt(event->position(),&planeDepth):-1;
+            double faceDepth=INFINITY;
+            if(pick.hit) {
+                const double point[3]={pick.point.x,pick.point.y,pick.point.z};
+                projectPoint(point,nullptr,&faceDepth);
+            }
+            // An origin plane in front of the nearest design face takes the click.
+            if(plane>=0 && planeDepth<=faceDepth) {
+                if(designPlanePicked)
+                    designPlanePicked(plane);
+            } else if(designPicked) {
+                designPicked(pick);
+            }
+        }
         else if(picked)picked(pickAt(event->position().toPoint()));
     }
     dragged=false;
@@ -896,6 +935,216 @@ QPointF Viewport::designAxisPixel(int k) const
     const double length=qMax(extent*0.25,0.00025);
     double p[3]={designAnchor.x,designAnchor.y,designAnchor.z};p[k]+=length;QPointF pixel;projectPoint(p,&pixel);return pixel;
 }
+namespace {
+const QColor designBackground(20,26,36);
+const QColor sketchAccent("#7fb2ff");
+void pushGuide(QVector<float> &vertices,const double point[3],const QColor &color)
+{
+    vertices<<float(point[0])<<float(point[1])<<float(point[2]);
+    vertices<<0.f<<0.f<<0.f;
+    vertices<<float(color.redF())<<float(color.greenF())<<float(color.blueF());
+    vertices<<0.f;
+}
+QColor dimmed(const QColor &color)
+{
+    const double keep=0.45;
+    return QColor::fromRgbF(float(color.redF()*keep+designBackground.redF()*(1-keep)),
+                            float(color.greenF()*keep+designBackground.greenF()*(1-keep)),
+                            float(color.blueF()*keep+designBackground.blueF()*(1-keep)));
+}
+// The corners of origin plane `plane` (XY, XZ, YZ) with half-size `half`.
+void planeCorners(int plane,double half,double corners[4][3])
+{
+    const int first=plane==2?1:0;
+    const int second=plane==0?1:2;
+    const double signs[4][2]={{-1,-1},{1,-1},{1,1},{-1,1}};
+    for(int i=0;i<4;++i) {
+        for(int k=0;k<3;++k)
+            corners[i][k]=0;
+        corners[i][first]=signs[i][0]*half;
+        corners[i][second]=signs[i][1]*half;
+    }
+}
+}
+
+double Viewport::designGridStep() const
+{
+    // Pixels per model unit at the origin, measured over about 50 pixels.
+    // No depth test here: a unit length can lie beyond the near or far plane.
+    if(camera.isEmpty())
+        return 0;
+    const QMatrix4x4 clip=projectionMatrix()*camera.modelView();
+    const auto pixelOf=[&](const QVector3D &point,QPointF *pixel) {
+        const QVector4D v=clip*QVector4D(point,1.f);
+        if(!(v.w()>0))
+            return false;
+        *pixel=QPointF((v.x()/v.w()+1)*0.5*qMax(1,width()),(1-v.y()/v.w())*0.5*qMax(1,height()));
+        return true;
+    };
+    double length=1;
+    double perUnit=0;
+    for(int pass=0;pass<2;++pass) {
+        QPointF centre;
+        if(!pixelOf(QVector3D(0,0,0),&centre))
+            return 0;
+        perUnit=0;
+        for(int axis=0;axis<2;++axis) {
+            QVector3D end(0,0,0);
+            end[axis]=float(length);
+            QPointF pixel;
+            if(pixelOf(end,&pixel))
+                perUnit=qMax(perUnit,QLineF(centre,pixel).length()/length);
+        }
+        if(!(perUnit>0) || !std::isfinite(perUnit))
+            return 0;
+        length=50/perUnit;
+    }
+    return Fluid::adaptiveGridStep(perUnit);
+}
+
+double Viewport::designGridHalfSize() const
+{
+    const double step=designGridStep();
+    if(!(step>0))
+        return 0;
+    double extent=0;
+    for(int k=0;k<3;++k)
+        extent=qMax(extent,qMax(std::fabs(designGeometry.low[k]),std::fabs(designGeometry.high[k])));
+    const double half=qMax(extent*1.25,40*step);
+    const double major=5*step;
+    return std::ceil(half/major)*major;
+}
+
+double Viewport::designPlaneHalfSize() const
+{
+    return designGridHalfSize()*0.5;
+}
+
+void Viewport::setDesignPlanePick(bool on)
+{
+    designPlanePick=on;
+    designPlaneHover=-1;
+    update();
+}
+
+int Viewport::designPlaneAt(const QPointF &pixel,double *depth) const
+{
+    const double half=designPlaneHalfSize();
+    if(!(half>0) || camera.isEmpty())
+        return -1;
+    Fluid::Vec3 point;
+    const auto plane=Fluid::originPlaneAt(projectionMatrix()*camera.modelView(),size(),pixel,half,&point);
+    if(plane==Fluid::OriginPlane::None)
+        return -1;
+    if(depth) {
+        const double xyz[3]={point.x,point.y,point.z};
+        projectPoint(xyz,nullptr,depth);
+    }
+    return int(plane);
+}
+
+void Viewport::paintDesignGuideLines()
+{
+    designGridLineCount=0;
+    designAxesPainted=false;
+    double step=designGridStep();
+    const double half=designGridHalfSize();
+    if(!(step>0) || !(half>0))
+        return;
+    const auto &tokens=Theme::tokens(Theme::current());
+    QVector<float> lines;
+    // Axes first: at equal depth the later grid lines lose the depth test.
+    const QColor axisColors[3]={tokens.axisX,tokens.axisY,tokens.axisZ};
+    for(int axis=0;axis<3;++axis) {
+        const double origin[3]={0,0,0};
+        double positive[3]={0,0,0};
+        double negative[3]={0,0,0};
+        positive[axis]=half;
+        negative[axis]=-half;
+        pushGuide(lines,origin,axisColors[axis]);
+        pushGuide(lines,positive,axisColors[axis]);
+        pushGuide(lines,origin,dimmed(axisColors[axis]));
+        pushGuide(lines,negative,dimmed(axisColors[axis]));
+    }
+    // A sketch draws its own in-plane grid; the ground grid steps aside.
+    if(presentation.grid && !sketchController) {
+        while(half/step>200)
+            step*=5;
+        const int ticks=int(std::lround(half/step));
+        for(int axis=0;axis<2;++axis) {
+            for(int i=-ticks;i<=ticks;++i) {
+                const QColor color=i%5==0?tokens.gridMajor:tokens.gridMinor;
+                double a[3]={-half,-half,0};
+                double b[3]={half,half,0};
+                a[axis]=i*step;
+                b[axis]=i*step;
+                pushGuide(lines,a,color);
+                pushGuide(lines,b,color);
+                ++designGridLineCount;
+            }
+        }
+    }
+    glLineWidth(1.5f);
+    sceneRenderer.paintGuides(lines,GL_LINES,1.f,camera,projectionMatrix());
+    glLineWidth(1.f);
+    designAxesPainted=true;
+}
+
+void Viewport::paintDesignPlanes()
+{
+    if(!designPlanePick || sketchController)
+        return;
+    const double half=designPlaneHalfSize();
+    if(!(half>0))
+        return;
+    QVector<float> outlines;
+    QVector<float> fills;
+    QVector<float> hovered;
+    for(int plane=0;plane<3;++plane) {
+        double corners[4][3];
+        planeCorners(plane,half,corners);
+        auto &fill=plane==designPlaneHover?hovered:fills;
+        for(int i:{0,1,2,0,2,3})
+            pushGuide(fill,corners[i],sketchAccent);
+        for(int i=0;i<4;++i) {
+            pushGuide(outlines,corners[i],sketchAccent);
+            pushGuide(outlines,corners[(i+1)%4],sketchAccent);
+        }
+    }
+    sceneRenderer.paintGuides(outlines,GL_LINES,1.f,camera,projectionMatrix());
+    sceneRenderer.paintGuides(fills,GL_TRIANGLES,0.12f,camera,projectionMatrix());
+    sceneRenderer.paintGuides(hovered,GL_TRIANGLES,0.32f,camera,projectionMatrix());
+}
+
+void Viewport::paintDesignOrigin(QPainter &painter)
+{
+    if(!designAxesPainted)
+        return;
+    const auto &tokens=Theme::tokens(Theme::current());
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    const double origin[3]={0,0,0};
+    QPointF centre;
+    if(projectPoint(origin,&centre)) {
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(tokens.text);
+        painter.drawEllipse(centre,3.0,3.0);
+    }
+    if(designPlanePick && !sketchController) {
+        const QStringList names={"XY","XZ","YZ"};
+        const double half=designPlaneHalfSize();
+        painter.setPen(sketchAccent);
+        for(int plane=0;plane<3;++plane) {
+            double corners[4][3];
+            planeCorners(plane,half,corners);
+            QPointF label;
+            if(projectPoint(corners[2],&label))
+                painter.drawText(label+QPointF(4,-4),names[plane]);
+        }
+    }
+    painter.restore();
+}
+
 void Viewport::paintDesignGizmo(QPainter &painter)
 {
     if(designSelected.isEmpty())return;
@@ -985,6 +1234,13 @@ void Viewport::keyPressEvent(QKeyEvent *event)
         event->accept();
         return;
     }
+    if (designPlanePick && event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier) {
+        setDesignPlanePick(false);
+        if (designPlanePickCancelled)
+            designPlanePickCancelled();
+        event->accept();
+        return;
+    }
     if (!activeScene().valid || camera.isEmpty()) { QOpenGLWidget::keyPressEvent(event); return; }
     const bool back=event->modifiers()&Qt::ControlModifier;
     double direction[3]={0,0,0};
@@ -1023,6 +1279,9 @@ void Viewport::setPresentation(const ViewPresentation &next)
     navigationActions[8]->setChecked(presentation.perspective);
     QSettings preferences("SurfaceEvolver","evolver-gui");preferences.beginGroup("viewport");
     auto defaults=presentation;defaults.home.reset();defaults.views.clear();defaults.perspective=false;
+    // The Design grid default never becomes the Evolver workspace default.
+    if(cameraMode==CameraMode::Local)
+        defaults.grid=enginePresentation.grid;
     if(!property("verification").toBool())preferences.setValue("presentation",QJsonDocument(defaults.toJson()).toJson(QJsonDocument::Compact));
     sceneDirty = true;
     sceneRenderer.markDirty();

@@ -41,6 +41,10 @@ public:
     void markDirty();
     void paint(const Camera &, const QMatrix4x4 &projection, const ViewPresentation &, bool dragging = false, double dpr = 1);
     void paintDesign(const Fluid::DesignScene &,const Camera &,const QMatrix4x4 &);
+    // Display-only Design guides (grid, axes, origin planes): unlit vertices of
+    // kVertexFloats each, drawn as GL_LINES or GL_TRIANGLES. Translucent fills
+    // (opacity below 1) blend without writing depth.
+    void paintGuides(const QVector<float> &vertices,unsigned mode,float opacity,const Camera &,const QMatrix4x4 &);
     void setSectionPreview(bool enabled,const SectionPlane &p) { clipping=enabled;clipPlane=p; }
     // VP6 hover: segment end points (pairs, model display space) of the hovered
     // element, taken from the published primitives. Empty clears the hover.

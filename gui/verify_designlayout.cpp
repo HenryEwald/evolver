@@ -3,6 +3,7 @@
 #include "ribbon.h"
 #include "verifycapture.h"
 #include "fluid/browseroverlay.h"
+#include "fluid/originplanes.h"
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -61,6 +62,15 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     if (!mode)
         return 1;
     mode->setCurrentIndex(2);
+    QTest::qWait(300);
+    // Task 23a: the empty Untitled design shows the ground grid and origin axes.
+    shell.viewport->update();
+    QTest::qWait(100);
+    log << "start-up design features " << shell.design.features.size() << " sketches " << shell.design.sketches.size() << " grid lines " << shell.viewport->designGridLines() << " grid step " << shell.viewport->designGridStep() << " grid half " << shell.viewport->designGridHalfSize() << '\n';
+    check(shell.design.features.isEmpty() && shell.design.sketches.isEmpty(), "Design starts on an empty Untitled design");
+    check(shell.viewport->designGridLines() > 0, "Design ground grid drawn by default");
+    check(shell.viewport->designAxesDrawn(), "Design origin axes drawn");
+    check(Verify::captureWindow(&shell, out, "origin-grid"), "full window capture origin grid");
     auto responsive = [&](const QString &name) {
         auto pages = shell.ribbon->findChild<QWidget *>("designRibbonPages");
         QVector<int> expandedWidths;
@@ -213,6 +223,62 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     shell.setMinimumSize(minimum);
     check(shell.runDesignAction("design.sketch_finish"), "Finish sketch action");
     check(shell.ribbon->currentTab() == "DESIGN", "DESIGN tab current after Finish");
+    // Task 23a: pick the sketch plane in the viewport.
+    QToolButton *createSketch = nullptr;
+    for (auto button : shell.ribbon->findChildren<QToolButton *>("ribbon_design_sketch_new"))
+        if (button->isVisible())
+            createSketch = button;
+    check(createSketch != nullptr, "ribbon Create Sketch button visible");
+    if (createSketch)
+        QTest::mouseClick(createSketch, Qt::LeftButton);
+    QTest::qWait(100);
+    check(shell.viewport->designPlanePick && chooser && chooser->isVisible(), "Create Sketch shows the origin planes and the chooser");
+    // Orbit while the planes show, so no origin plane is seen edge-on.
+    shell.viewport->orbit(60, -80);
+    QTest::qWait(100);
+    check(shell.viewport->designPlanePick, "origin planes stay while orbiting");
+    const double half = shell.viewport->designPlaneHalfSize();
+    const QMatrix4x4 clip = shell.viewport->projectionMatrix() * shell.viewport->camera.modelView();
+    QPoint xzPixel(-1, -1);
+    for (const double u : {0.5, -0.5, 0.25, -0.25, 0.75, -0.75}) {
+        for (const double w : {0.5, -0.5, 0.25, -0.25, 0.75, -0.75}) {
+            const double point[3] = {u * half, 0, w * half};
+            QPointF projected;
+            if (xzPixel.x() >= 0 || !shell.viewport->projectPoint(point, &projected))
+                continue;
+            const QPoint candidate = projected.toPoint();
+            if (shell.viewport->rect().adjusted(20, 20, -20, -20).contains(candidate) && Fluid::originPlaneAt(clip, shell.viewport->size(), candidate, half) == Fluid::OriginPlane::XZ)
+                xzPixel = candidate;
+        }
+    }
+    log << "plane half " << half << " XZ pixel " << xzPixel.x() << ',' << xzPixel.y() << '\n';
+    check(xzPixel.x() >= 0, "a point inside the XZ square projects to an unoccluded pixel");
+    // QWidget's unpressed move uses QCursor, which Windows clamps to the desktop.
+    QTest::mouseMove(shell.windowHandle(), shell.viewport->mapTo(&shell, xzPixel));
+    QTest::qWait(100);
+    log << "hovered plane " << shell.viewport->designPlaneHover << '\n';
+    check(shell.viewport->designPlaneHover == int(Fluid::OriginPlane::XZ), "hover highlights XZ");
+    QTest::qWait(200);
+    check(Verify::captureWindow(&shell, out, "plane-pick"), "full window capture plane pick");
+    const auto sketchesBefore = shell.design.sketches.size();
+    QTest::mouseClick(shell.viewport, Qt::LeftButton, Qt::NoModifier, xzPixel);
+    QTest::qWait(100);
+    const bool created = shell.design.sketches.size() == sketchesBefore + 1;
+    check(created && shell.design.sketches.last().plane == Fluid::SketchPlane::XZ, "viewport click creates a sketch on XZ");
+    check(shell.ribbon->currentTab() == "SKETCH", "SKETCH tab visible after the plane click");
+    check(!shell.viewport->designPlanePick && chooser && !chooser->isVisible(), "plane click hides the planes and the chooser");
+    check(shell.runDesignAction("design.sketch_finish"), "Finish the XZ sketch");
+    const auto undoBefore = shell.designUndo.count();
+    const auto sketchesBeforeEsc = shell.design.sketches.size();
+    if (createSketch)
+        QTest::mouseClick(createSketch, Qt::LeftButton);
+    QTest::qWait(100);
+    check(shell.viewport->designPlanePick, "Create Sketch again shows the planes");
+    QTest::keyClick(shell.viewport, Qt::Key_Escape);
+    QTest::qWait(100);
+    check(!shell.viewport->designPlanePick && chooser && !chooser->isVisible(), "Esc hides the planes and the chooser");
+    check(shell.design.sketches.size() == sketchesBeforeEsc && shell.designUndo.count() == undoBefore, "Esc adds no sketch and no Undo entry");
+    check(shell.ribbon->currentTab() != "SKETCH", "no SKETCH tab after Esc");
     shell.ribbon->setCurrentTab("FLUID");
     shell.renderDesign();
     check(shell.ribbon->currentTab() == "FLUID", "ordinary render preserves selected noncontextual tab");

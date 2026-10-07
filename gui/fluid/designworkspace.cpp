@@ -182,6 +182,7 @@ void Shell::finishSketch()
             viewport->sectionRefusal && viewport->sectionRefusal().isEmpty());
     if (auto chooser = viewportCentre->findChild<QWidget *>("sketchPlaneChooser"))
         chooser->hide();
+    viewport->setDesignPlanePick(false);
     if (ribbon)
         ribbon->setContextualVisible("SKETCH", false);
     renderDesign();
@@ -206,6 +207,7 @@ bool Shell::runSketchAction(const QString &id)
                 button->setObjectName("sketchPlane" + names[i]);
                 layout->addWidget(button);
                 connect(button, &QPushButton::clicked, this, [this, chooser, offset, i] {
+                    viewport->setDesignPlanePick(false);
                     newSketch(Fluid::SketchPlane(i), offset->text());
                     chooser->hide();
                 });
@@ -213,12 +215,27 @@ bool Shell::runSketchAction(const QString &id)
             auto cancel = new QPushButton("Cancel");
             layout->addWidget(cancel);
             connect(cancel, &QPushButton::clicked, chooser, &QWidget::hide);
+            connect(cancel, &QPushButton::clicked, this, [this] {
+                viewport->setDesignPlanePick(false);
+            });
+            // A click on an origin plane in the viewport presses that plane's button.
+            viewport->designPlanePicked = [chooser](int plane) {
+                const QStringList planes = {"XY", "XZ", "YZ"};
+                if (plane < 0 || plane >= planes.size())
+                    return;
+                if (auto button = chooser->findChild<QPushButton *>("sketchPlane" + planes[plane]))
+                    button->click();
+            };
+            viewport->designPlanePickCancelled = [chooser] {
+                chooser->hide();
+            };
         }
         chooser->findChild<QPushButton *>("sketchPlaneFace")->setEnabled(designMovingFace.hit);
         chooser->adjustSize();
         chooser->move(qMax(0, viewportCentre->width() - chooser->width() - 12), 12);
         chooser->show();
         chooser->raise();
+        viewport->setDesignPlanePick(true);
         return true;
     }
     if (id == "design.sketch_edit") {

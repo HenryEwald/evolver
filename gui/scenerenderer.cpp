@@ -572,6 +572,36 @@ void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &ca
     end();
 }
 
+void SceneRenderer::paintGuides(const QVector<float> &vertices,unsigned mode,float opacity,const Camera &camera,const QMatrix4x4 &projection)
+{
+    if(vertices.isEmpty())
+        return;
+    drawing=legacyProgram.isLinked()?&legacyProgram:&studioProgram;
+    if(!drawing->isLinked())
+        return;
+    const bool translucent=opacity<1;
+    begin();
+    drawing->setUniformValue("projection",projection);
+    drawing->setUniformValue("modelview",camera.modelView());
+    drawing->setUniformValue("normals",QMatrix4x4());
+    drawing->setUniformValue("opacity",opacity);
+    glDisable(GL_CULL_FACE);
+    if(translucent) {
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+        glDepthMask(GL_FALSE);
+    }
+    if(designBuffer.bind()) {
+        designBuffer.allocate(vertices.constData(),int(vertices.size()*sizeof(float)));
+        draw(0,int(vertices.size()),mode);
+        designBuffer.release();
+    }
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+    drawing->setUniformValue("opacity",1.f);
+    end();
+}
+
 // VD-6 transparent presentation quad, never an engine primitive.
 void SceneRenderer::paintSection(const SectionPlane &p,const double low[3],const double high[3],const Camera &camera,const QMatrix4x4 &projection)
 {

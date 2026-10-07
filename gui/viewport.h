@@ -53,6 +53,19 @@ public:
     std::function<bool(int)> designDragStarted;
     std::function<void(int,double,double,bool)> designDragged;
     QPointF designAxisPixel(int axis) const;
+    // Display-only Design guides (Task 23a). The ground grid on z = 0 follows
+    // presentation.grid, which is on by default in Design; the origin axes
+    // always show. Create Sketch offers the three origin planes for picking.
+    bool designPlanePick = false;
+    int designPlaneHover = -1;          // Fluid::OriginPlane under the cursor, -1 none
+    void setDesignPlanePick(bool);
+    std::function<void(int plane)> designPlanePicked;
+    std::function<void()> designPlanePickCancelled;
+    double designGridStep() const;
+    double designGridHalfSize() const;
+    double designPlaneHalfSize() const;
+    int designGridLines() const { return designGridLineCount; }
+    bool designAxesDrawn() const { return designAxesPainted; }
 
     // Adopt one complete published snapshot, including the camera the engine
     // published with it. A local preview in progress is not overwritten.
@@ -252,6 +265,12 @@ private:
     Fluid::Vec3 designDragAnchor;
     QPointF designDragFrom;
     void paintDesignGizmo(QPainter &);
+    int designGridLineCount = 0;
+    bool designAxesPainted = false;
+    void paintDesignGuideLines();
+    void paintDesignPlanes();
+    void paintDesignOrigin(QPainter &);
+    int designPlaneAt(const QPointF &pixel, double *depth = nullptr) const;
     const Snapshot &activeScene() const {return cameraMode==CameraMode::Local?localNavigation:scene;}
     SceneRenderer sceneRenderer;
     QOpenGLBuffer fixtureBuffer;
