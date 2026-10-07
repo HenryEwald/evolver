@@ -151,4 +151,62 @@ UNIT_SUITE(sketchController)
         u.near(arc.radius, 5, 1e-9, "arc radius from centre to start");
         u.near(pointPosition(h.latest, arc.b).y(), 5, 1e-9, "arc end projected onto the circle");
     }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Circle);
+        h.click({20, 0});
+        h.click({25, 0});
+        h.controller.setTool(SketchTool::Dimension);
+        h.click({20, 5});
+        h.click({28, 8});
+        u.check(h.controller.view().inputs.size() == 1 && h.controller.view().inputs[0].kind == SketchInputKind::Value, "dimension opens one value box");
+        h.controller.setInput(0, "r_tank = 40");
+        h.controller.key(Qt::Key_Return, Qt::NoModifier);
+        bool diameter = false;
+        for (const auto &c : h.latest.constraints)
+            diameter |= c.kind == ConstraintKind::Diameter && c.expression == "r_tank";
+        u.check(diameter && h.parameters.size() == 1 && h.parameters[0].first == "r_tank", "name = value creates the parameter and the dimension");
+    }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Rectangle);
+        h.click({0, 0});
+        h.controller.move({40, 20}, Qt::NoModifier);
+        h.controller.setInput(0, "40");
+        h.controller.setInput(1, "20");
+        h.controller.key(Qt::Key_Return, Qt::NoModifier);
+        const int before = int(h.latest.constraints.size());
+        h.controller.setTool(SketchTool::Dimension);
+        h.click({0, 0});
+        h.click({40, 20});
+        h.click({25, 15});
+        h.controller.setInput(0, "50");
+        u.check(!h.controller.key(Qt::Key_Return, Qt::NoModifier) && h.controller.view().offerDriven, "an over-constraining dimension is refused and offers driven");
+        u.check(h.latest.constraints.size() == before, "nothing was added");
+        u.check(h.controller.makeDriven(), "make it driven");
+        u.check(h.latest.constraints.last().driven, "the driven dimension is stored");
+    }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Line);
+        h.click({0, 0});
+        h.click({10, 6});
+        h.controller.key(Qt::Key_Escape, Qt::NoModifier);
+        h.controller.setTool(SketchTool::Dimension);
+        h.click({0, 0});
+        h.click({10, 6});
+        h.click({5, 12});
+        h.controller.setInput(0, "8");
+        h.controller.key(Qt::Key_Return, Qt::NoModifier);
+        u.check(h.latest.constraints.last().kind == ConstraintKind::HorizontalDistance, "label above two points gives a horizontal dimension");
+        bool atEight = false;
+        for (const auto &p : h.latest.points)
+            atEight |= std::fabs(p.x - 8) < 1e-9;
+        u.check(atEight, "the free end moved to x = 8");
+        h.click({0, 0});
+        h.click({8, 6});
+        h.click({14, 3});
+        u.check(h.controller.view().inputs.size() == 1, "label right of two points opens the box");
+        h.controller.key(Qt::Key_Escape, Qt::NoModifier);
+    }
 }
