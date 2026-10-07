@@ -31,6 +31,43 @@ UNIT_SUITE(sketchSolver) {
     u.check(r.status==SketchStatus::Conflicting,"invalid references safely refused");
     Sketch free;free.points={{13,2,3}};r=solve(free,e);
     u.check(r.status==SketchStatus::UnderConstrained&&r.freedoms==2&&r.freePoints.contains(13),"empty Jacobian has full null space");
+    Sketch mid;
+    mid.points = {{0, 0, 0}, {1, 4, 0}, {2, 1, 1}};
+    mid.entities = {{0, EntityKind::Line, 0, 1}};
+    mid.constraints = {{0, ConstraintKind::Fixed, {0}, "0,0"}, {1, ConstraintKind::Fixed, {1}, "4,0"}, {2, ConstraintKind::Midpoint, {2, 0}, {}}};
+    r = solve(mid, e);
+    u.near(mid.points[2].x, 2, 1e-10, "midpoint x");
+    u.near(mid.points[2].y, 0, 1e-10, "midpoint y");
+
+    Sketch rings;
+    rings.points = {{0, 0, 0}, {1, 0.4, 0.3}};
+    rings.entities = {{0, EntityKind::Circle, -1, -1, 0, 1}, {1, EntityKind::Circle, -1, -1, 1, 2}};
+    rings.constraints = {{0, ConstraintKind::Fixed, {0}, "0,0"}, {1, ConstraintKind::Concentric, {0, 1}, {}}};
+    r = solve(rings, e);
+    u.check(std::hypot(rings.points[1].x, rings.points[1].y) < 1e-10, "concentric centres coincide");
+
+    Sketch lines;
+    lines.points = {{0, 0, 0}, {1, 2, 0}, {2, 3, 0.5}, {3, 5, 0.4}};
+    lines.entities = {{0, EntityKind::Line, 0, 1}, {1, EntityKind::Line, 2, 3}};
+    lines.constraints = {{0, ConstraintKind::Fixed, {0}, "0,0"}, {1, ConstraintKind::Fixed, {1}, "2,0"}, {2, ConstraintKind::Collinear, {0, 1}, {}}};
+    r = solve(lines, e);
+    u.check(std::fabs(lines.points[2].y) < 1e-10 && std::fabs(lines.points[3].y) < 1e-10, "collinear lines share the line");
+
+    auto driven = rectangle(true, false);
+    driven.constraints.append({8, ConstraintKind::Distance, {0, 2}, "99"});
+    driven.constraints.last().driven = true;
+    r = solve(driven, e);
+    u.check(r.status == SketchStatus::FullyConstrained, "a driven dimension is not solved");
+
+    auto open = rectangle(false, false);
+    solve(open, e);
+    r = solveDrag(open, e, 2, {3, 3});
+    u.check(r.status == SketchStatus::UnderConstrained && r.residual < 1e-12, "drag keeps every constraint");
+    u.near(open.points[2].y, 3, 1e-9, "dragged corner reaches the cursor");
+    u.near(open.points[3].y, 3, 1e-9, "its horizontal partner follows");
+    r = solveDrag(open, e, 0, {5, 5});
+    u.near(open.points[0].x, 0, 1e-9, "a fixed point returns to its place");
+    u.check(constraintRefIsPoint(ConstraintKind::Midpoint, 0) && !constraintRefIsPoint(ConstraintKind::Midpoint, 1), "midpoint refs: point, line");
 }
 UNIT_SUITE(sketchConstraints) {
     Evaluator e(FluidDesign::empty());

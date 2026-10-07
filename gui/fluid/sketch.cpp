@@ -7,13 +7,33 @@ namespace Fluid {
 static const QStringList planes={"xy","xz","yz","face"};
 static const QStringList kinds={"line","arc","circle"};
 static const QStringList constraintNames={"coincident","horizontal","vertical","parallel","perpendicular","tangent","equal","symmetric","fixed",
-    "point_on_entity","distance","horizontal_distance","vertical_distance","radius","diameter","angle"};
+    "point_on_entity","distance","horizontal_distance","vertical_distance","radius","diameter","angle",
+    "midpoint","concentric","collinear"};
 QString constraintName(ConstraintKind k) {return constraintNames.value(int(k));}
+bool constraintRefIsPoint(ConstraintKind k, int j)
+{
+    if (k == ConstraintKind::Coincident || k == ConstraintKind::Fixed || k == ConstraintKind::Distance)
+        return true;
+    if (k == ConstraintKind::HorizontalDistance || k == ConstraintKind::VerticalDistance)
+        return true;
+    if (k == ConstraintKind::Symmetric && j < 2)
+        return true;
+    if (k == ConstraintKind::PointOnEntity && j == 0)
+        return true;
+    return k == ConstraintKind::Midpoint && j == 0;
+}
 QJsonObject Sketch::toJson() const {
     QJsonArray ps,es,cs;
     for(const auto &p:points)ps.append(QJsonObject{{"id",p.id},{"x",p.x},{"y",p.y}});
     for(const auto &e:entities)es.append(QJsonObject{{"id",e.id},{"kind",kinds.value(int(e.kind))},{"a",e.a},{"b",e.b},{"centre",e.centre},{"radius",e.radius},{"construction",e.construction}});
-    for(const auto &c:constraints){QJsonArray refs;for(int r:c.refs)refs.append(r);cs.append(QJsonObject{{"id",c.id},{"kind",constraintName(c.kind)},{"refs",refs},{"expression",c.expression}});}
+    for(const auto &c:constraints){QJsonArray refs;for(int r:c.refs)refs.append(r);
+        QJsonObject constraint{{"id",c.id},{"kind",constraintName(c.kind)},{"refs",refs},{"expression",c.expression}};
+        if (c.driven)
+            constraint["driven"] = true;
+        if (c.label)
+            constraint["label"] = QJsonArray{c.label->x(), c.label->y()};
+        cs.append(constraint);
+    }
     return {{"id",id},{"name",name},{"plane",planes.value(int(plane))},{"offset",offset},{"face_feature",faceFeature},{"face_index",faceIndex},{"points",ps},{"entities",es},{"constraints",cs}};
 }
 std::optional<Sketch> Sketch::fromJson(const QJsonObject &o,QString *error) {
@@ -44,9 +64,16 @@ std::optional<Sketch> Sketch::fromJson(const QJsonObject &o,QString *error) {
         const int id=c["id"].toInt();if(constraintIds.contains(id))return fail("duplicate constraint id");constraintIds.insert(id);
         SketchConstraint x{id,ConstraintKind(kind),{},c["expression"].toString()};
         for(auto r:c["refs"].toArray()){if(!integer(r))return fail("malformed constraint reference");x.refs.append(r.toInt());}
+        x.driven = c["driven"].toBool();
+        if (c.contains("label")) {
+            const QJsonArray label = c["label"].toArray();
+            if (label.size() != 2 || !label[0].isDouble() || !label[1].isDouble())
+                return fail("malformed constraint label");
+            x.label = QPointF(label[0].toDouble(), label[1].toDouble());
+        }
         const auto k=x.kind;const int count=k==ConstraintKind::Symmetric?3:(k==ConstraintKind::Fixed||k==ConstraintKind::Horizontal||k==ConstraintKind::Vertical||k==ConstraintKind::Radius||k==ConstraintKind::Diameter?1:2);
         if(x.refs.size()!=count)return fail("constraint reference count");
-        for(int j=0;j<count;++j){const bool point=k==ConstraintKind::Coincident||k==ConstraintKind::Fixed||k==ConstraintKind::Distance||k==ConstraintKind::HorizontalDistance||k==ConstraintKind::VerticalDistance||(k==ConstraintKind::Symmetric&&j<2)||(k==ConstraintKind::PointOnEntity&&j==0);
+        for(int j=0;j<count;++j){const bool point=constraintRefIsPoint(k,j);
             if(!(point?pointIds:entityIds).contains(x.refs[j]))return fail("constraint refers to missing point or entity");}
         s.constraints.append(x);
     }

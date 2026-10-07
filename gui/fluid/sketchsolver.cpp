@@ -64,7 +64,10 @@ SolveResult solve(Sketch &s,const Evaluator &e) {
         auto dimension=[&](QString expr){QString why;auto v=e.value(expr,&why);if(!v)throw std::runtime_error("invalid dimension");return constant(*v);};
         // Arcs carry intrinsic endpoint incidence, even before user constraints.
         for(auto en:s.entities)if(en.kind==EntityKind::Arc){owner=-1;row(length(point(en.a)-point(en.centre))-radius(en.id));row(length(point(en.b)-point(en.centre))-radius(en.id));}
-        for(const auto &c:s.constraints){owner=c.id;auto ref=[&](int i){if(i>=c.refs.size())throw std::runtime_error("missing reference");return c.refs[i];};
+        for(const auto &c:s.constraints){
+            if (c.driven)
+                continue;
+            owner=c.id;auto ref=[&](int i){if(i>=c.refs.size())throw std::runtime_error("missing reference");return c.refs[i];};
             switch(c.kind){
             case ConstraintKind::Coincident:{auto p=point(ref(0))-point(ref(1));row(p.x);row(p.y);break;}
             case ConstraintKind::Fixed:{auto xy=c.expression.split(',');if(xy.size()!=2)throw std::runtime_error("fixed coordinates required");auto p=point(ref(0));row(p.x-dimension(xy[0]));row(p.y-dimension(xy[1]));break;}
@@ -80,6 +83,31 @@ SolveResult solve(Sketch &s,const Evaluator &e) {
             case ConstraintKind::Distance:case ConstraintKind::HorizontalDistance:case ConstraintKind::VerticalDistance:{auto p=point(ref(1))-point(ref(0));auto d=dimension(c.expression);if(c.kind==ConstraintKind::Distance&&d.v<=0)throw std::runtime_error("distance must be positive");row((c.kind==ConstraintKind::Distance?length(p):c.kind==ConstraintKind::HorizontalDistance?p.x:p.y)-d);break;}
             case ConstraintKind::Radius:case ConstraintKind::Diameter:{auto d=dimension(c.expression);if(d.v<=0)throw std::runtime_error("radius must be positive");row(radius(ref(0))*constant(c.kind==ConstraintKind::Diameter?2:1)-d);break;}
             case ConstraintKind::Angle:{auto a=direction(ref(0)),b=direction(ref(1));D r=angle(cross(a,b),dot(a,b))-dimension(c.expression)*constant(M_PI/180);r.v=std::remainder(r.v,2*M_PI);row(r);break;}
+            case ConstraintKind::Midpoint: {
+                const auto line = entity(ref(1));
+                if (line.kind != EntityKind::Line)
+                    throw std::runtime_error("line required");
+                const auto p = point(ref(0));
+                const auto a = point(line.a);
+                const auto b = point(line.b);
+                row(p.x - (a.x + b.x) / constant(2));
+                row(p.y - (a.y + b.y) / constant(2));
+                break;
+            }
+            case ConstraintKind::Concentric: {
+                const auto d = point(entity(ref(0)).centre) - point(entity(ref(1)).centre);
+                row(d.x);
+                row(d.y);
+                break;
+            }
+            case ConstraintKind::Collinear: {
+                const auto first = entity(ref(0));
+                const auto d = direction(first.id);
+                const auto e2 = direction(ref(1));
+                row(cross(d, point(entity(ref(1)).a) - point(first.a)) / length(d));
+                row(cross(d, e2) / (length(d) * length(e2)));
+                break;
+            }
             }
         }return out;
     };
@@ -104,6 +132,43 @@ SolveResult solve(Sketch &s,const Evaluator &e) {
     Vector free(n,0);for(int c=factor.rank;c<n;++c){Vector v(n,0);v[c]=1;for(int i=factor.rank-1;i>=0;--i){double sum=0;for(int j=i+1;j<n;++j)sum+=factor.r[i][j]*v[j];v[i]=-sum/factor.r[i][i];}for(int i=0;i<n;++i)free[factor.order[i]]=qMax(free[factor.order[i]],std::fabs(v[i]));}
     for(auto &p:s.points){int i=points[p.id];p.x=x[i];p.y=x[i+1];if(free[i]>1e-9||free[i+1]>1e-9)result.freePoints.append(p.id);}
     for(auto &en:s.entities)if(radii.contains(en.id))en.radius=x[radii[en.id]];
+    return result;
+}
+// RD-8: hold the dragged point at the cursor with a temporary Fixed row and
+// solve; when that is impossible, start from the cursor and let the
+// constraints pull it back. A failed solve leaves the sketch unchanged.
+SolveResult solveDrag(Sketch &s, const Evaluator &e, int pointId, QPointF target)
+{
+    Sketch trial = s;
+    bool found = false;
+    for (auto &p : trial.points)
+        if (p.id == pointId) {
+            p.x = target.x();
+            p.y = target.y();
+            found = true;
+        }
+    SolveResult result;
+    if (!found) {
+        result.status = SketchStatus::Conflicting;
+        return result;
+    }
+    int next = 0;
+    for (const auto &c : trial.constraints)
+        next = std::max(next, c.id + 1);
+    Sketch held = trial;
+    held.constraints.append({next, ConstraintKind::Fixed, {pointId},
+                             QString::number(target.x(), 'g', 17) + "," + QString::number(target.y(), 'g', 17)});
+    const SolveResult heldResult = solve(held, e);
+    if (heldResult.status != SketchStatus::Conflicting) {
+        held.constraints.removeLast();
+        result = solve(held, e);
+        s = held;
+        return result;
+    }
+    result = solve(trial, e);
+    if (result.status == SketchStatus::Conflicting)
+        return result;
+    s = trial;
     return result;
 }
 }

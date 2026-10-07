@@ -24,6 +24,17 @@ UNIT_SUITE(sketchJson)
     u.check(!Sketch::fromJson(s.toJson(),&error),"missing constraint entity refused");
     s.constraints[0].refs={0}; s.points.append(s.points[0]);
     u.check(!Sketch::fromJson(s.toJson(),&error),"duplicate identity refused");
+    Sketch labelled;
+    labelled.id = "s";
+    labelled.points = {{0, 0, 0}, {1, 1, 0}};
+    labelled.entities = {{0, EntityKind::Line, 0, 1}};
+    labelled.constraints = {{0, ConstraintKind::Distance, {0, 1}, "1"}};
+    const QByteArray before = QJsonDocument(labelled.toJson()).toJson();
+    u.check(!before.contains("driven") && !before.contains("label"), "unset driven and label add no JSON keys");
+    labelled.constraints.first().driven = true;
+    labelled.constraints.first().label = QPointF(1.5, -2);
+    auto labelledBack = Sketch::fromJson(labelled.toJson(), nullptr);
+    u.check(labelledBack && labelledBack->constraints.first().driven && labelledBack->constraints.first().label == QPointF(1.5, -2), "driven and label round-trip");
 }
 UNIT_SUITE(sketchLegacyJson) {
     auto d=FluidDesign::empty();d.parameters={{Authoring::newAuthorId(),"width","2",false}};

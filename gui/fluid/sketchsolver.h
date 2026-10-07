@@ -10,5 +10,7 @@ struct SolveResult {
 // Tangency expression: signed line side "+"/"-"; circles "external"/"internal".
 // Angle dimensions are in degrees, as in the rest of the Design document.
 SolveResult solve(Sketch &,const Evaluator &);
+// Drag `pointId` towards `target` while keeping every constraint; see RD-8.
+SolveResult solveDrag(Sketch &, const Evaluator &, int pointId, QPointF target);
 QString sketchStatusName(SketchStatus);
 }
