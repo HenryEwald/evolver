@@ -70,6 +70,43 @@ Frame frameOf(const Sketch &s, int entityId)
     }
     return f;
 }
+
+const SketchEntity *entityOf(const Sketch &s, int id)
+{
+    for (const auto &e : s.entities)
+        if (e.id == id)
+            return &e;
+    return nullptr;
+}
+
+double measured(const Sketch &s, const SketchConstraint &c)
+{
+    switch (c.kind) {
+    case ConstraintKind::Radius:
+    case ConstraintKind::Diameter: {
+        const SketchEntity *e = entityOf(s, c.refs[0]);
+        const double r = e ? e->radius : 0;
+        return c.kind == ConstraintKind::Diameter ? 2 * r : r;
+    }
+    case ConstraintKind::Angle: {
+        const SketchEntity *a = entityOf(s, c.refs[0]);
+        const SketchEntity *b = entityOf(s, c.refs[1]);
+        if (!a || !b)
+            return 0;
+        const QPointF u = pointPosition(s, a->b) - pointPosition(s, a->a);
+        const QPointF v = pointPosition(s, b->b) - pointPosition(s, b->a);
+        return std::atan2(u.x() * v.y() - u.y() * v.x(), u.x() * v.x() + u.y() * v.y()) * 180 / M_PI;
+    }
+    default: {
+        const QPointF d = pointPosition(s, c.refs[1]) - pointPosition(s, c.refs[0]);
+        if (c.kind == ConstraintKind::HorizontalDistance)
+            return d.x();
+        if (c.kind == ConstraintKind::VerticalDistance)
+            return d.y();
+        return std::hypot(d.x(), d.y());
+    }
+    }
+}
 }
 
 void SketchController::annotate()
@@ -95,10 +132,11 @@ void SketchController::annotate()
             } else if (c.kind == ConstraintKind::Angle) {
                 view.from = frameOf(current, c.refs[0]).anchor;
                 view.to = frameOf(current, c.refs[1]).anchor;
-                view.label = c.label.value_or((view.from + view.to) / 2);
             } else {
                 view.from = pointPosition(current, c.refs[0]);
                 view.to = pointPosition(current, c.refs[1]);
+            }
+            if (c.kind != ConstraintKind::Radius && c.kind != ConstraintKind::Diameter) {
                 const QPointF d = view.to - view.from;
                 const double l = std::hypot(d.x(), d.y());
                 const QPointF n = l > 0 ? QPointF(-d.y() / l, d.x() / l) : QPointF(0, 1);
@@ -110,7 +148,7 @@ void SketchController::annotate()
             const auto value = evaluator.value(c.expression, &why);
             view.text = plain || !value ? c.expression : c.expression + " = " + QString::number(*value, 'g', 6);
             if (c.driven)
-                view.text = "(" + c.expression + ")";
+                view.text = "(" + QString::number(measured(current, c), 'g', 6) + ")";
             shown.dimensions << view;
             continue;
         }

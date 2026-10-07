@@ -340,4 +340,52 @@ UNIT_SUITE(sketchController)
         h.controller.setTool(SketchTool::Line);
         u.check(h.controller.view().hint.contains("Esc"), "Line hint names Esc");
     }
+    {
+        Harness h;
+        Sketch s = Harness::origin();
+        s.points.append({1, 20, 0});
+        s.entities.append({0, EntityKind::Circle, -1, -1, 1, 10});
+        s.constraints.append({1, ConstraintKind::Diameter, {0}, "20", false, {}});
+        h.controller.reset(s);
+        h.controller.setTool(SketchTool::Dimension);
+        h.click({20, 10});
+        h.click({35, 15});
+        u.check(h.controller.setInput(0, "30"), "reference diameter accepts the attempted value");
+        u.check(!h.controller.key(Qt::Key_Return, Qt::NoModifier), "conflicting diameter is refused");
+        u.check(h.controller.makeDriven(), "refused diameter converts to a reference dimension");
+        u.check(h.controller.view().dimensions.last().text == "(20)", "reference diameter shows geometry rather than rejected expression");
+        s = h.controller.sketch();
+        s.entities[0].radius = 12;
+        s.constraints[1].expression = "24";
+        h.controller.reset(s);
+        u.check(h.controller.view().dimensions.last().text == "(24)", "reference diameter refreshes when geometry changes");
+    }
+    {
+        Harness h;
+        Sketch s;
+        s.points = {{0, 0, 0}, {1, 3, 4}, {2, 0, 10}, {3, 10, 10}, {4, 10, 20}};
+        s.entities = {{0, EntityKind::Line, 2, 3}, {1, EntityKind::Line, 3, 4},
+                      {2, EntityKind::Circle, -1, -1, 2, 7}};
+        s.constraints = {{0, ConstraintKind::Distance, {0, 1}, "99", true, {}},
+                         {1, ConstraintKind::HorizontalDistance, {0, 1}, "99", true, {}},
+                         {2, ConstraintKind::VerticalDistance, {0, 1}, "99", true, {}},
+                         {3, ConstraintKind::Radius, {2}, "99", true, {}},
+                         {4, ConstraintKind::Angle, {0, 1}, "99", true, {}}};
+        h.controller.reset(s);
+        const auto dimensions = h.controller.view().dimensions;
+        u.check(dimensions[0].text == "(5)" && dimensions[1].text == "(3)" && dimensions[2].text == "(4)", "reference point dimensions measure current coordinates");
+        u.check(dimensions[3].text == "(7)" && dimensions[4].text == "(90)", "reference radius and signed angle measure current entities");
+        const QPointF expected = QPointF(7.5, 12.5) + QPointF(-1, 1) * (2.4 / std::sqrt(2.0));
+        u.near(QLineF(dimensions[4].label, expected).length(), 0, 1e-9, "default Angle label sits 24 pixels along the segment normal");
+        s.constraints[4].label = QPointF(31, 47);
+        s.points[1].x = -6;
+        s.points[1].y = 8;
+        s.points[4].y = 0;
+        s.entities[2].radius = 9;
+        h.controller.reset(s);
+        const auto changed = h.controller.view().dimensions;
+        u.check(changed[0].text == "(10)" && changed[1].text == "(-6)" && changed[2].text == "(8)", "reference point dimensions refresh with signed coordinate differences");
+        u.check(changed[3].text == "(9)" && changed[4].text == "(-90)", "reference entity dimensions refresh with signed angle convention");
+        u.check(changed[4].label == QPointF(31, 47), "saved Angle label position is preserved");
+    }
 }
