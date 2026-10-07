@@ -1,0 +1,95 @@
+R2 - Sketching on real input (2026-10-07)
+Feature branch: design-redesign, from fluid-fm7-templates. Spec:
+planning/fluid/2026-10-06-design-workspace-redesign-design.md (RD-1 to RD-21,
+decision D-174). No engine, bridge or protocol change. Nothing was merged,
+pushed, published or packaged.
+
+Commits (git log --oneline 82094f4..HEAD, R1 checkpoint to before this commit)
+ 25ac74c Activate the sketch route window before keys; test value-box placement (Task 22 fix)
+ 5ea33e8 Sketch route on real mouse and key input (Task 22)
+ 0288d41 Sketch Palette, on-canvas value boxes and sketch context menu
+ 477dd14 Restrict On Curve actions to a point and a curve
+ a8bbd39 Sketch controller in the Shell, plane chooser and SKETCH ribbon actions
+ 43ce3ac Add new design layouts and validation checks for redesign task 9
+ ab4e804 Viewport drives and draws the sketch controller
+ 97d2fc8 Measure driven sketch dimensions and offset angle labels
+ fbc2822 Sketch glyphs, dimension views and tool hints
+ c7b6bfa Keep a window from selecting the endpoints of lines it does not enclose
+ d4bf74d Sketch selection, window select, delete, constraints and drag
+ af13c84 Sketch dimension tool with driven dimensions
+ 1aece0f Rectangle, circle and arc sketch tools
+ bc62ce1 Sketch controller core and Line tool
+ 4b9e848 Sketch inference and constraints from the selection
+ 1871353 Midpoint, concentric and collinear constraints, driven dimensions, drag solve
+ 07bc6f9 Sketch snaps and adaptive grid
+The R2 commit (Task 23) holds this file, R2-captures/, the user-guide Sketching
+section, the gui/README.md Sketching paragraph and STATUS.md.
+
+Unit suites (evolver-gui-unit through ctest -R gui-unit)
+ Per-task unit-suite details for Tasks 11-21 were not preserved, so none are
+ invented here; the commits above are the record. Current full result (Task 23,
+ no code change, before commit): ctest -R gui-unit 1/1 Passed; LastTest.log
+ 49 suites, 1192 passed, 0 failed (R1 ended at 45 suites, 1026). Task 22 fix
+ added the valueBoxPlacement suite (15 checks); before it 48 suites, 1177.
+
+Routes (real windows off the desktop, NVIDIA GeForce RTX 4080 SUPER, GL 4.6.0
+NVIDIA 591.86, platform windows; no offscreen, minimal or software renderer).
+Per RD-20 the full route batch, 24-numerical and the package rebuild are
+deferred to R7.
+ Final evidence: planning/gui/validation/redesign-task22-fix1-run3 (commit
+ 25ac74c). Runs 1, 2 and 3 all gave sketch PASS 203/203 (76-77 s) and
+ design-layout PASS 49/49 (21 s), no FAIL line. (Task 22's report values were
+ read from run 3 and match this checks.txt.)
+ sketch 203/203 including the scale-2 child ("rectangle at QT_SCALE_FACTOR 2"
+  and "natural circle gap and window hit routing at QT_SCALE_FACTOR 2", child
+  exit 0).
+ design-layout 49/49 including the scale 1.5 and 2 children.
+
+Measured interaction counts (sketch route, real mouse and key input; used/max;
+Task 22 report, run redesign-task22c; the fix-run checks.txt shows the same
+budgets passing). Counts are clicks, moves, keys, typed.
+ rectangle 1/1, 1/1, 4/5, 4/4; circle by diameter 4/4, 0/0, 4/4, 8/8
+ natural circle 2/2, 1/1, 1/1; perpendicular 7/7, 0/0, 5/5
+ chain close 5/5, 0/0, 1/1; snap visible 0/0, 1/1, 1/1
+ inference 3/3, 0/0, 1/1; workspace switch 1/1, 0/0, 2/2
+ delete referenced 4/4, 0/0, 1/1; physics 5/5, 1/1, 4/5, 2/2
+ drag speed 3/3, 5/5, 0/0; separate sessions 4/4, 0/0, 4/4
+ invalid palette 1/1, 1/1, 7/7, 18/18; display flags 10/10
+ OnCurve 9/9, 0/0, 5/5. Every budget PASS. Per-task counts for Tasks 11-21
+ were not preserved.
+
+Drag timing (150-point chain, task22c run)
+ solveDrag move 1 = 242.1 ms (event 242.2 ms), over the 8 ms budget, so
+ sketchDragDeferred engaged ("slow drag switches viewport to update on
+ release" PASS); moves 2-5 about 0.004-0.013 ms (deferred); release solve
+ 603.1 ms; drag Undo/Redo restores the sketch exactly; a real 20-pixel drag
+ moves the free point as expected (fix-run: 26.750005781650472,
+ -20.000005140900463).
+
+Physics (extruded sketch drop against the spherical cap)
+ energy 3.8383890541539532 vs sphericalCap 3.8383165853550265, relative
+ 1.888e-05 (tolerance 5e-3); independent engine and fresh CLI equal the GUI to
+ relative 0 (tolerance 1e-12).
+
+First failures, kept as found
+ Task 22 on 5ea33e8: sketch FAIL in three runs (19, 27 and 22 FAIL lines,
+ almost all "keyboard input has focus": the off-desktop window had lost
+ keyboard focus); design-layout 49/49. A fourth run passed 234/234. Fix 25ac74c
+ added activation with a bounded retry and skip-after-loss, and moved the
+ value-box placement into a tested header. In all fix runs the activation
+ needed 0 attempts, so the retry path was not exercised and the cause of the
+ flake was not reproduced.
+
+Captures (R2-captures/, copied from redesign-task22-fix1-run3)
+ sketch/: rectangle.png, circle.png, natural-circle.png, snap-hover.png,
+  relaxed-drop.png, broken-profile.png, scale-2/rectangle.png,
+  scale-2-circle/natural-circle.png, scale-2-circle/rectangle.png, checks.txt
+ design-layout/: the five layout captures at scale 1 and under scale-1.5/ and
+  scale-2/, checks.txt
+
+Open notes
+ Offset plane, Axis and Measure answer "Arrives in phase R5"; Constraint
+ surface answers "phase R6". Apply still writes <design>.generated.fe from a
+ saved .evfd until RD-14 (R3).
+
+User review: pending

@@ -4,19 +4,19 @@ Updated: 2026-10-07
 
 ## Current state
 
-**Redesign: last completed R1, awaiting review.** The Design workspace
+**Redesign: last completed R2, awaiting review.** The Design workspace
 redesign (D-174, [spec](../fluid/2026-10-06-design-workspace-redesign-design.md))
-runs on branch `design-redesign` in phases R1-R7. R1 (Tasks 1-10) adds the
-ribbon built from the action registry, the Evolver icon set, the transparent
-Browser overlay, the Design panels as docks with a Properties rail and
-per-workspace layout, and the plain launch into Design on Untitled.fe. The
-new design-layout (48/48; 46/46 at scales 1.5 and 2) and design-start (10/10
-at scales 1, 1.5 and 2) routes pass, as do Task 7's six affected routes and
-1026/1026 unit checks; the viewport takes 0.840 of the height and 0.663 of the
-area at 1600x960. The user waived the review pause on 2026-10-07; the
-captures in `planning/fluid/validation/R1-captures/` are kept for later
-review. The full route batch, numerical comparison and package rebuild run in
-R7 (RD-20). Details in [R1 evidence](../fluid/validation/R1.txt).
+runs on branch `design-redesign` in phases R1-R7. R1 (Tasks 1-10) added the
+ribbon, icon set, Browser overlay, docks and the plain launch into Design. R2
+(Tasks 11-23) adds sketching on real input: snaps, inference, dimensions,
+constraints by selection, drag solve, the Sketch Palette and keys. The sketch
+route passes 203/203 and design-layout 49/49 (three runs, commit 25ac74c), with
+the scale-2 child, every input budget and the physics gate (relative 1.888e-5 vs
+the spherical cap) passing; the unit suites are 49/49 files, 1192 checks. The
+captures in `planning/fluid/validation/R2-captures/` await the user's review;
+Task 24 starts only after approval. The full route batch, numerical comparison
+and package rebuild run in R7 (RD-20). Details in
+[R2 evidence](../fluid/validation/R2.txt) and [R1 evidence](../fluid/validation/R1.txt).
 
 **Post-release plans (D-142, D-143) complete.** The
 [viewport design](../viewport/2026-10-04-modeling-viewport-design.md) and

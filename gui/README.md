@@ -42,6 +42,13 @@ of the height and 60 percent of the area at 1600x960) with full-window
 captures at scales 1, 1.5 and 2; `--verify-design-start DIR` checks the plain
 launch.
 
+Sketching works on real mouse and key input: tools (L, R, C, A, D, Select), snaps
+within 10 px, horizontal/vertical inference within 3 degrees, on-canvas dimension
+boxes, constraints chosen from the selection, the Sketch Palette and a context menu.
+A drag re-solves live within an 8 ms budget (up to 300 unknowns) and defers to
+release beyond it. `--verify-sketch DIR` drives it with real input and counts every
+click, move and key against a budget (203 checks).
+
 Select **Design** in the workspace selector to build a fluid design. Browser
 visibility is display-only; Suppress and feature order are document edits.
 Properties accepts dimension and placement expressions and shows evaluation
