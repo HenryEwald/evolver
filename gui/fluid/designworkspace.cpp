@@ -4,6 +4,8 @@
 #include "../docktitle.h"
 #include "designcommands.h"
 #include "browseroverlay.h"
+#include "sketchpalette.h"
+#include "../viewporthud.h"
 #include "units.h"
 #include "vecmath.h"
 #include "profiles.h"
@@ -125,6 +127,11 @@ void Shell::editSketch(const Fluid::Id &id)
     viewport->standardView(normal);
     ribbon->setContextualVisible("SKETCH", true);
     viewport->designSelected.clear();
+    if (!sketchPalette)
+        sketchPalette = new SketchPalette(viewportCentre, this);
+    viewport->setFocus();
+    sketchPalette->show();
+    sketchPalette->raise();
     viewport->sketchChanged();
     viewport->update();
 }
@@ -168,6 +175,11 @@ void Shell::finishSketch()
     viewport->sketchController = nullptr;
     sketchController.reset();
     sketchEditing.clear();
+    if (sketchPalette)
+        sketchPalette->hide();
+    if (viewport->hud)
+        viewport->hud->sync(viewport->presentation, viewport->hasSnapshot(), viewport->snapshot().spaceDimension,
+            viewport->sectionRefusal && viewport->sectionRefusal().isEmpty());
     if (auto chooser = viewportCentre->findChild<QWidget *>("sketchPlaneChooser"))
         chooser->hide();
     if (ribbon)
@@ -305,6 +317,8 @@ void Shell::buildDesignWorkspace()
             const auto spec = Actions::find(id);
             ribbon->setActionEnabled(id, enabled, enabled && spec ? spec->title : why);
         }
+        if (sketchPalette)
+            sketchPalette->refresh();
     };
     connect(&designUndo, &QUndoStack::indexChanged, this, [this] {
         if (!sketchController || sketchCommitting)

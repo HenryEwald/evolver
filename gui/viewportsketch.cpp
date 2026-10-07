@@ -112,7 +112,7 @@ void Viewport::paintSketch(QPainter &painter)
         y1=qMax(y1,p.y());
     }
     const double step=adaptiveGridStep(sketchController->pixelsPerUnit());
-    if(gridValid && std::isfinite(step) && step>0) {
+    if(sketchShowGrid && gridValid && std::isfinite(step) && step>0) {
         const auto gridLine=[&](double index,QPointF from,QPointF to) {
             const bool major=std::fabs(std::remainder(index,10.0))<0.1;
             painter.setPen(QPen(QColor(255,255,255,major?26:12),1));
@@ -153,6 +153,8 @@ void Viewport::paintSketch(QPainter &painter)
     painter.setPen(Qt::NoPen);
     painter.setBrush(profileFill);
     for(const auto &profile:profiles(sketch,&errors)) {
+        if (!sketchShowProfile)
+            break;
         QPainterPath path;
         path.setFillRule(Qt::OddEvenFill);
         const auto loop=[&](const QVector<ProfileSegment> &segments) {
@@ -205,6 +207,8 @@ void Viewport::paintSketch(QPainter &painter)
         painter.drawPolyline(sampled(segment));
     }
     for(const auto &point:sketch.points) {
+        if (!sketchShowPoints)
+            break;
         const auto pixel=sketchPixel({point.x,point.y});
         if(point.id==0) {
             Theme::icon("ev-origin",constrained).paint(&painter,QRect(qRound(pixel.x())-8,qRound(pixel.y())-8,16,16));
@@ -233,6 +237,8 @@ void Viewport::paintSketch(QPainter &painter)
     }
 
     for(const auto &dimension:view.dimensions) {
+        if (!sketchShowDimensions)
+            break;
         painter.save();
         if(dimension.driven)
             painter.setOpacity(150.0/255);
@@ -277,8 +283,9 @@ void Viewport::paintSketch(QPainter &painter)
         Theme::icon(glyphIcon(kind),QColor("#f2f4f8")).paint(&painter,QRect(-6,-6,12,12));
         painter.restore();
     };
-    for(const auto &constraint:view.glyphs)
-        glyph(constraint.kind,sketchPixel(constraint.anchor),view.hoverConstraint==constraint.constraintId,false);
+    if (sketchShowConstraints)
+        for(const auto &constraint:view.glyphs)
+            glyph(constraint.kind,sketchPixel(constraint.anchor),view.hoverConstraint==constraint.constraintId,false);
 
     if(view.snap.kind!=SnapKind::None && view.snap.kind!=SnapKind::Grid) {
         const auto pixel=sketchPixel(view.snap.point);
@@ -314,8 +321,9 @@ void Viewport::paintSketch(QPainter &painter)
         painter.restore();
     }
     const auto cursor=sketchPixel(view.cursor);
-    for(int i=0;i<view.inferred.size();++i)
-        glyph(view.inferred[i].kind,cursor+QPointF(18+20*i,-18),false,true);
+    if (sketchShowConstraints)
+        for(int i=0;i<view.inferred.size();++i)
+            glyph(view.inferred[i].kind,cursor+QPointF(18+20*i,-18),false,true);
 
     if(view.window) {
         QPolygonF window;

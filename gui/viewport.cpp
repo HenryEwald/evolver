@@ -938,6 +938,20 @@ void Viewport::wheelEvent(QWheelEvent *event)
     navigation.wheel(event);
     updateSketchScale();
 }
+bool Viewport::event(QEvent *event)
+{
+    // QWidget consumes Tab for focus traversal before keyPressEvent.
+    if (event->type() == QEvent::KeyPress && sketchController && sketchFocusInput &&
+        !sketchController->view().inputs.isEmpty()) {
+        const auto key = static_cast<QKeyEvent *>(event);
+        if (key->key() == Qt::Key_Tab && key->modifiers() == Qt::NoModifier) {
+            keyPressEvent(key);
+            return key->isAccepted();
+        }
+    }
+    return QOpenGLWidget::event(event);
+}
+
 void Viewport::keyPressEvent(QKeyEvent *event)
 {
     updateSketchScale();
@@ -946,6 +960,11 @@ void Viewport::keyPressEvent(QKeyEvent *event)
         update();
         if (sketchChanged)
             sketchChanged();
+        return;
+    }
+    if (sketchController && event->key() == Qt::Key_Tab && event->modifiers() == Qt::NoModifier &&
+        sketchFocusInput && sketchFocusInput()) {
+        event->accept();
         return;
     }
     if (!activeScene().valid || camera.isEmpty()) { QOpenGLWidget::keyPressEvent(event); return; }

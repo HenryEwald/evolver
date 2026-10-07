@@ -103,7 +103,7 @@ void ViewportHud::populate(QMenu *view,QToolButton *section)
 void ViewportHud::sync(const ViewPresentation &p,bool hasModel,int dimension,bool sectionAvailable)
 {
     Q_UNUSED(dimension);Q_UNUSED(sectionAvailable); // navigation and VP4 own their refusal reasons
-    setVisible(hasModel && !viewport->authorMode && collapse);
+    setVisible(hasModel && !viewport->authorMode && !viewport->sketchController && collapse);
     if(!collapse)return;
     for(auto b:controls)b->setVisible(!collapsed);
     collapseAction->setChecked(collapsed);

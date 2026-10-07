@@ -195,6 +195,12 @@ public:
     Fluid::SketchController *sketchController = nullptr;
     std::function<void()> sketchChanged;
     std::function<void(QPoint globalPos)> sketchContextMenu;
+    std::function<bool()> sketchFocusInput;
+    bool sketchShowGrid = true;
+    bool sketchShowProfile = true;
+    bool sketchShowPoints = true;
+    bool sketchShowDimensions = true;
+    bool sketchShowConstraints = true;
     double sketchPixelsPerUnit() const;
     Fluid::PlaneFrame sketchFrame;
     double sketchUnit=0.001;
@@ -217,6 +223,7 @@ public:
     static constexpr double zoomPerNotch = 1.2;
 
 protected:
+    bool event(QEvent *) override;
     void resizeEvent(QResizeEvent *) override;
     void initializeGL() override;
     void paintGL() override;

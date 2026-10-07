@@ -47,6 +47,7 @@ class QTemporaryDir;
 class StartupDialog;
 class RibbonBar;
 class BrowserOverlay;
+class SketchPalette;
 class QToolBar;
 
 class Shell : public QMainWindow
@@ -127,6 +128,7 @@ public:
     void setPropertiesCollapsed(bool collapsed);
     Fluid::Id sketchEditing;
     std::unique_ptr<Fluid::SketchController> sketchController;
+    SketchPalette *sketchPalette = nullptr;
     bool sketchCommitting = false;
     int sketchProfileIndex = 0;
     bool newSketch(Fluid::SketchPlane plane, const QString &offset);
