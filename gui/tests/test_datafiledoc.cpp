@@ -49,6 +49,9 @@ UNIT_SUITE(datafileDoc)
     u.check(file.contains("// >>> design vertices\n") && file.contains("// <<< design vertices\n"), "vertex block marked");
     u.check(!file.contains("evolver-fluid-design abc"), "the generator's provenance line is not spliced");
     u.check(readDesignFile(file).userText == user, "user text survives byte for byte");
+    u.check(file != user && file.size() > user.size(), "the generated blocks were actually written");
+    const int vertexBlock = file.indexOf("// >>> design vertices\n");
+    u.check(vertexBlock > file.indexOf("\nvertices\n") && vertexBlock < file.indexOf("\nedges\n"), "the vertex block sits at the end of the user's vertices section");
 
     FluidDesign d = FluidDesign::empty();
     d.name = "close */ comment";
@@ -60,6 +63,7 @@ UNIT_SUITE(datafileDoc)
     const QByteArray plain = "vertices\n1 0 0 0\n";
     const DesignFile opened = readDesignFile(plain);
     u.check(opened.userText == plain && !opened.design, "a plain datafile is all user text");
+    u.check(writeDesignFile(plain, generated, nullptr, &problems) != plain, "generated text is added to a plain datafile");
 
     const QByteArray headerOnly = "// nothing yet\n";
     const QByteArray created = writeDesignFile(headerOnly, generated, nullptr, &problems);
@@ -69,9 +73,19 @@ UNIT_SUITE(datafileDoc)
     const QByteArray noNewline = "vertices\n1 0 0 0";
     const QByteArray joined = writeDesignFile(noNewline, generated, &d, &problems);
     u.check(readDesignFile(joined).userText == noNewline, "a file without a final newline round-trips");
+    u.check(joined.contains("// >>> design vertices joined\n"), "the section block carries joined when it follows a missing newline");
+    u.check(joined.contains("\n/* evolver-design 1\n"), "the design block after a section block is not joined");
+    const QByteArray designOnly = writeDesignFile(noNewline, "", &d, &problems);
+    u.check(designOnly.contains("/* evolver-design 1 joined\n"), "the design block joins on its own");
+    const DesignFile designOnlyBack = readDesignFile(designOnly);
+    u.check(designOnlyBack.userText == noNewline && designOnlyBack.design, "a lone joined design block is removed byte for byte");
 
     const QByteArray crlfUser = QByteArray(user).replace("\n", "\r\n").replace("faces", "FACETS");
-    u.check(readDesignFile(writeDesignFile(crlfUser, generated, nullptr, &problems)).userText == crlfUser, "CRLF user text survives");
+    const QByteArray crlfFile = writeDesignFile(crlfUser, generated, nullptr, &problems);
+    u.check(readDesignFile(crlfFile).userText == crlfUser, "CRLF user text survives");
+    u.check(crlfFile.count("FACETS\r\n") == 1 && !crlfFile.contains("// >>> design faces new"), "no second faces keyword is created");
+    const int facesBlock = crlfFile.indexOf("// >>> design faces\n");
+    u.check(facesBlock > crlfFile.indexOf("FACETS\r\n") && facesBlock < crlfFile.indexOf("bodies\r\n"), "the faces block lands inside the FACETS section");
 
     const auto locked = generatedRanges(withDesign);
     bool covers = !locked.isEmpty();
@@ -81,4 +95,13 @@ UNIT_SUITE(datafileDoc)
     }
     u.check(covers, "locked ranges are exactly the blocks and the design block");
     u.check(writeDesignFile("", "", nullptr, &problems).isEmpty(), "an empty Untitled.fe writes nothing");
+    u.check(writeDesignFile("", generated, nullptr, &problems).contains("// >>> design vertices new\n"), "an empty Untitled.fe receives the generated sections");
+
+    const QByteArray corrupt = user + "/* evolver-design 1\n{ not json\n*/\n";
+    const DesignFile bad = readDesignFile(corrupt);
+    u.check(bad.userText == corrupt && !bad.design && !bad.problems.isEmpty(), "an unreadable design block stays in the user text and is reported");
+    QStringList writeProblems;
+    const QByteArray rewritten = writeDesignFile(bad.userText, "", &d, &writeProblems);
+    u.check(rewritten.count("/* evolver-design") == 1 && rewritten == corrupt, "no second design block is written over an unreadable one");
+    u.check(!writeProblems.isEmpty(), "the refused design block is reported");
 }

@@ -403,8 +403,14 @@ QByteArray writeDesignFile(const QByteArray &user, const QByteArray &generated, 
         }
     }
     if (design) {
-        QByteArray block = designBlock(*design);
-        insertBlock(out, int(out.size()), block);
+        const bool holdsDesign = out.startsWith("/* evolver-design 1") || out.contains("\n/* evolver-design 1");
+        if (holdsDesign) {
+            if (problems)
+                *problems << "The datafile already holds a design block that could not be read; no second one was written.";
+        } else {
+            QByteArray block = designBlock(*design);
+            insertBlock(out, int(out.size()), block);
+        }
     }
     return out;
 }
