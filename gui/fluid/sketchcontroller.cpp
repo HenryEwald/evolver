@@ -83,12 +83,14 @@ void SketchController::endGesture()
 {
     clicks.clear();
     locked.clear();
+    rejectedInputs.clear();
     chainStartPoint = -1;
     chainPreviousLine = -1;
     chainKey = 0;
     dimensionPoints.clear();
     dimensionEntities.clear();
     dimensionLabel.reset();
+    editingDimension = -1;
     refusedDimension.reset();
     refusedParameters.clear();
     pressAt.reset();
@@ -209,6 +211,8 @@ bool SketchController::key(int qtKey, Qt::KeyboardModifiers m)
         return true;
     }
     if (qtKey == Qt::Key_Return || qtKey == Qt::Key_Enter) {
+        if (active == SketchTool::Dimension && rejectedInputs.contains(int(SketchInputKind::Value)))
+            return false;
         bool done = false;
         if (active == SketchTool::Line && !clicks.isEmpty())
             done = commitLine(hoverSnap);
@@ -249,10 +253,22 @@ bool SketchController::setInput(int index, const QString &text)
     double value = 0;
     if (!parseValue(text, &expression, &added, &value, &why)) {
         locked.remove(int(kind));
+        rejectedInputs.insert(int(kind));
         shown.message = why;
         rebuildView();
         return false;
     }
+    if (kind == SketchInputKind::Value) {
+        const auto constraint = dimensionConstraint(expression);
+        if (constraint && value <= 0 && (constraint->kind == ConstraintKind::Radius || constraint->kind == ConstraintKind::Diameter)) {
+            locked.remove(int(kind));
+            rejectedInputs.insert(int(kind));
+            shown.message = "Radius and diameter must be positive";
+            rebuildView();
+            return false;
+        }
+    }
+    rejectedInputs.remove(int(kind));
     locked.insert(int(kind), text.trimmed());
     shown.message.clear();
     rebuildView();

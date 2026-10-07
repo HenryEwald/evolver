@@ -8,9 +8,12 @@
 #include <QResizeEvent>
 #include <QStackedWidget>
 #include <QStyle>
+#include <QStyleFactory>
+#include <QStyleOptionToolButton>
 #include <QTabBar>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <memory>
 
 RibbonBar::RibbonBar(const QList<RibbonTab> &tabModel, QWidget *parent)
     : QWidget(parent), model(tabModel)
@@ -119,6 +122,7 @@ QWidget *RibbonBar::buildGroup(const QString &tab, const RibbonGroup &group)
         if (!spec)
             continue;
         auto action = menu->addAction(Theme::icon(spec->icon), spec->title);
+        action->setCheckable(id.startsWith("design.sketch_tool_"));
         connect(action, &QAction::triggered, this, [this, id] {
             if (triggered)
                 triggered(id);
@@ -155,9 +159,23 @@ QWidget *RibbonBar::buildGroup(const QString &tab, const RibbonGroup &group)
     label->setAutoRaise(true);
     label->setPopupMode(QToolButton::InstantPopup);
     label->setMenu(menu);
-    const int indicator = label->style()->pixelMetric(QStyle::PM_MenuButtonIndicator, nullptr, label);
-    label->setStyleSheet(QString("QToolButton { border: none; padding: 0px; padding-right: %1px; font-size: 10.5px; font-weight: 600; }").arg(indicator));
+    label->setStyleSheet("QToolButton { border: none; padding: 0px; font-size: 10.5px; font-weight: 600; }");
     label->ensurePolished();
+    QStyleOptionToolButton option;
+    option.initFrom(label);
+    option.features = QStyleOptionToolButton::HasMenu;
+    // Theme::apply installs Fusion. Its stylesheet wrapper reports zero for
+    // PM_MenuButtonIndicator on styled tool buttons; use the actual base
+    // style's metric before explicitly sizing the stylesheet subcontrol.
+    const std::unique_ptr<QStyle> metrics(QStyleFactory::create("Fusion"));
+    const int indicator = metrics->pixelMetric(QStyle::PM_MenuButtonIndicator, &option, label);
+    // InstantPopup's stylesheet indicator is painted over the content unless
+    // its own width and a separate text padding are both reserved.
+    label->setStyleSheet(QString("QToolButton { border: none; padding: 0px; padding-right: %1px; font-size: 10.5px; font-weight: 600; }"
+                                "QToolButton::menu-indicator { subcontrol-origin: padding; subcontrol-position: right center; width: %2px; height: %2px; }")
+                            .arg(indicator + 6).arg(indicator));
+    label->setMinimumWidth(label->fontMetrics().horizontalAdvance(label->text()) + indicator + 6);
+    label->setProperty("menuIndicatorWidth", indicator);
     label->setFixedHeight(label->fontMetrics().height());
     column->addWidget(label, 0, Qt::AlignHCenter);
     auto collapsed = new QToolButton;
@@ -253,6 +271,13 @@ void RibbonBar::setActionEnabled(const QString &actionId, bool enabled, const QS
     }
     control->setEnabled(enabled);
     control->setToolTip(tooltip);
+}
+
+void RibbonBar::setActionChecked(const QString &actionId, bool checked)
+{
+    const auto control = button(actionId);
+    if (control && control->defaultAction() && control->defaultAction()->isCheckable())
+        control->defaultAction()->setChecked(checked);
 }
 
 void RibbonBar::resizeEvent(QResizeEvent *event)

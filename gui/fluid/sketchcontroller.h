@@ -5,6 +5,7 @@
 #include <QLineF>
 #include <QMap>
 #include <QRectF>
+#include <QSet>
 #include <functional>
 #include <optional>
 
@@ -104,6 +105,7 @@ private:
     Snap hoverSnap;
     QVector<Snap> clicks;
     QMap<int, QString> locked;          // int(SketchInputKind) -> typed text
+    QSet<int> rejectedInputs;
     int chainStartPoint = -1;
     int chainPreviousLine = -1;
     int chainKey = 0;
@@ -111,6 +113,7 @@ private:
     QVector<int> dimensionPoints;
     QVector<int> dimensionEntities;
     std::optional<QPointF> dimensionLabel;
+    int editingDimension = -1;
     std::optional<SketchConstraint> refusedDimension;
     NewParameters refusedParameters;
     std::optional<QPointF> pressAt;

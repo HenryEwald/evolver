@@ -209,8 +209,8 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
                 readable = false;
             }
             if (button->objectName().startsWith("ribbonGroupLabel_")) {
-                const int indicator = button->style()->pixelMetric(QStyle::PM_MenuButtonIndicator, nullptr, button);
-                const bool fits = button->height() >= button->fontMetrics().height() && button->width() >= button->fontMetrics().horizontalAdvance(button->text()) + indicator && button->parentWidget()->rect().contains(button->geometry());
+                const int indicator = button->property("menuIndicatorWidth").toInt();
+                const bool fits = indicator > 0 && button->height() >= button->fontMetrics().height() && button->width() >= button->fontMetrics().horizontalAdvance(button->text()) + indicator + 6 && button->parentWidget()->rect().contains(button->geometry());
                 log << "caption " << button->text() << " height " << button->height() << " font height " << button->fontMetrics().height() << " fits parent " << fits << '\n';
                 captions &= fits;
             }

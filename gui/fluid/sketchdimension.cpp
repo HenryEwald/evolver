@@ -22,6 +22,22 @@ void SketchController::dimensionClick(QPointF p)
     const Pick pick = pickAt(p);
     const int picked = int(dimensionPoints.size() + dimensionEntities.size());
     if (picked == 0) {
+        for (const auto &dimension : shown.dimensions) {
+            if (dimension.constraintId != pick.constraint)
+                continue;
+            for (const auto &constraint : current.constraints) {
+                if (constraint.id != dimension.constraintId)
+                    continue;
+                if (constraint.driven) {
+                    shown.message = "Driven dimensions measure geometry; edit a driving dimension";
+                    return;
+                }
+                editingDimension = constraint.id;
+                dimensionLabel = dimension.label;
+                locked.insert(int(SketchInputKind::Value), constraint.expression);
+                return;
+            }
+        }
         if (pick.point >= 0)
             dimensionPoints << pick.point;
         else if (pick.entity >= 0)
@@ -48,6 +64,15 @@ void SketchController::dimensionClick(QPointF p)
 
 std::optional<SketchConstraint> SketchController::dimensionConstraint(const QString &expression) const
 {
+    if (editingDimension >= 0) {
+        for (auto constraint : current.constraints) {
+            if (constraint.id != editingDimension)
+                continue;
+            constraint.expression = expression;
+            return constraint;
+        }
+        return std::nullopt;
+    }
     SketchConstraint c{nextConstraintId(current), ConstraintKind::Distance, {}, expression};
     c.label = dimensionLabel;
     if (dimensionPoints.size() == 2) {
@@ -146,6 +171,10 @@ bool SketchController::commitDimension(bool driven)
         return false;
     c->driven = driven;
     Sketch after = current;
+    if (editingDimension >= 0)
+        after.constraints.removeIf([this](const SketchConstraint &constraint) {
+            return constraint.id == editingDimension;
+        });
     after.constraints.append(*c);
     if (!solveAndCommit(after, driven ? "Driven dimension" : "Dimension", 0, added, !driven, &why)) {
         refusedDimension = c;
@@ -164,6 +193,10 @@ bool SketchController::makeDriven()
     SketchConstraint c = *refusedDimension;
     c.driven = true;
     Sketch after = current;
+    if (editingDimension >= 0)
+        after.constraints.removeIf([this](const SketchConstraint &constraint) {
+            return constraint.id == editingDimension;
+        });
     after.constraints.append(c);
     QString why;
     if (!solveAndCommit(after, "Driven dimension", 0, refusedParameters, false, &why)) {

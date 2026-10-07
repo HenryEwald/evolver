@@ -51,9 +51,19 @@ launch.
 Sketching works on real mouse and key input: tools (L, R, C, A, D, Select), snaps
 within 10 px, horizontal/vertical inference within 3 degrees, on-canvas dimension
 boxes, constraints chosen from the selection, the Sketch Palette and a context menu.
+A selected sketch tool is highlighted in its ribbon button and menu. For
+Perpendicular, choose Select, click one line's middle, Shift-click the other's,
+then choose Sketch perpendicular in CONSTRAINTS. Invalid selections disable the
+button and show a useful tooltip; one Design Undo restores the complete edit.
+For a diameter, choose Dimension in the visible DIMENSION menu (or D), click
+the circle's circumference, click the label position, type an expression and
+press Enter. Placement focuses the canvas value box automatically. Click an
+existing driving value with Dimension active to edit it; invalid expressions
+retain focus, and Escape cancels without editing. A line dimension uses the
+same pick/place/type sequence; two-point dimensions need both points first.
 A drag re-solves live within an 8 ms budget (up to 300 unknowns) and defers to
 release beyond it. `--verify-sketch DIR` drives it with real input and counts every
-click, move and key against a budget (203 checks).
+click, move and key against a budget (390 checks).
 
 Select **Design** in the workspace selector to build a fluid design. Browser
 visibility is display-only; Suppress and feature order are document edits.

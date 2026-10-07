@@ -231,9 +231,11 @@ void SketchPalette::refresh()
                     return;
                 const bool accepted = shell->sketchController->setInput(i, input->text());
                 input->setProperty("sketchInputRejected", !accepted);
-                if (accepted)
-                    shell->sketchController->key(Qt::Key_Return, {});
-                shell->viewport->setFocus();
+                const bool committed = accepted && shell->sketchController->key(Qt::Key_Return, {});
+                if (committed)
+                    shell->viewport->setFocus();
+                else
+                    input->setFocus();
                 changed();
             });
         }
@@ -248,7 +250,15 @@ void SketchPalette::refresh()
         input->show();
         input->raise();
     }
-    hint->setText(view.hint);
+    // Placement completes the pick/place phase. The next keys belong to the
+    // dimension expression without requiring the user to discover Tab first.
+    if (rebuild && inputs.size() == 1 && inputKinds.first() == Fluid::SketchInputKind::Value) {
+        inputs.first()->setFocus(Qt::OtherFocusReason);
+        inputs.first()->selectAll();
+    }
+    hint->setText(shell->sketchController->tool() == Fluid::SketchTool::Select
+                      ? "Select geometry, Shift-click to add, then choose a constraint; Perpendicular needs two lines"
+                      : view.hint);
     hint->show();
     hint->raise();
     const auto &solved = shell->sketchController->status();
@@ -326,8 +336,10 @@ bool SketchPalette::eventFilter(QObject *object, QEvent *event)
         const auto key = static_cast<QKeyEvent *>(event);
         if (key->key() == Qt::Key_Escape) {
             input->setProperty("sketchInputRejected", false);
+            if (shell->sketchController && inputKinds.value(inputs.indexOf(input)) == Fluid::SketchInputKind::Value)
+                shell->sketchController->key(Qt::Key_Escape, {});
             shell->viewport->setFocus();
-            refresh();
+            changed();
             return true;
         }
         if (key->key() == Qt::Key_Tab || key->key() == Qt::Key_Backtab) {
@@ -376,11 +388,15 @@ void SketchPalette::openContextMenu(QPoint point)
             return;
         auto entry = menu.addAction(Theme::icon(spec->icon), title.isEmpty() ? spec->title : title);
         entry->setObjectName(id);
+        if (const auto button = shell->ribbon->button(id)) {
+            entry->setCheckable(button->isCheckable());
+            entry->setChecked(button->isChecked());
+        }
         connect(entry, &QAction::triggered, &menu, [this, id] {
             shell->runRibbonAction(id);
         });
     };
-    for (const auto &tool : QStringList{"line", "rectangle", "circle", "arc", "dimension"})
+    for (const auto &tool : QStringList{"select", "line", "rectangle", "circle", "arc", "dimension"})
         add("design.sketch_tool_" + tool, tool.left(1).toUpper() + tool.mid(1));
     menu.addSeparator();
     for (const auto &spec : Actions::all()) {

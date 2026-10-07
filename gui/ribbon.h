@@ -24,6 +24,7 @@ public:
     void addGroupWidget(const QString &tab, const QString &group, QWidget *widget);
     QToolButton *button(const QString &actionId) const;
     void setActionEnabled(const QString &actionId, bool enabled, const QString &tooltip);
+    void setActionChecked(const QString &actionId, bool checked);
 protected:
     void resizeEvent(QResizeEvent *) override;
 private:

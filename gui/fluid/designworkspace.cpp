@@ -72,6 +72,11 @@ bool sketchConstraintApplicable(const Fluid::Sketch &sketch, const SketchConstra
             *why = "Select a point and a curve";
         return false;
     }
+    if (!selection.constraints.isEmpty()) {
+        if (why)
+            *why = "Select geometry, not constraint labels";
+        return false;
+    }
     Fluid::constraintsForSelection(sketch, action.kind, selection, 0, why);
     return Fluid::constraintApplicable(sketch, action.kind, selection);
 }
@@ -203,6 +208,8 @@ void Shell::finishSketch()
     viewport->setDesignPlanePick(false);
     if (ribbon)
         ribbon->setContextualVisible("SKETCH", false);
+    if (viewport->sketchChanged)
+        viewport->sketchChanged();
     renderDesign();
 }
 
@@ -355,6 +362,9 @@ void Shell::buildDesignWorkspace()
             mode->setCurrentIndex(index);
     };
     viewport->sketchChanged = [this] {
+        const QStringList tools = {"select", "line", "rectangle", "circle", "arc", "dimension"};
+        for (int i = 0; i < tools.size(); ++i)
+            ribbon->setActionChecked("design.sketch_tool_" + tools[i], sketchController && int(sketchController->tool()) == i);
         if (!sketchController)
             return;
         const auto &sketch = sketchController->sketch();

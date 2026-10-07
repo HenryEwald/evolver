@@ -457,9 +457,12 @@ and are unavailable while the engine is running.</p>
 <h2 id="fluid-sketching">Sketching</h2>
 <p>In Design the SKETCH ribbon tab appears while a sketch is being edited. Pick a plane
 (XY, XZ, YZ or a planar face), New sketch, and the local camera turns to it. The
-Sketch Palette beside the viewport lists the tools and their options.</p>
+SKETCH ribbon provides the tools; the Sketch Palette beside the viewport shows
+snapping, construction and display options.</p>
 <p><b>Tools.</b> Line (L), Rectangle (R), Circle (C), Arc (A), Dimension (D) and Select.
-Click in the viewport to place points; Enter commits the shape from the current
+The active tool is highlighted in its ribbon button and menu entry. Choose Select
+before selecting geometry for constraints. Click in the viewport to place points;
+Enter commits the shape from the current
 cursor position or typed values. X toggles Construction on the selection.</p>
 <p><b>Snaps.</b> The cursor snaps within 10 logical pixels to endpoints, centres,
 midpoints, intersections, tangent points, points on a curve and an adaptive grid. The
@@ -470,10 +473,24 @@ matching constraint when committed.</p>
 <p><b>Dimensions.</b> Dimension (D) places a distance, angle, radius or diameter on the
 picked entities and opens an on-canvas value box. Values accept design parameter
 expressions. Tab and Shift-Tab move between boxes and refuse to leave an invalid
-one. Driven (measured) dimensions show the current value without constraining.</p>
+one. For a circle, choose Dimension from the DIMENSION group menu (or press D),
+click the circumference, click the value's position, type an expression such as
+<code>2*r_tank</code>, and press Enter. Placement focuses the value automatically.
+For a line, pick its middle and place the value; for a point distance, pick both
+points before placing it. Radius and diameter must be positive.
+With Dimension active, click an existing driving value to edit its expression.
+Invalid values keep the box focused and explain the error; Escape cancels the
+dimension without changing the design. Driven (measured) dimensions show the
+current value without constraining; an over-constraining new dimension offers
+<b>Make driven</b>.</p>
 <p><b>Constraints by selection.</b> Select entities, then choose a constraint in the
 SKETCH tab or the sketch context menu; only constraints valid for the selection are
-enabled (for example On Curve needs one point and one curve). Drag a free point to
+enabled (for example On Curve needs one point and one curve). To make two lines
+perpendicular, choose Select, click the middle of one line, Shift-click the middle
+of the other, then open CONSTRAINTS and choose Sketch perpendicular. A disabled
+constraint's tooltip explains the selection it needs. The completed constraint is
+one Design Undo; Undo restores the geometry and constraint together. Drag a free
+point to
 move it; the sketch re-solves live, and a slow solve is deferred to release. White is
 fully constrained, blue shows free degrees of freedom, red is conflicting.</p>
 <p><b>Keys.</b> L, R, C, A, D choose a tool; X toggles Construction; Delete or Backspace

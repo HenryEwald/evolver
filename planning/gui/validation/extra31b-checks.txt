@@ -1,0 +1,49 @@
+Extra31b: sketch tool selection, constraints and dimensions
+Base: 2895c4ab9c0318ad19f6323d8ec29bfe2861cdef
+Pinned GUI: Qt6.8.3 / MinGW-w64 GCC13.1.0 / build-21-gui
+
+Fail-first production pointer/menu route: sketch FAIL90/108.
+No tool QAction was checkable; dimension placement left viewport focus and dropped immediate typing.
+Perpendicular already solved through the visible menu when two lines were selected, including exact Undo.
+Fail-first focused controller suite: 73 passed,4 failed.
+
+Final build: cmake --build build-21-gui --parallel 2; both GUI targets built.
+Final units: ctest --test-dir build-21-gui -R gui-unit --output-on-failure
+1/1 test passed;53 suites,1291 passed,0 failed;15.41s.
+Full sketch: PASS390/390,101s.
+Design-start: PASS10/10,3s.
+Design-layout: first FAIL162/163 because scale2 child had focus none;
+isolated retry PASS163/163,41s, including scale1.5 and2 children.
+Focused sketch: scales1/1.5/2 PASS192/192 each;12s/15s/19s.
+Usability input budget:34 clicks,1 move,11 keys,15 typed characters.
+Perpendicular dot:8.0948581171469414e-10 (<1e-9).
+Diameter radius:7.9999999999980025;error:-1.9975132659055816e-12;
+relative error:2.4968915823819771e-13;solver residual:3.9950265318111633e-12.
+New dimension geometry uses relative1e-12, matching the existing route convention.
+Existing absolute1e-12 radius40,driving/driven,physics and fresh CLI checks pass unchanged.
+Caption metric: Fusion12 logical pixels;separate6px text gap;complete labels/arrows at all nine size/scale combinations.
+git diff --check: PASS.
+
+Raw evidence is intentionally untracked, as specified by regressions.ps1:
+planning/gui/validation/extra31b-before/sketch/
+planning/gui/validation/extra31b-iteration3/sketch/
+planning/gui/validation/extra31b-iteration4/sketch/
+planning/gui/validation/extra31b-iteration6/sketch/
+planning/gui/validation/extra31b-final-regressions/{sketch,design-layout,design-start}/
+planning/gui/validation/extra31b-final-layout-retry/design-layout/
+planning/gui/validation/extra31b-final-labelled-scale1.5/sketch/
+planning/gui/validation/extra31b-final-labelled-scale2/sketch/
+
+Final sketch captures at scale1 are in extra31b-final-regressions/sketch;
+scales1.5/2 are in extra31b-final-labelled-scale1.5/sketch and extra31b-final-labelled-scale2/sketch.
+usability-sketch-{1366x768,1600x960,1920x1080}*.png: active Dimension and caption spacing.
+usability-perpendicular*.png: selected constrained lines and selection guidance.
+usability-diameter-expression*.png: visible selected tool and immediately typed expression.
+usability-diameter*.png: solved driving diameter.
+usability-popup-{CREATE,CONSTRAINTS,DIMENSION}.png: direct QMenu grabs.
+For each state,plain .png is the unchanged ordinary window grab;
+-framebuffer.png is the raw real OpenGL framebuffer;
+-composited.png is supplemental framebuffer plus actual sibling overlay composition.
+The plain QWidget grab omits QPainter/OpenGL sketch annotations;it is not substituted or described as a live screen capture.
+Earlier iteration/final-scale captures before explicit suffixing are supplemental compositions where noted in the report.
+No production renderer,Browser,plane,color,arrowhead,bridge,protocol or src changes.

@@ -27,6 +27,9 @@
 #include <QRegularExpression>
 #include <QTextStream>
 #include <QToolButton>
+#include <QMenu>
+#include <QTimer>
+#include <QPainter>
 #include <QTreeWidgetItemIterator>
 #include <QWindow>
 #include <QtTest/QTest>
@@ -50,6 +53,25 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
     auto save = [&](const QString &name, const QByteArray &bytes) {
         QFile f(out.filePath(name));
         return f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size();
+    };
+    auto captureSketch = [&](const QString &name) {
+        // QWidget::grab omits QPainter annotations on this QOpenGLWidget.
+        // Compose its real framebuffer and then render its sibling overlays
+        // so the whole-window evidence contains the actual geometry as well.
+        auto picture = shell.grab();
+        const bool windowSaved = picture.save(out.filePath(name + ".png"));
+        const auto framebuffer = shell.viewport->grabFramebuffer();
+        const bool framebufferSaved = framebuffer.save(out.filePath(name + "-framebuffer.png"));
+        QPainter painter(&picture);
+        const QRect area(shell.viewport->mapTo(&shell, QPoint()), shell.viewport->size());
+        painter.drawImage(area, framebuffer);
+        const auto centre = shell.viewport->parentWidget();
+        for (auto overlay : centre->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly)) {
+            if (overlay != shell.viewport && overlay->isVisible())
+                overlay->render(&painter, overlay->mapTo(&shell, QPoint()));
+        }
+        painter.end();
+        return picture.save(out.filePath(name + "-composited.png")) && windowSaved && framebufferSaved;
     };
     auto wait = [&](auto predicate, int limit = 30000) {
         QElapsedTimer clock;
@@ -205,6 +227,223 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         check(shell.sketchController && shell.viewport->sketchController == shell.sketchController.get(), "controller and viewport attached");
         check(shell.viewport->hud && !shell.viewport->hud->isVisible(), "HUD hidden while sketching");
     };
+    auto windowClick = [&](QPointF p, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+        const auto pixel = shell.viewport->sketchPixel(p).toPoint();
+        check(shell.viewport->rect().contains(pixel), "natural sketch click inside viewport");
+        QTest::mouseClick(shell.windowHandle(), Qt::LeftButton, modifiers, shell.viewport->mapTo(&shell, pixel));
+        ++clicks;
+        QTest::qWait(50);
+    };
+    auto visibleAction = [&](const QString &id) {
+        auto control = shell.ribbon->button(id);
+        check(control && control->isVisible() && control->isEnabled(), "production visible ribbon action " + id);
+        if (control && control->isVisible() && control->isEnabled())
+            QTest::mouseClick(shell.windowHandle(), Qt::LeftButton, Qt::NoModifier, control->mapTo(&shell, control->rect().center()));
+        ++clicks;
+        QTest::qWait(50);
+    };
+    auto menuAction = [&](const QString &group, const QString &id, bool keyboard = false) {
+        auto label = shell.ribbon->findChild<QToolButton *>("ribbonGroupLabel_SKETCH_" + group);
+        check(label && label->isVisible() && label->menu(), "visible sketch group menu " + group);
+        if (!label || !label->isVisible() || !label->menu())
+            return;
+        auto target = shell.ribbon->button(id)->defaultAction();
+        check(label->menu()->actions().contains(target) && target->isEnabled(), "reachable enabled menu action " + id);
+        QTimer::singleShot(100, &shell, [&, label, target] {
+            check(label->menu()->isVisible(), "production menu opened by pointer " + group);
+            check(captureSketch("usability-menu-" + group), "sketch menu capture " + group);
+            check(label->menu()->grab().save(out.filePath("usability-popup-" + group + ".png")), "menu popup capture " + group);
+            QTest::mouseClick(label->menu()->windowHandle(), Qt::LeftButton, Qt::NoModifier, label->menu()->actionGeometry(target).center());
+            ++clicks;
+        });
+        if (keyboard) {
+            label->setFocus(Qt::TabFocusReason);
+            QTest::keyClick(label, Qt::Key_Space);
+            ++keys;
+        } else {
+            QTest::mouseClick(shell.windowHandle(), Qt::LeftButton, Qt::NoModifier, label->mapTo(&shell, label->rect().center()));
+            ++clicks;
+        }
+        QTest::qWait(200);
+    };
+    auto selectedTool = [&](SketchTool expected, const QString &where) {
+        int checked = 0;
+        const QStringList names = {"select", "line", "rectangle", "circle", "arc", "dimension"};
+        for (int i = 0; i < names.size(); ++i) {
+            auto control = shell.ribbon->button("design.sketch_tool_" + names[i]);
+            checked += control->isChecked();
+            check(control->isChecked() == (i == int(expected)) && control->defaultAction()->isChecked() == control->isChecked(), "tool state " + names[i] + " " + where);
+        }
+        check(checked == 1 && shell.sketchController->tool() == expected, "one controller tool selected " + where);
+    };
+    if (!qEnvironmentVariableIsSet("EVOLVER_SKETCH_CHILD") && !qEnvironmentVariableIsSet("EVOLVER_SKETCH_CIRCLE_CHILD")) {
+        start(7);
+        const auto emptyBytes = shell.design.serialize();
+        const int emptyUndo = shell.designUndo.index();
+        selectedTool(SketchTool::Select, "start");
+        auto perpendicularButton = shell.ribbon->button("design.sketch_constraint_perpendicular");
+        check(!perpendicularButton->isEnabled() && perpendicularButton->toolTip().contains("two lines"), "invalid perpendicular selection disabled with guidance");
+        menuAction("CREATE", "design.sketch_tool_select", true);
+        menuAction("CREATE", "design.sketch_tool_line");
+        selectedTool(SketchTool::Line, "visible menu");
+        check(shell.design.serialize() == emptyBytes && shell.designUndo.index() == emptyUndo, "tool selection changes no document or Undo");
+        windowClick({-45, -15}, Qt::ShiftModifier);
+        windowClick({-30, -5}, Qt::ShiftModifier);
+        visibleAction("design.sketch_tool_select");
+        selectedTool(SketchTool::Select, "visible ribbon");
+        key(Qt::Key_L);
+        selectedTool(SketchTool::Line, "shortcut after ribbon");
+        windowClick({-20, -15}, Qt::ShiftModifier);
+        windowClick({-13, 0}, Qt::ShiftModifier);
+        key(Qt::Key_Escape);
+        key(Qt::Key_Escape);
+        selectedTool(SketchTool::Select, "Escape");
+        windowClick({-37.5, -10});
+        check(!perpendicularButton->isEnabled(), "one line cannot activate perpendicular");
+        windowClick({-16.5, -7.5}, Qt::ShiftModifier);
+        check(shell.sketchController->view().selection.entities.size() == 2 && perpendicularButton->isEnabled(), "two pointer-selected lines enable perpendicular");
+        const auto beforeConstraint = shell.design.serialize();
+        const int constraintUndo = shell.designUndo.index();
+        menuAction("CONSTRAINTS", "design.sketch_constraint_perpendicular");
+        const auto &sketch = shell.design.sketches.last();
+        bool perpendicular = false;
+        for (const auto &c : sketch.constraints)
+            perpendicular |= c.kind == ConstraintKind::Perpendicular && c.refs == QVector<int>{sketch.entities[0].id, sketch.entities[1].id};
+        const auto u = pointPosition(sketch, sketch.entities[0].b) - pointPosition(sketch, sketch.entities[0].a);
+        const auto v = pointPosition(sketch, sketch.entities[1].b) - pointPosition(sketch, sketch.entities[1].a);
+        log << "usability perpendicular dot " << QPointF::dotProduct(u, v) << '\n';
+        check(perpendicular && std::fabs(QPointF::dotProduct(u, v)) < 1e-9 && shell.designUndo.index() == constraintUndo + 1, "visible menu solves perpendicular with one Undo at 1e-9");
+        check(captureSketch("usability-perpendicular"), "perpendicular interaction capture");
+        check(shell.viewport->grabFramebuffer().save(out.filePath("usability-perpendicular-viewport.png")), "perpendicular framebuffer capture");
+        visibleAction("design.undo");
+        check(shell.design.serialize() == beforeConstraint, "constraint Undo restores exact bytes");
+        selectedTool(SketchTool::Select, "Undo");
+        visibleAction("design.redo");
+        selectedTool(SketchTool::Select, "Redo");
+        start(7);
+        visibleAction("design.sketch_tool_circle");
+        windowClick({30, 10});
+        move({35, 10});
+        windowClick({35, 10});
+        menuAction("DIMENSION", "design.sketch_tool_dimension");
+        selectedTool(SketchTool::Dimension, "dimension menu");
+        windowClick({35, 10});
+        windowClick({42, 20});
+        check(QApplication::focusWidget() == shell.findChild<QLineEdit *>("sketchInput_0"), "dimension placement immediately focuses value for typing");
+        if (qobject_cast<QLineEdit *>(QApplication::focusWidget())) {
+            type("2*8");
+            check(captureSketch("usability-diameter-expression"), "focused diameter expression capture");
+            key(Qt::Key_Return);
+        }
+        bool diameter = false;
+        for (const auto &c : shell.design.sketches.last().constraints)
+            diameter |= c.kind == ConstraintKind::Diameter && c.expression == "2*8" && !c.driven;
+        const double diameterRadius = shell.design.sketches.last().entities.first().radius;
+        log << "usability diameter radius " << diameterRadius << " error " << diameterRadius - 8 << " relative " << std::fabs(diameterRadius - 8) / 8 << " residual " << shell.sketchController->status().residual << '\n';
+        check(diameter && std::fabs(diameterRadius - 8) / 8 <= 1e-12, "visible menu diameter expression drives radius eight at relative 1e-12");
+        check(captureSketch("usability-diameter"), "diameter interaction capture");
+        check(shell.viewport->grabFramebuffer().save(out.filePath("usability-diameter-viewport.png")), "diameter framebuffer capture");
+        const auto diameterBytes = shell.design.serialize();
+        const int diameterUndo = shell.designUndo.index();
+        const auto label = shell.sketchController->view().dimensions.first().label;
+        windowClick(label);
+        check(QApplication::focusWidget() == shell.findChild<QLineEdit *>("sketchInput_0"), "canvas dimension click focuses its expression");
+        if (qobject_cast<QLineEdit *>(QApplication::focusWidget())) {
+            type("unknown+");
+            key(Qt::Key_Return);
+            check(QApplication::focusWidget() == shell.findChild<QLineEdit *>("sketchInput_0") && shell.design.serialize() == diameterBytes && shell.designUndo.index() == diameterUndo, "invalid dimension retains focus and exact document without Undo");
+            key(Qt::Key_Escape);
+            check(shell.sketchController->view().inputs.isEmpty() && QApplication::focusWidget() == shell.viewport && shell.design.serialize() == diameterBytes, "dimension Escape cancels without edit and returns viewport focus");
+            windowClick(label);
+            type("20");
+            key(Qt::Key_Return);
+            check(shell.design.sketches.last().constraints.size() == 2 && shell.design.sketches.last().constraints.last().expression == "20" && std::fabs(shell.design.sketches.last().entities.first().radius - 10) / 10 <= 1e-12 && shell.designUndo.index() == diameterUndo + 1, "canvas diameter edit changes existing driving dimension once at relative 1e-12");
+            const auto editedDiameter = shell.design.serialize();
+            visibleAction("design.undo");
+            check(shell.design.serialize() == diameterBytes, "canvas dimension Undo restores exact previous geometry and expression");
+            selectedTool(SketchTool::Dimension, "dimension Undo");
+            visibleAction("design.redo");
+            check(shell.design.serialize() == editedDiameter, "canvas dimension Redo restores exact edited bytes");
+            selectedTool(SketchTool::Dimension, "dimension Redo");
+        }
+        QTimer::singleShot(100, &shell, [&] {
+            auto menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+            check(menu && menu->isVisible(), "production sketch context menu opens");
+            if (!menu)
+                return;
+            QAction *select = nullptr;
+            for (auto entry : menu->actions()) {
+                if (entry->objectName() == "design.sketch_tool_dimension")
+                    check(entry->isChecked(), "context menu marks controller Dimension");
+                if (entry->objectName() == "design.sketch_tool_select")
+                    select = entry;
+            }
+            check(select != nullptr, "context menu offers Select");
+            if (select)
+                QTest::mouseClick(menu->windowHandle(), Qt::LeftButton, Qt::NoModifier, menu->actionGeometry(select).center());
+            else
+                menu->close();
+            ++clicks;
+        });
+        const auto contextPoint = shell.viewport->sketchPixel({-20, -20}).toPoint();
+        QTest::mouseClick(shell.windowHandle(), Qt::RightButton, Qt::NoModifier, shell.viewport->mapTo(&shell, contextPoint));
+        ++clicks;
+        QTest::qWait(200);
+        selectedTool(SketchTool::Select, "context menu");
+        start(7);
+        visibleAction("design.sketch_tool_line");
+        windowClick({-20, -10}, Qt::ShiftModifier);
+        windowClick({-8, -2}, Qt::ShiftModifier);
+        key(Qt::Key_Escape);
+        key(Qt::Key_D);
+        selectedTool(SketchTool::Dimension, "D shortcut");
+        windowClick({-14, -6});
+        windowClick({-14, 5});
+        check(QApplication::focusWidget() == shell.findChild<QLineEdit *>("sketchInput_0"), "line dimension placement focuses expression");
+        if (qobject_cast<QLineEdit *>(QApplication::focusWidget())) {
+            type("18");
+            key(Qt::Key_Return);
+        }
+        const auto &lineSketch = shell.design.sketches.last();
+        const auto &line = lineSketch.entities.first();
+        check(lineSketch.constraints.last().kind == ConstraintKind::Distance && lineSketch.constraints.last().expression == "18" && std::fabs(QLineF(pointPosition(lineSketch, line.a), pointPosition(lineSketch, line.b)).length() - 18) / 18 <= 1e-12, "line driving dimension solves to eighteen at relative 1e-12");
+        for (const auto &size : {QSize(1366, 768), QSize(1600, 960), QSize(1920, 1080)}) {
+            shell.setMinimumSize(size);
+            shell.resize(size);
+            QTest::qWait(200);
+            bool spacing = true;
+            for (auto caption : shell.ribbon->findChildren<QToolButton *>()) {
+                if (!caption->objectName().startsWith("ribbonGroupLabel_SKETCH_") || !caption->isVisible())
+                    continue;
+                const int indicator = caption->property("menuIndicatorWidth").toInt();
+                const int textWidth = caption->fontMetrics().horizontalAdvance(caption->text());
+                spacing &= indicator > 0 && caption->width() >= textWidth + indicator + 6 && caption->parentWidget()->rect().contains(caption->geometry());
+                log << "sketch caption " << caption->text() << " width " << caption->width() << " text " << textWidth << " indicator " << indicator << '\n';
+            }
+            const auto dimensions = QString::number(size.width()) + "x" + QString::number(size.height());
+            check(spacing, "SKETCH text and real menu indicators fit " + dimensions);
+            check(captureSketch("usability-sketch-" + dimensions), "selected tool spacing capture " + dimensions);
+        }
+        visibleAction("design.sketch_finish");
+        int checkedAfterFinish = 0;
+        for (const auto &name : QStringList{"select", "line", "rectangle", "circle", "arc", "dimension"})
+            checkedAfterFinish += shell.ribbon->button("design.sketch_tool_" + name)->isChecked();
+        check(checkedAfterFinish == 0, "Finish clears all tool indications");
+        start();
+        visibleAction("design.sketch_tool_arc");
+        mode->setCurrentIndex(0);
+        check(!shell.sketchController && !shell.ribbon->button("design.sketch_tool_arc")->isChecked(), "workspace switch clears active tool indication");
+        mode->setCurrentIndex(2);
+        shell.setMinimumSize(1600, 960);
+        shell.resize(1600, 960);
+        budget("visible sketch usability", 34, 1, 11, 15);
+        if (qEnvironmentVariableIsSet("EVOLVER_SKETCH_USABILITY_CHILD")) {
+            log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';
+            return passed ? 0 : 1;
+        }
+        shell.applyDesignEdit(initial, "Sketch regression fixture after usability");
+        shell.designUndo.clear();
+    }
     auto rectangle = [&](const QString &width, const QString &height) {
         key(Qt::Key_R);
         click({0, 0});

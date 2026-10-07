@@ -56,6 +56,27 @@ UNIT_SUITE(sketchController)
 {
     {
         Harness h;
+        h.controller.setTool(SketchTool::Circle);
+        h.click({20, 0});
+        h.click({25, 0});
+        h.controller.setTool(SketchTool::Dimension);
+        h.click({25, 0});
+        h.click({30, 8});
+        const int before = int(h.keys.size());
+        u.check(!h.controller.setInput(0, "-4"), "negative diameter input is refused");
+        u.check(!h.controller.key(Qt::Key_Return, Qt::NoModifier), "invalid diameter cannot fall back to measured value");
+        u.check(h.keys.size() == before, "invalid diameter commits nothing");
+        u.check(h.controller.setInput(0, "16") && h.controller.key(Qt::Key_Return, Qt::NoModifier), "corrected diameter commits");
+        const auto dimension = h.controller.view().dimensions.first();
+        const int constraints = int(h.controller.sketch().constraints.size());
+        h.click(dimension.label);
+        u.check(h.controller.view().inputs.size() == 1, "Dimension picks an existing canvas value for editing");
+        u.check(h.controller.setInput(0, "20") && h.controller.key(Qt::Key_Return, Qt::NoModifier), "canvas diameter edit commits");
+        u.check(h.controller.sketch().constraints.size() == constraints && h.controller.sketch().constraints.last().id == dimension.constraintId, "editing replaces the existing dimension identity");
+        u.near(h.controller.sketch().entities.first().radius / 10, 1, 1e-12, "edited diameter drives circle radius within relative 1e-12");
+    }
+    {
+        Harness h;
         h.controller.setTool(SketchTool::Line);
         h.click({0.1, 0.1});
         h.click({10, 0.1});
