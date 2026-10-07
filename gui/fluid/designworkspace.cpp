@@ -3,11 +3,11 @@
 #include "../ribbon.h"
 #include "../docktitle.h"
 #include "designcommands.h"
+#include "browseroverlay.h"
 #include "units.h"
 #include <QAction>
 #include <QComboBox>
 #include <QDockWidget>
-#include <QDropEvent>
 #include <QFileInfo>
 #include <QMenu>
 #include <QMenuBar>
@@ -20,34 +20,9 @@
 #include <QToolBar>
 #include <QTreeWidget>
 
-namespace {
-class DesignTree : public QTreeWidget {
-public:
-    std::function<void()> reordered;
-    void dropEvent(QDropEvent *e) override {
-        auto selected=currentItem();
-        if(!selected || !selected->parent() || selected->parent()->text(0)!="Features") {
-            e->ignore();
-            return;
-        }
-        auto parent=selected->parent();
-        auto target=itemAt(e->position().toPoint());
-        if(!target || target->parent()!=parent) {
-            e->ignore();
-            return;
-        }
-        const int to=parent->indexOfChild(target);
-        parent->takeChild(parent->indexOfChild(selected));
-        parent->insertChild(to,selected);
-        e->accept();
-        if(reordered) reordered();
-    }
-};
-}
-
 void Shell::buildDesignWorkspace()
 {
-    if(designDock) return;
+    if(browser) return;
     ribbon = new RibbonBar(Ribbon::build(Actions::all()));
     ribbon->setObjectName("designRibbon");
     ribbon->triggered = [this](const QString &id) {
@@ -77,22 +52,18 @@ void Shell::buildDesignWorkspace()
             mode->setItemText(2,clean?"Design":"Design *");
         renderFiles();
     });
-    auto tree=new DesignTree;
-    tree->setObjectName("designTree");
-    tree->setHeaderHidden(true);
-    tree->setDragDropMode(QAbstractItemView::InternalMove);
-    tree->setContextMenuPolicy(Qt::CustomContextMenu);
-    designDock=new QDockWidget("Browser",this);
-    designDock->setObjectName("designBrowser");
-    designDock->setWidget(tree);
-    addDockWidget(Qt::LeftDockWidgetArea,designDock);
+    browser = new BrowserOverlay(viewportCentre);
+    browser->setObjectName("designBrowser");
+    browser->tree()->setObjectName("designTree");
+    browser->hide();
+    browser->raise();
+    auto tree = browser->tree();
     auto scroll=new QScrollArea;
     scroll->setWidgetResizable(true);
     propertiesDock=new QDockWidget("Properties",this);
     propertiesDock->setObjectName("designProperties");
     propertiesDock->setWidget(scroll);
     addDockWidget(Qt::RightDockWidgetArea,propertiesDock);
-    DockTitle::install(designDock);
     DockTitle::install(propertiesDock);
     connect(tree,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem *item) {
         designSelection=item?item->data(0,Qt::UserRole).toString():QString();
@@ -142,7 +113,7 @@ void Shell::buildDesignWorkspace()
     auto redo=designUndo.createRedoAction(this,"Design Redo");
     redo->setObjectName("designRedo");
     edit->addAction(redo);
-    for(auto widget:{static_cast<QWidget *>(designDock),static_cast<QWidget *>(propertiesDock),static_cast<QWidget *>(viewport)}) {
+    for(auto widget:{static_cast<QWidget *>(browser),static_cast<QWidget *>(propertiesDock),static_cast<QWidget *>(viewport)}) {
         for(bool back:{true,false}) {
             auto shortcut=new QShortcut(QKeySequence(back?"Ctrl+Z":"Ctrl+Y"),widget);
             shortcut->setObjectName(back?"designUndoShortcut":"designRedoShortcut");
@@ -157,7 +128,6 @@ void Shell::buildDesignWorkspace()
     }
     designUndo.setClean();
     renderDesign();
-    designDock->hide();
     propertiesDock->hide();
     buildDesignTools();
     viewport->designPicked=[this](const auto &pick){pickDesignFace(pick);};
@@ -219,14 +189,14 @@ void Shell::buildDesignWorkspace()
 
 void Shell::setDesignMode(bool on)
 {
-    if(on && !designDock) buildDesignWorkspace();
-    if(!designDock || designMode==on) return;
+    if(on && !browser) buildDesignWorkspace();
+    if(!browser || designMode==on) return;
     designMode=on;
     if(!on)viewport->sketchOverlay.reset();
     viewport->setCameraMode(on?CameraMode::Local:CameraMode::Engine);
     // Preserve the user's dock layout while the design owns the centre view.
     for(auto dock:findChildren<QDockWidget *>()) {
-        if(dock==designDock || dock==propertiesDock) continue;
+        if(dock==propertiesDock) continue;
         if(on) {
             dock->setProperty("beforeDesignVisible",dock->isVisible());
             dock->hide();
@@ -244,10 +214,10 @@ void Shell::setDesignMode(bool on)
     ribbonHost->setVisible(on);
     if (on)
         ribbon->setDocumentName(designPath.isEmpty() ? "Untitled" : QFileInfo(designPath).fileName());
-    designDock->setVisible(on);
+    browser->setVisible(on);
     propertiesDock->setVisible(on);
     designTools->setVisible(on);
-    if(on)resizeDocks({designDock,propertiesDock},{220,330},Qt::Horizontal);
+    if(on)resizeDocks({propertiesDock},{330},Qt::Horizontal);
     for(auto shortcut:findChildren<QShortcut *>()) {
         if(shortcut->objectName().startsWith("design")) shortcut->setEnabled(on);
         if(shortcut->objectName().startsWith("author")) shortcut->setEnabled(!on);

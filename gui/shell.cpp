@@ -52,8 +52,10 @@ Shell::Shell()
     viewport = new Viewport(this);
     // Keep the OpenGL widget's parent stable when a workspace adds tool tabs.
     // Reparenting an exposed QOpenGLWidget destroys its native GL context.
-    auto viewportCentre=new QWidget(this);auto viewportLayout=new QVBoxLayout(viewportCentre);
-    viewportLayout->setContentsMargins(0,0,0,0);viewportLayout->addWidget(viewport);
+    viewportCentre=new QWidget(this);
+    auto viewportLayout=new QVBoxLayout(viewportCentre);
+    viewportLayout->setContentsMargins(0,0,0,0);
+    viewportLayout->addWidget(viewport);
     setCentralWidget(viewportCentre);
     auto dock = [this](const QString &title, const QString &name, QWidget *content,
                        Qt::DockWidgetArea area) {

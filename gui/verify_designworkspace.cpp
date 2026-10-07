@@ -58,7 +58,8 @@ int verifyDesignWorkspace(Shell &shell,Engine &engine,const QString &directory)
     const auto empty=shell.design.serialize();const auto initial=shell.design;
     auto mode=shell.findChild<QComboBox *>("workspaceMode");check(mode&&mode->count()==3,"three workspace modes");if(!mode)return 1;
     mode->setCurrentIndex(2);QTest::qWait(100);
-    check(shell.designMode&&v.cameraMode==CameraMode::Local&&shell.designDock->isVisible()&&shell.propertiesDock->isVisible(),"Design Browser and Properties with local camera");
+    const auto browser = shell.findChild<QWidget *>("designBrowser");
+    check(shell.designMode&&v.cameraMode==CameraMode::Local&&browser&&browser->isVisible()&&shell.propertiesDock->isVisible(),"Design Browser and Properties with local camera");
     auto tabs=shell.findChild<QTabBar *>("designTabs");check(tabs&&tabs->count()==7&&tabs->tabText(0)=="Create"&&tabs->tabText(1)=="Modify"&&tabs->tabText(2)=="Fluid"&&tabs->tabText(3)=="Mesh"&&tabs->tabText(4)=="Study"&&tabs->tabText(5)=="Sketch"&&tabs->tabText(6)=="Results","FM2 tool tabs retained in order with FM5 Sketch and FM6 Results added");if(!tabs)return 1;
     auto click=[&](QString name){wait([&]{auto w=shell.findChild<QWidget *>(name);return w&&w->isVisible();},1000);
         auto w=shell.findChild<QWidget *>(name);check(w&&w->isVisible(),"production control "+name);if(w)QTest::mouseClick(w,Qt::LeftButton);QTest::qWait(30);};

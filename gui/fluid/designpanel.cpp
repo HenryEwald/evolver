@@ -1,5 +1,6 @@
 #include "../shell.h"
 #include "designcommands.h"
+#include "browseroverlay.h"
 #include "evaluator.h"
 #include "designscene.h"
 #include "vecmath.h"
@@ -47,7 +48,7 @@
 namespace {
 const QStringList roles={"Liquid","Gas","Wall","Pinned edge","Ghost"};
 const QStringList kinds={"Box","Cylinder","Sphere","Spherical cap","Plate","Rod","Ring","Cylindrical tank","Box tank","Extrude","Revolve"};
-const QStringList icons={"droplet","circle-dot","box","pin","square-dashed"};
+const QStringList icons={"ev-liquid","ev-bubble","ev-wall","ev-pinned","ev-ghost"};
 int fieldId(const QString &id,const QString &field) {
     static QHash<QString,int> fields;const auto key=id+"/"+field;
     if(!fields.contains(key))fields[key]=int(fields.size());
@@ -96,12 +97,17 @@ void Shell::pickDesignFace(const Fluid::DesignPick &pick)
 
 void Shell::renderDesign()
 {
-    if(!designDock) return;
-    auto tree=findChild<QTreeWidget *>("designTree");
-    tree->blockSignals(true); tree->clear();
+    if(!browser) return;
+    auto tree=browser->tree();
+    tree->blockSignals(true);
+    tree->clear();
     for(const auto &name:QStringList{"Parameters","Fluids","Sketches","Features"}) {
-        auto item=new QTreeWidgetItem(tree,{name}); item->setFlags(item->flags()&~Qt::ItemIsDragEnabled);
+        auto item=new QTreeWidgetItem(tree,{name});
+        item->setFlags(item->flags()&~Qt::ItemIsDragEnabled);
     }
+    tree->topLevelItem(0)->setIcon(0,Theme::icon("ev-parameter"));
+    tree->topLevelItem(1)->setIcon(0,Theme::icon("ev-fluids"));
+    tree->topLevelItem(2)->setIcon(0,Theme::icon("ev-sketch"));
     auto add=[&](int group,const QString &name,const Fluid::Id &id) {
         auto item=new QTreeWidgetItem(tree->topLevelItem(group),{name}); item->setData(0,Qt::UserRole,id);
         if(id==designSelection) tree->setCurrentItem(item);
@@ -112,7 +118,8 @@ void Shell::renderDesign()
     for(const auto &s:design.sketches) add(2,s.name,s.id);
     for(const auto &f:design.features) {
         auto item=add(3,f.name+(f.suppressed?" (suppressed)":""),f.id);
-        item->setIcon(0,Theme::icon(icons[int(f.role)])); item->setCheckState(0,designHidden.contains(f.id)?Qt::Unchecked:Qt::Checked);
+        item->setIcon(0,Theme::icon(icons[int(f.role)]));
+        item->setCheckState(0,designHidden.contains(f.id)?Qt::Unchecked:Qt::Checked);
     }
     tree->expandAll(); tree->blockSignals(false);
     auto scroll=static_cast<QScrollArea *>(propertiesDock->widget());
@@ -205,6 +212,7 @@ void Shell::renderDesign()
         }
     }
     if(designTools)renderDesignTools();
+    browser->updateMask();
 }
 
 void Shell::buildDesignTools()
@@ -240,7 +248,17 @@ bool Shell::runDesignAction(const QString &id)
 {
     if (id == "design.undo" || id == "design.redo")
         return runRibbonAction(id);
-    if(id.startsWith("design.sketch_")){if(!designDock)buildDesignWorkspace();if(!designMode)if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(2);if(auto tabs=findChild<QTabBar *>("designTabs"))for(int i=0;i<tabs->count();++i)if(tabs->tabText(i)=="Sketch")tabs->setCurrentIndex(i);return runSketchAction(id);}
+    if(id.startsWith("design.sketch_")) {
+        if(!browser)buildDesignWorkspace();
+        if(!designMode)
+            if(auto mode=findChild<QComboBox *>("workspaceMode"))
+                mode->setCurrentIndex(2);
+        if(auto tabs=findChild<QTabBar *>("designTabs"))
+            for(int i=0;i<tabs->count();++i)
+                if(tabs->tabText(i)=="Sketch")
+                    tabs->setCurrentIndex(i);
+        return runSketchAction(id);
+    }
     if(id=="design.fill_tank") {
         const auto tanks=findChild<QComboBox *>("designFillTank"),fluids=findChild<QComboBox *>("designFillFluid");
         const auto height=findChild<QLineEdit *>("designFillHeight");const auto fraction=findChild<QCheckBox *>("designFillFraction");
@@ -249,7 +267,7 @@ bool Shell::runDesignAction(const QString &id)
         if(!fill){statusBar()->showMessage(why);return false;}auto after=design;after.features.append(*fill);designSelection=fill->id;applyDesignEdit(after,"Fill tank");return true;
     }
     if(id.startsWith("design.study_")) {
-        if(!designDock)buildDesignWorkspace();
+        if(!browser)buildDesignWorkspace();
         const auto operation=id.mid(13);
         if(operation=="generate")return generateDesignStudy();
         if(operation=="preview"){previewDesignStudy();return true;}
@@ -260,7 +278,7 @@ bool Shell::runDesignAction(const QString &id)
         return false;
     }
 
-    if(!designDock) buildDesignWorkspace();
+    if(!browser) buildDesignWorkspace();
     if(!designMode)if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(2);
     const auto operation=id.section('.',1);
     if (operation.startsWith("role_")) {
@@ -409,7 +427,7 @@ bool Shell::newDesignFromTemplate(const QString &resource,QString *why)
 {
     auto loaded=Fluid::loadTemplate(resource,why);if(!loaded)return false;
     if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
-    if(!designDock)buildDesignWorkspace();
+    if(!browser)buildDesignWorkspace();
     if(!designMode)if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(2);
     // A template is a new, unsaved design: Save As names it before Apply.
     design=*loaded;sketchEditing.clear();sketchPending.clear();sketchRefs.clear();designPath.clear();designSelection.clear();designHidden.clear();designMeshPreview=false;designUndo.clear();designUndo.setClean();

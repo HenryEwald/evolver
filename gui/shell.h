@@ -44,6 +44,7 @@ class QTableWidget;
 class QTemporaryDir;
 class StartupDialog;
 class RibbonBar;
+class BrowserOverlay;
 class QToolBar;
 
 class Shell : public QMainWindow
@@ -87,6 +88,8 @@ public:
     Fluid::FluidDesign design=Fluid::FluidDesign::empty();
     QUndoStack designUndo;
     QDockWidget *designDock=nullptr, *propertiesDock=nullptr;
+    BrowserOverlay *browser = nullptr;
+    QWidget *viewportCentre = nullptr;
     QWidget *designTools=nullptr;
     RibbonBar *ribbon = nullptr;
     QToolBar *ribbonHost = nullptr;
