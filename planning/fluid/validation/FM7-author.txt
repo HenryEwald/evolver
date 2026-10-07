@@ -1,0 +1,658 @@
+PASS real engine ready
+PASS real window exposed
+PASS New design action
+PASS field designProperty_design_name
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item drop_volume
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item theta
+PASS field designProperty_expression
+PASS control designCreate_4Button
+PASS field designProperty_name
+PASS Browser item Plate
+PASS field designProperty_dim_depth
+PASS field designProperty_dim_thickness
+PASS field designProperty_dim_width
+PASS control designCreate_3Button
+PASS field designProperty_name
+PASS Browser item Drop
+PASS field designProperty_dim_contact_angle
+PASS field designProperty_dim_radius
+PASS field designProperty_target_volume
+PASS Browser item Plate
+PASS field designProperty_theta_c5868c91-98f7-43d3-a143-4c6aa46c311e
+PASS field design_meshLength
+PASS field design_studyRefinements
+PASS field design_studyRefinements
+PASS saved 01-sessile-drop.evfd
+PASS 01-sessile-drop.evfd generates:
+PASS New design action
+PASS field designProperty_design_name
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item drop_volume
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item theta
+PASS field designProperty_expression
+PASS control designCreate_4Button
+PASS field designProperty_name
+PASS Browser item Plate
+PASS field designProperty_dim_depth
+PASS field designProperty_dim_thickness
+PASS field designProperty_dim_width
+PASS control designCreate_3Button
+PASS field designProperty_name
+PASS Browser item Drop
+PASS field designProperty_dim_contact_angle
+PASS field designProperty_dim_radius
+PASS field designProperty_target_volume
+PASS Browser item Plate
+PASS field designProperty_origin_x
+PASS field designProperty_origin_y
+PASS field designProperty_origin_z
+PASS field designProperty_axis_x
+PASS field designProperty_axis_y
+PASS field designProperty_axis_z
+PASS field designProperty_angle
+PASS Browser item Drop
+PASS field designProperty_origin_x
+PASS field designProperty_origin_y
+PASS field designProperty_origin_z
+PASS field designProperty_axis_x
+PASS field designProperty_axis_y
+PASS field designProperty_axis_z
+PASS field designProperty_angle
+PASS Browser item Plate
+PASS field designProperty_theta_ded4ff10-a450-44d9-9a6f-28439952c21c
+PASS field design_meshLength
+PASS field design_studyRefinements
+PASS field design_studyRefinements
+PASS saved 02-pendant-drop.evfd
+PASS 02-pendant-drop.evfd generates:
+PASS New design action
+PASS field designProperty_design_name
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item drop_volume
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item tilt
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item rim_radius
+PASS field designProperty_expression
+PASS control designCreate_4Button
+PASS field designProperty_name
+PASS Browser item Plate
+PASS field designProperty_dim_depth
+PASS field designProperty_dim_thickness
+PASS field designProperty_dim_width
+PASS control designCreate_3Button
+PASS field designProperty_name
+PASS Browser item Drop
+PASS field designProperty_dim_contact_angle
+PASS field designProperty_dim_radius
+PASS field designProperty_target_volume
+PASS control designCreate_6Button
+PASS field designProperty_name
+PASS Browser item Support rim
+PASS field designProperty_dim_radius
+PASS Browser item Plate
+PASS field designProperty_origin_x
+PASS field designProperty_origin_y
+PASS field designProperty_origin_z
+PASS field designProperty_axis_x
+PASS field designProperty_axis_y
+PASS field designProperty_axis_z
+PASS field designProperty_angle
+PASS Browser item Drop
+PASS field designProperty_origin_x
+PASS field designProperty_origin_y
+PASS field designProperty_origin_z
+PASS field designProperty_axis_x
+PASS field designProperty_axis_y
+PASS field designProperty_axis_z
+PASS field designProperty_angle
+PASS Browser item Support rim
+PASS field designProperty_origin_x
+PASS field designProperty_origin_y
+PASS field designProperty_origin_z
+PASS field designProperty_axis_x
+PASS field designProperty_axis_y
+PASS field designProperty_axis_z
+PASS field designProperty_angle
+PASS Browser item Plate
+PASS field designProperty_theta_c7b0f43e-61c7-47a6-881d-3f938e28de4c
+PASS field design_meshLength
+PASS field design_studyRefinements
+PASS field design_studyRefinements
+PASS saved 03-inclined-drop.evfd
+PASS 03-inclined-drop.evfd generates:
+PASS New design action
+PASS field designProperty_design_name
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item sphere_radius
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item base_radius
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item drop_volume
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item theta
+PASS field designProperty_expression
+PASS control designCreate_2Button
+PASS field designProperty_name
+PASS Browser item Sphere
+PASS field designProperty_dim_radius
+PASS Browser item Sphere
+PASS combo designProperty_role
+PASS Browser item Sphere
+PASS field designProperty_origin_x
+PASS field designProperty_origin_y
+PASS field designProperty_origin_z
+PASS field designProperty_axis_x
+PASS field designProperty_axis_y
+PASS field designProperty_axis_z
+PASS field designProperty_angle
+PASS control designCreate_3Button
+PASS field designProperty_name
+PASS Browser item Drop
+PASS field designProperty_dim_contact_angle
+PASS field designProperty_dim_radius
+PASS field designProperty_support_radius
+PASS field designProperty_target_volume
+PASS Browser item Sphere
+PASS field designProperty_theta_ea46551e-d0dd-431d-a903-c188392a4038
+PASS gravity control
+PASS field design_meshLength
+PASS field design_studyRefinements
+PASS field design_studyRefinements
+PASS saved 04-sphere-drop.evfd
+PASS 04-sphere-drop.evfd generates:
+PASS New design action
+PASS field designProperty_design_name
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item bridge_radius
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item gap
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item theta
+PASS field designProperty_expression
+PASS control designCreate_4Button
+PASS field designProperty_name
+PASS Browser item Bottom plate
+PASS field designProperty_dim_depth
+PASS field designProperty_dim_thickness
+PASS field designProperty_dim_width
+PASS control designCreate_4Button
+PASS field designProperty_name
+PASS Browser item Top plate
+PASS field designProperty_dim_depth
+PASS field designProperty_dim_thickness
+PASS field designProperty_dim_width
+PASS Browser item Top plate
+PASS field designProperty_origin_x
+PASS field designProperty_origin_y
+PASS field designProperty_origin_z
+PASS field designProperty_axis_x
+PASS field designProperty_axis_y
+PASS field designProperty_axis_z
+PASS field designProperty_angle
+PASS control designCreate_1Button
+PASS field designProperty_name
+PASS Browser item Bridge
+PASS field designProperty_dim_height
+PASS field designProperty_dim_radius
+PASS Browser item Bottom plate
+PASS field designProperty_theta_4c5cea7c-360c-41ef-a50f-55bc12ab28fe
+PASS Browser item Top plate
+PASS field designProperty_theta_4c5cea7c-360c-41ef-a50f-55bc12ab28fe
+PASS field design_meshLength
+PASS field design_studyRefinements
+PASS field design_studyRefinements
+PASS saved 05-plate-bridge.evfd
+PASS 05-plate-bridge.evfd generates:
+PASS New design action
+PASS field designProperty_design_name
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item rod_radius
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item gap
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item bridge_radius
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item theta
+PASS field designProperty_expression
+PASS control designCreate_4Button
+PASS field designProperty_name
+PASS Browser item Plate
+PASS field designProperty_dim_depth
+PASS field designProperty_dim_thickness
+PASS field designProperty_dim_width
+PASS control designCreate_5Button
+PASS field designProperty_name
+PASS Browser item Rod
+PASS field designProperty_dim_height
+PASS field designProperty_dim_radius
+PASS Browser item Rod
+PASS combo designProperty_role
+PASS Browser item Rod
+PASS field designProperty_origin_x
+PASS field designProperty_origin_y
+PASS field designProperty_origin_z
+PASS field designProperty_axis_x
+PASS field designProperty_axis_y
+PASS field designProperty_axis_z
+PASS field designProperty_angle
+PASS control designCreate_1Button
+PASS field designProperty_name
+PASS Browser item Bridge
+PASS field designProperty_dim_height
+PASS field designProperty_dim_radius
+PASS Browser item Plate
+PASS field designProperty_theta_894f48a9-ffb3-4f72-9e2a-c1fa51e69b17
+PASS Browser item Rod
+PASS field designProperty_theta_894f48a9-ffb3-4f72-9e2a-c1fa51e69b17
+PASS field design_meshLength
+PASS field design_studyRefinements
+PASS field design_studyRefinements
+PASS saved 06-rod-bridge.evfd
+PASS 06-rod-bridge.evfd generates:
+PASS New design action
+PASS field designProperty_design_name
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item sphere_radius
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item gap
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item neck
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item theta
+PASS field designProperty_expression
+PASS combo sketchPlane
+PASS control sketchNew
+viewport 718x180
+sketch pixels per unit 62.6087
+PASS control sketchTool_ArcButton
+PASS sketch click 0,-1.1 inside viewport
+PASS sketch click 0.6,-0.3 inside viewport
+PASS sketch click 0,-0.1 inside viewport
+PASS control sketchTool_LineButton
+PASS sketch click 0,-0.1 inside viewport
+PASS sketch click 0,0.1 inside viewport
+PASS control sketchTool_ArcButton
+PASS sketch click 0,1.1 inside viewport
+PASS sketch click 0,0.1 inside viewport
+PASS sketch click 0.6,0.3 inside viewport
+PASS control sketchTool_LineButton
+PASS sketch click 0.6,0.3 inside viewport
+PASS sketch click 0.6,-0.3 inside viewport
+PASS control sketchTool_LineButton
+PASS sketch click 0,-0.7 inside viewport
+PASS sketch click 0,0.7 inside viewport
+PASS control sketchTool_SelectButton
+PASS combo sketchConstraintKind
+PASS control sketchAddConstraint
+PASS combo sketchConstraintKind
+PASS control sketchAddConstraint
+PASS combo sketchConstraintKind
+PASS control sketchAddConstraint
+PASS combo sketchConstraintKind
+PASS control sketchAddConstraint
+PASS combo sketchConstraintKind
+PASS control sketchAddConstraint
+PASS combo sketchConstraintKind
+PASS control sketchAddConstraint
+PASS combo sketchConstraintKind
+PASS control sketchAddConstraint
+PASS combo sketchConstraintKind
+PASS control sketchAddConstraint
+PASS control sketchFinish
+PASS control designCreate_10Button
+PASS field designProperty_name
+PASS control designCreate_2Button
+PASS field designProperty_name
+PASS Browser item Lower sphere
+PASS field designProperty_dim_radius
+PASS Browser item Lower sphere
+PASS combo designProperty_role
+PASS Browser item Lower sphere
+PASS field designProperty_origin_x
+PASS field designProperty_origin_y
+PASS field designProperty_origin_z
+PASS field designProperty_axis_x
+PASS field designProperty_axis_y
+PASS field designProperty_axis_z
+PASS field designProperty_angle
+PASS control designCreate_2Button
+PASS field designProperty_name
+PASS Browser item Upper sphere
+PASS field designProperty_dim_radius
+PASS Browser item Upper sphere
+PASS combo designProperty_role
+PASS Browser item Upper sphere
+PASS field designProperty_origin_x
+PASS field designProperty_origin_y
+PASS field designProperty_origin_z
+PASS field designProperty_axis_x
+PASS field designProperty_axis_y
+PASS field designProperty_axis_z
+PASS field designProperty_angle
+PASS Browser item Lower sphere
+PASS field designProperty_theta_a7d61ce9-9f7d-4b03-a614-ff25a2a9bc2a
+PASS Browser item Upper sphere
+PASS field designProperty_theta_a7d61ce9-9f7d-4b03-a614-ff25a2a9bc2a
+PASS gravity control
+PASS field design_meshLength
+PASS field design_studyRefinements
+PASS field design_studyRefinements
+PASS saved 07-sphere-bridge.evfd
+PASS 07-sphere-bridge.evfd generates:
+PASS New design action
+PASS field designProperty_design_name
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item pad_radius
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item column_height
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item pad_shift
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item solder_volume
+PASS field designProperty_expression
+PASS library Solder Sn-Pb
+PASS control designAddLibraryFluid
+PASS control designRemoveFluid
+PASS field design_gravityMagnitude
+PASS control designCreate_6Button
+PASS field designProperty_name
+PASS Browser item Bottom pad
+PASS field designProperty_dim_radius
+PASS control designCreate_6Button
+PASS field designProperty_name
+PASS Browser item Top pad
+PASS field designProperty_dim_radius
+PASS Browser item Top pad
+PASS field designProperty_origin_x
+PASS field designProperty_origin_y
+PASS field designProperty_origin_z
+PASS field designProperty_axis_x
+PASS field designProperty_axis_y
+PASS field designProperty_axis_z
+PASS field designProperty_angle
+PASS control designCreate_1Button
+PASS field designProperty_name
+PASS Browser item Column
+PASS field designProperty_dim_height
+PASS field designProperty_dim_radius
+PASS field designProperty_target_volume
+PASS field designProperty_top_shift_y
+PASS Browser item Column
+PASS fluid combo
+PASS combo designProperty_fluid
+PASS field design_meshLength
+PASS field design_studyRefinements
+PASS field design_studyRefinements
+PASS saved 08-solder-column.evfd
+PASS 08-solder-column.evfd generates:
+PASS New design action
+PASS field designProperty_design_name
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item tank_radius
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item ring_volume
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item theta
+PASS field designProperty_expression
+PASS combo sketchPlane
+PASS control sketchNew
+viewport 718x180
+sketch pixels per unit 25.7143
+PASS control sketchTool_PolylineButton
+PASS sketch click 1.9,0 inside viewport
+PASS sketch click 2.7,0 inside viewport
+PASS sketch click 2.7,1.4 inside viewport
+PASS sketch click 1.9,0 inside viewport
+PASS control sketchTool_LineButton
+PASS sketch click 0,0 inside viewport
+PASS sketch click 0,2.7 inside viewport
+PASS control sketchTool_SelectButton
+PASS combo sketchConstraintKind
+PASS control sketchAddConstraint
+PASS combo sketchConstraintKind
+PASS control sketchAddConstraint
+PASS combo sketchConstraintKind
+PASS control sketchAddConstraint
+PASS combo sketchConstraintKind
+PASS control sketchAddConstraint
+PASS combo sketchConstraintKind
+PASS control sketchAddConstraint
+PASS control sketchFinish
+PASS control designCreate_10Button
+PASS field designProperty_name
+PASS Browser item Ring liquid
+PASS field designProperty_target_volume
+PASS control designCreate_7Button
+PASS field designProperty_name
+PASS Browser item Tank
+PASS field designProperty_dim_height
+PASS field designProperty_dim_radius
+PASS field designProperty_dim_wall
+PASS Browser item Tank
+PASS field designProperty_origin_x
+PASS field designProperty_origin_y
+PASS field designProperty_origin_z
+PASS field designProperty_axis_x
+PASS field designProperty_axis_y
+PASS field designProperty_axis_z
+PASS field designProperty_angle
+PASS Browser item Tank
+PASS Browser item Tank
+PASS field designProperty_theta_ec7ca537-ad30-4b56-a181-b23b779a0243
+PASS field design_meshLength
+PASS field design_studyRefinements
+PASS field design_studyRefinements
+PASS saved 09-tank-ring.evfd
+PASS 09-tank-ring.evfd generates:
+PASS New design action
+PASS field designProperty_design_name
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item layer_radius
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item water_depth
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item oil_depth
+PASS field designProperty_expression
+PASS control designAddCustomFluid
+PASS fluid table
+PASS control designCreate_8Button
+PASS field designProperty_name
+PASS Browser item Tank
+PASS field designProperty_dim_depth
+PASS field designProperty_dim_height
+PASS field designProperty_dim_wall
+PASS field designProperty_dim_width
+PASS control designCreate_1Button
+PASS field designProperty_name
+PASS Browser item Water layer
+PASS field designProperty_dim_height
+PASS field designProperty_dim_radius
+PASS control designCreate_1Button
+PASS field designProperty_name
+PASS Browser item Oil layer
+PASS field designProperty_dim_height
+PASS field designProperty_dim_radius
+PASS Browser item Oil layer
+PASS field designProperty_origin_x
+PASS field designProperty_origin_y
+PASS field designProperty_origin_z
+PASS field designProperty_axis_x
+PASS field designProperty_axis_y
+PASS field designProperty_axis_z
+PASS field designProperty_angle
+PASS Browser item Oil layer
+PASS fluid combo
+PASS combo designProperty_fluid
+PASS field design_interface_c0d9cb37-17bc-495d-bb53-1d2406fb6e6a_79d71696-eb49-4457-b56b-1faf4878f10e
+PASS Browser item Tank
+PASS field designProperty_theta_c0d9cb37-17bc-495d-bb53-1d2406fb6e6a
+PASS Browser item Tank
+PASS field designProperty_theta_79d71696-eb49-4457-b56b-1faf4878f10e
+PASS field design_meshLength
+PASS field design_studyRefinements
+PASS field design_studyRefinements
+PASS saved 10-two-layer.evfd
+PASS 10-two-layer.evfd generates:
+PASS New design action
+PASS field designProperty_design_name
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item drop_radius
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item bubble_radius
+PASS field designProperty_expression
+PASS control designAddCustomFluid
+PASS fluid table
+PASS control designCreate_2Button
+PASS field designProperty_name
+PASS Browser item Drop
+PASS field designProperty_dim_radius
+PASS control designCreate_2Button
+PASS field designProperty_name
+PASS Browser item Bubble
+PASS field designProperty_dim_radius
+PASS Browser item Bubble
+PASS combo designProperty_role
+PASS Browser item Bubble
+PASS fluid combo
+PASS combo designProperty_fluid
+PASS field design_interface_3c7a09cf-4a13-4ad5-b672-f712783310a4_97d5fc8e-cf97-4af2-afca-a9043dd2a65a
+PASS gravity control
+PASS field design_meshLength
+PASS field design_studyRefinements
+PASS field design_studyRefinements
+PASS saved 11-bubble-in-drop.evfd
+PASS 11-bubble-in-drop.evfd generates:
+PASS New design action
+PASS field designProperty_design_name
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item large_volume
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item small_volume
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item film_radius
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item large_height
+PASS field designProperty_expression
+PASS control design_add_parameterButton
+PASS field designProperty_name
+PASS Browser item small_height
+PASS field designProperty_expression
+PASS control designAddCustomFluid
+PASS fluid table
+PASS control designAddCustomFluid
+PASS fluid table
+PASS control designRemoveFluid
+PASS control designCreate_3Button
+PASS field designProperty_name
+PASS Browser item Large bubble
+PASS field designProperty_dim_contact_angle
+PASS field designProperty_dim_radius
+PASS field designProperty_target_volume
+PASS control designCreate_3Button
+PASS field designProperty_name
+PASS Browser item Small bubble
+PASS field designProperty_dim_contact_angle
+PASS field designProperty_dim_radius
+PASS field designProperty_target_volume
+PASS Browser item Large bubble
+PASS combo designProperty_role
+PASS Browser item Large bubble
+PASS fluid combo
+PASS combo designProperty_fluid
+PASS Browser item Small bubble
+PASS combo designProperty_role
+PASS Browser item Small bubble
+PASS fluid combo
+PASS combo designProperty_fluid
+PASS Browser item Large bubble
+PASS field designProperty_origin_x
+PASS field designProperty_origin_y
+PASS field designProperty_origin_z
+PASS field designProperty_axis_x
+PASS field designProperty_axis_y
+PASS field designProperty_axis_z
+PASS field designProperty_angle
+PASS Browser item Small bubble
+PASS field designProperty_origin_x
+PASS field designProperty_origin_y
+PASS field designProperty_origin_z
+PASS field designProperty_axis_x
+PASS field designProperty_axis_y
+PASS field designProperty_axis_z
+PASS field designProperty_angle
+PASS field design_interface_0ea26dcf-5965-48bd-b4e8-14954355a609_e17a3f32-2db3-4f5e-a703-fbf592649bd8
+PASS gravity control
+PASS field design_meshLength
+PASS field design_studyRefinements
+PASS field design_studyRefinements
+PASS saved 12-double-bubble.evfd
+PASS 12-double-bubble.evfd generates:
+RESULT PASS

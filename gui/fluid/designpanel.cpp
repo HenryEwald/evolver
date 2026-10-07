@@ -35,6 +35,10 @@
 #include <QFile>
 #include <QTimer>
 #include "generator.h"
+#include "templates.h"
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QListWidget>
 #include "../engine.h"
 #include "../programs.h"
 #include "../authoring/editordocument.h"
@@ -302,6 +306,8 @@ void Shell::renderDesign()
         text("Name","name",p.name,[selected](auto &d,const auto &v){for(auto &x:d.parameters)if(x.id==selected)x.name=v;},false);
         text("Expression","expression",p.expression,[selected](auto &d,const auto &v){for(auto &x:d.parameters)if(x.id==selected)x.expression=v;});
     }
+    if(!design.feature(selected)&&!design.fluid(selected)&&std::none_of(design.parameters.cbegin(),design.parameters.cend(),[&](const auto &p){return p.id==selected;})&&std::none_of(design.sketches.cbegin(),design.sketches.cend(),[&](const auto &s){return s.id==selected;}))
+        text("Design name","design_name",design.name,[](auto &d,const auto &v){d.name=v;},false);
     for(auto s:design.sketches)if(s.id==selected){auto result=Fluid::solve(s,Fluid::Evaluator(design));QStringList ids;for(int id:result.conflicting)ids<<QString::number(id);auto status=new QLabel(Fluid::sketchStatusName(result.status)+QString("; %1 free degrees of freedom; constraints: %2").arg(result.freedoms).arg(ids.join(", ")));status->setObjectName("sketchPropertyStatus");status->setWordWrap(true);form->addRow(status);
         text("Sketch name","sketch_name",s.name,[selected](auto &d,const auto &v){for(auto &x:d.sketches)if(x.id==selected)x.name=v;},false);
         text("Plane offset","sketch_offset",s.offset,[selected](auto &d,const auto &v){for(auto &x:d.sketches)if(x.id==selected)x.offset=v;});}
@@ -342,15 +348,15 @@ void Shell::buildDesignTools()
         auto button=bar->widgetForAction(a);button->setObjectName(a->objectName()+"Button");
     }
     auto modify=new QToolBar;pages->addWidget(modify);
-    for(const auto &id:QStringList{"move","rotate","place","duplicate","delete","suppress"}) {
-        auto a=modify->addAction(id=="place"?"Place on face":id);a->setObjectName("design_"+id);
+    for(const auto &id:QStringList{"move","rotate","place","duplicate","delete","suppress","add_parameter"}) {
+        auto a=modify->addAction(id=="place"?"Place on face":id=="add_parameter"?"Add parameter":id);a->setObjectName("design_"+id);
         connect(a,&QAction::triggered,this,[this,id]{runDesignAction("design."+id);});modify->widgetForAction(a)->setObjectName(a->objectName()+"Button");
     }
     pages->addWidget(new QWidget);pages->addWidget(new QWidget);pages->addWidget(new QWidget);pages->addWidget(new QWidget);pages->addWidget(new QWidget);
     connect(tabs,&QTabBar::currentChanged,this,[this,pages](int index){pages->setCurrentIndex(index);renderDesignTools();});
     QMenu *file=nullptr;for(auto a:menuBar()->actions())if(a->menu()&&QString(a->text()).remove('&')=="File")file=a->menu();
-    if(file)for(const auto &id:QStringList{"new","open","save","save_as"}) {
-        auto a=file->addAction(id=="new"?"New design":id=="open"?"Open design...":id=="save"?"Save design":"Save design As...");a->setObjectName("designFile_"+id);
+    if(file)for(const auto &id:QStringList{"new","new_template","open","save","save_as"}) {
+        auto a=file->addAction(id=="new"?"New design":id=="new_template"?"New design from template...":id=="open"?"Open design...":id=="save"?"Save design":"Save design As...");a->setObjectName("designFile_"+id);
         connect(a,&QAction::triggered,this,[this,id]{runDesignAction("design."+id);});
     }
 }
@@ -383,6 +389,40 @@ bool Shell::runDesignAction(const QString &id)
     if(operation=="new") {
         if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
         design=Fluid::FluidDesign::empty();sketchEditing.clear();sketchPending.clear();sketchRefs.clear();designPath.clear();designSelection.clear();designHidden.clear();designMeshPreview=false;designUndo.clear();designUndo.setClean();renderDesign();return true;
+    }
+    if(operation=="new_template") {
+        // FM7 template library: a modal chooser with thumbnails from tessellate().
+        QDialog dialog(this);dialog.setObjectName("designTemplateDialog");dialog.setWindowTitle("New design from template");
+        auto layout=new QHBoxLayout(&dialog);auto list=new QListWidget;list->setObjectName("designTemplateList");list->setIconSize(QSize(64,64));list->setMinimumWidth(320);
+        auto side=new QVBoxLayout;auto preview=new QLabel;preview->setObjectName("designTemplateThumbnail");preview->setFixedSize(256,256);
+        auto description=new QLabel;description->setObjectName("designTemplateDescription");description->setWordWrap(true);description->setMaximumWidth(256);
+        auto buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);
+        layout->addWidget(list);side->addWidget(preview);side->addWidget(description);side->addStretch();side->addWidget(buttons);layout->addLayout(side);
+        const auto library=Fluid::templateLibrary();const auto tokens=Theme::tokens(Theme::current());QVector<QImage> pictures;
+        for(const auto &t:library){QString why;const auto d=Fluid::loadTemplate(t.resource,&why);pictures<<(d?Fluid::designThumbnail(*d,tokens,QSize(256,256)):QImage());
+            auto item=new QListWidgetItem(QIcon(QPixmap::fromImage(pictures.last().scaled(64,64,Qt::KeepAspectRatio,Qt::SmoothTransformation))),t.title,list);item->setData(Qt::UserRole,t.resource);}
+        connect(list,&QListWidget::currentRowChanged,&dialog,[&](int row){if(row<0||row>=library.size())return;preview->setPixmap(QPixmap::fromImage(pictures[row]));description->setText(library[row].description);});
+        connect(list,&QListWidget::itemDoubleClicked,&dialog,&QDialog::accept);
+        connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
+        list->setCurrentRow(0);
+        if(dialog.exec()!=QDialog::Accepted||!list->currentItem())return false;
+        QString why;const bool ok=newDesignFromTemplate(list->currentItem()->data(Qt::UserRole).toString(),&why);
+        if(!ok&&!why.isEmpty())statusBar()->showMessage(why);
+        return ok;
+    }
+    if(operation=="remove_fluid") {
+        // Only an unused, non-ambient fluid can be removed; its angles and pair tensions go with it.
+        const auto f=design.fluid(designSelection);if(!f){statusBar()->showMessage("Select a fluid to remove");return false;}
+        if(f->ambient){statusBar()->showMessage("The ambient fluid cannot be removed");return false;}
+        if(std::any_of(design.features.cbegin(),design.features.cend(),[&](const auto &x){return x.fluid==f->id&&(x.role==Fluid::Role::Liquid||x.role==Fluid::Role::Gas);})){statusBar()->showMessage(f->name+" is used by a feature");return false;}
+        const auto id=f->id;auto after=design;after.fluids.removeIf([&](const auto &x){return x.id==id;});after.angles.removeIf([&](const auto &a){return a.fluid==id;});after.tensions.removeIf([&](const auto &t){return t.a==id||t.b==id;});
+        for(auto &x:after.features)if(x.fluid==id)x.fluid.clear();designSelection.clear();applyDesignEdit(after,"Remove fluid");return true;
+    }
+    if(operation=="add_parameter") {
+        auto after=design;QStringList names;for(const auto &p:design.parameters)names<<p.name;
+        int n=int(design.parameters.size())+1;while(names.contains("parameter_"+QString::number(n)))++n;
+        Fluid::DesignParameter parameter{Authoring::newAuthorId(),"parameter_"+QString::number(n),"1",false};after.parameters.append(parameter);
+        designSelection=parameter.id;applyDesignEdit(after,"Add parameter");return true;
     }
     if(operation=="open"||operation=="save"||operation=="save_as") {
         const auto path=operation=="open"?QFileDialog::getOpenFileName(this,"Open design",designPath,"Fluid designs (*.evfd);;All files (*)"):
@@ -427,6 +467,7 @@ bool Shell::runDesignAction(const QString &id)
         for(const auto &a:design.angles)if(a.wall==f->id)after.angles.append({a.fluid,copy.id,a.degrees});
         designSelection=copy.id;
     } else if(operation=="delete") {
+        after.parameters.removeIf([&](const auto &p){return p.id==designSelection;});
         after.features.removeIf([&](const auto &f){return f.id==designSelection;});after.angles.removeIf([&](const auto &a){return a.wall==designSelection;});
     } else if(operation=="suppress") {for(auto &f:after.features)if(f.id==designSelection)f.suppressed=!f.suppressed;}
     else if(operation=="preview_mesh") {designMeshPreview=true;renderDesign();return true;}
@@ -451,6 +492,17 @@ bool Shell::openDesign(const QString &path,QString *why)
     if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
     design=*parsed;sketchEditing.clear();sketchPending.clear();sketchRefs.clear();designPath=QFileInfo(path).absoluteFilePath();designSelection.clear();designHidden.clear();designUndo.clear();designUndo.setClean();designMeshPreview=false;
     renderDesign();refreshDesignGhosts();viewport->fit();renderFiles();return true;
+}
+
+bool Shell::newDesignFromTemplate(const QString &resource,QString *why)
+{
+    auto loaded=Fluid::loadTemplate(resource,why);if(!loaded)return false;
+    if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
+    if(!designDock)buildDesignWorkspace();
+    if(!designMode)if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(2);
+    // A template is a new, unsaved design: Save As names it before Apply.
+    design=*loaded;sketchEditing.clear();sketchPending.clear();sketchRefs.clear();designPath.clear();designSelection.clear();designHidden.clear();designMeshPreview=false;designUndo.clear();designUndo.setClean();
+    renderDesign();refreshDesignGhosts();viewport->fit();renderFiles();statusBar()->showMessage("New design from template "+design.name+"; save it before Apply");return true;
 }
 
 void Shell::renderDesignTools()
@@ -495,7 +547,10 @@ void Shell::renderDesignTools()
         connect(table,&QTableWidget::cellChanged,this,[this,table](int row,int col){if(row>=design.fluids.size()||col==3)return;auto after=design;auto &f=after.fluids[row];const auto v=table->item(row,col)->text();if(col==0)f.name=v;else if(col==1)f.tension=v;else f.density=v;applyDesignEdit(after,"Edit fluid",fieldId(f.id,QString::number(col)));});
         auto library=new QComboBox;library->setObjectName("designFluidLibrary");for(const auto &f:Fluid::library())library->addItem(f.name);
         auto add=new QPushButton("Add from library");add->setObjectName("designAddLibraryFluid");auto custom=new QPushButton("Add custom fluid");custom->setObjectName("designAddCustomFluid");
-        auto row=new QWidget;auto layout=new QHBoxLayout(row);layout->setContentsMargins(0,0,0,0);layout->addWidget(library);layout->addWidget(add);layout->addWidget(custom);form->addRow(row);
+        auto removeFluid=new QPushButton("Remove fluid");removeFluid->setObjectName("designRemoveFluid");
+        auto row=new QWidget;auto layout=new QHBoxLayout(row);layout->setContentsMargins(0,0,0,0);layout->addWidget(library);layout->addWidget(add);layout->addWidget(custom);layout->addWidget(removeFluid);form->addRow(row);
+        // Only an unused, non-ambient fluid can be removed; its angles and pair tensions go with it.
+        connect(removeFluid,&QPushButton::clicked,this,[this,table]{const int row=table->currentRow();if(row<0||row>=design.fluids.size())return;designSelection=design.fluids[row].id;runDesignAction("design.remove_fluid");});
         form->addRow(new QLabel("Reference value; verify for your material"));
         connect(add,&QPushButton::clicked,this,[this,library]{auto values=Fluid::library();if(library->currentIndex()<0)return;auto f=values[library->currentIndex()];auto d=design;
             d.fluids.append({Authoring::newAuthorId(),f.name,QString::number(Fluid::fromSI(Fluid::Quantity::Tension,d.units.tension,f.tension),'g',17),QString::number(Fluid::fromSI(Fluid::Quantity::Density,d.units.density,f.density),'g',17),f.source,false});applyDesignEdit(d,"Add library fluid");});
@@ -546,6 +601,14 @@ void Shell::renderDesignTools()
         const QStringList ids={"generate","preview","apply","solve","stop","detach"},titles={"Generate","Preview","Apply","Solve","Stop","Detach to element editor"};
         for(int i=0;i<ids.size();++i){auto button=new QPushButton(titles[i]);button->setObjectName("designStudy_"+ids[i]);form->addRow(button);const auto id=ids[i];connect(button,&QPushButton::clicked,this,[this,id]{runDesignAction("design.study_"+id);});}
         auto status=new QLabel(studyStatus);status->setWordWrap(true);status->setObjectName("designStudyStatus");form->addRow(status);
+        // Study settings (design section 5) are part of the document and its Undo.
+        auto setting=[&](QString label,QString key,QString value,std::function<bool(Fluid::FluidDesign &,QString)> setter) {
+            auto input=new QLineEdit(value);input->setObjectName("design_"+key);form->addRow(label,input);
+            connect(input,&QLineEdit::editingFinished,this,[this,input,key,setter]{auto after=design;if(!setter(after,input->text().trimmed())){statusBar()->showMessage("Invalid "+key);renderDesignTools();return;}applyDesignEdit(after,"Edit "+key,fieldId(design.id,key));});
+        };
+        setting("Refinements (0-8)","studyRefinements",QString::number(design.study.refinements),[](auto &d,QString v){bool ok;const int n=v.toInt(&ok);if(!ok||n<0||n>8)return false;d.study.refinements=n;return true;});
+        setting("Iterations per stage","studyIterations",QString::number(design.study.iterations),[](auto &d,QString v){bool ok;const int n=v.toInt(&ok);if(!ok||n<=0)return false;d.study.iterations=n;return true;});
+        setting("Convergence tolerance","studyTolerance",design.study.tolerance,[](auto &d,QString v){bool ok;const double t=v.toDouble(&ok);if(!ok||!(t>0))return false;d.study.tolerance=v;return true;});
     }
     if(designMeshPreview && designMode) {
         const auto generated=Fluid::generate(design);auto scene=viewport->designScene();scene.meshLines.clear();scene.contactLines.clear();scene.meshTriangles.clear();

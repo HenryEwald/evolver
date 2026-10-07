@@ -1,0 +1,142 @@
+{
+    "angles": [
+        {
+            "degrees": "theta",
+            "fluid": "ded4ff10-a450-44d9-9a6f-28439952c21c",
+            "wall": "0e59d177-707e-41b8-a7fd-43861cb87fed"
+        }
+    ],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "depth": "12",
+                "thickness": "1",
+                "width": "12"
+            },
+            "distance": "",
+            "fluid": "ded4ff10-a450-44d9-9a6f-28439952c21c",
+            "gas_model": "fixed_volume",
+            "id": "0e59d177-707e-41b8-a7fd-43861cb87fed",
+            "kind": "plate",
+            "mesh_length": "",
+            "name": "Plate",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "1",
+                "y": "0",
+                "z": "0"
+            },
+            "rotation_degrees": "180",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "contact_angle": "theta",
+                "radius": "(3*drop_volume/(pi*(2-3*cos(theta*pi/180)+cos(theta*pi/180)^3)))^(1/3)",
+                "target_volume": "drop_volume"
+            },
+            "distance": "",
+            "fluid": "ded4ff10-a450-44d9-9a6f-28439952c21c",
+            "gas_model": "fixed_volume",
+            "id": "89d7e8c6-bcfa-4105-bb7f-3c5b4043a0ae",
+            "kind": "spherical_cap",
+            "mesh_length": "",
+            "name": "Drop",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "1",
+                "y": "0",
+                "z": "0"
+            },
+            "rotation_degrees": "180",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "1.204",
+            "id": "654067e6-a32e-4bff-a14e-0a5f6ba5ec9e",
+            "name": "Air",
+            "source": "CRC Handbook of Chemistry and Physics",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "998.21",
+            "id": "ded4ff10-a450-44d9-9a6f-28439952c21c",
+            "name": "Water",
+            "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+            "tension": "72.75"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": true,
+        "magnitude": "9.80665"
+    },
+    "id": "30fd06e0-ae4f-4243-ab55-6fa168724afa",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.25"
+    },
+    "name": "Pendant drop under a plate",
+    "parameters": [
+        {
+            "expression": "4",
+            "id": "781fc5c9-13ac-4a0e-9d23-699c6b5e5220",
+            "name": "drop_volume",
+            "runtime": false
+        },
+        {
+            "expression": "90",
+            "id": "f993163f-9c57-45c8-8330-2cb5a95b8b02",
+            "name": "theta",
+            "runtime": false
+        }
+    ],
+    "sketches": [
+    ],
+    "study": {
+        "iterations": 20,
+        "refinements": 2,
+        "tolerance": "1e-7"
+    },
+    "tensions": [
+    ],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m"
+    }
+}

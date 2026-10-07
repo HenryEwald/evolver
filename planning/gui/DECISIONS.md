@@ -3187,3 +3187,39 @@ without it and restart, Apply and Solve. No restart, solve or analysis occurs
 automatically. The real-window route checks this refusal in its initial -p1
 session, then explicitly attaches fresh real non-threaded sessions for the
 physical fixtures. The eigenprobe shift and all acceptance bounds stay fixed.
+
+## D-171 - Exact circle containment and short generated names (2026-10-06)
+
+FM7 template 9 (a revolved ring in a tank turned to the +Y axis) was refused
+with "contact line on Tank meets the corner". The revolved floor face samples
+its circles at other angles than the tank floor's 64-point polygon, so half
+of its outer-circle points lay outside the polygon by the chord sagitta and
+the floor was not classified as wetted. A wall loop that is a full circle
+(every segment an arc sample) is now tested against the circle itself, with
+the same 1e-9 model-size tolerance; polygon loops are unchanged. FM7 template
+12 then failed in the CLI with "Name too long. Truncated to
+tension_Soap_film_air_A_Soap_fi": src/symtable.c truncates names at 31
+characters. Generated tension, Bond and contact-angle parameter names longer
+than 31 characters are shortened to 20 characters plus a 10-hex SHA-256
+suffix, as method names already were for the 40-byte instance buffer.
+Shorter names are unchanged, so earlier gates and fixtures keep their names.
+
+## D-172 - Template library authored in the Design workspace (2026-10-06)
+
+The 12 FM7 templates are authored by `--author-fluid-templates DIR`, which
+drives the Design workspace's own controls (Create, Properties, Fluid, Mesh,
+Study, Sketch tools and Fixed constraints, Save) and writes the `.evfd` files
+that are committed under `gui/fluid/templates/`. Dimensions are design
+parameters; sketch points are Fixed to parameter expressions. Three small
+controls were needed to author them without editing JSON: Modify > Add
+parameter, Fluid > Remove fluid (an unused, non-ambient fluid) and the Study
+tab's refinements, iterations and tolerance. A template opens with a fresh
+design ID and no path, so Save As names it before Apply.
+
+Section 6's corner limit decides two templates. A uniform inclined plane gives
+no tangential support (D-163), so template 3 pins its drop on a rim. Any
+interface spanning a box tank meets the four vertical wall corners, which v1
+refuses, so template 10 is an oil layer resting on a water layer on the box
+tank's floor, clear of the side walls, with a water/oil tension that satisfies
+the Neumann triangle (72.75 < 30 + 50 mN/m). Templates 4, 7, 11 and 12 are
+zero-gravity references, as their known-solution gates are.

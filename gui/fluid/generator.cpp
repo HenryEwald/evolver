@@ -13,6 +13,12 @@ namespace Fluid {
 namespace {
 QString num(double v){return QString::number(v,'g',17);}
 QString name(QString s){s.replace(QRegularExpression("[^A-Za-z_0-9]"),"_");if(s.isEmpty()||s[0].isDigit())s.prepend("f_");return s;}
+// Parameter names longer than 31 characters are truncated by symtable.c,
+// which can merge or break names built from long fluid and wall names (D-171).
+QString identifier(const QString &full) {
+    if(full.size()<=31)return full;
+    return full.left(20)+"_"+QString::fromLatin1(QCryptographicHash::hash(full.toUtf8(),QCryptographicHash::Sha256).toHex().left(10));
+}
 QString methodName(const QString &base,const QString &suffix={}) {
     const auto full=base+suffix;if(full.size()<40)return full;
     // read_method_instance() in lexinit2.c has a 40-byte name buffer, even
@@ -24,6 +30,15 @@ bool inside(Vec3 p,const Face &wall,double tolerance) {
     const auto fr=frame(wall.surface.point,wall.outward);const double x=dot(p-fr.origin,fr.eu),y=dot(p-fr.origin,fr.ev);
     bool contained=false;
     for(const auto &loop:wall.loops){bool in=false;
+        // A full circle loop is the polygon sample of an exact circle (D-171).
+        // Compare with the circle itself, so a coincident face sampled at
+        // other angles is not outside by the chord sagitta.
+        if(loop.points.size()>=8&&loop.curveKind.size()==loop.points.size()&&std::all_of(loop.curveKind.cbegin(),loop.curveKind.cend(),[](int k){return k==1;})) {
+            double cx=0,cy=0,radius=0;for(auto q:loop.points){cx+=dot(q-fr.origin,fr.eu);cy+=dot(q-fr.origin,fr.ev);}cx/=loop.points.size();cy/=loop.points.size();
+            for(auto q:loop.points)radius+=std::hypot(dot(q-fr.origin,fr.eu)-cx,dot(q-fr.origin,fr.ev)-cy);radius/=loop.points.size();
+            const double distance=std::hypot(x-cx,y-cy);if(std::fabs(distance-radius)<=tolerance)return true;
+            contained^=distance<radius;continue;
+        }
         for(int i=0,j=int(loop.points.size())-1;i<loop.points.size();j=i++){
             const auto a=loop.points[i]-fr.origin,b=loop.points[j]-fr.origin;
             const double ax=dot(a,fr.eu),ay=dot(a,fr.ev),bx=dot(b,fr.eu),by=dot(b,fr.ev);
@@ -101,7 +116,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     if(!out.errors.isEmpty())return out;
     g=unit(g);out.scales=common?*common:Fluid::scales(sigma,rho,rhoA,gravity,d.gravity.enabled,liquid->volume);
     if(!(out.scales.L0>0)||!std::isfinite(out.scales.L0)){out.errors.append("invalid model scales");return out;}
-    const QString fluidName=name(fluid->name)+suffix,tension="tension_"+fluidName,bondName="bond_"+fluidName;
+    const QString fluidName=name(fluid->name)+suffix,tension=identifier("tension_"+fluidName),bondName=identifier("bond_"+fluidName);
     auto parameter=[&](QString n,QString v){Authoring::Parameter p;p.authorId=Authoring::newAuthorId();p.name=n;p.value=v;out.model.parameters.append(p);};
     for(const auto &p:d.parameters)if(p.runtime)parameter(p.name,num(value(p.expression)));
     parameter(tension,num(sigma/out.scales.sigma0));parameter(bondName,num(d.gravity.enabled?bond(rho-rhoA,gravity,out.scales.L0,out.scales.sigma0):0));
@@ -133,7 +148,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             const auto wallFeature=d.feature(wall.feature);QString thetaExpr="90";for(const auto &a:d.angles)if(a.fluid==fluid->id&&a.wall==wall.feature)thetaExpr=a.degrees;
             const double theta=value(thetaExpr);if(!(theta>0&&theta<180)){out.errors.append("contact angle must be strictly between 0 and 180 degrees");continue;}
             if(theta<10||theta>170)out.warnings.append("contact angle near 0 or 180 degrees on "+wallFeature->name);
-            Contact c;c.face=fi;c.wall=wallFeature;c.wallFace=wf;c.theta="theta_"+fluidName+"_"+name(wallFeature->name);
+            Contact c;c.face=fi;c.wall=wallFeature;c.wallFace=wf;c.theta=identifier("theta_"+fluidName+"_"+name(wallFeature->name));
             if(std::any_of(contacts.cbegin(),contacts.cend(),[&](const Contact &other){return other.theta==c.theta;}))c.theta+="_"+QString::number(wf.index);
             parameter(c.theta,num(theta));c.frame=frame((common&&!curved?wf.surface.point:face.surface.point)*(1/out.scales.L0),face.outward);c.curved=curved;
             if(curved) {
@@ -464,7 +479,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
         negated[id]=copy.authorId;return copy.authorId;};
     auto interfaceTension=[&](int a,int b)->QString{const auto fa=d.feature(fluids[a].feature)->fluid,fb=d.feature(fluids[b].feature)->fluid;double tension=NAN;
         for(const auto &t:d.tensions)if((t.a==fa&&t.b==fb)||(t.a==fb&&t.b==fa))tension=toSI(Quantity::Tension,d.units.tension,value(t.tension));
-        const QString n="tension_"+name(d.fluid(fa)->name)+"_"+name(d.fluid(fb)->name);
+        const QString n=identifier("tension_"+name(d.fluid(fa)->name)+"_"+name(d.fluid(fb)->name));
         if(!(tension>0)){const auto error="positive interface tension required between "+d.feature(fluids[a].feature)->name+" and "+d.feature(fluids[b].feature)->name;if(!out.errors.contains(error))out.errors.append(error);return n;}
         bool exists=false;for(const auto &p:out.model.parameters)exists|=p.name==n;if(!exists){Authoring::Parameter p;p.authorId=Authoring::newAuthorId();p.name=n;p.value=num(tension/sigma);out.model.parameters.append(p);}return n;};
     auto setInterface=[&](Authoring::Facet &f,int a,int b){const auto tension=interfaceTension(a,b);f.properties.density=tension;

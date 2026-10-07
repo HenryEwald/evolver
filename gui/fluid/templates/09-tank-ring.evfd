@@ -1,0 +1,262 @@
+{
+    "angles": [
+        {
+            "degrees": "theta",
+            "fluid": "ec7ca537-ad30-4b56-a181-b23b779a0243",
+            "wall": "6b2a8554-7491-492f-b9a3-9eb93ff4bdd4"
+        }
+    ],
+    "features": [
+        {
+            "axis_entity": 3,
+            "convex": false,
+            "dims": {
+                "profile_index": "0",
+                "target_volume": "ring_volume"
+            },
+            "distance": "1",
+            "fluid": "ec7ca537-ad30-4b56-a181-b23b779a0243",
+            "gas_model": "fixed_volume",
+            "id": "abf1bc7d-1cdc-4e95-be46-29ea9e533415",
+            "kind": "revolve",
+            "mesh_length": "",
+            "name": "Ring liquid",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "baafed20-6aa6-4293-9a8e-a93331dae5e0",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": true,
+            "dims": {
+                "height": "2*tank_radius",
+                "radius": "tank_radius",
+                "wall": "0.1*tank_radius"
+            },
+            "distance": "",
+            "fluid": "ec7ca537-ad30-4b56-a181-b23b779a0243",
+            "gas_model": "fixed_volume",
+            "id": "6b2a8554-7491-492f-b9a3-9eb93ff4bdd4",
+            "kind": "cylinder_tank",
+            "mesh_length": "",
+            "name": "Tank",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "1",
+                "y": "0",
+                "z": "0"
+            },
+            "rotation_degrees": "-90",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "1.204",
+            "id": "11a1fa58-769c-455f-942b-a6d295bd13fd",
+            "name": "Air",
+            "source": "CRC Handbook of Chemistry and Physics",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "998.21",
+            "id": "ec7ca537-ad30-4b56-a181-b23b779a0243",
+            "name": "Water",
+            "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+            "tension": "72.75"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": true,
+        "magnitude": "9.80665"
+    },
+    "id": "d5efb7db-b1b3-4525-8b45-7e4da7f9965b",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.39"
+    },
+    "name": "Liquid ring in a cylindrical tank",
+    "parameters": [
+        {
+            "expression": "1000*sqrt(0.07275/((998.21-1.204)*9.80665))",
+            "id": "52ab4eef-4e59-4f33-8cea-5b8b049d0d6a",
+            "name": "tank_radius",
+            "runtime": false
+        },
+        {
+            "expression": "0.6*tank_radius^3",
+            "id": "05d86d30-ae56-4df5-b499-3946fb4d7a8e",
+            "name": "ring_volume",
+            "runtime": false
+        },
+        {
+            "expression": "45",
+            "id": "2ba20509-ab51-49cc-b92a-68071a9899f0",
+            "name": "theta",
+            "runtime": false
+        }
+    ],
+    "sketches": [
+        {
+            "constraints": [
+                {
+                    "expression": "tank_radius*sqrt(0.5),0",
+                    "id": 0,
+                    "kind": "fixed",
+                    "refs": [
+                        0
+                    ]
+                },
+                {
+                    "expression": "tank_radius,0",
+                    "id": 1,
+                    "kind": "fixed",
+                    "refs": [
+                        1
+                    ]
+                },
+                {
+                    "expression": "tank_radius,tank_radius/2",
+                    "id": 2,
+                    "kind": "fixed",
+                    "refs": [
+                        2
+                    ]
+                },
+                {
+                    "expression": "0,0",
+                    "id": 3,
+                    "kind": "fixed",
+                    "refs": [
+                        3
+                    ]
+                },
+                {
+                    "expression": "0,tank_radius",
+                    "id": 4,
+                    "kind": "fixed",
+                    "refs": [
+                        4
+                    ]
+                }
+            ],
+            "entities": [
+                {
+                    "a": 0,
+                    "b": 1,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 0,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 1,
+                    "b": 2,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 1,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 2,
+                    "b": 0,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 2,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 3,
+                    "b": 4,
+                    "centre": -1,
+                    "construction": true,
+                    "id": 3,
+                    "kind": "line",
+                    "radius": 0
+                }
+            ],
+            "face_feature": "",
+            "face_index": -1,
+            "id": "baafed20-6aa6-4293-9a8e-a93331dae5e0",
+            "name": "Sketch 1",
+            "offset": "0",
+            "plane": "xy",
+            "points": [
+                {
+                    "id": 0,
+                    "x": 1.9288225610419263,
+                    "y": 0
+                },
+                {
+                    "id": 1,
+                    "x": 2.727767025236699,
+                    "y": 0
+                },
+                {
+                    "id": 2,
+                    "x": 2.727767025236699,
+                    "y": 1.3638835126183495
+                },
+                {
+                    "id": 3,
+                    "x": 0,
+                    "y": 0
+                },
+                {
+                    "id": 4,
+                    "x": 0,
+                    "y": 2.7277670252366715
+                }
+            ]
+        }
+    ],
+    "study": {
+        "iterations": 20,
+        "refinements": 1,
+        "tolerance": "1e-7"
+    },
+    "tensions": [
+    ],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m"
+    }
+}

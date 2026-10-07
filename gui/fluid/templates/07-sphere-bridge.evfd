@@ -1,0 +1,349 @@
+{
+    "angles": [
+        {
+            "degrees": "theta",
+            "fluid": "a7d61ce9-9f7d-4b03-a614-ff25a2a9bc2a",
+            "wall": "a7804cd1-22ae-4f7b-b081-9cc38ea7bb74"
+        },
+        {
+            "degrees": "theta",
+            "fluid": "a7d61ce9-9f7d-4b03-a614-ff25a2a9bc2a",
+            "wall": "a375d0df-971f-441a-a942-29bf91bc28ee"
+        }
+    ],
+    "features": [
+        {
+            "axis_entity": 4,
+            "convex": false,
+            "dims": {
+                "profile_index": "0"
+            },
+            "distance": "1",
+            "fluid": "a7d61ce9-9f7d-4b03-a614-ff25a2a9bc2a",
+            "gas_model": "fixed_volume",
+            "id": "19bbb443-b8c3-4427-bc2d-d1fd25f3bac7",
+            "kind": "revolve",
+            "mesh_length": "",
+            "name": "Bridge",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "ab21c318-895f-4ab8-ba00-3be645ad140c",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "radius": "sphere_radius"
+            },
+            "distance": "",
+            "fluid": "a7d61ce9-9f7d-4b03-a614-ff25a2a9bc2a",
+            "gas_model": "fixed_volume",
+            "id": "a7804cd1-22ae-4f7b-b081-9cc38ea7bb74",
+            "kind": "sphere",
+            "mesh_length": "",
+            "name": "Lower sphere",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "-(sphere_radius+gap/2)"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "radius": "sphere_radius"
+            },
+            "distance": "",
+            "fluid": "a7d61ce9-9f7d-4b03-a614-ff25a2a9bc2a",
+            "gas_model": "fixed_volume",
+            "id": "a375d0df-971f-441a-a942-29bf91bc28ee",
+            "kind": "sphere",
+            "mesh_length": "",
+            "name": "Upper sphere",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "sphere_radius+gap/2"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "1.204",
+            "id": "71408eb1-41f2-4892-bdc1-50ef156785d0",
+            "name": "Air",
+            "source": "CRC Handbook of Chemistry and Physics",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "998.21",
+            "id": "a7d61ce9-9f7d-4b03-a614-ff25a2a9bc2a",
+            "name": "Water",
+            "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+            "tension": "72.75"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": false,
+        "magnitude": "9.80665"
+    },
+    "id": "2c980485-e4ef-4542-9f0f-cd323535bae6",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.1"
+    },
+    "name": "Liquid bridge between two spheres",
+    "parameters": [
+        {
+            "expression": "1",
+            "id": "31098efe-3f5b-4146-b64a-5da340ad3a68",
+            "name": "sphere_radius",
+            "runtime": false
+        },
+        {
+            "expression": "0.2",
+            "id": "1e820875-dfc6-4ec3-9ab1-e0838df928c7",
+            "name": "gap",
+            "runtime": false
+        },
+        {
+            "expression": "0.6",
+            "id": "05cbae3d-c18a-4f26-bbeb-e5eccc59a913",
+            "name": "neck",
+            "runtime": false
+        },
+        {
+            "expression": "45",
+            "id": "a01ddb34-a001-4522-b4d3-90ad39e05a9d",
+            "name": "theta",
+            "runtime": false
+        }
+    ],
+    "sketches": [
+        {
+            "constraints": [
+                {
+                    "expression": "0,-(sphere_radius+gap/2)",
+                    "id": 0,
+                    "kind": "fixed",
+                    "refs": [
+                        2
+                    ]
+                },
+                {
+                    "expression": "neck,sqrt(sphere_radius^2-neck^2)-sphere_radius-gap/2",
+                    "id": 1,
+                    "kind": "fixed",
+                    "refs": [
+                        0
+                    ]
+                },
+                {
+                    "expression": "0,-gap/2",
+                    "id": 2,
+                    "kind": "fixed",
+                    "refs": [
+                        1
+                    ]
+                },
+                {
+                    "expression": "0,gap/2",
+                    "id": 3,
+                    "kind": "fixed",
+                    "refs": [
+                        3
+                    ]
+                },
+                {
+                    "expression": "0,sphere_radius+gap/2",
+                    "id": 4,
+                    "kind": "fixed",
+                    "refs": [
+                        5
+                    ]
+                },
+                {
+                    "expression": "neck,sphere_radius+gap/2-sqrt(sphere_radius^2-neck^2)",
+                    "id": 5,
+                    "kind": "fixed",
+                    "refs": [
+                        4
+                    ]
+                },
+                {
+                    "expression": "0,-(sphere_radius+gap/2)",
+                    "id": 6,
+                    "kind": "fixed",
+                    "refs": [
+                        6
+                    ]
+                },
+                {
+                    "expression": "0,sphere_radius+gap/2",
+                    "id": 7,
+                    "kind": "fixed",
+                    "refs": [
+                        7
+                    ]
+                }
+            ],
+            "entities": [
+                {
+                    "a": 0,
+                    "b": 1,
+                    "centre": 2,
+                    "construction": false,
+                    "id": 0,
+                    "kind": "arc",
+                    "radius": 1
+                },
+                {
+                    "a": 1,
+                    "b": 3,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 1,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 3,
+                    "b": 4,
+                    "centre": 5,
+                    "construction": false,
+                    "id": 2,
+                    "kind": "arc",
+                    "radius": 1
+                },
+                {
+                    "a": 4,
+                    "b": 0,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 3,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 6,
+                    "b": 7,
+                    "centre": -1,
+                    "construction": true,
+                    "id": 4,
+                    "kind": "line",
+                    "radius": 0
+                }
+            ],
+            "face_feature": "",
+            "face_index": -1,
+            "id": "ab21c318-895f-4ab8-ba00-3be645ad140c",
+            "name": "Sketch 1",
+            "offset": "0",
+            "plane": "xz",
+            "points": [
+                {
+                    "id": 0,
+                    "x": 0.6,
+                    "y": -0.29999999999999993
+                },
+                {
+                    "id": 1,
+                    "x": -2.292153444608689e-43,
+                    "y": -0.1
+                },
+                {
+                    "id": 2,
+                    "x": -1.0601711377108126e-22,
+                    "y": -1.1
+                },
+                {
+                    "id": 3,
+                    "x": 0,
+                    "y": 0.1
+                },
+                {
+                    "id": 4,
+                    "x": 0.6,
+                    "y": 0.30000000000000004
+                },
+                {
+                    "id": 5,
+                    "x": 0,
+                    "y": 1.1
+                },
+                {
+                    "id": 6,
+                    "x": 0,
+                    "y": -1.1
+                },
+                {
+                    "id": 7,
+                    "x": 0,
+                    "y": 1.0999999999996006
+                }
+            ]
+        }
+    ],
+    "study": {
+        "iterations": 20,
+        "refinements": 1,
+        "tolerance": "1e-7"
+    },
+    "tensions": [
+    ],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m"
+    }
+}

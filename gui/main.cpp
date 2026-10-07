@@ -125,7 +125,7 @@ int main(int argc, char **argv)
         QString executable=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-engine.exe");
         QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyPresentationDir,verifyVisualStylesDir,verifySectionDir,verifyChromeDir,verifyModelTreeDir,verifySketchDir,verifyNavigationDir,verifyFluidCoreDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir,verifyAcceptanceDir,verifyModelTextDir,verifyBindingDir,verifyLexicalDir,verifyAliasesDir,verifyMacrosDir,verifyInternalsDir,verifySpecialDir,verifyStringsDir,verifyReferencesDir,verifyIntegrandsDir,verifyElementValuesDir,verifyElementFlagsDir,verifyAttributesDir,verifyTolerancesDir,verifyEvolutionSettingsDir,verifyQuantityMethodsDir,verifyLegacyEnergiesDir,verifyPhysicalSettingsDir,verifyTorusDisplayDir,verifyViewTransformsDir,verifyMetricViewDir,verifySelectorsDir,verifyElementOpsDir,verifyVariablesDir,verifyArraysDir,verifyTargetsDir,verifyDefinitionsDir,verifyOutputDir,verifyFileCommandsDir,verifyStartupDir,verifySessionDir,verifySessionFilesDir,verifyExternalIODir,verifyRuntimeDir,verifyGeometryCallsDir,verifyTransformDefsDir;
         QString verifyJiggleDir;
-        QString verifyDesignWorkspaceDir,verifyFluidPhysicsDir,verifyFluidMultiphaseDir,verifyFluidResultsDir;
+        QString verifyDesignWorkspaceDir,verifyFluidPhysicsDir,verifyFluidMultiphaseDir,verifyFluidResultsDir,authorFluidTemplatesDir;
         QString verifyCurvatureSettingsDir;
         QString verifySecondOrderDir;
         QString verifyFlowModelsDir;
@@ -173,6 +173,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-chrome") verifyChromeDir=value;
             else if(option=="--verify-model-tree") verifyModelTreeDir=value;
             else if(option=="--verify-fluid-results") verifyFluidResultsDir=value;
+            else if(option=="--author-fluid-templates") authorFluidTemplatesDir=value;
             else if(option=="--verify-section") verifySectionDir=value;
             else if(option=="--verify-presentation") verifyPresentationDir=value;
             else if(option=="--verify-navigation") verifyNavigationDir=value;
@@ -338,6 +339,10 @@ int main(int argc, char **argv)
         });
         if(!verifyModelTreeDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyModelTreeDir] {
             app.exit(verifyModelTree(shell,*engine,verifyModelTreeDir));
+        });
+        // FM7.1: rebuilds the template library through the Design workspace controls.
+        if(!authorFluidTemplatesDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,authorFluidTemplatesDir] {
+            app.exit(authorFluidTemplates(shell,*engine,authorFluidTemplatesDir));
         });
         if(!verifyFluidResultsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyFluidResultsDir] {
             app.exit(verifyFluidResults(shell,*engine,verifyFluidResultsDir));

@@ -1,0 +1,185 @@
+{
+    "angles": [
+        {
+            "degrees": "theta",
+            "fluid": "4c5cea7c-360c-41ef-a50f-55bc12ab28fe",
+            "wall": "11f98512-ba1f-4220-b00c-b5b520756f06"
+        },
+        {
+            "degrees": "theta",
+            "fluid": "4c5cea7c-360c-41ef-a50f-55bc12ab28fe",
+            "wall": "1e2851ad-124f-45e2-8ab9-9c7b0dc6ed83"
+        }
+    ],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "depth": "8",
+                "thickness": "1",
+                "width": "8"
+            },
+            "distance": "",
+            "fluid": "4c5cea7c-360c-41ef-a50f-55bc12ab28fe",
+            "gas_model": "fixed_volume",
+            "id": "11f98512-ba1f-4220-b00c-b5b520756f06",
+            "kind": "plate",
+            "mesh_length": "",
+            "name": "Bottom plate",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "depth": "8",
+                "thickness": "1",
+                "width": "8"
+            },
+            "distance": "",
+            "fluid": "4c5cea7c-360c-41ef-a50f-55bc12ab28fe",
+            "gas_model": "fixed_volume",
+            "id": "1e2851ad-124f-45e2-8ab9-9c7b0dc6ed83",
+            "kind": "plate",
+            "mesh_length": "",
+            "name": "Top plate",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "gap"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "1",
+                "y": "0",
+                "z": "0"
+            },
+            "rotation_degrees": "180",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "height": "gap",
+                "radius": "bridge_radius"
+            },
+            "distance": "",
+            "fluid": "4c5cea7c-360c-41ef-a50f-55bc12ab28fe",
+            "gas_model": "fixed_volume",
+            "id": "a8115cc2-5fe3-4807-9f75-4f6192b792e7",
+            "kind": "cylinder",
+            "mesh_length": "",
+            "name": "Bridge",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "1.204",
+            "id": "ab3a6c26-150a-4fbb-b229-c70e9ae6139d",
+            "name": "Air",
+            "source": "CRC Handbook of Chemistry and Physics",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "998.21",
+            "id": "4c5cea7c-360c-41ef-a50f-55bc12ab28fe",
+            "name": "Water",
+            "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+            "tension": "72.75"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": true,
+        "magnitude": "9.80665"
+    },
+    "id": "9e783206-c734-4f48-afae-79b6c2955eee",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.2"
+    },
+    "name": "Liquid bridge between parallel plates",
+    "parameters": [
+        {
+            "expression": "1",
+            "id": "5760255e-f18c-4911-a3b6-bcdfb41aea6d",
+            "name": "bridge_radius",
+            "runtime": false
+        },
+        {
+            "expression": "2",
+            "id": "9adf9886-43ad-43d0-8a0b-678c3a3d6a13",
+            "name": "gap",
+            "runtime": false
+        },
+        {
+            "expression": "90",
+            "id": "6c3fe99d-8fbd-4589-b5d3-e69d5f0ebc75",
+            "name": "theta",
+            "runtime": false
+        }
+    ],
+    "sketches": [
+    ],
+    "study": {
+        "iterations": 20,
+        "refinements": 1,
+        "tolerance": "1e-7"
+    },
+    "tensions": [
+    ],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m"
+    }
+}
