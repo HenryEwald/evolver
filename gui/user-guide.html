@@ -21,6 +21,9 @@ and its numerical results.</p>
 <a href="#program">Build a program</a> &middot;
 <a href="#recover">Save and recover</a> &middot;
 <a href="#navigate">Navigate and present</a> &middot;
+<a href="#fluid-design">Fluid design</a> &middot;
+<a href="#fluid-templates">Fluid templates</a> &middot;
+<a href="#fluid-reference">Fluid reference and limits</a> &middot;
 <a href="#reference">Terminal reference</a> &middot;
 <a href="#limits">Limits</a></nav>
 
@@ -229,8 +232,11 @@ colours contact lines. Geometry is advisory; the engine remains the solver.</p>
 <p>File &gt; New/Open/Save design uses .evfd JSON. Saves refuse to overwrite another
 file kind. Unsaved designs are marked with an asterisk and protected on close.
 The Design camera is local, including the cube, standard views and perspective;
-Design actions send no engine commands. Study, Results and Sketch are added in
-later phases.</p>
+Design actions send no engine commands. Study, Results and Sketch are
+described below. File &gt; New design from template... starts from one of the
+twelve templates (see <a href="#fluid-templates">Fluid templates</a>).
+Modify &gt; Add parameter adds a named design parameter; edit its name and
+expression in Properties and use it in any dimension, angle or sketch value.</p>
 <h2 id="navigate">Navigating and presenting the model</h2>
 <p>Every view change you finish (a drag, a wheel step, a key, a cube click or
 a standard view) is sent to the engine once as its view matrix and appears in
@@ -416,4 +422,68 @@ have end caps. Loops inside a profile become holes; open, branching or crossing
 profiles are refused. Torus faces from revolved arcs cannot be wetted. Use the
 usual Role, Fluid, Place on face and Study controls for the resulting feature.
 Design Undo covers sketch and feature edits.</p>
+<h2 id="fluid-templates">Fluid templates</h2>
+<p>File &gt; New design from template... lists twelve ready designs with a
+picture and a description. The chosen template opens as a new, unsaved design
+with its own ID: edit its parameters in Browser &gt; Parameters, then Save
+design As before Apply. Each template's dimensions are design parameters, so
+one field changes the problem. Study &gt; Refinements, Iterations per stage and
+Convergence tolerance set the generated solve schedule.</p>
+<table>
+<tr><th>Template</th><th>Parameters</th><th>Notes</th></tr>
+<tr><td>1 Sessile drop on a plate</td><td>drop_volume, theta</td><td>Gravity -Z; the initial cap already has the requested angle and volume.</td></tr>
+<tr><td>2 Pendant drop under a plate</td><td>drop_volume, theta</td><td>Plate and drop turned over; adhesion supports the drop.</td></tr>
+<tr><td>3 Drop on an inclined plate</td><td>drop_volume, tilt, rim_radius</td><td>A pinned support rim holds the drop: a uniform inclined plane gives no tangential support.</td></tr>
+<tr><td>4 Drop on a sphere</td><td>sphere_radius, base_radius, drop_volume, theta</td><td>No gravity. The cap's spherical base lies on the sphere.</td></tr>
+<tr><td>5 Bridge between parallel plates</td><td>bridge_radius, gap, theta</td><td>Cylinder bridge, wetting both plates.</td></tr>
+<tr><td>6 Bridge between a rod end and a plate</td><td>rod_radius, gap, bridge_radius, theta</td><td>The bridge wets the flat rod end and the plate.</td></tr>
+<tr><td>7 Bridge between two spheres</td><td>sphere_radius, gap, neck, theta</td><td>No gravity. A revolved sketch whose arcs lie on the spheres; its points follow the parameters.</td></tr>
+<tr><td>8 Solder column between pinned rings</td><td>pad_radius, column_height, pad_shift, solder_volume</td><td>The fe/column.fe problem, with the solder library fluid.</td></tr>
+<tr><td>9 Liquid ring in a cylindrical tank</td><td>tank_radius, ring_volume, theta</td><td>The fe/tankex.fe problem: tank axis +Y, gravity -Z, 45 degrees, CONVEX gap energy, tank radius one capillary length.</td></tr>
+<tr><td>10 Two-layer liquid in a box tank</td><td>layer_radius, water_depth, oil_depth</td><td>An oil layer on a water layer on the tank floor, clear of the side walls.</td></tr>
+<tr><td>11 Gas bubble in a liquid drop</td><td>drop_radius, bubble_radius</td><td>No gravity. A fixed-volume air bubble inside a free drop.</td></tr>
+<tr><td>12 Double bubble</td><td>large_volume, small_volume, film_radius</td><td>No gravity. Two gas bodies share one film.</td></tr>
+</table>
+<p>Container studies (templates 9 and 10) turn conjugate gradients off before
+they refine. For template 9 this plain-gradient schedule can stop at a
+stationary state of higher energy than the converged ring; after Solve, turn
+on Evolve &gt; Conjugate gradient and iterate to convergence to reach the
+energy of fe/tankex.fe. Template 10 keeps its layers off the walls because a
+free surface spanning a box tank would meet the wall corners (see the limits
+below).</p>
+<h2 id="fluid-reference">Fluid reference and limits</h2>
+<p><strong>Workflow.</strong> Build or open a design, Save it, then Study &gt;
+Generate, Preview, Apply and Solve; read Results &gt; Update report. The engine
+is the only solver. The generated .fe file and its fluid_solve program also run
+in the plain command-line program.</p>
+<p><strong>Roles.</strong> A Liquid is a body with a target volume and a density.
+A Gas bubble has a fixed volume or follows the ideal-gas law at the ambient
+pressure. A Wall is drawn finite but modeled as its infinite surface: wetted
+wall faces are not meshed; their wetting, volume and gravity contributions are
+line integrals along the contact line. A one-sided guard keeps the rest of the
+free surface out of the wall. A Pinned edge (a ring or a line loop) holds the
+contact line. A Ghost is reference geometry only.</p>
+<p><strong>Contact angles.</strong> Enter one angle per liquid and wall, in
+degrees, measured through the liquid. Angles must be strictly between 0 and
+180; below 10 or above 170 degrees gives a warning. Plane, cylinder, sphere and
+cone walls can be wetted; torus faces cannot.</p>
+<p><strong>Units.</strong> Design quantities are entered in display units
+(length mm, cm or m; tension mN/m, dyn/cm or N/m; density kg/m^3 or g/cm^3).
+The generated model is dimensionless: tension scale sigma0 is the first liquid
+against the ambient fluid, and length scale L0 is the capillary length when
+gravity is on, otherwise the cube root of the liquid volume. Fluid shows the
+Bond number and warns when the geometry Bond number is above 100 or below 1e-6,
+a usual sign of a unit mistake.</p>
+<p><strong>Results.</strong> Results converts published engine values to
+physical units: volume, pressure, wetted area, contact length, measured contact
+angles, planar wall forces, virtual-work forces for curved walls, Bond number
+and stability. Capillary number does not apply to static equilibrium.</p>
+<p><strong>Limits.</strong> A moving contact line that meets a corner between
+two wall faces is refused. A wetted region on a sphere wider than a hemisphere,
+a wetted torus face and overlapping fluids that are neither nested nor exactly
+coincident are refused. There are no booleans. Straight edges cut across
+curved walls; refinement on contact lines and CONVEX gap energy (cylinders)
+reduce this. The stability check runs only on request and can be slow on large
+meshes. Fluid library values are cited reference values; verify them for your
+material.</p>
 </html>

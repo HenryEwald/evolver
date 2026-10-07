@@ -881,16 +881,16 @@ with `h = 1e-4` (dimensionless); Results shows the force times `sigma0 * L0`.
 
 **Files:** Create `gui/fluid/templates/*.evfd` (12, spec section 12), add to resources; modify `gui/fluid/designpanel.cpp` (New from template dialog with a thumbnail rendered from `tessellate`).
 
-- [ ] **Step 1:** Author each template in the Design workspace, save it, and commit the `.evfd`. Dimensions are design parameters (for example `drop_volume`, `theta`, `gap`) so a user edits one field. Template 9 (tank ring) reproduces `fe/tankex.fe`: tank radius 1 along +Y, floor at y = 0, the ring liquid as a revolved profile whose floor contact loop and wall contact loop match `tankex.fe`'s, volume 0.6, contact angles 45 degrees, gravity `(0, 0, -1)`, `convex` on the cylinder.
-- [ ] **Step 2: Commit** — `git commit -m "Fluid template library"`
+- [x] **Step 1:** Author each template in the Design workspace, save it, and commit the `.evfd`. Dimensions are design parameters (for example `drop_volume`, `theta`, `gap`) so a user edits one field. Template 9 (tank ring) reproduces `fe/tankex.fe`: tank radius 1 along +Y, floor at y = 0, the ring liquid as a revolved profile whose floor contact loop and wall contact loop match `tankex.fe`'s, volume 0.6, contact angles 45 degrees, gravity `(0, 0, -1)`, `convex` on the cylinder.
+- [x] **Step 2: Commit** — `git commit -m "Fluid template library"`
 
 ### Task FM7.2: `--verify-fluid-templates` route
 
-- [ ] **Step 1: Route checks**: every template opens, generates with no errors, passes `DisposableValidation`, solves with a short schedule (`study.refinements = 1`), and its generated `.fe` plus program, run in the plain CLI, prints the same final energy as the GUI engine to 1e-12 relative; template 9 and `fe/tankex.fe` run to convergence with the same schedule agree in energy within 0.5 percent, excluding generated constants.
-- [ ] **Step 2: Commit** — `git commit -am "Fluid templates route"`
+- [x] **Step 1: Route checks**: every template opens, generates with no errors, passes `DisposableValidation`, solves with a short schedule (`study.refinements = 1`), and its generated `.fe` plus program, run in the plain CLI, prints the same final energy as the GUI engine to 1e-12 relative; template 9 and `fe/tankex.fe` run to convergence with the same schedule agree in energy within 0.5 percent, excluding generated constants.
+- [x] **Step 2: Commit** — `git commit -am "Fluid templates route"`
 
 ### Task FM7.3: Documentation, licences, package, full matrix
 
 **Files:** `gui/user-guide.html` (Fluid design chapter: workflow, roles, contact angles, units, results, limits from spec sections 6 and 15), `gui/README.md` (Design workspace section and the `--verify-fluid-*` routes), `CLAUDE.md` and `gui/AGENTS.md` (the `gui/fluid/` module, the `.evfd` kind, the physics-gate rule), `packaging/windows/NOTICES.txt` (earcut ISC), `planning/gui/release-checklist.md`, `planning/fluid/validation/FM7.txt`.
 
-- [ ] **Step 1:** Write the documentation. **Step 2:** Rebuild the package (`stage.ps1`), `selftest.ps1` in ASCII and Unicode paths, record hashes. **Step 3:** Full regression batch (all routes, including every `--verify-fluid-*`), `24-numerical.py`, protocol tests, CLI smoke; `FM7.txt` lists the results. **Step 4: Commit** — `git commit -am "FM7: fluid documentation, package and full matrix"`
+- [x] **Step 1:** Write the documentation. **Step 2:** Rebuild the package (`stage.ps1`), `selftest.ps1` in ASCII and Unicode paths, record hashes. **Step 3:** Full regression batch (all routes, including every `--verify-fluid-*`), `24-numerical.py`, protocol tests, CLI smoke; `FM7.txt` lists the results. **Step 4: Commit** — `git commit -am "FM7: fluid documentation, package and full matrix"`

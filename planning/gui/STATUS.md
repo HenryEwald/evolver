@@ -4,13 +4,22 @@ Updated: 2026-10-06
 
 ## Current state
 
-**Post-release plans approved (D-142, D-143), in progress.** The
+**Post-release plans (D-142, D-143) complete.** The
 [viewport design](../viewport/2026-10-04-modeling-viewport-design.md) and
 [fluid modeler design](../fluid/2026-10-04-fluid-modeler-design.md) have
 implementation plans beside them; sessions run in the order of
 [MODELING_IMPLEMENTATION_PROMPTS.md](../../MODELING_IMPLEMENTATION_PROMPTS.md),
 with per-phase summaries in `planning/viewport/validation/` and
-`planning/fluid/validation/`. **Last completed: VP7. Next: FM7 (Fluid templates, documentation, package).**
+`planning/fluid/validation/`. **Last completed: FM7. The viewport (VP1-VP7) and fluid modeler (FM1-FM7) plans are complete; no planned phase remains.**
+FM7 adds twelve fluid templates authored through the Design workspace, a New
+design from template chooser, the fluid-templates route (237/237: every
+template generates, validates, solves and replays in the CLI to 1e-12;
+template 9 matches fe/tankex.fe within 0.419 percent under one schedule,
+D-173), the user guide fluid chapters, and the locally rebuilt package with
+Qt6Svg (installer SHA-256 24d83846...e04e62a, selftest 17/17 in ASCII and
+Unicode paths). The 107-route batch has zero FAIL with three recorded
+retries; 913/913 unit checks, 24-numerical 9/9, protocol tests and the CLI
+smoke pass. Details in [FM7 evidence](../fluid/validation/FM7.txt).
 VP7 documents the viewport plan in gui/README.md, the user guide, CLAUDE.md and
 gui/AGENTS.md. The full 106-route batch has zero FAIL and no retries; 833/833
 unit checks, 24-numerical (9/9 at 17 digits), protocol ctest, mock and

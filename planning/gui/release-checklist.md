@@ -145,3 +145,27 @@ matrix on the FM6 executables: 106 routes with zero FAIL and no retries,
 CLI smoke. The package rebuild, selftest and new hashes are deferred to FM7,
 which stages Qt6Svg and its plugins; no VP7 package or hash is claimed.
 [VP7 checks](../viewport/validation/VP7.txt).
+
+## FM7 local package refresh (2026-10-06)
+
+FM7 adds the fluid template library and rebuilds the package with Qt6Svg and
+its icon-engine and image-format plugins, which `stage.ps1` now requires, and
+the earcut license file. `NOTICES.txt` lists Lucide 0.468.0 and earcut 2.2.4.
+Staged locally in `build-package-fm7/SurfaceEvolver-2.30c-win64-setup.exe`
+(20,574,388 bytes); nothing was published.
+Installer SHA-256:
+`24d838465b23bd61c21c9b0517e78fd02483186c9ecb66befe88d42fda04e62a`.
+GUI SHA-256:
+`8cd6a9897b69c132336b9de6a11314e395a40eed755484eef25189fe872c20a5`.
+Engine SHA-256:
+`632b62df072a62f0fd10a356f4f78592be09b23a0e1430b1947b3f2faa0dcd60`.
+CLI SHA-256:
+`ea6319afdbe512c07e1f50c93b3442b1faad47359aa21b9e6b7c9660264aea4b`.
+All 185 manifest files install with matching hashes. `selftest.ps1` passes
+17/17 (installed GUI 22/22) in an ASCII path and in a Unicode path with
+U+00DC, including the packaged CLI energy and manual checks; both are
+developer-machine pre-checks, and D-140 still governs the clean-machine run.
+The full 107-route batch has zero FAIL (three routes passed on the runner's
+isolated retry, recorded), 24-numerical 9/9 at 17 digits, protocol ctest,
+mock and real-engine tests and the CLI smoke pass.
+[FM7 checks, hashes and retained attempts](../fluid/validation/FM7.txt).

@@ -24,8 +24,8 @@ prompts before unsaved changes are discarded. Study offers Generate, disposable
 Preview, Apply to `<design>.generated.fe`, Solve through the Program dock, Stop,
 and Detach to the Author editor. Apply requires a saved `.evfd`. Matching design
 provenance enables translucent, unpickable wall ghosts in the simulation;
-a reload or a design edit clears a mismatching overlay. Results and Sketch
-arrive in later phases.
+a reload or a design edit clears a mismatching overlay. Results, Sketch and
+the template library are described in their sections below.
 
 Cylinders and spheres may be wettable walls. CONVEX copies the engine's gap
 energy flag to the contact constraint. A spherical cap's optional support_radius
@@ -1289,3 +1289,38 @@ constrained Hessian gives a spurious negative bridge mode even with `-p1`
 (D-170). Choose Startup options without `-p`, restart, Apply and Solve, then
 request stability explicitly. The control explains this refusal in a threaded
 session; it never restarts or solves automatically.
+
+## Fluid templates (FM7)
+
+File > New design from template... opens a chooser with the twelve templates
+of the fluid design (section 12), each with a thumbnail drawn from the
+evaluated features and a description. The templates are `.evfd` resources in
+`gui/fluid/templates/` (`fluid/templates.cpp` lists them); a chosen template
+opens as a new unsaved design with a fresh ID, so Save As names it before
+Apply. Dimensions are design parameters: Modify > Add parameter adds one, and
+sketch points are Fixed to parameter expressions. Fluid > Remove fluid removes
+an unused non-ambient fluid. The Study tab edits refinements, iterations per
+stage and the convergence tolerance of the generated schedule.
+
+The templates are authored through the Design workspace controls by
+`--author-fluid-templates DIR` (Create, Properties, Fluid, Mesh, Study, Sketch
+tools, Save), which writes the files committed under `gui/fluid/templates/`
+(D-172). Template 3 pins its inclined drop on a rim (D-163); template 10 keeps
+its oil and water layers on the box tank's floor, clear of the walls, because a
+free surface spanning a box tank meets the wall corners that v1 refuses.
+Template 9 reproduces `fe/tankex.fe` (tank radius one capillary length, axis
++Y, floor loop radius sqrt(1/2) and wall loop height 1/2 in tank radii, volume
+0.6, 45 degrees, gravity -Z, CONVEX on the tank). Its container Solve uses
+plain gradients (D-165) and can stop at a higher-energy stationary state; the
+tankex comparison continues with conjugate gradients (D-173).
+
+`--verify-fluid-templates DIR` opens every template from the production
+chooser, sets one refinement in the Study tab, saves, generates, passes the
+disposable Preview, applies and solves each in a fresh real session, and
+replays each generated file and `fluid_solve` in a fresh CLI (`-p1 -x`) to
+1e-12 relative energy. It also runs template 9 and `fe/tankex.fe` from their
+own files with one schedule to convergence and requires agreement within 0.5
+percent, excluding the generator's constants. Generated parameter names stay
+within the engine's 31-character symbol limit and circular wall loops are
+tested as exact circles (D-171). The unit suite `fluidTemplates` checks that
+every template loads, generates, validates and draws a thumbnail.

@@ -68,7 +68,7 @@ decision entry.
   applies, compares an independent typed engine and a fresh CLI.
 - Pure logic (presentation, camera and navigation, cube, render rules,
   section, theme, Model tree, fluid design, mesher, generator, sketch solver,
-  units, report and results) has unit tests in `tests/`, built as the
+  units, report, results and templates) has unit tests in `tests/`, built as the
   `evolver-gui-unit` target. Run them with
   `ctest --test-dir <gui build> -R gui-unit --output-on-failure`; list a new
   test file and any logic source it needs on that target in `CMakeLists.txt`.
@@ -79,13 +79,22 @@ decision entry.
   multisampling changes edge pixels. Studio is the default and is never the
   basis of a pixel comparison.
 - Run `../planning/gui/validation/regressions.ps1` (every route in
-  `regression-routes.txt`, 106 after VP7, off-desktop windows) for the
+  `regression-routes.txt`, 107 after FM7, off-desktop windows) for the
   affected routes or the full matrix. Run windows off the
   desktop (`-qwindowgeometry 1400x900+-4000+-4000`) or minimized, never over
   the user's screen. Routes that need keyboard focus run serially.
 - Never use the offscreen or minimal Qt platform, a software renderer or the
   mock engine for a check that requires real graphics or the real engine.
   Report blocked or headless-only validation as exactly that.
+- Fluid modeler (`fluid/`): designs are `.evfd` JSON (`kind:
+  "evolver-fluid-design"`, `format_version: 1`) and generate ordinary
+  datafiles whose first line names the design ID and its SHA-256. Wetted wall
+  faces are never meshed; their energy, volume and gravity are contact-line
+  integrals. A physics change is accepted only by a known-solution or
+  reference-datafile gate in the real engine with its tolerance fixed at the
+  first run, plus a fresh CLI replay at 1e-12 relative energy. Templates in
+  `fluid/templates/` are authored with `--author-fluid-templates DIR` through
+  the Design controls, not by editing JSON.
 - Protocol changes: `ctest` in a `gui/protocol` build, `protocol/test_protocol.py`
   and `protocol/test_real_engine.py`.
 - Record evidence under `../planning/gui/validation/<card>/` with

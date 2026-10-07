@@ -64,6 +64,12 @@ foreach($unused in 'tls','networkinformation') {
     Remove-Item -LiteralPath (Join-Path $stage $unused) -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# The GUI draws its Lucide icons through Qt6Svg (theme.cpp): the module and
+# its icon-engine and image-format plugins must be staged.
+foreach($svg in 'Qt6Svg.dll','iconengines\qsvgicon.dll','imageformats\qsvg.dll') {
+    Need (Join-Path $stage $svg) "staged $svg"
+}
+
 # The engine and the command-line program, with its EVOLVERPATH wrapper.
 Copy-Item -LiteralPath $engine,$cli -Destination $stage
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'evolver-cli.cmd') -Destination $stage
@@ -90,6 +96,7 @@ $notices=@{
     'winpthreads.txt'="$MinGW\licenses\winpthreads\COPYING"
     'cJSON-LICENSE.txt'=(Join-Path $repo 'gui\protocol\vendor\LICENSE')
     'Lucide-LICENSE.txt'=(Join-Path $repo 'gui\resources\icons\lucide\LICENSE')
+    'earcut-LICENSE.txt'=(Join-Path $repo 'gui\fluid\vendor\LICENSE-earcut')
 }
 foreach($name in $notices.Keys) {
     Need $notices[$name] "license $name"
