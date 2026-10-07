@@ -209,4 +209,76 @@ UNIT_SUITE(sketchController)
         u.check(h.controller.view().inputs.size() == 1, "label right of two points opens the box");
         h.controller.key(Qt::Key_Escape, Qt::NoModifier);
     }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Line);
+        h.click({0, 0});
+        h.click({10, 6});
+        h.controller.key(Qt::Key_Escape, Qt::NoModifier);
+        h.click({20, 0});
+        h.click({24, 9});
+        h.controller.key(Qt::Key_Escape, Qt::NoModifier);
+        h.controller.setTool(SketchTool::Select);
+        h.click({5, 3});
+        h.click({22, 4.5}, Qt::ShiftModifier);
+        u.check(h.controller.view().selection.entities.size() == 2, "Shift-click adds to the selection");
+        u.check(h.controller.applyConstraint(ConstraintKind::Perpendicular), "constraint from the selection");
+        QVector<QPointF> d;
+        for (const auto &e : h.latest.entities)
+            d << pointPosition(h.latest, e.b) - pointPosition(h.latest, e.a);
+        u.near(d[0].x() * d[1].x() + d[0].y() * d[1].y(), 0, 1e-9, "lines are perpendicular after solving");
+        h.controller.key(Qt::Key_Delete, Qt::NoModifier);
+        u.check(h.latest.entities.isEmpty(), "Delete removes the selected lines");
+        bool dangling = false;
+        for (const auto &c : h.latest.constraints)
+            dangling |= c.kind == ConstraintKind::Perpendicular;
+        u.check(!dangling && h.latest.points.size() == 1, "their constraints and points go too; the origin stays");
+    }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Line);
+        h.click({0, 0});
+        h.click({10, 6});
+        h.controller.key(Qt::Key_Escape, Qt::NoModifier);
+        h.click({20, 0});
+        h.click({24, 9});
+        h.controller.key(Qt::Key_Escape, Qt::NoModifier);
+        h.controller.setTool(SketchTool::Select);
+        h.controller.move({-1, -1}, Qt::NoModifier);
+        h.controller.press({-1, -1}, Qt::NoModifier);
+        h.controller.move({12, 7}, Qt::NoModifier);
+        h.controller.release({12, 7}, Qt::NoModifier);
+        u.check(h.controller.view().selection.entities == QVector<int>({0}), "a left-to-right window selects what is fully inside");
+        h.controller.press({23, 1}, Qt::NoModifier);
+        h.controller.move({5, 5}, Qt::NoModifier);
+        h.controller.release({5, 5}, Qt::NoModifier);
+        u.check(h.controller.view().selection.entities.size() == 2, "a right-to-left window selects what it crosses");
+    }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Rectangle);
+        h.click({0, 0});
+        h.controller.move({4, 3}, Qt::NoModifier);
+        h.controller.setInput(0, "4");
+        h.controller.key(Qt::Key_Return, Qt::NoModifier);
+        const int commits = int(h.keys.size());
+        h.controller.setTool(SketchTool::Select);
+        h.controller.press({4, 3}, Qt::NoModifier);
+        h.controller.move({4, 4}, Qt::NoModifier);
+        h.controller.move({4, 5}, Qt::NoModifier);
+        h.controller.release({4, 5}, Qt::NoModifier);
+        bool moved = false;
+        for (const auto &p : h.latest.points)
+            moved |= std::fabs(p.x - 4) < 1e-9 && std::fabs(p.y - 5) < 1e-9;
+        u.check(moved, "dragging a free corner changes the free height");
+        bool merged = h.keys.size() > commits;
+        for (int i = commits; i < h.keys.size(); ++i)
+            merged &= h.keys[i] == h.keys[commits] && h.keys[i] != 0;
+        u.check(merged, "one drag is one Undo entry");
+        const int afterDrag = int(h.keys.size());
+        h.controller.press({0, 0}, Qt::NoModifier);
+        h.controller.move({2, 2}, Qt::NoModifier);
+        h.controller.release({2, 2}, Qt::NoModifier);
+        u.check(h.keys.size() == afterDrag, "dragging the fixed origin commits nothing");
+    }
 }

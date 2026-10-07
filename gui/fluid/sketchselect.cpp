@@ -1,10 +1,227 @@
-// gui/fluid/sketchselect.cpp (stub until Task 17)
+// gui/fluid/sketchselect.cpp
 #include "sketchcontroller.h"
+#include <QSet>
+#include <cmath>
+
 namespace Fluid {
-void SketchController::selectPress(QPointF) {}
-void SketchController::selectMove(QPointF p) { hoverSnap = Snap{}; hoverSnap.point = p; }
-void SketchController::selectRelease(QPointF) {}
-bool SketchController::deleteSelection() { return false; }
-bool SketchController::applyConstraint(ConstraintKind) { return false; }
-bool SketchController::toggleConstruction() { return false; }
+namespace {
+QVector<QPointF> samplesOf(const Sketch &s, const SketchEntity &e)
+{
+    QVector<QPointF> out;
+    if (e.kind == EntityKind::Line) {
+        const QPointF a = pointPosition(s, e.a);
+        const QPointF b = pointPosition(s, e.b);
+        for (int i = 0; i <= 32; ++i)
+            out << a + (b - a) * (i / 32.0);
+        return out;
+    }
+    const QPointF c = pointPosition(s, e.centre);
+    double start = 0;
+    double sweep = 2 * M_PI;
+    if (e.kind == EntityKind::Arc) {
+        const QPointF a = pointPosition(s, e.a) - c;
+        const QPointF b = pointPosition(s, e.b) - c;
+        start = std::atan2(a.y(), a.x());
+        sweep = std::atan2(b.y(), b.x()) - start;
+        if (sweep <= 0)
+            sweep += 2 * M_PI;
+    }
+    for (int i = 0; i <= 64; ++i) {
+        const double t = start + sweep * i / 64;
+        out << c + QPointF(std::cos(t), std::sin(t)) * e.radius;
+    }
+    return out;
+}
+}
+
+void SketchController::selectPress(QPointF p)
+{
+    dragCandidate = -1;
+    const Pick pick = pickAt(p);
+    int point = pick.point;
+    if (point < 0 && pick.entity >= 0) {
+        for (const auto &e : current.entities) {
+            if (e.id != pick.entity)
+                continue;
+            double best = INFINITY;
+            for (int id : {e.a, e.b, e.centre}) {
+                if (id < 0 || !lastSolve.freePoints.contains(id))
+                    continue;
+                const QPointF q = pointPosition(current, id);
+                const double d = std::hypot(q.x() - p.x(), q.y() - p.y());
+                if (d < best) {
+                    best = d;
+                    point = id;
+                }
+            }
+        }
+    }
+    if (point >= 0 && lastSolve.freePoints.contains(point))
+        dragCandidate = point;
+    else if (pick.point >= 0)
+        dragCandidate = -2;
+}
+
+void SketchController::selectMove(QPointF p)
+{
+    hoverSnap = Snap{};
+    hoverSnap.point = p;
+    if (!pressAt)
+        return;
+    const double moved = std::hypot(p.x() - pressAt->x(), p.y() - pressAt->y());
+    if (dragPoint < 0 && moved <= 3 / ppu)
+        return;
+    if (dragPoint >= 0 || dragCandidate >= 0) {
+        if (dragPoint < 0) {
+            dragPoint = dragCandidate;
+            dragKey = nextKey++;
+        }
+        Sketch after = current;
+        const SolveResult result = solveDrag(after, evaluatorFor({}), dragPoint, p);
+        if (result.status == SketchStatus::Conflicting)
+            return;
+        current = after;
+        lastSolve = result;
+        commit(current, "Drag", dragKey, {});
+        return;
+    }
+    if (dragCandidate == -2) {
+        shown.message = "Fully constrained";
+        return;
+    }
+    shown.window = QRectF(*pressAt, p).normalized();
+    shown.crossing = p.x() < pressAt->x();
+}
+
+void SketchController::selectRelease(QPointF p)
+{
+    if (dragPoint >= 0) {
+        dragPoint = -1;
+        dragCandidate = -1;
+        dragKey = 0;
+        return;
+    }
+    const bool additive = modifiers & (Qt::ShiftModifier | Qt::ControlModifier);
+    SketchSelection &selection = shown.selection;
+    if (shown.window) {
+        const QRectF box = *shown.window;
+        const bool crossing = shown.crossing;
+        if (!additive)
+            selection = {};
+        for (const auto &e : current.entities) {
+            const QVector<QPointF> samples = samplesOf(current, e);
+            bool all = true;
+            bool any = false;
+            for (const QPointF &q : samples) {
+                const bool inside = box.contains(q);
+                all &= inside;
+                any |= inside;
+            }
+            if ((crossing ? any : all) && !selection.entities.contains(e.id))
+                selection.entities << e.id;
+        }
+        for (const auto &q : current.points)
+            if (box.contains(QPointF(q.x, q.y)) && !selection.points.contains(q.id))
+                selection.points << q.id;
+        shown.window.reset();
+        dragCandidate = -1;
+        return;
+    }
+    dragCandidate = -1;
+    const Pick pick = pickAt(p);
+    auto toggle = [](QVector<int> &list, int id) {
+        if (list.contains(id))
+            list.removeAll(id);
+        else
+            list << id;
+    };
+    if (!additive)
+        selection = {};
+    if (pick.point >= 0)
+        toggle(selection.points, pick.point);
+    else if (pick.constraint >= 0)
+        toggle(selection.constraints, pick.constraint);
+    else if (pick.entity >= 0)
+        toggle(selection.entities, pick.entity);
+}
+
+bool SketchController::applyConstraint(ConstraintKind kind)
+{
+    QString why;
+    const auto made = constraintsForSelection(current, kind, shown.selection, nextConstraintId(current), &why);
+    if (made.isEmpty()) {
+        shown.message = why;
+        rebuildView();
+        return false;
+    }
+    Sketch after = current;
+    after.constraints += made;
+    const bool ok = solveAndCommit(after, "Constraint", 0, {}, false, &why);
+    if (!ok)
+        shown.message = why;
+    rebuildView();
+    return ok;
+}
+
+bool SketchController::deleteSelection()
+{
+    const SketchSelection selection = shown.selection;
+    if (selection.isEmpty())
+        return false;
+    Sketch after = current;
+    QSet<int> points(selection.points.begin(), selection.points.end());
+    points.remove(0);
+    QSet<int> entities(selection.entities.begin(), selection.entities.end());
+    for (const auto &e : after.entities)
+        if (points.contains(e.a) || points.contains(e.b) || points.contains(e.centre))
+            entities.insert(e.id);
+    QSet<int> orphans;
+    for (const auto &e : after.entities)
+        if (entities.contains(e.id))
+            orphans << e.a << e.b << e.centre;
+    after.entities.removeIf([&](const SketchEntity &e) {
+        return entities.contains(e.id);
+    });
+    QSet<int> stillUsed = {0};
+    for (const auto &e : after.entities)
+        stillUsed << e.a << e.b << e.centre;
+    for (int id : orphans)
+        if (id >= 0 && !stillUsed.contains(id))
+            points.insert(id);
+    const QSet<int> constraints(selection.constraints.begin(), selection.constraints.end());
+    after.constraints.removeIf([&](const SketchConstraint &c) {
+        if (constraints.contains(c.id))
+            return true;
+        for (int j = 0; j < c.refs.size(); ++j)
+            if (constraintRefIsPoint(c.kind, j) ? points.contains(c.refs[j]) : entities.contains(c.refs[j]))
+                return true;
+        return false;
+    });
+    after.points.removeIf([&](const SketchPoint &p) {
+        return points.contains(p.id);
+    });
+    shown.selection = {};
+    QString why;
+    const bool ok = solveAndCommit(after, "Delete", 0, {}, false, &why);
+    if (!ok)
+        shown.message = why;
+    return ok;
+}
+
+bool SketchController::toggleConstruction()
+{
+    if (shown.selection.entities.isEmpty()) {
+        construction = !construction;
+        rebuildView();
+        return true;
+    }
+    Sketch after = current;
+    for (auto &e : after.entities)
+        if (shown.selection.entities.contains(e.id))
+            e.construction = !e.construction;
+    QString why;
+    const bool ok = solveAndCommit(after, "Construction", 0, {}, false, &why);
+    rebuildView();
+    return ok;
+}
 }
