@@ -115,6 +115,7 @@ public:
     void editDatafileUserText(const QByteArray &userText);
     void compareDatafile();
     void unlinkDesign();
+    void stepDesignUndo(bool redo);
     QScrollArea *propertiesScroll = nullptr;
     QWidget *propertiesRail = nullptr;
     bool propertiesCollapsed = false;

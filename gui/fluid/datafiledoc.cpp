@@ -524,8 +524,11 @@ QByteArray unlinkedText(const QByteArray &file)
             continue;
         if (content.startsWith("/* evolver-design")) {
             const int close = file.indexOf("*/", list[i].begin);
-            if (close < 0)
+            // An unclosed block is not a design block: the rest stays as text.
+            if (close < 0) {
+                out += file.mid(list[i].begin);
                 break;
+            }
             while (i + 1 < list.size() && list[i].end <= close)
                 ++i;
             continue;
@@ -533,5 +536,16 @@ QByteArray unlinkedText(const QByteArray &file)
         out += file.mid(list[i].begin, list[i].end - list[i].begin);
     }
     return out;
+}
+
+bool sameGeneratedBlocks(const QByteArray &before, const QByteArray &after)
+{
+    auto blocks = [](const QByteArray &text) {
+        QList<QByteArray> result;
+        for (const LockedRange &range : generatedRanges(text))
+            result << text.mid(range.begin, range.end - range.begin);
+        return result;
+    };
+    return blocks(before) == blocks(after);
 }
 }

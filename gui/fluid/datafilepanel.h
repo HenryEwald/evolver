@@ -18,11 +18,13 @@ public:
     QByteArray text() const;
     void setDiagnostics(const QList<Authoring::SourceDiagnostic> &);
     void highlightLines(int first, int last);                   // 0-based, inclusive
+    void flushPendingEdit();                                    // applies a typing burst still in its pause
     std::function<void(const QByteArray &userText)> userTextEdited;
     std::function<void(int line)> caretLine;
     std::function<void()> saveAs;
     std::function<void()> unlink;
     std::function<void()> compare;
+    std::function<void(bool redo)> undoRedo;                    // Ctrl+Z / Ctrl+Y in the editor
 protected:
     bool eventFilter(QObject *, QEvent *) override;
 private:
@@ -36,6 +38,8 @@ private:
     bool settingText = false;
     int highlightFirst = -1;
     int highlightLast = -1;
+    QString accepted;                                           // the last text whose blocks were intact
+    void replaceText(const QString &plain);
     void refuse();
     void refreshSelections();
 };

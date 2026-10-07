@@ -501,22 +501,30 @@ void Shell::buildDesignWorkspace()
     for(auto a:menuBar()->actions())
         if(a->menu() && QString(a->text()).remove('&')=="Edit") edit=a->menu();
     if(!edit) edit=menuBar()->addMenu("&Edit");
-    auto undo=designUndo.createUndoAction(this,"Design Undo");
-    undo->setObjectName("designUndo");
-    edit->addAction(undo);
-    auto redo=designUndo.createRedoAction(this,"Design Redo");
-    redo->setObjectName("designRedo");
-    edit->addAction(redo);
+    // Like QUndoStack::createUndoAction, but a pending datafile typing burst
+    // is applied before the step.
+    for (bool back : {true, false}) {
+        const QString prefix = back ? "Design Undo" : "Design Redo";
+        auto action = new QAction(prefix, this);
+        action->setObjectName(back ? "designUndo" : "designRedo");
+        action->setEnabled(back ? designUndo.canUndo() : designUndo.canRedo());
+        connect(&designUndo, back ? &QUndoStack::canUndoChanged : &QUndoStack::canRedoChanged, action, &QAction::setEnabled);
+        connect(&designUndo, back ? &QUndoStack::undoTextChanged : &QUndoStack::redoTextChanged, action, [action, prefix](const QString &text) {
+            action->setText(text.isEmpty() ? prefix : prefix + " " + text);
+        });
+        connect(action, &QAction::triggered, this, [this, back] {
+            stepDesignUndo(!back);
+        });
+        edit->addAction(action);
+    }
     for(auto widget:{static_cast<QWidget *>(browser),static_cast<QWidget *>(propertiesDock),static_cast<QWidget *>(viewport),static_cast<QWidget *>(designDatafileDock)}) {
         for(bool back:{true,false}) {
             auto shortcut=new QShortcut(QKeySequence(back?"Ctrl+Z":"Ctrl+Y"),widget);
             shortcut->setObjectName(back?"designUndoShortcut":"designRedoShortcut");
             shortcut->setContext(Qt::WidgetWithChildrenShortcut);
             connect(shortcut,&QShortcut::activated,this,[this,back] {
-                if(designMode) {
-                    if(back) designUndo.undo();
-                    else designUndo.redo();
-                }
+                if(designMode)
+                    stepDesignUndo(!back);
             });
         }
     }
@@ -658,11 +666,11 @@ bool Shell::runRibbonAction(const QString &id)
     if (id == "evolve.go")
         return runAction("evolve.go", {{"count", QString::number(designRunCount->value())}}, "Design ribbon");
     if (id == "design.undo") {
-        designUndo.undo();
+        stepDesignUndo(false);
         return true;
     }
     if (id == "design.redo") {
-        designUndo.redo();
+        stepDesignUndo(true);
         return true;
     }
     if (id == "viewport.section") {
@@ -703,6 +711,19 @@ void Shell::buildDatafileDock()
     datafilePanel->unlink = [this] {
         unlinkDesign();
     };
+    datafilePanel->undoRedo = [this](bool redo) {
+        stepDesignUndo(redo);
+    };
+}
+
+void Shell::stepDesignUndo(bool redo)
+{
+    if (datafilePanel)
+        datafilePanel->flushPendingEdit();
+    if (redo)
+        designUndo.redo();
+    else
+        designUndo.undo();
 }
 
 bool Shell::showDatafileDock()
@@ -831,8 +852,12 @@ void Shell::unlinkDesign()
         "The generated blocks become ordinary text and the design is cleared. Undo restores it.");
     if (answer != QMessageBox::Yes)
         return;
+    // The burst and the generated blocks are both current, not what the
+    // panel showed up to 300 ms ago.
+    datafilePanel->flushPendingEdit();
+    QStringList problems;
     auto after = design;
-    after.userText = Fluid::unlinkedText(datafilePanel->text());
+    after.userText = Fluid::unlinkedText(designFileBytes(&problems));
     after.features.clear();
     after.sketches.clear();
     designSelection.clear();

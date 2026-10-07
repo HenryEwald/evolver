@@ -263,10 +263,23 @@ DatafilePanel::DatafilePanel(QWidget *parent)
         if (userTextEdited)
             userTextEdited(Fluid::readDesignFile(text()).userText);
     });
+    // Every input path (keys, AltGr, IME, menus, drops) ends here: an edit
+    // that changed a generated or design block is put back.
     connect(editor->document(), &QTextDocument::contentsChanged, this, [this] {
         if (settingText)
             return;
-        locked = lockedPositions(editor->toPlainText());
+        const QString now = editor->toPlainText();
+        if (now == accepted)
+            return;
+        if (!Fluid::sameGeneratedBlocks(accepted.toUtf8(), now.toUtf8())) {
+            refuse();
+            QTimer::singleShot(0, this, [this] {
+                replaceText(accepted);
+            });
+            return;
+        }
+        accepted = now;
+        locked = lockedPositions(now);
         refreshSelections();
         pause->start();
     });
@@ -305,6 +318,12 @@ void DatafilePanel::setText(const QByteArray &fileText)
     crlf = fileText.contains("\r\n");
     QString plain = QString::fromUtf8(fileText);
     plain.replace("\r\n", "\n");
+    replaceText(plain);
+}
+
+void DatafilePanel::replaceText(const QString &plain)
+{
+    accepted = plain;
     if (plain != editor->toPlainText()) {
         const QTextCursor before = editor->textCursor();
         const int line = before.blockNumber();
@@ -321,6 +340,15 @@ void DatafilePanel::setText(const QByteArray &fileText)
     }
     locked = lockedPositions(plain);
     refreshSelections();
+}
+
+void DatafilePanel::flushPendingEdit()
+{
+    if (!pause->isActive())
+        return;
+    pause->stop();
+    if (userTextEdited)
+        userTextEdited(Fluid::readDesignFile(text()).userText);
 }
 
 QByteArray DatafilePanel::text() const
@@ -359,17 +387,42 @@ bool DatafilePanel::touchesLocked(int begin, int end) const
     // An insertion point counts as the one character after it, so typing at
     // a block's first character is refused and typing just after it is not.
     const int last = qMax(end, begin + 1);
-    for (const auto &range : locked)
-        if (begin < range.end && last > range.begin)
+    const QString plain = editor->toPlainText();
+    for (const auto &range : locked) {
+        int from = range.begin;
+        // Deleting the line break before a block joins the line above onto
+        // its marker, unless that line is empty.
+        const bool lineAboveEmpty = from < 2 || plain.at(from - 2) == QLatin1Char('\n');
+        if (end > begin && from > 0 && !lineAboveEmpty)
+            --from;
+        if (begin < range.end && last > from)
             return true;
+    }
     return false;
 }
 
 bool DatafilePanel::eventFilter(QObject *watched, QEvent *event)
 {
-    if (watched != editor || event->type() != QEvent::KeyPress)
+    if (watched != editor)
+        return QWidget::eventFilter(watched, event);
+    if (event->type() == QEvent::ShortcutOverride) {
+        const auto key = static_cast<QKeyEvent *>(event);
+        if (key->matches(QKeySequence::Undo) || key->matches(QKeySequence::Redo)) {
+            event->accept();
+            return true;
+        }
+        return QWidget::eventFilter(watched, event);
+    }
+    if (event->type() != QEvent::KeyPress)
         return QWidget::eventFilter(watched, event);
     const auto key = static_cast<QKeyEvent *>(event);
+    // Undo and Redo reach Design Undo, after any typing burst is applied.
+    if (key->matches(QKeySequence::Undo) || key->matches(QKeySequence::Redo)) {
+        flushPendingEdit();
+        if (undoRedo)
+            undoRedo(key->matches(QKeySequence::Redo));
+        return true;
+    }
     QTextCursor cursor = editor->textCursor();
     const bool word = key->modifiers().testFlag(Qt::ControlModifier);
     bool changes = false;
@@ -385,7 +438,7 @@ bool DatafilePanel::eventFilter(QObject *watched, QEvent *event)
             cursor.movePosition(word ? QTextCursor::NextWord : QTextCursor::NextCharacter, QTextCursor::KeepAnchor);
     } else if (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter || key->key() == Qt::Key_Tab || key->key() == Qt::Key_Backtab) {
         changes = true;
-    } else if (!key->text().isEmpty() && key->text().at(0).isPrint() && !word && !key->modifiers().testFlag(Qt::AltModifier)) {
+    } else if (!key->text().isEmpty() && key->text().at(0).isPrint()) {
         changes = true;
     }
     if (!changes || !touchesLocked(cursor.selectionStart(), cursor.selectionEnd()))

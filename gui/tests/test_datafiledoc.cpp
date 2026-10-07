@@ -124,4 +124,15 @@ UNIT_SUITE(datafileDoc)
 
     const QByteArray unlinked = unlinkedText(withDesign);
     u.check(unlinked.contains("1001 0 0 0 constraint 1001") && !unlinked.contains("// >>> design") && !unlinked.contains("/* evolver-design"), "unlinking keeps the generated content and drops the markers and the design block");
+    const QByteArray unclosed = user + "/* evolver-design 1\n{ \"name\": 1\nvertices tail\n";
+    u.check(unlinkedText(unclosed) == unclosed, "an unclosed design block keeps all the text after it");
+
+    const int vertexMarker = withDesign.indexOf("// >>> design vertices\n");
+    u.check(sameGeneratedBlocks(withDesign, QByteArray(withDesign).insert(0, "// note\n")), "an edit in the user text keeps the blocks");
+    u.check(sameGeneratedBlocks(withDesign, QByteArray(withDesign).insert(vertexMarker, "\n")), "a blank line before a block keeps it");
+    const QByteArray lineAbove = QByteArray(withDesign).insert(vertexMarker, "abc\n");
+    u.check(!sameGeneratedBlocks(lineAbove, QByteArray(lineAbove).remove(vertexMarker + 3, 1)), "joining the line above onto a block marker changes the blocks");
+    u.check(!sameGeneratedBlocks(withDesign, QByteArray(withDesign).replace("1001 0 0 0", "1001 9 0 0")), "an edit inside a block changes the blocks");
+    const int designMarker = withDesign.indexOf("/* evolver-design 1");
+    u.check(!sameGeneratedBlocks(withDesign, QByteArray(withDesign).insert(designMarker, "x")), "text typed before the design block opener changes the blocks");
 }
