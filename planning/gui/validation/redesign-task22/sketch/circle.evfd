@@ -1,0 +1,119 @@
+{
+    "angles": [
+    ],
+    "features": [
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "1.204",
+            "id": "7e3ee05a-b495-49e2-ba57-36b4edde1687",
+            "name": "Air",
+            "source": "CRC Handbook of Chemistry and Physics",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "998.21",
+            "id": "8134fa47-7383-46d1-8da1-3ad4667a4285",
+            "name": "Water",
+            "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+            "tension": "72.75"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": false,
+        "magnitude": "9.80665"
+    },
+    "id": "5ff120cc-e5f5-4567-aa04-21bccf754ace",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.2"
+    },
+    "name": "Untitled design",
+    "parameters": [
+        {
+            "expression": "40",
+            "id": "96a3915c-fd62-468c-b69d-86ea14bbf680",
+            "name": "r_tank",
+            "runtime": false
+        }
+    ],
+    "sketches": [
+        {
+            "constraints": [
+                {
+                    "expression": "0,0",
+                    "id": 0,
+                    "kind": "fixed",
+                    "refs": [
+                        0
+                    ]
+                }
+            ],
+            "entities": [
+            ],
+            "face_feature": "",
+            "face_index": -1,
+            "id": "33a97e90-6446-4b11-9bcc-f390084afee6",
+            "name": "Sketch 1",
+            "offset": "0",
+            "plane": "xy",
+            "points": [
+                {
+                    "id": 0,
+                    "x": 0,
+                    "y": 0
+                }
+            ]
+        },
+        {
+            "constraints": [
+                {
+                    "expression": "0,0",
+                    "id": 0,
+                    "kind": "fixed",
+                    "refs": [
+                        0
+                    ]
+                }
+            ],
+            "entities": [
+            ],
+            "face_feature": "",
+            "face_index": -1,
+            "id": "81158879-ceb7-4bb1-97d1-1232debd2159",
+            "name": "Sketch 2",
+            "offset": "0",
+            "plane": "xy",
+            "points": [
+                {
+                    "id": 0,
+                    "x": 0,
+                    "y": 0
+                }
+            ]
+        }
+    ],
+    "study": {
+        "iterations": 50,
+        "refinements": 3,
+        "tolerance": "1e-7"
+    },
+    "tensions": [
+    ],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m"
+    }
+}
