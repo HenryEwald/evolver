@@ -221,12 +221,15 @@ void Shell::renderDesign()
     }
     renderDesignPanels();
     browser->updateMask();
+    scheduleDatafileRegeneration();
 }
 
 bool Shell::runDesignAction(const QString &id)
 {
     if (id == "design.undo" || id == "design.redo")
         return runRibbonAction(id);
+    if (id == "design.show_datafile")
+        return showDatafileDock();
     if(id.startsWith("design.sketch_")) {
         if(!browser)buildDesignWorkspace();
         if(!designMode)

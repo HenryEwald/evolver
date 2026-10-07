@@ -513,4 +513,25 @@ QVector<LockedRange> generatedRanges(const QByteArray &file)
     }
     return result;
 }
+
+QByteArray unlinkedText(const QByteArray &file)
+{
+    QByteArray out;
+    const QVector<Line> list = linesOf(file);
+    for (int i = 0; i < list.size(); ++i) {
+        const QByteArray content = contentOf(file, list[i]);
+        if (content.startsWith("// >>> design ") || content.startsWith("// <<< design "))
+            continue;
+        if (content.startsWith("/* evolver-design")) {
+            const int close = file.indexOf("*/", list[i].begin);
+            if (close < 0)
+                break;
+            while (i + 1 < list.size() && list[i].end <= close)
+                ++i;
+            continue;
+        }
+        out += file.mid(list[i].begin, list[i].end - list[i].begin);
+    }
+    return out;
+}
 }

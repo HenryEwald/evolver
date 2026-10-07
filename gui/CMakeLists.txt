@@ -170,5 +170,5 @@ target_sources(evolver-gui PRIVATE ribbonmodel.cpp)
 
 target_sources(evolver-gui PRIVATE ribbon.cpp)
 
-target_sources(evolver-gui PRIVATE fluid/datafiledoc.cpp)
+target_sources(evolver-gui PRIVATE fluid/datafiledoc.cpp fluid/datafilepanel.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/datafiledoc.cpp tests/test_datafiledoc.cpp)

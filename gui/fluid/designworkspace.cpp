@@ -9,7 +9,18 @@
 #include "units.h"
 #include "vecmath.h"
 #include "profiles.h"
+#include "datafilepanel.h"
+#include "../authoring/editordocument.h"
 #include <QScopedValueRollback>
+#include <QCryptographicHash>
+#include <QDialog>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFontDatabase>
+#include <QHBoxLayout>
+#include <QMessageBox>
+#include <QPlainTextEdit>
+#include <QThread>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QLabel>
@@ -80,6 +91,28 @@ protected:
         painter.drawText(QRect(0, 0, height(), width()), Qt::AlignCenter, text());
     }
 };
+
+// What the Datafile dock shows depends on the design and the user's text.
+QByteArray datafileHash(const Fluid::FluidDesign &design)
+{
+    return QCryptographicHash::hash(design.serialize() + '\0' + design.userText, QCryptographicHash::Sha256);
+}
+
+// Shell::designFileBytes for a copy of the design, so a worker thread never
+// reads the Shell's document.
+QByteArray datafileBytes(const Fluid::FluidDesign &design, QStringList *problems)
+{
+    const bool hasDesign = !design.features.isEmpty() || !design.sketches.isEmpty();
+    QByteArray generated;
+    if (!design.features.isEmpty()) {
+        const auto study = Fluid::generate(design);
+        if (study.errors.isEmpty())
+            generated = Fluid::emitDatafile(study);
+        else
+            *problems << study.errors;
+    }
+    return Fluid::writeDesignFile(design.userText, generated, hasDesign ? &design : nullptr, problems);
+}
 }
 
 int Shell::designFieldId(const QString &id, const QString &field)
@@ -425,6 +458,7 @@ void Shell::buildDesignWorkspace()
     designMeshDock = designPanelDock("Mesh", "designMeshDock");
     designStudyDock = designPanelDock("Study", "designStudyDock");
     designResultsDock = designPanelDock("Results", "designResultsDock");
+    buildDatafileDock();
     connect(tree,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem *item) {
         designSelection=item?item->data(0,Qt::UserRole).toString():QString();
         // Never delete a QTreeWidgetItem while Qt is emitting its change signal.
@@ -473,7 +507,7 @@ void Shell::buildDesignWorkspace()
     auto redo=designUndo.createRedoAction(this,"Design Redo");
     redo->setObjectName("designRedo");
     edit->addAction(redo);
-    for(auto widget:{static_cast<QWidget *>(browser),static_cast<QWidget *>(propertiesDock),static_cast<QWidget *>(viewport)}) {
+    for(auto widget:{static_cast<QWidget *>(browser),static_cast<QWidget *>(propertiesDock),static_cast<QWidget *>(viewport),static_cast<QWidget *>(designDatafileDock)}) {
         for(bool back:{true,false}) {
             auto shortcut=new QShortcut(QKeySequence(back?"Ctrl+Z":"Ctrl+Y"),widget);
             shortcut->setObjectName(back?"designUndoShortcut":"designRedoShortcut");
@@ -574,7 +608,7 @@ void Shell::setDesignMode(bool on)
     // Preserve the user's dock layout while the design owns the centre view.
     for(auto dock:findChildren<QDockWidget *>()) {
         if (dock == propertiesDock || dock == designFluidDock || dock == designMeshDock ||
-            dock == designStudyDock || dock == designResultsDock)
+            dock == designStudyDock || dock == designResultsDock || dock == designDatafileDock)
             continue;
         if(on) {
             dock->setProperty("beforeDesignVisible",dock->isVisible());
@@ -595,7 +629,7 @@ void Shell::setDesignMode(bool on)
         ribbon->setDocumentName(designDisplayName());
     browser->setVisible(on);
     propertiesDock->setVisible(on);
-    for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock})
+    for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock, designDatafileDock})
         dock->hide();
     if (on) {
         const bool restored = QSettings().contains("layout/design") &&
@@ -636,4 +670,171 @@ bool Shell::runRibbonAction(const QString &id)
         return false;
     }
     return runDesignAction(id);
+}
+
+void Shell::buildDatafileDock()
+{
+    designDatafileDock = new QDockWidget("Datafile", this);
+    designDatafileDock->setObjectName("designDatafileDock");
+    datafilePanel = new DatafilePanel;
+    designDatafileDock->setWidget(datafilePanel);
+    DockTitle::install(designDatafileDock);
+    addDockWidget(Qt::RightDockWidgetArea, designDatafileDock);
+    designDatafileDock->hide();
+    datafileRegenerate = new QTimer(this);
+    datafileRegenerate->setSingleShot(true);
+    datafileRegenerate->setInterval(300);
+    connect(datafileRegenerate, &QTimer::timeout, this, [this] {
+        regenerateDatafile();
+    });
+    connect(designDatafileDock, &QDockWidget::visibilityChanged, this, [this](bool visible) {
+        if (visible)
+            scheduleDatafileRegeneration();
+    });
+    datafilePanel->userTextEdited = [this](const QByteArray &userText) {
+        editDatafileUserText(userText);
+    };
+    datafilePanel->saveAs = [this] {
+        runDesignAction("design.save_as");
+    };
+    datafilePanel->compare = [this] {
+        compareDatafile();
+    };
+    datafilePanel->unlink = [this] {
+        unlinkDesign();
+    };
+}
+
+bool Shell::showDatafileDock()
+{
+    if (!browser)
+        buildDesignWorkspace();
+    designDatafileDock->show();
+    designDatafileDock->raise();
+    scheduleDatafileRegeneration();
+    return true;
+}
+
+void Shell::scheduleDatafileRegeneration()
+{
+    if (!designDatafileDock || !designDatafileDock->isVisible())
+        return;
+    if (auto name = datafilePanel->findChild<QLabel *>("datafileName"))
+        name->setText(designDisplayName());
+    if (datafileHash(design) == datafileShownHash)
+        return;
+    if (auto chip = datafilePanel->findChild<QLabel *>("datafileLinked"))
+        chip->setText("Linked · regenerating");
+    datafileRegenerate->start();
+}
+
+void Shell::regenerateDatafile()
+{
+    if (!designDatafileDock || !designDatafileDock->isVisible())
+        return;
+    // A running worker regenerates again when it finishes, if the design moved on.
+    if (datafileWorker)
+        return;
+    const QByteArray hash = datafileHash(design);
+    if (datafileGenerationMs <= 50) {
+        QElapsedTimer clock;
+        clock.start();
+        QStringList problems;
+        const QByteArray bytes = designFileBytes(&problems);
+        datafileGenerationMs = clock.elapsed();
+        showGeneratedDatafile(bytes, hash, problems);
+        return;
+    }
+    const Fluid::FluidDesign snapshot = design;
+    auto bytes = std::make_shared<QByteArray>();
+    auto problems = std::make_shared<QStringList>();
+    auto elapsed = std::make_shared<qint64>(0);
+    datafileWorker = QThread::create([snapshot, bytes, problems, elapsed] {
+        QElapsedTimer clock;
+        clock.start();
+        *bytes = datafileBytes(snapshot, problems.get());
+        *elapsed = clock.elapsed();
+    });
+    connect(datafileWorker, &QThread::finished, datafileWorker, &QObject::deleteLater);
+    connect(datafileWorker, &QThread::finished, this, [this, hash, bytes, problems, elapsed] {
+        datafileWorker = nullptr;
+        datafileGenerationMs = *elapsed;
+        if (hash == datafileHash(design))
+            showGeneratedDatafile(*bytes, hash, *problems);
+        else
+            scheduleDatafileRegeneration();
+    });
+    datafileWorker->start();
+}
+
+void Shell::showGeneratedDatafile(const QByteArray &fileText, const QByteArray &hash, const QStringList &problems)
+{
+    datafilePanel->setText(fileText);
+    datafileShownHash = hash;
+    if (auto chip = datafilePanel->findChild<QLabel *>("datafileLinked"))
+        chip->setText("Linked · up to date");
+    if (!problems.isEmpty())
+        statusBar()->showMessage("Datafile: " + problems.join("; "));
+}
+
+void Shell::editDatafileUserText(const QByteArray &userText)
+{
+    auto after = design;
+    after.userText = userText;
+    applyDesignEdit(after, "Edit datafile", designFieldId(design.id, "datafile"));
+    Authoring::EditorDocument scratch;
+    QString why;
+    QList<Authoring::SourceDiagnostic> diagnostics;
+    const bool imported = scratch.openSource(datafilePanel->text(), designPath, &why, &diagnostics);
+    if (!imported && diagnostics.isEmpty() && !why.isEmpty()) {
+        Authoring::SourceDiagnostic diagnostic;
+        diagnostic.message = why;
+        diagnostics << diagnostic;
+    }
+    datafilePanel->setDiagnostics(diagnostics);
+    scheduleDatafileRegeneration();
+}
+
+void Shell::compareDatafile()
+{
+    QByteArray saved;
+    QFile file(designPath);
+    const bool hasSaved = !designPath.isEmpty() && file.open(QIODevice::ReadOnly);
+    if (hasSaved)
+        saved = file.readAll();
+    auto dialog = new QDialog(this);
+    dialog->setObjectName("datafileCompareDialog");
+    dialog->setWindowTitle("Compare with last saved - " + designDisplayName());
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    auto layout = new QHBoxLayout(dialog);
+    const QStringList titles = {hasSaved ? "Last saved" : "Last saved (not saved yet)", "Current"};
+    const QStringList names = {"datafileCompareSaved", "datafileCompareCurrent"};
+    const QList<QByteArray> texts = {saved, datafilePanel->text()};
+    for (int i = 0; i < 2; ++i) {
+        auto column = new QVBoxLayout;
+        column->addWidget(new QLabel(titles[i]));
+        auto view = new QPlainTextEdit(QString::fromUtf8(texts[i]));
+        view->setObjectName(names[i]);
+        view->setReadOnly(true);
+        view->setLineWrapMode(QPlainTextEdit::NoWrap);
+        view->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+        column->addWidget(view);
+        layout->addLayout(column);
+    }
+    dialog->resize(1100, 700);
+    dialog->show();
+}
+
+void Shell::unlinkDesign()
+{
+    const auto answer = QMessageBox::question(this, "Unlink design",
+        "The generated blocks become ordinary text and the design is cleared. Undo restores it.");
+    if (answer != QMessageBox::Yes)
+        return;
+    auto after = design;
+    after.userText = Fluid::unlinkedText(datafilePanel->text());
+    after.features.clear();
+    after.sketches.clear();
+    designSelection.clear();
+    applyDesignEdit(after, "Unlink design");
 }

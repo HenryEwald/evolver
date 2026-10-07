@@ -48,6 +48,9 @@ class StartupDialog;
 class RibbonBar;
 class BrowserOverlay;
 class SketchPalette;
+class DatafilePanel;
+class QThread;
+class QTimer;
 class QToolBar;
 
 class Shell : public QMainWindow
@@ -97,6 +100,21 @@ public:
     QDockWidget *designMeshDock = nullptr;
     QDockWidget *designStudyDock = nullptr;
     QDockWidget *designResultsDock = nullptr;
+    // Task 27: the Datafile dock shows the whole .fe file; generated blocks are locked.
+    QDockWidget *designDatafileDock = nullptr;
+    DatafilePanel *datafilePanel = nullptr;
+    QTimer *datafileRegenerate = nullptr;
+    QThread *datafileWorker = nullptr;
+    qint64 datafileGenerationMs = 0;
+    QByteArray datafileShownHash;
+    void buildDatafileDock();
+    bool showDatafileDock();
+    void scheduleDatafileRegeneration();
+    void regenerateDatafile();
+    void showGeneratedDatafile(const QByteArray &fileText, const QByteArray &hash, const QStringList &problems);
+    void editDatafileUserText(const QByteArray &userText);
+    void compareDatafile();
+    void unlinkDesign();
     QScrollArea *propertiesScroll = nullptr;
     QWidget *propertiesRail = nullptr;
     bool propertiesCollapsed = false;

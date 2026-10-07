@@ -2488,10 +2488,10 @@ QList<ActionSpec> build()
         list<<make("design.study_"+id,"Study "+id,"Design","Generate, validate or run the fluid study.","fluid study workflow","constrnt.htm","general constraints","","","",{},false);
         list.last().coverageRow="design.study";
     }
-    const QStringList extraIds = {"show_fluid_setup", "show_mesh", "show_study", "show_results",
+    const QStringList extraIds = {"show_fluid_setup", "show_mesh", "show_study", "show_results", "show_datafile",
                                   "role_liquid", "role_gas", "role_wall", "role_pinned", "role_constraint",
                                   "contact_angles", "gravity", "measure", "offset_plane", "axis"};
-    const QStringList extraTitles = {"Fluid setup", "Mesh settings", "Study settings", "Results",
+    const QStringList extraTitles = {"Fluid setup", "Mesh settings", "Study settings", "Results", "Show datafile",
                                      "Liquid", "Gas bubble", "Wall", "Pinned edge", "Constraint surface",
                                      "Contact angles", "Gravity", "Measure", "Offset plane", "Axis"};
     for (int i = 0; i < extraIds.size(); ++i) {
@@ -2568,6 +2568,7 @@ QList<ActionSpec> build()
         {"design.show_mesh", "MESH", "SIZING", 0, "ev-sizing", false},
         {"design.show_study", "STUDY", "GENERATE", 0, "ev-settings", false},
         {"design.study_preview", "STUDY", "GENERATE", 1, "ev-preview", false},
+        {"design.show_datafile", "STUDY", "GENERATE", 2, "ev-show-datafile", false},
         {"design.study_apply", "STUDY", "RUN", 0, "ev-apply", false},
         {"design.study_solve", "STUDY", "RUN", 1, "ev-solve", true},
         {"evolve.go", "STUDY", "RUN", 2, "ev-run", false},

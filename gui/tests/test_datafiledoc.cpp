@@ -121,4 +121,7 @@ UNIT_SUITE(datafileDoc)
         if (besideCorrupt.mid(range.begin, range.end - range.begin).startsWith("// >>> design "))
             ++lockedBlocks;
     u.check(sectionBlocks >= 4 && lockedBlocks == sectionBlocks, "every generated section block is locked beside an unreadable design block");
+
+    const QByteArray unlinked = unlinkedText(withDesign);
+    u.check(unlinked.contains("1001 0 0 0 constraint 1001") && !unlinked.contains("// >>> design") && !unlinked.contains("/* evolver-design"), "unlinking keeps the generated content and drops the markers and the design block");
 }

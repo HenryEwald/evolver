@@ -38,4 +38,7 @@ struct LockedRange {
     Section section = Section::Header;
 };
 QVector<LockedRange> generatedRanges(const QByteArray &fileText);
+// Task 27: the file text with the block marker lines and the design block
+// removed; the generated block contents stay as ordinary text.
+QByteArray unlinkedText(const QByteArray &fileText);
 }
