@@ -151,3 +151,5 @@ qt_add_resources(evolver-gui-unit fluid-templates-unit PREFIX "/fluid" BASE flui
 
 target_sources(evolver-gui-unit PRIVATE ribbonmodel.cpp tests/test_ribbonmodel.cpp)
 target_sources(evolver-gui PRIVATE ribbonmodel.cpp)
+
+target_sources(evolver-gui PRIVATE ribbon.cpp)
