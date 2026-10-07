@@ -1,0 +1,119 @@
+// gui/tests/test_sketchcontroller.cpp
+#include "unit.h"
+#include "fluid/sketchcontroller.h"
+#include <cmath>
+using namespace Fluid;
+
+namespace {
+struct Harness {
+    FluidDesign design = FluidDesign::empty();
+    Sketch latest;
+    QVector<int> keys;
+    QStringList what;
+    NewParameters parameters;
+    SketchController controller;
+    static Sketch origin()
+    {
+        Sketch s;
+        s.points = {{0, 0, 0}};
+        s.constraints = {{0, ConstraintKind::Fixed, {0}, "0,0"}};
+        return s;
+    }
+    Harness()
+        : controller(origin(),
+                     [this](const NewParameters &extra) {
+                         FluidDesign d = design;
+                         for (const auto &p : extra)
+                             d.parameters.append({Authoring::newAuthorId(), p.first, p.second, false});
+                         return Evaluator(d);
+                     },
+                     [this](const Sketch &s, const QString &text, int key, const NewParameters &extra) {
+                         latest = s;
+                         keys << key;
+                         what << text;
+                         parameters += extra;
+                     })
+    {
+        controller.setPixelsPerUnit(10);
+    }
+    void click(QPointF p, Qt::KeyboardModifiers m = Qt::NoModifier)
+    {
+        controller.move(p, m);
+        controller.press(p, m);
+        controller.release(p, m);
+    }
+    int count(EntityKind kind) const
+    {
+        int n = 0;
+        for (const auto &e : latest.entities)
+            n += e.kind == kind;
+        return n;
+    }
+};
+}
+
+UNIT_SUITE(sketchController)
+{
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Line);
+        h.click({0.1, 0.1});
+        h.click({10, 0.1});
+        h.click({10, 10});
+        h.click({0.1, 10.2});
+        h.click({0.2, 0.2});
+        u.check(h.count(EntityKind::Line) == 4 && h.latest.points.size() == 4, "closed chain shares its four corners");
+        u.check(h.controller.view().pendingLines.isEmpty(), "closing on the start ends the chain");
+        bool same = true;
+        for (int key : h.keys)
+            same &= key == h.keys.first() && key != 0;
+        u.check(same, "one chain merges into one Undo entry");
+        h.click({20, 20});
+        h.click({30, 25});
+        u.check(h.keys.last() != h.keys.first(), "a new chain gets a new merge key");
+    }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Line);
+        h.click({0, 0});
+        h.click({5, 5});
+        h.controller.move({8, 1}, Qt::NoModifier);
+        h.controller.key(Qt::Key_Escape, Qt::NoModifier);
+        u.check(h.count(EntityKind::Line) == 1 && h.controller.view().pendingLines.isEmpty(), "Esc drops the pending segment only");
+        u.check(h.controller.tool() == SketchTool::Line, "first Esc keeps the tool");
+        h.controller.key(Qt::Key_Escape, Qt::NoModifier);
+        u.check(h.controller.tool() == SketchTool::Select, "second Esc returns to Select");
+        h.controller.setTool(SketchTool::Line);
+        h.click({20, 0});
+        h.controller.setTool(SketchTool::Circle);
+        u.check(h.controller.view().pendingLines.isEmpty() && h.count(EntityKind::Line) == 1, "switching tools mid-draw leaves nothing behind");
+    }
+    {
+        Harness h;
+        h.design.parameters.append({Authoring::newAuthorId(), "r_len", "12", false});
+        h.controller.setTool(SketchTool::Line);
+        h.click({0, 0});
+        h.controller.move({7, 0.3}, Qt::NoModifier);
+        u.check(!h.controller.setInput(1, "not a number +"), "an invalid value does not lock");
+        u.check(!h.controller.view().inputs[1].locked && !h.controller.view().message.isEmpty(), "the box stays unlocked and says why");
+        u.check(h.controller.setInput(0, "r_len"), "length accepts a parameter");
+        h.controller.key(Qt::Key_Return, Qt::NoModifier);
+        bool dimension = false;
+        for (const auto &c : h.latest.constraints)
+            dimension |= c.kind == ConstraintKind::Distance && c.expression == "r_len";
+        u.check(dimension, "typed length becomes a driving dimension");
+        bool atTwelve = false;
+        for (const auto &p : h.latest.points)
+            atTwelve |= std::fabs(p.x - 12) < 1e-9 && std::fabs(p.y) < 1e-9;
+        u.check(atTwelve, "the line is 12 long and horizontal");
+    }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Line);
+        h.controller.move({0.6, 0.3}, Qt::NoModifier);
+        u.check(h.controller.view().snap.kind == SnapKind::Endpoint, "at 10 px per unit, 0.67 units from the origin snaps");
+        h.controller.setPixelsPerUnit(20);
+        h.controller.move({0.6, 0.3}, Qt::NoModifier);
+        u.check(h.controller.view().snap.kind != SnapKind::Endpoint, "at 20 px per unit the 10 px radius is 0.5 units, so it does not");
+    }
+}
