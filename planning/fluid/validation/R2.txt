@@ -46,8 +46,7 @@ deferred to R7.
  design-layout 49/49 including the scale 1.5 and 2 children.
 
 Measured interaction counts (sketch route, real mouse and key input; used/max;
-Task 22 report, run redesign-task22c; the fix-run checks.txt shows the same
-budgets passing). Counts are clicks, moves, keys, typed.
+read from R2-captures/sketch/checks.txt, run redesign-task22-fix1-run3). Counts are clicks, moves, keys, typed.
  rectangle 1/1, 1/1, 4/5, 4/4; circle by diameter 4/4, 0/0, 4/4, 8/8
  natural circle 2/2, 1/1, 1/1; perpendicular 7/7, 0/0, 5/5
  chain close 5/5, 0/0, 1/1; snap visible 0/0, 1/1, 1/1
@@ -58,12 +57,12 @@ budgets passing). Counts are clicks, moves, keys, typed.
  OnCurve 9/9, 0/0, 5/5. Every budget PASS. Per-task counts for Tasks 11-21
  were not preserved.
 
-Drag timing (150-point chain, task22c run)
- solveDrag move 1 = 242.1 ms (event 242.2 ms), over the 8 ms budget, so
+Drag timing (150-point chain; R2-captures/sketch/checks.txt lines 180-190)
+ solveDrag move 1 = 245.05 ms (event 245.22 ms), over the 8 ms budget, so
  sketchDragDeferred engaged ("slow drag switches viewport to update on
- release" PASS); moves 2-5 about 0.004-0.013 ms (deferred); release solve
- 603.1 ms; drag Undo/Redo restores the sketch exactly; a real 20-pixel drag
- moves the free point as expected (fix-run: 26.750005781650472,
+ release" PASS); moves 2-5 about 0.003-0.010 ms (deferred); release solve
+ 577.89 ms; drag Undo/Redo restores the sketch exactly; a real 20-pixel drag
+ moves the free point as expected ( 26.750005781650472,
  -20.000005140900463).
 
 Physics (extruded sketch drop against the spherical cap)
@@ -74,7 +73,8 @@ Physics (extruded sketch drop against the spherical cap)
 First failures, kept as found
  Task 22 on 5ea33e8: sketch FAIL in three runs (19, 27 and 22 FAIL lines,
  almost all "keyboard input has focus": the off-desktop window had lost
- keyboard focus); design-layout 49/49. A fourth run passed 234/234. Fix 25ac74c
+ keyboard focus); design-layout 49/49. A fourth run (task22c, 234/234) passed. The redesign-task22* directories are
+ untracked and not committed; only run 3 is, as R2-captures. Fix 25ac74c
  added activation with a bounded retry and skip-after-loss, and moved the
  value-box placement into a tested header. In all fix runs the activation
  needed 0 attempts, so the retry path was not exercised and the cause of the
