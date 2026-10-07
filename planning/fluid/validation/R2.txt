@@ -92,4 +92,4 @@ Open notes
  surface answers "phase R6". Apply still writes <design>.generated.fe from a
  saved .evfd until RD-14 (R3).
 
-User review: pending
+User review: approved on 2026-10-07 with one change requested: the grid visible by default with the axes at the centre, so the sketch plane can be picked in the viewport (Task 23a).
