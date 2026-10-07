@@ -2,6 +2,7 @@
 #include "engine.h"
 #include "install.h"
 #include "theme.h"
+#include "startup.h"
 #include <QSettings>
 #include <QStyleHints>
 #include <QDir>
@@ -125,6 +126,8 @@ int main(int argc, char **argv)
         QString executable=QDir(QCoreApplication::applicationDirPath()).filePath("evolver-engine.exe");
         QString model,directory=QDir::currentPath(),verification,verifyCrash,verifyStartup,verifyStateDir,verifyGeometryDir,verifyViewportDir,verifyPresentationDir,verifyVisualStylesDir,verifySectionDir,verifyChromeDir,verifyModelTreeDir,verifySketchDir,verifyNavigationDir,verifyFluidCoreDir,verifyWorkflowDir,verifyActionsDir,verifySelectionDir,verifyEvolutionDir,verifyMeshDir,verifyModelDir,verifyAnalysisDir,verifyDisplayDir,verifySourceDir,verifyFilesDir,verifyCheckpointsDir,verifyAuthoringDir,verifyExpressionsDir,verifyConstraintsDir,verifyQuantitiesDir,verifyModelsDir,verifyPeriodicDir,verifySimplexDir,verifyProgramsDir,verifyControlDir,verifyProceduresDir,verifyRoundtripDir,verifyIntegrationDir,verifyAcceptanceDir,verifyModelTextDir,verifyBindingDir,verifyLexicalDir,verifyAliasesDir,verifyMacrosDir,verifyInternalsDir,verifySpecialDir,verifyStringsDir,verifyReferencesDir,verifyIntegrandsDir,verifyElementValuesDir,verifyElementFlagsDir,verifyAttributesDir,verifyTolerancesDir,verifyEvolutionSettingsDir,verifyQuantityMethodsDir,verifyLegacyEnergiesDir,verifyPhysicalSettingsDir,verifyTorusDisplayDir,verifyViewTransformsDir,verifyMetricViewDir,verifySelectorsDir,verifyElementOpsDir,verifyVariablesDir,verifyArraysDir,verifyTargetsDir,verifyDefinitionsDir,verifyOutputDir,verifyFileCommandsDir,verifyStartupDir,verifySessionDir,verifySessionFilesDir,verifyExternalIODir,verifyRuntimeDir,verifyGeometryCallsDir,verifyTransformDefsDir;
         QString verifyJiggleDir;
+        QStringList verifying;
+        QString verifyDesignStartDir;
         QString verifyDesignWorkspaceDir,verifyFluidPhysicsDir,verifyFluidMultiphaseDir,verifyFluidResultsDir,verifyFluidTemplatesDir,authorFluidTemplatesDir;
         QString verifyCurvatureSettingsDir;
         QString verifySecondOrderDir;
@@ -162,6 +165,7 @@ int main(int argc, char **argv)
             else if(option=="--model") model=QFileInfo(value).absoluteFilePath();
             else if(option=="--directory") { directory=QFileInfo(value).absoluteFilePath(); directoryGiven=true; }
             else if(option=="--verify-bridge") verification=value;
+            else if(option=="--verify-design-start") verifyDesignStartDir=value;
             else if(option=="--verify-state") verifyStateDir=value;
             // The phase-08 acceptance run asserts that the engine publishes no
             // geometry until a display is requested, so the shell's own
@@ -282,6 +286,8 @@ int main(int argc, char **argv)
             else if(option=="--verify-worker-crash") verifyCrash=value;
             else if(option=="--verify-startup-failure") verifyStartup=value;
             else return 2;
+            if (!value.isEmpty() && (option.startsWith("--verify-") || option == "--author-fluid-templates"))
+                verifying.append(value);
         }
         // Phase 23: an installed GUI started in its install directory (or
         // in one it cannot write) works in <Documents>/Surface Evolver, and
@@ -323,6 +329,10 @@ int main(int argc, char **argv)
             next->launch(enginePath,model,directory);
         };
         engine->launch(executable,model,directory);
+        const bool routeRunning = !verifying.isEmpty() && verifyDesignStartDir.isEmpty();
+        const QString preference = QSettings().value("startup/workspace").toString();
+        if (startWorkspace(!model.isEmpty(), routeRunning, preference) == StartWorkspace::Design)
+            QTimer::singleShot(0, &shell, [&shell] { shell.startUntitledDesign(); });
         if(!verification.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verification] {
             app.exit(verifyBridge(shell,*engine,verification));
         });

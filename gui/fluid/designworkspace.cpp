@@ -60,6 +60,26 @@ void Shell::setPropertiesCollapsed(bool collapsed)
     QSettings().setValue("design/propertiesCollapsed", collapsed);
 }
 
+void Shell::startUntitledDesign()
+{
+    if (!browser)
+        buildDesignWorkspace();
+    if (auto mode = findChild<QComboBox *>("workspaceMode"))
+        mode->setCurrentIndex(2);
+    design = Fluid::FluidDesign::empty();
+    sketchEditing.clear();
+    sketchPending.clear();
+    sketchRefs.clear();
+    designPath.clear();
+    designSelection.clear();
+    designHidden.clear();
+    designMeshPreview = false;
+    designUndo.clear();
+    designUndo.setClean();
+    renderDesign();
+    ribbon->setDocumentName("Untitled.fe");
+}
+
 void Shell::buildDesignWorkspace()
 {
     if(browser) return;

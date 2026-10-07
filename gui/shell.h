@@ -107,6 +107,7 @@ public:
     QSet<Fluid::Id> designHidden;
     QString designPath;
     void buildDesignWorkspace();
+    void startUntitledDesign();
     void setDesignMode(bool on);
     bool runRibbonAction(const QString &id);
     bool showDesignPanel(const QString &name);

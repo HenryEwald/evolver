@@ -34,6 +34,7 @@
 #include <QHBoxLayout>
 #include <QScrollArea>
 #include <QAction>
+#include <QActionGroup>
 #include <QMenu>
 #include <QTimer>
 #include <QJsonObject>
@@ -789,6 +790,24 @@ void Shell::attachEngine(Engine *controller)
         buildSessionControls();
         for(auto dock:findChildren<QDockWidget *>())DockTitle::install(dock);
         auto preferences=menuBar()->addMenu("&Preferences");
+        auto startIn = preferences->addMenu("Start in");
+        auto startGroup = new QActionGroup(startIn);
+        startGroup->setExclusive(true);
+        const QString startupPreference = QSettings().value("startup/workspace").toString();
+        auto startDesign = startIn->addAction("Design");
+        startDesign->setCheckable(true);
+        startDesign->setChecked(startupPreference != "explore");
+        startGroup->addAction(startDesign);
+        connect(startDesign, &QAction::triggered, this, [] {
+            QSettings().setValue("startup/workspace", "design");
+        });
+        auto startExplore = startIn->addAction("Explore / Evolve");
+        startExplore->setCheckable(true);
+        startExplore->setChecked(startupPreference == "explore");
+        startGroup->addAction(startExplore);
+        connect(startExplore, &QAction::triggered, this, [] {
+            QSettings().setValue("startup/workspace", "explore");
+        });
         auto themes=preferences->addMenu("Theme");
         const QStringList schemes={"System","Dark","Light"};
         setProperty("themeScheme",viewport->property("verification").toBool()?0:QStringList{"system","dark","light"}.indexOf(QSettings("SurfaceEvolver","evolver-gui").value("theme","system").toString()));
