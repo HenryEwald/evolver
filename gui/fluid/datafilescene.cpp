@@ -187,4 +187,27 @@ void scaleDatafileScene(DatafileScene &d, double scale)
         d.scene.high[k] *= scale;
     }
 }
+
+const GeneratedText *GeneratedCache::find(const QString &designHash) const
+{
+    if (has && held == designHash)
+        return &value;
+    return nullptr;
+}
+
+void GeneratedCache::store(const QString &designHash, const GeneratedText &text)
+{
+    held = designHash;
+    value = text;
+    has = true;
+}
+
+const GeneratedText &GeneratedCache::get(const QString &designHash, const std::function<GeneratedText()> &generate)
+{
+    if (const auto *hit = find(designHash))
+        return *hit;
+    ++count;
+    store(designHash, generate());
+    return value;
+}
 }

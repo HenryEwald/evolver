@@ -99,8 +99,10 @@ void Shell::pickDesignFace(const Fluid::DesignPick &pick)
 }
 
 // The datafile text the Design view draws is the whole file the Datafile dock
-// shows for the current design (designFileBytes).  Coordinates are metres per
-// design length unit, or the generated L0 scaling when the design has features.
+// shows for the current design.  Coordinates are metres per design length
+// unit, or the generated L0 scaling when the design has features.  The
+// generated part comes from the shared cache; while the current design is not
+// in it, the previous geometry stays and datafileGenerated() refreshes it.
 // Returns true when the drawn scene changed.
 bool Shell::refreshDatafileScene()
 {
@@ -118,23 +120,48 @@ bool Shell::refreshDatafileScene()
     key+=QByteArray::number(int(scheme));
     if(key==datafileSceneKey)
         return false;
-    datafileSceneKey=key;
     double scale=Fluid::datafileUnitScale(design.units.length);
+    Fluid::GeneratedText generated;
     if(!design.features.isEmpty()) {
-        if(!generatedStudy||generatedDesignHash!=design.sha256Hex()) {
-            generatedStudy=Fluid::generate(design);
-            generatedDesignHash=design.sha256Hex();
+        const auto *hit=generatedCache.find(design.sha256Hex());
+        if(!hit) {
+            scheduleDatafileRegeneration();
+            return false;
         }
-        if(generatedStudy->errors.isEmpty())
-            scale=generatedStudy->scales.L0;
+        generated=*hit;
+        if(generated.errors.isEmpty())
+            scale=generated.l0;
     }
+    datafileSceneKey=key;
     QStringList ignored;
-    const QByteArray text=designFileBytes(&ignored);
+    const QByteArray text=Fluid::composeDatafile(design,generated,&ignored);
     datafileDrawn=Fluid::datafileScene(text,Theme::tokens(scheme));
     Fluid::scaleDatafileScene(datafileDrawn,scale);
     if(!datafileDrawn.problems.isEmpty())
         statusBar()->showMessage("Datafile geometry: "+datafileDrawn.problems.join("; "));
     return true;
+}
+
+QStringList Shell::datafileTreeSignature() const
+{
+    QStringList signature=datafileDrawn.summary;
+    QStringList owners=datafileDrawn.ownerLines.keys();
+    owners.sort();
+    signature<<owners;
+    return signature;
+}
+
+// The shared cache gained the current design: refresh the scene without a
+// full renderDesign unless the Browser's counts or declarations changed.
+void Shell::datafileGenerated()
+{
+    if(!refreshDatafileScene())
+        return;
+    if(datafileTreeSignature()!=datafileTreeShown) {
+        renderDesign();
+        return;
+    }
+    updateDatafileScene();
 }
 
 // Appends the drawn datafile to `scene` and records how much of `scene` was
@@ -278,6 +305,7 @@ void Shell::renderDesign()
         auto show=new QTreeWidgetItem(group,{"Show geometry"});
         show->setData(0,Qt::UserRole,"datafile/geometry");
         show->setCheckState(0,designDatafileGeometry?Qt::Checked:Qt::Unchecked);
+        datafileTreeShown=datafileTreeSignature();
         for(const auto &line:datafileDrawn.summary)
             new QTreeWidgetItem(group,{line});
         QVector<QPair<int,QString>> declared;
@@ -564,18 +592,38 @@ QString Shell::designDisplayName() const
     return designPath.isEmpty()?QString("Untitled.fe"):QFileInfo(designPath).fileName();
 }
 
-QByteArray Shell::designFileBytes(QStringList *problems) const
+namespace Fluid {
+GeneratedText generatedTextFor(const FluidDesign &design)
+{
+    GeneratedText result;
+    if(design.features.isEmpty())
+        return result;
+    const auto study=generate(design);
+    result.errors=study.errors;
+    if(study.errors.isEmpty()) {
+        result.text=emitDatafile(study);
+        result.l0=study.scales.L0;
+    }
+    return result;
+}
+
+QByteArray composeDatafile(const FluidDesign &design,const GeneratedText &generated,QStringList *problems)
 {
     const bool hasDesign=!design.features.isEmpty()||!design.sketches.isEmpty();
-    QByteArray generated;
+    if(problems)
+        *problems<<generated.errors;
+    return writeDesignFile(design.userText,generated.text,hasDesign?&design:nullptr,problems);
+}
+}
+
+QByteArray Shell::designFileBytes(QStringList *problems) const
+{
+    Fluid::GeneratedText generated;
     if(!design.features.isEmpty()) {
-        const auto study=Fluid::generate(design);
-        if(study.errors.isEmpty())
-            generated=Fluid::emitDatafile(study);
-        else if(problems)
-            *problems<<study.errors;
+        const auto &current=design;
+        generated=generatedCache.get(design.sha256Hex(),[&current]{return Fluid::generatedTextFor(current);});
     }
-    return Fluid::writeDesignFile(design.userText,generated,hasDesign?&design:nullptr,problems);
+    return Fluid::composeDatafile(design,generated,problems);
 }
 
 bool Shell::saveDesign(const QString &path,QString *why)
@@ -646,6 +694,12 @@ bool Shell::newDesignFromTemplate(const QString &resource,QString *why)
 bool Shell::generateDesignStudy()
 {
     generatedStudy=Fluid::generate(design);generatedDesignHash=design.sha256Hex();
+    if(generatedStudy->errors.isEmpty()) {
+        Fluid::GeneratedText text;
+        text.text=Fluid::emitDatafile(*generatedStudy);
+        text.l0=generatedStudy->scales.L0;
+        generatedCache.store(generatedDesignHash,text);
+    }
     studyStatus=(generatedStudy->errors+generatedStudy->warnings).join("\n");
     const bool ok=generatedStudy->errors.isEmpty();
     if(ok){studyStatus="Generated. Preview validates in a disposable engine; Apply loads explicitly.";designMeshPreview=true;}

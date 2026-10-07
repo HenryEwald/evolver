@@ -98,21 +98,6 @@ QByteArray datafileHash(const Fluid::FluidDesign &design)
     return QCryptographicHash::hash(design.serialize() + '\0' + design.userText, QCryptographicHash::Sha256);
 }
 
-// Shell::designFileBytes for a copy of the design, so a worker thread never
-// reads the Shell's document.
-QByteArray datafileBytes(const Fluid::FluidDesign &design, QStringList *problems)
-{
-    const bool hasDesign = !design.features.isEmpty() || !design.sketches.isEmpty();
-    QByteArray generated;
-    if (!design.features.isEmpty()) {
-        const auto study = Fluid::generate(design);
-        if (study.errors.isEmpty())
-            generated = Fluid::emitDatafile(study);
-        else
-            *problems << study.errors;
-    }
-    return Fluid::writeDesignFile(design.userText, generated, hasDesign ? &design : nullptr, problems);
-}
 }
 
 int Shell::designFieldId(const QString &id, const QString &field)
@@ -759,52 +744,65 @@ bool Shell::showDatafileDock()
 
 void Shell::scheduleDatafileRegeneration()
 {
-    if (!designDatafileDock || !designDatafileDock->isVisible())
+    const bool dockShown = designDatafileDock && designDatafileDock->isVisible();
+    const bool sceneWaits = !design.userText.isEmpty() && !design.features.isEmpty() && !generatedCache.find(design.sha256Hex());
+    if (!dockShown && !sceneWaits)
         return;
-    if (auto name = datafilePanel->findChild<QLabel *>("datafileName"))
-        name->setText(designDisplayName());
-    if (datafileHash(design) == datafileShownHash)
-        return;
-    if (auto chip = datafilePanel->findChild<QLabel *>("datafileLinked"))
-        chip->setText("Linked · regenerating");
+    if (dockShown) {
+        if (auto name = datafilePanel->findChild<QLabel *>("datafileName"))
+            name->setText(designDisplayName());
+        if (datafileHash(design) == datafileShownHash && !sceneWaits)
+            return;
+        if (auto chip = datafilePanel->findChild<QLabel *>("datafileLinked"))
+            chip->setText("Linked · regenerating");
+    }
     datafileRegenerate->start();
 }
 
 void Shell::regenerateDatafile(bool now)
 {
-    if (!designDatafileDock || !designDatafileDock->isVisible())
-        return;
+    const bool dockShown = designDatafileDock && designDatafileDock->isVisible();
     // A running worker regenerates again when it finishes, if the design moved on.
     if (datafileWorker && !now)
         return;
     const QByteArray hash = datafileHash(design);
-    if (now || datafileGenerationMs <= 50) {
+    const QString designHash = design.sha256Hex();
+    const bool cached = design.features.isEmpty() || generatedCache.find(designHash);
+    if (now || cached || datafileGenerationMs <= 50) {
         QElapsedTimer clock;
         clock.start();
         QStringList problems;
         const QByteArray bytes = designFileBytes(&problems);
-        datafileGenerationMs = clock.elapsed();
-        showGeneratedDatafile(bytes, hash, problems);
+        if (!cached)
+            datafileGenerationMs = clock.elapsed();
+        if (dockShown)
+            showGeneratedDatafile(bytes, hash, problems);
+        datafileGenerated();
         return;
     }
     const Fluid::FluidDesign snapshot = design;
-    auto bytes = std::make_shared<QByteArray>();
-    auto problems = std::make_shared<QStringList>();
+    auto generated = std::make_shared<Fluid::GeneratedText>();
     auto elapsed = std::make_shared<qint64>(0);
-    datafileWorker = QThread::create([snapshot, bytes, problems, elapsed] {
+    datafileWorker = QThread::create([snapshot, generated, elapsed] {
         QElapsedTimer clock;
         clock.start();
-        *bytes = datafileBytes(snapshot, problems.get());
+        *generated = Fluid::generatedTextFor(snapshot);
         *elapsed = clock.elapsed();
     });
     connect(datafileWorker, &QThread::finished, datafileWorker, &QObject::deleteLater);
-    connect(datafileWorker, &QThread::finished, this, [this, hash, bytes, problems, elapsed] {
+    connect(datafileWorker, &QThread::finished, this, [this, hash, designHash, generated, elapsed] {
         datafileWorker = nullptr;
         datafileGenerationMs = *elapsed;
-        if (hash == datafileHash(design))
-            showGeneratedDatafile(*bytes, hash, *problems);
-        else
+        if (designHash != design.sha256Hex()) {
             scheduleDatafileRegeneration();
+            return;
+        }
+        generatedCache.store(designHash, *generated);
+        if (hash != datafileHash(design)) {
+            scheduleDatafileRegeneration();
+            return;
+        }
+        regenerateDatafile(true);
     });
     datafileWorker->start();
 }

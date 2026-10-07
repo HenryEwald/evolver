@@ -29,3 +29,28 @@ UNIT_SUITE(datafileScene)
     u.near(scaled.scene.triangles.value(0).p[1][0], 0.001, 1e-9, "triangle coordinates scale");
     u.near(scaled.scene.high[0], 0.001, 1e-12, "bounds scale");
 }
+
+UNIT_SUITE(generatedCache)
+{
+    Fluid::GeneratedCache cache;
+    int calls = 0;
+    const auto generate = [&calls] {
+        ++calls;
+        Fluid::GeneratedText text;
+        text.text = "generated";
+        text.l0 = 2.0;
+        return text;
+    };
+    u.check(cache.find("a") == nullptr, "an empty cache has nothing");
+    const auto first = cache.get("a", generate).text;
+    cache.get("a", generate);
+    cache.get("a", generate);
+    u.check(first == "generated" && calls == 1 && cache.runs() == 1, "one generator run for the same design hash");
+    cache.get("b", generate);
+    u.check(calls == 2, "a new design hash generates again");
+    Fluid::GeneratedText worker;
+    worker.text = "from the worker";
+    cache.store("c", worker);
+    u.check(cache.get("c", generate).text == "from the worker" && calls == 2, "a stored worker result is reused without a run");
+    u.check(cache.find("b") == nullptr, "the cache holds the current design only");
+}

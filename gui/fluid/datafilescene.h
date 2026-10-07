@@ -1,11 +1,13 @@
 // gui/fluid/datafilescene.h
 #pragma once
 #include "designscene.h"
+#include "fluiddesign.h"
 #include "../theme.h"
 #include <QHash>
 #include <QPair>
 #include <QStringList>
 #include <QVector>
+#include <functional>
 namespace Fluid {
 struct DatafileScene {
     DesignScene scene;                              // feature id "datafile"
@@ -22,4 +24,27 @@ QString ownerAtLine(const DatafileScene &, int line);
 double datafileUnitScale(const QString &lengthUnit);
 // Multiplies every drawn coordinate and the bounds by `scale`.
 void scaleDatafileScene(DatafileScene &, double scale);
+
+// What generating a design yields: its datafile text, the length scale L0 and
+// any errors.  One run per distinct design hash feeds the viewport scene, the
+// Datafile dock and Save.
+struct GeneratedText {
+    QByteArray text;
+    double l0 = 0;
+    QStringList errors;
+};
+class GeneratedCache {
+public:
+    const GeneratedText *find(const QString &designHash) const;
+    void store(const QString &designHash, const GeneratedText &);
+    const GeneratedText &get(const QString &designHash, const std::function<GeneratedText()> &generate);
+    int runs() const { return count; }
+private:
+    QString held;
+    GeneratedText value;
+    bool has = false;
+    int count = 0;
+};
+GeneratedText generatedTextFor(const FluidDesign &);                        // runs the generator
+QByteArray composeDatafile(const FluidDesign &, const GeneratedText &, QStringList *problems);
 }

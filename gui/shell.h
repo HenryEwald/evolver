@@ -131,6 +131,10 @@ public:
     DatafileBase datafileBase;
     QVector<QString> datafilePickOwners;
     bool refreshDatafileScene();
+    void datafileGenerated();                                   // the shared cache just gained the current design
+    QStringList datafileTreeSignature() const;
+    QStringList datafileTreeShown;
+    mutable Fluid::GeneratedCache generatedCache;               // one generator run per design hash
     void appendDatafileScene(Fluid::DesignScene &scene);
     void updateDatafileScene();
     void showDatafileOwner(const QString &owner, bool moveEditor);
