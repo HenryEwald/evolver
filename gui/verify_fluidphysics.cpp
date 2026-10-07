@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "ribbon.h"
 #include "engine.h"
 #include "viewport.h"
 #include "actions.h"
@@ -147,7 +148,18 @@ int verifyFluidPhysics(Shell &shell,Engine &active,const QString &directory) {
     probe.stop();wait([&]{return probe.finished;});save("engine-stdout.txt",probe.stdoutBytes);save("engine-stderr.txt",probe.stderrBytes);
     shell.design=sessileDesign(60,false);shell.designUndo.clear();shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);QString why;
     check(shell.saveDesign(out.filePath("study.evfd"),&why),"design saved: "+why);
-    auto tabs=shell.findChild<QTabBar *>("designTabs");tabs->setCurrentIndex(4);QTest::qWait(50);
+    auto tab = [&](QString name) {
+        if (name == "Create" || name == "Modify") {
+            shell.ribbon->setCurrentTab("DESIGN");
+            QTest::qWait(50);
+            return true;
+        }
+        const QString panel = name == "Fluid" ? "Fluid setup" : name == "Sketch" ? "Sketch tools" : name;
+        const bool shown = shell.showDesignPanel(panel);
+        QTest::qWait(50);
+        return shown;
+    };
+    tab("Study");
     auto click=[&](const QString &id){auto button=shell.findChild<QPushButton *>("designStudy_"+id);check(button!=nullptr,"Study "+id+" production control");if(button)button->click();};
     click("generate");const auto before=active.stateGeneration;click("preview");check(wait([&]{return !shell.studyValidation;}),"Preview finishes");check(active.stateGeneration==before&&shell.studyStatus.contains("accepted"),"Preview accepted without active reload");
     click("apply");check(wait([&]{return !shell.studyValidation;})&&settle(active),"Apply finishes");shell.refreshDesignGhosts();

@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "ribbon.h"
 #include "engine.h"
 #include "fluid/generator.h"
 #include "fluid/templates.h"
@@ -41,8 +42,17 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
     check(shell.isVisible()&&shell.windowHandle()->isExposed(),"real window exposed");
     if(auto autosave=shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))autosave->setChecked(false);
     shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);QTest::qWait(100);
-    auto tabs=shell.findChild<QTabBar *>("designTabs");
-    auto tab=[&](QString name){for(int i=0;i<tabs->count();++i)if(tabs->tabText(i)==name){tabs->setCurrentIndex(i);QTest::qWait(40);return true;}return false;};
+    auto tab = [&](QString name) {
+        if (name == "Create" || name == "Modify") {
+            shell.ribbon->setCurrentTab("DESIGN");
+            QTest::qWait(50);
+            return true;
+        }
+        const QString panel = name == "Fluid" ? "Fluid setup" : name == "Sketch" ? "Sketch tools" : name;
+        const bool shown = shell.showDesignPanel(panel);
+        QTest::qWait(50);
+        return shown;
+    };
     auto button=[&](QString name){auto b=shell.findChild<QAbstractButton *>(name);check(b&&b->isVisible(),"control "+name);if(b)QTest::mouseClick(b,Qt::LeftButton);QTest::qWait(60);return b!=nullptr;};
     auto edit=[&](QString name,QString value){auto e=shell.findChild<QLineEdit *>(name);if(!check(e!=nullptr,"field "+name))return;e->setText(value);QMetaObject::invokeMethod(e,"editingFinished",Qt::DirectConnection);QTest::qWait(40);};
     auto prop=[&](QString key,QString value){edit("designProperty_"+key,value);};
@@ -52,10 +62,41 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
     auto clearSelection=[&]{auto tree=shell.findChild<QTreeWidget *>("designTree");tree->setCurrentItem(nullptr);shell.designSelection.clear();shell.renderDesign();QTest::qWait(40);};
     auto fluidId=[&](QString name){for(const auto &f:shell.design.fluids)if(f.name==name)return f.id;check(false,"fluid "+name);return Id();};
     auto fresh=[&](QString name){auto a=shell.findChild<QAction *>("designFile_new");check(a!=nullptr,"New design action");if(a)a->trigger();QTest::qWait(60);clearSelection();prop("design_name",name);};
-    auto parameter=[&](QString name,QString expression){tab("Modify");button("design_add_parameterButton");prop("name",name);select(name);prop("expression",expression);};
+    auto ribbonButton = [&](QString id, QString name) {
+        auto b = shell.ribbon->button(id);
+        check(b && b->isVisible(), "control " + name);
+        if (b)
+            QTest::mouseClick(b, Qt::LeftButton);
+        QTest::qWait(60);
+        return b != nullptr;
+    };
+    auto createKind = [&](int kind) {
+        const QString id = "design.create_" + QString::number(kind);
+        if (kind == 3 || kind == 5 || kind == 6 || kind == 8) {
+            check(shell.runDesignAction(id), "control designCreate_" + QString::number(kind) + "Button");
+            QTest::qWait(60);
+        } else {
+            ribbonButton(id, "designCreate_" + QString::number(kind) + "Button");
+        }
+    };
+    auto parameter = [&](QString name, QString expression) {
+        tab("Modify");
+        ribbonButton("design.add_parameter", "design_add_parameterButton");
+        prop("name", name);
+        select(name);
+        prop("expression", expression);
+    };
     // Create a feature with the Create toolbar and set its Properties.
-    auto create=[&](int kind,QString name,QMap<QString,QString> dims){tab("Create");button("designCreate_"+QString::number(kind)+"Button");
-        prop("name",name);select(name);for(auto it=dims.cbegin();it!=dims.cend();++it){const auto f=shell.design.feature(shell.designSelection);prop(f&&f->dims.contains(it.key())?"dim_"+it.key():it.key(),it.value());}};
+    auto create = [&](int kind, QString name, QMap<QString, QString> dims) {
+        tab("Create");
+        createKind(kind);
+        prop("name", name);
+        select(name);
+        for (auto it = dims.cbegin(); it != dims.cend(); ++it) {
+            const auto f = shell.design.feature(shell.designSelection);
+            prop(f && f->dims.contains(it.key()) ? "dim_" + it.key() : it.key(), it.value());
+        }
+    };
     auto place=[&](QString name,QString x,QString y,QString z,QString ax="0",QString ay="0",QString az="1",QString degrees="0"){select(name);prop("origin_x",x);prop("origin_y",y);prop("origin_z",z);prop("axis_x",ax);prop("axis_y",ay);prop("axis_z",az);prop("angle",degrees);};
     auto role=[&](QString name,Role r){select(name);activate("designProperty_role",int(r));};
     auto fluidOf=[&](QString name,QString fluid){select(name);auto c=shell.findChild<QComboBox *>("designProperty_fluid");if(check(c!=nullptr,"fluid combo"))activate("designProperty_fluid",c->findText(fluid));};
@@ -135,7 +176,10 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
     fixAll({{{0,-1.1},"0,-(sphere_radius+gap/2)"},{{0.6,-0.3},"neck,sqrt(sphere_radius^2-neck^2)-sphere_radius-gap/2"},{{0,-0.1},"0,-gap/2"},
         {{0,0.1},"0,gap/2"},{{0,1.1},"0,sphere_radius+gap/2"},{{0.6,0.3},"neck,sphere_radius+gap/2-sqrt(sphere_radius^2-neck^2)"},
         {{0,-0.7},"0,-(sphere_radius+gap/2)"},{{0,0.7},"0,sphere_radius+gap/2"}});
-    button("sketchFinish");tab("Create");button("designCreate_10Button");prop("name","Bridge");
+    button("sketchFinish");
+    tab("Create");
+    createKind(10);
+    prop("name","Bridge");
     create(2,"Lower sphere",{{"radius","sphere_radius"}});role("Lower sphere",Role::Wall);place("Lower sphere","0","0","-(sphere_radius+gap/2)");
     create(2,"Upper sphere",{{"radius","sphere_radius"}});role("Upper sphere",Role::Wall);place("Upper sphere","0","0","sphere_radius+gap/2");
     angle("Lower sphere","Water","theta");angle("Upper sphere","Water","theta");gravity(false);mesh("0.1");study(1);save("07-sphere-bridge.evfd");
@@ -154,7 +198,12 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
     shell.findChild<QCheckBox *>("sketchConstruction")->setChecked(true);tool("Line");click({0,0});click({0,2.7});shell.findChild<QCheckBox *>("sketchConstruction")->setChecked(false);
     tool("Select");
     fixAll({{{1.9,0},"tank_radius*sqrt(0.5),0"},{{2.7,0},"tank_radius,0"},{{2.7,1.4},"tank_radius,tank_radius/2"},{{0,0},"0,0"},{{0,2.7},"0,tank_radius"}});
-    button("sketchFinish");tab("Create");button("designCreate_10Button");prop("name","Ring liquid");select("Ring liquid");prop("target_volume","ring_volume");
+    button("sketchFinish");
+    tab("Create");
+    createKind(10);
+    prop("name","Ring liquid");
+    select("Ring liquid");
+    prop("target_volume","ring_volume");
     create(7,"Tank",{{"radius","tank_radius"},{"height","2*tank_radius"},{"wall","0.1*tank_radius"}});place("Tank","0","0","0","1","0","0","-90");
     select("Tank");if(auto convex=shell.findChild<QCheckBox *>("designWallConvex"))if(!convex->isChecked()){convex->click();QTest::qWait(60);}
     angle("Tank","Water","theta");mesh("0.39");study(1);save("09-tank-ring.evfd");
@@ -212,8 +261,17 @@ int verifyFluidTemplates(Shell &shell,Engine &initialEngine,const QString &direc
     if(auto autosave=shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))autosave->setChecked(false);
     shell.programPanel->checkpointFirst->setChecked(false);
     shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);QTest::qWait(100);
-    auto tabs=shell.findChild<QTabBar *>("designTabs");
-    auto tab=[&](QString name){for(int i=0;i<tabs->count();++i)if(tabs->tabText(i)==name){tabs->setCurrentIndex(i);QTest::qWait(40);return true;}return false;};
+    auto tab = [&](QString name) {
+        if (name == "Create" || name == "Modify") {
+            shell.ribbon->setCurrentTab("DESIGN");
+            QTest::qWait(50);
+            return true;
+        }
+        const QString panel = name == "Fluid" ? "Fluid setup" : name == "Sketch" ? "Sketch tools" : name;
+        const bool shown = shell.showDesignPanel(panel);
+        QTest::qWait(50);
+        return shown;
+    };
     auto button=[&](QString name){auto b=shell.findChild<QPushButton *>(name);check(b&&b->isEnabled(),name+" production control enabled");if(b&&b->isEnabled())b->click();QTest::qWait(40);};
     auto runCli=[&](QStringList arguments){auto p=new QProcess(&shell);p->setWorkingDirectory(workingDirectory);p->start(cliExecutable,QStringList{"-p1","-x"}+arguments);return p;};
     auto finish=[&](QProcess *p,QString name,QString marker){const bool done=wait([&]{return p->state()==QProcess::NotRunning;},1800000);

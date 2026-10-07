@@ -224,7 +224,8 @@ bool Shell::runDesignAction(const QString &id)
         if(!designMode)
             if(auto mode=findChild<QComboBox *>("workspaceMode"))
                 mode->setCurrentIndex(2);
-        showDesignPanel("Sketch tools");
+        if (!designSketchDock || !designSketchDock->isVisible())
+            showDesignPanel("Sketch tools");
         return runSketchAction(id);
     }
     if(id=="design.fill_tank") {

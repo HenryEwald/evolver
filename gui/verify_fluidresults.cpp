@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "ribbon.h"
 #include "engine.h"
 #include "actions.h"
 #include "programs.h"
@@ -39,7 +40,17 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
     check(settle(),"real engine ready");check(shell.isVisible()&&shell.windowHandle()->isExposed()&&shell.frameGeometry().right()<0,"real window exposed off desktop");check(shell.viewport->isValid(),"real OpenGL context");log<<"renderer "<<shell.viewport->renderer<<" GL "<<shell.viewport->version<<'\n';
     if(auto c=shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))c->setChecked(false);
     shell.programPanel->checkpointFirst->setChecked(false);
-    auto tabs=[&]{return shell.findChild<QTabBar *>("designTabs");};
+    auto tab = [&](QString name) {
+        if (name == "Create" || name == "Modify") {
+            shell.ribbon->setCurrentTab("DESIGN");
+            QTest::qWait(50);
+            return true;
+        }
+        const QString panel = name == "Fluid" ? "Fluid setup" : name == "Sketch" ? "Sketch tools" : name;
+        const bool shown = shell.showDesignPanel(panel);
+        QTest::qWait(50);
+        return shown;
+    };
     auto click=[&](const QString &id){auto button=shell.findChild<QPushButton *>(id);check(button&&button->isEnabled(),id+" production control enabled");if(button&&button->isEnabled())button->click();};
     auto load=[&](FluidDesign d,const QString &name,bool solve=true){
         if(name!="sessile") {
@@ -53,7 +64,9 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
             check(true,name+" fresh real session ready");
         }
         shell.design=d;shell.designUndo.clear();shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);QString why;
-        check(shell.saveDesign(out.filePath(name+".evfd"),&why),name+" design saved "+why);tabs()->setCurrentIndex(4);QTest::qWait(50);click("designStudy_generate");
+        check(shell.saveDesign(out.filePath(name+".evfd"),&why),name+" design saved "+why);
+        tab("Study");
+        click("designStudy_generate");
         check(shell.generatedStudy&&shell.generatedStudy->errors.isEmpty(),name+" generated: "+(shell.generatedStudy?shell.generatedStudy->errors.join("; "):shell.studyStatus));if(!shell.generatedStudy||!shell.generatedStudy->errors.isEmpty())return false;
         if(name=="inclined") {
             // D-163: an infinite uniform tilted plate supplies no tangential
@@ -73,7 +86,8 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
         if(solve){
             if(name=="pendant"||name=="inclined")check(shell.dispatch(Actions::preview(*Actions::find("evolve.conjugate_gradient"),{{"state","on"}},nullptr),"FM6 gravity fixture solver")&&settle(),name+" explicit conjugate-gradient action");
             click("designStudy_solve");check(wait([&]{return engine->busy()||shell.studyStatus.startsWith("Solve submitted");})&&settle(),name+" solve finishes");}
-        tabs()->setCurrentIndex(6);QTest::qWait(50);return true;
+        tab("Results");
+        return true;
     };
     auto report=[&](const QString &name){
         click("fluidResultsUpdate");check(settle()&&wait([&]{return shell.fluidResultsPending.isEmpty();}),name+" report boundary");check(shell.fluidResults.has_value(),name+" parsed production report: "+shell.fluidResultsStatus);

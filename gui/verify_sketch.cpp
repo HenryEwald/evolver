@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "ribbon.h"
 #include "engine.h"
 #include "viewport.h"
 #include "actions.h"
@@ -40,10 +41,32 @@ int verifySketch(Shell &shell,Engine &engine,const QString &directory) {
     if(auto autosave=shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))autosave->setChecked(false);
     const auto generation=engine.stateGeneration,revision=engine.stateRevision;const auto originalCamera=engine.stateValues["view_matrix"];
     shell.design=FluidDesign::empty();shell.design.gravity.enabled=false;shell.design.mesh.targetLength="0.2";shell.design.study.iterations=50;shell.designUndo.clear();shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);
-    auto tabs=shell.findChild<QTabBar *>("designTabs");auto tab=[&](QString name){for(int i=0;i<tabs->count();++i)if(tabs->tabText(i)==name){tabs->setCurrentIndex(i);QTest::qWait(50);return true;}return false;};
+    auto tab = [&](QString name) {
+        if (name == "Create" || name == "Modify") {
+            shell.ribbon->setCurrentTab("DESIGN");
+            QTest::qWait(50);
+            return true;
+        }
+        const QString panel = name == "Fluid" ? "Fluid setup" : name == "Sketch" ? "Sketch tools" : name;
+        const bool shown = shell.showDesignPanel(panel);
+        QTest::qWait(50);
+        return shown;
+    };
     auto button=[&](QString name){auto b=shell.findChild<QPushButton *>(name);check(b!=nullptr,"control "+name);if(b)QTest::mouseClick(b,Qt::LeftButton);QTest::qWait(70);return b!=nullptr;};
     auto tool=[&](QString name){auto b=shell.findChild<QToolButton *>("sketchTool_"+name+"Button");check(b!=nullptr,"draw tool "+name);if(b)QTest::mouseClick(b,Qt::LeftButton);QTest::qWait(50);};
-    auto create=[&](int kind){tab("Create");auto b=shell.findChild<QToolButton *>("designCreate_"+QString::number(kind)+"Button");check(b!=nullptr,"Create kind "+QString::number(kind));if(b)QTest::mouseClick(b,Qt::LeftButton);QTest::qWait(80);};
+    auto create = [&](int kind) {
+        tab("Create");
+        const QString id = "design.create_" + QString::number(kind);
+        if (kind == 3 || kind == 5 || kind == 6 || kind == 8) {
+            check(shell.runDesignAction(id), "Create kind " + QString::number(kind));
+        } else {
+            auto b = shell.ribbon->button(id);
+            check(b != nullptr, "Create kind " + QString::number(kind));
+            if (b)
+                QTest::mouseClick(b, Qt::LeftButton);
+        }
+        QTest::qWait(80);
+    };
     check(tab("Sketch"),"Sketch tab");if(!button("sketchNew"))return 1;check(shell.design.sketches.size()==1,"new typed sketch created");if(shell.design.sketches.isEmpty())return 1;
     check(shell.viewport->cameraMode==CameraMode::Local,"sketch camera local");QTest::qWait(400);
     auto click=[&](QPointF point){auto pixel=shell.viewport->sketchPixel(point).toPoint();check(shell.viewport->rect().contains(pixel),"sketch click inside viewport");QTest::mouseClick(shell.viewport,Qt::LeftButton,Qt::NoModifier,pixel);QTest::qWait(70);};
