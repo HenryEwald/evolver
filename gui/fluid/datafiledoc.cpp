@@ -385,15 +385,20 @@ QByteArray writeDesignFile(const QByteArray &user, const QByteArray &generated, 
                 body += '\n';
             const QByteArray name = sectionName(s);
             const QVector<SectionSpan> spans = sections(out);
+            int limit = int(out.size());
+            if (out.startsWith("/* evolver-design 1"))
+                limit = 0;
+            else if (const int mark = out.indexOf("\n/* evolver-design 1"); mark >= 0)
+                limit = mark + 1;
             const SectionSpan *existing = nullptr;
             for (const SectionSpan &span : spans)
                 if (span.section == s)
                     existing = &span;
             if (existing) {
-                insertBlock(out, existing->end, "// >>> design " + name + "\n" + body + "// <<< design " + name + "\n");
+                insertBlock(out, std::min(existing->end, limit), "// >>> design " + name + "\n" + body + "// <<< design " + name + "\n");
                 continue;
             }
-            int at = int(out.size());
+            int at = limit;
             for (const SectionSpan &span : spans)
                 if (int(span.section) > int(s) && span.keywordAt >= 0) {
                     at = span.keywordAt;

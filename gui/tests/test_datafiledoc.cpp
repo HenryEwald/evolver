@@ -104,4 +104,21 @@ UNIT_SUITE(datafileDoc)
     const QByteArray rewritten = writeDesignFile(bad.userText, "", &d, &writeProblems);
     u.check(rewritten.count("/* evolver-design") == 1 && rewritten == corrupt, "no second design block is written over an unreadable one");
     u.check(!writeProblems.isEmpty(), "the refused design block is reported");
+
+    const QByteArray corruptBlock = "/* evolver-design 1\n{ not json\n*/\n";
+    const QByteArray besideCorrupt = writeDesignFile(corrupt, generated, nullptr, &problems);
+    u.check(besideCorrupt.endsWith(corruptBlock), "section blocks go before an unreadable design block, which stays last");
+    u.check(besideCorrupt.contains("// >>> design read\n"), "the generated read block was written");
+    u.check(readDesignFile(besideCorrupt).userText == corrupt, "user text with an unreadable block survives byte for byte");
+    int sectionBlocks = 0;
+    int lockedBlocks = 0;
+    int from = 0;
+    while ((from = besideCorrupt.indexOf("// >>> design ", from)) >= 0) {
+        ++sectionBlocks;
+        ++from;
+    }
+    for (const auto &range : generatedRanges(besideCorrupt))
+        if (besideCorrupt.mid(range.begin, range.end - range.begin).startsWith("// >>> design "))
+            ++lockedBlocks;
+    u.check(sectionBlocks >= 4 && lockedBlocks == sectionBlocks, "every generated section block is locked beside an unreadable design block");
 }
