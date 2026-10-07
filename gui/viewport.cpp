@@ -248,7 +248,7 @@ void Viewport::setHighlight(int type, quint64 id)
 
 void Viewport::paintGL()
 {
-    glClearColor(.08f, .10f, .14f, 1);
+    glClearColor(designClear[0], designClear[1], designClear[2], 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     const bool live = activeScene().valid && !camera.isEmpty();
     if(hoverRequested) {hoverRequested=false;updateHover();}
@@ -936,7 +936,6 @@ QPointF Viewport::designAxisPixel(int k) const
     double p[3]={designAnchor.x,designAnchor.y,designAnchor.z};p[k]+=length;QPointF pixel;projectPoint(p,&pixel);return pixel;
 }
 namespace {
-const QColor designBackground(20,26,36);
 const QColor sketchAccent("#7fb2ff");
 void pushGuide(QVector<float> &vertices,const double point[3],const QColor &color)
 {
@@ -947,6 +946,7 @@ void pushGuide(QVector<float> &vertices,const double point[3],const QColor &colo
 }
 QColor dimmed(const QColor &color)
 {
+    const QColor designBackground=Viewport::designGuideColours().background;
     const double keep=0.45;
     return QColor::fromRgbF(float(color.redF()*keep+designBackground.redF()*(1-keep)),
                             float(color.greenF()*keep+designBackground.greenF()*(1-keep)),
@@ -965,6 +965,22 @@ void planeCorners(int plane,double half,double corners[4][3])
         corners[i][second]=signs[i][1]*half;
     }
 }
+}
+
+Viewport::DesignGuideColours Viewport::designGuideColours()
+{
+    // The Design viewport always clears to this dark colour (paintGL), whatever
+    // the theme, so the guides take the Dark scheme tokens chosen against it.
+    const auto &dark=Theme::tokens(Theme::Scheme::Dark);
+    DesignGuideColours colours;
+    colours.background=QColor::fromRgbF(designClear[0],designClear[1],designClear[2]);
+    colours.minor=dark.gridMinor;
+    colours.major=dark.gridMajor;
+    colours.axis[0]=dark.axisX;
+    colours.axis[1]=dark.axisY;
+    colours.axis[2]=dark.axisZ;
+    colours.origin=dark.text;
+    return colours;
 }
 
 double Viewport::designGridStep() const
@@ -1025,6 +1041,8 @@ void Viewport::setDesignPlanePick(bool on)
     designPlanePick=on;
     designPlaneHover=-1;
     update();
+    if(designPlanePickChanged)
+        designPlanePickChanged(on);
 }
 
 int Viewport::designPlaneAt(const QPointF &pixel,double *depth) const
@@ -1051,10 +1069,10 @@ void Viewport::paintDesignGuideLines()
     const double half=designGridHalfSize();
     if(!(step>0) || !(half>0))
         return;
-    const auto &tokens=Theme::tokens(Theme::current());
+    const auto colours=designGuideColours();
     QVector<float> lines;
     // Axes first: at equal depth the later grid lines lose the depth test.
-    const QColor axisColors[3]={tokens.axisX,tokens.axisY,tokens.axisZ};
+    const QColor *axisColors=colours.axis;
     for(int axis=0;axis<3;++axis) {
         const double origin[3]={0,0,0};
         double positive[3]={0,0,0};
@@ -1073,7 +1091,7 @@ void Viewport::paintDesignGuideLines()
         const int ticks=int(std::lround(half/step));
         for(int axis=0;axis<2;++axis) {
             for(int i=-ticks;i<=ticks;++i) {
-                const QColor color=i%5==0?tokens.gridMajor:tokens.gridMinor;
+                const QColor color=i%5==0?colours.major:colours.minor;
                 double a[3]={-half,-half,0};
                 double b[3]={half,half,0};
                 a[axis]=i*step;
@@ -1120,14 +1138,13 @@ void Viewport::paintDesignOrigin(QPainter &painter)
 {
     if(!designAxesPainted)
         return;
-    const auto &tokens=Theme::tokens(Theme::current());
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
     const double origin[3]={0,0,0};
     QPointF centre;
     if(projectPoint(origin,&centre)) {
         painter.setPen(Qt::NoPen);
-        painter.setBrush(tokens.text);
+        painter.setBrush(designGuideColours().origin);
         painter.drawEllipse(centre,3.0,3.0);
     }
     if(designPlanePick && !sketchController) {

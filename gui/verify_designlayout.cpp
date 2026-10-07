@@ -2,14 +2,18 @@
 #include "engine.h"
 #include "ribbon.h"
 #include "verifycapture.h"
+#include "theme.h"
+#include "viewport.h"
 #include "fluid/browseroverlay.h"
 #include "fluid/originplanes.h"
+#include <QApplication>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QLineEdit>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QPushButton>
@@ -21,6 +25,8 @@
 #include <QTreeWidgetItemIterator>
 #include <QWindow>
 #include <QtTest/QTest>
+#include <cmath>
+#include <optional>
 
 int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
 {
@@ -71,6 +77,39 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     check(shell.viewport->designGridLines() > 0, "Design ground grid drawn by default");
     check(shell.viewport->designAxesDrawn(), "Design origin axes drawn");
     check(Verify::captureWindow(&shell, out, "origin-grid"), "full window capture origin grid");
+    // The Design viewport clears to one dark colour in every theme; the guide
+    // colours must read against it in System, Dark and Light.
+    auto luminance = [](const QColor &c) {
+        auto channel = [](double v) {
+            return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * channel(c.redF()) + 0.7152 * channel(c.greenF()) + 0.0722 * channel(c.blueF());
+    };
+    auto contrast = [&](const QColor &a, const QColor &b) {
+        const double la = luminance(a);
+        const double lb = luminance(b);
+        return (qMax(la, lb) + 0.05) / (qMin(la, lb) + 0.05);
+    };
+    const Theme::Scheme previousScheme = Theme::current();
+    for (const auto scheme : {std::optional<Theme::Scheme>(), std::optional<Theme::Scheme>(Theme::Scheme::Dark), std::optional<Theme::Scheme>(Theme::Scheme::Light)}) {
+        Theme::setOverride(scheme);
+        const QString name = !scheme ? "System" : *scheme == Theme::Scheme::Dark ? "Dark" : "Light";
+        const auto colours = Viewport::designGuideColours();
+        const QColor clear = QColor::fromRgbF(Viewport::designClear[0], Viewport::designClear[1], Viewport::designClear[2]);
+        const double minor = contrast(colours.minor, clear);
+        const double major = contrast(colours.major, clear);
+        const double origin = contrast(colours.origin, clear);
+        double axes = 1e9;
+        for (const auto &axis : colours.axis)
+            axes = qMin(axes, contrast(axis, clear));
+        log << "guide contrast " << name << " minor " << minor << " major " << major << " axes " << axes << " origin " << origin << '\n';
+        check(colours.background == clear, "guide background is the viewport clear colour " + name);
+        check(minor > 1.1 && major > minor, "grid major lines contrast more than minor lines " + name);
+        check(axes >= 3, "origin axes contrast at least 3:1 " + name);
+        check(origin >= 4.5, "origin point contrast at least 4.5:1 " + name);
+    }
+    // Keep the scheme the route started with.
+    Theme::setOverride(previousScheme);
     auto responsive = [&](const QString &name) {
         auto pages = shell.ribbon->findChild<QWidget *>("designRibbonPages");
         QVector<int> expandedWidths;
@@ -274,11 +313,31 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
         QTest::mouseClick(createSketch, Qt::LeftButton);
     QTest::qWait(100);
     check(shell.viewport->designPlanePick, "Create Sketch again shows the planes");
-    QTest::keyClick(shell.viewport, Qt::Key_Escape);
+    // A real Esc goes to whatever has focus after the ribbon click.
+    auto pressEscape = [&](const QString &where) {
+        QWidget *focused = QApplication::focusWidget();
+        log << "Esc " << where << " focus " << (focused ? focused->metaObject()->className() : "none") << ' ' << (focused ? focused->objectName() : QString()) << " viewport focused " << (focused == shell.viewport) << '\n';
+        QTest::keyClick(focused ? focused : static_cast<QWidget *>(&shell), Qt::Key_Escape);
+        QTest::qWait(100);
+        check(!shell.viewport->designPlanePick && chooser && !chooser->isVisible(), "Esc " + where + " hides the planes and the chooser");
+        check(shell.design.sketches.size() == sketchesBeforeEsc && shell.designUndo.count() == undoBefore, "Esc " + where + " adds no sketch and no Undo entry");
+        check(shell.ribbon->currentTab() != "SKETCH", "no SKETCH tab after Esc " + where);
+    };
+    pressEscape("after the ribbon click");
+    if (createSketch)
+        QTest::mouseClick(createSketch, Qt::LeftButton);
     QTest::qWait(100);
-    check(!shell.viewport->designPlanePick && chooser && !chooser->isVisible(), "Esc hides the planes and the chooser");
-    check(shell.design.sketches.size() == sketchesBeforeEsc && shell.designUndo.count() == undoBefore, "Esc adds no sketch and no Undo entry");
-    check(shell.ribbon->currentTab() != "SKETCH", "no SKETCH tab after Esc");
+    auto offsetField = chooser ? chooser->findChild<QWidget *>("sketchPlaneOffset") : nullptr;
+    check(shell.viewport->designPlanePick && offsetField, "Create Sketch a third time shows the planes");
+    if (offsetField) {
+        QTest::mouseClick(offsetField, Qt::LeftButton);
+        QTest::keyClicks(offsetField, "1");
+        QTest::qWait(50);
+    }
+    check(offsetField && QApplication::focusWidget() == offsetField, "offset field has focus after typing");
+    pressEscape("from the offset field");
+    if (auto field = qobject_cast<QLineEdit *>(offsetField))
+        field->setText("0");
     shell.ribbon->setCurrentTab("FLUID");
     shell.renderDesign();
     check(shell.ribbon->currentTab() == "FLUID", "ordinary render preserves selected noncontextual tab");

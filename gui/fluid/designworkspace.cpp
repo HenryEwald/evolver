@@ -229,6 +229,19 @@ bool Shell::runSketchAction(const QString &id)
             viewport->designPlanePickCancelled = [chooser] {
                 chooser->hide();
             };
+            // Esc cancels plane picking from any focus in the window, not only
+            // the viewport's; enabled only while the planes show.
+            auto escape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+            escape->setObjectName("planePickEscape");
+            escape->setContext(Qt::WindowShortcut);
+            escape->setEnabled(false);
+            connect(escape, &QShortcut::activated, this, [this, chooser] {
+                viewport->setDesignPlanePick(false);
+                chooser->hide();
+            });
+            viewport->designPlanePickChanged = [escape](bool on) {
+                escape->setEnabled(on);
+            };
         }
         chooser->findChild<QPushButton *>("sketchPlaneFace")->setEnabled(designMovingFace.hit);
         chooser->adjustSize();
