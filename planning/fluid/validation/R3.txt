@@ -102,3 +102,16 @@ Open notes
  R3 awaits review; next: write the R4 plan in a new session after review.
 
 User review: pending
+
+User-requested revisions (extra Task 31a, 2026-10-07; pending re-review)
+ Browser now uses one rectangular translucent backing/input panel around
+ header, mode chip and visible tree instead of separate row backings. Its
+ bounds follow tree expansion, collapse, resize and scroll; folding leaves
+ the header. Display triangles are consolidated below the local-camera fact in the
+ mode chip, including when folded. D-176 supersedes the RD-2/5.3 row rule.
+ Positive world-origin axes gain arrowheads and +X/+Y/+Z labels. Sketch-plane
+ picking distinguishes blue XY, green XZ and orange YZ with translucent fills,
+ labels and hover feedback; clicking selects that plane and Esc cancels.
+ Extra31d will assemble final R3 captures after these requested revisions.
+ Prior R3-captures above are historical evidence, not captures of these edits.
+ Validation commands and fresh evidence: .sdd/redesign/task-31a-report.md.

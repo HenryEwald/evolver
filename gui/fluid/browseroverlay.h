@@ -5,12 +5,11 @@
 class QLabel;
 class QToolButton;
 
-// Drag-to-reorder tree with translucent backing behind each row's own text
-// (RD-2, spec 5.3).
+// Drag-to-reorder tree inside the rectangular Browser panel (D-176).
 class DesignTree : public QTreeWidget {
 public:
     std::function<void()> reordered;
-    QRect backingRect(const QModelIndex &index) const;
+    QRect contentRect(const QModelIndex &index) const;
 protected:
     void dropEvent(QDropEvent *) override;
     void drawRow(QPainter *, const QStyleOptionViewItem &, const QModelIndex &) const override;
@@ -19,16 +18,22 @@ protected:
 class BrowserOverlay : public QWidget {
 public:
     explicit BrowserOverlay(QWidget *viewportCentre);
+    ~BrowserOverlay() override;
+    void setTriangleCount(qsizetype);
     DesignTree *tree() const { return items; }
     void setCollapsed(bool);
     bool collapsed() const { return folded; }
     void updateMask();
-    QRegion rowRegion() const;
+    QRect panelRect() const;
     QRect headerRect() const;
 protected:
     bool eventFilter(QObject *, QEvent *) override;
+    void paintEvent(QPaintEvent *) override;
 private:
     DesignTree *items = nullptr;
     QWidget *header = nullptr;
+    QLabel *triangleCount = nullptr;
     bool folded = false;
+    bool updating = false;
+    QRect panel;
 };

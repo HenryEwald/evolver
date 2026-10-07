@@ -28,11 +28,17 @@ Axis and Measure are placeholders until R5, Constraint surface until R6.
 Icons are the `resources/icons/evolver/ev-*.svg` set (RD-19). Explore/Evolve
 keeps its toolbars.
 
-The centre holds only the viewport. The Browser is a transparent overlay on
-its left edge (`fluid/browseroverlay.cpp`): each row paints a translucent
-backing behind its text, and the mouse mask is those rows plus the header, so
-a click anywhere else picks in the viewport. A button in its header
-collapses it.
+The centre holds only the viewport. The Browser overlays its left edge
+(`fluid/browseroverlay.cpp`) with one rectangular translucent backing around
+its header, local-camera chip and visible tree (D-176). The whole panel takes
+Browser input; clicks outside it reach the viewport. Expanding, collapsing,
+resizing and scrolling update its bounds. Its header button folds it down to
+the header. The mode chip also shows the current display-triangle count.
+World-origin axes have arrowheads and +X/+Y/+Z labels at their positive ends.
+Create Sketch displays distinct translucent XY (blue), XZ (green) and YZ
+(orange) planes with readable labels; hover brightens the plane and its border,
+and clicking it starts that plane's sketch. Esc cancels the picker from any
+focused control. These guides are display-only and follow orbit and zoom.
 Properties is a right dock that collapses to a 24 px rail; Fluid setup, Mesh,
 Study, Results and Sketch tools are docks tabbed with it, opened from the
 ribbon. The Design dock layout is saved separately from the other workspaces

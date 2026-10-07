@@ -14,9 +14,11 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QLineEdit>
+#include <QLabel>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QPushButton>
+#include <QScrollBar>
 #include <QStyle>
 #include <QStyleOptionViewItem>
 #include <QTextStream>
@@ -67,6 +69,7 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     check(mode != nullptr, "workspace switch exists");
     if (!mode)
         return 1;
+    shell.viewport->setPresentation(ViewPresentation::legacy());
     mode->setCurrentIndex(2);
     QTest::qWait(300);
     // Task 23a: the empty Untitled design shows the ground grid and origin axes.
@@ -77,6 +80,31 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     check(shell.viewport->designGridLines() > 0, "Design ground grid drawn by default");
     check(shell.viewport->designAxesDrawn(), "Design origin axes drawn");
     check(Verify::captureWindow(&shell, out, "origin-grid"), "full window capture origin grid");
+    auto browserEvidence = [&](const QString &name) {
+        const QRect panel(shell.viewport->mapFromGlobal(shell.browser->mapToGlobal(shell.browser->panelRect().topLeft())), shell.browser->panelRect().size());
+        auto count = shell.browser->findChild<QLabel *>("designTriangleCount");
+        const QRect status = count ? QRect(shell.viewport->mapFromGlobal(count->mapToGlobal(QPoint())), count->size()) : QRect();
+        log << "Browser " << name << " panel " << panel.x() << ',' << panel.y() << ',' << panel.width() << ',' << panel.height() << " count " << status.x() << ',' << status.y() << ',' << status.width() << ',' << status.height() << '\n';
+        check(count && count->isVisible() && count->text() == QString("%1 display triangles").arg(shell.viewport->designScene().triangles.size()) && panel.contains(status), "Browser displays complete current triangle count " + name);
+        auto modeChip = shell.browser->findChild<QWidget *>("designModeChip");
+        bool distinct = false;
+        for (auto label : modeChip->findChildren<QLabel *>()) {
+            if (label == count || !label->text().contains("local camera"))
+                continue;
+            const QRect camera(shell.viewport->mapFromGlobal(label->mapToGlobal(QPoint())), label->size());
+            distinct = panel.contains(camera) && !camera.intersects(status);
+        }
+        check(distinct, "Browser camera and triangle facts fit without overlap " + name);
+        check(shell.browser->mask() == QRegion(shell.browser->panelRect()), "Browser complete rectangular mask " + name);
+        const QImage browserPixels = shell.browser->grab().toImage();
+        const QRect bounds = shell.browser->panelRect();
+        const QColor left = browserPixels.pixelColor(QPoint(2, 2) * browserPixels.devicePixelRatio());
+        const QColor right = browserPixels.pixelColor(QPoint(bounds.right() - 2, bounds.bottom() - 2) * browserPixels.devicePixelRatio());
+        check(left.alpha() >= 180 && left.alpha() < 255 && right == left, "Browser one translucent backing covers opposite corners " + name);
+        check(count && count->width() >= count->fontMetrics().horizontalAdvance(count->text()), "Browser count text fits its widget " + name);
+        check(Verify::captureWindow(&shell, out, "browser-" + name), "full window Browser capture " + name);
+    };
+    browserEvidence("empty");
     // The Design viewport clears to one dark colour in every theme; the guide
     // colours must read against it in System, Dark and Light.
     auto luminance = [](const QColor &c) {
@@ -107,6 +135,10 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
         check(minor > 1.1 && major > minor, "grid major lines contrast more than minor lines " + name);
         check(axes >= 3, "origin axes contrast at least 3:1 " + name);
         check(origin >= 4.5, "origin point contrast at least 4.5:1 " + name);
+        bool planeLabels = true;
+        for (const auto &planeColor : colours.plane)
+            planeLabels &= contrast(planeColor, QColor(20, 26, 36)) >= 4.5;
+        check(planeLabels, "all plane labels contrast at least 4.5:1 " + name);
     }
     // Keep the scheme the route started with.
     Theme::setOverride(previousScheme);
@@ -203,7 +235,7 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     QTest::qWait(300);
     shell.resetLayout();
     QTest::qWait(300);
-    check(shell.browser->mask() == QRegion(shell.browser->rowRegion() + QRegion(shell.browser->headerRect())), "browser mask equals row and header regions");
+    check(shell.browser->mask() == QRegion(shell.browser->panelRect()), "browser mask equals complete panel rectangle");
     auto tree = shell.browser->tree();
     QRect widest;
     bool rowLabels = true;
@@ -212,7 +244,7 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
         const QRect cell = tree->visualRect(index);
         if (!cell.isValid() || !tree->viewport()->rect().intersects(cell))
             continue;
-        const QRect backing = tree->backingRect(index);
+        const QRect backing = tree->contentRect(index);
         QStyleOptionViewItem option;
         option.initFrom(tree->viewport());
         option.rect = cell;
@@ -239,15 +271,31 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     }
     check(rowLabels, "browser row labels fit inside painted mask");
     check(widest.isValid(), "visible browser row backing exists");
-    const QPoint beyond(widest.right() + 40, widest.center().y());
-    check(widest.isValid() && !shell.browser->mask().contains(beyond), "point 40 pixels right of widest row outside mask");
+    auto collapseBrowser = shell.browser->findChild<QToolButton *>("browserCollapse");
+    const int expandedHeight = shell.browser->panelRect().height();
+    check(collapseBrowser != nullptr, "Browser collapse control exists");
+    if (collapseBrowser)
+        QTest::mouseClick(collapseBrowser, Qt::LeftButton);
+    QTest::qWait(50);
+    check(shell.browser->collapsed() && shell.browser->panelRect().height() < expandedHeight && shell.browser->mask() == QRegion(shell.browser->panelRect()), "Browser collapse shrinks rectangular header backing");
+    browserEvidence("collapsed");
+    if (collapseBrowser)
+        QTest::mouseClick(collapseBrowser, Qt::LeftButton);
+    QTest::qWait(50);
+    check(!shell.browser->collapsed() && shell.browser->panelRect().height() == expandedHeight, "Browser expansion restores panel bounds");
+    const QPoint beyond(shell.browser->panelRect().right() + 40, shell.browser->headerRect().bottom() + 20);
+    check(!shell.browser->mask().contains(beyond), "point 40 pixels right of panel outside mask");
     const QPoint pixel = shell.viewport->mapFromGlobal(shell.browser->mapToGlobal(beyond));
-    log << "browser global " << shell.browser->mapToGlobal(QPoint()).x() << ',' << shell.browser->mapToGlobal(QPoint()).y() << " viewport global " << shell.viewport->mapToGlobal(QPoint()).x() << ',' << shell.viewport->mapToGlobal(QPoint()).y() << " browser point " << beyond.x() << ',' << beyond.y() << " mapped point " << pixel.x() << ',' << pixel.y() << '\n';
     check(shell.viewport->rect().contains(pixel), "browser pass-through point inside viewport");
     const int picks = shell.viewport->property("designPickCount").toInt();
-    QTest::mouseClick(shell.viewport, Qt::LeftButton, Qt::NoModifier, pixel);
+    QTest::mouseClick(shell.windowHandle(), Qt::LeftButton, Qt::NoModifier, shell.viewport->mapTo(&shell, pixel));
     QTest::qWait(50);
-    check(shell.viewport->property("designPickCount").toInt() == picks + 1, "browser pass-through click reaches Design picking");
+    check(shell.viewport->property("designPickCount").toInt() == picks + 1, "outside-panel window click reaches Design picking");
+    const QPoint inside = shell.browser->mapTo(&shell, QPoint(shell.browser->panelRect().right() - 2, shell.browser->headerRect().bottom() + 2));
+    const int insidePicks = shell.viewport->property("designPickCount").toInt();
+    QTest::mouseClick(shell.windowHandle(), Qt::LeftButton, Qt::NoModifier, inside);
+    QTest::qWait(50);
+    check(shell.viewport->property("designPickCount").toInt() == insidePicks, "inside-panel window click belongs to Browser");
     check(shell.runDesignAction("design.sketch_new"), "New sketch action");
     auto chooser = shell.findChild<QWidget *>("sketchPlaneChooser");
     auto plane = shell.findChild<QPushButton *>("sketchPlaneXY");
@@ -276,6 +324,74 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     shell.viewport->orbit(60, -80);
     QTest::qWait(100);
     check(shell.viewport->designPlanePick, "origin planes stay while orbiting");
+    auto arrowEvidence = [&](const QString &name) {
+        const QImage image = shell.viewport->grabFramebuffer();
+        const double ratio = double(image.width()) / shell.viewport->width();
+        const double origin[3] = {0, 0, 0};
+        QPointF centre;
+        shell.viewport->projectPoint(origin, &centre);
+        for (int axis = 0; axis < 3; ++axis) {
+            double end[3] = {0, 0, 0};
+            end[axis] = shell.viewport->designPositiveAxisLength();
+            QPointF positive;
+            const bool projected = shell.viewport->projectPoint(end, &positive);
+            const auto arrow = shell.viewport->designOriginArrow(axis);
+            const QString axisName = QString("+%1 ").arg(QChar('X' + axis)) + name;
+            check(projected && arrow.size() == 3 && QLineF(arrow.first(), positive).length() < 0.01 && QLineF(centre, positive).length() > QLineF(centre, (arrow[1] + arrow[2]) / 2).length(), "positive world-axis arrow direction " + axisName);
+            if (arrow.size() != 3)
+                continue;
+            const QPointF sample = (arrow[0] + arrow[1] + arrow[2]) / 3;
+            const QPoint device = (sample * ratio).toPoint();
+            const QColor expected = Viewport::designGuideColours().axis[axis];
+            const QColor actual = image.rect().contains(device) ? image.pixelColor(device) : QColor();
+            const int difference = qAbs(actual.red() - expected.red()) + qAbs(actual.green() - expected.green()) + qAbs(actual.blue() - expected.blue());
+            log << "arrow " << axisName << " tip " << positive.x() << ',' << positive.y() << " base width " << QLineF(arrow[1], arrow[2]).length() << " pixel difference " << difference << '\n';
+            check(image.rect().contains(device) && difference < 30 && qAbs(QLineF(arrow[1], arrow[2]).length() - 9) < 0.01, "positive arrowhead pixels and logical size " + axisName);
+        }
+        check(image.save(out.filePath("axes-" + name + "-framebuffer.png")), "framebuffer positive axes capture " + name);
+        check(Verify::captureWindow(&shell, out, "axes-" + name), "full window positive axes capture " + name);
+    };
+    arrowEvidence("orbit");
+    shell.viewport->zoomBy(1.25);
+    QTest::qWait(100);
+    arrowEvidence("zoom");
+    for (const auto scheme : {std::optional<Theme::Scheme>(), std::optional<Theme::Scheme>(Theme::Scheme::Dark), std::optional<Theme::Scheme>(Theme::Scheme::Light)}) {
+        const QString themeName = !scheme ? "System" : *scheme == Theme::Scheme::Dark ? "Dark" : "Light";
+        Theme::setOverride(scheme);
+        QTest::qWait(100);
+        const QImage pixels = shell.viewport->grabFramebuffer();
+        QVector<QColor> samples;
+        const double halfSize = shell.viewport->designPlaneHalfSize();
+        const auto matrix = shell.viewport->projectionMatrix() * shell.viewport->camera.modelView();
+        for (int planeIndex = 0; planeIndex < 3; ++planeIndex) {
+            QPoint found(-1, -1);
+            for (const double u : {-0.65, -0.4, 0.4, 0.65}) {
+                for (const double v : {-0.65, -0.4, 0.4, 0.65}) {
+                    double xyz[3] = {0, 0, 0};
+                    xyz[planeIndex == 2 ? 1 : 0] = u * halfSize;
+                    xyz[planeIndex == 0 ? 1 : 2] = v * halfSize;
+                    QPointF point;
+                    if (!shell.viewport->projectPoint(xyz, &point))
+                        continue;
+                    const QPoint candidate = point.toPoint();
+                    if (shell.viewport->rect().adjusted(30, 30, -30, -30).contains(candidate) && Fluid::originPlaneAt(matrix, shell.viewport->size(), candidate, halfSize) == Fluid::OriginPlane(planeIndex))
+                        found = candidate;
+                }
+            }
+            check(found.x() >= 0, QString("unoccluded plane interior %1 theme %2").arg(planeIndex).arg(themeName));
+            const QPoint device = (QPointF(found) * (double(pixels.width()) / shell.viewport->width())).toPoint();
+            const QColor sample = pixels.rect().contains(device) ? pixels.pixelColor(device) : QColor();
+            samples.append(sample);
+            log << "plane " << planeIndex << " theme " << themeName << " interior " << found.x() << ',' << found.y() << " pixel " << sample.name() << '\n';
+        }
+        const auto distance = [](QColor a, QColor b) {
+            return qAbs(a.red() - b.red()) + qAbs(a.green() - b.green()) + qAbs(a.blue() - b.blue());
+        };
+        check(distance(samples[0], samples[1]) >= 12 && distance(samples[0], samples[2]) >= 12 && distance(samples[1], samples[2]) >= 12, QString("three distinct rendered plane colors theme %1").arg(themeName));
+        check(pixels.save(out.filePath("planes-theme-" + themeName + "-framebuffer.png")), "framebuffer plane colors capture " + themeName);
+        check(Verify::captureWindow(&shell, out, "planes-theme-" + themeName), "full window plane colors capture");
+    }
+    Theme::setOverride(previousScheme);
     const double half = shell.viewport->designPlaneHalfSize();
     const QMatrix4x4 clip = shell.viewport->projectionMatrix() * shell.viewport->camera.modelView();
     QPoint xzPixel(-1, -1);
@@ -292,11 +408,20 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     }
     log << "plane half " << half << " XZ pixel " << xzPixel.x() << ',' << xzPixel.y() << '\n';
     check(xzPixel.x() >= 0, "a point inside the XZ square projects to an unoccluded pixel");
+    const QImage beforeHover = shell.viewport->grabFramebuffer();
     // QWidget's unpressed move uses QCursor, which Windows clamps to the desktop.
     QTest::mouseMove(shell.windowHandle(), shell.viewport->mapTo(&shell, xzPixel));
     QTest::qWait(100);
     log << "hovered plane " << shell.viewport->designPlaneHover << '\n';
     check(shell.viewport->designPlaneHover == int(Fluid::OriginPlane::XZ), "hover highlights XZ");
+    const QImage hoveredPixels = shell.viewport->grabFramebuffer();
+    const QPoint hoverDevice = (QPointF(xzPixel) * (double(hoveredPixels.width()) / shell.viewport->width())).toPoint();
+    const QColor beforeColor = beforeHover.pixelColor(hoverDevice);
+    const QColor hoverColor = hoveredPixels.pixelColor(hoverDevice);
+    const int hoverDifference = qAbs(beforeColor.red() - hoverColor.red()) + qAbs(beforeColor.green() - hoverColor.green()) + qAbs(beforeColor.blue() - hoverColor.blue());
+    log << "plane hover pixel before " << beforeColor.name() << " after " << hoverColor.name() << " difference " << hoverDifference << '\n';
+    check(hoverDifference >= 15, "hover visibly brightens the rendered XZ plane");
+    check(hoveredPixels.save(out.filePath("plane-hover-framebuffer.png")), "framebuffer plane hover capture");
     QTest::qWait(200);
     check(Verify::captureWindow(&shell, out, "plane-pick"), "full window capture plane pick");
     const auto sketchesBefore = shell.design.sketches.size();
@@ -307,6 +432,39 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     check(shell.ribbon->currentTab() == "SKETCH", "SKETCH tab visible after the plane click");
     check(!shell.viewport->designPlanePick && chooser && !chooser->isVisible(), "plane click hides the planes and the chooser");
     check(shell.runDesignAction("design.sketch_finish"), "Finish the XZ sketch");
+    auto createBox = shell.ribbon->button("design.create_0");
+    check(createBox && createBox->isVisible(), "production Box control visible");
+    if (createBox)
+        QTest::mouseClick(createBox, Qt::LeftButton);
+    QTest::qWait(150);
+    check(!shell.design.features.isEmpty() && !shell.viewport->designScene().triangles.isEmpty(), "nonempty Design has feature geometry");
+    browserEvidence("nonempty");
+    const int fullPanelHeight = shell.browser->panelRect().height();
+    auto toggleBranches = [&] {
+        for (int i = tree->topLevelItemCount() - 1; i >= 0; --i) {
+            auto item = tree->topLevelItem(i);
+            if (!item->childCount())
+                continue;
+            const QRect row = tree->visualItemRect(item);
+            QTest::mouseClick(tree->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(row.left() - tree->indentation() / 2, row.center().y()));
+            QTest::qWait(50);
+        }
+    };
+    toggleBranches();
+    check(shell.browser->panelRect().height() < fullPanelHeight, "collapsed tree components shrink Browser bounds");
+    toggleBranches();
+    check(shell.browser->panelRect().height() >= fullPanelHeight, "expanded tree components restore Browser bounds");
+    tree->setMaximumHeight(80);
+    QTest::qWait(100);
+    check(tree->verticalScrollBar()->maximum() > 0, "resized Browser tree exposes real scrolling");
+    QTest::keyClick(tree->verticalScrollBar(), Qt::Key_End);
+    QTest::qWait(50);
+    check(tree->verticalScrollBar()->value() == tree->verticalScrollBar()->maximum() && tree->verticalScrollBar()->value() > 0, "Browser scrollbar input scrolls displayed contents");
+    browserEvidence("tree-scrolled");
+    tree->setMaximumHeight(QWIDGETSIZE_MAX);
+    QTest::qWait(50);
+    browserEvidence("tree-restored");
+
     const auto undoBefore = shell.designUndo.count();
     const auto sketchesBeforeEsc = shell.design.sketches.size();
     if (createSketch)

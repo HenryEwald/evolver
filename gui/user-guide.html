@@ -230,14 +230,21 @@ narrow, groups on the right fold into drop-down buttons. Hover over a button
 for its name. Offset plane, Axis, Measure and Constraint surface are not yet
 available and say so in the status bar.</p>
 <p>The viewport fills the middle of the window. The Browser lists the design
-over the viewport's left edge; only its rows and header take clicks, so you
-can pick and orbit in the viewport right next to it. The button in its header
-folds it away. Properties is docked on the right; its collapse button shrinks
+over the viewport's left edge on one translucent rectangular panel. The whole
+panel takes Browser input; outside it you can pick and orbit. The panel fits
+its visible contents, and the button in its header folds it down to the header.
+The mode chip shows the local-camera fact and current display-triangle count
+on separate lines, including when the Browser is folded. Properties is docked on the right; its collapse button shrinks
 it to a narrow rail, and the rail's button opens it again. Fluid setup, Mesh,
 Study, Results and Sketch tools open as tabs beside Properties when you use
 the matching ribbon buttons. You can float, move or close any of these docks.
 Design remembers its own arrangement, separately from the other workspaces;
 Window &gt; Reset layout restores the default.</p>
+<p>The world-origin axes show arrowheads and +X, +Y and +Z labels at their
+positive ends as you orbit and zoom. Create Sketch offers blue XY, green XZ
+and orange YZ translucent planes with labels. Hover highlights a plane; click
+it to start a sketch there, or use the plane chooser. Esc cancels the picker
+from any focused control.</p>
 <p>Choose Design in the workspace selector. Create inserts parametric primitives;
 select one in Browser or the viewport and edit its dimensions, origin, rotation,
 role and fluid in Properties. Expressions show their evaluation errors.

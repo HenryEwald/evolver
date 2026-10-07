@@ -412,13 +412,13 @@ void Viewport::paintGL()
                "\nThe console and the engine are unaffected.";
     else if (authorMode)
         text = "AUTHOR WORKPLANE (X/Y) - click Place vertex or use the exact coordinate table";
+    else if (cameraMode == CameraMode::Local)
+        text.clear();
     else if (live)
-        text = cameraMode==CameraMode::Local?QString("Design - local camera\n%1 display triangles").arg(designGeometry.triangles.size()):
-            notice + (previewing ? "\nCamera preview — release to commit to the engine" : "");
+        text = notice + (previewing ? "\nCamera preview — release to commit to the engine" : "");
     else
         text = "PROVISIONAL GPU FIXTURE — drag to rotate\n" + notice;
-    painter.drawText(rect().adjusted(16, 16, -16, -16),
-                     Qt::AlignTop | Qt::TextWordWrap, text);
+    painter.drawText(rect().adjusted(16, 16, -16, -16), Qt::AlignTop | Qt::TextWordWrap, text);
 }
 
 bool Viewport::fit()
@@ -498,6 +498,8 @@ void Viewport::setCameraMode(CameraMode mode)
 void Viewport::setDesignScene(const Fluid::DesignScene &geometry)
 {
     designGeometry=geometry;localNavigation=Snapshot();localNavigation.valid=true;localNavigation.spaceDimension=3;
+    if (designTriangleCountChanged)
+        designTriangleCountChanged(geometry.triangles.size());
     for(const auto &t:geometry.triangles){Snapshot::Facet f{};for(int i=0;i<3;++i)for(int k=0;k<3;++k)f.point[i][k]=t.p[i][k];localNavigation.facets<<f;}
     for(const auto &edge:geometry.pickEdges){const auto &l=edge.p;Snapshot::Edge e{};for(int i=0;i<2;++i)for(int k=0;k<3;++k)e.point[i][k]=l[i*3+k];localNavigation.edges<<e;}
     update();
@@ -979,6 +981,9 @@ Viewport::DesignGuideColours Viewport::designGuideColours()
     colours.axis[0]=dark.axisX;
     colours.axis[1]=dark.axisY;
     colours.axis[2]=dark.axisZ;
+    colours.plane[0]=QColor("#7fb2ff");
+    colours.plane[1]=QColor("#58d6a3");
+    colours.plane[2]=QColor("#ffa66e");
     colours.origin=dark.text;
     return colours;
 }
@@ -1036,6 +1041,30 @@ double Viewport::designPlaneHalfSize() const
     return designGridHalfSize()*0.5;
 }
 
+double Viewport::designPositiveAxisLength() const
+{
+    return qMin(designGridHalfSize(), 4 * designGridStep());
+}
+
+QPolygonF Viewport::designOriginArrow(int axis) const
+{
+    if (axis < 0 || axis > 2)
+        return {};
+    const double origin[3] = {0, 0, 0};
+    double positive[3] = {0, 0, 0};
+    positive[axis] = designPositiveAxisLength();
+    QPointF centre;
+    QPointF tip;
+    if (!projectPoint(origin, &centre) || !projectPoint(positive, &tip))
+        return {};
+    const double length = QLineF(centre, tip).length();
+    if (length < 12)
+        return {};
+    const QPointF direction = (tip - centre) / length;
+    const QPointF normal(-direction.y(), direction.x());
+    return QPolygonF{tip, tip - direction * 11 + normal * 4.5, tip - direction * 11 - normal * 4.5};
+}
+
 void Viewport::setDesignPlanePick(bool on)
 {
     designPlanePick=on;
@@ -1077,7 +1106,7 @@ void Viewport::paintDesignGuideLines()
         const double origin[3]={0,0,0};
         double positive[3]={0,0,0};
         double negative[3]={0,0,0};
-        positive[axis]=half;
+        positive[axis]=designPositiveAxisLength();
         negative[axis]=-half;
         pushGuide(lines,origin,axisColors[axis]);
         pushGuide(lines,positive,axisColors[axis]);
@@ -1118,20 +1147,21 @@ void Viewport::paintDesignPlanes()
     QVector<float> outlines;
     QVector<float> fills;
     QVector<float> hovered;
+    const auto colours = designGuideColours();
     for(int plane=0;plane<3;++plane) {
         double corners[4][3];
         planeCorners(plane,half,corners);
         auto &fill=plane==designPlaneHover?hovered:fills;
         for(int i:{0,1,2,0,2,3})
-            pushGuide(fill,corners[i],sketchAccent);
+            pushGuide(fill,corners[i],colours.plane[plane]);
         for(int i=0;i<4;++i) {
-            pushGuide(outlines,corners[i],sketchAccent);
-            pushGuide(outlines,corners[(i+1)%4],sketchAccent);
+            pushGuide(outlines,corners[i],plane == designPlaneHover ? colours.origin : colours.plane[plane]);
+            pushGuide(outlines,corners[(i+1)%4],plane == designPlaneHover ? colours.origin : colours.plane[plane]);
         }
     }
     sceneRenderer.paintGuides(outlines,GL_LINES,1.f,camera,projectionMatrix());
-    sceneRenderer.paintGuides(fills,GL_TRIANGLES,0.12f,camera,projectionMatrix());
-    sceneRenderer.paintGuides(hovered,GL_TRIANGLES,0.32f,camera,projectionMatrix());
+    sceneRenderer.paintGuides(fills,GL_TRIANGLES,0.20f,camera,projectionMatrix());
+    sceneRenderer.paintGuides(hovered,GL_TRIANGLES,0.42f,camera,projectionMatrix());
 }
 
 void Viewport::paintDesignOrigin(QPainter &painter)
@@ -1147,16 +1177,34 @@ void Viewport::paintDesignOrigin(QPainter &painter)
         painter.setBrush(designGuideColours().origin);
         painter.drawEllipse(centre,3.0,3.0);
     }
+    for (int axis = 0; axis < 3; ++axis) {
+        const QPolygonF arrow = designOriginArrow(axis);
+        if (arrow.isEmpty())
+            continue;
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(designGuideColours().axis[axis]);
+        painter.drawPolygon(arrow);
+        painter.setPen(designGuideColours().axis[axis]);
+        painter.drawText(arrow.first() + QPointF(6, -6), QString("+%1").arg(QChar('X' + axis)));
+    }
     if(designPlanePick && !sketchController) {
         const QStringList names={"XY","XZ","YZ"};
         const double half=designPlaneHalfSize();
-        painter.setPen(sketchAccent);
         for(int plane=0;plane<3;++plane) {
             double corners[4][3];
             planeCorners(plane,half,corners);
             QPointF label;
-            if(projectPoint(corners[2],&label))
-                painter.drawText(label+QPointF(4,-4),names[plane]);
+            for (int axis = 0; axis < 3; ++axis)
+                corners[2][axis] *= 0.35;
+            if(projectPoint(corners[2],&label)) {
+                const bool hovered = plane == designPlaneHover;
+                const QRectF box(label + QPointF(4, -24), QSizeF(painter.fontMetrics().horizontalAdvance(names[plane]) + 12, painter.fontMetrics().height() + 8));
+                painter.setBrush(QColor(20, 26, 36, 235));
+                painter.setPen(QPen(hovered ? designGuideColours().origin : designGuideColours().plane[plane], hovered ? 2 : 1));
+                painter.drawRoundedRect(box, 3, 3);
+                painter.setPen(designGuideColours().plane[plane]);
+                painter.drawText(box, Qt::AlignCenter, names[plane]);
+            }
         }
     }
     painter.restore();

@@ -3352,3 +3352,21 @@ the threaded quantity path (about 1e-8 relative on `fe/column.fe`, smaller on
 here. D-170's refusal of Fluid stability in threaded sessions stays until its
 bridge fixture is re-run against this engine. Evidence:
 `planning/gui/validation/D-175-threaded-hessian.txt`.
+
+## D-176 - Rectangular Design Browser and visible guide feedback (2026-10-07)
+
+The R3 user review found that the per-row backing/mask required by D-174
+RD-2 and spec 5.3 fragmented the Browser and obscured the top-left camera
+and display-triangle status. The user explicitly replaces that rule with
+one rectangular semi-opaque panel encompassing header, mode chip and visible
+tree contents. Its input mask follows that rectangle; only outside clicks
+reach the viewport. Collapse reduces it to the header, and tree expansion,
+resize and scrolling update the bounds. Browser remains a sibling overlay
+without reparenting the GL widget. Its mode chip holds the local-camera fact
+and the current triangle count on separate lines, including when folded.
+
+Positive world-origin axes end in projected, logical-pixel arrowheads and
++X/+Y/+Z labels. The plane picker uses distinct blue XY, green XZ and orange
+YZ translucent fills, readable labels and brighter hover feedback. Picking,
+depth, Esc and numerical camera/coordinates retain their existing behavior.
+These changes await R3 user re-review; final captures are assembled by extra31d.

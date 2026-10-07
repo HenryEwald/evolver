@@ -64,13 +64,16 @@ public:
     double designGridStep() const;
     double designGridHalfSize() const;
     double designPlaneHalfSize() const;
+    double designPositiveAxisLength() const;
+    QPolygonF designOriginArrow(int axis) const;
+    std::function<void(qsizetype)> designTriangleCountChanged;
     int designGridLines() const { return designGridLineCount; }
     bool designAxesDrawn() const { return designAxesPainted; }
     std::function<void(bool on)> designPlanePickChanged;
     // The colour every viewport frame clears to; the Design guides are chosen
     // against it in every theme.
     static constexpr float designClear[3] = {.08f, .10f, .14f};
-    struct DesignGuideColours { QColor background, minor, major, axis[3], origin; };
+    struct DesignGuideColours { QColor background, minor, major, axis[3], plane[3], origin; };
     static DesignGuideColours designGuideColours();
 
     // Adopt one complete published snapshot, including the camera the engine

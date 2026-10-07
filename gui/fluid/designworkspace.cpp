@@ -405,6 +405,10 @@ void Shell::buildDesignWorkspace()
     });
     browser = new BrowserOverlay(viewportCentre);
     browser->setObjectName("designBrowser");
+    viewport->designTriangleCountChanged = [this](qsizetype count) {
+        browser->setTriangleCount(count);
+    };
+    browser->setTriangleCount(viewport->designScene().triangles.size());
     browser->tree()->setObjectName("designTree");
     browser->hide();
     browser->raise();

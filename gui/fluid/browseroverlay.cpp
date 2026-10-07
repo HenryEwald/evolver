@@ -9,25 +9,8 @@
 #include <QStyle>
 #include <QToolButton>
 #include <QTreeWidgetItemIterator>
+#include <QTimer>
 #include <QVBoxLayout>
-
-namespace {
-class BrowserChip : public QWidget {
-public:
-    explicit BrowserChip(QWidget *parent) : QWidget(parent) {}
-protected:
-    void paintEvent(QPaintEvent *) override
-    {
-        QColor fill = Theme::tokens(Theme::current()).panel;
-        fill.setAlpha(184);
-        QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(fill);
-        painter.drawRoundedRect(rect(), 4, 4);
-    }
-};
-}
 
 void DesignTree::dropEvent(QDropEvent *e)
 {
@@ -49,7 +32,7 @@ void DesignTree::dropEvent(QDropEvent *e)
     if(reordered) reordered();
 }
 
-QRect DesignTree::backingRect(const QModelIndex &index) const
+QRect DesignTree::contentRect(const QModelIndex &index) const
 {
     const QRect cell = visualRect(index);
     const int text = fontMetrics().horizontalAdvance(index.data(Qt::DisplayRole).toString());
@@ -62,13 +45,13 @@ QRect DesignTree::backingRect(const QModelIndex &index) const
 void DesignTree::drawRow(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
 {
     const auto tokens = Theme::tokens(Theme::current());
-    QColor fill = tokens.panel;
-    fill.setAlpha(option.state & QStyle::State_MouseOver ? 210 : 184);
+    QColor fill = tokens.accent;
+    fill.setAlpha(option.state & QStyle::State_MouseOver ? 45 : 0);
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);
     painter->setPen(Qt::NoPen);
     painter->setBrush(fill);
-    const QRect backing = backingRect(index);
+    const QRect backing = option.rect;
     painter->drawRoundedRect(backing, 4, 4);
     if (selectionModel() && selectionModel()->isSelected(index)) {
         QColor accent = tokens.accent;
@@ -87,13 +70,13 @@ BrowserOverlay::BrowserOverlay(QWidget *viewportCentre) : QWidget(viewportCentre
     setAttribute(Qt::WA_NoSystemBackground);
     setAutoFillBackground(false);
     auto layout = new QVBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setContentsMargins(6, 6, 6, 6);
     layout->setSpacing(4);
     header = new QWidget(this);
     auto headerLayout = new QHBoxLayout(header);
     headerLayout->setContentsMargins(0, 0, 0, 0);
     headerLayout->setSpacing(4);
-    auto chip = new BrowserChip(header);
+    auto chip = new QWidget(header);
     chip->setObjectName("browserHeader");
     auto chipLayout = new QHBoxLayout(chip);
     chipLayout->setContentsMargins(4, 2, 4, 2);
@@ -106,17 +89,22 @@ BrowserOverlay::BrowserOverlay(QWidget *viewportCentre) : QWidget(viewportCentre
     collapse->setToolTip("Collapse Browser");
     chipLayout->addWidget(collapse);
     headerLayout->addWidget(chip);
-    auto modeChip = new BrowserChip(header);
+    auto modeChip = new QWidget(header);
     modeChip->setObjectName("designModeChip");
-    auto modeLayout = new QHBoxLayout(modeChip);
+    auto modeLayout = new QVBoxLayout(modeChip);
     modeLayout->setContentsMargins(4, 2, 4, 2);
+    modeLayout->setSpacing(2);
     modeLayout->addWidget(new QLabel(QStringLiteral("Design \u00b7 local camera"), modeChip));
+    triangleCount = new QLabel("0 display triangles", modeChip);
+    triangleCount->setObjectName("designTriangleCount");
+    modeLayout->addWidget(triangleCount);
     headerLayout->addWidget(modeChip);
     header->setFixedHeight(header->sizeHint().height());
     layout->addWidget(header);
     items = new DesignTree;
     items->setObjectName("designTree");
     items->setHeaderHidden(true);
+    items->setMouseTracking(true);
     items->setDragDropMode(QAbstractItemView::InternalMove);
     items->setContextMenuPolicy(Qt::CustomContextMenu);
     items->setFrameShape(QFrame::NoFrame);
@@ -130,12 +118,39 @@ BrowserOverlay::BrowserOverlay(QWidget *viewportCentre) : QWidget(viewportCentre
         setCollapsed(!folded);
         collapse->setToolTip(folded ? "Expand Browser" : "Collapse Browser");
     });
-    connect(items, &QTreeWidget::itemExpanded, this, [this] { updateMask(); });
-    connect(items, &QTreeWidget::itemCollapsed, this, [this] { updateMask(); });
+    auto treeChanged = [this] {
+        updateMask();
+        QTimer::singleShot(0, this, [this] { updateMask(); });
+    };
+    connect(items, &QTreeWidget::itemExpanded, this, treeChanged);
+    connect(items, &QTreeWidget::itemCollapsed, this, treeChanged);
+    connect(items->model(), &QAbstractItemModel::modelReset, this, [this] { updateMask(); });
+    connect(items->model(), &QAbstractItemModel::rowsInserted, this, [this] { updateMask(); });
+    connect(items->model(), &QAbstractItemModel::rowsRemoved, this, [this] { updateMask(); });
+    connect(items->horizontalScrollBar(), &QScrollBar::valueChanged, this, [this] { updateMask(); });
+    connect(items->model(), &QAbstractItemModel::dataChanged, this, [this] { updateMask(); });
     connect(items->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] { updateMask(); });
     viewportCentre->installEventFilter(this);
     items->viewport()->installEventFilter(this);
     setGeometry(8, 8, 260, viewportCentre->height() - 16);
+    updateMask();
+}
+
+BrowserOverlay::~BrowserOverlay()
+{
+    // Child model/scrollbar teardown can emit signals after the header is gone.
+    updating = true;
+    QObject::disconnect(items, nullptr, this, nullptr);
+    QObject::disconnect(items->model(), nullptr, this, nullptr);
+    QObject::disconnect(items->verticalScrollBar(), nullptr, this, nullptr);
+    QObject::disconnect(items->horizontalScrollBar(), nullptr, this, nullptr);
+    parentWidget()->removeEventFilter(this);
+    items->viewport()->removeEventFilter(this);
+}
+
+void BrowserOverlay::setTriangleCount(qsizetype count)
+{
+    triangleCount->setText(QString("%1 display triangles").arg(count));
     updateMask();
 }
 
@@ -151,32 +166,52 @@ QRect BrowserOverlay::headerRect() const
     return header->geometry();
 }
 
-QRegion BrowserOverlay::rowRegion() const
+QRect BrowserOverlay::panelRect() const
 {
-    QRegion region;
-    if (folded)
-        return region;
-    for (QTreeWidgetItemIterator it(items); *it; ++it) {
-        const QModelIndex index = items->indexFromItem(*it);
-        const QRect cell = items->visualRect(index);
-        if (!cell.isValid() || !items->viewport()->rect().intersects(cell))
-            continue;
-        const QRect backing = items->backingRect(index);
-        region += QRect(items->viewport()->mapTo(this, backing.topLeft()), backing.size());
-    }
-    return region;
+    return panel;
 }
 
 void BrowserOverlay::updateMask()
 {
+    if (updating)
+        return;
+    updating = true;
+    const int available = qMax(1, parentWidget()->width() - 16);
+    int panelWidth = header->sizeHint().width() + 12;
+    for (QTreeWidgetItemIterator it(items); !folded && *it; ++it) {
+        const QModelIndex index = items->indexFromItem(*it);
+        const QRect cell = items->visualRect(index);
+        if (cell.isValid() && cell.intersects(items->viewport()->rect()))
+            panelWidth = qMax(panelWidth, items->contentRect(index).width() + 12);
+    }
+    if (items->verticalScrollBar()->isVisible())
+        panelWidth += items->verticalScrollBar()->sizeHint().width();
+    setGeometry(8, 8, qMin(available, panelWidth), qMax(header->height() + 12, parentWidget()->height() - 16));
     layout()->activate();
-    setMask(rowRegion() + QRegion(headerRect()));
+    int bottom = header->geometry().bottom() + 6;
+    for (QTreeWidgetItemIterator it(items); !folded && *it; ++it) {
+        const QRect visible = items->visualItemRect(*it).intersected(items->viewport()->rect());
+        if (!visible.isValid())
+            continue;
+        bottom = qMax(bottom, items->viewport()->mapTo(this, visible.bottomRight()).y() + 6);
+    }
+    panel = QRect(0, 0, width(), qMin(height(), bottom + 1));
+    setMask(QRegion(panel));
+    update();
+    updating = false;
+}
+
+void BrowserOverlay::paintEvent(QPaintEvent *)
+{
+    QColor fill = Theme::tokens(Theme::current()).panel;
+    fill.setAlpha(184);
+    QPainter painter(this);
+    painter.fillRect(panel, fill);
 }
 
 bool BrowserOverlay::eventFilter(QObject *object, QEvent *event)
 {
     if (object == parentWidget() && event->type() == QEvent::Resize) {
-        setGeometry(8, 8, 260, parentWidget()->height() - 16);
         updateMask();
     }
     if (object == items->viewport() && (event->type() == QEvent::Resize || event->type() == QEvent::Show))
