@@ -214,6 +214,29 @@ Author and Program Undo restore documents; simulation restore uses checkpoints.<
 repository's <code>planning/gui/release-checklist.md</code>,
 <code>coverage-operational.md</code> and <code>coverage-authoring.md</code>.</p>
 <h2 id="fluid-design">Fluid Design workspace</h2>
+<p>When you start the GUI without a model it opens Design on an empty
+Untitled.fe; the engine waits with no model loaded. To start in Explore /
+Evolve instead, choose Preferences &gt; Start in &gt; Explore / Evolve. Opening
+a model from the command line always starts in Explore / Evolve.</p>
+<p>In Design the toolbars give way to a ribbon. Its top row has the workspace
+switch, the tabs DESIGN, FLUID, MESH, STUDY and RESULTS, the document name,
+and Save, Undo and Redo. The SKETCH tab appears while you edit a sketch and
+goes away when you click Finish. The second row shows the current tab's
+groups: on DESIGN these are Create, Modify, Assign (liquid, gas bubble, wall,
+pinned edge), Construct, Inspect and Study. On STUDY, the Run group holds
+Apply, Solve, the iteration count, Run and Stop. When the window is too
+narrow, groups on the right fold into drop-down buttons. Hover over a button
+for its name. Offset plane, Axis, Measure and Constraint surface are not yet
+available and say so in the status bar.</p>
+<p>The viewport fills the middle of the window. The Browser lists the design
+over the viewport's left edge; only its rows and header take clicks, so you
+can pick and orbit in the viewport right next to it. The button in its header
+folds it away. Properties is docked on the right; its collapse button shrinks
+it to a narrow rail, and the rail's button opens it again. Fluid setup, Mesh,
+Study, Results and Sketch tools open as tabs beside Properties when you use
+the matching ribbon buttons. You can float, move or close any of these docks.
+Design remembers its own arrangement, separately from the other workspaces;
+Window &gt; Reset layout restores the default.</p>
 <p>Choose Design in the workspace selector. Create inserts parametric primitives;
 select one in Browser or the viewport and edit its dimensions, origin, rotation,
 role and fluid in Properties. Expressions show their evaluation errors.

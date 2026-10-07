@@ -1,0 +1,122 @@
+R1 - Ribbon, overlay Browser and Design start-up (2026-10-07)
+Feature branch: design-redesign, from fluid-fm7-templates. Spec:
+planning/fluid/2026-10-06-design-workspace-redesign-design.md (RD-1 to RD-21,
+decision D-174). No engine, bridge or protocol change. Nothing was merged,
+pushed, published or packaged.
+
+Commits (git log --oneline fluid-fm7-templates..HEAD, before this commit)
+ 8c0ed9e Design layout and start-up routes with full-window captures (Task 9)
+ e8d1203 Plain launch opens the Design workspace on Untitled (Task 8)
+ 5e38404 Routes reach Design controls through the ribbon and docks (Task 7)
+ 79f13cf Preserve dock layouts across Design workspace transitions (Task 6 fix)
+ bafc266 Design panels in docks; the viewport fills the centre (Task 6)
+ 26ff446 Transparent Browser overlay on the Design viewport (Task 5)
+ cbc07ac Design ribbon host with run controls in STUDY (Task 4)
+ 060db5e RibbonBar widget built from the ribbon model (Task 3)
+ 0829206 Evolver line icon set for the Design workspace (Task 2)
+ e42e560 Ribbon placement in the action registry and the ribbon model (Task 1)
+ de41be4 Keep scripts/sdd shell scripts LF so Git Bash can run them (setup)
+ dfc1434 Design workspace redesign: spec, plan, mockups and execution prompts
+The R1 commit (Task 10) holds this file, R1-captures/, D-174, STATUS.md, the
+gui/README.md Design section and the user-guide Design chapter.
+
+Unit suites (evolver-gui-unit through ctest -R gui-unit)
+ Task 1: ribbonModel 12/12; full 44 suites, 925 passed, 0 failed.
+ Task 2: themeContrast 104/104 (icon file, render and attribute checks for
+  the ev-*.svg set); 90 SVGs parse; full gui-unit PASS.
+ Task 3: full gui-unit 1/1 PASS.
+ Task 4: ribbonModel 12/12, navigationRegistry 1/1; full 44 suites 1022/1022.
+ Task 5, 6, 7: full 44 suites 1022/1022.
+ Task 8: startChoice 4/4; full 45 suites 1026/1026.
+ Task 9: full 45 suites 1026/1026.
+ Task 10 (no code change, before commit): ctest -R gui-unit 1/1 Passed
+  15.25 s; LastTest.log 45 suites, 1026 passed, 0 failed.
+
+Routes (real windows off the desktop, NVIDIA GeForce RTX 4080 SUPER, GL
+4.6.0 NVIDIA 591.86, platform windows; no offscreen, minimal or software
+renderer). Per RD-20 the full 109-route batch (107 plus design-layout and
+design-start), 24-numerical and the package rebuild are deferred to R7.
+ design-layout (new, Task 9, final run redesign-task9-fix4): scale 1 48/48;
+  scale 1.5 child 46/46; scale 2 child 46/46. RESULT PASS.
+ design-start (new, Task 9): scale 1 10/10 (redesign-task9-fix4); scale 1.5
+  10/10 (redesign-task9-start-fix4-scale-1.5); scale 2 10/10
+  (redesign-task9-start-fix4-scale-2). RESULT PASS.
+ Task 7's six routes, final results:
+  design-workspace 56/56 (redesign-task7-final; again 56/56 in
+   redesign-task9-affected after Task 9)
+  sketch 78/78 (redesign-task7-final; again 78/78 in redesign-task9-affected;
+   numerical gate 3.8383890534667517 vs reference 3.8383165853550265,
+   relative 1.888e-5 under the unchanged 0.005 tolerance)
+  fluid-physics 170/170, fluid-multiphase 71/71, fluid-results 110/110,
+   fluid-templates 237/237 (redesign-task7, first run)
+ Also run: chrome 193/193 (redesign-task9-affected; layout children at scales
+  1, 1.5, 2 each 13/13); design-workspace 56/56 after Task 5; fluid-multiphase
+  71/71 after Task 6 and its fix round.
+ CLI smoke (Task 7): energy 6 -> 4.90465376266204, EVOLVER_SMOKE_OK.
+
+Measured viewport shares (design-layout, exact logical client sizes, default
+panels; targets height >= 0.75 and area >= 0.60)
+ 1600x960 at scales 1, 1.5, 2: height 0.83958333333333335, area
+  0.66327083333333337.
+ 1920x1080 at scales 1, 1.5, 2: height 0.8574074074074074, area
+  0.70736111111111111.
+ 1366x768 scale 1: shell 1366x768, viewport 1030x614, ribbon 1358x96, ribbon
+  pages 1350x64; the six DESIGN groups (expanded 389+246+208+94+132+142) fit,
+  so none collapse. A 1000 px constrained capture at every scale shows
+  right-to-left collapse.
+
+First failures, kept as found
+ Task 1: expected red build: fatal error: ribbonmodel.h: No such file or
+  directory.
+ Task 2: evolver-gui-unit.exe theme -> 0 suites (the suite is named
+  themeContrast); themeContrast red: 1 suite, 7 passed, 97 failed (missing
+  ev-* icons). First post-icon run stopped in Theme::icon under
+  QCoreApplication; the unit runner now starts a QGuiApplication.
+ Task 6: first build: shell.cpp:487 invalid use of incomplete type 'class
+  BrowserOverlay'. Review then found two Important issues (restored
+  Properties width overridden; Design restore overwrote other workspaces'
+  dock geometry), fixed in 79f13cf.
+ Task 7: prescribed red run design-workspace 5/6 (FAIL FM2 tool tabs retained
+  in order with FM5 Sketch and FM6 Results added). First six-route batch:
+  design-workspace 55/56 (FAIL Ctrl+Z undo drag restores contact geometry
+  byte-identical: the off-desktop shell was not active, so the shortcut
+  could not fire); sketch 71/78 (FAIL rectangle fully constrained; fully
+  constrained entities white; deleted height: one freedom and free points;
+  conflicting dimension named; conflicting entities red; conflict listed in
+  Properties; conflict recovered through production controls: the Sketch
+  tools dock was rebuilt before Add read the typed references). Fix 1
+  design-workspace 55/56 again (diagnostic run before the focus fix). First
+  smoke invocation failed on PowerShell argument splitting of
+  -DEVOLVER_EXECUTABLE; first fix build failed to link (evolver-gui.exe
+  still exiting from the previous route).
+ Task 8: expected red build reported 'startWorkspace' was not declared
+  rather than a missing gui/startup.h (the header already existed for engine
+  start-up options).
+ Task 9: first run design-layout 24/32 (icon-only buttons failed the
+  label-width check; no collapse at 1366 at scales 1 and 1.5; Browser
+  pass-through point computed with mapTo on a non-ancestor; contextual
+  SKETCH tab not shown after sketch_new; scaled children failed), design-start
+  7/8 (READY_MAIN readiness predicate never true at the NO_MODEL prompt);
+  design-start scale 1.5 7/8. Diagnostics run 31/35 and 7/8. Fix 1 passed
+  41/41 and 9/9, but the captures showed clipped Browser category text,
+  vertically clipped group captions and an "Engine busy" chip at the idle
+  start-up prompt; scaled windows were clamped below the requested sizes.
+  Fix 3 design-layout 45/48 (new Browser bounds check used full line height
+  against the 14 px backing of icon-less rows). Fix 4 passed everything.
+
+Captures (R1-captures/, copied byte-identical from the final route runs)
+ design-layout/: layout-1366x768.png, layout-1600x960.png,
+  layout-1920x1080.png, layout-constrained.png, sketch-tab.png at scale 1,
+  and the same five under scale-1.5/ and scale-2/
+  (from planning/gui/validation/redesign-task9-fix4/design-layout).
+ design-start/scale-1, scale-1.5, scale-2/start.png (from
+  redesign-task9-fix4/design-start and redesign-task9-start-fix4-scale-1.5
+  and -2/design-start).
+
+Open notes
+ Ribbon caption menu arrows sit close to the caption's last letter; judged
+ legible in Task 9 review. Offset plane, Axis and Measure answer "Arrives in
+ phase R5"; Constraint surface answers "phase R6". Apply still writes
+ <design>.generated.fe from a saved .evfd until RD-14 (R3).
+
+User review: pending (pause waived by user on 2026-10-07; captures retained for later review)

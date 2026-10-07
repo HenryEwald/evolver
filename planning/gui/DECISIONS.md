@@ -3243,3 +3243,86 @@ the generator's constants. The gate uses one refinement for both files
 template against tankex.fe refined twice (0.085 percent). The bound stays 0.5
 percent. The user guide tells template 9 users to finish with conjugate
 gradients after Solve; the generated program is unchanged.
+
+## D-174 - Design workspace redesign (2026-10-06)
+
+The Design workspace is reworked as described in the
+[redesign spec](../fluid/2026-10-06-design-workspace-redesign-design.md),
+in phases R1 to R7. The spec's rulings RD-1 to RD-21 are:
+
+- RD-1 Ribbon. A ribbon replaces the tool tabs, built from `ActionSpec`
+  fields `ribbonTab`, `ribbonGroup`, `ribbonOrder` and `ribbonLarge`, so the
+  registry stays the one description per operation. Groups that do not fit
+  collapse to a dropdown, right to left. Run count, Run and Stop sit in
+  STUDY > RUN; the engine toolbars are hidden in Design and kept in
+  Explore/Evolve.
+- RD-2 Viewport centre and docks. The central widget holds only the viewport
+  and its overlays. The Browser is a transparent overlay on the viewport's
+  left edge whose mouse mask is its rows and header; other clicks reach the
+  viewport. Properties (collapsible to a 24 px rail), Results, Datafile,
+  Fluid setup, Mesh, Study and Program are docks; layout persists per
+  workspace and Reset layout restores the defaults.
+- RD-3 Command dialogs. Create and modify operations open a panel over the
+  viewport's top-right corner (a sibling overlay, never a reparent of the GL
+  widget) that previews while editing; OK commits one Design Undo entry,
+  Cancel or Esc restores the document.
+- RD-4 SketchController. Sketch interaction is a pure-logic, unit-tested
+  controller; the viewport forwards events and draws its `SketchView`.
+- RD-5 Snaps. Radius 10 logical px; point snaps beat on-curve snaps, which
+  beat the grid; nearest point snap wins. Shift suspends snapping. The grid
+  step is the 1, 2 or 5 times power of ten nearest 10 px.
+- RD-6 Inference. Horizontal/vertical and perpendicular within 3 degrees,
+  coincidence, point-on-curve, midpoint and tangent are inferred while
+  drawing; a typed length or angle creates a driving dimension. Each
+  constraint has a pickable glyph.
+- RD-7 Constraints on the selection. Constraint buttons act on the selection
+  and are enabled only when it fits. Dimensions are canvas objects whose
+  values are expressions (MD-2); an over-constraining one can become driven.
+- RD-8 Solver. The Levenberg-Marquardt/pivoted-QR core (MD-3) gains
+  Midpoint, Concentric, Collinear, driven dimensions and warm-started drag
+  solving with an 8 ms budget up to 300 unknowns; a failed solve leaves the
+  sketch unchanged.
+- RD-9 Sketch entities and edit tools: centre rectangle, three-point and
+  tangent arcs, polygon, slot, point and a Hermite spline; trim, extend,
+  break, offset, fillet, mirror, patterns, project/include and construction.
+  Edits never leave a dangling constraint reference.
+- RD-10 Wall representation per wall: Exact (MD-4), Parametric boundary or
+  Level-set; Exact when possible, else Parametric boundary.
+- RD-11 Spline-wall integrals: wetting, content and gravity fields on
+  surfaces of revolution use piecewise Chebyshev fits (degree at most 16,
+  1e-10 relative error checked by Gauss-Legendre quadrature, or refusal) over
+  a profile monotone in the axial coordinate.
+- RD-12 Guards on boundary walls: contact-line vertices sit on the boundary;
+  other free-surface vertices use a level-set guard where the profile is
+  single-valued, otherwise there is no guard and a diagnostic says so.
+- RD-13 General roles: Constraint (level-set or parametric surface with
+  optional integrands), Film (tension, no volume) and Boundary curve.
+- RD-14 The Design document is a `.fe` file: user text, generated blocks and
+  an embedded `/* evolver-design 1 ... */` JSON block. `.evfd` files and
+  templates still open.
+- RD-15 Generated blocks are spliced into matching datafile sections between
+  `// >>> design` and `// <<< design` markers, with IDs above the user's,
+  `_d` suffixes on name collisions, and nothing written if the result fails
+  to import.
+- RD-16 Datafile panel: the whole file in a dock; user text edits go through
+  the Author importer as Design Undo entries, generated blocks are locked,
+  selection syncs both ways; Compare with last, Save .fe As and Unlink design.
+- RD-17 Start-up: a plain launch opens Design on `Untitled.fe` with an engine
+  holding no model; `--model` and every `--verify-*` route keep the Explore
+  start. Preferences > Start in chooses Design or Explore/Evolve.
+- RD-18 History bar: features in order along the bottom; click edits,
+  right-click suppresses or deletes, drag reorders through `applyDesignEdit`.
+- RD-19 Icons: `gui/resources/icons/evolver/ev-*.svg`, 24 px grid, 1.6 px
+  round strokes, `currentColor` plus fixed meaning colours; Lucide only
+  where no Evolver icon exists.
+- RD-20 Proportionate verification: each task runs its units and build; each
+  phase runs its new or changed routes, a layout-share assertion and
+  full-window captures at scales 1, 1.5 and 2 for user review; the full
+  regression batch, numerical comparison and package rebuild run once, in
+  R7.
+- RD-21 Code shape: one statement per line, no new file over about 600
+  lines, and `designpanel.cpp` split by responsibility.
+
+R1 (Tasks 1-10) delivered RD-1, RD-2 (without the Datafile dock, which
+arrives with RD-16), RD-17 and RD-19, with the `design-layout` and `design-start` routes. Evidence:
+`planning/fluid/validation/R1.txt` and `R1-captures/`.

@@ -10,6 +10,38 @@ Close buttons; tabs use short labels with full-title tooltips. Status chips show
 engine state, published energy, volume residual, counts and uncommitted camera;
 an indeterminate indicator appears during an engine execution.
 
+A plain launch (no `--model`, no `--verify-*` route) opens **Design** on an
+empty `Untitled.fe` while the engine waits at its start-up prompt with no
+model; Preferences > Start in switches between Design (default) and Explore /
+Evolve. `--model` and every route keep the Explore start (RD-17, D-174).
+
+In Design a two-row ribbon replaces the engine toolbars (D-174, RD-1). Row 1
+holds the workspace switch, the tabs DESIGN, FLUID, MESH, STUDY and RESULTS,
+the document name and Save/Undo/Redo; the SKETCH tab appears only while a
+sketch is being edited. Row 2 holds the current tab's groups: DESIGN has
+CREATE, MODIFY, ASSIGN, CONSTRUCT, INSPECT and STUDY; STUDY > RUN has Apply,
+Solve, the iteration count, Run and Stop. Every button is an `ActionSpec` in
+`actions.cpp` (fields `ribbonTab`, `ribbonGroup`, `ribbonOrder`,
+`ribbonLarge`), so the ribbon, menus and action search share one description.
+Groups that do not fit collapse to a dropdown from the right. Offset plane,
+Axis and Measure are placeholders until R5, Constraint surface until R6.
+Icons are the `resources/icons/evolver/ev-*.svg` set (RD-19). Explore/Evolve
+keeps its toolbars.
+
+The centre holds only the viewport. The Browser is a transparent overlay on
+its left edge (`fluid/browseroverlay.cpp`): each row paints a translucent
+backing behind its text, and the mouse mask is those rows plus the header, so
+a click anywhere else picks in the viewport. A button in its header
+collapses it.
+Properties is a right dock that collapses to a 24 px rail; Fluid setup, Mesh,
+Study, Results and Sketch tools are docks tabbed with it, opened from the
+ribbon. The Design dock layout is saved separately from the other workspaces
+and Window > Reset layout restores the Design default. `--verify-design-layout
+DIR` checks the ribbon, Browser mask and viewport share (at least 75 percent
+of the height and 60 percent of the area at 1600x960) with full-window
+captures at scales 1, 1.5 and 2; `--verify-design-start DIR` checks the plain
+launch.
+
 Select **Design** in the workspace selector to build a fluid design. Browser
 visibility is display-only; Suppress and feature order are document edits.
 Properties accepts dimension and placement expressions and shows evaluation
