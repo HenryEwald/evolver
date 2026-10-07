@@ -271,6 +271,8 @@ void Shell::setDesignMode(bool on)
 {
     if(on && !browser) buildDesignWorkspace();
     if(!browser || designMode==on) return;
+    if (on)
+        setProperty("beforeDesignLayout", saveState());
     if (!on)
         QSettings().setValue("layout/design", saveState());
     designMode=on;
@@ -302,9 +304,14 @@ void Shell::setDesignMode(bool on)
     propertiesDock->setVisible(on);
     for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock, designSketchDock})
         dock->hide();
-    if (on && QSettings().contains("layout/design"))
-        restoreState(QSettings().value("layout/design").toByteArray());
-    if(on)resizeDocks({propertiesDock},{330},Qt::Horizontal);
+    if (on) {
+        const bool restored = QSettings().contains("layout/design") &&
+            restoreState(QSettings().value("layout/design").toByteArray());
+        if (!restored)
+            resizeDocks({propertiesDock}, {330}, Qt::Horizontal);
+    } else {
+        restoreState(property("beforeDesignLayout").toByteArray());
+    }
     for(auto shortcut:findChildren<QShortcut *>()) {
         if(shortcut->objectName().startsWith("design")) shortcut->setEnabled(on);
         if(shortcut->objectName().startsWith("author")) shortcut->setEnabled(!on);
