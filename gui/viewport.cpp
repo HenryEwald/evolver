@@ -734,6 +734,8 @@ void Viewport::mousePressEvent(QMouseEvent *event)
     pressed=last=event->position().toPoint();
     dragged=false;
     if (sketchController && event->button() == Qt::LeftButton) {
+        setProperty("sketchDragDeferred", false);
+        setProperty("sketchMoveMilliseconds", 0.0);
         const QPointF p = sketchCoordinate(event->position());
         if (std::isfinite(p.x()) && std::isfinite(p.y())) {
             sketchController->press(p, event->modifiers());
@@ -787,9 +789,19 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
 {
     updateSketchScale();
     if (sketchController && !(event->buttons() & ~Qt::LeftButton)) {
+        if (event->buttons().testFlag(Qt::LeftButton) && property("sketchDragDeferred").toBool()) {
+            setProperty("sketchMoveMilliseconds", 0.0);
+            return;
+        }
         const QPointF p = sketchCoordinate(event->position());
         if (std::isfinite(p.x()) && std::isfinite(p.y())) {
+            QElapsedTimer clock;
+            clock.start();
             sketchController->move(p, event->modifiers());
+            const double milliseconds = clock.nsecsElapsed() / 1e6;
+            setProperty("sketchMoveMilliseconds", milliseconds);
+            if (event->buttons().testFlag(Qt::LeftButton) && milliseconds > 8)
+                setProperty("sketchDragDeferred", true);
             if (sketchChanged)
                 sketchChanged();
         }
@@ -838,6 +850,12 @@ void Viewport::mouseReleaseEvent(QMouseEvent *event)
     if (sketchController && event->button() == Qt::LeftButton) {
         const QPointF p = sketchCoordinate(event->position());
         if (std::isfinite(p.x()) && std::isfinite(p.y())) {
+            if (property("sketchDragDeferred").toBool()) {
+                QElapsedTimer clock;
+                clock.start();
+                sketchController->move(p, event->modifiers());
+                setProperty("sketchMoveMilliseconds", clock.nsecsElapsed() / 1e6);
+            }
             sketchController->release(p, event->modifiers());
             if (sketchChanged)
                 sketchChanged();

@@ -11,6 +11,7 @@
 #include <QGuiApplication>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QPushButton>
 #include <QStyle>
 #include <QStyleOptionViewItem>
 #include <QTextStream>
@@ -199,6 +200,12 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     QTest::qWait(50);
     check(shell.viewport->property("designPickCount").toInt() == picks + 1, "browser pass-through click reaches Design picking");
     check(shell.runDesignAction("design.sketch_new"), "New sketch action");
+    auto chooser = shell.findChild<QWidget *>("sketchPlaneChooser");
+    auto plane = shell.findChild<QPushButton *>("sketchPlaneXY");
+    check(chooser && chooser->isVisible() && plane && plane->isVisible(), "New sketch shows visible plane chooser");
+    if (chooser && chooser->isVisible() && plane && plane->isVisible())
+        QTest::mouseClick(plane, Qt::LeftButton);
+    QTest::qWait(50);
     log << "tab after New sketch " << shell.ribbon->currentTab() << '\n';
     check(shell.ribbon->currentTab() == "SKETCH", "contextual SKETCH tab current");
     QTest::qWait(300);

@@ -2,113 +2,631 @@
 #include "ribbon.h"
 #include "engine.h"
 #include "viewport.h"
-#include "actions.h"
+#include "viewporthud.h"
+#include "verifycapture.h"
 #include "authoring/validation.h"
-#include "fluid/sketchsolver.h"
+#include "fluid/sketchcontroller.h"
+#include "fluid/browseroverlay.h"
 #include "fluid/oracles.h"
 #include "fluid/profiles.h"
 #include "fluid/vecmath.h"
+#include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
-#include <QJsonArray>
+#include <QGuiApplication>
 #include <QJsonDocument>
-#include <QLabel>
 #include <QLineEdit>
-#include <QListWidget>
-#include <QPushButton>
 #include <QProcess>
+#include <QProcessEnvironment>
+#include <QPushButton>
 #include <QRegularExpression>
-#include <QTabBar>
 #include <QTextStream>
 #include <QToolButton>
+#include <QTreeWidgetItemIterator>
 #include <QWindow>
 #include <QtTest/QTest>
 
-int verifySketch(Shell &shell,Engine &engine,const QString &directory) {
-    using namespace Fluid;QDir().mkpath(directory);QDir out(QFileInfo(directory).absoluteFilePath());QFile file(out.filePath("checks.txt"));if(!file.open(QIODevice::WriteOnly|QIODevice::Text))return 2;
-    QTextStream log(&file);log.setRealNumberPrecision(17);bool passed=true;
-    auto check=[&](bool ok,QString text){log<<(ok?"PASS ":"FAIL ")<<text<<'\n';log.flush();passed&=ok;};
-    auto save=[&](QString name,QByteArray bytes){QFile f(out.filePath(name));return f.open(QIODevice::WriteOnly)&&f.write(bytes)==bytes.size();};
-    auto wait=[&](auto predicate,int limit=30000){QElapsedTimer t;t.start();while(!predicate()&&t.elapsed()<limit)QTest::qWait(20);return predicate();};
-    auto settle=[&](Engine &e,int limit=30000){return wait([&]{return e.ready&&!e.busy()&&e.inputContext().isEmpty();},limit)&&(QTest::qWait(150),e.ready&&!e.busy());};
-    auto number=[](QJsonValue v){return v.isString()?v.toString().toDouble():v.toDouble(NAN);};
-    auto compare=[&](double a,double b,double tolerance,QString text){double relative=std::fabs(a-b)/qMax(std::fabs(b),1e-30);log<<text<<" measured "<<a<<" expected "<<b<<" relative "<<relative<<" tolerance "<<tolerance<<'\n';check(std::isfinite(relative)&&relative<=tolerance,text);};
-    check(settle(engine),"real engine ready");check(shell.isVisible()&&shell.windowHandle()->isExposed()&&shell.frameGeometry().right()<0,"real window exposed off desktop");check(shell.viewport->isValid(),"real graphics context");log<<"renderer "<<shell.viewport->renderer<<" GL "<<shell.viewport->version<<'\n';
-    if(auto autosave=shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))autosave->setChecked(false);
-    const auto generation=engine.stateGeneration,revision=engine.stateRevision;const auto originalCamera=engine.stateValues["view_matrix"];
-    shell.design=FluidDesign::empty();shell.design.gravity.enabled=false;shell.design.mesh.targetLength="0.2";shell.design.study.iterations=50;shell.designUndo.clear();shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);
-    auto tab = [&](QString name) {
-        if (name == "Create" || name == "Modify") {
-            shell.ribbon->setCurrentTab("DESIGN");
-            QTest::qWait(50);
-            return true;
-        }
-        const QString panel = name == "Fluid" ? "Fluid setup" : name == "Sketch" ? "Sketch tools" : name;
-        const bool shown = shell.showDesignPanel(panel);
+int verifySketch(Shell &shell, Engine &engine, const QString &directory)
+{
+    using namespace Fluid;
+    QDir().mkpath(directory);
+    QDir out(QFileInfo(directory).absoluteFilePath());
+    QFile file(out.filePath("checks.txt"));
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
+        return 2;
+    QTextStream log(&file);
+    log.setRealNumberPrecision(17);
+    bool passed = true;
+    auto check = [&](bool ok, const QString &text) {
+        log << (ok ? "PASS " : "FAIL ") << text << '\n';
+        log.flush();
+        passed &= ok;
+    };
+    auto save = [&](const QString &name, const QByteArray &bytes) {
+        QFile f(out.filePath(name));
+        return f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size();
+    };
+    auto wait = [&](auto predicate, int limit = 30000) {
+        QElapsedTimer clock;
+        clock.start();
+        while (!predicate() && clock.elapsed() < limit)
+            QTest::qWait(20);
+        return predicate();
+    };
+    auto settle = [&](Engine &e, int limit = 30000) {
+        const bool ready = wait([&] { return e.ready && !e.busy() && e.inputContext().isEmpty(); }, limit);
+        QTest::qWait(150);
+        return ready && e.ready && !e.busy();
+    };
+    auto number = [](QJsonValue v) { return v.isString() ? v.toString().toDouble() : v.toDouble(NAN); };
+    auto compare = [&](double a, double b, double tolerance, const QString &text) {
+        const double relative = std::fabs(a - b) / qMax(std::fabs(b), 1e-30);
+        log << text << " measured " << a << " expected " << b << " relative " << relative << " tolerance " << tolerance << '\n';
+        check(std::isfinite(relative) && relative <= tolerance, text);
+    };
+    check(settle(engine), "real engine ready");
+    check(QGuiApplication::platformName() == "windows" && shell.isVisible() && shell.windowHandle()->isExposed() && shell.frameGeometry().right() < 0 && shell.frameGeometry().bottom() < 0, "real window exposed off desktop");
+    check(shell.viewport->isValid(), "real graphics context");
+    const QString renderer = shell.viewport->renderer.toLower();
+    check(!renderer.isEmpty() && !renderer.contains("software") && !renderer.contains("llvmpipe") && !renderer.contains("gdi generic"), "real hardware OpenGL");
+    log << "renderer " << shell.viewport->renderer << " GL " << shell.viewport->version << '\n';
+    if (auto autosave = shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))
+        autosave->setChecked(false);
+    shell.setMinimumSize(1600, 960);
+    shell.resize(1600, 960);
+    auto mode = shell.findChild<QComboBox *>("workspaceMode");
+    check(mode != nullptr, "workspace control exists");
+    if (!mode)
+        return 1;
+    mode->setCurrentIndex(2);
+    auto initial = FluidDesign::empty();
+    initial.gravity.enabled = false;
+    initial.mesh.targetLength = "0.2";
+    initial.study.iterations = 50;
+    shell.applyDesignEdit(initial, "Sketch route fixture");
+    shell.designUndo.clear();
+    const auto generation = engine.stateGeneration;
+    const auto revision = engine.stateRevision;
+    const auto originalCamera = engine.stateValues["view_matrix"];
+    int clicks = 0;
+    int moves = 0;
+    int keys = 0;
+    int digits = 0;
+    auto budget = [&](const QString &name, int maxClicks, int maxMoves, int maxKeys, int maxDigits = 0) {
+        log << "input budget " << name << " clicks " << clicks << '/' << maxClicks << " moves " << moves << '/' << maxMoves << " keys " << keys << '/' << maxKeys << " typed " << digits << '/' << maxDigits << '\n';
+        check(clicks <= maxClicks && moves <= maxMoves && keys <= maxKeys && digits <= maxDigits, name + " input budget");
+        clicks = 0;
+        moves = 0;
+        keys = 0;
+        digits = 0;
+    };
+    auto key = [&](int code, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+        auto focus = QApplication::focusWidget();
+        check(focus != nullptr, "keyboard input has focus");
+        if (focus)
+            QTest::keyClick(focus, Qt::Key(code), modifiers);
+        ++keys;
+        QTest::qWait(30);
+    };
+    auto type = [&](const QString &text) {
+        auto focus = QApplication::focusWidget();
+        check(qobject_cast<QLineEdit *>(focus) != nullptr, "typed input targets value box");
+        if (focus)
+            QTest::keyClicks(focus, text);
+        digits += int(text.size());
+        QTest::qWait(30);
+    };
+    auto click = [&](QPointF p, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+        const QPoint pixel = shell.viewport->sketchPixel(p).toPoint();
+        check(shell.viewport->rect().contains(pixel), "sketch click inside viewport");
+        QTest::mouseClick(shell.viewport, Qt::LeftButton, modifiers, pixel);
+        ++clicks;
+        QTest::qWait(40);
+    };
+    auto move = [&](QPointF p) {
+        const QPoint pixel = shell.viewport->sketchPixel(p).toPoint();
+        check(shell.viewport->rect().contains(pixel), "sketch move inside viewport");
+        // QWidget's unpressed move uses QCursor, which Windows clamps to the desktop.
+        QTest::mouseMove(shell.windowHandle(), shell.viewport->mapTo(&shell, pixel));
+        ++moves;
+        QTest::qWait(30);
+    };
+    auto action = [&](const QString &id) {
+        auto b = shell.ribbon->button(id);
+        check(b && b->isEnabled(), "enabled ribbon action " + id);
+        if (b && b->isEnabled())
+            QTest::mouseClick(b, Qt::LeftButton);
+        ++clicks;
         QTest::qWait(50);
-        return shown;
     };
-    auto button=[&](QString name){auto b=shell.findChild<QPushButton *>(name);check(b!=nullptr,"control "+name);if(b)QTest::mouseClick(b,Qt::LeftButton);QTest::qWait(70);return b!=nullptr;};
-    auto tool=[&](QString name){auto b=shell.findChild<QToolButton *>("sketchTool_"+name+"Button");check(b!=nullptr,"draw tool "+name);if(b)QTest::mouseClick(b,Qt::LeftButton);QTest::qWait(50);};
-    auto create = [&](int kind) {
-        tab("Create");
-        const QString id = "design.create_" + QString::number(kind);
-        if (kind == 3 || kind == 5 || kind == 6 || kind == 8) {
-            check(shell.runDesignAction(id), "Create kind " + QString::number(kind));
-        } else {
-            auto b = shell.ribbon->button(id);
-            check(b != nullptr, "Create kind " + QString::number(kind));
-            if (b)
-                QTest::mouseClick(b, Qt::LeftButton);
+    auto button = [&](const QString &name) {
+        QTest::qWait(100);
+        auto b = shell.findChild<QPushButton *>(name);
+        check(b && b->isEnabled() && b->isVisible(), "visible enabled control " + name);
+        if (b && b->isEnabled() && b->isVisible())
+            QTest::mouseClick(b, Qt::LeftButton);
+        ++clicks;
+        QTest::qWait(70);
+    };
+    auto start = [&](double ppu = 3) {
+        shell.finishSketch();
+        check(shell.newSketch(SketchPlane::XY, "0"), "new XY sketch");
+        QTest::qWait(400);
+        shell.viewport->zoomBy(ppu / shell.viewport->sketchPixelsPerUnit());
+        QTest::qWait(400);
+        shell.viewport->setFocus();
+        const auto &s = shell.design.sketches.last();
+        check(s.points.size() == 1 && s.points[0].id == 0 && s.points[0].x == 0 && s.points[0].y == 0 && s.constraints.size() == 1 && s.constraints[0].kind == ConstraintKind::Fixed && s.constraints[0].refs == QVector<int>{0}, "new sketch has fixed origin zero");
+        check(shell.sketchController && shell.viewport->sketchController == shell.sketchController.get(), "controller and viewport attached");
+        check(shell.viewport->hud && !shell.viewport->hud->isVisible(), "HUD hidden while sketching");
+    };
+    auto rectangle = [&](const QString &width, const QString &height) {
+        key(Qt::Key_R);
+        click({0, 0});
+        move({25, 15});
+        key(Qt::Key_Tab);
+        check(QApplication::focusWidget() == shell.findChild<QLineEdit *>("sketchInput_0"), "Tab focuses width");
+        type(width);
+        key(Qt::Key_Tab);
+        check(QApplication::focusWidget() == shell.findChild<QLineEdit *>("sketchInput_1"), "Tab focuses height");
+        type(height);
+        key(Qt::Key_Return);
+    };
+    start();
+    rectangle("40", "20");
+    const Id rectangleId = shell.design.sketches.last().id;
+    check(shell.design.sketches.last().entities.size() == 4, "rectangle has four lines");
+    check(shell.sketchController->status().status == SketchStatus::FullyConstrained, "rectangle fully constrained");
+    bool far = false;
+    for (const auto &p : shell.design.sketches.last().points)
+        far |= std::fabs(p.x - 40) <= 1e-12 && std::fabs(p.y - 20) <= 1e-12;
+    check(far, "rectangle far corner 40,20 within 1e-12");
+    budget("rectangle", 1, 1, 5, 4);
+    check(Verify::captureWindow(&shell, out, "rectangle"), "full window rectangle capture");
+    if (qEnvironmentVariableIsSet("EVOLVER_SKETCH_CHILD"))
+        return passed ? 0 : 1;
+    auto naturalCircle = [&] {
+        start();
+        key(Qt::Key_C);
+        const QPoint centre = shell.viewport->sketchPixel({60, 10}).toPoint();
+        const QPoint edge = shell.viewport->sketchPixel({65, 10}).toPoint();
+        QTest::mouseClick(shell.windowHandle(), Qt::LeftButton, Qt::NoModifier, shell.viewport->mapTo(&shell, centre));
+        ++clicks;
+        move({65, 10});
+        auto box = shell.findChild<QLineEdit *>("sketchInput_0");
+        check(box != nullptr, "natural circle diameter value box visible");
+        if (box) {
+            const QRect rect(shell.viewport->mapFromGlobal(box->mapToGlobal(QPoint())), box->size());
+            const auto &view = shell.sketchController->view();
+            check(!view.pendingCurves.isEmpty(), "natural circle has pending curve");
+            if (view.pendingCurves.isEmpty())
+                return;
+            if (!view.inputs.isEmpty()) {
+                const auto anchor = shell.viewport->sketchPixel(view.inputs.first().anchor).toPoint();
+                log << "natural circle projected anchor " << anchor.x() << ',' << anchor.y() << " box " << rect.x() << ',' << rect.y() << ',' << rect.width() << ',' << rect.height() << " pointer " << edge.x() << ',' << edge.y() << " curve radius " << (view.pendingCurves.isEmpty() ? -1 : view.pendingCurves.first().radius) << '\n';
+            }
+            const auto &curve = view.pendingCurves.first();
+            const QPointF projectedCentre = shell.viewport->sketchPixel(curve.centre);
+            const double radius = QLineF(projectedCentre, shell.viewport->sketchPixel(curve.centre + QPointF(curve.radius, 0))).length();
+            const double rightGap = rect.left() - projectedCentre.x() - radius;
+            const double aboveGap = projectedCentre.y() - radius - rect.bottom() - 1;
+            log << "natural circle logical gaps right " << rightGap << " above " << aboveGap << " scale " << qEnvironmentVariable("QT_SCALE_FACTOR", "1") << '\n';
+            check(!rect.contains(edge) && rightGap >= 17 && rightGap <= 19 && aboveGap >= 17 && aboveGap <= 19 && shell.viewport->rect().contains(rect), "natural circle radius target clear with 18 logical pixel gaps");
         }
-        QTest::qWait(80);
+        QTest::mouseClick(shell.windowHandle(), Qt::LeftButton, Qt::NoModifier, shell.viewport->mapTo(&shell, edge));
+        ++clicks;
+        check(shell.design.sketches.last().entities.size() == 1 && shell.design.sketches.last().entities.first().kind == EntityKind::Circle, "natural window hit routing creates circle");
+        check(Verify::captureWindow(&shell, out, "natural-circle"), "full window natural circle capture");
+        budget("natural circle", 2, 1, 1);
     };
-    check(tab("Sketch"),"Sketch tab");if(!button("sketchNew"))return 1;check(shell.design.sketches.size()==1,"new typed sketch created");if(shell.design.sketches.isEmpty())return 1;
-    check(shell.viewport->cameraMode==CameraMode::Local,"sketch camera local");QTest::qWait(400);
-    auto click=[&](QPointF point){auto pixel=shell.viewport->sketchPixel(point).toPoint();check(shell.viewport->rect().contains(pixel),"sketch click inside viewport");QTest::mouseClick(shell.viewport,Qt::LeftButton,Qt::NoModifier,pixel);QTest::qWait(70);};
-    tool("Rectangle");click({-0.5,-0.5});click({0.5,0.5});
-    check(shell.design.sketches[0].entities.size()==4&&shell.design.sketches[0].constraints.size()==4,"synthetic rectangle has four lines and H/V constraints");
-    auto constraint=[&](ConstraintKind kind,QString refs,QString expression){auto combo=shell.findChild<QComboBox *>("sketchConstraintKind");combo->setCurrentIndex(int(kind));QMetaObject::invokeMethod(combo,"activated",Qt::DirectConnection,Q_ARG(int,int(kind)));QTest::qWait(30);shell.findChild<QLineEdit *>("sketchRefs")->setText(refs);shell.findChild<QLineEdit *>("sketchDimension")->setText(expression);button("sketchAddConstraint");};
-    constraint(ConstraintKind::Fixed,"0","-0.5,-0.5");constraint(ConstraintKind::Distance,"0,1","1");constraint(ConstraintKind::Distance,"1,2","1");
-    auto solved=[&](){auto s=shell.design.sketches[0];return solve(s,Evaluator(shell.design));};auto result=solved();
-    check(result.status==SketchStatus::FullyConstrained&&result.freedoms==0,"rectangle fully constrained");shell.viewport->grabFramebuffer().save(out.filePath("fully-constrained.png"));check(shell.viewport->property("sketchColour").value<QColor>()==QColor(Qt::white),"fully constrained entities white");
-    auto remove=[&](int id){auto list=shell.findChild<QListWidget *>("sketchConstraints");for(int i=0;i<list->count();++i)if(list->item(i)->data(Qt::UserRole).toInt()==id)list->setCurrentRow(i);button("sketchDeleteConstraint");};
-    remove(6);result=solved();check(result.status==SketchStatus::UnderConstrained&&result.freedoms==1&&!result.freePoints.isEmpty(),"deleted height: one freedom and free points");shell.viewport->grabFramebuffer().save(out.filePath("under-constrained.png"));check(shell.viewport->property("sketchColour").value<QColor>()==QColor("#438dff"),"under constrained entities blue");
-    constraint(ConstraintKind::Distance,"3,2","1.2");result=solved();check(result.status==SketchStatus::Conflicting&&result.conflicting.contains(6),"conflicting dimension named");shell.viewport->grabFramebuffer().save(out.filePath("conflicting.png"));check(shell.viewport->property("sketchColour").value<QColor>()==QColor("#ff4545"),"conflicting entities red");
-    auto properties=shell.findChild<QLabel *>("sketchPropertyStatus");check(properties&&properties->text().contains("6"),"conflict listed in Properties");remove(6);constraint(ConstraintKind::Distance,"1,2","1");check(solved().status==SketchStatus::FullyConstrained,"conflict recovered through production controls");
-    check(shell.designUndo.canUndo(),"sketch edits have Design Undo");auto before=shell.design.serialize();shell.designUndo.undo();shell.designUndo.redo();check(shell.design.serialize()==before,"sketch Undo/Redo exact");
-    check(engine.stateGeneration==generation&&engine.stateRevision==revision&&engine.stateValues["view_matrix"]==originalCamera,"sketch editing and camera leave runtime unchanged");
-    button("sketchFinish");
-    check(!shell.viewport->sketchController,"Finish exits sketch overlay");
-    create(9);
-    check(!shell.design.features.isEmpty()&&shell.design.features.last().kind==FeatureKind::Extrude,"Extrude takes selected sketch profile");if(shell.design.features.isEmpty())return 1;
-    const auto dropId=shell.design.features.last().id;
-    auto after=shell.design;for(auto &f:after.features)if(f.id==dropId){f.name="Extruded drop";f.distance="1";f.origin.z="2";}
-    Feature plate;plate.id=Authoring::newAuthorId();plate.name="Plate";plate.kind=FeatureKind::Plate;plate.role=Role::Wall;plate.dims={{"width","6"},{"depth","6"},{"thickness","0.2"}};after.features.append(plate);after.angles={{after.fluids[1].id,plate.id,"90"}};shell.applyDesignEdit(after,"Set drop placement fixture");shell.designSelection=dropId;shell.renderDesign();
-    check(shell.runDesignAction("design.place"),"production Place on face starts");DesignPick moving;moving.hit=true;moving.feature=dropId;moving.face=0;DesignPick target;target.hit=true;target.feature=plate.id;target.face=1;shell.pickDesignFace(moving);shell.pickDesignFace(target);
-    QStringList errors;auto solids=evaluate(shell.design,&errors);double volume=0,bottom=NAN;for(auto s:solids)if(s.feature==dropId){volume=s.volume;bottom=s.faces[0].surface.point.z;}
-    check(errors.isEmpty()&&std::fabs(bottom)<1e-12,"extruded liquid placed onto plate");
-    QString why;check(shell.saveDesign(out.filePath("drop.evfd"),&why),"drop .evfd saved: "+why);tab("Study");button("designStudy_generate");check(shell.generatedStudy&&shell.generatedStudy->errors.isEmpty(),"extruded drop production Generate: "+shell.studyStatus);if(!shell.generatedStudy||!shell.generatedStudy->errors.isEmpty())return 1;auto study=*shell.generatedStudy;save("drop.fe",emitDatafile(study));
-    button("designStudy_apply");check(wait([&]{return !shell.studyValidation;})&&settle(engine)&&shell.loadedDesignHash==shell.design.sha256Hex(),"production Apply validates and reloads");
-    auto command=[&](QString text,int limit=30000){return shell.dispatch(text,"Sketch verification")&&settle(engine,limit);};check(command("conj_grad on"),"CG through shared dispatcher");button("designStudy_solve");check(settle(engine,600000),"production Solve completes");
-    const double targetVolume=volume/std::pow(study.scales.L0,3),energy=number(engine.stateValues["total_energy"]);compare(energy+study.energyConstant,sphericalCap(targetVolume,90).energy,0.005,"extruded drop relaxes to spherical cap energy within 0.5 percent");save("drop-state.json",QJsonDocument(engine.stateValues).toJson());shell.viewport->grabFramebuffer().save(out.filePath("relaxed-drop.png"));
-    Engine probe(nullptr);probe.options={"-p1","-x"};probe.launch(engine.executablePath(),out.filePath("drop.fe"),engine.workingDirectory());check(settle(probe),"independent engine loads extruded source");check(probe.submit("conj_grad on; fluid_solve")&&settle(probe,600000),"independent extruded drop solve");compare(number(probe.stateValues["total_energy"]),energy,1e-12,"independent engine agrees with production solve");save("independent-stdout.txt",probe.stdoutBytes);save("independent-stderr.txt",probe.stderrBytes);probe.stop();wait([&]{return probe.finished;});
-    save("drop.cmd","conj_grad on\nfluid_solve\nprintf \"FM5_ENERGY %.17g\\n\",total_energy\nq\nq\n");QProcess cli;cli.setWorkingDirectory(engine.workingDirectory());cli.start(QFileInfo(engine.executablePath()).dir().filePath("evolver.exe"),{"-p1","-x","-f",out.filePath("drop.cmd"),out.filePath("drop.fe")});check(wait([&]{return cli.state()==QProcess::NotRunning;},600000)&&cli.exitCode()==0,"fresh CLI replay completes");auto stdoutBytes=cli.readAllStandardOutput();save("cli-stdout.txt",stdoutBytes);save("cli-stderr.txt",cli.readAllStandardError());auto match=QRegularExpression("FM5_ENERGY ([-+0-9.eE]+)").match(QString::fromUtf8(stdoutBytes));compare(match.hasMatch()?match.captured(1).toDouble():NAN,energy,1e-12,"CLI energy equals GUI engine");
-    // A second profile is drawn in XZ, so its in-plane y axis is global Z.
-    shell.design=FluidDesign::empty();shell.design.gravity.enabled=false;shell.design.mesh.targetLength="0.2";shell.designUndo.clear();shell.designSelection.clear();shell.renderDesign();tab("Sketch");shell.findChild<QComboBox *>("sketchPlane")->setCurrentIndex(1);button("sketchNew");shell.viewport->zoomBy(0.5);QTest::qWait(400);tool("Rectangle");click({1,0});click({2,1});shell.findChild<QCheckBox *>("sketchConstruction")->setChecked(true);tool("Line");click({0,0});click({0,1});check(shell.design.sketches[0].entities.size()==5,"ring profile and construction axis drawn");button("sketchFinish");create(10);
-    check(!shell.design.features.isEmpty()&&shell.design.features.last().kind==FeatureKind::Revolve,"Revolve takes selected profile");if(shell.design.features.isEmpty())return 1;
-    after=shell.design;auto &ring=after.features.last();ring.name="Ring liquid";ring.axisEntity=4;Feature tank; tank.id=Authoring::newAuthorId();tank.name="Tank";tank.kind=FeatureKind::CylinderTank;tank.role=Role::Wall;tank.dims={{"radius","2"},{"height","3"},{"wall","0.2"}};after.features.append(tank);after.angles={{after.fluids[1].id,tank.id,"60"}};shell.applyDesignEdit(after,"Set ring tank fixture");tab("Study");button("designStudy_generate");check(shell.generatedStudy&&shell.generatedStudy->errors.isEmpty(),"revolved ring in cylindrical tank generates without errors: "+shell.studyStatus);
-    if(shell.generatedStudy){save("ring.fe",emitDatafile(*shell.generatedStudy));save("ring.evfd",shell.design.serialize());if(shell.generatedStudy->errors.isEmpty()){Engine ringEngine(nullptr);ringEngine.options={"-p1","-x"};ringEngine.launch(engine.executablePath(),out.filePath("ring.fe"),engine.workingDirectory());check(settle(ringEngine),"real engine accepts generated ring");save("ring-state.json",QJsonDocument(ringEngine.stateValues).toJson());save("ring-stderr.txt",ringEngine.stderrBytes);ringEngine.stop();wait([&]{return ringEngine.finished;});}}
-    shell.design=FluidDesign::empty();shell.design.gravity.enabled=false;shell.designUndo.clear();shell.designSelection.clear();shell.renderDesign();tab("Sketch");button("sketchNew");QTest::qWait(400);
-    check(shell.findChild<QComboBox *>("sketchConstraintKind")->count()==16,"all constraint and dimension kinds available");
-    tool("Circle");click({0,0});click({0.5,0});tool("Arc");click({1,0});click({1.5,0});click({1,0.5});
-    tool("Polyline");click({-1,-1});click({-0.5,-1});click({-0.5,-0.5});click({-1,-1});
-    int circles=0,arcs=0,lines=0;for(auto en:shell.design.sketches[0].entities){circles+=en.kind==EntityKind::Circle;arcs+=en.kind==EntityKind::Arc;lines+=en.kind==EntityKind::Line;}
-    check(circles==1&&arcs==1&&lines==3,"Circle Arc and closed Polyline use production clicks");
-    save("drawing-tools.evfd",shell.design.serialize());shell.viewport->grabFramebuffer().save(out.filePath("drawing-tools.png"));
-    save("engine-stdout.txt",engine.stdoutBytes);save("engine-stderr.txt",engine.stderrBytes);return passed?0:1;
+    if (qEnvironmentVariableIsSet("EVOLVER_SKETCH_CIRCLE_CHILD")) {
+        naturalCircle();
+        return passed ? 0 : 1;
+    }
+
+    // Other drawing fixtures use their own sketches so open lines cannot break the rectangle.
+    start();
+    auto after = shell.design;
+    after.parameters.append({Authoring::newAuthorId(), "r_tank", "40", false});
+    shell.applyDesignEdit(after, "Diameter parameter");
+    key(Qt::Key_C);
+    click({60, 10});
+    const auto diameterBox = shell.findChild<QLineEdit *>("sketchInput_0");
+    const auto radiusPixel = shell.viewport->sketchPixel({65, 10}).toPoint();
+    if (diameterBox) {
+        const QRect box(shell.viewport->mapFromGlobal(diameterBox->mapToGlobal(QPoint())), diameterBox->size());
+        log << "circle radius click " << radiusPixel.x() << ',' << radiusPixel.y() << " diameter overlay " << box.x() << ',' << box.y() << ',' << box.width() << ',' << box.height() << " overlap " << box.contains(radiusPixel) << '\n';
+    }
+    click({65, 10});
+    key(Qt::Key_D);
+    click({65, 10});
+    click({70, 20});
+    key(Qt::Key_Tab);
+    type("2*r_tank");
+    key(Qt::Key_Return);
+    bool diameter = false;
+    for (const auto &c : shell.design.sketches.last().constraints)
+        diameter |= c.kind == ConstraintKind::Diameter && c.expression == "2*r_tank";
+    save("circle.evfd", shell.design.serialize());
+    check(Verify::captureWindow(&shell, out, "circle"), "circle input capture");
+    check(diameter && !shell.design.sketches.last().entities.isEmpty() && std::fabs(shell.design.sketches.last().entities.first().radius - 40) <= 1e-12, "circle diameter expression gives radius 40 within 1e-12");
+    budget("circle diameter", 4, 0, 4, 8);
+    naturalCircle();
+
+    start(7);
+    key(Qt::Key_L);
+    click({-45, -15}, Qt::ShiftModifier);
+    click({-30, -5}, Qt::ShiftModifier);
+    key(Qt::Key_Escape);
+    key(Qt::Key_L);
+    click({-20, -15}, Qt::ShiftModifier);
+    click({-13, 0}, Qt::ShiftModifier);
+    key(Qt::Key_Escape);
+    key(Qt::Key_Escape);
+    click({-37.5, -10});
+    click({-16.5, -7.5}, Qt::ShiftModifier);
+    action("design.sketch_constraint_perpendicular");
+    const auto &perp = shell.design.sketches.last();
+    bool perpendicular = false;
+    if (perp.entities.size() == 2) {
+        const auto &a = perp.entities[0];
+        const auto &b = perp.entities[1];
+        const auto u = pointPosition(perp, a.b) - pointPosition(perp, a.a);
+        const auto v = pointPosition(perp, b.b) - pointPosition(perp, b.a);
+        log << "perpendicular dot " << QPointF::dotProduct(u, v) << '\n';
+        perpendicular = std::fabs(QPointF::dotProduct(u, v)) < 1e-9;
+    }
+    check(perpendicular, "selected free lines perpendicular dot below 1e-9");
+    budget("perpendicular", 7, 0, 5);
+
+    start(8);
+    QStringList profileErrors;
+    const int profilesBefore = int(profiles(shell.design.sketches.last(), &profileErrors).size());
+    const int undoBefore = shell.designUndo.count();
+    key(Qt::Key_L);
+    click({-30, -20});
+    click({-10, -20});
+    click({-10, 0});
+    click({-30, 0});
+    click({-30, -20});
+    check(profiles(shell.design.sketches.last(), &profileErrors).size() == profilesBefore + 1 && profileErrors.isEmpty(), "four segment chain closes one additional profile");
+    check(shell.designUndo.count() == undoBefore + 1, "multi segment chain is one Undo entry");
+    budget("chain close", 5, 0, 1);
+    const auto closed = shell.design.serialize();
+    shell.designUndo.undo();
+    check(shell.design.sketches.last().entities.isEmpty() && shell.sketchController->view().pendingLines.isEmpty(), "Undo resets controller and chain");
+    shell.designUndo.redo();
+    check(shell.design.serialize() == closed && shell.sketchController->view().pendingLines.isEmpty(), "Redo restores exact chain and resets controller");
+    key(Qt::Key_L);
+    const QPoint endpoint = shell.viewport->sketchPixel({-30, -20}).toPoint();
+    const QPointF nearby = shell.viewport->sketchCoordinate(endpoint + QPoint(5, 0));
+    move(nearby);
+    check(shell.sketchController->view().snap.kind == SnapKind::Endpoint, "hover five logical pixels from endpoint snaps visibly");
+    check(Verify::captureWindow(&shell, out, "snap-hover"), "full window snap hover capture");
+    budget("snap visible", 0, 1, 1);
+
+    start(10);
+    // Turn off grid snapping so this checks the 2 degree inference itself.
+    QTest::mouseClick(shell.findChild<QToolButton *>("sketchSnap_grid"), Qt::LeftButton);
+    ++clicks;
+    key(Qt::Key_L);
+    click({-20, -15});
+    click(QPointF(-20, -15) + QPointF(20 * std::cos(2 * M_PI / 180), 20 * std::sin(2 * M_PI / 180)));
+    bool horizontal = false;
+    for (const auto &c : shell.design.sketches.last().constraints)
+        horizontal |= c.kind == ConstraintKind::Horizontal;
+    check(horizontal, "two degree line creates Horizontal constraint");
+    budget("inference", 3, 0, 1);
+    key(Qt::Key_Escape);
+    const int entityCount = int(shell.design.sketches.last().entities.size());
+    const int switchUndo = shell.designUndo.count();
+    key(Qt::Key_L);
+    click({-30, -25});
+    mode->setCurrentIndex(0);
+    QTest::qWait(50);
+    check(!shell.sketchController && !shell.viewport->sketchController && shell.design.sketches.last().entities.size() == entityCount && shell.designUndo.count() == switchUndo && shell.ribbon->currentTab() != "SKETCH", "workspace switch cancels pending geometry without entity or Undo and clears both pointers and SKETCH tab");
+    mode->setCurrentIndex(2);
+    budget("workspace switch mid draw", 1, 0, 2);
+
+    shell.designSelection = rectangleId;
+    shell.renderDesign();
+    action("design.create_9");
+    check(!shell.design.features.isEmpty() && shell.design.features.last().kind == FeatureKind::Extrude, "Extrude takes selected rectangle profile");
+    if (shell.design.features.isEmpty())
+        return 1;
+    const Id referencedId = shell.design.features.last().id;
+    const QString referencedName = shell.design.features.last().name;
+    shell.editSketch(rectangleId);
+    QTest::qWait(400);
+    shell.viewport->zoomBy(3 / shell.viewport->sketchPixelsPerUnit());
+    QTest::qWait(50);
+    action("design.sketch_tool_select");
+    click({20, 0});
+    check(shell.sketchController->view().selection.entities.size() == 1, "rectangle line selected for delete");
+    key(Qt::Key_Delete);
+    check(shell.design.sketches.first().entities.size() == 3, "Delete removes one referenced rectangle line");
+    if (shell.design.sketches.first().entities.size() != 3)
+        return 1;
+    shell.finishSketch();
+    shell.showDesignPanel("Study");
+    button("designStudy_generate");
+    log << "broken profile diagnostic " << shell.studyStatus << " generated " << bool(shell.generatedStudy) << '\n';
+    check(Verify::captureWindow(&shell, out, "broken-profile"), "broken profile capture");
+    check(shell.generatedStudy && shell.generatedStudy->errors.join(';').contains(referencedName) && shell.generatedStudy->errors.join(';').contains("profile"), "Generate broken profile diagnostic names referenced feature");
+    bool listed = false;
+    for (QTreeWidgetItemIterator it(shell.browser->tree()); *it; ++it)
+        listed |= (*it)->text(0) == referencedName;
+    check(listed && shell.design.feature(referencedId), "Browser retains broken profile feature");
+    shell.designUndo.undo();
+    check(shell.design.sketches.first().entities.size() == 4, "Undo restores referenced rectangle");
+    check(engine.stateGeneration == generation && engine.stateRevision == revision && engine.stateValues["view_matrix"] == originalCamera, "sketch editing and local camera leave runtime unchanged");
+    budget("delete referenced geometry", 4, 0, 1);
+
+    // The original 1x1 extruded-drop numerical fixture is a separate real-input sketch.
+    after = shell.design;
+    after.features.clear();
+    shell.applyDesignEdit(after, "Remove diagnostic extrusion fixture");
+    start(10);
+    rectangle("1", "1");
+    const Id physicsId = shell.design.sketches.last().id;
+    check(shell.design.sketches.last().entities.size() == 4, "real input creates original unit square physics fixture");
+    shell.finishSketch();
+    check(!shell.sketchController && !shell.viewport->sketchController, "Finish clears both controller pointers");
+    check(shell.viewport->hud && shell.viewport->hud->isVisible(), "Finish restores HUD");
+    shell.designSelection = physicsId;
+    shell.renderDesign();
+    action("design.create_9");
+    const Id dropId = shell.design.features.last().id;
+    after = shell.design;
+    for (auto &f : after.features)
+        if (f.id == dropId) {
+            f.name = "Extruded drop";
+            f.distance = "1";
+            f.origin = {"-0.5", "-0.5", "2"};
+        }
+    Feature plate;
+    plate.id = Authoring::newAuthorId();
+    plate.name = "Plate";
+    plate.kind = FeatureKind::Plate;
+    plate.role = Role::Wall;
+    plate.dims = {{"width", "6"}, {"depth", "6"}, {"thickness", "0.2"}};
+    after.features.append(plate);
+    after.angles = {{after.fluids[1].id, plate.id, "90"}};
+    shell.applyDesignEdit(after, "Set drop placement fixture");
+    shell.designSelection = dropId;
+    shell.renderDesign();
+    check(shell.runDesignAction("design.place"), "production Place on face starts");
+    DesignPick moving;
+    moving.hit = true;
+    moving.feature = dropId;
+    moving.face = 0;
+    DesignPick target;
+    target.hit = true;
+    target.feature = plate.id;
+    target.face = 1;
+    shell.pickDesignFace(moving);
+    shell.pickDesignFace(target);
+    QStringList errors;
+    const auto solids = evaluate(shell.design, &errors);
+    double volume = 0;
+    double bottom = NAN;
+    for (const auto &s : solids)
+        if (s.feature == dropId) {
+            volume = s.volume;
+            bottom = s.faces[0].surface.point.z;
+        }
+    check(errors.isEmpty() && std::fabs(bottom) < 1e-12, "extruded liquid placed onto plate");
+    QString why;
+    check(shell.saveDesign(out.filePath("drop.evfd"), &why), "drop .evfd saved: " + why);
+    shell.showDesignPanel("Study");
+    button("designStudy_generate");
+    check(shell.generatedStudy && shell.generatedStudy->errors.isEmpty(), "extruded drop production Generate: " + shell.studyStatus);
+    if (!shell.generatedStudy || !shell.generatedStudy->errors.isEmpty())
+        return 1;
+    const auto study = *shell.generatedStudy;
+    save("drop.fe", emitDatafile(study));
+    button("designStudy_apply");
+    check(wait([&] { return !shell.studyValidation; }) && settle(engine) && shell.loadedDesignHash == shell.design.sha256Hex(), "production Apply validates and reloads");
+    check(shell.dispatch("conj_grad on", "Sketch verification") && settle(engine), "CG through shared dispatcher");
+    button("designStudy_solve");
+    check(settle(engine, 600000), "production Solve completes");
+    const double targetVolume = volume / std::pow(study.scales.L0, 3);
+    const double energy = number(engine.stateValues["total_energy"]);
+    compare(energy + study.energyConstant, sphericalCap(targetVolume, 90).energy, 0.005, "extruded drop relaxes to spherical cap energy within 0.5 percent");
+    save("drop-state.json", QJsonDocument(engine.stateValues).toJson());
+    check(Verify::captureWindow(&shell, out, "relaxed-drop"), "full window relaxed drop capture");
+    Engine probe(nullptr);
+    probe.options = {"-p1", "-x"};
+    probe.launch(engine.executablePath(), out.filePath("drop.fe"), engine.workingDirectory());
+    check(settle(probe), "independent engine loads extruded source");
+    check(probe.submit("conj_grad on; fluid_solve") && settle(probe, 600000), "independent extruded drop solve");
+    compare(number(probe.stateValues["total_energy"]), energy, 1e-12, "independent engine agrees with production solve");
+    save("independent-stdout.txt", probe.stdoutBytes);
+    save("independent-stderr.txt", probe.stderrBytes);
+    probe.stop();
+    wait([&] { return probe.finished; });
+    save("drop.cmd", "conj_grad on\nfluid_solve\nprintf \"FM5_ENERGY %.17g\\n\",total_energy\nq\nq\n");
+    QProcess cli;
+    cli.setWorkingDirectory(engine.workingDirectory());
+    cli.start(QFileInfo(engine.executablePath()).dir().filePath("evolver.exe"), {"-p1", "-x", "-f", out.filePath("drop.cmd"), out.filePath("drop.fe")});
+    check(wait([&] { return cli.state() == QProcess::NotRunning; }, 600000) && cli.exitCode() == 0, "fresh CLI replay completes");
+    const auto stdoutBytes = cli.readAllStandardOutput();
+    save("cli-stdout.txt", stdoutBytes);
+    save("cli-stderr.txt", cli.readAllStandardError());
+    const auto match = QRegularExpression("FM5_ENERGY ([-+0-9.eE]+)").match(QString::fromUtf8(stdoutBytes));
+    compare(match.hasMatch() ? match.captured(1).toDouble() : NAN, energy, 1e-12, "CLI energy equals GUI engine");
+    budget("physics drawing and study controls", 5, 1, 5, 2);
+
+    QProcess child;
+    auto environment = QProcessEnvironment::systemEnvironment();
+    environment.insert("QT_SCALE_FACTOR", "2");
+    environment.insert("EVOLVER_SKETCH_CHILD", "1");
+    child.setProcessEnvironment(environment);
+    child.setWorkingDirectory(QDir::currentPath());
+    child.start(QCoreApplication::applicationFilePath(), {"--engine", engine.executablePath(), "--model", "fe/cube.fe", "--directory", ".", "--verify-sketch", out.filePath("scale-2"), "-qwindowgeometry", "1600x960+-4000+-4000"});
+    const bool childDone = wait([&] { return child.state() == QProcess::NotRunning; }, 120000);
+    if (!childDone) {
+        child.kill();
+        child.waitForFinished(5000);
+    }
+    save("scale-2-stdout.txt", child.readAllStandardOutput());
+    save("scale-2-stderr.txt", child.readAllStandardError());
+    check(childDone && child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0, "rectangle at QT_SCALE_FACTOR 2");
+    environment.remove("EVOLVER_SKETCH_CHILD");
+    environment.insert("EVOLVER_SKETCH_CIRCLE_CHILD", "1");
+    child.setProcessEnvironment(environment);
+    child.start(QCoreApplication::applicationFilePath(), {"--engine", engine.executablePath(), "--model", "fe/cube.fe", "--directory", ".", "--verify-sketch", out.filePath("scale-2-circle"), "-qwindowgeometry", "1600x960+-4000+-4000"});
+    const bool circleDone = wait([&] { return child.state() == QProcess::NotRunning; }, 120000);
+    if (!circleDone) {
+        child.kill();
+        child.waitForFinished(5000);
+    }
+    save("scale-2-circle-stderr.txt", child.readAllStandardError());
+    check(circleDone && child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0, "natural circle gap and window hit routing at QT_SCALE_FACTOR 2");
+
+    after = shell.design;
+    after.features.clear();
+    shell.applyDesignEdit(after, "Finish physics fixture before interaction gates");
+    start(8);
+    const Id dragId = shell.design.sketches.last().id;
+    after = shell.design;
+    auto &chain = after.sketches.last();
+    for (int i = 0; i < 149; ++i) {
+        chain.points.append({i + 1, -35 + i * 0.4, -20 + (i % 2) * 0.2});
+        chain.entities.append({i, EntityKind::Line, i, i + 1});
+        const auto distance = QLineF(pointPosition(chain, i), pointPosition(chain, i + 1)).length();
+        if (i % 2 == 0)
+            chain.constraints.append({i + 1, ConstraintKind::Distance, {i, i + 1}, QString::number(distance, 'g', 17), false, std::nullopt});
+    }
+    check(chain.points.size() == 150 && chain.entities.size() == 149, "constrained chain has 150 points and 300 coordinate unknowns");
+    shell.applyDesignEdit(after, "150 point drag fixture");
+    action("design.sketch_tool_select");
+    const QPoint from = shell.viewport->sketchPixel(pointPosition(shell.design.sketches.last(), 149)).toPoint();
+    const QPointF expectedDrag = shell.viewport->sketchCoordinate(from + QPoint(0, 20));
+    const int dragUndo = shell.designUndo.count();
+    QTest::mousePress(shell.viewport, Qt::LeftButton, Qt::NoModifier, from);
+    ++clicks;
+    for (int i = 1; i <= 5; ++i) {
+        const bool deferredBefore = shell.viewport->property("sketchDragDeferred").toBool();
+        const auto beforeMove = shell.design.serialize();
+        QElapsedTimer timer;
+        timer.start();
+        QTest::mouseMove(shell.viewport, from + QPoint(0, i * 4));
+        ++moves;
+        const double elapsed = timer.nsecsElapsed() / 1e6;
+        const double controllerMs = shell.viewport->property("sketchMoveMilliseconds").toDouble();
+        log << "solveDrag move " << i << " controller milliseconds " << controllerMs << " event milliseconds " << elapsed << " deferred " << shell.viewport->property("sketchDragDeferred").toBool() << '\n';
+        if (controllerMs > 8)
+            check(shell.viewport->property("sketchDragDeferred").toBool(), "slow drag switches viewport to update on release");
+        if (deferredBefore)
+            check(shell.design.serialize() == beforeMove && controllerMs == 0, "deferred move leaves document unchanged until release");
+    }
+    QTest::mouseRelease(shell.viewport, Qt::LeftButton, Qt::NoModifier, from + QPoint(0, 20));
+    log << "solveDrag release controller milliseconds " << shell.viewport->property("sketchMoveMilliseconds").toDouble() << '\n';
+    ++clicks;
+    check(shell.designUndo.count() == dragUndo + 1, "multi move drag is one Undo entry");
+    const auto movedPoint = pointPosition(shell.design.sketches.last(), 149);
+    log << "drag expected " << expectedDrag.x() << ',' << expectedDrag.y() << " actual " << movedPoint.x() << ',' << movedPoint.y() << '\n';
+    check(QLineF(shell.viewport->sketchPixel(movedPoint), from + QPoint(0, 20)).length() < 1, "real drag moves free point 20 pixels");
+    const auto dragged = shell.design.serialize();
+    shell.designUndo.undo();
+    shell.designUndo.redo();
+    check(shell.design.serialize() == dragged && shell.sketchController->view().pendingLines.isEmpty(), "drag Undo Redo resets controller and restores exact sketch");
+    budget("drag speed", 3, 5, 0);
+    shell.finishSketch();
+    shell.editSketch(dragId);
+    QTest::qWait(400);
+    shell.viewport->zoomBy(8 / shell.viewport->sketchPixelsPerUnit());
+    const int separateUndo = shell.designUndo.count();
+    key(Qt::Key_L);
+    click({-40, 10});
+    click({-30, 15});
+    key(Qt::Key_Escape);
+    shell.finishSketch();
+    shell.editSketch(dragId);
+    QTest::qWait(400);
+    shell.viewport->zoomBy(8 / shell.viewport->sketchPixelsPerUnit());
+    key(Qt::Key_L);
+    click({-20, 15});
+    click({-10, 20});
+    key(Qt::Key_Escape);
+    check(shell.designUndo.count() == separateUndo + 2, "separate edit session gestures never merge");
+    budget("separate sessions", 4, 0, 4);
+    start(10);
+    const int invalidUndo = shell.designUndo.count();
+    key(Qt::Key_R);
+    click({0, 0});
+    move({10, 10});
+    key(Qt::Key_Tab);
+    type("unknown_parameter+");
+    key(Qt::Key_Tab);
+    check(QApplication::focusWidget() == shell.findChild<QLineEdit *>("sketchInput_0"), "invalid Tab retains value box focus");
+    key(Qt::Key_Return);
+    check(shell.design.sketches.last().entities.isEmpty() && shell.designUndo.count() == invalidUndo, "invalid Enter creates no fallback geometry or Undo");
+    key(Qt::Key_Tab);
+    key(Qt::Key_Escape);
+    check(QApplication::focusWidget() == shell.viewport, "value box Escape returns viewport focus");
+    key(Qt::Key_Escape);
+    check(shell.sketchController->view().pendingLines.isEmpty(), "Escape cancels pending rectangle");
+    budget("invalid palette input", 1, 1, 7, 18);
+    struct Flag {
+        const char *name;
+        bool Viewport::*value;
+    };
+    const Flag flags[] = {
+        {"sketchShowGrid", &Viewport::sketchShowGrid},
+        {"sketchShowProfile", &Viewport::sketchShowProfile},
+        {"sketchShowPoints", &Viewport::sketchShowPoints},
+        {"sketchShowDimensions", &Viewport::sketchShowDimensions},
+        {"sketchShowConstraints", &Viewport::sketchShowConstraints},
+    };
+    for (const auto &flag : flags) {
+        auto control = shell.findChild<QCheckBox *>(flag.name);
+        const bool before = shell.viewport->*(flag.value);
+        check(control && control->isVisible(), QString("visible display option ") + flag.name);
+        if (control) {
+            QTest::mouseClick(control, Qt::LeftButton, Qt::NoModifier, QPoint(10, control->height() / 2));
+            ++clicks;
+            check(shell.viewport->*(flag.value) != before, QString("display flag changes ") + flag.name);
+            QTest::mouseClick(control, Qt::LeftButton, Qt::NoModifier, QPoint(10, control->height() / 2));
+            ++clicks;
+            check(shell.viewport->*(flag.value) == before, QString("display flag restored ") + flag.name);
+        }
+    }
+    budget("display flags", 10, 0, 0);
+    shell.viewport->setFocus();
+    key(Qt::Key_L);
+    click({-30, -20}, Qt::ShiftModifier);
+    click({-10, -15}, Qt::ShiftModifier);
+    key(Qt::Key_Escape);
+    key(Qt::Key_L);
+    click({-25, 5}, Qt::ShiftModifier);
+    click({-15, 10}, Qt::ShiftModifier);
+    key(Qt::Key_Escape);
+    key(Qt::Key_Escape);
+    click({-30, -20});
+    click({-10, -15}, Qt::ShiftModifier);
+    auto onCurve = shell.ribbon->button("design.sketch_constraint_on_curve");
+    check(onCurve && !onCurve->isEnabled(), "OnCurve rejects selection of two points");
+    click({-25, 5});
+    click({-20, -17.5}, Qt::ShiftModifier);
+    const auto onCurveSelection = shell.sketchController->view().selection;
+    log << "OnCurve selection points " << onCurveSelection.points.size() << " curves " << onCurveSelection.entities.size() << " constraints " << onCurveSelection.constraints.size() << '\n';
+    save("selection-tools.evfd", shell.design.serialize());
+    check(onCurve && onCurve->isEnabled(), "OnCurve accepts point and curve selection");
+    action("design.sketch_constraint_on_curve");
+    bool pointOnCurve = false;
+    for (const auto &c : shell.design.sketches.last().constraints)
+        pointOnCurve |= c.kind == ConstraintKind::PointOnEntity;
+    check(pointOnCurve, "OnCurve creates point on entity constraint");
+    budget("OnCurve selection", 9, 0, 5);
+    save("engine-stdout.txt", engine.stdoutBytes);
+    save("engine-stderr.txt", engine.stderrBytes);
+    log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';
+    return passed ? 0 : 1;
 }
