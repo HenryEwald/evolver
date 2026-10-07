@@ -1,0 +1,261 @@
+# Design workspace redesign: execution guide and prompts
+
+How to run the [redesign plan](planning/fluid/2026-10-06-design-workspace-redesign-plan.md)
+(phases R1-R3, Tasks 1-31) task by task, with a fresh implementer and a fresh
+reviewer per task. The plan's [spec](planning/fluid/2026-10-06-design-workspace-redesign-design.md)
+is the binding authority; the plan argues from it.
+
+**Nothing here needs superpowers or any plugin.** Codex agents, Claude agents
+and people all use the same repository scripts and the same prompts below.
+A Claude Code controller may additionally use the superpowers
+subagent-driven-development skill (section 4), but implementers and reviewers
+never depend on it.
+
+## 1. Tools in this repository
+
+| Tool | What it does |
+| --- | --- |
+| `scripts/sdd/task-brief.ps1 -Task N` | Writes `.sdd/redesign/task-N-brief.md`: the plan's `### Task N:` block plus its Global Constraints. This is the implementer's whole requirement. |
+| `scripts/sdd/review-package.ps1 -Base <sha> [-Head <sha>] -Name <name>` | Writes `.sdd/redesign/<name>.diff`: commit list, files changed, full diff with context. |
+| `scripts/sdd/task-brief.sh`, `scripts/sdd/review-package.sh` | Git Bash twins of the two scripts (same outputs). |
+| `.sdd/redesign/` | The working folder: briefs, reports, review packages, ledger. The scripts add `/.sdd/` to `.git/info/exclude`, so it is never committed. |
+
+Ledger: `.sdd/redesign/progress.md`. First line `# Ledger - plan: planning/fluid/2026-10-06-design-workspace-redesign-plan.md`. One line per event:
+
+```
+Task N: started (base <sha7>, implementer <agent or session id>, tier <A|B|C>)
+Task N: fix round R/5 (<X> addressed, <Y> open - <one-liners>; commits <a7>..<b7>)
+Task N: minor (deferred): <one-liner>
+Task N: Ruling: <what was decided> - <why> - <what it costs if wrong>
+Task N: complete (commits <base7>..<head7>, review clean)
+Checkpoint Rn: user approved on <date> | user asked for: <changes>
+```
+
+## 2. Who does what
+
+| Role | Who | Effort / model |
+| --- | --- | --- |
+| Controller | One long session: Codex (section 3) or Claude Code (section 4) | Codex high or Claude Opus/Sonnet |
+| Implementer, tier A (complete code given) | Fresh Codex session | Codex GPT sol 6.1, medium |
+| Implementer, tier B (code plus wiring) | Fresh Codex session | Codex GPT sol 6.1, medium; rounds 4-5 of a fix loop: high, or Claude Opus |
+| Implementer, tier C (judgment: overlays, input routing, editor) | Fresh Codex session or Claude | Codex GPT sol 6.1, high; or Claude Opus |
+| Task reviewer | Fresh session, not the implementer's | Codex medium or Claude Sonnet; tier C: Codex high or Claude Opus |
+| Final branch reviewer | Fresh session | Claude Opus, or Codex high |
+
+Each task's tier is in the plan's task index and on the line under its heading.
+
+Run tasks one at a time, in order: most of them touch `gui/shell.h`.
+
+## 3. Controller prompt (Codex or any agent; no superpowers)
+
+```text
+You are the controller for the Surface Evolver Design workspace redesign:
+planning/fluid/2026-10-06-design-workspace-redesign-plan.md, Tasks 1-31.
+Read DESIGN_REDESIGN_PROMPTS.md sections 1-2, and from the plan only its
+header sections (How this plan is executed, Global Constraints, Review Focus,
+Task index). Read the spec it names when you must rule on a conflict.
+You do not write product code yourself, and you never fix a finding yourself.
+
+Setup: if .sdd/redesign/progress.md exists, resume (section 8). Otherwise
+create it with its first line, then scan the plan once: for every pair of
+tasks that share a file or interface, note what one produces and the other
+consumes, and record any conflict with a Ruling line before Task 1.
+
+For each task N in order:
+1. BASE = git rev-parse HEAD. Run scripts/sdd/task-brief.ps1 -Task N.
+   Append "Task N: started (...)".
+2. Start a fresh implementer session (a new Codex session or subagent) at the
+   tier's effort with prompt 5, filling in the brief path
+   .sdd/redesign/task-N-brief.md and the report path
+   .sdd/redesign/task-N-report.md. Add, only if needed, one line on where the
+   task fits and any ruling from the ledger that affects it. Never paste the
+   plan or earlier tasks' history.
+3. Handle the reply:
+   - DONE: go to 4.
+   - DONE_WITH_CONCERNS: read the concerns; if they question correctness or
+     scope, resolve them (answer, or rule and record) before 4.
+   - NEEDS_CONTEXT: answer exactly what is missing and send it back to the
+     same session.
+   - BLOCKED: give more context, or move up a tier, or split the task, or
+     rule on a plan defect (record it), then restart.
+4. Run scripts/sdd/review-package.ps1 -Base BASE -Name task-N-review and start a
+   fresh reviewer session with prompt 6 (brief, report, package paths).
+5. If the review says spec not met, or lists Critical or Important findings:
+   fix round R (max 5). Rounds 1-3: send the findings verbatim to the same
+   implementer session (or a fresh one with brief + report + findings).
+   Rounds 4-5: a fresh implementer one tier higher, told "A prior implementer
+   attempted this task R-1 times; read the report file for what was tried."
+   Require the fix report to name the tests re-run and their output. Then
+   FIX_BASE = the head the last review saw; run review-package.ps1 -Base
+   FIX_BASE -Name task-N-fix-R and start a reviewer with prompt 7. Append the
+   fix-round line. Minor findings never enter the loop: record them as
+   "minor (deferred)". A finding that contradicts the plan text: rule on it
+   with the spec as authority, record the ruling, then act.
+   After round 5, adjudicate each open finding (park with a ruling, or rule
+   on the smallest change that unblocks later tasks) and continue.
+6. Append "Task N: complete (...)".
+7. Checkpoints: after Tasks 10, 23 and 31 are complete, STOP and ask the user
+   to approve the captures in planning/fluid/validation/R1-captures/,
+   R2-captures/ or R3-captures/. Record the answer in the ledger and in
+   planning/fluid/validation/Rn.txt (a small commit by an implementer).
+   Requested changes become extra tasks before the next phase.
+
+Do not stop between tasks for anything else, except: an irreversible or
+destructive operation, a security-sensitive action, a merge or push, or a
+plan defect that leaves every way forward a guess. Decide everything else and
+record it as a Ruling line.
+
+After Task 31 is approved: run review-package.ps1 -Base <the branch start,
+git merge-base fluid-fm7-templates HEAD> -Name final-review and start the
+final reviewer (prompt 9) with the ledger's deferred-minor and Ruling lines.
+Send all its findings to ONE fix session, re-review that fix range once with
+prompt 7, record what remains, and report to the user with every Ruling line
+(what it costs if wrong). Do not merge or push.
+```
+
+## 4. Controller prompt (Claude Code)
+
+```text
+Execute planning/fluid/2026-10-06-design-workspace-redesign-plan.md with the
+loop in DESIGN_REDESIGN_PROMPTS.md section 3. You may use the
+superpowers:subagent-driven-development skill for its discipline, but use the
+repository scripts (scripts/sdd/task-brief.ps1, review-package.ps1), the
+.sdd/redesign/ folder and the prompts in this file instead of the skill's own
+scripts and templates, so Codex workers see exactly the same inputs.
+
+When you dispatch Claude subagents, set the model per section 2. Tasks meant
+for Codex (tiers A and B) cannot be dispatched from here: write their brief
+with task-brief.ps1, give the user prompt 5 with the paths filled in, and
+wait for the user to say the Codex session reported; then review as usual.
+Checkpoints 10, 23 and 31 stop for user approval.
+```
+
+## 5. Implementer prompt (Codex GPT sol 6.1; no skills needed)
+
+```text
+You are implementing one task of the Surface Evolver Design workspace
+redesign in this repository (Windows; PowerShell 5.1 for builds, where
+"&&" does not exist: chain with "; if ($?) { ... }"; Git Bash also exists).
+
+Read your brief first: <BRIEF_FILE>. It is your complete requirements: which
+files to read (only those, only the line ranges given), the rules, the
+interfaces, the code or exact behaviour, the tests, the commands and the
+commit. Use its values verbatim. Do not read the plan.
+
+How to work:
+1. If anything in the brief is unclear, or a file, function or line range it
+   names does not match the repository, stop and reply NEEDS_CONTEXT with the
+   exact mismatch. Do not guess and do not redesign.
+2. Follow the brief's steps in order. Where it gives a failing test: write
+   the test, build, run it and see it fail for the stated reason, then
+   implement, then see it pass.
+3. Build and test with the brief's commands. While iterating, run only the
+   unit suite the brief names. Before committing, run all unit suites once:
+   ctest --test-dir build-21-gui -R gui-unit --output-on-failure
+   Run real-window routes only when the brief says so. They open real GUI
+   windows off the desktop; if your sandbox cannot start GUI processes,
+   reply BLOCKED saying so (the controller will run the route).
+4. Keep to the brief's files. One statement per line in new or moved code.
+   No new dependencies. No change under src/, the bridge or the protocol.
+5. Self-review your diff before committing: everything the brief requires is
+   there; nothing it did not ask for; names match what things do; tests
+   check behaviour, not implementation details; no leftover debug output.
+6. Commit with the brief's message (git add the brief's files only).
+7. Do not start other agents or reviewers. Review happens after you report.
+
+Write your full report to <REPORT_FILE> (create it): files changed; commands
+run with their key output lines (build result, PASS/FAIL counts, route
+checks.txt summary); any deviation from the brief and why; open concerns.
+For a fix round, append a "Fix round R" section to the same file with the
+findings addressed, the tests re-run, the command and its output.
+
+Reply with only: STATUS (DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT |
+BLOCKED), commit hashes, one-line test summary, concerns.
+```
+
+## 6. Task reviewer prompt
+
+```text
+You review one completed task of the Surface Evolver Design workspace
+redesign. You did not write it. Read three files:
+- the brief (the requirements, with the plan's Global Constraints appended): <BRIEF_FILE>
+- the implementer's report: <REPORT_FILE>
+- the review package (commits, files, full diff): <REVIEW_FILE>
+Read other repository files only to check something the diff touches.
+
+Give two verdicts.
+1. Spec compliance (PASS or FAIL): the diff does everything the brief
+   requires, nothing it forbids, and nothing it did not ask for. List each
+   gap with the brief's words and the file:line. A requirement that lives in
+   unchanged code or spans tasks: list it as "Cannot verify from diff".
+2. Quality (APPROVED or CHANGES): correctness bugs, edge cases the brief's
+   Review Focus names, tests that assert nothing or test the implementation
+   instead of behaviour, duplicated logic, misleading names, lines with
+   several statements in new code, files over about 600 new lines.
+Label each finding Critical, Important or Minor, with file:line and one
+sentence on the failure it causes.
+Do not re-run tests the report already ran on the same code. Do not ask for
+work outside the brief. Write the review to <REVIEW_OUT> (for example
+.sdd/redesign/task-N-review.md) and reply with the two verdicts and the
+findings list.
+```
+
+## 7. Scoped re-review prompt (after a fix round)
+
+```text
+You re-check fixes for one task of the Design workspace redesign. Read:
+- the brief: <BRIEF_FILE>
+- the report, including its latest fix-round section: <REPORT_FILE>
+- the fix diff only: <FIX_REVIEW_FILE>
+- the open findings:
+<FINDINGS, verbatim>
+For each finding say ADDRESSED (with file:line) or NOT ADDRESSED (why).
+Then list any new Critical or Important breakage introduced by the fix diff
+itself. Do not review code outside the fix diff; note other observations as
+Minor only. Reply with the per-finding verdicts and the new-breakage list.
+```
+
+## 8. Resume prompt (any controller)
+
+```text
+Resume the Design workspace redesign. Read .sdd/redesign/progress.md and
+git log --oneline fluid-fm7-templates..HEAD. Tasks with a "complete" line are
+done: never redo them. Resume at the first task without one; if its last
+line is a fix round, continue that loop at the next round. If the last
+completed task is 10, 23 or 31 and the ledger has no "Checkpoint Rn" line,
+ask the user to approve the captures first. Trust the ledger and git log over
+memory. Then continue with the loop in DESIGN_REDESIGN_PROMPTS.md section 3.
+```
+
+## 9. Final branch review prompt
+
+```text
+You review the whole Design workspace redesign branch (Tasks 1-31) before it
+is offered for merge. Read:
+- the spec: planning/fluid/2026-10-06-design-workspace-redesign-design.md
+  (sections 2, 4, 6 and 11 are the acceptance criteria for R1-R3)
+- the package: <FINAL_REVIEW_FILE>
+- the ledger lines for deferred minors and rulings: <LEDGER_EXCERPT>
+- planning/fluid/validation/R1.txt, R2.txt, R3.txt
+Check: every R1-R3 success criterion is met or explicitly deferred; no
+element ID is typed or drawn in the sketch UI; every Design edit goes through
+applyDesignEdit; no change under src/, bridge or protocol; tests exercise
+behaviour; each deferred minor and ruling is acceptable or must be fixed
+before merge (say which). Label findings Critical, Important or Minor with
+file:line. Reply with a merge recommendation and the findings.
+```
+
+## 10. Running tasks by hand (no controller)
+
+If no agent runs the loop, a person can:
+
+1. `scripts/sdd/task-brief.ps1 -Task N`.
+2. Open a fresh Codex session at the tier's effort and paste prompt 5 with
+   `<BRIEF_FILE>` = `.sdd/redesign/task-N-brief.md` and `<REPORT_FILE>` =
+   `.sdd/redesign/task-N-report.md`.
+3. `scripts/sdd/review-package.ps1 -Base <sha before step 2> -Name task-N-review`,
+   then paste prompt 6 into a second fresh session.
+4. Send Critical or Important findings back to the first session, then use
+   prompt 7 on the fix range.
+5. Record the result in `.sdd/redesign/progress.md`, then do task N+1. Stop at
+   Tasks 10, 23 and 31 to look at the captures.

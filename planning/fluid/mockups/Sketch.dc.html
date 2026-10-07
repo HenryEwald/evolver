@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sketching a tank wall</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.sk-tr{display:flex;align-items:center;gap:6px;height:24px;font-size:12.5px;color:#d5dbe6;white-space:nowrap}
+.sk-mut{color:#8f9ab0;font-size:11.5px;margin-left:auto;padding-right:10px}
+.sk-sec{font-size:10.5px;font-weight:600;letter-spacing:.08em;color:#a3adc0;padding:10px 12px 4px}
+.sk-ck{display:flex;align-items:center;gap:8px;padding:2px 12px;font-size:12.5px;color:#d5dbe6}
+.sk-ck input{accent-color:#4c8dff;margin:0}
+.sk-snap{display:flex;align-items:center;gap:5px;height:22px;padding:0 7px;border-radius:4px;border:1px solid #3a465c;background:#222a38;color:#d5dbe6;font:inherit;font-size:11.5px}
+.sk-on{border-color:#4c8dff;background:rgba(76,141,255,.16)}
+.sk-chip{display:flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:5px;background:#252d3c;border:1px solid #344055;font-size:11.5px;color:#d5dbe6;white-space:nowrap}
+.sk-hud{width:30px;height:28px;display:flex;align-items:center;justify-content:center;border:none;border-radius:5px;background:transparent;color:#d5dbe6;padding:0}
+.sk-expr{font-family:'IBM Plex Mono',monospace;font-size:12px}
+</style>
+</helmet>
+<div style="width: 1600px; height: 960px; display: flex; flex-direction: column; background: #12161f; color: #e7ebf3; font-family: 'IBM Plex Sans', system-ui, sans-serif; overflow: hidden">
+
+<div style="height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: #0f131a; font-size: 12px; color: #a3adc0">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7fb2ff" stroke-width="2"><path d="M12 3c3.5 4.5 6 7.7 6 11a6 6 0 01-12 0c0-3.3 2.5-6.5 6-11z"></path></svg>
+<span>tank-ring.evfd — Surface Evolver</span>
+</div>
+
+<dc-import name="Ribbon" tab="sketch" doc-name="tank-ring.evfd •" hint-size="1600px,127px"></dc-import>
+
+<div style="flex-grow: 1; display: flex; min-height: 0">
+
+<div style="width: 250px; flex-shrink: 0; background: #1a202c; border-right: 1px solid #2a3344">
+<div style="height: 30px; display: flex; align-items: center; padding: 0 10px 0 14px; font-size: 11px; font-weight: 600; letter-spacing: .08em; color: #a3adc0; border-bottom: 1px solid #242c3a">BROWSER</div>
+<div style="padding: 6px 0">
+<div class="sk-tr" style="padding-left: 8px"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#a3adc0" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg><span style="font-weight: 600">tank-ring</span></div>
+<div class="sk-tr" style="padding-left: 22px"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#a3adc0" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg>Parameters</div>
+<div class="sk-tr" style="padding-left: 52px"><span class="sk-expr">r_tank = 40 mm</span></div>
+<div class="sk-tr" style="padding-left: 52px"><span class="sk-expr">r_fillet = 4 mm</span></div>
+<div class="sk-tr" style="padding-left: 22px"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#a3adc0" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg>Sketches</div>
+<div class="sk-tr" style="padding-left: 40px; background: rgba(62,207,142,.12)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3ecf8e" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1.5"></rect><path d="M8 16l7.5-7.5 2 2L10 18H8z"></path></svg>Sketch1 · tank wall<span class="sk-mut" style="color: #7ee2b2">editing</span></div>
+<div class="sk-tr" style="padding-left: 62px">Plane<span class="sk-mut">XZ</span></div>
+<div class="sk-tr" style="padding-left: 62px">Chains<span class="sk-mut">1 open</span></div>
+<div class="sk-tr" style="padding-left: 62px">Constraints<span class="sk-mut">9</span></div>
+<div class="sk-tr" style="padding-left: 62px">Dimensions<span class="sk-mut">3</span></div>
+<div class="sk-tr" style="padding-left: 62px; color: #7fb2ff">Free<span class="sk-mut" style="color: #7fb2ff">2 DOF</span></div>
+<div class="sk-tr" style="padding-left: 22px"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#a3adc0" stroke-width="3"><path d="M9 6l6 6-6 6"></path></svg>Bodies<span class="sk-mut">0</span></div>
+<div class="sk-tr" style="padding-left: 22px"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#a3adc0" stroke-width="3"><path d="M9 6l6 6-6 6"></path></svg>Origin</div>
+</div>
+</div>
+
+<div style="flex-grow: 1; position: relative; overflow: hidden; background: #161c27">
+<svg width="1350" height="739" viewBox="0 0 1350 739" style="position: absolute; left: 0; top: 0">
+<defs>
+<pattern id="sk-minor" width="20" height="20" patternUnits="userSpaceOnUse" x="330" y="610"><path d="M0 0H20M0 0V20" fill="none" stroke="#ffffff" stroke-opacity="0.045" stroke-width="1"></path></pattern>
+<pattern id="sk-major" width="100" height="100" patternUnits="userSpaceOnUse" x="330" y="610"><path d="M0 0H100M0 0V100" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="1"></path></pattern>
+<marker id="sk-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d5dbe6"></path></marker>
+</defs>
+<rect width="1350" height="739" fill="url(#sk-minor)"></rect>
+<rect width="1350" height="739" fill="url(#sk-major)"></rect>
+<line x1="0" y1="610" x2="1350" y2="610" stroke="#ff5d5d" stroke-opacity="0.45" stroke-width="1.2"></line>
+<line x1="330" y1="0" x2="330" y2="739" stroke="#4c8dff" stroke-opacity="0.45" stroke-width="1.2"></line>
+<line x1="330" y1="130" x2="330" y2="690" stroke="#f0a24a" stroke-width="1.6" stroke-dasharray="10 4 2 4"></line>
+<text x="338" y="146" font-size="11" fill="#f0a24a" font-family="IBM Plex Sans">revolve axis (construction)</text>
+
+<line x1="330" y1="610" x2="618" y2="610" stroke="#f2f4f8" stroke-width="2.2"></line>
+<path d="M618,610 A32,32 0 0 0 650,578" fill="none" stroke="#f2f4f8" stroke-width="2.2"></path>
+<path d="M650,578 C672,500 684,420 656,360 C640,330 626,318 628,300" fill="none" stroke="#5aa9ff" stroke-width="2.2"></path>
+<path d="M672,500 L650,578 M684,420 L656,360 L640,330" fill="none" stroke="#5aa9ff" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3 3"></path>
+<rect x="668" y="458" width="8" height="8" fill="#161c27" stroke="#5aa9ff" stroke-width="1.6"></rect>
+<rect x="652" y="356" width="8" height="8" fill="#161c27" stroke="#5aa9ff" stroke-width="1.6"></rect>
+<circle cx="684" cy="420" r="3" fill="#5aa9ff"></circle><circle cx="640" cy="330" r="3" fill="#5aa9ff"></circle><circle cx="672" cy="500" r="3" fill="#5aa9ff"></circle>
+
+<line x1="628" y1="300" x2="628" y2="196" stroke="#8cc4ff" stroke-width="2.2"></line>
+<line x1="628" y1="196" x2="628" y2="150" stroke="#8cc4ff" stroke-width="1" stroke-dasharray="3 4" opacity="0.8"></line>
+<path d="M660,300 A32,32 0 0 0 628,268" fill="none" stroke="#8cc4ff" stroke-width="1.2"></path>
+
+<circle cx="330" cy="610" r="4" fill="#161c27" stroke="#f2f4f8" stroke-width="1.8"></circle>
+<circle cx="618" cy="610" r="4" fill="#161c27" stroke="#f2f4f8" stroke-width="1.8"></circle>
+<circle cx="650" cy="578" r="4" fill="#161c27" stroke="#f2f4f8" stroke-width="1.8"></circle>
+<circle cx="628" cy="300" r="4.5" fill="#5aa9ff" stroke="#5aa9ff" stroke-width="1.8"></circle>
+<rect x="621" y="293" width="14" height="14" fill="none" stroke="#3ecf8e" stroke-width="1.6"></rect>
+
+<g stroke="#d5dbe6" stroke-width="1">
+<line x1="650" y1="588" x2="650" y2="664"></line>
+<line x1="330" y1="620" x2="330" y2="664"></line>
+<line x1="334" y1="656" x2="646" y2="656" marker-start="url(#sk-ar)" marker-end="url(#sk-ar)"></line>
+<line x1="638" y1="300" x2="792" y2="300"></line>
+<line x1="662" y1="610" x2="792" y2="610"></line>
+<line x1="784" y1="304" x2="784" y2="606" marker-start="url(#sk-ar)" marker-end="url(#sk-ar)"></line>
+<line x1="642" y1="600" x2="700" y2="632"></line>
+</g>
+<rect x="744" y="443" width="80" height="22" rx="4" fill="#161c27"></rect>
+<text x="784" y="459" font-size="12.5" text-anchor="middle" fill="#f2f4f8" font-family="IBM Plex Sans">38.75 mm</text>
+<text x="704" y="644" font-size="12.5" fill="#f2f4f8" font-family="IBM Plex Sans">R r_fillet</text>
+
+<g font-family="IBM Plex Sans" font-size="9.5" font-weight="600">
+<rect x="460" y="586" width="16" height="16" rx="3" fill="#2a3344" stroke="#4a5874"></rect><text x="468" y="598" text-anchor="middle" fill="#d5dbe6">H</text>
+<rect x="584" y="618" width="16" height="16" rx="3" fill="#2a3344" stroke="#4a5874"></rect><circle cx="590" cy="628" r="3.5" fill="none" stroke="#d5dbe6" stroke-width="1.2"></circle><line x1="585" y1="623" x2="599" y2="623" stroke="#d5dbe6" stroke-width="1.2"></line>
+<rect x="664" y="586" width="16" height="16" rx="3" fill="#2a3344" stroke="#4a5874"></rect><circle cx="670" cy="596" r="3.5" fill="none" stroke="#d5dbe6" stroke-width="1.2"></circle><line x1="665" y1="591" x2="679" y2="591" stroke="#d5dbe6" stroke-width="1.2"></line>
+<rect x="306" y="618" width="16" height="16" rx="3" fill="#3a2430" stroke="#a24a5a"></rect><rect x="310" y="625" width="8" height="6" fill="none" stroke="#ff8a8a" stroke-width="1.2"></rect><path d="M311.5 625v-2a2.5 2.5 0 015 0v2" fill="none" stroke="#ff8a8a" stroke-width="1.2"></path>
+<rect x="336" y="586" width="16" height="16" rx="3" fill="#2a3344" stroke="#4a5874"></rect><circle cx="344" cy="594" r="2.5" fill="#d5dbe6"></circle>
+<rect x="604" y="236" width="18" height="18" rx="3" fill="rgba(76,141,255,.25)" stroke="#4c8dff" stroke-dasharray="2 2"></rect><text x="613" y="249" text-anchor="middle" fill="#8cc4ff">V</text>
+</g>
+
+<g stroke="#e7ebf3" stroke-width="1.2"><line x1="628" y1="184" x2="628" y2="208"></line><line x1="616" y1="196" x2="640" y2="196"></line></g>
+</svg>
+
+<label style="position: absolute; left: 430px; top: 643px; display: flex; flex-direction: column; align-items: center; gap: 2px">
+<input aria-label="Radius dimension value" value="r_tank" style="width: 120px; height: 26px; box-sizing: border-box; border: 1.5px solid #4c8dff; border-radius: 4px; background: #0f131a; color: #e7ebf3; font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-align: center">
+<span style="font-size: 11px; color: #a3adc0; background: #161c27; padding: 0 4px">= 40.00 mm · parameter</span>
+</label>
+<label style="position: absolute; left: 642px; top: 232px; display: flex; align-items: center; gap: 6px">
+<input aria-label="Line length" value="13.00 mm" style="width: 92px; height: 24px; box-sizing: border-box; border: 1.5px solid #4c8dff; border-radius: 4px; background: #0f131a; color: #e7ebf3; font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; padding: 0 6px">
+</label>
+<label style="position: absolute; left: 668px; top: 262px">
+<input aria-label="Line angle" value="90.0°" style="width: 62px; height: 22px; box-sizing: border-box; border: 1px solid #3a465c; border-radius: 4px; background: #0f131a; color: #d5dbe6; font-family: 'IBM Plex Mono', monospace; font-size: 12px; padding: 0 6px">
+</label>
+<div style="position: absolute; left: 642px; top: 172px; font-size: 11.5px; color: #d5dbe6; background: rgba(15,19,26,.9); border: 1px solid #344055; border-radius: 4px; padding: 3px 7px">Vertical · snapped to 0.5 mm grid</div>
+
+<div style="position: absolute; left: 12px; top: 12px; display: flex; gap: 6px">
+<span class="sk-chip" style="border-color: #3ecf8e"><span style="width: 7px; height: 7px; border-radius: 50%; background: #3ecf8e"></span>Sketch1 · XZ plane · looking normal</span>
+</div>
+<div style="position: absolute; left: 12px; bottom: 14px; display: flex; gap: 6px">
+<span class="sk-chip" style="border-color: #4c8dff; color: #8cc4ff"><span style="width: 7px; height: 7px; border-radius: 50%; background: #5aa9ff"></span>Under-constrained · 2 DOF · drag blue geometry to explore</span>
+</div>
+<div style="position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 6px 12px; border-radius: 8px; background: rgba(26,32,44,.94); border: 1px solid #344055; font-size: 12px; color: #c9d1de">
+<span><b style="color: #e7ebf3">Click</b> place end point</span><span><b style="color: #e7ebf3">Tab</b> type length / angle</span><span><b style="color: #e7ebf3">Shift</b> suspend snaps</span><span><b style="color: #e7ebf3">Esc</b> end chain</span><span><b style="color: #e7ebf3">Drag</b> arc from endpoint</span>
+</div>
+
+<div style="position: absolute; right: 14px; top: 14px; width: 240px; background: rgba(26,32,44,.97); border: 1px solid #344055; border-radius: 8px; padding-bottom: 12px">
+<div style="height: 32px; display: flex; align-items: center; padding: 0 12px; font-size: 11px; font-weight: 600; letter-spacing: .08em; color: #a3adc0; border-bottom: 1px solid #2a3344">SKETCH PALETTE</div>
+<div class="sk-sec">OPTIONS</div>
+<div style="display: flex; gap: 0; margin: 2px 12px 6px; border: 1px solid #3a465c; border-radius: 5px; overflow: hidden">
+<button style="flex: 1; height: 24px; border: none; background: rgba(76,141,255,.2); color: #e7ebf3; font: inherit; font-size: 11.5px">Normal</button>
+<button style="flex: 1; height: 24px; border: none; border-left: 1px solid #3a465c; background: transparent; color: #f0a24a; font: inherit; font-size: 11.5px">Construction</button>
+</div>
+<div style="padding: 0 12px 6px"><button style="width: 100%; height: 24px; border: 1px solid #3a465c; border-radius: 5px; background: #222a38; color: #d5dbe6; font: inherit; font-size: 12px">Look at sketch plane</button></div>
+<label class="sk-ck"><input type="checkbox" checked>Sketch grid</label>
+<label class="sk-ck"><input type="checkbox" checked>Snap</label>
+<label class="sk-ck"><input type="checkbox" checked>Show profile</label>
+<label class="sk-ck"><input type="checkbox" checked>Show points</label>
+<label class="sk-ck"><input type="checkbox" checked>Show dimensions</label>
+<label class="sk-ck"><input type="checkbox" checked>Show constraints</label>
+<label class="sk-ck"><input type="checkbox">Slice through bodies</label>
+<div class="sk-sec">SNAPS</div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px; padding: 0 12px">
+<button class="sk-snap sk-on">Endpoint</button><button class="sk-snap sk-on">Midpoint</button><button class="sk-snap sk-on">Center</button><button class="sk-snap sk-on">Intersection</button><button class="sk-snap sk-on">Nearest</button><button class="sk-snap sk-on">Tangent</button><button class="sk-snap sk-on">Grid</button><button class="sk-snap sk-on">Projected</button>
+</div>
+<div class="sk-sec">GRID</div>
+<div style="display: flex; gap: 6px; padding: 0 12px"><select style="flex: 1; height: 24px; border: 1px solid #3a465c; border-radius: 4px; background: #141922; color: #e7ebf3; font: inherit; font-size: 12px"><option>Adaptive</option><option>Fixed</option></select><input value="0.5 mm" style="width: 70px; height: 24px; box-sizing: border-box; border: 1px solid #3a465c; border-radius: 4px; background: #141922; color: #e7ebf3; font: inherit; font-size: 12px; padding: 0 6px"></div>
+<div style="padding: 14px 12px 0"><button style="width: 100%; height: 30px; border: none; border-radius: 6px; background: #1f7a48; color: #ffffff; font: inherit; font-size: 12.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-10"></path></svg>Finish Sketch</button></div>
+</div>
+</div>
+
+</div>
+
+<div style="height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #1a202c; border-top: 1px solid #2a3344">
+<span style="font-size: 10.5px; font-weight: 600; letter-spacing: .08em; color: #a3adc0; margin-right: 6px">HISTORY</span>
+<span class="sk-chip" style="border-color: #3ecf8e"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#3ecf8e" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1.5"></rect><path d="M8 16l7.5-7.5 2 2L10 18H8z"></path></svg>Sketch1 (editing)</span>
+<span style="width: 3px; height: 22px; border-radius: 2px; background: #e7ebf3; margin-left: 4px"></span>
+</div>
+<div style="height: 24px; display: flex; align-items: center; gap: 16px; padding: 0 12px; background: #0f131a; font-size: 11.5px; color: #a3adc0">
+<span>Sketch mode · Line tool</span>
+<span>Solver: 9 constraints · residual 3e-15</span>
+<span style="margin-left: auto">x 36.00 mm · z 49.25 mm</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Revolve command</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rv-tr{display:flex;align-items:center;gap:6px;height:24px;font-size:12.5px;color:#d5dbe6;white-space:nowrap}
+.rv-mut{color:#8f9ab0;font-size:11.5px;margin-left:auto;padding-right:10px}
+.rv-row{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:8px;padding:5px 14px;font-size:12.5px;color:#a3adc0}
+.rv-pick{display:flex;align-items:center;gap:6px;height:26px;padding:0 8px;border-radius:4px;border:1px solid #4c8dff;background:rgba(76,141,255,.14);color:#e7ebf3;font:inherit;font-size:12px}
+.rv-in{height:26px;box-sizing:border-box;border:1px solid #3a465c;border-radius:4px;background:#141922;color:#e7ebf3;font:inherit;font-size:12.5px;padding:0 7px;width:100%}
+.rv-opt{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;padding:6px 8px;border-radius:5px;border:1px solid #2f394b;margin-bottom:5px;font-size:12.5px;color:#d5dbe6}
+.rv-opt input{accent-color:#4c8dff;margin:2px 0 0}
+.rv-sub{grid-column:2;font-size:11.5px;color:#8f9ab0;line-height:1.35}
+.rv-chip{display:flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:5px;background:#252d3c;border:1px solid #344055;font-size:11.5px;color:#d5dbe6;white-space:nowrap}
+</style>
+</helmet>
+<div style="width: 1600px; height: 960px; display: flex; flex-direction: column; background: #12161f; color: #e7ebf3; font-family: 'IBM Plex Sans', system-ui, sans-serif; overflow: hidden">
+
+<div style="height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: #0f131a; font-size: 12px; color: #a3adc0">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7fb2ff" stroke-width="2"><path d="M12 3c3.5 4.5 6 7.7 6 11a6 6 0 01-12 0c0-3.3 2.5-6.5 6-11z"></path></svg>
+<span>tank-ring.evfd — Surface Evolver</span>
+</div>
+
+<dc-import name="Ribbon" tab="design" doc-name="tank-ring.evfd •" hint-size="1600px,127px"></dc-import>
+
+<div style="flex-grow: 1; display: flex; min-height: 0">
+
+<div style="width: 250px; flex-shrink: 0; background: #1a202c; border-right: 1px solid #2a3344">
+<div style="height: 30px; display: flex; align-items: center; padding: 0 10px 0 14px; font-size: 11px; font-weight: 600; letter-spacing: .08em; color: #a3adc0; border-bottom: 1px solid #242c3a">BROWSER</div>
+<div style="padding: 6px 0">
+<div class="rv-tr" style="padding-left: 8px"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#a3adc0" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg><span style="font-weight: 600">tank-ring</span></div>
+<div class="rv-tr" style="padding-left: 22px"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#a3adc0" stroke-width="3"><path d="M9 6l6 6-6 6"></path></svg>Parameters<span class="rv-mut">3</span></div>
+<div class="rv-tr" style="padding-left: 22px"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#a3adc0" stroke-width="3"><path d="M9 6l6 6-6 6"></path></svg>Fluids<span class="rv-mut">Water, Air</span></div>
+<div class="rv-tr" style="padding-left: 22px"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#a3adc0" stroke-width="3"><path d="M6 9l6 6-6 6"></path></svg>Sketches</div>
+<div class="rv-tr" style="padding-left: 52px; background: rgba(76,141,255,.14)">Sketch1 · tank wall<span class="rv-mut" style="color: #e7ebf3">fully constrained</span></div>
+<div class="rv-tr" style="padding-left: 52px">Sketch2 · liquid<span class="rv-mut" style="color: #e7ebf3">fully constrained</span></div>
+<div class="rv-tr" style="padding-left: 22px"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#a3adc0" stroke-width="3"><path d="M6 9l6 6-6 6"></path></svg>Bodies</div>
+<div class="rv-tr" style="padding-left: 52px; color: #8cc4ff"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#b8c0cc" stroke-width="2" stroke-dasharray="3 2"><rect x="4" y="4" width="16" height="16" rx="1"></rect></svg>Revolve1<span class="rv-mut" style="color: #8cc4ff">preview</span></div>
+</div>
+</div>
+
+<div style="flex-grow: 1; position: relative; overflow: hidden">
+<svg width="1350" height="739" viewBox="0 0 1350 739" style="position: absolute; left: 0; top: 0">
+<defs><linearGradient id="rv-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3346"></stop><stop offset="1" stop-color="#151a24"></stop></linearGradient></defs>
+<rect width="1350" height="739" fill="url(#rv-bg)"></rect>
+<path d="M360,560 A200,58 0 0 1 760,560" fill="none" stroke="#aeb7c6" stroke-width="1" stroke-dasharray="4 4" opacity="0.6"></path>
+<path d="M382,250 A178,50 0 0 1 738,250" fill="none" stroke="#aeb7c6" stroke-width="1.2" opacity="0.7"></path>
+<path d="M345,480 C343,510 350,540 360,560 A200,58 0 0 0 760,560 C770,540 777,510 775,480 A215,62 0 0 0 345,480 Z" fill="#4da3ff" fill-opacity="0.38"></path>
+<ellipse cx="560" cy="480" rx="215" ry="62" fill="#7cc0ff" fill-opacity="0.18" stroke="#8cc4ff" stroke-width="1"></ellipse>
+<path d="M360,560 C338,470 330,380 360,320 C374,292 384,272 382,250 A178,50 0 0 0 738,250 C736,272 746,292 760,320 C790,380 782,470 760,560 A200,58 0 0 1 360,560 Z" fill="#4c8dff" fill-opacity="0.10" stroke="#aeb7c6" stroke-width="1.4"></path>
+<path d="M738,250 A178,50 0 0 1 382,250" fill="none" stroke="#c9d0dc" stroke-width="1.4"></path>
+<path d="M775,480 A215,62 0 0 1 345,480" fill="none" stroke="#ffb454" stroke-width="2.4"></path>
+<path d="M760,560 C782,470 790,380 760,320 C746,292 736,272 738,250" fill="none" stroke="#4c8dff" stroke-width="3.2"></path>
+<path d="M560,560 L728,560 A32,32 0 0 0 760,528" fill="none" stroke="#4c8dff" stroke-width="3.2" opacity="0.9"></path>
+<line x1="560" y1="140" x2="560" y2="650" stroke="#f0a24a" stroke-width="1.6" stroke-dasharray="10 4 2 4"></line>
+<path d="M440,180 A120,34 0 1 0 680,180" fill="none" stroke="#e7ebf3" stroke-width="1.6"></path>
+<polygon points="680,180 668,170 670,186" fill="#e7ebf3"></polygon>
+<circle cx="680" cy="180" r="7" fill="#4c8dff" stroke="#e7ebf3" stroke-width="1.6"></circle>
+<text x="784" y="404" font-size="12" fill="#8cc4ff" font-family="IBM Plex Sans">profile · Sketch1</text>
+<text x="570" y="640" font-size="12" fill="#f0a24a" font-family="IBM Plex Sans">axis · Line 1</text>
+<text x="300" y="474" font-size="12" fill="#ffb454" font-family="IBM Plex Sans" text-anchor="end">contact line</text>
+<g transform="translate(60 690)"><line x1="0" y1="0" x2="28" y2="16" stroke="#ff5d5d" stroke-width="2"></line><line x1="0" y1="0" x2="-28" y2="16" stroke="#4fd17a" stroke-width="2"></line><line x1="0" y1="0" x2="0" y2="-32" stroke="#4c8dff" stroke-width="2"></line></g>
+</svg>
+<label style="position: absolute; left: 694px; top: 166px"><input aria-label="Revolve angle" value="360°" style="width: 60px; height: 24px; box-sizing: border-box; border: 1.5px solid #4c8dff; border-radius: 4px; background: #0f131a; color: #e7ebf3; font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; padding: 0 6px"></label>
+
+<div style="position: absolute; right: 16px; top: 16px; width: 340px; background: rgba(26,32,44,.98); border: 1px solid #3a465c; border-radius: 8px">
+<div style="height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 14px; border-bottom: 1px solid #2a3344"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e7ebf3" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v20" stroke-dasharray="2 2"></path><ellipse cx="12" cy="16" rx="7" ry="2.5"></ellipse><path d="M5 16V9c0-1.4 3.1-2.5 7-2.5"></path></svg><span style="font-size: 12px; font-weight: 600; letter-spacing: .08em">REVOLVE</span><button aria-label="Close" style="margin-left: auto; border: none; background: transparent; color: #a3adc0; font: inherit; font-size: 16px">×</button></div>
+<div style="padding: 6px 0">
+<div class="rv-row">Profile<button class="rv-pick">Chain 1 · open (wall)<span style="margin-left: auto; color: #a3adc0">×</span></button></div>
+<div class="rv-row">Axis<button class="rv-pick">Line 1 · construction<span style="margin-left: auto; color: #a3adc0">×</span></button></div>
+<div class="rv-row">Type<div style="display: flex; border: 1px solid #3a465c; border-radius: 5px; overflow: hidden"><button style="flex: 1; height: 26px; border: none; background: rgba(76,141,255,.22); color: #e7ebf3; font: inherit; font-size: 12px">Full</button><button style="flex: 1; height: 26px; border: none; border-left: 1px solid #3a465c; background: transparent; color: #a3adc0; font: inherit; font-size: 12px">Angle</button><button style="flex: 1; height: 26px; border: none; border-left: 1px solid #3a465c; background: transparent; color: #a3adc0; font: inherit; font-size: 12px">Two sides</button></div></div>
+<div class="rv-row">Role<select class="rv-in"><option>Wall</option><option>Liquid</option><option>Gas bubble</option><option>Constraint</option><option>Pinned edge</option><option>Ghost</option></select></div>
+</div>
+<div style="padding: 4px 14px 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; color: #a3adc0">WALL SURFACE IN THE .FE</div>
+<div style="padding: 4px 14px 0">
+<label class="rv-opt" style="opacity: .55"><input type="radio" name="rv-s" disabled><span>Exact surfaces</span><span class="rv-sub">Needs lines and arcs only. This profile has a spline.</span></label>
+<label class="rv-opt" style="border-color: #4c8dff; background: rgba(76,141,255,.08)"><input type="radio" name="rv-s" checked><span>Parametric boundary</span><span class="rv-sub">BOUNDARY with 2 parameters: p1 along the profile (3 cubic segments), p2 around the axis.</span></label>
+<label class="rv-opt"><input type="radio" name="rv-s"><span>Level-set constraint</span><span class="rv-sub">ρ = r(z) piecewise. Allowed because the profile is single-valued in z.</span></label>
+</div>
+<div style="padding: 6px 14px 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; color: #a3adc0">WETTING</div>
+<div class="rv-row">Water θ<div style="display: flex; gap: 6px; align-items: center"><input class="rv-in" style="font-family: 'IBM Plex Mono', monospace; font-size: 12px" value="theta_wall"><span style="font-size: 11.5px; color: #8f9ab0; white-space: nowrap">= 45°</span></div></div>
+<label class="rv-row" style="grid-template-columns: 18px minmax(0, 1fr)"><input type="checkbox" checked style="accent-color: #4c8dff; margin: 0"><span style="color: #d5dbe6">Keep free surface inside the wall (one-sided guard)</span></label>
+<div style="margin: 8px 14px 0; padding: 7px 9px; border-radius: 5px; background: #222a38; font-size: 11.5px; color: #c9d1de; line-height: 1.4">Fill Sketch2 later with FLUID › Fill tank, or revolve it as Liquid. Contact lines on this wall are derived when the liquid touches it.</div>
+<div style="display: flex; justify-content: flex-end; gap: 8px; padding: 12px 14px 14px">
+<button style="height: 30px; padding: 0 16px; border: 1px solid #3a465c; border-radius: 6px; background: transparent; color: #d5dbe6; font: inherit; font-size: 12.5px">Cancel</button>
+<button style="height: 30px; padding: 0 22px; border: none; border-radius: 6px; background: #2f6fe0; color: #ffffff; font: inherit; font-size: 12.5px; font-weight: 600">OK</button>
+</div>
+</div>
+</div>
+
+</div>
+
+<div style="height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #1a202c; border-top: 1px solid #2a3344">
+<span style="font-size: 10.5px; font-weight: 600; letter-spacing: .08em; color: #a3adc0; margin-right: 6px">HISTORY</span>
+<span class="rv-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#7fb2ff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1.5"></rect><path d="M8 16l7.5-7.5 2 2L10 18H8z"></path></svg>Sketch1</span>
+<span class="rv-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#7fb2ff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1.5"></rect><path d="M8 16l7.5-7.5 2 2L10 18H8z"></path></svg>Sketch2</span>
+<span class="rv-chip" style="border-style: dashed; border-color: #4c8dff; color: #8cc4ff">Revolve1 · editing</span>
+<span style="width: 3px; height: 22px; border-radius: 2px; background: #e7ebf3; margin-left: 4px"></span>
+</div>
+<div style="height: 24px; display: flex; align-items: center; gap: 16px; padding: 0 12px; background: #0f131a; font-size: 11.5px; color: #a3adc0">
+<span>Revolve · select a profile and an axis</span>
+<span style="margin-left: auto">Preview is display-only until OK</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Design ribbon</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rb-ib{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:none;border-radius:6px;background:transparent;color:#dfe5ef;cursor:pointer;padding:0}
+.rb-ib:hover{background:#2a3344}
+.rb-on{background:rgba(76,141,255,.2);box-shadow:inset 0 0 0 1px #4c8dff}
+.rb-sm{width:24px;height:22px;display:flex;align-items:center;justify-content:center;border:none;border-radius:4px;background:transparent;color:#dfe5ef;cursor:pointer;padding:0}
+.rb-sm:hover{background:#2a3344}
+.rb-g{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:5px 10px 3px;border-right:1px solid #2a3344}
+.rb-row{display:flex;gap:2px;align-items:center}
+.rb-lab{border:none;background:transparent;color:#a3adc0;font:inherit;font-size:10.5px;font-weight:600;letter-spacing:.08em;padding:0;cursor:pointer;display:flex;align-items:center;gap:3px}
+.rb-menu{border:none;background:transparent;color:#c9d1de;font:inherit;font-size:12.5px;height:28px;padding:0 8px;cursor:pointer}
+.rb-menu:hover{background:#2a3344}
+.rb-field{display:flex;flex-direction:column;gap:2px;font-size:10px;color:#a3adc0;letter-spacing:.04em}
+.rb-field input,.rb-field select{width:64px;height:22px;box-sizing:border-box;border:1px solid #3a465c;border-radius:4px;background:#141922;color:#e7ebf3;font:inherit;font-size:12px;padding:0 6px}
+</style>
+</helmet>
+<div style="width: 100%; height: 126px; box-sizing: border-box; background: #1a202c; border-bottom: 1px solid #2f394b; color: #e7ebf3; font-family: 'IBM Plex Sans', system-ui, sans-serif; display: flex; flex-direction: column">
+
+<div style="height: 30px; display: flex; align-items: center; padding: 0 6px; gap: 2px; border-bottom: 1px solid #242c3a">
+<button class="rb-menu">File</button><button class="rb-menu">Edit</button><button class="rb-menu">View</button><button class="rb-menu">Model</button><button class="rb-menu">Evolve</button><button class="rb-menu">Mesh</button><button class="rb-menu">Analysis</button><button class="rb-menu">Scripts</button><button class="rb-menu">Window</button><button class="rb-menu">Help</button>
+<div style="flex-grow: 1"></div>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #a3adc0; margin-right: 12px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #3ecf8e"></span>Engine ready · no model</span>
+<button aria-label="Search actions" style="display: flex; align-items: center; gap: 8px; height: 22px; width: 270px; padding: 0 8px; border: 1px solid #2f394b; border-radius: 5px; background: #141922; color: #8792a6; font: inherit; font-size: 12px; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>Search actions<span style="margin-left: auto; font-family: 'IBM Plex Mono', monospace; font-size: 11px">Ctrl+Shift+A</span></button>
+</div>
+
+<div style="height: 30px; display: flex; align-items: center; padding: 0 8px; gap: 4px">
+<button aria-label="Workspace" style="display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border: 1px solid #3a465c; border-radius: 5px; background: #222a38; color: #e7ebf3; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .06em; cursor: pointer; margin-right: 10px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7fb2ff" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1"></rect><rect x="13" y="4" width="7" height="7" rx="1"></rect><rect x="4" y="13" width="7" height="7" rx="1"></rect><rect x="13" y="13" width="7" height="7" rx="1"></rect></svg>DESIGN<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"></path></svg></button>
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<button onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+</sc-for>
+<sc-if value="{{isSketch}}" hint-placeholder-val="{{false}}">
+<button style="height: 30px; padding: 0 14px; border: none; background: rgba(62,207,142,.12); color: #7ee2b2; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .07em; box-shadow: inset 0 -2px 0 #3ecf8e">SKETCH</button>
+</sc-if>
+<div style="flex-grow: 1"></div>
+<span style="font-size: 12px; color: #a3adc0; margin-right: 8px">{{docName}}</span>
+<button class="rb-sm" aria-label="Save design"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"></path><path d="M8 4v5h7V4"></path><path d="M8 20v-6h8v6"></path></svg></button>
+<button class="rb-sm" aria-label="Design undo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10a6 6 0 010 12h-3"></path></svg></button>
+<button class="rb-sm" aria-label="Design redo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"></path><path d="M20 9H10a6 6 0 000 12h3"></path></svg></button>
+</div>
+
+<div style="flex-grow: 1; display: flex; align-items: stretch; padding: 0 4px; border-top: 1px solid #242c3a; background: #1d2431">
+
+<sc-if value="{{isDesign}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; align-items: stretch">
+<div class="rb-g">
+<div class="rb-row">
+<button class="rb-ib" aria-label="Create sketch" onClick="{{enterSketch}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7fb2ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="1.5"></rect><path d="M8 16l7.5-7.5 2 2L10 18H8z"></path></svg></button>
+<button class="rb-ib" aria-label="Extrude"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l7 4 7-4-7-4z"></path><path d="M5 13v4l7 4 7-4v-4"></path><path d="M12 3v7"></path><path d="M9 6l3-3 3 3"></path></svg></button>
+<button class="rb-ib" aria-label="Revolve"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20" stroke-dasharray="2 2"></path><ellipse cx="12" cy="16" rx="7" ry="2.5"></ellipse><path d="M5 16V9c0-1.4 3.1-2.5 7-2.5"></path><path d="M16 5l2.5 1.5L16 8"></path></svg></button>
+<div style="width: 1px; height: 26px; background: #2f394b; margin: 0 4px"></div>
+<button class="rb-ib" aria-label="Box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"></path><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"></path></svg></button>
+<button class="rb-ib" aria-label="Cylinder"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="6" rx="7" ry="2.5"></ellipse><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6"></path></svg></button>
+<button class="rb-ib" aria-label="Sphere"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"></circle><ellipse cx="12" cy="12" rx="8" ry="3"></ellipse></svg></button>
+<button class="rb-ib" aria-label="Plate"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 13l9 4 9-4-9-4z"></path><path d="M3 13v2.5l9 4 9-4V13"></path></svg></button>
+<button class="rb-ib" aria-label="Tank"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V5"></path><path d="M5 13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5" stroke="#5aa9ff"></path></svg></button>
+</div>
+<button class="rb-lab">CREATE<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g">
+<div class="rb-row">
+<button class="rb-ib" aria-label="Move"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"></path></svg></button>
+<button class="rb-ib" aria-label="Rotate"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 11-2.3-5.7"></path><path d="M20 4v5h-5"></path></svg></button>
+<button class="rb-ib" aria-label="Place on face"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18"></path><rect x="8" y="11" width="8" height="8"></rect><path d="M12 3v5M10 6l2 2 2-2"></path></svg></button>
+<button class="rb-ib" aria-label="Duplicate"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="1.5"></rect><path d="M16 8V5.5A1.5 1.5 0 0014.5 4h-9A1.5 1.5 0 004 5.5v9A1.5 1.5 0 005.5 16H8"></path></svg></button>
+<button class="rb-ib" aria-label="Delete"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"></path></svg></button>
+</div>
+<button class="rb-lab">MODIFY<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g">
+<div class="rb-row">
+<button class="rb-ib" aria-label="Liquid"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5aa9ff" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3c3.5 4.5 6 7.7 6 11a6 6 0 01-12 0c0-3.3 2.5-6.5 6-11z"></path></svg></button>
+<button class="rb-ib" aria-label="Gas bubble"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9fd0ff" stroke-width="1.6"><circle cx="12" cy="12" r="7.5"></circle><circle cx="9.5" cy="9.5" r="1.6"></circle></svg></button>
+<button class="rb-ib" aria-label="Wall"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b8c0cc" stroke-width="1.6" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="1"></rect><path d="M4 11l7-7M4 17L17 4M7 20L20 7M13 20l7-7"></path></svg></button>
+<button class="rb-ib" aria-label="Pinned edge"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffb454" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="16" rx="8" ry="3"></ellipse><path d="M12 3v9"></path><circle cx="12" cy="4.5" r="1.8"></circle></svg></button>
+<button class="rb-ib" aria-label="Constraint surface"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c9a2f2" stroke-width="1.6" stroke-linecap="round"><path d="M3 16c3-7 6-7 9 0s6 7 9 0"></path><circle cx="12" cy="16" r="1.8" fill="#c9a2f2"></circle></svg></button>
+</div>
+<button class="rb-lab">ASSIGN<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g">
+<div class="rb-row">
+<button class="rb-ib" aria-label="Offset plane"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e7c36a" stroke-width="1.6" stroke-linejoin="round"><path d="M3 17l5-8h13l-5 8z"></path><path d="M11 9V3" stroke-dasharray="2 2"></path></svg></button>
+<button class="rb-ib" aria-label="Axis"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e7c36a" stroke-width="1.6" stroke-linecap="round"><path d="M5 19L19 5" stroke-dasharray="3 2"></path><circle cx="5" cy="19" r="1.6"></circle></svg></button>
+</div>
+<button class="rb-lab">CONSTRUCT<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g">
+<div class="rb-row">
+<button class="rb-ib" aria-label="Measure"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 17L17 3l4 4L7 21z"></path><path d="M7 13l2 2M10 10l2 2M13 7l2 2"></path></svg></button>
+<button class="rb-ib" aria-label="Section"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="6" cy="6" r="2.5"></circle><circle cx="6" cy="18" r="2.5"></circle><path d="M8 7.5l12 10M8 16.5l12-10"></path></svg></button>
+<button class="rb-ib" aria-label="Preview mesh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M4 4h16v16H4zM4 12h16M12 4v16M4 4l16 16M12 4l8 8M4 12l8 8"></path></svg></button>
+</div>
+<button class="rb-lab">INSPECT<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g" style="border-right: none">
+<div class="rb-row">
+<button aria-label="Generate datafile" style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: none; border-radius: 6px; background: #2f6fe0; color: #ffffff; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"></path><path d="M14 3v4h4M10 12l-2 2 2 2M14 12l2 2-2 2"></path></svg>Generate .fe</button>
+</div>
+<button class="rb-lab">STUDY<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isSketch}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; align-items: stretch">
+<div class="rb-g">
+<div class="rb-row">
+<button class="rb-ib rb-on" aria-label="Line (L)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 19L19 5"></path><circle cx="5" cy="19" r="1.8" fill="#12161f"></circle><circle cx="19" cy="5" r="1.8" fill="#12161f"></circle></svg></button>
+<button class="rb-ib" aria-label="Rectangle (R)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="6" width="16" height="12"></rect></svg></button>
+<button class="rb-ib" aria-label="Circle (C)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"></circle><path d="M12 11v2M11 12h2"></path></svg></button>
+<button class="rb-ib" aria-label="Arc (A)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 18A10 10 0 0120 10"></path><circle cx="4" cy="18" r="1.6" fill="#12161f"></circle><circle cx="20" cy="10" r="1.6" fill="#12161f"></circle></svg></button>
+<button class="rb-ib" aria-label="Polygon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l8 6-3 10H7L4 9z"></path></svg></button>
+<button class="rb-ib" aria-label="Slot"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="8" width="18" height="8" rx="4"></rect></svg></button>
+<button class="rb-ib" aria-label="Spline"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 18c4-12 8 6 12-5 2-5 4-6 6-6"></path><rect x="13.5" y="11.5" width="3" height="3" fill="#12161f"></rect></svg></button>
+<button class="rb-ib" aria-label="Point"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 7v10M7 12h10"></path></svg></button>
+</div>
+<button class="rb-lab">CREATE<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g">
+<div class="rb-row">
+<button class="rb-ib" aria-label="Fillet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 20V11a7 7 0 017-7h9"></path></svg></button>
+<button class="rb-ib" aria-label="Trim (T)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="6" cy="7" r="2.5"></circle><circle cx="6" cy="17" r="2.5"></circle><path d="M8.2 8.3L20 18M8.2 15.7L20 6"></path></svg></button>
+<button class="rb-ib" aria-label="Extend"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 12h9"></path><path d="M12 12h8" stroke-dasharray="2 2"></path><path d="M17 9l3 3-3 3"></path><path d="M21 5v14"></path></svg></button>
+<button class="rb-ib" aria-label="Offset (O)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 19c3-10 15-10 18 0"></path><path d="M7 19c2-5 8-5 10 0" stroke-dasharray="2 2"></path></svg></button>
+<button class="rb-ib" aria-label="Mirror"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3v18" stroke-dasharray="2 2"></path><path d="M9 7l-5 5 5 5z"></path><path d="M15 7l5 5-5 5z"></path></svg></button>
+<button class="rb-ib" aria-label="Pattern"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="12" r="2.5"></circle><circle cx="12" cy="12" r="2.5"></circle><circle cx="18" cy="12" r="2.5"></circle></svg></button>
+<button class="rb-ib" aria-label="Project or include face edges (P)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10M8 9l4 4 4-4"></path><path d="M3 17l4 3h10l4-3" stroke="#e7c36a"></path></svg></button>
+</div>
+<button class="rb-lab">MODIFY<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g">
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px">
+<button class="rb-sm" aria-label="Horizontal / vertical"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18h11M19 3v11"></path></svg></button>
+<button class="rb-sm" aria-label="Coincident"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20l8-8M20 4l-8 8"></path><circle cx="12" cy="12" r="2.5" fill="currentColor"></circle></svg></button>
+<button class="rb-sm" aria-label="Tangent"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="14" r="6"></circle><path d="M3 8h18"></path></svg></button>
+<button class="rb-sm" aria-label="Equal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 9h14M5 15h14"></path></svg></button>
+<button class="rb-sm" aria-label="Parallel"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 19L14 5M11 19l8-14"></path></svg></button>
+<button class="rb-sm" aria-label="Perpendicular"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19h16M12 19V5"></path></svg></button>
+<button class="rb-sm" aria-label="Fix"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ff8a8a" stroke-width="2" stroke-linejoin="round"><rect x="6" y="11" width="12" height="9" rx="1"></rect><path d="M8.5 11V8a3.5 3.5 0 017 0v3"></path></svg></button>
+<button class="rb-sm" aria-label="Midpoint"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 15h18"></path><path d="M9.5 11L12 6l2.5 5z"></path></svg></button>
+<button class="rb-sm" aria-label="Concentric"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><circle cx="12" cy="12" r="8"></circle></svg></button>
+<button class="rb-sm" aria-label="Collinear"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18l6-4M15 10l6-4"></path></svg></button>
+<button class="rb-sm" aria-label="Symmetric"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18" stroke-dasharray="2 2"></path><circle cx="6" cy="12" r="2"></circle><circle cx="18" cy="12" r="2"></circle></svg></button>
+<button class="rb-sm" aria-label="Point on curve"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17c5-9 13-9 18 0"></path><circle cx="12" cy="10.3" r="2.2" fill="currentColor"></circle></svg></button>
+<button class="rb-sm" aria-label="Curvature (smooth)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18c7 0 6-12 12-12h6"></path></svg></button>
+<button class="rb-sm" aria-label="Construction toggle (X)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f0a24a" stroke-width="2" stroke-linecap="round"><path d="M4 20L20 4" stroke-dasharray="3 3"></path></svg></button>
+</div>
+<button class="rb-lab">CONSTRAINTS<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g">
+<div class="rb-row">
+<button class="rb-ib" aria-label="Sketch dimension (D)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7v10M20 7v10M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3"></path></svg></button>
+<button class="rb-ib" aria-label="Measure"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 17L17 3l4 4L7 21z"></path><path d="M7 13l2 2M10 10l2 2M13 7l2 2"></path></svg></button>
+</div>
+<button class="rb-lab">DIMENSION<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g" style="border-right: none">
+<button aria-label="Finish sketch" onClick="{{exitSketch}}" style="display: flex; flex-direction: column; align-items: center; gap: 1px; border: none; background: transparent; color: #7ee2b2; font: inherit; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; cursor: pointer; padding: 0"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3ecf8e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="rgba(62,207,142,.15)"></circle><path d="M7.5 12.5l3 3 6-6.5"></path></svg>FINISH SKETCH</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isFluid}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; align-items: stretch">
+<div class="rb-g">
+<div class="rb-row">
+<button class="rb-ib" aria-label="Fluids table"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 001.3 2h11.4a1.5 1.5 0 001.3-2L14 9V3"></path><path d="M7.5 15h9" stroke="#5aa9ff"></path></svg></button>
+<button class="rb-ib" aria-label="Fluid library"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 19V5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"></path><path d="M9 7h6"></path></svg></button>
+</div>
+<button class="rb-lab">MATERIALS<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g">
+<div class="rb-row">
+<button class="rb-ib" aria-label="Liquid"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5aa9ff" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3c3.5 4.5 6 7.7 6 11a6 6 0 01-12 0c0-3.3 2.5-6.5 6-11z"></path></svg></button>
+<button class="rb-ib" aria-label="Gas bubble"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9fd0ff" stroke-width="1.6"><circle cx="12" cy="12" r="7.5"></circle><circle cx="9.5" cy="9.5" r="1.6"></circle></svg></button>
+<button class="rb-ib" aria-label="Wall"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b8c0cc" stroke-width="1.6" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="1"></rect><path d="M4 11l7-7M4 17L17 4M7 20L20 7M13 20l7-7"></path></svg></button>
+<button class="rb-ib" aria-label="Pinned edge"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffb454" stroke-width="1.6" stroke-linecap="round"><ellipse cx="12" cy="16" rx="8" ry="3"></ellipse><path d="M12 3v9"></path><circle cx="12" cy="4.5" r="1.8"></circle></svg></button>
+<button class="rb-ib" aria-label="Constraint surface"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c9a2f2" stroke-width="1.6" stroke-linecap="round"><path d="M3 16c3-7 6-7 9 0s6 7 9 0"></path><circle cx="12" cy="16" r="1.8" fill="#c9a2f2"></circle></svg></button>
+<button class="rb-ib" aria-label="Boundary curve"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c9a2f2" stroke-width="1.6" stroke-linecap="round"><path d="M3 18c4-12 14-12 18 0"></path><circle cx="3" cy="18" r="1.5"></circle><circle cx="21" cy="18" r="1.5"></circle></svg></button>
+<button class="rb-ib" aria-label="Ghost"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8792a6" stroke-width="1.6" stroke-dasharray="3 2"><rect x="4" y="4" width="16" height="16" rx="2"></rect></svg></button>
+</div>
+<button class="rb-lab">ASSIGN<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g">
+<div class="rb-row">
+<button class="rb-ib" aria-label="Contact angles"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 19h18"></path><path d="M5 19c0-5 3.5-9 7-9s7 4 7 9" stroke="#5aa9ff"></path><path d="M5 19l5-5" stroke="#ffb454"></path></svg></button>
+<button class="rb-ib" aria-label="Interface tensions"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="12" r="5.5"></circle><circle cx="15" cy="12" r="5.5"></circle></svg></button>
+</div>
+<button class="rb-lab">CONTACT<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g">
+<div class="rb-row">
+<button class="rb-ib" aria-label="Gravity"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v14M7 12l5 5 5-5M5 21h14"></path></svg></button>
+<button class="rb-ib" aria-label="Fill tank"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V5"></path><path d="M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5" stroke="#5aa9ff"></path></svg></button>
+</div>
+<button class="rb-lab">LOADS<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g" style="border-right: none; justify-content: center; gap: 4px">
+<span style="font-size: 11px; color: #a3adc0">Bond 0.30 · capillary length 2.73 mm</span>
+<span style="font-size: 11px; color: #a3adc0">Units mm · mN/m · kg/m³</span>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isMesh}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; align-items: stretch">
+<div class="rb-g">
+<div class="rb-row" style="gap: 10px; height: 40px">
+<label class="rb-field">Edge length (mm)<input value="0.20"></label>
+<label class="rb-field">Order<select><option>linear</option><option>quadratic</option></select></label>
+<button class="rb-ib" aria-label="Local sizing"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h16v16H4z"></path><path d="M4 12h8v8M8 12v8M4 16h8"></path></svg></button>
+</div>
+<button class="rb-lab">SIZING<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g">
+<div class="rb-row">
+<button class="rb-ib rb-on" aria-label="Preview mesh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M4 4h16v16H4zM4 12h16M12 4v16M4 4l16 16M12 4l8 8M4 12l8 8"></path></svg></button>
+<button class="rb-ib" aria-label="Highlight contact lines"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffb454" stroke-width="1.8"><ellipse cx="12" cy="14" rx="8" ry="3.5"></ellipse></svg></button>
+</div>
+<button class="rb-lab">PREVIEW<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g" style="border-right: none; justify-content: center">
+<span style="font-size: 11px; color: #a3adc0">552 edges · 24 on contact lines · 0 errors</span>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isStudy}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; align-items: stretch">
+<div class="rb-g">
+<div class="rb-row">
+<button class="rb-ib" aria-label="Generate datafile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7fb2ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"></path><path d="M14 3v4h4M10 12l-2 2 2 2M14 12l2 2-2 2"></path></svg></button>
+<button class="rb-ib rb-on" aria-label="Show datafile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="1.5"></rect><path d="M12 4v16M15 8h3M15 11h3M15 14h2"></path></svg></button>
+<button class="rb-ib" aria-label="Preview in disposable engine"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"></path><circle cx="12" cy="12" r="2.5"></circle></svg></button>
+</div>
+<button class="rb-lab">GENERATE<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g">
+<div class="rb-row" style="gap: 6px">
+<button class="rb-ib" aria-label="Apply (load into engine)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg></button>
+<button aria-label="Solve" style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: none; border-radius: 6px; background: #1f7a48; color: #ffffff; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"></path></svg>Solve</button>
+<button class="rb-ib" aria-label="Stop"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="6" width="12" height="12" rx="1"></rect></svg></button>
+<label class="rb-field">Run count<input value="10"></label>
+<label class="rb-field">Refinements<input value="3"></label>
+</div>
+<button class="rb-lab">RUN<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g">
+<div class="rb-row">
+<button class="rb-ib" aria-label="Stability check"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 18c3 0 4-8 9-8s6 8 9 8"></path><circle cx="12" cy="6.5" r="2.2" fill="currentColor"></circle></svg></button>
+<button class="rb-ib" aria-label="Virtual work"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h14M14 8l4 4-4 4M21 5v14"></path></svg></button>
+</div>
+<button class="rb-lab">CHECK<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+<div class="rb-g" style="border-right: none">
+<div class="rb-row">
+<button class="rb-ib" aria-label="Open in Author (detach)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M10 14L21 3M18 14v6H4V6h6"></path></svg></button>
+<button class="rb-ib" aria-label="Save datafile as"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"></path></svg></button>
+</div>
+<button class="rb-lab">EXPORT<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isResults}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; align-items: stretch">
+<div class="rb-g">
+<div class="rb-row">
+<button class="rb-ib" aria-label="Update report"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11A8 8 0 104 13"></path><path d="M20 4v7h-7"></path></svg></button>
+<button class="rb-ib" aria-label="Plate force"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M8 10l4 4 4-4M3 18h18M3 21h18"></path></svg></button>
+<button class="rb-ib" aria-label="Stability check"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 18c3 0 4-8 9-8s6 8 9 8"></path><circle cx="12" cy="6.5" r="2.2" fill="currentColor"></circle></svg></button>
+<button class="rb-ib" aria-label="Export CSV"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"></path><path d="M14 3v4h4M9 13h6M9 16h6"></path></svg></button>
+</div>
+<button class="rb-lab">REPORT<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+</div>
+</sc-if>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tab":{"editor":"enum","options":["design","sketch","fluid","mesh","study","results"],"default":"design"},"docName":{"editor":"text","default":"sessile-drop.evfd •"},"$preview":{"width":1600,"height":127}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const t = s.tab || this.props.tab || 'design';
+    const base = 'height:30px;padding:0 14px;border:none;background:transparent;font:inherit;font-size:12px;font-weight:600;letter-spacing:.07em;cursor:pointer;';
+    const ids = [['design', 'DESIGN'], ['fluid', 'FLUID'], ['mesh', 'MESH'], ['study', 'STUDY'], ['results', 'RESULTS']];
+    const tabs = ids.map((p) => ({
+      label: p[1],
+      style: base + (t === p[0] ? 'color:#e7ebf3;box-shadow:inset 0 -2px 0 #4c8dff;' : 'color:#a3adc0;box-shadow:none;'),
+      pick: () => this.setState({ tab: p[0] })
+    }));
+    return {
+      tabs,
+      docName: this.props.docName ?? 'sessile-drop.evfd •',
+      isDesign: t === 'design', isSketch: t === 'sketch', isFluid: t === 'fluid',
+      isMesh: t === 'mesh', isStudy: t === 'study', isResults: t === 'results',
+      enterSketch: () => this.setState({ tab: 'sketch' }),
+      exitSketch: () => this.setState({ tab: 'design' })
+    };
+  }
+}
+</script>
+</body>
+</html>

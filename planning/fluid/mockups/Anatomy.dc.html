@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today versus proposed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.an-z{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:11.5px;text-align:center;border:1px solid #12161f}
+.an-step{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;font-size:14px;line-height:1.45;color:#d5dbe6;margin-bottom:9px}
+.an-n{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+.an-k{font-family:'IBM Plex Mono',monospace;font-size:12.5px;padding:1px 5px;border-radius:3px;background:#2a3344;color:#e7ebf3}
+</style>
+</helmet>
+<div style="width: 1600px; height: 960px; box-sizing: border-box; padding: 48px 64px; background: #12161f; color: #e7ebf3; font-family: 'IBM Plex Sans', system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px">
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 72px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; gap: 12px"><h2 style="margin: 0; font-size: 22px; font-weight: 600">Today</h2><span style="font-size: 14px; color: #a3adc0">FM7 Design workspace at 3837 × 2085</span></div>
+<div style="position: relative; width: 680px; height: 370px; background: #0f131a; border-radius: 6px; overflow: hidden">
+<div class="an-z" style="left: 0; top: 0; width: 680px; height: 21px; background: #2a3344; color: #a3adc0">title · menus · engine toolbar</div>
+<div class="an-z" style="left: 0; top: 21px; width: 58px; height: 341px; background: #232b3a; color: #a3adc0">Browser</div>
+<div class="an-z" style="left: 592px; top: 21px; width: 88px; height: 341px; background: #232b3a; color: #a3adc0">Properties</div>
+<div class="an-z" style="left: 58px; top: 21px; width: 534px; height: 8px; background: #3a465c"></div>
+<div class="an-z" style="left: 58px; top: 29px; width: 534px; height: 286px; background: #3b2a33; color: #ffb3b3; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">Tool tabs and forms · 77% of the height</span><span>QStackedWidget in the same layout as the viewport, no stretch</span></div>
+<div class="an-z" style="left: 58px; top: 315px; width: 534px; height: 47px; background: #1d3554; color: #b8d6ff; font-weight: 600; font-size: 13px">Viewport · 13% of the height</div>
+<div class="an-z" style="left: 0; top: 362px; width: 680px; height: 8px; background: #2a3344"></div>
+</div>
+<div style="display: flex; gap: 28px; font-size: 14px; color: #c9d1de">
+<span><b style="font-size: 26px; color: #ff8a8a; font-weight: 600">≈ 10%</b> of the window is viewport</span>
+<span style="color: #a3adc0">Cannot be resized: no splitter</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; gap: 12px"><h2 style="margin: 0; font-size: 22px; font-weight: 600">Proposed</h2><span style="font-size: 14px; color: #a3adc0">same window, Fusion ribbon</span></div>
+<div style="position: relative; width: 680px; height: 408px; background: #0f131a; border-radius: 6px; overflow: hidden">
+<div class="an-z" style="left: 0; top: 0; width: 680px; height: 13px; background: #2a3344"></div>
+<div class="an-z" style="left: 0; top: 13px; width: 680px; height: 54px; background: #2b3a55; color: #b8d6ff">Ribbon: menus · workspace and tabs · tool groups</div>
+<div class="an-z" style="left: 0; top: 67px; width: 106px; height: 314px; background: #232b3a; color: #a3adc0">Browser</div>
+<div class="an-z" style="left: 106px; top: 67px; width: 451px; height: 314px; background: #1d3554; color: #b8d6ff; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">Viewport · 77% of the height</span><span>command dialogs float over it</span></div>
+<div class="an-z" style="left: 557px; top: 67px; width: 123px; height: 314px; background: #232b3a; color: #a3adc0">Properties (collapsible)</div>
+<div class="an-z" style="left: 0; top: 381px; width: 680px; height: 17px; background: #26303f; color: #a3adc0; font-size: 10.5px">History timeline</div>
+<div class="an-z" style="left: 0; top: 398px; width: 680px; height: 10px; background: #2a3344"></div>
+</div>
+<div style="display: flex; gap: 28px; font-size: 14px; color: #c9d1de">
+<span><b style="font-size: 26px; color: #8cc4ff; font-weight: 600">≈ 51%</b> of the window is viewport</span>
+<span style="color: #a3adc0">65% with Properties collapsed</span>
+</div>
+</div>
+</div>
+
+<div style="height: 1px; background: #2a3344"></div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 72px">
+<div>
+<h3 style="margin: 0 0 14px; font-size: 17px; font-weight: 600">Today: add a 40 mm radius dimension</h3>
+<div class="an-step"><span class="an-n" style="background: #3b2a33; color: #ffb3b3">1</span><span>Sketch tab › choose <span class="an-k">distance</span> in the Constraint / dimension list.</span></div>
+<div class="an-step"><span class="an-n" style="background: #3b2a33; color: #ffb3b3">2</span><span>Read the point IDs drawn on the canvas (<span class="an-k">p0</span>, <span class="an-k">p3</span>).</span></div>
+<div class="an-step"><span class="an-n" style="background: #3b2a33; color: #ffb3b3">3</span><span>Type <span class="an-k">0,3</span> into References.</span></div>
+<div class="an-step"><span class="an-n" style="background: #3b2a33; color: #ffb3b3">4</span><span>Type <span class="an-k">40</span> into Dimension expression.</span></div>
+<div class="an-step"><span class="an-n" style="background: #3b2a33; color: #ffb3b3">5</span><span>Click Add constraint / dimension. The value is never shown on the canvas.</span></div>
+<h3 style="margin: 22px 0 10px; font-size: 17px; font-weight: 600">Today: draw a line</h3>
+<p style="margin: 0; font-size: 14px; line-height: 1.55; color: #c9d1de">No preview while drawing. Snap only to points and midpoints within 8 px, otherwise rounded to a fixed 0.1-unit grid. No constraints are inferred; each is added afterwards by ID. No trim, offset, fillet, mirror, spline or slot.</p>
+</div>
+<div>
+<h3 style="margin: 0 0 14px; font-size: 17px; font-weight: 600">Proposed: add a 40 mm radius dimension</h3>
+<div class="an-step"><span class="an-n" style="background: #1d3554; color: #b8d6ff">1</span><span>Press <span class="an-k">D</span> (or Dimension in the ribbon).</span></div>
+<div class="an-step"><span class="an-n" style="background: #1d3554; color: #b8d6ff">2</span><span>Click the axis, then the wall end point.</span></div>
+<div class="an-step"><span class="an-n" style="background: #1d3554; color: #b8d6ff">3</span><span>Type <span class="an-k">40</span> or <span class="an-k">r_tank</span> in the box on the canvas and press Enter.</span></div>
+<h3 style="margin: 22px 0 10px; font-size: 17px; font-weight: 600">Proposed: draw a line</h3>
+<p style="margin: 0 0 14px; font-size: 14px; line-height: 1.55; color: #c9d1de">Rubber-band preview with length and angle boxes (Tab to type). Endpoint, midpoint, centre, intersection, nearest, tangent and grid snaps with glyphs. Horizontal, vertical, coincident, tangent and perpendicular are inferred while drawing and shown as glyphs you can click to delete.</p>
+<div style="display: flex; gap: 18px; font-size: 13px; color: #c9d1de">
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 22px; height: 3px; background: #f2f4f8"></span>fully constrained</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 22px; height: 3px; background: #5aa9ff"></span>free (drag to explore)</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 22px; height: 3px; background: #ff6b6b"></span>conflict</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 22px; height: 0; border-top: 2px dashed #f0a24a"></span>construction</span>
+</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
