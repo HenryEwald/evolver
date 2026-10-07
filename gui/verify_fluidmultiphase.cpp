@@ -82,7 +82,9 @@ int verifyFluidMultiphase(Shell &shell,Engine &engine,const QString &directory) 
         return s;
     };
     auto tank=baseDesign();Feature wall;wall.id=Authoring::newAuthorId();wall.name="Tank";wall.role=Role::Wall;wall.kind=FeatureKind::CylinderTank;wall.dims={{"radius","1"},{"height","3"},{"wall","0.1"}};tank.features={wall};
-    shell.design=tank;shell.designUndo.clear();shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);shell.renderDesign();shell.findChild<QTabBar *>("designTabs")->setCurrentIndex(2);shell.renderDesignTools();
+    shell.design=tank;shell.designUndo.clear();shell.findChild<QComboBox *>("workspaceMode")->setCurrentIndex(2);shell.renderDesign();
+    shell.showDesignPanel("Fluid setup");
+    shell.renderDesignPanels();
     auto height=shell.findChild<QLineEdit *>("designFillHeight");auto fraction=shell.findChild<QCheckBox *>("designFillFraction");auto fill=shell.findChild<QPushButton *>("designFillTankButton");
     check(height&&fraction&&fill,"Fill tank production controls");
     if(!height||!fraction||!fill)return 1;

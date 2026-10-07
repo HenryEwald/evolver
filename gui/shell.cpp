@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "fluid/browseroverlay.h"
 #include "actions.h"
 #include "viewport.h"
 #include "snapshot.h"
@@ -472,6 +473,23 @@ void Shell::requestDisplay()
 
 void Shell::resetLayout()
 {
+    if (designMode) {
+        QSettings().remove("layout/design");
+        setPropertiesCollapsed(false);
+        propertiesDock->setFloating(false);
+        addDockWidget(Qt::RightDockWidgetArea, propertiesDock);
+        propertiesDock->show();
+        propertiesDock->raise();
+        for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock, designSketchDock}) {
+            dock->setFloating(false);
+            addDockWidget(Qt::RightDockWidgetArea, dock);
+            tabifyDockWidget(propertiesDock, dock);
+            dock->hide();
+        }
+        browser->setCollapsed(false);
+        resizeDocks({propertiesDock}, {330}, Qt::Horizontal);
+        return;
+    }
     if(auto mode=findChild<QComboBox *>("workspaceMode")) mode->setCurrentIndex(0);
     if(authorDock) setAuthorMode(false);
     restoreState(initialLayout);
@@ -595,7 +613,7 @@ void Shell::attachEngine(Engine *controller)
         if(engine->failed || engine->finished) finishVertexInspection("error");
         if(engine->failed || engine->finished) finishFluidResults("error");
         updateWorkflow();
-        if(findChild<QPushButton *>("fluidResultsUpdate"))renderDesignTools();
+        if(findChild<QPushButton *>("fluidResultsUpdate"))renderDesignPanels();
     };
     engine->commandFinished=[this](const QString &outcome,const QString &at) {
         finishHistory(outcome,at);

@@ -19,6 +19,46 @@
 #include <QTimer>
 #include <QToolBar>
 #include <QTreeWidget>
+#include <QSettings>
+#include <QToolButton>
+#include <QPainter>
+#include <QVBoxLayout>
+#include "../theme.h"
+
+namespace {
+class PropertiesExpandButton : public QToolButton {
+public:
+    using QToolButton::QToolButton;
+    QSize sizeHint() const override
+    {
+        return QSize(24, 120);
+    }
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter painter(this);
+        painter.translate(0, height());
+        painter.rotate(-90);
+        painter.drawText(QRect(0, 0, height(), width()), Qt::AlignCenter, text());
+    }
+};
+}
+
+void Shell::setPropertiesCollapsed(bool collapsed)
+{
+    propertiesCollapsed = collapsed;
+    auto current = propertiesDock->widget();
+    current->hide();
+    current->setParent(this);
+    propertiesDock->setWidget(collapsed ? propertiesRail : propertiesScroll);
+    propertiesDock->widget()->show();
+    propertiesDock->titleBarWidget()->setVisible(!collapsed);
+    propertiesDock->setMinimumWidth(collapsed ? 24 : 0);
+    propertiesDock->setMaximumWidth(collapsed ? 24 : QWIDGETSIZE_MAX);
+    if (!collapsed)
+        resizeDocks({propertiesDock}, {330}, Qt::Horizontal);
+    QSettings().setValue("design/propertiesCollapsed", collapsed);
+}
 
 void Shell::buildDesignWorkspace()
 {
@@ -58,13 +98,41 @@ void Shell::buildDesignWorkspace()
     browser->hide();
     browser->raise();
     auto tree = browser->tree();
-    auto scroll=new QScrollArea;
+    propertiesScroll = new QScrollArea;
+    auto scroll = propertiesScroll;
     scroll->setWidgetResizable(true);
     propertiesDock=new QDockWidget("Properties",this);
     propertiesDock->setObjectName("designProperties");
     propertiesDock->setWidget(scroll);
     addDockWidget(Qt::RightDockWidgetArea,propertiesDock);
     DockTitle::install(propertiesDock);
+    auto collapse = new QToolButton(propertiesDock->titleBarWidget());
+    collapse->setObjectName("propertiesCollapse");
+    collapse->setIcon(Theme::icon("ev-collapse"));
+    collapse->setToolTip("Collapse Properties");
+    propertiesDock->titleBarWidget()->layout()->addWidget(collapse);
+    propertiesRail = new QWidget(this);
+    propertiesRail->setFixedWidth(24);
+    auto railLayout = new QVBoxLayout(propertiesRail);
+    railLayout->setContentsMargins(0, 0, 0, 0);
+    auto expand = new PropertiesExpandButton(propertiesRail);
+    expand->setObjectName("propertiesExpand");
+    expand->setText("PROPERTIES");
+    expand->setToolTip("Expand Properties");
+    railLayout->addWidget(expand);
+    railLayout->addStretch();
+    propertiesRail->hide();
+    connect(collapse, &QToolButton::clicked, this, [this] {
+        setPropertiesCollapsed(true);
+    });
+    connect(expand, &QToolButton::clicked, this, [this] {
+        setPropertiesCollapsed(false);
+    });
+    designFluidDock = designPanelDock("Fluid setup", "designFluidDock");
+    designMeshDock = designPanelDock("Mesh", "designMeshDock");
+    designStudyDock = designPanelDock("Study", "designStudyDock");
+    designResultsDock = designPanelDock("Results", "designResultsDock");
+    designSketchDock = designPanelDock("Sketch tools", "designSketchDock");
     connect(tree,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem *item) {
         designSelection=item?item->data(0,Qt::UserRole).toString():QString();
         // Never delete a QTreeWidgetItem while Qt is emitting its change signal.
@@ -129,7 +197,19 @@ void Shell::buildDesignWorkspace()
     designUndo.setClean();
     renderDesign();
     propertiesDock->hide();
-    buildDesignTools();
+    QMenu *file = nullptr;
+    for (auto a : menuBar()->actions())
+        if (a->menu() && QString(a->text()).remove('&') == "File")
+            file = a->menu();
+    if (file)
+        for (const auto &id : QStringList{"new", "new_template", "open", "save", "save_as"}) {
+            auto a = file->addAction(id == "new" ? "New design" : id == "new_template" ? "New design from template..." : id == "open" ? "Open design..." : id == "save" ? "Save design" : "Save design As...");
+            a->setObjectName("designFile_" + id);
+            connect(a, &QAction::triggered, this, [this, id] {
+                runDesignAction("design." + id);
+            });
+        }
+    setPropertiesCollapsed(QSettings().value("design/propertiesCollapsed", false).toBool());
     viewport->designPicked=[this](const auto &pick){pickDesignFace(pick);};
     viewport->designDragStarted=[this](int axis) {
         const auto f=design.feature(designSelection);
@@ -191,12 +271,16 @@ void Shell::setDesignMode(bool on)
 {
     if(on && !browser) buildDesignWorkspace();
     if(!browser || designMode==on) return;
+    if (!on)
+        QSettings().setValue("layout/design", saveState());
     designMode=on;
     if(!on)viewport->sketchOverlay.reset();
     viewport->setCameraMode(on?CameraMode::Local:CameraMode::Engine);
     // Preserve the user's dock layout while the design owns the centre view.
     for(auto dock:findChildren<QDockWidget *>()) {
-        if(dock==propertiesDock) continue;
+        if (dock == propertiesDock || dock == designFluidDock || dock == designMeshDock ||
+            dock == designStudyDock || dock == designResultsDock || dock == designSketchDock)
+            continue;
         if(on) {
             dock->setProperty("beforeDesignVisible",dock->isVisible());
             dock->hide();
@@ -216,7 +300,10 @@ void Shell::setDesignMode(bool on)
         ribbon->setDocumentName(designPath.isEmpty() ? "Untitled" : QFileInfo(designPath).fileName());
     browser->setVisible(on);
     propertiesDock->setVisible(on);
-    designTools->setVisible(on);
+    for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock, designSketchDock})
+        dock->hide();
+    if (on && QSettings().contains("layout/design"))
+        restoreState(QSettings().value("layout/design").toByteArray());
     if(on)resizeDocks({propertiesDock},{330},Qt::Horizontal);
     for(auto shortcut:findChildren<QShortcut *>()) {
         if(shortcut->objectName().startsWith("design")) shortcut->setEnabled(on);
@@ -249,9 +336,4 @@ bool Shell::runRibbonAction(const QString &id)
         return false;
     }
     return runDesignAction(id);
-}
-
-bool Shell::showDesignPanel(const QString &)
-{
-    return false;
 }

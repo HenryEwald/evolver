@@ -37,7 +37,7 @@ bool Shell::updateFluidReport() {
 }
 bool Shell::runFluidResultsAction(const QString &id,const QString &offset) {
     if(id=="fluid.stability") {
-        if(engine&&engine->ready&&!engine->busy())for(const auto &option:engine->options)if(option.startsWith("-p")){fluidResultsStatus="Fluid stability requires Restart engine without -p: threaded constrained Hessian incompatibility (D-170).";renderDesignTools();return false;}
+        if(engine&&engine->ready&&!engine->busy())for(const auto &option:engine->options)if(option.startsWith("-p")){fluidResultsStatus="Fluid stability requires Restart engine without -p: threaded constrained Hessian incompatibility (D-170).";renderDesignPanels();return false;}
         return submitFluidResults(Fluid::stabilityCommand(),"stability");
     }
     if(id!="fluid.virtual_work"||!generatedStudy)return false;
@@ -82,8 +82,8 @@ void Shell::finishFluidResults(const QString &outcome) {
         }
         fluidResultsRevision=engine->stateRevision;
     }else fluidResultsStatus="Report failed or model changed";
-    fluidResultsBase.reset();file.close();QFile::remove(fluidResultsPending);fluidResultsPending.clear();renderDesignTools();
+    fluidResultsBase.reset();file.close();QFile::remove(fluidResultsPending);fluidResultsPending.clear();renderDesignPanels();
 }
 void Shell::retireFluidResults() {
-    if(fluidResults&&engine&&(fluidResultsSession!=engine->session||fluidResultsGeneration!=engine->stateGeneration||fluidResultsRevision!=engine->stateRevision||loadedDesignHash!=design.sha256Hex())) {fluidResults.reset();fluidResultsStatus="Results cleared after revision; Update report explicitly.";renderDesignTools();}
+    if(fluidResults&&engine&&(fluidResultsSession!=engine->session||fluidResultsGeneration!=engine->stateGeneration||fluidResultsRevision!=engine->stateRevision||loadedDesignHash!=design.sha256Hex())) {fluidResults.reset();fluidResultsStatus="Results cleared after revision; Update report explicitly.";renderDesignPanels();}
 }

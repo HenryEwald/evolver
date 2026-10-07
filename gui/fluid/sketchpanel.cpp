@@ -93,7 +93,7 @@ void Shell::sketchClick(QPointF p) {
         int count=en.kind==EntityKind::Line?1:96;for(int i=0;i<count;++i){auto a=viewport->sketchPixel(profilePoint(segment,double(i)/count)),b=viewport->sketchPixel(profilePoint(segment,double(i+1)/count)),delta=b-a;double t=QPointF::dotProduct(pixel-a,delta)/qMax(1e-20,QPointF::dotProduct(delta,delta));auto q=a+delta*qBound(0.,t,1.);dist=QLineF(pixel,q).length();if(dist<entityDistance){entityDistance=dist;entityId=en.id;}}}
     if(sketchTool=="Select"){
         auto kind=ConstraintKind(sketchConstraintKind);bool wantsPoint=kind==ConstraintKind::Coincident||kind==ConstraintKind::Fixed||kind==ConstraintKind::Distance||kind==ConstraintKind::HorizontalDistance||kind==ConstraintKind::VerticalDistance||(kind==ConstraintKind::Symmetric&&sketchRefs.size()<2)||(kind==ConstraintKind::PointOnEntity&&sketchRefs.isEmpty());
-        int ref=wantsPoint?pointId:entityId;if(ref>=0)sketchRefs.append(ref);renderDesignTools();viewport->update();return;
+        int ref=wantsPoint?pointId:entityId;if(ref>=0)sketchRefs.append(ref);renderDesignPanels();viewport->update();return;
     }
     if(best==8)p={std::round(p.x()*10)/10,std::round(p.y()*10)/10};
     sketchPending.append(p);int needed=sketchTool=="Arc"?3:2;if(sketchPending.size()<needed)return;
