@@ -461,11 +461,17 @@ void Shell::buildDesignWorkspace()
     buildDatafileDock();
     connect(tree,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem *item) {
         designSelection=item?item->data(0,Qt::UserRole).toString():QString();
+        if(designSelection.startsWith("datafile/")&&designSelection!="datafile/geometry")showDatafileOwner(designSelection.mid(9),true);
         // Never delete a QTreeWidgetItem while Qt is emitting its change signal.
         QTimer::singleShot(0,this,[this]{renderDesign();});
     });
     connect(tree,&QTreeWidget::itemChanged,this,[this](QTreeWidgetItem *item) {
         const auto id=item->data(0,Qt::UserRole).toString();
+        if(id=="datafile/geometry") {
+            designDatafileGeometry=item->checkState(0)==Qt::Checked;
+            QTimer::singleShot(0,this,[this]{renderDesign();});
+            return;
+        }
         if(!design.feature(id)) return;
         if(item->checkState(0)==Qt::Checked) designHidden.remove(id);
         else designHidden.insert(id);
@@ -699,6 +705,13 @@ void Shell::buildDatafileDock()
         if (visible)
             scheduleDatafileRegeneration();
     });
+    datafilePanel->caretLine = [this](int line) {
+        const auto owner = Fluid::ownerAtLine(datafileDrawn, line);
+        if (owner == datafileOwnerShown)
+            return;
+        showDatafileOwner(owner, false);
+        renderDesign();
+    };
     datafilePanel->userTextEdited = [this](const QByteArray &userText) {
         editDatafileUserText(userText);
     };

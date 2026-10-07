@@ -3,6 +3,7 @@
 #include "selection.h"
 #include "viewport.h"
 #include "fluid/fluiddesign.h"
+#include "fluid/datafilescene.h"
 #include "fluid/generator.h"
 #include "fluid/results.h"
 #include <QUndoStack>
@@ -114,6 +115,15 @@ public:
     void showGeneratedDatafile(const QByteArray &fileText, const QByteArray &hash, const QStringList &problems);
     void editDatafileUserText(const QByteArray &userText);
     void compareDatafile();
+    // Task 28: the datafile text drawn in the Design viewport, with two-way selection.
+    bool designDatafileGeometry = true;
+    QString datafileOwnerShown;
+    QByteArray datafileSceneKey;
+    Fluid::DatafileScene datafileDrawn;
+    double datafileSceneScale = 1;
+    QVector<QString> datafilePickOwners;
+    void appendDatafileScene(Fluid::DesignScene &scene);
+    void showDatafileOwner(const QString &owner, bool moveEditor);
     void unlinkDesign();
     void stepDesignUndo(bool redo);
     QScrollArea *propertiesScroll = nullptr;
