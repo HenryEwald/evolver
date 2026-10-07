@@ -58,10 +58,21 @@ Fluid edits materials, contact angles and gravity, with cited reference values,
 solver scales and a geometry-scale Bond check for unit mistakes. Mesh previews
 generated edges and highlights contact edges. These tools and the Design camera
 send no engine commands. Design Undo/Redo is separate from Author and simulation.
-File > New/Open/Save design uses `.evfd` JSON, protects other file kinds and
-prompts before unsaved changes are discarded. Study offers Generate, disposable
-Preview, Apply to `<design>.generated.fe`, Solve through the Program dock, Stop,
-and Detach to the Author editor. Apply requires a saved `.evfd`. Matching design
+File > New/Open/Save design uses ordinary `.fe` datafiles with embedded design
+metadata and prompts before unsaved changes are discarded. Open design shows
+existing geometry and source in the Datafile dock; saving without edits preserves
+bytes. New Untitled Save As can write a zero-byte file. Source typing groups into
+one Design Undo entry after 600 ms; invalid source shows diagnostics and retains
+the last valid geometry. Viewport picks and the editor caret synchronize element
+selection. Generated section blocks and design metadata are locked; edit features
+through Browser and Properties. Unlink in the Datafile dock asks for confirmation,
+removes metadata and block delimiters, keeps generated geometry as editable source,
+and clears the design; it refuses generation problems. Study offers Generate,
+disposable Preview, Apply of the saved `.fe` document after disposable validation,
+Solve through the Program dock, Stop, and Detach to the Author editor. Edits and
+Save do not reload the simulation. `--verify-design-datafile DIR` checks open,
+edit, locks, composed Apply, independent engine counts, fresh CLI energy agreement
+and independently checked Unlink preservation (66 checks). Matching design
 provenance enables translucent, unpickable wall ghosts in the simulation;
 a reload or a design edit clears a mismatching overlay. Results, Sketch and
 the template library are described in their sections below.

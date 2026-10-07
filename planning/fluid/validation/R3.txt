@@ -1,0 +1,104 @@
+R3 - Datafiles in Design (2026-10-07)
+Feature branch: design-redesign, from fluid-fm7-templates. Spec:
+planning/fluid/2026-10-06-design-workspace-redesign-design.md (RD-1 to RD-21,
+decision D-174). No engine, bridge or protocol change. Nothing was merged,
+pushed, published or packaged.
+
+Commits (git log --oneline 5c5dcac..HEAD, R2 approval to before this commit)
+33c7785 Verify Unlink preservation independently
+e9e8c35 Datafile route: open, edit, lock, splice, engine and CLI agreement
+a5e3e98 Preview, Apply and Solve from the .fe design document
+fe205ec Add snap-hover.png for task23a redesign validation in GUI
+7ee0e10 Generate once per design for the datafile scene, dock and Save
+0a9d7a3 Keep the datafile scene current and cheap; draw it in design units
+3b2f48c Datafile geometry in the Design viewport with two-way selection
+cd60a96 Regenerate the datafile at once on Design Undo; Unlink refuses on generation problems
+d6283de Close datafile lock gaps; editor undo reaches Design Undo; safe Unlink
+c7f86c0 Datafile dock: editable user text, locked generated blocks, diagnostics
+d88b3e7 Design documents open and save as .fe with the user's text
+d3b26ab Lock every generated block beside an unreadable design block
+21eae6f Strengthen datafile tests; never duplicate an unreadable design block
+f305090 Generated blocks, name collisions and the embedded design block
+b9610dd Datafile sections and generated ID offsets
+2a5f26f Theme-proof Design guide colours; Esc cancels plane picking from any focus
+b18b75f Show the origin grid and axes in Design and pick the sketch plane in the viewport
+The R3 commit (Task 31) holds this file, R3-captures/, the user-guide
+Datafiles in Design section, gui/README.md and STATUS.md.
+
+Unit suites (evolver-gui-unit through ctest -R gui-unit)
+ Task 25 report: datafileDoc 25/25 initially; fix 1 38/38; fix 2 42/42.
+ Task 30 final report: 53 suites, 1283 passed, 0 failed; review fix 1
+ ctest 1/1 Passed, 15.28 s. Task 31 (documentation only, before commit):
+ ctest --test-dir build-21-gui -R gui-unit --output-on-failure
+ 1/1 Passed, 15.42 s; 53 suites, 1283 passed, 0 failed.
+
+Routes (real windows off the desktop, NVIDIA GeForce RTX 5070 Laptop GPU,
+GL 4.6.0 NVIDIA 592.01, platform windows; no offscreen, minimal or software
+renderer). Per RD-20 the full route batch, numerical comparison and package
+rebuild are deferred to R7. Task 31 copies existing evidence; no routes rerun.
+ design-datafile 66/66 PASS, Task 30 review fix 1, commit 33c7785:
+  build-21-gui/task30-review-fix1/design-datafile.
+ design-layout 84/84 PASS, including scale 1.5 and 2 children; design-start
+  10/10 PASS, Task 30 final:
+  build-21-gui/task30-final/design-layout and design-start.
+ Datafile checks cover cube/mound/tankex byte-preserving open and Save,
+  real editor keys and 600 ms grouped Undo, invalid text retaining the last
+  valid geometry, Undo clearing diagnostics, generated locks, Plate/Box
+  creation, saved Apply, source/viewport selection, zero-byte Untitled Save
+  and Unlink against an independent byte oracle.
+
+Engine check (Task 25)
+ The preserved .sdd/redesign/task-25-report.md records this command:
+  printf 'g 5\nprint total_energy\nq\nq\n' | build-native/bin/evolver.exe -p1 -x build-21-gui/r3-cube-block.fe
+ Reported output:
+  Enter command:      5.1124931277274   (matches plain fe/cube.fe)
+ This is the Task 25 report's recorded output, not a newly run check.
+ The fixture build-21-gui/r3-cube-block.fe exists. The report gives no saved
+ raw engine-output path; no separate raw output was supplied for this
+ checkpoint. The report also records that its initial red run was skipped;
+ fix rounds later preserved failing and passing unit counts.
+
+Physics / CLI agreement (Task 30 review fix 1)
+ GUI engine after g 5: 5.1564315268777401.
+ Fresh CLI after g 5: 5.1564315268777401.
+ Relative energy difference 0; tolerance 1e-12.
+ Loaded engine facets before g 5: 384 = independent cube 24 + generated 360.
+ The importer has 6 cube polygon records; those are distinct from engine
+ triangulated facet counts. Copied gui-state.json, baseline state files,
+ CLI stdout/stderr and checks.txt retain the evidence.
+ Unlink independent expected and production bytes have identical SHA-256:
+ C5FBC3649BB79F158DFE956579905A54AFD7D0DD3ECCCCDE5CBA0470694CDE2F.
+
+First failures, kept as found
+ Task 30 first run: datafile 48/52; subsequent implementation attempts
+ exposed invalid-scene retention, stale Undo diagnostics, support/mesh
+ fixture requirements and commented section-header splicing. Minimal
+ repairs and fixture corrections are recorded in task-30-report.md.
+ Task 30 R6: datafile 64/64, layout 79/84 due to off-desktop keyboard-focus
+ Esc/offset failures and propagated scaled-child checks. Earlier failed
+ attempts remain under build-21-gui/task30-first and task30-r2 through
+ task30-r6. Final task30-final passed all three routes without retry;
+ review-fix1 datafile passed 66/66 without retry. R3 copies these latest
+ passing sets, not the earlier failed attempts.
+ Task 30 independent Unlink oracle replaced a shared-helper expectation
+ in review fix 1. Production metadata removal and engine-facing preserved
+ bytes now compare against an independent scan.
+
+Captures (R3-captures/, copied byte-identical from the final route runs)
+ SHA-256 comparison confirms all 50 copied files match their source files.
+ design-datafile/: open-cube.png, open-mound.png, open-tankex.png, checks.txt
+  and all supporting source, engine-state, CLI and Unlink oracle files
+  from task30-review-fix1/design-datafile.
+ design-layout/: layout-1366x768.png, layout-1600x960.png,
+  layout-1920x1080.png, layout-constrained.png, origin-grid.png,
+  plane-pick.png, sketch-tab.png and checks.txt at scale 1 and under
+  scale-1.5/ and scale-2/, from task30-final/design-layout.
+ design-start/: start.png and checks.txt from task30-final/design-start.
+
+Open notes
+ Offset plane, Axis and Measure await R5; Constraint surface awaits R6.
+ Documentation now describes .fe Design documents, editable user source,
+ locked generated blocks, Unlink and explicit saved-document Apply.
+ R3 awaits review; next: write the R4 plan in a new session after review.
+
+User review: pending

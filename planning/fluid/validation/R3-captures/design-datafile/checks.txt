@@ -1,0 +1,68 @@
+PASS real engine ready
+PASS real window exposed off desktop
+PASS real graphics context
+PASS show production Datafile dock
+PASS production editor, diagnostics, status and ribbon exist
+PASS open cube in Design: 
+PASS open cube editor equals file bytes
+PASS open cube viewport has imported facet count
+PASS save cube identical bytes: 
+PASS capture open-cube
+PASS open mound in Design: 
+PASS open mound editor equals file bytes
+PASS open mound viewport has imported facet count
+PASS save mound identical bytes: 
+PASS capture open-mound
+PASS open tankex in Design: 
+PASS open tankex editor equals file bytes
+PASS open tankex viewport has imported facet count
+PASS save tankex identical bytes: 
+PASS capture open-tankex
+PASS reopen cube for editing
+PASS vertex 1 coordinate found
+PASS 600 ms coordinate burst adds one Undo entry
+PASS scene vertex moved without diagnostics
+PASS invalid token produces a diagnostic
+PASS invalid token retains last valid geometry
+PASS Undo restores original cube bytes
+Undo geometry restored 1 diagnostic count 0
+PASS valid Undo replaces retained geometry and clears diagnostics
+PASS ribbon control available: design.create_4
+PASS ribbon control available: design.create_0
+PASS Plate support property available: width
+PASS Plate support property available: depth
+PASS Plate support footprint doubles Box dimensions through real property keys
+PASS Box mesh override property available
+PASS Box mesh override equals width/4 through real property keys
+PASS production Place on face control and Box bottom/Plate top exist
+PASS production Place on face supports Box on Plate
+PASS ribbon Plate and Box liquid generate locked blocks
+PASS key inside generated block is refused with lock message
+PASS generated file keeps original cube user bytes
+PASS save cube-design.fe: 
+PASS independent engine loads cube-baseline
+PASS independent engine stops cube-baseline
+PASS independent engine loads generated-baseline
+PASS independent engine stops generated-baseline
+PASS generated facets counted independently
+PASS production Apply action
+PASS Apply validates and loads saved design: Applied design document. Solve runs the Program document.
+PASS engine model_present and cube plus generated facet count
+PASS GUI engine evolves g 5 through dispatcher
+PASS write fresh CLI replay commands
+PASS fresh CLI replay completes
+GUI energy 5.1564315268777401 CLI energy 5.1564315268777401 relative 0 tolerance 1e-12
+PASS CLI and GUI g 5 energies agree to 1e-12 after successful Apply
+PASS open cube for viewport selection
+PASS visible cube facet found for real viewport pick
+PASS viewport facet pick highlights its editor line
+PASS edge 1 source line exists
+PASS editor edge caret selects viewport edge
+PASS design.new action
+PASS Untitled Save As writes zero-byte file
+PASS reopen composed design for Unlink
+PASS independent Unlink oracle removes only twelve delimiter lines and one closed metadata block
+PASS save independently preserved Unlink bytes
+PASS production Unlink button available
+PASS Unlink removes marker and blocks and empties design
+PASS engine-facing Unlink text changes only by removing marker and block lines

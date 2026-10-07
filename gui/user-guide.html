@@ -253,14 +253,38 @@ values cite their sources and are reference values to verify for your material.
 The panel shows solver scales, Bond at L0 and a separate geometry-scale Bond
 check for density or length unit mistakes. Mesh previews generated edges and
 colours contact lines. Geometry is advisory; the engine remains the solver.</p>
-<p>File &gt; New/Open/Save design uses .evfd JSON. Saves refuse to overwrite another
-file kind. Unsaved designs are marked with an asterisk and protected on close.
+<p>File &gt; New/Open/Save design uses ordinary .fe datafiles with embedded design
+metadata. Unsaved designs are marked with an asterisk and protected on close.
 The Design camera is local, including the cube, standard views and perspective;
 Design actions send no engine commands. Study, Results and Sketch are
 described below. File &gt; New design from template... starts from one of the
 twelve templates (see <a href="#fluid-templates">Fluid templates</a>).
 Modify &gt; Add parameter adds a named design parameter; edit its name and
 expression in Properties and use it in any dimension, angle or sketch value.</p>
+<h3 id="design-datafiles">Datafiles in Design</h3>
+<p>Open a .fe file with Open design to work on its source and geometry in Design.
+An ordinary datafile needs no design metadata: its existing geometry appears
+in the viewport and its source appears in the Datafile dock. Saving a file
+without edits preserves its bytes. A new Untitled.fe has no source or features;
+Save As can write an empty file.</p>
+<p>Edit your source in the Datafile dock. A burst of typing groups into one Design
+Undo entry after 600 ms. Diagnostics identify invalid source; the viewport keeps
+the last valid geometry until the source is valid again. Undo restores both source
+and geometry and clears resolved diagnostics. Picking imported geometry highlights
+its source line; moving the editor caret to an element line selects that element
+in the viewport.</p>
+<p>Ribbon features add generated section blocks beside your source and embed the
+design metadata in the same .fe file. These blocks are locked in the editor;
+change their features through Browser and Properties. Your own source remains
+editable. Save writes the composed datafile.</p>
+<p>Use <strong>Unlink</strong> in the Datafile dock and confirm to remove the design
+metadata and generated block delimiters. The generated geometry remains as ordinary
+editable source, and the parametric design is cleared. Unlink refuses while
+generation has problems; resolve them first.</p>
+<p>Save the .fe document before choosing <strong>Apply</strong> on STUDY. Apply
+validates the composed source with a disposable engine and explicitly loads the
+saved design document into the simulation. Editing or saving alone does not reload
+the simulation. Preview uses a disposable engine; Solve runs the Program document.</p>
 <h2 id="navigate">Navigating and presenting the model</h2>
 <p>Every view change you finish (a drag, a wheel step, a key, a cube click or
 a standard view) is sent to the engine once as its view matrix and appears in
@@ -339,11 +363,11 @@ tint distinguishes front and back winding. X-ray reveals overlapping faces;
 the ground grid reports its spacing and requires three dimensions. All these
 options are local presentation settings and leave the simulation unchanged.</p>
 <h2 id="fluid-study">Fluid Study workflow</h2>
-<p>Save your Design document as .evfd, then choose Study. Generate reports named
-geometry and mesh errors. Preview uses a disposable engine. Apply writes the
-.generated.fe beside the design and explicitly loads it. Solve runs through the
-Program dock. Stop requests safe cancellation. Detach copies the generated
-source into Author for element editing.</p>
+<p>Save your Design document as .fe, then choose Study. Generate reports named
+geometry and mesh errors. Preview uses a disposable engine. Apply validates and
+explicitly loads the saved design document (see <a href="#design-datafiles">Datafiles
+in Design</a>). Solve runs through the Program dock. Stop requests safe cancellation.
+Detach copies the generated source into Author for element editing.</p>
 <p>Matching provenance enables translucent wall ghosts in Explore / Evolve.
 Ghosts cannot be selected. Loading another model clears them. Pinned rings use
 sliding circle boundaries; the missing disks' volume and gravity are retained

@@ -4,19 +4,23 @@ Updated: 2026-10-07
 
 ## Current state
 
-**Redesign: last completed R2, awaiting review.** The Design workspace
-redesign (D-174, [spec](../fluid/2026-10-06-design-workspace-redesign-design.md))
-runs on branch `design-redesign` in phases R1-R7. R1 (Tasks 1-10) added the
-ribbon, icon set, Browser overlay, docks and the plain launch into Design. R2
-(Tasks 11-23) adds sketching on real input: snaps, inference, dimensions,
-constraints by selection, drag solve, the Sketch Palette and keys. The sketch
-route passes 203/203 and design-layout 49/49 (three runs, commit 25ac74c), with
-the scale-2 child, every input budget and the physics gate (relative 1.888e-5 vs
-the spherical cap) passing; the unit suites are 49/49 files, 1192 checks. The
-captures in `planning/fluid/validation/R2-captures/` await the user's review;
-Task 24 starts only after approval. The full route batch, numerical comparison
+**Redesign: last completed R3, awaiting review; next: write the R4 plan.**
+The Design workspace redesign (D-174,
+[spec](../fluid/2026-10-06-design-workspace-redesign-design.md)) runs on
+branch `design-redesign` in phases R1-R7. R1 added the ribbon, Browser overlay,
+docks and Design launch; R2 added sketching on real input. R2 was approved
+with the origin grid and viewport plane-picking change, now implemented.
+R3 (Tasks 24-31) makes .fe datafiles the Design document: editable source,
+locked generated blocks, synchronized viewport selection, Unlink, and explicit
+saved-document Apply. Final evidence passes design-datafile 66/66,
+design-layout 84/84 (scale 1.5 and 2 children) and design-start 10/10.
+GUI and fresh CLI g 5 energies are both 5.1564315268777401, relative difference
+0 at tolerance 1e-12. The captures in
+`planning/fluid/validation/R3-captures/` await user review. After approval,
+write the R4 plan in a new session. The full route batch, numerical comparison
 and package rebuild run in R7 (RD-20). Details in
-[R2 evidence](../fluid/validation/R2.txt) and [R1 evidence](../fluid/validation/R1.txt).
+[R3 evidence](../fluid/validation/R3.txt), [R2 evidence](../fluid/validation/R2.txt)
+and [R1 evidence](../fluid/validation/R1.txt).
 
 **Post-release plans (D-142, D-143) complete.** The
 [viewport design](../viewport/2026-10-04-modeling-viewport-design.md) and
