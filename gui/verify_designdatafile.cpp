@@ -315,7 +315,44 @@ int verifyDesignDatafile(Shell &shell, Engine &engine, const QString &directory)
     check(shell.openDesign(designPath, &why), "reopen composed design for Unlink");
     shell.regenerateDatafile(true);
     const auto linked = shell.datafilePanel->text();
-    const auto expectedUnlinked = Fluid::unlinkedText(linked);
+    // Independent byte oracle: discard only the known metadata spans.
+    QByteArray expectedUnlinked;
+    int delimiterLines = 0;
+    int metadataBlocks = 0;
+    bool inMetadata = false;
+    int offset = 0;
+    while (offset < linked.size()) {
+        const int newline = linked.indexOf('\n', offset);
+        const int end = newline < 0 ? int(linked.size()) : newline + 1;
+        const auto bytes = linked.mid(offset, end - offset);
+        auto line = bytes;
+        if (line.endsWith('\n'))
+            line.chop(1);
+        if (line.endsWith('\r'))
+            line.chop(1);
+        offset = end;
+        if (inMetadata) {
+            if (line == "*/") {
+                inMetadata = false;
+                ++metadataBlocks;
+            }
+            continue;
+        }
+        if (line == "/* evolver-design 1") {
+            inMetadata = true;
+            continue;
+        }
+        bool delimiter = false;
+        for (const auto &section : {QByteArray("header"), QByteArray("vertices"), QByteArray("edges"), QByteArray("faces"), QByteArray("bodies"), QByteArray("read")})
+            delimiter |= line == "// >>> design " + section || line == "// <<< design " + section;
+        if (delimiter) {
+            ++delimiterLines;
+            continue;
+        }
+        expectedUnlinked += bytes;
+    }
+    check(delimiterLines == 12 && metadataBlocks == 1 && !inMetadata, "independent Unlink oracle removes only twelve delimiter lines and one closed metadata block");
+    check(save("unlinked-expected.fe", expectedUnlinked), "save independently preserved Unlink bytes");
     auto unlinkButton = shell.findChild<QPushButton *>("datafileUnlink");
     check(unlinkButton && unlinkButton->isVisible(), "production Unlink button available");
     bool confirmed = false;
