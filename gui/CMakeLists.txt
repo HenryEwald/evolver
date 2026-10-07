@@ -50,6 +50,7 @@ target_link_libraries(evolver-gui PRIVATE Qt6::Svg)
 target_link_libraries(evolver-gui-unit PRIVATE Qt6::Svg Qt6::Widgets)
 file(GLOB EVOLVER_ICON_FILES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} resources/icons/*/*.svg)
 qt_add_resources(evolver-gui icons PREFIX "/" BASE resources FILES ${EVOLVER_ICON_FILES})
+qt_add_resources(evolver-gui-unit unit-icons PREFIX "/" BASE resources FILES ${EVOLVER_ICON_FILES})
 target_sources(evolver-gui-unit PRIVATE tests/test_fluiddesign.cpp)
 target_sources(evolver-gui PRIVATE fluid/fluiddesign.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/fluiddesign.cpp

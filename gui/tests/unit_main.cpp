@@ -1,5 +1,5 @@
 #include "unit.h"
-#include <QCoreApplication>
+#include <QGuiApplication>
 
 std::vector<std::pair<QString, UnitSuite>> &unitSuites()
 {
@@ -9,7 +9,7 @@ std::vector<std::pair<QString, UnitSuite>> &unitSuites()
 
 int main(int argc, char **argv)
 {
-    QCoreApplication app(argc, argv);
+    QGuiApplication app(argc, argv);
     const QString only = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QString();
     int failures = 0, passes = 0, ran = 0;
     for (auto &[name, suite] : unitSuites()) {
