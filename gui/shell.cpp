@@ -135,7 +135,37 @@ Shell::Shell()
     auto help = menuBar()->addMenu("&Help");
     auto info = help->addAction("Surface Evolver desktop - Explore/Evolve and Author workspaces");
     info->setEnabled(false);
+    auto corner = new QWidget(this);
+    auto cornerLayout = new QHBoxLayout(corner);
+    cornerLayout->setContentsMargins(4, 0, 4, 0);
+    auto engineChip = new QLabel;
+    engineChip->setObjectName("engineChip");
+    engineChip->setIndent(14);
+    auto chipLayout = new QHBoxLayout(engineChip);
+    chipLayout->setContentsMargins(3, 0, 0, 0);
+    auto engineDot = new QLabel;
+    engineDot->setObjectName("engineDot");
+    engineDot->setFixedSize(7, 7);
+    chipLayout->addWidget(engineDot, 0, Qt::AlignVCenter);
+    chipLayout->addStretch();
+    cornerLayout->addWidget(engineChip);
+    auto ribbonSearch = new QPushButton("Search actions");
+    ribbonSearch->setObjectName("ribbonSearch");
+    ribbonSearch->setFlat(true);
+    ribbonSearch->setFixedWidth(270);
+    ribbonSearch->setIcon(Theme::icon("ev-search"));
+    ribbonSearch->setStyleSheet("text-align: left; padding-right: 95px;");
+    auto searchLayout = new QHBoxLayout(ribbonSearch);
+    searchLayout->setContentsMargins(0, 0, 8, 0);
+    searchLayout->addStretch();
+    auto searchHint = new QLabel("Ctrl+Shift+A");
+    searchHint->setAttribute(Qt::WA_TransparentForMouseEvents);
+    searchLayout->addWidget(searchHint, 0, Qt::AlignRight);
+    connect(ribbonSearch, &QPushButton::clicked, this, &Shell::openActionSearch);
+    cornerLayout->addWidget(ribbonSearch);
+    menuBar()->setCornerWidget(corner, Qt::TopRightCorner);
     statusBar()->showMessage("Fixture ready | Engine disconnected | Energy / volume / counts unavailable");
+    refreshEngineChip();
     // VP4/VD-6: all committed sections use the ordinary shared dispatcher.
     viewport->sectionRefusal=[this]() -> QString {
         if(designMode || viewport->authorMode || viewport->cameraMode==CameraMode::Local)return "Section plane requires the Explore / Evolve engine viewport";
@@ -181,6 +211,23 @@ Shell::Shell()
     resizeDocks({consoleDock},{240},Qt::Vertical);
     initialLayout = saveState();
     input->setFocus();
+}
+
+void Shell::refreshEngineChip()
+{
+    auto chip = findChild<QLabel *>("engineChip");
+    if (!chip) return;
+    QString text = "No engine";
+    QString color = "#b8c0cc";
+    if (engine && !engine->failed && !engine->finished) {
+        const bool available = engine->ready && !engine->busy() && engine->inputContext().isEmpty();
+        text = available ? "Engine ready" : "Engine busy";
+        color = available ? "#3ecf8e" : "#ffb454";
+    }
+    chip->setText(text);
+    chip->setAccessibleName(text);
+    if (auto dot = chip->findChild<QLabel *>("engineDot"))
+        dot->setStyleSheet("background-color: " + color + "; border-radius: 3px;");
 }
 
 Shell::~Shell()
@@ -444,6 +491,7 @@ void Shell::attachEngine(Engine *controller)
         engine->diagnostic=nullptr;
     }
     engine=controller;
+    refreshEngineChip();
     findChild<QLabel *>("commandLabel")->setText("&Enter command:");
     findChild<QLabel *>("engineLabel")->setText(
         "Live console; authoritative state published at safe boundaries");
@@ -536,6 +584,7 @@ void Shell::attachEngine(Engine *controller)
     // 21ae: Command help shows the text its own request printed.
     engine->printed=[this](const QString &text) { if(outputTap) outputTap(text); };
     engine->status=[this](const QString &text) {
+        refreshEngineChip();
         const auto note=viewport->property("navigationNote").toString();
         if(engine->failed || engine->finished || !note.isEmpty())statusBar()->showMessage(text+(note.isEmpty()?QString():" | "+note));
         else statusBar()->clearMessage();
@@ -563,6 +612,7 @@ void Shell::attachEngine(Engine *controller)
     };
     engine->exited=[this](int) { if(!isVisible()) return; if(closingEngine) close(); };
     engine->stateChanged=[this] {
+        refreshEngineChip();
         retireFluidResults();
         if(geometryGenerationShown && geometryGenerationShown!=engine->stateGeneration)
             viewport->clearSnapshot("Model reloaded; waiting for its geometry");

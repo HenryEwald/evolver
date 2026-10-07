@@ -43,6 +43,8 @@ class SolverPlot;
 class QTableWidget;
 class QTemporaryDir;
 class StartupDialog;
+class RibbonBar;
+class QToolBar;
 
 class Shell : public QMainWindow
 {
@@ -86,12 +88,18 @@ public:
     QUndoStack designUndo;
     QDockWidget *designDock=nullptr, *propertiesDock=nullptr;
     QWidget *designTools=nullptr;
+    RibbonBar *ribbon = nullptr;
+    QToolBar *ribbonHost = nullptr;
+    QSpinBox *designRunCount = nullptr;
     bool designMode=false;
     Fluid::Id designSelection;
     QSet<Fluid::Id> designHidden;
     QString designPath;
     void buildDesignWorkspace();
     void setDesignMode(bool on);
+    bool runRibbonAction(const QString &id);
+    bool showDesignPanel(const QString &name);
+    void refreshEngineChip();
     void applyDesignEdit(const Fluid::FluidDesign &, const QString &, int mergeId=-1);
     void renderDesign();
     int designPlaceStage=0;

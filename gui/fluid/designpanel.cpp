@@ -48,20 +48,6 @@ namespace {
 const QStringList roles={"Liquid","Gas","Wall","Pinned edge","Ghost"};
 const QStringList kinds={"Box","Cylinder","Sphere","Spherical cap","Plate","Rod","Ring","Cylindrical tank","Box tank","Extrude","Revolve"};
 const QStringList icons={"droplet","circle-dot","box","pin","square-dashed"};
-class DesignTree : public QTreeWidget {
-public:
-    std::function<void()> reordered;
-    void dropEvent(QDropEvent *e) override {
-        auto selected=currentItem();
-        if(!selected || !selected->parent() || selected->parent()->text(0)!="Features") {e->ignore();return;}
-        auto parent=selected->parent();
-        auto target=itemAt(e->position().toPoint());
-        if(!target || target->parent()!=parent) {e->ignore();return;}
-        const int to=parent->indexOfChild(target);
-        parent->takeChild(parent->indexOfChild(selected)); parent->insertChild(to,selected);
-        e->accept(); if(reordered) reordered();
-    }
-};
 int fieldId(const QString &id,const QString &field) {
     static QHash<QString,int> fields;const auto key=id+"/"+field;
     if(!fields.contains(key))fields[key]=int(fields.size());
@@ -74,91 +60,6 @@ void Shell::applyDesignEdit(const Fluid::FluidDesign &after,const QString &what,
     if(after.serialize()==design.serialize()) return;
     fluidResults.reset();fluidResultsStatus="Design changed; Apply and Update report explicitly.";
     designUndo.push(new SetDesignCommand(design,design,after,what,[this]{renderDesign();},mergeId));
-}
-
-void Shell::buildDesignWorkspace()
-{
-    if(designDock) return;
-    connect(&designUndo,&QUndoStack::cleanChanged,this,[this](bool clean){
-        if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setItemText(2,clean?"Design":"Design *");
-        renderFiles();
-    });
-    auto tree=new DesignTree; tree->setObjectName("designTree"); tree->setHeaderHidden(true);
-    tree->setDragDropMode(QAbstractItemView::InternalMove);
-    tree->setContextMenuPolicy(Qt::CustomContextMenu);
-    designDock=new QDockWidget("Browser",this); designDock->setObjectName("designBrowser");
-    designDock->setWidget(tree); addDockWidget(Qt::LeftDockWidgetArea,designDock);
-    auto scroll=new QScrollArea; scroll->setWidgetResizable(true);
-    propertiesDock=new QDockWidget("Properties",this); propertiesDock->setObjectName("designProperties");
-    propertiesDock->setWidget(scroll); addDockWidget(Qt::RightDockWidgetArea,propertiesDock);
-    DockTitle::install(designDock);DockTitle::install(propertiesDock);
-    connect(tree,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem *item) {
-        designSelection=item?item->data(0,Qt::UserRole).toString():QString();
-        // Never delete a QTreeWidgetItem while Qt is emitting its change signal.
-        QTimer::singleShot(0,this,[this]{renderDesign();});
-    });
-    connect(tree,&QTreeWidget::itemChanged,this,[this](QTreeWidgetItem *item) {
-        const auto id=item->data(0,Qt::UserRole).toString(); if(!design.feature(id)) return;
-        if(item->checkState(0)==Qt::Checked) designHidden.remove(id); else designHidden.insert(id);
-        QTimer::singleShot(0,this,[this]{renderDesign();});
-    });
-    connect(tree,&QTreeWidget::customContextMenuRequested,this,[this,tree](QPoint pos) {
-        auto item=tree->itemAt(pos); if(!item) return;
-        const auto id=item->data(0,Qt::UserRole).toString(); auto f=design.feature(id); if(!f) return;
-        QMenu menu; auto suppress=menu.addAction("Suppress"); suppress->setCheckable(true); suppress->setChecked(f->suppressed);
-        if(menu.exec(tree->mapToGlobal(pos))==suppress) {
-            auto after=design; for(auto &feature:after.features) if(feature.id==id) feature.suppressed=!feature.suppressed;
-            applyDesignEdit(after,"Suppress feature");
-        }
-    });
-    tree->reordered=[this,tree] {
-        auto after=design; after.features.clear(); auto parent=tree->topLevelItem(3);
-        for(int i=0;i<parent->childCount();++i) if(auto f=design.feature(parent->child(i)->data(0,Qt::UserRole).toString())) after.features<<*f;
-        QTimer::singleShot(0,this,[this,after]{applyDesignEdit(after,"Reorder features");});
-    };
-    QMenu *edit=nullptr;
-    for(auto a:menuBar()->actions()) if(a->menu() && QString(a->text()).remove('&')=="Edit") edit=a->menu();
-    if(!edit) edit=menuBar()->addMenu("&Edit");
-    auto undo=designUndo.createUndoAction(this,"Design Undo"); undo->setObjectName("designUndo"); edit->addAction(undo);
-    auto redo=designUndo.createRedoAction(this,"Design Redo"); redo->setObjectName("designRedo"); edit->addAction(redo);
-    for(auto widget:{static_cast<QWidget *>(designDock),static_cast<QWidget *>(propertiesDock),static_cast<QWidget *>(viewport)}) {
-        for(bool back:{true,false}) {
-            auto shortcut=new QShortcut(QKeySequence(back?"Ctrl+Z":"Ctrl+Y"),widget);
-            shortcut->setObjectName(back?"designUndoShortcut":"designRedoShortcut");
-            shortcut->setContext(Qt::WidgetWithChildrenShortcut);
-            connect(shortcut,&QShortcut::activated,this,[this,back] {if(designMode) {if(back) designUndo.undo(); else designUndo.redo();}});
-        }
-    }
-    designUndo.setClean(); renderDesign(); designDock->hide(); propertiesDock->hide();
-    buildDesignTools();
-    viewport->designPicked=[this](const auto &pick){pickDesignFace(pick);};
-    viewport->designDragStarted=[this](int axis) {
-        const auto f=design.feature(designSelection);if(!f)return false;
-        bool ok=true;const auto component=axis==0?f->origin.x:axis==1?f->origin.y:f->origin.z;component.toDouble(&ok);
-        if(viewport->designRotate)for(const auto &s:{f->rotationAxis.x,f->rotationAxis.y,f->rotationAxis.z,f->rotationDegrees}){bool numeric;s.toDouble(&numeric);ok&=numeric;}
-        if(!ok){statusBar()->showMessage("origin is an expression; edit it in Properties");return false;}
-        designDragBefore=design;return true;
-    };
-    viewport->designDragged=[this](int axis,double distance,double degrees,bool finished) {
-        auto after=designDragBefore;for(auto &f:after.features)if(f.id==designSelection) {
-            if(!viewport->designRotate) {
-                if(distance==0)continue;
-                auto component=axis==0?&f.origin.x:axis==1?&f.origin.y:&f.origin.z;
-                *component=QString::number(component->toDouble()+Fluid::fromSI(Fluid::Quantity::Length,design.units.length,distance),'g',17);
-            } else {
-                if(degrees==0)continue;
-                auto old=QQuaternion::fromAxisAndAngle(float(f.rotationAxis.x.toDouble()),float(f.rotationAxis.y.toDouble()),float(f.rotationAxis.z.toDouble()),float(f.rotationDegrees.toDouble()));
-                const auto rotation=QQuaternion::fromAxisAndAngle(axis==0?1.f:0,axis==1?1.f:0,axis==2?1.f:0,float(degrees))*old;
-                QVector3D a;float angle;rotation.getAxisAndAngle(&a,&angle);
-                if(a.lengthSquared()==0)a=QVector3D(0,0,1);
-                f.rotationAxis={QString::number(a.x(),'g',17),QString::number(a.y(),'g',17),QString::number(a.z(),'g',17)};f.rotationDegrees=QString::number(angle,'g',17);
-            }
-        }
-        if(finished){design=designDragBefore;applyDesignEdit(after,viewport->designRotate?"Rotate feature":"Move feature");}
-        else {design=after;renderDesign();}
-    };
-    auto place=edit->addAction("Place on face");place->setObjectName("designPlaceOnFace");
-    connect(place,&QAction::triggered,this,[this]{if(designMode&&!designSelection.isEmpty()){designPlaceStage=1;statusBar()->showMessage("Pick the moving feature face, then a target face");}});
 }
 
 void Shell::pickDesignFace(const Fluid::DesignPick &pick)
@@ -191,32 +92,6 @@ void Shell::pickDesignFace(const Fluid::DesignPick &pick)
         designPlaceStage=0;applyDesignEdit(after,"Place on face");return;
     }
     designMovingFace=pick;designSelection=pick.feature;renderDesign();
-}
-
-void Shell::setDesignMode(bool on)
-{
-    if(on && !designDock) buildDesignWorkspace();
-    if(!designDock || designMode==on) return;
-    designMode=on;
-    if(!on)viewport->sketchOverlay.reset();
-    viewport->setCameraMode(on?CameraMode::Local:CameraMode::Engine);
-    // Preserve the user's dock layout while the design owns the centre view.
-    for(auto dock:findChildren<QDockWidget *>()) {
-        if(dock==designDock || dock==propertiesDock) continue;
-        if(on) {dock->setProperty("beforeDesignVisible",dock->isVisible());dock->hide();}
-        else if(dock->property("beforeDesignVisible").toBool()) dock->show();
-    }
-    designDock->setVisible(on); propertiesDock->setVisible(on);
-    designTools->setVisible(on);
-    if(on)resizeDocks({designDock,propertiesDock},{220,330},Qt::Horizontal);
-    for(auto shortcut:findChildren<QShortcut *>()) {
-        if(shortcut->objectName().startsWith("design")) shortcut->setEnabled(on);
-        if(shortcut->objectName().startsWith("author")) shortcut->setEnabled(!on);
-    }
-    for(auto name:{"designUndo","designRedo"}) if(auto a=findChild<QAction *>(name)) a->setVisible(on);
-    if(on) {renderDesign();viewport->fit();}
-    refreshDesignGhosts();
-    statusBar()->showMessage(on?"Design workspace - local document, local camera, Design Undo":"Design document retained");
 }
 
 void Shell::renderDesign()
@@ -363,6 +238,8 @@ void Shell::buildDesignTools()
 
 bool Shell::runDesignAction(const QString &id)
 {
+    if (id == "design.undo" || id == "design.redo")
+        return runRibbonAction(id);
     if(id.startsWith("design.sketch_")){if(!designDock)buildDesignWorkspace();if(!designMode)if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(2);if(auto tabs=findChild<QTabBar *>("designTabs"))for(int i=0;i<tabs->count();++i)if(tabs->tabText(i)=="Sketch")tabs->setCurrentIndex(i);return runSketchAction(id);}
     if(id=="design.fill_tank") {
         const auto tanks=findChild<QComboBox *>("designFillTank"),fluids=findChild<QComboBox *>("designFillFluid");
@@ -386,6 +263,40 @@ bool Shell::runDesignAction(const QString &id)
     if(!designDock) buildDesignWorkspace();
     if(!designMode)if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(2);
     const auto operation=id.section('.',1);
+    if (operation.startsWith("role_")) {
+        static const QHash<QString, Fluid::Role> roles = {
+            {"role_liquid", Fluid::Role::Liquid}, {"role_gas", Fluid::Role::Gas},
+            {"role_wall", Fluid::Role::Wall}, {"role_pinned", Fluid::Role::PinnedEdge}};
+        if (!roles.contains(operation)) {
+            statusBar()->showMessage("Constraint surfaces arrive in phase R6");
+            return false;
+        }
+        auto after = design;
+        bool changed = false;
+        for (auto &feature : after.features)
+            if (feature.id == designSelection) {
+                feature.role = roles.value(operation);
+                changed = true;
+            }
+        if (!changed) {
+            statusBar()->showMessage("Select a feature first");
+            return false;
+        }
+        applyDesignEdit(after, "Set role");
+        return true;
+    }
+    if (operation == "show_fluid_setup" || operation == "contact_angles" || operation == "gravity")
+        return showDesignPanel("Fluid setup");
+    if (operation == "show_mesh")
+        return showDesignPanel("Mesh");
+    if (operation == "show_study")
+        return showDesignPanel("Study");
+    if (operation == "show_results")
+        return showDesignPanel("Results");
+    if (operation == "measure" || operation == "offset_plane" || operation == "axis") {
+        statusBar()->showMessage("Arrives in phase R5");
+        return false;
+    }
     if(operation=="new") {
         if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
         design=Fluid::FluidDesign::empty();sketchEditing.clear();sketchPending.clear();sketchRefs.clear();designPath.clear();designSelection.clear();designHidden.clear();designMeshPreview=false;designUndo.clear();designUndo.setClean();renderDesign();return true;

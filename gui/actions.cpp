@@ -2462,6 +2462,13 @@ QList<ActionSpec> build()
         list.last().coverageRow="design.workspace";
     }
     const QStringList primitiveNames={"Box","Cylinder","Sphere","Spherical cap","Plate","Rod","Ring","Cylindrical tank","Box tank","Extrude","Revolve"};
+    for (const auto &id : QStringList{"undo", "redo"}) {
+        list << make("design." + id, id == "undo" ? "Design undo" : "Design redo", "Design",
+                     "Edit the GUI-owned Design undo history; no engine command.",
+                     "fluid design local undo redo", "datafile.htm", "vertices section", "", "", "", {}, false);
+        list.last().coverageRow = "design.workspace";
+        list.last().icon = "ev-" + id;
+    }
     for(int i=0;i<primitiveNames.size();++i) {
         list<<make("design.create_"+QString::number(i),"Create "+primitiveNames[i],"Design","Insert a parametric primitive in the local Design document.",
                    "fluid design primitive create","datafile.htm","vertices section","","","",{},false);
