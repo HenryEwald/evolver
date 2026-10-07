@@ -15,6 +15,7 @@
 #include <QString>
 #include <QTemporaryDir>
 #include <functional>
+#include <memory>
 namespace Authoring { class EditorDocument; class DisposableValidation; struct FileResolution; }
 class ExpressionPanel;
 class DeclarationPanel;
@@ -95,7 +96,6 @@ public:
     QDockWidget *designMeshDock = nullptr;
     QDockWidget *designStudyDock = nullptr;
     QDockWidget *designResultsDock = nullptr;
-    QDockWidget *designSketchDock = nullptr;
     QScrollArea *propertiesScroll = nullptr;
     QWidget *propertiesRail = nullptr;
     bool propertiesCollapsed = false;
@@ -126,15 +126,13 @@ public:
     int designFieldId(const QString &id, const QString &field);
     void setPropertiesCollapsed(bool collapsed);
     Fluid::Id sketchEditing;
-    QString sketchTool="Select",sketchDimension;
-    QVector<QPointF> sketchPending;
-    QVector<int> sketchRefs;
-    bool sketchConstruction=false;
-    int sketchConstraintKind=0,sketchProfileIndex=0;
-    void renderSketchTools(QFormLayout *);
-    void renderSketchOverlay();
+    std::unique_ptr<Fluid::SketchController> sketchController;
+    bool sketchCommitting = false;
+    int sketchProfileIndex = 0;
+    bool newSketch(Fluid::SketchPlane plane, const QString &offset);
+    void editSketch(const Fluid::Id &);
+    void finishSketch();
     bool runSketchAction(const QString &);
-    void sketchClick(QPointF);
     bool runDesignAction(const QString &);
     bool saveDesign(const QString &,QString *why);
     bool openDesign(const QString &,QString *why);

@@ -5,6 +5,12 @@
 #include "designcommands.h"
 #include "browseroverlay.h"
 #include "units.h"
+#include "vecmath.h"
+#include "profiles.h"
+#include <QScopedValueRollback>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QLabel>
 #include <QAction>
 #include <QComboBox>
 #include <QDockWidget>
@@ -26,6 +32,24 @@
 #include "../theme.h"
 
 namespace {
+struct SketchConstraintAction {
+    const char *name;
+    Fluid::ConstraintKind kind;
+};
+const SketchConstraintAction sketchConstraintActions[] = {
+    {"horizontal", Fluid::ConstraintKind::Horizontal},
+    {"coincident", Fluid::ConstraintKind::Coincident},
+    {"tangent", Fluid::ConstraintKind::Tangent},
+    {"equal", Fluid::ConstraintKind::Equal},
+    {"parallel", Fluid::ConstraintKind::Parallel},
+    {"perpendicular", Fluid::ConstraintKind::Perpendicular},
+    {"fix", Fluid::ConstraintKind::Fixed},
+    {"midpoint", Fluid::ConstraintKind::Midpoint},
+    {"concentric", Fluid::ConstraintKind::Concentric},
+    {"collinear", Fluid::ConstraintKind::Collinear},
+    {"symmetric", Fluid::ConstraintKind::Symmetric},
+    {"on_curve", Fluid::ConstraintKind::Coincident},
+};
 class PropertiesExpandButton : public QToolButton {
 public:
     using QToolButton::QToolButton;
@@ -42,6 +66,171 @@ protected:
         painter.drawText(QRect(0, 0, height(), width()), Qt::AlignCenter, text());
     }
 };
+}
+
+int Shell::designFieldId(const QString &id, const QString &field)
+{
+    static QHash<QString, int> fields;
+    const auto key = id + "/" + field;
+    if (!fields.contains(key))
+        fields[key] = int(fields.size());
+    return fields[key];
+}
+
+void Shell::editSketch(const Fluid::Id &id)
+{
+    const Fluid::Sketch *found = nullptr;
+    for (const auto &s : design.sketches)
+        if (s.id == id)
+            found = &s;
+    if (!found)
+        return;
+    sketchEditing = id;
+    auto evaluatorFor = [this](const Fluid::NewParameters &extra) {
+        Fluid::FluidDesign d = design;
+        for (const auto &p : extra)
+            d.parameters.append({Authoring::newAuthorId(), p.first, p.second, false});
+        return Fluid::Evaluator(d);
+    };
+    const QString session = Authoring::newAuthorId();
+    auto commit = [this, id, session](const Fluid::Sketch &after, const QString &what, int key, const Fluid::NewParameters &extra) {
+        Fluid::FluidDesign d = design;
+        for (const auto &p : extra)
+            d.parameters.append({Authoring::newAuthorId(), p.first, p.second, false});
+        for (auto &s : d.sketches)
+            if (s.id == id)
+                s = after;
+        // A synchronous Undo notification must not end this controller gesture.
+        QScopedValueRollback<bool> committing(sketchCommitting, true);
+        applyDesignEdit(d, what, key == 0 ? -1 : designFieldId(id, "sketch-gesture-" + session + "-" + QString::number(key)));
+    };
+    sketchController = std::make_unique<Fluid::SketchController>(*found, evaluatorFor, commit);
+    viewport->sketchController = sketchController.get();
+    QString why;
+    viewport->sketchFrame = Fluid::sketchPlaneFrame(design, *found, &why).value_or(Fluid::PlaneFrame{});
+    viewport->sketchUnit = Fluid::toSI(Fluid::Quantity::Length, design.units.length, 1);
+    const double normal[] = {viewport->sketchFrame.n.x, viewport->sketchFrame.n.y, viewport->sketchFrame.n.z};
+    viewport->standardView(normal);
+    ribbon->setContextualVisible("SKETCH", true);
+    viewport->designSelected.clear();
+    viewport->sketchChanged();
+    viewport->update();
+}
+
+bool Shell::newSketch(Fluid::SketchPlane plane, const QString &offset)
+{
+    Fluid::Sketch s;
+    s.id = Authoring::newAuthorId();
+    s.name = "Sketch " + QString::number(design.sketches.size() + 1);
+    s.plane = plane;
+    s.offset = offset;
+    if (plane == Fluid::SketchPlane::Face) {
+        s.faceFeature = designMovingFace.feature;
+        s.faceIndex = designMovingFace.face;
+    }
+    s.points = {{0, 0, 0}};
+    s.constraints = {{0, Fluid::ConstraintKind::Fixed, {0}, "0,0"}};
+    QString why;
+    if (!Fluid::sketchPlaneFrame(design, s, &why)) {
+        statusBar()->showMessage(why);
+        return false;
+    }
+    auto after = design;
+    after.sketches.append(s);
+    designSelection = s.id;
+    sketchProfileIndex = 0;
+    applyDesignEdit(after, "New sketch");
+    if (design.features.isEmpty()) {
+        auto parts = viewport->camera.decompose();
+        parts.scale = Fluid::fromSI(Fluid::Quantity::Length, design.units.length, 1) * 0.5;
+        for (int i = 0; i < 3; ++i)
+            parts.translation[i] = 0;
+        viewport->camera.compose(parts);
+    }
+    editSketch(s.id);
+    return true;
+}
+
+void Shell::finishSketch()
+{
+    viewport->sketchController = nullptr;
+    sketchController.reset();
+    sketchEditing.clear();
+    if (auto chooser = viewportCentre->findChild<QWidget *>("sketchPlaneChooser"))
+        chooser->hide();
+    if (ribbon)
+        ribbon->setContextualVisible("SKETCH", false);
+    renderDesign();
+}
+
+bool Shell::runSketchAction(const QString &id)
+{
+    if (id == "design.sketch_new") {
+        auto chooser = viewportCentre->findChild<QWidget *>("sketchPlaneChooser");
+        if (!chooser) {
+            chooser = new QWidget(viewportCentre);
+            chooser->setObjectName("sketchPlaneChooser");
+            chooser->setAutoFillBackground(true);
+            auto layout = new QVBoxLayout(chooser);
+            layout->addWidget(new QLabel("Choose sketch plane"));
+            auto offset = new QLineEdit("0");
+            offset->setObjectName("sketchPlaneOffset");
+            layout->addWidget(offset);
+            const QStringList names = {"XY", "XZ", "YZ", "Face"};
+            for (int i = 0; i < names.size(); ++i) {
+                auto button = new QPushButton(i == 3 ? "Pick a planar face" : names[i]);
+                button->setObjectName("sketchPlane" + names[i]);
+                layout->addWidget(button);
+                connect(button, &QPushButton::clicked, this, [this, chooser, offset, i] {
+                    newSketch(Fluid::SketchPlane(i), offset->text());
+                    chooser->hide();
+                });
+            }
+            auto cancel = new QPushButton("Cancel");
+            layout->addWidget(cancel);
+            connect(cancel, &QPushButton::clicked, chooser, &QWidget::hide);
+        }
+        chooser->findChild<QPushButton *>("sketchPlaneFace")->setEnabled(designMovingFace.hit);
+        chooser->adjustSize();
+        chooser->move(qMax(0, viewportCentre->width() - chooser->width() - 12), 12);
+        chooser->show();
+        chooser->raise();
+        return true;
+    }
+    if (id == "design.sketch_edit") {
+        editSketch(designSelection);
+        return sketchController != nullptr && sketchEditing == designSelection;
+    }
+    if (id == "design.sketch_finish") {
+        finishSketch();
+        return true;
+    }
+    if (!sketchController)
+        return false;
+    if (id.startsWith("design.sketch_tool_")) {
+        const QStringList tools = {"select", "line", "rectangle", "circle", "arc", "dimension"};
+        const int index = tools.indexOf(id.mid(19));
+        if (index < 0)
+            return false;
+        sketchController->setTool(Fluid::SketchTool(index));
+    } else if (id == "design.sketch_construction") {
+        sketchController->toggleConstruction();
+    } else if (id == "design.sketch_delete_constraint") {
+        sketchController->key(Qt::Key_Delete, Qt::NoModifier);
+    } else {
+        bool found = false;
+        for (const auto &action : sketchConstraintActions)
+            if (id == "design.sketch_constraint_" + QString(action.name)) {
+                sketchController->applyConstraint(action.kind);
+                found = true;
+            }
+        if (!found)
+            return false;
+    }
+    viewport->sketchChanged();
+    viewport->update();
+    renderDesign();
+    return true;
 }
 
 void Shell::setPropertiesCollapsed(bool collapsed)
@@ -67,9 +256,7 @@ void Shell::startUntitledDesign()
     if (auto mode = findChild<QComboBox *>("workspaceMode"))
         mode->setCurrentIndex(2);
     design = Fluid::FluidDesign::empty();
-    sketchEditing.clear();
-    sketchPending.clear();
-    sketchRefs.clear();
+    finishSketch();
     designPath.clear();
     designSelection.clear();
     designHidden.clear();
@@ -92,6 +279,34 @@ void Shell::buildDesignWorkspace()
         if (auto mode = findChild<QComboBox *>("workspaceMode"))
             mode->setCurrentIndex(index);
     };
+    viewport->sketchChanged = [this] {
+        if (!sketchController)
+            return;
+        const auto &sketch = sketchController->sketch();
+        const auto &selection = sketchController->view().selection;
+        for (const auto &action : sketchConstraintActions) {
+            const QString id = "design.sketch_constraint_" + QString(action.name);
+            QString why;
+            Fluid::constraintsForSelection(sketch, action.kind, selection, 0, &why);
+            const bool enabled = Fluid::constraintApplicable(sketch, action.kind, selection);
+            const auto spec = Actions::find(id);
+            ribbon->setActionEnabled(id, enabled, enabled && spec ? spec->title : why);
+        }
+    };
+    connect(&designUndo, &QUndoStack::indexChanged, this, [this] {
+        if (!sketchController || sketchCommitting)
+            return;
+        for (const auto &s : design.sketches)
+            if (s.id == sketchEditing) {
+                sketchController->reset(s);
+                QString why;
+                viewport->sketchFrame = Fluid::sketchPlaneFrame(design, s, &why).value_or(Fluid::PlaneFrame{});
+                viewport->sketchChanged();
+                viewport->update();
+                return;
+            }
+        finishSketch();
+    });
     designRunCount = new QSpinBox;
     designRunCount->setObjectName("designRunCount");
     designRunCount->setRange(1, 100000);
@@ -152,7 +367,6 @@ void Shell::buildDesignWorkspace()
     designMeshDock = designPanelDock("Mesh", "designMeshDock");
     designStudyDock = designPanelDock("Study", "designStudyDock");
     designResultsDock = designPanelDock("Results", "designResultsDock");
-    designSketchDock = designPanelDock("Sketch tools", "designSketchDock");
     connect(tree,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem *item) {
         designSelection=item?item->data(0,Qt::UserRole).toString():QString();
         // Never delete a QTreeWidgetItem while Qt is emitting its change signal.
@@ -296,12 +510,13 @@ void Shell::setDesignMode(bool on)
     if (!on)
         QSettings().setValue("layout/design", saveState());
     designMode=on;
-    if(!on)viewport->sketchOverlay.reset();
+    if (!on)
+        finishSketch();
     viewport->setCameraMode(on?CameraMode::Local:CameraMode::Engine);
     // Preserve the user's dock layout while the design owns the centre view.
     for(auto dock:findChildren<QDockWidget *>()) {
         if (dock == propertiesDock || dock == designFluidDock || dock == designMeshDock ||
-            dock == designStudyDock || dock == designResultsDock || dock == designSketchDock)
+            dock == designStudyDock || dock == designResultsDock)
             continue;
         if(on) {
             dock->setProperty("beforeDesignVisible",dock->isVisible());
@@ -322,7 +537,7 @@ void Shell::setDesignMode(bool on)
         ribbon->setDocumentName(designPath.isEmpty() ? "Untitled" : QFileInfo(designPath).fileName());
     browser->setVisible(on);
     propertiesDock->setVisible(on);
-    for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock, designSketchDock})
+    for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock})
         dock->hide();
     if (on) {
         const bool restored = QSettings().contains("layout/design") &&

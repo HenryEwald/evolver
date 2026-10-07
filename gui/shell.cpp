@@ -253,7 +253,8 @@ Shell::~Shell()
     if(viewport) {
         viewport->picked=nullptr; viewport->submitCommand=nullptr;
         viewport->cameraChanged=nullptr; viewport->authorClicked=nullptr;
-        viewport->sketchClicked=nullptr;
+        viewport->sketchChanged = nullptr;
+        viewport->sketchController = nullptr;
         viewport->contextRequested=nullptr; viewport->presentationChanged=nullptr;
     }
     delete authorDocument;
@@ -482,7 +483,7 @@ void Shell::resetLayout()
         addDockWidget(Qt::RightDockWidgetArea, propertiesDock);
         propertiesDock->show();
         propertiesDock->raise();
-        for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock, designSketchDock}) {
+        for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock}) {
             dock->setFloating(false);
             addDockWidget(Qt::RightDockWidgetArea, dock);
             tabifyDockWidget(propertiesDock, dock);

@@ -2474,9 +2474,15 @@ QList<ActionSpec> build()
                    "fluid design primitive create","datafile.htm","vertices section","","","",{},false);
         list.last().coverageRow="design.workspace";
     }
-    for(const auto &id:QStringList{"new","edit","finish","constraint","delete_constraint","tool_select","tool_line","tool_arc","tool_circle","tool_rectangle","tool_polyline"}) {
+    for(const auto &id:QStringList{"new","edit","finish","constraint","delete_constraint","tool_select","tool_line","tool_arc","tool_circle","tool_rectangle","tool_dimension","construction"}) {
         list<<make("design.sketch_"+id,"Sketch "+id,"Design","Edit the local constrained sketch with Design Undo.","fluid sketch dimension profile","datafile.htm","vertices section","","","",{},false);
         list.last().coverageRow="design.sketch";
+    }
+    for (const auto &kind : QStringList{"horizontal", "coincident", "tangent", "equal", "parallel", "perpendicular", "fix", "midpoint", "concentric", "collinear", "symmetric", "on_curve"}) {
+        list << make("design.sketch_constraint_" + kind, "Sketch " + kind, "Design",
+                     "Apply a constraint to the sketch selection with Design Undo.",
+                     "fluid sketch constraint", "datafile.htm", "vertices section", "", "", "", {}, false);
+        list.last().coverageRow = "design.sketch";
     }
     for(const auto &id:QStringList{"generate","preview","apply","solve","stop","detach"}) {
         list<<make("design.study_"+id,"Study "+id,"Design","Generate, validate or run the fluid study.","fluid study workflow","constrnt.htm","general constraints","","","",{},false);
@@ -2573,6 +2579,20 @@ QList<ActionSpec> build()
         {"design.sketch_tool_rectangle", "SKETCH", "CREATE", 2, "ev-rectangle", false},
         {"design.sketch_tool_circle", "SKETCH", "CREATE", 3, "ev-circle", false},
         {"design.sketch_tool_arc", "SKETCH", "CREATE", 4, "ev-arc", false},
+        {"design.sketch_tool_dimension", "SKETCH", "DIMENSION", 0, "ev-dimension", false},
+        {"design.sketch_construction", "SKETCH", "MODIFY", 0, "ev-construction", false},
+        {"design.sketch_constraint_horizontal", "SKETCH", "CONSTRAINTS", 0, "ev-c-horizontal", false},
+        {"design.sketch_constraint_coincident", "SKETCH", "CONSTRAINTS", 1, "ev-c-coincident", false},
+        {"design.sketch_constraint_tangent", "SKETCH", "CONSTRAINTS", 2, "ev-c-tangent", false},
+        {"design.sketch_constraint_equal", "SKETCH", "CONSTRAINTS", 3, "ev-c-equal", false},
+        {"design.sketch_constraint_parallel", "SKETCH", "CONSTRAINTS", 4, "ev-c-parallel", false},
+        {"design.sketch_constraint_perpendicular", "SKETCH", "CONSTRAINTS", 5, "ev-c-perpendicular", false},
+        {"design.sketch_constraint_fix", "SKETCH", "CONSTRAINTS", 6, "ev-c-fix", false},
+        {"design.sketch_constraint_midpoint", "SKETCH", "CONSTRAINTS", 7, "ev-c-midpoint", false},
+        {"design.sketch_constraint_concentric", "SKETCH", "CONSTRAINTS", 8, "ev-c-concentric", false},
+        {"design.sketch_constraint_collinear", "SKETCH", "CONSTRAINTS", 9, "ev-c-collinear", false},
+        {"design.sketch_constraint_symmetric", "SKETCH", "CONSTRAINTS", 10, "ev-c-symmetric", false},
+        {"design.sketch_constraint_on_curve", "SKETCH", "CONSTRAINTS", 11, "ev-c-on-curve", false},
         {"design.sketch_finish", "SKETCH", "FINISH", 0, "ev-finish", true},
     };
     for (ActionSpec &spec : list)

@@ -51,13 +51,6 @@ const QStringList kinds={"Box","Cylinder","Sphere","Spherical cap","Plate","Rod"
 const QStringList icons={"ev-liquid","ev-bubble","ev-wall","ev-pinned","ev-ghost"};
 }
 
-int Shell::designFieldId(const QString &id,const QString &field) {
-    static QHash<QString,int> fields;
-    const auto key=id+"/"+field;
-    if(!fields.contains(key))fields[key]=int(fields.size());
-    return fields[key];
-}
-
 void Shell::applyDesignEdit(const Fluid::FluidDesign &after,const QString &what,int mergeId)
 {
     if(after.serialize()==design.serialize()) return;
@@ -205,7 +198,7 @@ void Shell::renderDesign()
     for(auto s:design.sketches)if(s.id==selected){auto result=Fluid::solve(s,Fluid::Evaluator(design));QStringList ids;for(int id:result.conflicting)ids<<QString::number(id);auto status=new QLabel(Fluid::sketchStatusName(result.status)+QString("; %1 free degrees of freedom; constraints: %2").arg(result.freedoms).arg(ids.join(", ")));status->setObjectName("sketchPropertyStatus");status->setWordWrap(true);form->addRow(status);
         text("Sketch name","sketch_name",s.name,[selected](auto &d,const auto &v){for(auto &x:d.sketches)if(x.id==selected)x.name=v;},false);
         text("Plane offset","sketch_offset",s.offset,[selected](auto &d,const auto &v){for(auto &x:d.sketches)if(x.id==selected)x.offset=v;});}
-    renderSketchOverlay();
+    viewport->update();
     auto diagnostic=new QLabel(Fluid::Evaluator(design).diagnostics().join('\n'));diagnostic->setWordWrap(true);form->addRow(diagnostic);
     if(auto mode=findChild<QComboBox *>("workspaceMode")) mode->setItemText(2,designUndo.isClean()?"Design":"Design *");
     if(designMode) {
@@ -236,8 +229,6 @@ bool Shell::runDesignAction(const QString &id)
         if(!designMode)
             if(auto mode=findChild<QComboBox *>("workspaceMode"))
                 mode->setCurrentIndex(2);
-        if (!designSketchDock || !designSketchDock->isVisible())
-            showDesignPanel("Sketch tools");
         return runSketchAction(id);
     }
     if(id=="design.fill_tank") {
@@ -298,7 +289,16 @@ bool Shell::runDesignAction(const QString &id)
     }
     if(operation=="new") {
         if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
-        design=Fluid::FluidDesign::empty();sketchEditing.clear();sketchPending.clear();sketchRefs.clear();designPath.clear();designSelection.clear();designHidden.clear();designMeshPreview=false;designUndo.clear();designUndo.setClean();renderDesign();return true;
+        finishSketch();
+        design = Fluid::FluidDesign::empty();
+        designPath.clear();
+        designSelection.clear();
+        designHidden.clear();
+        designMeshPreview = false;
+        designUndo.clear();
+        designUndo.setClean();
+        renderDesign();
+        return true;
     }
     if(operation=="new_template") {
         // FM7 template library: a modal chooser with thumbnails from tessellate().
@@ -400,7 +400,14 @@ bool Shell::openDesign(const QString &path,QString *why)
     QFile file(path);if(!file.open(QIODevice::ReadOnly)||file.size()>8*1024*1024){if(why)*why="Cannot read design (limit 8 MiB): "+file.errorString();return false;}
     auto parsed=Fluid::FluidDesign::fromJson(QJsonDocument::fromJson(file.readAll()).object(),why);if(!parsed)return false;
     if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
-    design=*parsed;sketchEditing.clear();sketchPending.clear();sketchRefs.clear();designPath=QFileInfo(path).absoluteFilePath();designSelection.clear();designHidden.clear();designUndo.clear();designUndo.setClean();designMeshPreview=false;
+    finishSketch();
+    design = *parsed;
+    designPath = QFileInfo(path).absoluteFilePath();
+    designSelection.clear();
+    designHidden.clear();
+    designUndo.clear();
+    designUndo.setClean();
+    designMeshPreview = false;
     renderDesign();refreshDesignGhosts();viewport->fit();renderFiles();return true;
 }
 
@@ -411,7 +418,14 @@ bool Shell::newDesignFromTemplate(const QString &resource,QString *why)
     if(!browser)buildDesignWorkspace();
     if(!designMode)if(auto mode=findChild<QComboBox *>("workspaceMode"))mode->setCurrentIndex(2);
     // A template is a new, unsaved design: Save As names it before Apply.
-    design=*loaded;sketchEditing.clear();sketchPending.clear();sketchRefs.clear();designPath.clear();designSelection.clear();designHidden.clear();designMeshPreview=false;designUndo.clear();designUndo.setClean();
+    finishSketch();
+    design = *loaded;
+    designPath.clear();
+    designSelection.clear();
+    designHidden.clear();
+    designMeshPreview = false;
+    designUndo.clear();
+    designUndo.setClean();
     renderDesign();refreshDesignGhosts();viewport->fit();renderFiles();statusBar()->showMessage("New design from template "+design.name+"; save it before Apply");return true;
 }
 

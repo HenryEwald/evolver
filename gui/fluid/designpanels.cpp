@@ -50,8 +50,6 @@ bool Shell::showDesignPanel(const QString &name)
     dock = designStudyDock;
     else if (name == "Results")
     dock = designResultsDock;
-    else if (name == "Sketch tools")
-    dock = designSketchDock;
     if (!dock)
     return false;
     dock->show();
@@ -62,7 +60,7 @@ bool Shell::showDesignPanel(const QString &name)
 
 void Shell::renderDesignPanels()
 {
-    for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock, designSketchDock}) {
+    for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock}) {
         if (!dock || !dock->isVisible())
         continue;
         auto scroll = static_cast<QScrollArea *>(dock->widget());
@@ -84,8 +82,6 @@ void Shell::renderDesignPanels()
         buildMeshForm(form);
         else if (dock == designStudyDock)
         buildStudyForm(form);
-        else if (dock == designSketchDock)
-        renderSketchTools(form);
         else if (dock == designResultsDock)
         form->addRow(buildFluidResults());
     }

@@ -196,12 +196,8 @@ public:
     std::function<void()> sketchChanged;
     std::function<void(QPoint globalPos)> sketchContextMenu;
     double sketchPixelsPerUnit() const;
-    // Temporary FM5 compatibility until Task 20 migrates the Shell callers.
-    std::optional<Fluid::Sketch> sketchOverlay;
-    Fluid::SolveResult sketchResult;
     Fluid::PlaneFrame sketchFrame;
     double sketchUnit=0.001;
-    std::function<void(QPointF)> sketchClicked;
     QPointF sketchPixel(QPointF) const;
     QPointF sketchCoordinate(QPointF) const;
     void paintSketch(QPainter &);

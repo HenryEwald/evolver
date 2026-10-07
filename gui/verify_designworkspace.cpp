@@ -67,7 +67,7 @@ int verifyDesignWorkspace(Shell &shell,Engine &engine,const QString &directory)
         for (int i = 0; i < tabs->count(); ++i)
             tabNames.append(tabs->tabText(i));
     check(shell.ribbon && tabNames == QStringList{"DESIGN", "FLUID", "MESH", "STUDY", "RESULTS"} &&
-          shell.designFluidDock && shell.designMeshDock && shell.designStudyDock && shell.designResultsDock && shell.designSketchDock,
+          shell.designFluidDock && shell.designMeshDock && shell.designStudyDock && shell.designResultsDock,
           "ribbon tabs and Design docks replace the FM2 tool tabs");
     if (!shell.ribbon || !tabs)
         return 1;

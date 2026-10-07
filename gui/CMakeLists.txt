@@ -138,7 +138,7 @@ target_sources(evolver-gui PRIVATE fluid/sketchcontroller.cpp fluid/sketchpick.c
 target_sources(evolver-gui-unit PRIVATE fluid/sketchcontroller.cpp fluid/sketchpick.cpp fluid/sketchshapes.cpp fluid/sketchdimension.cpp fluid/sketchselect.cpp fluid/sketchannotate.cpp)
 target_sources(evolver-gui PRIVATE verify_sketch.cpp)
 target_sources(evolver-gui PRIVATE verifycapture.cpp verify_designlayout.cpp verify_designstart.cpp)
-target_sources(evolver-gui PRIVATE fluid/sketchpanel.cpp viewportsketch.cpp)
+target_sources(evolver-gui PRIVATE viewportsketch.cpp)
 
 target_sources(evolver-gui-unit PRIVATE tests/test_modeltree.cpp modeltree.cpp)
 target_sources(evolver-gui PRIVATE modeltree.cpp)

@@ -81,7 +81,10 @@ int verifySketch(Shell &shell,Engine &engine,const QString &directory) {
     constraint(ConstraintKind::Distance,"3,2","1.2");result=solved();check(result.status==SketchStatus::Conflicting&&result.conflicting.contains(6),"conflicting dimension named");shell.viewport->grabFramebuffer().save(out.filePath("conflicting.png"));check(shell.viewport->property("sketchColour").value<QColor>()==QColor("#ff4545"),"conflicting entities red");
     auto properties=shell.findChild<QLabel *>("sketchPropertyStatus");check(properties&&properties->text().contains("6"),"conflict listed in Properties");remove(6);constraint(ConstraintKind::Distance,"1,2","1");check(solved().status==SketchStatus::FullyConstrained,"conflict recovered through production controls");
     check(shell.designUndo.canUndo(),"sketch edits have Design Undo");auto before=shell.design.serialize();shell.designUndo.undo();shell.designUndo.redo();check(shell.design.serialize()==before,"sketch Undo/Redo exact");
-    check(engine.stateGeneration==generation&&engine.stateRevision==revision&&engine.stateValues["view_matrix"]==originalCamera,"sketch editing and camera leave runtime unchanged");button("sketchFinish");check(!shell.viewport->sketchOverlay,"Finish exits sketch overlay");create(9);
+    check(engine.stateGeneration==generation&&engine.stateRevision==revision&&engine.stateValues["view_matrix"]==originalCamera,"sketch editing and camera leave runtime unchanged");
+    button("sketchFinish");
+    check(!shell.viewport->sketchController,"Finish exits sketch overlay");
+    create(9);
     check(!shell.design.features.isEmpty()&&shell.design.features.last().kind==FeatureKind::Extrude,"Extrude takes selected sketch profile");if(shell.design.features.isEmpty())return 1;
     const auto dropId=shell.design.features.last().id;
     auto after=shell.design;for(auto &f:after.features)if(f.id==dropId){f.name="Extruded drop";f.distance="1";f.origin.z="2";}
