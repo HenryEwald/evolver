@@ -402,14 +402,10 @@ void Shell::renderDesign()
     auto diagnostic=new QLabel(Fluid::Evaluator(design).diagnostics().join('\n'));diagnostic->setWordWrap(true);form->addRow(diagnostic);
     if(auto mode=findChild<QComboBox *>("workspaceMode")) mode->setItemText(2,designUndo.isClean()?"Design":"Design *");
     if(designMode) {
-        QStringList errors;auto scene=Fluid::tessellate(Fluid::evaluate(design,&errors),Theme::tokens(Theme::current()),designHidden,designSelection);
-        // Stable palette per fluid, so changing feature order does not change its material colour.
-        for(auto &t:scene.triangles)if(auto f=design.feature(t.feature))if(f->role==Fluid::Role::Liquid||f->role==Fluid::Role::Gas) {
-            const auto color=QColor::fromHsv(int(qHash(f->fluid)%360),145,210);
-            if(t.feature!=designSelection){t.rgba[0]=float(color.redF());t.rgba[1]=float(color.greenF());t.rgba[2]=float(color.blueF());}
-        }
+        QStringList errors;
+        const auto scene=designViewScene(design,&errors);
+        designPreviewing=false;
         diagnostic->setText((Fluid::Evaluator(design).diagnostics()+errors).join('\n'));
-        appendDatafileScene(scene);
         viewport->setDesignScene(scene);
         viewport->designSelected=sketchEditing.isEmpty()&&design.feature(designSelection)?designSelection:QString();
         if(const auto f=design.feature(designSelection)) {
@@ -420,6 +416,29 @@ void Shell::renderDesign()
     renderDesignPanels();
     browser->updateMask();
     scheduleDatafileRegeneration();
+}
+
+// The viewport scene of `shown`: its tessellation in the stable fluid
+// palette plus the datafile geometry of the current design.
+Fluid::DesignScene Shell::designViewScene(const Fluid::FluidDesign &shown,QStringList *errors)
+{
+    auto scene=Fluid::tessellate(Fluid::evaluate(shown,errors),Theme::tokens(Theme::current()),designHidden,designSelection);
+    // Stable palette per fluid, so changing feature order does not change its material colour.
+    for(auto &t:scene.triangles) {
+        const auto f=shown.feature(t.feature);
+        if(!f)
+            continue;
+        if(f->role!=Fluid::Role::Liquid&&f->role!=Fluid::Role::Gas)
+            continue;
+        if(t.feature==designSelection)
+            continue;
+        const auto color=QColor::fromHsv(int(qHash(f->fluid)%360),145,210);
+        t.rgba[0]=float(color.redF());
+        t.rgba[1]=float(color.greenF());
+        t.rgba[2]=float(color.blueF());
+    }
+    appendDatafileScene(scene);
+    return scene;
 }
 
 bool Shell::runDesignAction(const QString &id)

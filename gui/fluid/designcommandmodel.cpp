@@ -149,6 +149,11 @@ void appendOrigin(QVector<Field> &out, const Feature *e)
 }
 }
 
+QString commandLabel(CommandKind kind)
+{
+    return kindLabel(kind);
+}
+
 QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, const CommandContext &c)
 {
     QVector<Field> out;

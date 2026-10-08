@@ -1,0 +1,318 @@
+#include "commanddialog.h"
+#include "evaluator.h"
+#include "../shell.h"
+#include "../theme.h"
+#include "../viewcube.h"
+#include <QCheckBox>
+#include <QComboBox>
+#include <QEvent>
+#include <QFormLayout>
+#include <QHBoxLayout>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QToolButton>
+#include <QVBoxLayout>
+
+// Task 44: draws `after` in the Design viewport.  `design`, designUndo and
+// its clean state are untouched; only the viewport scene changes.
+void Shell::previewDesign(const Fluid::FluidDesign &after)
+{
+    if (!designMode || !viewport)
+        return;
+    designPreviewing = true;
+    QStringList errors;
+    viewport->setDesignScene(designViewScene(after, &errors));
+}
+
+// Draws the current document again after a preview.
+void Shell::endDesignPreview()
+{
+    if (!designPreviewing)
+        return;
+    designPreviewing = false;
+    if (!designMode || !viewport)
+        return;
+    QStringList errors;
+    viewport->setDesignScene(designViewScene(design, &errors));
+}
+
+namespace {
+bool isExpression(const Fluid::CommandField &field)
+{
+    return field.type == Fluid::CommandField::Expression && field.key != "name";
+}
+}
+
+CommandDialog::CommandDialog(QWidget *viewportCentre, Shell *owner, Fluid::CommandKind kind,
+                             const Fluid::CommandContext &context)
+    : QFrame(viewportCentre), shell(owner), state(kind, owner->design, context)
+{
+    setObjectName("commandDialog");
+    setFrameShape(QFrame::StyledPanel);
+    setAutoFillBackground(true);
+    setFixedWidth(280);
+    setFocusPolicy(Qt::StrongFocus);
+    auto layout = new QVBoxLayout(this);
+    layout->setContentsMargins(12, 10, 12, 12);
+    layout->setSpacing(6);
+    auto heading = new QHBoxLayout;
+    auto icon = new QLabel(this);
+    icon->setPixmap(Theme::icon(state.iconName()).pixmap(20, 20));
+    heading->addWidget(icon);
+    auto title = new QLabel(state.title(), this);
+    title->setObjectName("commandDialogTitle");
+    auto font = title->font();
+    font.setBold(true);
+    title->setFont(font);
+    heading->addWidget(title, 1);
+    layout->addLayout(heading);
+    rows = new QFormLayout;
+    rows->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    layout->addLayout(rows);
+    reason = new QLabel(this);
+    reason->setObjectName("commandDialogReason");
+    reason->setWordWrap(true);
+    layout->addWidget(reason);
+    auto buttons = new QHBoxLayout;
+    buttons->addStretch(1);
+    ok = new QPushButton("OK", this);
+    ok->setObjectName("commandDialogOk");
+    auto cancel = new QPushButton("Cancel", this);
+    cancel->setObjectName("commandDialogCancel");
+    buttons->addWidget(ok);
+    buttons->addWidget(cancel);
+    layout->addLayout(buttons);
+    connect(ok, &QPushButton::clicked, this, [this] { accept(); });
+    connect(cancel, &QPushButton::clicked, this, [this] { reject(); });
+    viewportCentre->installEventFilter(this);
+    if (shell->viewport)
+        shell->viewport->installEventFilter(this);
+    buildRows();
+    show();
+    raise();
+    reposition();
+    refresh();
+}
+
+void CommandDialog::buildRows()
+{
+    while (rows->rowCount() > 0)
+        rows->removeRow(0);
+    selectionBoxes.clear();
+    const auto fields = state.fields();
+    QString firstEmpty;
+    for (const auto &field : fields) {
+        if (field.type == Fluid::CommandField::Selection)
+            addSelectionRow(field);
+        else
+            addRow(field);
+        if (field.type == Fluid::CommandField::Selection && field.value.isEmpty() && firstEmpty.isEmpty())
+            firstEmpty = field.key;
+    }
+    if (!selectionBoxes.contains(selecting))
+        selecting = firstEmpty;
+    highlightSelection();
+    adjustSize();
+}
+
+void CommandDialog::addRow(const Fluid::CommandField &field)
+{
+    const QString name = "commandField_" + field.key;
+    if (field.type == Fluid::CommandField::Choice) {
+        auto box = new QComboBox(this);
+        box->setObjectName(name);
+        box->addItems(field.choices);
+        box->setCurrentIndex(field.choices.indexOf(field.value));
+        connect(box, &QComboBox::activated, this, [this, box, field](int) {
+            state.setValue(field.key, box->currentText());
+            refresh();
+        });
+        rows->addRow(field.label, box);
+        return;
+    }
+    if (field.type == Fluid::CommandField::Check) {
+        auto box = new QCheckBox(field.label, this);
+        box->setObjectName(name);
+        box->setChecked(field.value == "true");
+        connect(box, &QCheckBox::toggled, this, [this, field](bool on) {
+            state.setValue(field.key, on ? "true" : "false");
+            refresh();
+        });
+        rows->addRow(box);
+        return;
+    }
+    auto cell = new QWidget(this);
+    auto column = new QVBoxLayout(cell);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(2);
+    auto input = new QLineEdit(field.value, cell);
+    input->setObjectName(name);
+    auto error = new QLabel(cell);
+    error->setObjectName(name + "_error");
+    error->setWordWrap(true);
+    error->hide();
+    column->addWidget(input);
+    column->addWidget(error);
+    const bool expression = isExpression(field);
+    auto validate = [this, input, error, expression] {
+        QString why;
+        if (expression)
+            Fluid::Evaluator(shell->design).value(input->text(), &why);
+        error->setText(why);
+        error->setVisible(!why.isEmpty());
+        input->setProperty("expressionError", why);
+    };
+    validate();
+    connect(input, &QLineEdit::textChanged, this, [this, field, validate](const QString &text) {
+        validate();
+        state.setValue(field.key, text);
+        refresh();
+    });
+    rows->addRow(field.label, cell);
+}
+
+void CommandDialog::addSelectionRow(const Fluid::CommandField &field)
+{
+    auto cell = new QWidget(this);
+    auto line = new QHBoxLayout(cell);
+    line->setContentsMargins(0, 0, 0, 0);
+    line->setSpacing(2);
+    auto box = new QPushButton(field.value.isEmpty() ? QString("Select") : field.value, cell);
+    box->setObjectName("commandField_" + field.key);
+    box->setCheckable(true);
+    box->setProperty("picked", !field.value.isEmpty());
+    auto clear = new QToolButton(cell);
+    clear->setObjectName("commandField_" + field.key + "_clear");
+    clear->setText(QString(QChar(0x00d7)));
+    clear->setToolTip("Clear " + field.label);
+    clear->setEnabled(!field.value.isEmpty());
+    line->addWidget(box, 1);
+    line->addWidget(clear);
+    const QString key = field.key;
+    connect(box, &QPushButton::clicked, this, [this, key] {
+        selecting = key;
+        highlightSelection();
+    });
+    // Queued: the rebuild deletes the button whose signal is running.
+    connect(clear, &QToolButton::clicked, this, [this, key] {
+        state.clearSelection(key);
+        selecting = key;
+        QMetaObject::invokeMethod(this, [this] {
+            buildRows();
+            refresh();
+        }, Qt::QueuedConnection);
+    });
+    selectionBoxes[key] = box;
+    rows->addRow(field.label, cell);
+}
+
+void CommandDialog::highlightSelection()
+{
+    for (auto it = selectionBoxes.cbegin(); it != selectionBoxes.cend(); ++it)
+        it.value()->setChecked(it.key() == selecting);
+}
+
+void CommandDialog::setContext(const Fluid::CommandContext &context)
+{
+    state.setContext(context);
+    buildRows();
+    refresh();
+}
+
+// Rebuilds the proposed design from the current values and shows it; an
+// invalid proposal shows the current document and the reason, and disables OK.
+void CommandDialog::refresh()
+{
+    QString why;
+    const auto after = state.proposed(&why);
+    const bool measure = state.kind() == Fluid::CommandKind::Measure;
+    if (after)
+        shell->previewDesign(*after);
+    else
+        shell->endDesignPreview();
+    reason->setText(measure ? QString() : why);
+    reason->setVisible(!measure && !why.isEmpty());
+    ok->setEnabled(measure || after.has_value());
+    adjustSize();
+    reposition();
+}
+
+void CommandDialog::accept()
+{
+    if (state.kind() == Fluid::CommandKind::Measure) {
+        finish(true);
+        return;
+    }
+    QString why;
+    const auto after = state.proposed(&why);
+    if (!after) {
+        reason->setText(why);
+        reason->show();
+        return;
+    }
+    if (!shell->design.sameDocument(state.before())) {
+        reason->setText("The design changed while this dialog was open; cancel and run the command again.");
+        reason->show();
+        return;
+    }
+    shell->applyDesignEdit(*after, state.title());
+    finish(true);
+}
+
+void CommandDialog::reject()
+{
+    finish(false);
+}
+
+void CommandDialog::finish(bool accepted)
+{
+    shell->endDesignPreview();
+    hide();
+    if (finished)
+        finished(accepted);
+    deleteLater();
+}
+
+void CommandDialog::keyPressEvent(QKeyEvent *event)
+{
+    if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
+        if (ok->isEnabled())
+            accept();
+        return;
+    }
+    if (event->key() == Qt::Key_Escape) {
+        reject();
+        return;
+    }
+    QFrame::keyPressEvent(event);
+}
+
+// Resizes follow the viewport; Enter and Esc in the viewport (after a pick)
+// still answer the dialog.
+bool CommandDialog::eventFilter(QObject *object, QEvent *event)
+{
+    if (object == parentWidget() && event->type() == QEvent::Resize && isVisible())
+        reposition();
+    if (object == shell->viewport && event->type() == QEvent::KeyPress && isVisible()) {
+        const auto key = static_cast<QKeyEvent *>(event)->key();
+        const bool answer = key == Qt::Key_Return || key == Qt::Key_Enter || key == Qt::Key_Escape;
+        if (answer) {
+            keyPressEvent(static_cast<QKeyEvent *>(event));
+            return true;
+        }
+    }
+    return QFrame::eventFilter(object, event);
+}
+
+// Top right of the viewport, below the view cube.
+void CommandDialog::reposition()
+{
+    auto centre = parentWidget();
+    if (!centre || !shell->viewport)
+        return;
+    const auto cube = ViewCube::layout(shell->viewport->rect());
+    const auto cubeBottom = shell->viewport->mapTo(centre, QPoint(0, qRound(cube.cube.bottom())));
+    move(qMax(0, centre->width() - width() - 14), cubeBottom.y() + 14);
+}

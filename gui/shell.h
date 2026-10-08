@@ -160,6 +160,12 @@ public:
     void refreshEngineChip();
     void applyDesignEdit(const Fluid::FluidDesign &, const QString &, int mergeId=-1);
     void renderDesign();
+    // Task 44: a command dialog draws its proposed design without touching
+    // `design`, its Undo or its clean state; endDesignPreview draws `design` again.
+    void previewDesign(const Fluid::FluidDesign &after);
+    void endDesignPreview();
+    bool designPreviewing = false;
+    Fluid::DesignScene designViewScene(const Fluid::FluidDesign &shown, QStringList *errors);
     int designPlaceStage=0;
     Fluid::DesignPick designMovingFace;
     Fluid::FluidDesign designDragBefore;
