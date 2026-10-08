@@ -292,9 +292,11 @@ std::optional<Sketch> offsetChain(const Sketch &s, const QVector<int> &entities,
     const bool circle = edges.first().source.kind == EntityKind::Circle;
     const bool closed = !circle && edges.last().end() == edges.first().start();
     const int joins = closed ? edges.size() : edges.size() - 1;
+    // Joined endpoints can temporarily coincide; intersect the original supports.
+    const QVector<Curve> shiftedSupports = curves;
     for (int i = 0; i < joins; ++i) {
         const int j = (i + 1) % edges.size();
-        const auto hits = intersections(curves[i], curves[j]);
+        const auto hits = intersections(shiftedSupports[i], shiftedSupports[j]);
         if (hits.isEmpty())
             return refuse(why, "Offset curves do not meet at a shared end");
         const QPointF corner = pointAt(s, edges[i].end());

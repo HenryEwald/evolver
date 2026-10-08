@@ -76,3 +76,27 @@ Deviations and concerns:
 - Accepted direction ruling: positive line distance is the traversed left normal; positive arc/circle distance increases radius. For a CCW arc this can be opposite to a line's left-side offset. Mixed joins therefore intersect shifted supports rather than retaining original endpoint angles. Controller recorded this convention and possible later UI direction adapter; tests pin it explicitly.
 - Build diagnostics include optional missing WrapVulkanHeaders during regeneration and missing aggregate fit/handles/label initializers in tests, matching existing fixture style. Neither blocks compilation or the unit gate. No new implementation diagnostics appeared.
 - No external hardware/GUI checks were required or represented as passing.
+
+## Fix round1
+
+Finding: Important review item at sketcheditround.cpp join collection. Mutating the next shifted support's start could make its temporary segment zero length before the next intersection. Reproduced with (0,0) -> (2,0) -> (2,1) -> (4,1), distance +1: supports y=1, x=1, y=2 should join at (1,1) and (1,2). The first joined point overwrote the middle support's start to equal its still-unjoined end, so the next intersection failed. This could also zero the denominator of a following line-circle intersection.
+
+Fix base: ba64b23. Scope: gui/fluid/sketcheditround.cpp, gui/tests/test_sketchedit.cpp, and this appended report only. Minor formatting finding2 was deferred by the controller and was not changed.
+
+Before-fix behavioral regression:
+- Added the exact three-line fixture to sketchedit, asserting successful output, both shared point IDs, and returned middle-edge endpoints exactly (1,1) and (1,2). Existing valid helper also checks no dangling refs and solves a separate copy.
+- Pinned PATH as above, then cmake --build build-21-gui --parallel 2: PASS, exit 0.
+- & build-21-gui/gui/bin/evolver-gui-unit.exe sketchedit: FAIL, exit 1; 224 passed, 1 failed. Exact diagnostic: "offset short middle support succeeds: Offset curves do not meet at a shared end".
+- Evidence preserved: .sdd/redesign/task-37-fix1-red-build.log and .sdd/redesign/task-37-fix1-red-unit.log.
+
+Implementation: preserve const QVector<Curve> shiftedSupports before collecting joins. Every intersection reads these immutable shifted supports; joined endpoint assignments continue into the separate output curves. This preserves the nonzero line direction and the line-circle denominator while leaving joined output topology and refusal checks unchanged. New implementation length: 341 lines. No tolerance change.
+
+After-fix exact commands and key output:
+- $env:PATH = "C:/Qt/Tools/mingw1310_64/bin;C:/Qt/6.8.3/mingw_64/bin;$env:PATH"
+- cmake --build build-21-gui --parallel 2: PASS, exit 0; Built target evolver-gui-unit; Built target evolver-gui.
+- & build-21-gui/gui/bin/evolver-gui-unit.exe sketchedit: PASS, exit 0; 1 suites, 230 passed, 0 failed. New fixture succeeds, has no dangling refs, solves a separate copy, shares both joined ends, and returned joins equal (1,1) and (1,2).
+- ctest --test-dir build-21-gui -R gui-unit --output-on-failure: PASS, exit 0; 1/1 gui-unit passed (14.65 s), 100% tests passed. Underlying unit output: 57 suites, 1749 passed, 0 failed.
+- git diff --check: PASS, no whitespace errors (only Git LF-to-CRLF notices).
+- Evidence: .sdd/redesign/task-37-fix1-build.log, task-37-fix1-unit.log, task-37-fix1-ctest.log; build-21-gui/Testing/Temporary/LastTest.log.
+
+Self-review: reviewed the complete fix diff; immutable support copy is created after all shifts and before any joined endpoint mutation. Both line-line and line-circle intersections now receive the original shifted direction, including closing joins. Direct geometry regression assertions inspect the returned sketch, while solver checks use a separate copy. No unrelated edits, debug remnants, added dependencies, or scope changes. Prior accepted direction convention remains the only documented concern; no required check is blocked.

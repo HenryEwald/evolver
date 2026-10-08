@@ -447,4 +447,16 @@ UNIT_SUITE(sketchedit)
     malformed.entities[0].a = 100;
     u.check(!filletCorner(malformed, 2, 4, "4", &why), "fillet refuses dangling input");
     u.check(!offsetChain(malformed, {0}, 2, &why), "offset refuses dangling input");
+    Sketch shortMiddle;
+    shortMiddle.points = {{0, 0, 0}, {1, 2, 0}, {2, 2, 1}, {3, 4, 1}};
+    shortMiddle.entities = {{0, EntityKind::Line, 0, 1}, {1, EntityKind::Line, 1, 2}, {2, EntityKind::Line, 2, 3}};
+    auto shortOffset = valid(offsetChain(shortMiddle, {0, 1, 2}, 1, &why), "offset short middle support");
+    if (shortOffset) {
+        const auto &first = shortOffset->entities[3];
+        const auto &middle = shortOffset->entities[4];
+        const auto &last = shortOffset->entities[5];
+        u.check(first.b == middle.a && middle.b == last.a, "short middle offset shares both joined ends");
+        u.check(pointAt(*shortOffset, middle.a) == QPointF(1, 1), "short middle offset first join is (1,1)");
+        u.check(pointAt(*shortOffset, middle.b) == QPointF(1, 2), "short middle offset second join is (1,2)");
+    }
 }
