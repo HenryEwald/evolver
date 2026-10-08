@@ -436,6 +436,8 @@ int verifyDesignLayout(Shell &shell, Engine &engine, const QString &directory)
     check(createBox && createBox->isVisible(), "production Box control visible");
     if (createBox)
         QTest::mouseClick(createBox, Qt::LeftButton);
+    if (shell.commandDialog)
+        shell.commandDialog->accept();
     QTest::qWait(150);
     check(!shell.design.features.isEmpty() && !shell.viewport->designScene().triangles.isEmpty(), "nonempty Design has feature geometry");
     browserEvidence("nonempty");

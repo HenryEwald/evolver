@@ -78,6 +78,9 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
         } else {
             ribbonButton(id, "designCreate_" + QString::number(kind) + "Button");
         }
+        if (shell.commandDialog)
+            shell.commandDialog->accept();
+        QTest::qWait(60);
     };
     auto parameter = [&](QString name, QString expression) {
         tab("Modify");

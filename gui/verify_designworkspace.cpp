@@ -87,6 +87,8 @@ int verifyDesignWorkspace(Shell &shell,Engine &engine,const QString &directory)
         check(button && button->isVisible(), "production control designCreate_" + QString::number(kind) + "Button");
         if (button)
             QTest::mouseClick(button, Qt::LeftButton);
+        if (shell.commandDialog)
+            shell.commandDialog->accept();
         QTest::qWait(30);
     };
     auto click = [&](QString name) {
@@ -124,9 +126,10 @@ int verifyDesignWorkspace(Shell &shell,Engine &engine,const QString &directory)
     tab("Modify");
     click("design_placeButton");
     pick({0,0,0.0005});
-    check(shell.designPlaceStage==2&&shell.designMovingFace.feature==box&&shell.designMovingFace.face==0,"synthetic moving bottom face pick");
+    check(shell.commandDialog&&shell.commandDialog->session().context().faces.size()==1&&shell.commandDialog->session().context().faces[0].feature==box&&shell.commandDialog->session().context().faces[0].index==0,"synthetic moving bottom face pick");
     visibility(true);view("top");const int beforePlace=shell.designUndo.count();pick({0.0016,0.0016,0});
-    check(shell.designPlaceStage==0&&shell.designUndo.count()==beforePlace+1&&shell.design.feature(box)->origin.z=="0","Place on face aligns bottom and adds one undo");
+    if(shell.commandDialog)shell.commandDialog->accept();
+    check(shell.designUndo.count()==beforePlace+1&&shell.design.feature(box)->origin.z=="0","Place on face aligns bottom and adds one undo");
     select(box);auto role=shell.findChild<QComboBox *>("designProperty_role");auto fluid=shell.findChild<QComboBox *>("designProperty_fluid");
     check(role&&role->currentText()=="Liquid"&&fluid&&fluid->currentText()=="Water","box Liquid / Water controls");
     select(plate);role=shell.findChild<QComboBox *>("designProperty_role");check(role&&role->currentText()=="Wall","plate Wall control");

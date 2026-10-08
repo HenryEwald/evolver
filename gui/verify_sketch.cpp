@@ -203,6 +203,8 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         check(b && b->isEnabled(), "enabled ribbon action " + id);
         if (b && b->isEnabled())
             QTest::mouseClick(b, Qt::LeftButton);
+        if (shell.commandDialog)
+            shell.commandDialog->accept();
         ++clicks;
         QTest::qWait(50);
     };
@@ -802,6 +804,8 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
     target.face = 1;
     shell.pickDesignFace(moving);
     shell.pickDesignFace(target);
+    if (shell.commandDialog)
+        shell.commandDialog->accept();
     QStringList errors;
     const auto solids = evaluate(shell.design, &errors);
     double volume = 0;

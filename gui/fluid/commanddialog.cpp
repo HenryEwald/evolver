@@ -1,4 +1,5 @@
 #include "commanddialog.h"
+#include "commandwiring.h"
 #include "evaluator.h"
 #include "../shell.h"
 #include "../theme.h"
@@ -75,6 +76,11 @@ CommandDialog::CommandDialog(QWidget *viewportCentre, Shell *owner, Fluid::Comma
     reason->setObjectName("commandDialogReason");
     reason->setWordWrap(true);
     layout->addWidget(reason);
+    measurement = new QLabel(this);
+    measurement->setObjectName("commandDialogMeasurement");
+    measurement->setWordWrap(true);
+    measurement->hide();
+    layout->addWidget(measurement);
     auto buttons = new QHBoxLayout;
     buttons->addStretch(1);
     ok = new QPushButton("OK", this);
@@ -125,6 +131,8 @@ void CommandDialog::addRow(const Fluid::CommandField &field)
         box->setObjectName(name);
         box->addItems(field.choices);
         box->setCurrentIndex(field.choices.indexOf(field.value));
+        // Task 53 enables the wall representation row.
+        box->setEnabled(field.key != "wall_representation");
         connect(box, &QComboBox::activated, this, [this, box, field](int) {
             state.setValue(field.key, box->currentText());
             refresh();
@@ -217,6 +225,8 @@ void CommandDialog::highlightSelection()
 void CommandDialog::setContext(const Fluid::CommandContext &context)
 {
     state.setContext(context);
+    // A fill moves the next pick to the first box still empty.
+    selecting.clear();
     buildRows();
     refresh();
 }
@@ -228,6 +238,13 @@ void CommandDialog::refresh()
     QString why;
     const auto after = state.proposed(&why);
     const bool measure = state.kind() == Fluid::CommandKind::Measure;
+    shell->designHighlights = Fluid::highlightedFaces(state.kind(), state.context());
+    if (measure) {
+        QString measureWhy;
+        const auto result = Fluid::measureSelected(shell->design, state.context(), &measureWhy);
+        measurement->setText(result ? Fluid::describeMeasurement(*result, shell->design) : measureWhy);
+        measurement->show();
+    }
     if (after)
         shell->previewDesign(*after);
     else
@@ -237,6 +254,12 @@ void CommandDialog::refresh()
     ok->setEnabled(measure || after.has_value());
     adjustSize();
     reposition();
+}
+
+void CommandDialog::refreshPreview()
+{
+    if (isVisible())
+        refresh();
 }
 
 void CommandDialog::accept()

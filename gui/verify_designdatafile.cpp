@@ -152,6 +152,8 @@ int verifyDesignDatafile(Shell &shell, Engine &engine, const QString &directory)
         check(button && button->isVisible() && button->isEnabled(), "ribbon control available: " + id);
         if (button)
             QTest::mouseClick(button, Qt::LeftButton);
+        if (shell.commandDialog)
+            shell.commandDialog->accept();
     }
     // Gravity requires contact support: use the production Place on face operation.
     QStringList placementProblems;
@@ -210,7 +212,11 @@ int verifyDesignDatafile(Shell &shell, Engine &engine, const QString &directory)
         QTest::mouseClick(place, Qt::LeftButton);
         shell.pickDesignFace(bottom);
         shell.pickDesignFace(top);
-        check(shell.designPlaceStage == 0, "production Place on face supports Box on Plate");
+        const bool placing = shell.commandDialog && shell.commandDialog->session().context().faces.size() == 2;
+        if (shell.commandDialog)
+            shell.commandDialog->accept();
+        QTest::qWait(10);
+        check(placing && !shell.commandDialog, "production Place on face supports Box on Plate");
     }
     shell.regenerateDatafile(true);
     const auto composed = shell.datafilePanel->text();

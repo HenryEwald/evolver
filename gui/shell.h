@@ -3,6 +3,7 @@
 #include "selection.h"
 #include "viewport.h"
 #include "fluid/fluiddesign.h"
+#include "fluid/commanddialog.h"
 #include "fluid/datafilescene.h"
 #include "fluid/generator.h"
 #include "fluid/results.h"
@@ -165,8 +166,12 @@ public:
     void previewDesign(const Fluid::FluidDesign &after);
     void endDesignPreview();
     bool designPreviewing = false;
+    // Task 45: the active command dialog, and the faces (index -1: a whole feature) it highlights.
+    QPointer<CommandDialog> commandDialog;
+    QVector<Fluid::PickedFace> designHighlights;
+    bool openCommandDialog(const QString &actionId);
+    bool fillTankFromPanel();
     Fluid::DesignScene designViewScene(const Fluid::FluidDesign &shown, QStringList *errors);
-    int designPlaceStage=0;
     Fluid::DesignPick designMovingFace;
     Fluid::FluidDesign designDragBefore;
     void pickDesignFace(const Fluid::DesignPick &);
@@ -182,7 +187,8 @@ public:
     SketchPalette *sketchPalette = nullptr;
     bool sketchCommitting = false;
     int sketchProfileIndex = 0;
-    bool newSketch(Fluid::SketchPlane plane, const QString &offset);
+    bool newSketch(Fluid::SketchPlane plane, const QString &offset, const Fluid::Id &planeRef = Fluid::Id());
+    void fillConstructionPlaneChoices(QWidget *chooser, QLineEdit *offset);
     void editSketch(const Fluid::Id &);
     void finishSketch();
     bool runSketchAction(const QString &);

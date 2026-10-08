@@ -22,6 +22,8 @@ public:
     void setContext(const Fluid::CommandContext &);
     // The selection box the next pick fills; empty when none.
     QString activeSelection() const { return selecting; }
+    // Draws the proposal again after the Shell rendered the current document.
+    void refreshPreview();
     void accept();
     void reject();
     // Called once, after OK (true) or Cancel (false), before the frame goes.
@@ -34,6 +36,7 @@ private:
     Fluid::CommandSession state;
     QFormLayout *rows = nullptr;
     QLabel *reason = nullptr;
+    QLabel *measurement = nullptr;
     QPushButton *ok = nullptr;
     QString selecting;
     QMap<QString, QPushButton *> selectionBoxes;

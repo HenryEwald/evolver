@@ -98,9 +98,9 @@ void CommandSession::clearSelection(const QString &key)
     } else if (key == "axis") {
         commandContext.axisEntity = -1;
         commandContext.axisRef.clear();
-    } else if (key == "moving") {
+    } else if (key == "moving" || key == "first") {
         commandContext.faces.clear();
-    } else if (key == "target") {
+    } else if (key == "target" || key == "second") {
         if (commandContext.faces.size() > 1)
             commandContext.faces.resize(1);
     } else if (key == "tank") {

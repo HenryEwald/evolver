@@ -177,6 +177,8 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
             const int entity = e ? e->axisEntity : c.axisEntity;
             const auto *axis = byId(d.axes, ref);
             out.append(field("axis", "Axis", refAxis && axis ? axis->name : entity >= 0 ? QString("Line %1").arg(entity) : QString(), Field::Selection));
+            // Task 53 maps Feature::wallSurface and enables this row; until then applyCommand ignores it.
+            out.append(field("wall_representation", "Wall representation", "Auto", Field::Choice, { "Auto" }));
         }
         appendOrigin(out, e);
         return out;
@@ -220,6 +222,10 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
         out.append(field("offset", "Offset", p ? p->offset : "0"));
         break;
     }
+    case CommandKind::Measure:
+        out.append(field("first", "First face", c.faces.size() > 0 && c.faces[0].index >= 0 ? QString::number(c.faces[0].index) : QString(), Field::Selection));
+        out.append(field("second", "Second face", c.faces.size() > 1 && c.faces[1].index >= 0 ? QString::number(c.faces[1].index) : QString(), Field::Selection));
+        break;
     case CommandKind::Axis: {
         const auto *a = byId(d.axes, c.edited);
         out.append(field("name", "Name", a ? a->name : QString("Axis %1").arg(d.axes.size() + 1)));

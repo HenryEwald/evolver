@@ -3,6 +3,7 @@
 #include "../ribbon.h"
 #include "../docktitle.h"
 #include "designcommands.h"
+#include "commandwiring.h"
 #include "browseroverlay.h"
 #include "sketchpalette.h"
 #include "../viewporthud.h"
@@ -160,13 +161,14 @@ void Shell::editSketch(const Fluid::Id &id)
     viewport->update();
 }
 
-bool Shell::newSketch(Fluid::SketchPlane plane, const QString &offset)
+bool Shell::newSketch(Fluid::SketchPlane plane, const QString &offset, const Fluid::Id &planeRef)
 {
     Fluid::Sketch s;
     s.id = Authoring::newAuthorId();
     s.name = "Sketch " + QString::number(design.sketches.size() + 1);
     s.plane = plane;
     s.offset = offset;
+    s.planeRef = planeRef;
     if (plane == Fluid::SketchPlane::Face) {
         s.faceFeature = designMovingFace.feature;
         s.faceIndex = designMovingFace.face;
@@ -214,6 +216,32 @@ void Shell::finishSketch()
     renderDesign();
 }
 
+// One button per construction plane of the design; the sketch's own offset adds to the plane's.
+void Shell::fillConstructionPlaneChoices(QWidget *chooser, QLineEdit *offset)
+{
+    auto holder = chooser->findChild<QWidget *>("sketchPlaneConstruction");
+    if (!holder)
+        return;
+    auto layout = holder->layout();
+    while (auto item = layout->takeAt(0)) {
+        delete item->widget();
+        delete item;
+    }
+    for (const auto &plane : design.planes) {
+        auto button = new QPushButton(plane.name, holder);
+        button->setObjectName("sketchPlaneRef_" + plane.id);
+        button->setToolTip("Parallel to " + plane.base.toUpper() + ", offset " + plane.offset);
+        layout->addWidget(button);
+        const auto id = plane.id;
+        const auto base = plane.base == "xz" ? Fluid::SketchPlane::XZ : plane.base == "yz" ? Fluid::SketchPlane::YZ : Fluid::SketchPlane::XY;
+        connect(button, &QPushButton::clicked, this, [this, chooser, offset, id, base] {
+            viewport->setDesignPlanePick(false);
+            newSketch(base, offset->text(), id);
+            chooser->hide();
+        });
+    }
+}
+
 bool Shell::runSketchAction(const QString &id)
 {
     if (id == "design.sketch_new") {
@@ -238,6 +266,11 @@ bool Shell::runSketchAction(const QString &id)
                     chooser->hide();
                 });
             }
+            auto construction = new QWidget(chooser);
+            construction->setObjectName("sketchPlaneConstruction");
+            auto constructionLayout = new QVBoxLayout(construction);
+            constructionLayout->setContentsMargins(0, 0, 0, 0);
+            layout->addWidget(construction);
             auto cancel = new QPushButton("Cancel");
             layout->addWidget(cancel);
             connect(cancel, &QPushButton::clicked, chooser, &QWidget::hide);
@@ -270,6 +303,7 @@ bool Shell::runSketchAction(const QString &id)
             };
         }
         chooser->findChild<QPushButton *>("sketchPlaneFace")->setEnabled(designMovingFace.hit);
+        fillConstructionPlaneChoices(chooser, chooser->findChild<QLineEdit *>("sketchPlaneOffset"));
         chooser->adjustSize();
         chooser->move(qMax(0, viewportCentre->width() - chooser->width() - 12), 12);
         chooser->show();
@@ -499,6 +533,11 @@ void Shell::buildDesignWorkspace()
     buildDatafileDock();
     connect(tree,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem *item) {
         designSelection=item?item->data(0,Qt::UserRole).toString():QString();
+        if(commandDialog) {
+            const auto routed=Fluid::routeBrowserSelection(commandDialog->session().kind(),design,commandDialog->session().context(),designSelection);
+            if(routed)
+                commandDialog->setContext(*routed);
+        }
         if(designSelection.startsWith("datafile/")&&designSelection!="datafile/geometry") {
             showDatafileOwner(designSelection.mid(9),true);
         }
@@ -643,10 +682,8 @@ void Shell::buildDesignWorkspace()
     auto place=edit->addAction("Place on face");
     place->setObjectName("designPlaceOnFace");
     connect(place,&QAction::triggered,this,[this]{
-        if(designMode&&!designSelection.isEmpty()) {
-            designPlaceStage=1;
-            statusBar()->showMessage("Pick the moving feature face, then a target face");
-        }
+        if(designMode&&!designSelection.isEmpty())
+            runDesignAction("design.place");
     });
 }
 
@@ -659,6 +696,8 @@ void Shell::setDesignMode(bool on)
     if (!on)
         QSettings().setValue("layout/design", saveState());
     designMode=on;
+    if (!on && commandDialog)
+        commandDialog->reject();
     if (!on)
         finishSketch();
     viewport->setCameraMode(on?CameraMode::Local:CameraMode::Engine);

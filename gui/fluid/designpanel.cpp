@@ -1,3 +1,4 @@
+#include "commandwiring.h"
 #include "../shell.h"
 #include "designcommands.h"
 #include "datafiledoc.h"
@@ -69,31 +70,14 @@ void Shell::pickDesignFace(const Fluid::DesignPick &pick)
         updateDatafileScene();
         return;
     }
-    if(designPlaceStage==1) {
-        if(pick.feature!=designSelection){statusBar()->showMessage("Pick a face of the selected feature first");return;}
-        designMovingFace=pick;designPlaceStage=2;statusBar()->showMessage("Pick a target face");return;
-    }
-    if(designPlaceStage==2) {
-        if(pick.feature==designMovingFace.feature)return;
-        const auto moving=design.feature(designMovingFace.feature);if(!moving)return;
-        QStringList errors;const auto solids=Fluid::evaluate(design,&errors);const Fluid::Face *a=nullptr,*b=nullptr;
-        for(const auto &s:solids)for(const auto &f:s.faces){if(f.feature==moving->id&&f.index==designMovingFace.face)a=&f;if(f.feature==pick.feature&&f.index==pick.face)b=&f;}
-        if(!a||!b)return;
-        if(a->surface.type!=Fluid::SurfaceType::Plane||b->surface.type!=Fluid::SurfaceType::Plane){statusBar()->showMessage("Place on face needs two planar faces");return;}
-        Fluid::Evaluator e(design);auto evaluated=*moving;
-        auto number=[&](const QString &s,bool length){QString why;return QString::number((length?e.length(s,&why):e.value(s,&why)).value_or(0),'g',17);};
-        evaluated.origin={number(moving->origin.x,true),number(moving->origin.y,true),number(moving->origin.z,true)};
-        evaluated.rotationAxis={number(moving->rotationAxis.x,false),number(moving->rotationAxis.y,false),number(moving->rotationAxis.z,false)};
-        evaluated.rotationDegrees=number(moving->rotationDegrees,false);
-        Fluid::Vec3 centre{};for(auto p:b->loops[0].points)centre=centre+p;centre=centre*(1.0/b->loops[0].points.size());
-        const auto placed=Fluid::placeOnFace(evaluated,*a,*b,centre);auto after=design;
-        for(auto &f:after.features)if(f.id==moving->id){
-            auto length=[&](double value){return QString::number(Fluid::fromSI(Fluid::Quantity::Length,design.units.length,value),'g',17);};
-            f.origin={length(placed.origin.x),length(placed.origin.y),length(placed.origin.z)};
-            f.rotationAxis={QString::number(placed.axis.x,'g',17),QString::number(placed.axis.y,'g',17),QString::number(placed.axis.z,'g',17)};
-            f.rotationDegrees=QString::number(placed.degrees,'g',17);
-        }
-        designPlaceStage=0;applyDesignEdit(after,"Place on face");return;
+    if(commandDialog) {
+        const QString key=commandDialog->activeSelection();
+        if(key.isEmpty())return;
+        QString why;
+        const auto routed=Fluid::routePick(commandDialog->session().kind(),key,design,commandDialog->session().context(),{pick.feature,pick.face},&why);
+        if(!routed){statusBar()->showMessage(why);return;}
+        commandDialog->setContext(*routed);
+        return;
     }
     designMovingFace=pick;designSelection=pick.feature;renderDesign();
 }
@@ -407,6 +391,8 @@ void Shell::renderDesign()
         designPreviewing=false;
         diagnostic->setText((Fluid::Evaluator(design).diagnostics()+errors).join('\n'));
         viewport->setDesignScene(scene);
+        if(commandDialog)
+            commandDialog->refreshPreview();
         viewport->designSelected=sketchEditing.isEmpty()&&design.feature(designSelection)?designSelection:QString();
         if(const auto f=design.feature(designSelection)) {
             Fluid::Evaluator e(design);QString why;
@@ -437,6 +423,16 @@ Fluid::DesignScene Shell::designViewScene(const Fluid::FluidDesign &shown,QStrin
         t.rgba[1]=float(color.greenF());
         t.rgba[2]=float(color.blueF());
     }
+    for(auto &t:scene.triangles) {
+        for(const auto &h:designHighlights) {
+            if(t.feature!=h.feature||(h.index>=0&&t.face!=h.index))
+                continue;
+            const auto color=Theme::tokens(Theme::current()).selection;
+            t.rgba[0]=float(color.redF());
+            t.rgba[1]=float(color.greenF());
+            t.rgba[2]=float(color.blueF());
+        }
+    }
     appendDatafileScene(scene);
     return scene;
 }
@@ -454,13 +450,8 @@ bool Shell::runDesignAction(const QString &id)
                 mode->setCurrentIndex(2);
         return runSketchAction(id);
     }
-    if(id=="design.fill_tank") {
-        const auto tanks=findChild<QComboBox *>("designFillTank"),fluids=findChild<QComboBox *>("designFillFluid");
-        const auto height=findChild<QLineEdit *>("designFillHeight");const auto fraction=findChild<QCheckBox *>("designFillFraction");
-        if(!tanks||!fluids||!height||!fraction)return false;
-        QString why;auto fill=Fluid::tankFill(design,tanks->currentData().toString(),fluids->currentData().toString(),height->text(),fraction->isChecked(),&why);
-        if(!fill){statusBar()->showMessage(why);return false;}auto after=design;after.features.append(*fill);designSelection=fill->id;applyDesignEdit(after,"Fill tank");return true;
-    }
+    if(Fluid::commandForAction(id))
+        return openCommandDialog(id);
     if(id.startsWith("design.study_")) {
         if(!browser)buildDesignWorkspace();
         const auto operation=id.mid(13);
@@ -506,10 +497,6 @@ bool Shell::runDesignAction(const QString &id)
         return showDesignPanel("Study");
     if (operation == "show_results")
         return showDesignPanel("Results");
-    if (operation == "measure" || operation == "offset_plane" || operation == "axis") {
-        statusBar()->showMessage("Arrives in phase R5");
-        return false;
-    }
     if(operation=="new") {
         if(!designUndo.isClean()&&!askDiscard("The Design document has unsaved changes."))return false;
         finishSketch();
@@ -566,35 +553,6 @@ bool Shell::runDesignAction(const QString &id)
         if(!ok)statusBar()->showMessage(why);
         return ok;
     }
-    if(operation.startsWith("create_")) {
-        const int kind=operation.mid(7).toInt();if(kind<0||kind>10)return false;
-        const auto scene=viewport->designScene();double extent=0;for(int i=0;i<3;++i)extent=qMax(extent,scene.high[i]-scene.low[i]);
-        const double length=extent>0?Fluid::fromSI(Fluid::Quantity::Length,design.units.length,extent/4):Fluid::fromSI(Fluid::Quantity::Length,design.units.length,0.001);
-        auto value=[&](double scale=1){return QString::number(length*scale,'g',17);};
-        auto after=design;Fluid::Feature feature;feature.id=Authoring::newAuthorId();feature.kind=Fluid::FeatureKind(kind);feature.name=kinds[kind]+" "+QString::number(design.features.size()+1);
-        feature.role=kind==4||kind==7||kind==8?Fluid::Role::Wall:kind==6?Fluid::Role::PinnedEdge:Fluid::Role::Liquid;
-        for(const auto &f:design.fluids)if(!f.ambient){feature.fluid=f.id;break;}
-        if(kind>=9){const Fluid::Sketch *sketch=nullptr;for(const auto &s:design.sketches)if(s.id==designSelection)sketch=&s;if(!sketch){statusBar()->showMessage("Select a finished sketch profile");return false;}feature.sketch=sketch->id;feature.distance=value();feature.dims={{"profile_index",QString::number(sketchProfileIndex)}};for(auto en:sketch->entities)if(en.construction&&en.kind==Fluid::EntityKind::Line){feature.axisEntity=en.id;break;}}
-        else if(kind==0||kind==4||kind==8){feature.dims={{"width",value()},{"depth",value()},{kind==4?"thickness":"height",value(kind==4?0.1:1)}};if(kind==8)feature.dims["wall"]=value(0.1);}
-        else {feature.dims={{"radius",value(0.5)}};if(kind==1||kind==5||kind==7)feature.dims["height"]=value();if(kind==3)feature.dims["contact_angle"]="90";if(kind==7)feature.dims["wall"]=value(0.1);}
-        after.features<<feature;
-        if(designMovingFace.hit&&designMovingFace.feature==designSelection) {
-            QStringList errors;const auto solids=Fluid::evaluate(after,&errors);const Fluid::Face *moving=nullptr,*target=nullptr;
-            for(const auto &s:solids)for(const auto &f:s.faces){if(f.feature==feature.id&&f.index==0)moving=&f;if(f.feature==designMovingFace.feature&&f.index==designMovingFace.face)target=&f;}
-            if(moving&&target&&moving->surface.type==Fluid::SurfaceType::Plane&&target->surface.type==Fluid::SurfaceType::Plane) {
-                Fluid::Vec3 centre{};for(auto p:target->loops[0].points)centre=centre+p;centre=centre*(1.0/target->loops[0].points.size());
-                const auto placement=Fluid::placeOnFace(feature,*moving,*target,centre);auto &added=after.features.last();
-                auto length=[&](double v){return QString::number(Fluid::fromSI(Fluid::Quantity::Length,design.units.length,v),'g',17);};
-                added.origin={length(placement.origin.x),length(placement.origin.y),length(placement.origin.z)};
-                added.rotationAxis={QString::number(placement.axis.x,'g',17),QString::number(placement.axis.y,'g',17),QString::number(placement.axis.z,'g',17)};added.rotationDegrees=QString::number(placement.degrees,'g',17);
-            }
-        }
-        designMovingFace={};designSelection=feature.id;applyDesignEdit(after,"Create "+kinds[kind]);
-        if(design.features.size()==1)viewport->fit();
-        return true;
-    }
-    if(operation=="move"||operation=="rotate") {viewport->designRotate=operation=="rotate";viewport->update();return true;}
-    if(operation=="place") {if(!design.feature(designSelection))return false;designPlaceStage=1;statusBar()->showMessage("Pick the moving feature face, then a target face");return true;}
     auto after=design;
     if(operation=="duplicate") {
         auto f=design.feature(designSelection);if(!f)return false;auto copy=*f;copy.id=Authoring::newAuthorId();copy.name+=" copy";after.features<<copy;
@@ -860,4 +818,46 @@ void Shell::refreshDesignGhosts()
         for(auto &face:solid.faces){face.surface.point=face.surface.point+offset;for(auto &loop:face.loops)for(auto &p:loop.points)p=p+offset;}
         solid.role=Fluid::Role::Ghost;for(auto &face:solid.faces){face.surface.point=face.surface.point*scale;face.surface.radius*=scale;for(auto &loop:face.loops)for(auto &p:loop.points)p=p*scale;}}
     auto ghost=Fluid::tessellate(solids,Theme::tokens(Theme::current()),{},{});ghost.lines.clear();ghost.pickEdges.clear();viewport->setGhostScene(ghost);
+}
+
+// The Fluid setup panel's own Fill tank form; the ribbon opens the dialog.
+bool Shell::fillTankFromPanel()
+{
+    const auto tanks=findChild<QComboBox *>("designFillTank"),fluids=findChild<QComboBox *>("designFillFluid");
+    const auto height=findChild<QLineEdit *>("designFillHeight");
+    const auto fraction=findChild<QCheckBox *>("designFillFraction");
+    if(!tanks||!fluids||!height||!fraction)return false;
+    QString why;auto fill=Fluid::tankFill(design,tanks->currentData().toString(),fluids->currentData().toString(),height->text(),fraction->isChecked(),&why);
+    if(!fill){statusBar()->showMessage(why);return false;}auto after=design;after.features.append(*fill);designSelection=fill->id;applyDesignEdit(after,"Fill tank");return true;
+}
+
+// Opens the command dialog an action stands for, over the Design viewport.
+bool Shell::openCommandDialog(const QString &actionId)
+{
+    const auto kind=Fluid::commandForAction(actionId);
+    if(!kind)return false;
+    if(!browser)buildDesignWorkspace();
+    if(!designMode)
+        if(auto mode=findChild<QComboBox *>("workspaceMode"))
+            mode->setCurrentIndex(2);
+    if(commandDialog)
+        commandDialog->reject();
+    if(*kind==Fluid::CommandKind::Move||*kind==Fluid::CommandKind::Rotate){
+        viewport->designRotate=*kind==Fluid::CommandKind::Rotate;
+        viewport->update();
+    }
+    const auto context=Fluid::initialContext(*kind,design,designSelection);
+    if((*kind==Fluid::CommandKind::FillTank)&&context.feature.isEmpty()){
+        statusBar()->showMessage("Add a tank first");
+        return false;
+    }
+    commandDialog=new CommandDialog(viewportCentre,this,*kind,context);
+    commandDialog->finished=[this,dialog=QPointer<CommandDialog>(commandDialog)](bool accepted){
+        const auto created=dialog?dialog->session().context().newId:Fluid::Id();
+        designHighlights.clear();
+        if(accepted&&!created.isEmpty()&&design.feature(created))
+            designSelection=created;
+        renderDesign();
+    };
+    return true;
 }

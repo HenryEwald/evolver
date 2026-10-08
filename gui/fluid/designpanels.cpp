@@ -189,7 +189,7 @@ void Shell::buildFluidSetupForm(QFormLayout *form)
     form->addRow(fraction);
     form->addRow(fill);
     connect(fill,&QPushButton::clicked,this,[this] {
-        runDesignAction("design.fill_tank");
+        fillTankFromPanel();
     });
     if(const auto selected=design.feature(designSelection)) {
         auto role=new QComboBox;
