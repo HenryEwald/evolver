@@ -32,8 +32,12 @@ Unit suites (evolver-gui-unit through ctest -R gui-unit)
  49 suites, 1192 passed, 0 failed (R1 ended at 45 suites, 1026). Task 22 fix
  added the valueBoxPlacement suite (15 checks); before it 48 suites, 1177.
 
-Routes (real windows off the desktop, NVIDIA GeForce RTX 4080 SUPER, GL 4.6.0
-NVIDIA 591.86, platform windows; no offscreen, minimal or software renderer).
+Routes (real windows off the desktop, NVIDIA GeForce RTX 5070 Laptop GPU,
+GL 4.6.0 NVIDIA 592.01, platform windows; no offscreen, minimal or software renderer).
+ Hardware provenance corrected during Task 23 reconciliation: the original
+ checkpoint named RTX 4080 SUPER / driver 591.86, but all four committed
+ R2-captures/**/checks.txt renderer headers at 818a3fd identify RTX 5070
+ Laptop GPU / driver 592.01. This corrects metadata only; no routes were rerun.
 Per RD-20 the full route batch, 24-numerical and the package rebuild are
 deferred to R7.
  Final evidence: planning/gui/validation/redesign-task22-fix1-run3 (commit
