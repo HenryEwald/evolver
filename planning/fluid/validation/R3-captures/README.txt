@@ -1,5 +1,11 @@
 R3 review bundle assembled after scoped review of 1177242 (Extra Task 31d)
-User review: pending. No image approval is inferred from automated checks.
+Current capture review: approved by the user on 2026-10-07.
+After the explicit refreshed-capture approval request, the user replied:
+"Looks good, what is next?" Approval covers this refreshed R3 capture bundle
+with the capture types, provenance and limitations recorded below. Supplemental
+compositions retain that label; approval does not make them live screenshots.
+This adds no execution evidence and approves no unverified behavior, whole
+branch or merge. No image approval is inferred from automated checks.
 
 Current visual review sets
  design-layout/: Browser empty/nonempty/folded/scrolled/restored states,
@@ -90,7 +96,8 @@ Copy verification
   type and destination SHA256. All 209 new copies were compared to their
   sources immediately after copying; all 24 historical datafile files retain
   their committed bytes. Historical archived files retain committed bytes.
- This index describes copied evidence; it does not approve the user review.
+ Copy verification describes evidence integrity; the user capture approval
+ recorded above is separate from automated checks.
  Standard git diff --cached --check flags inherited trailing spaces and blank
  EOF lines in raw logs/source snapshots. They are retained byte-identical;
  core.whitespace=-blank-at-eol,-blank-at-eof distinguishes these from other

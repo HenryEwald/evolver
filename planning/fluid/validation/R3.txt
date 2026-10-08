@@ -105,11 +105,12 @@ Open notes
  Offset plane, Axis and Measure await R5; Constraint surface awaits R6.
  Documentation now describes .fe Design documents, editable user source,
  locked generated blocks, Unlink and explicit saved-document Apply.
- R3 awaits review; next: write the R4 plan in a new session after review.
+ Refreshed R3 captures approved on 2026-10-07; whole-branch review remains
+ separate before planning R4.
 
-User review: pending
+Historical original checkpoint user review: pending at that time.
 
-User-requested revisions (extra Task 31a, 2026-10-07; pending re-review)
+User-requested revisions (extra Task 31a, 2026-10-07; then pending re-review)
  Browser now uses one rectangular translucent backing/input panel around
  header, mode chip and visible tree instead of separate row backings. Its
  bounds follow tree expansion, collapse, resize and scroll; folding leaves
@@ -176,4 +177,11 @@ Extra Task 31d capture assembly (documentation only, no new execution)
  lines in raw logs/source snapshots, retained byte-identical; the check with
  core.whitespace=-blank-at-eol,-blank-at-eof passes. No evidence bytes were
  trimmed to conceal those findings.
- R3 remains the user's checkpoint. User review: pending.
+ Current R3 capture review: approved by the user on 2026-10-07.
+ After the explicit refreshed-capture approval request, the user replied:
+ "Looks good, what is next?" This approves the refreshed R3 capture bundle
+ assembled in Extra Task 31d, with capture types and limitations as indexed
+ in R3-captures/README.txt. It adds no execution evidence, does not validate
+ unverified behavior, and does not approve the whole branch or a merge.
+ Earlier pending/revision records above describe their historical state;
+ this approval does not recover missing original approval or provenance.
