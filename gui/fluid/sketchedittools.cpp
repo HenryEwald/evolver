@@ -173,7 +173,15 @@ double SketchController::offsetDistance() const
         return 0;
     if (e->kind == EntityKind::Arc || e->kind == EntityKind::Circle) {
         const QPointF d = cursor - pointAt(current, e->centre);
-        return std::hypot(d.x(), d.y()) - e->radius;
+        const double outward = std::hypot(d.x(), d.y()) - e->radius;
+        if (e->kind == EntityKind::Circle)
+            return outward;
+        // Positive distance is the traversal's left: inward for a
+        // counter-clockwise arc, outward for a clockwise one.
+        auto arcReversed = offsetReversed(current, editEntities, editEntity, false);
+        if (!arcReversed)
+            arcReversed = offsetReversed(current, editEntities, editEntity, true);
+        return arcReversed.value_or(false) ? outward : -outward;
     }
     const QPointF a = pointAt(current, e->a);
     const QPointF d = pointAt(current, e->b) - a;

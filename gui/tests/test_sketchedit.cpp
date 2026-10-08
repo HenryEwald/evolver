@@ -367,6 +367,66 @@ UNIT_SUITE(sketchedit)
         originals.constraints.resize(rectangle.constraints.size());
         u.check(QJsonDocument(originals.toJson()).toJson() == rectangleBytes, "offset retains original geometry and constraints byte for byte");
     }
+    for (const bool clockwise : {true, false}) {
+        Sketch plain;
+        if (clockwise) {
+            plain.points = {{0, 0, 0}, {1, 0, 20}, {2, 40, 20}, {3, 40, 0}};
+        } else {
+            plain.points = {{0, 0, 0}, {1, 40, 0}, {2, 40, 20}, {3, 0, 20}};
+        }
+        plain.entities = {{0, EntityKind::Line, 0, 1}, {1, EntityKind::Line, 1, 2}, {2, EntityKind::Line, 2, 3}, {3, EntityKind::Line, 3, 0}};
+        auto rounded = valid(filletCorner(plain, 2, 4, "4", &why), "fillet winding rectangle");
+        if (!rounded)
+            continue;
+        const QVector<int> chain = {0, 1, 2, 3, 4};
+        const auto roundedBytes = QJsonDocument(rounded->toJson()).toJson();
+        for (const double outward : {2.0, -2.0}) {
+            // The left of a clockwise traversal is outward; of a counter-clockwise one, inward.
+            const double distance = clockwise ? outward : -outward;
+            const QString label = QString(clockwise ? "clockwise" : "counter-clockwise") + (outward > 0 ? " outward" : " inward");
+            auto result = valid(offsetChain(*rounded, chain, distance, &why), "offset filleted rectangle " + label);
+            if (!result)
+                continue;
+            u.check(result->entities.size() == 10 && danglingReferences(*result).isEmpty(), "filleted offset has no dangling refs " + label);
+            QMap<int, int> uses;
+            double minX = 1e9;
+            double maxX = -1e9;
+            double minY = 1e9;
+            double maxY = -1e9;
+            for (int i = 5; i < 10; ++i) {
+                const auto &e = result->entities[i];
+                ++uses[e.a];
+                ++uses[e.b];
+                if (e.kind == EntityKind::Arc) {
+                    u.near(e.radius, 4 + outward, 1e-12, "filleted offset arc radius " + label);
+                    const QPointF radial = pointAt(*result, e.a) - pointAt(*result, e.centre);
+                    u.near(std::hypot(radial.x(), radial.y()), 4 + outward, 1e-9, "filleted offset arc end on circle " + label);
+                    u.near(arcSweep(*result, e), M_PI / 2, 1e-9, "filleted offset arc sweep " + label);
+                    continue;
+                }
+                for (int point : {e.a, e.b}) {
+                    const QPointF p = pointAt(*result, point);
+                    minX = std::min(minX, p.x());
+                    maxX = std::max(maxX, p.x());
+                    minY = std::min(minY, p.y());
+                    maxY = std::max(maxY, p.y());
+                }
+            }
+            bool shared = uses.size() == 5;
+            for (auto it = uses.begin(); it != uses.end(); ++it)
+                shared &= it.value() == 2;
+            u.check(shared, "filleted offset ring shares every end " + label);
+            u.near(maxX - minX, 40 + 2 * outward, 1e-9, "filleted offset width " + label);
+            u.near(maxY - minY, 20 + 2 * outward, 1e-9, "filleted offset height " + label);
+        }
+        u.check(QJsonDocument(rounded->toJson()).toJson() == roundedBytes, "filleted offset input unchanged");
+    }
+    {
+        const QString before = QJsonDocument(rectangle.toJson()).toJson();
+        u.check(!offsetChain(rectangle, {0, 2, 1, 3}, -12, &why) && why.contains("reverse"), "large inward offset that would flip the short sides refused");
+        u.check(QJsonDocument(rectangle.toJson()).toJson() == before, "reversed offset leaves input unchanged");
+        u.check(offsetChain(rectangle, {0, 2, 1, 3}, -9, &why).has_value(), "inward offset that stays valid is accepted");
+    }
     Sketch circle;
     circle.points = {{0, 3, 5}};
     circle.entities = {{0, EntityKind::Circle, -1, -1, 0, 6}};
@@ -384,30 +444,32 @@ UNIT_SUITE(sketchedit)
     Sketch mixed;
     mixed.points = {{0, 0, 0}, {1, 2, 0}, {2, 0, 2}};
     mixed.entities = {{0, EntityKind::Line, 0, 1}, {1, EntityKind::Arc, 1, 2, 0, 2}};
-    auto mixedOffset = valid(offsetChain(mixed, {0, 1}, 1, &why), "offset line arc chain");
+    auto mixedOffset = valid(offsetChain(mixed, {0, 1}, -1, &why), "offset line arc chain");
     if (mixedOffset) {
         const auto &line = mixedOffset->entities[2];
         const auto &arc = mixedOffset->entities[3];
         u.check(line.b == arc.a, "offset line arc has shared end");
-        u.near(pointAt(*mixedOffset, line.a).y(), 1, 1e-12, "offset open line uses left normal");
+        u.near(pointAt(*mixedOffset, line.a).y(), -1, 1e-12, "offset open line moves along the left normal");
         u.near(pointAt(*mixedOffset, arc.a).x(), std::sqrt(8.0), 1e-12, "offset line arc nearest intersection");
         const QPointF radial = pointAt(*mixedOffset, arc.a) - pointAt(*mixedOffset, arc.centre);
         u.near(std::hypot(radial.x(), radial.y()), 3, 1e-12, "offset arc shared end remains on circle");
-        u.near(arc.radius, 3, 1e-12, "offset arc signed radius");
+        u.near(arc.radius, 3, 1e-12, "offset arc moved to the left of a counter-clockwise traversal changes radius by -d");
         u.check(mixedOffset->constraints.size() == 2 && mixedOffset->constraints.last().kind == ConstraintKind::Concentric, "offset mixed constraints");
     }
     const auto mixedBytes = QJsonDocument(mixed.toJson()).toJson();
-    u.check(!offsetChain(mixed, {0, 1}, -1.5, &why) && why.contains("shared end"), "impossible line arc offset join refused");
+    u.check(!offsetChain(mixed, {0, 1}, 1.5, &why) && why.contains("shared end"), "impossible line arc offset join refused");
     u.check(QJsonDocument(mixed.toJson()).toJson() == mixedBytes, "impossible mixed offset leaves input unchanged");
     Sketch arcChain;
-    arcChain.points = {{0, 0, 0}, {1, 2, 0}, {2, 0, 2}, {3, -2, 0}};
-    arcChain.entities = {{0, EntityKind::Arc, 1, 2, 0, 2}, {1, EntityKind::Arc, 3, 2, 0, 2}};
+    arcChain.points = {{0, 0, 0}, {1, 2, 0}, {2, 0, 2}, {3, -2, 4}, {4, 0, 4}};
+    arcChain.entities = {{0, EntityKind::Arc, 1, 2, 0, 2}, {1, EntityKind::Arc, 3, 2, 4, 2}};
     auto arcOffset = valid(offsetChain(arcChain, {0, 1}, 1, &why), "offset reversed arc chain");
     if (arcOffset) {
         const auto &first = arcOffset->entities[2];
         const auto &second = arcOffset->entities[3];
         u.check(first.b == second.b, "reversed offset arc retains orientation and shared end");
-        u.near(pointAt(*arcOffset, first.b).y(), 3, 1e-12, "offset concentric arcs shared end");
+        u.near(first.radius, 1, 1e-12, "counter-clockwise arc shrinks by d");
+        u.near(second.radius, 3, 1e-12, "clockwise (reversed) arc grows by d");
+        u.near(pointAt(*arcOffset, first.b).y(), 1, 1e-12, "offset concentric arcs shared end");
         u.near(arcSweep(*arcOffset, second), arcSweep(arcChain, arcChain.entities[1]), 1e-12, "offset preserves reversed arc CCW sweep");
     }
     Sketch openChain;

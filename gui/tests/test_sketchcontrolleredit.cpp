@@ -1,6 +1,7 @@
 // R4 controller edit budgets: synthetic canvas and value-box events.
 #include "unit.h"
 #include "fluid/sketchcontroller.h"
+#include "fluid/sketchedit.h"
 #include "fluid/sketchgeom.h"
 #include <QJsonDocument>
 using namespace Fluid;
@@ -179,6 +180,34 @@ UNIT_SUITE(sketchControllerEdit)
                 u.near(pointAt(h.latest, e.b).y(), y, 1e-12, "reversed-edge Offset end follows cursor side");
             }
             u.check(danglingReferences(h.latest).isEmpty(), "reversed-edge Offset leaves no dangling references");
+        }
+    }
+    {
+        Sketch plain;
+        plain.points = {{0, 0, 0}, {1, 0, 20}, {2, 40, 20}, {3, 40, 0}};
+        plain.entities = {{0, EntityKind::Line, 0, 1}, {1, EntityKind::Line, 1, 2}, {2, EntityKind::Line, 2, 3}, {3, EntityKind::Line, 3, 0}};
+        const auto rounded = filletCorner(plain, 2, 4, "4", nullptr);
+        u.check(rounded.has_value(), "fillet for arc-side offset");
+        if (rounded) {
+            for (const QPointF cursor : {QPointF(41, 21), QPointF(37, 17)}) {
+                const bool outward = cursor.x() > 38;
+                EditHarness h(*rounded);
+                h.controller.setTool(SketchTool::Offset);
+                h.click({36 + std::sqrt(8.0), 16 + std::sqrt(8.0)});
+                h.controller.move(cursor, Qt::NoModifier);
+                u.check(h.controller.setInput(0, "2") && h.enter() && h.commits == 1, "Offset picked on a fillet arc commits once");
+                double minX = 1e9;
+                double maxX = -1e9;
+                for (int i = 5; i < h.latest.entities.size(); ++i) {
+                    const auto &e = h.latest.entities[i];
+                    if (e.kind != EntityKind::Line)
+                        continue;
+                    minX = std::min(minX, pointAt(h.latest, e.a).x());
+                    maxX = std::max(maxX, pointAt(h.latest, e.a).x());
+                }
+                u.near(maxX - minX, outward ? 44 : 36, 1e-9, "arc-picked Offset follows the cursor side");
+                u.check(danglingReferences(h.latest).isEmpty(), "arc-picked Offset leaves no dangling references");
+            }
         }
     }
     {

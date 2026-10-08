@@ -242,7 +242,7 @@ std::optional<Sketch> offsetChain(const Sketch &s, const QVector<int> &entities,
         for (int point : entityPointIds(*e))
             if (!finite(pointAt(s, point)))
                 return refuse(why, "Offset geometry is not finite");
-        if (e->kind != EntityKind::Line && (!std::isfinite(e->radius) || e->radius <= 0 || e->radius + distance <= 0 || !std::isfinite(e->radius + distance)))
+        if (e->kind == EntityKind::Circle && (!std::isfinite(e->radius) || e->radius <= 0 || e->radius + distance <= 0 || !std::isfinite(e->radius + distance)))
             return refuse(why, "Offset radius must remain positive and finite");
     }
     QVector<Edge> edges = ordered(s, entities, false);
@@ -277,7 +277,13 @@ std::optional<Sketch> offsetChain(const Sketch &s, const QVector<int> &entities,
             curve.b = b + shift;
         } else {
             curve.centre = pointAt(s, e.centre);
-            curve.radius = e.radius + distance;
+            // The signed distance moves every entity to the traversal's left:
+            // a counter-clockwise arc shrinks by d, a clockwise one grows by d.
+            // A lone circle has no traversal; positive d grows it.
+            const double change = e.kind == EntityKind::Arc && !edge.reversed ? -distance : distance;
+            curve.radius = e.radius + change;
+            if (!std::isfinite(curve.radius) || curve.radius <= 0)
+                return refuse(why, "Offset radius must remain positive and finite");
             if (e.kind == EntityKind::Arc) {
                 const QPointF a = pointAt(s, edge.start()) - curve.centre;
                 const QPointF b = pointAt(s, edge.end()) - curve.centre;
@@ -306,6 +312,13 @@ std::optional<Sketch> offsetChain(const Sketch &s, const QVector<int> &entities,
                 nearest = hit;
         curves[i].b = nearest;
         curves[j].a = nearest;
+    }
+    for (int i = 0; i < edges.size(); ++i) {
+        if (!curves[i].line)
+            continue;
+        const QPointF original = pointAt(s, edges[i].end()) - pointAt(s, edges[i].start());
+        if (QPointF::dotProduct(curves[i].b - curves[i].a, original) <= 0)
+            return refuse(why, "Offset would reverse an edge");
     }
     Sketch after = s;
     Ids ids(s);
