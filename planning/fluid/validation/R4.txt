@@ -1,0 +1,76 @@
+R4 - Sketch tools (2026-10-08)
+Branch: claude/modeling-fusion-visual-editing-286m6z (continues design-redesign).
+Spec: planning/fluid/2026-10-06-design-workspace-redesign-design.md; plan:
+planning/fluid/2026-10-08-design-workspace-r4-r7-plan.md. No change under src/,
+to the bridge or to protocol v1. Nothing was merged, published or packaged.
+
+Commits (git log --oneline 06b34d1..HEAD, before this checkpoint commit)
+Task 32 Spline entity, point ids, shared sampling: 55bcf63
+Task 33 Splines in solver, snaps, selection, profiles; curvature: 353bccc
+Task 34 Create tools (centre rectangle, circles, arcs, point): 813d50d
+Task 35 Create tools (polygon, slot, spline): 813d50d (with 34)
+ Fix e839b89 (spline geometry consistency, create-tool regressions), 638c406
+ (point-on-spline and spline-less curvature refusals)
+Task 36 Trim, extend, break: 6786fc9, a4e2f5e
+Task 37 Fillet and offset: ba64b23, 606c016; fix ef0bec9
+Task 38 Mirror, pattern, project: 8fb40a1
+Task 39 Controller edit tools: 2d00c92, 14eedcc; fix ef0bec9
+ Also: 9e1e169 prompts update; c3b3d04 notes (outside the plan, not reviewed);
+ 2d610ef build guard so evolver-gui compiles on non-Windows
+Task 40 Ribbon, drawing and route for the sketch tools: 6847b22
+Task 40a Well-constrained slots, slot Width box placement: f045d3c, 06542ca
+ (f045d3c was reworked by 06542ca, see Rulings)
+
+Review state
+ Tasks 32-39 were implemented before a ledger existed for them (Windows kit
+ session for 36-39); reviewed as packages 06b34d1..e839b89 and
+ e839b89..14eedcc. 32-35: spec FAIL / quality CHANGES, 1 fix round, re-review
+ clean. 36-39: spec PASS / quality CHANGES, 1 fix round, re-review clean.
+ Task 40: spec PASS, quality APPROVED (5 minor deferred). Task 40a: spec PASS,
+ quality APPROVED. All tasks reviewed clean. Minor findings stay deferred in
+ the ledger.
+
+Unit suites (development build, Linux, Qt 6.8.3 conda-forge, Xvfb)
+ ctest --test-dir build-21-gui -R gui-unit --output-on-failure:
+ 1/1 Passed, 60.50 s.
+ evolver-gui-unit: 60 suites, 2154 passed, 0 failed.
+
+Routes (DEVELOPMENT ONLY: Linux Xvfb, llvmpipe, bin/evolver-engine Linux)
+ --verify-sketch-tools: 174 PASS, 3 FAIL, in
+  planning/fluid/validation/R4-captures/dev-linux-xvfb. The 3 failures are
+  environmental: "real engine ready", "real window exposed off desktop"
+  (needs the windows platform), "real hardware OpenGL" (llvmpipe).
+ --verify-sketch (regression dev check, not committed): 124 PASS, 5 FAIL: the
+  same 3 environmental ones plus "production Apply validates and reloads" and
+  "CG through shared dispatcher". These two are not yet explained; they follow
+  the engine-ready failure on this platform and must be rechecked on the
+  pinned kit (not shown to be regressions or non-regressions here).
+ Captures are not gate evidence (see R4-captures/README.txt).
+
+Known dev-platform issue
+ Linux exit abort "malloc_consolidate(): unaligned fastbin chunk detected"
+ after routes finish (exit 134). It also happens on the base commit with
+ existing routes; unknown whether it occurs on Windows.
+
+Still to run on the pinned Windows kit (Qt 6.8.3 win64_mingw, GCC 13.1.0)
+ - --verify-sketch-tools real-window run, captures at scale 1
+ - the regression batch (planning/gui/validation/regressions.ps1)
+ - design-start and sketch routes on Windows (and the two --verify-sketch
+   failures above)
+ - R7 items per RD-20 (full batch, numerical comparison, package rebuild)
+
+Rulings that changed behaviour
+ - Offset sign convention: a signed distance moves every chain entity to the
+   traversal's left; a counter-clockwise arc changes radius by -d, clockwise
+   by +d; a lone circle by +d. Large reversed offsets are refused.
+ - Shared-point line-arc Tangent row: when a line and an arc/circle share a
+   point id the row is the perpendicularity residual dot(line direction,
+   shared point - centre), normalised; otherwise the distance row. Fixes
+   Redundant on tangent arcs, fillets and slots.
+ - Slot fix (40a): slot keeps four Tangent rows and Equal; the construction-
+   radii workaround in f045d3c was reverted; Width box placed off the cursor
+   path.
+ - verify_usability build guard: Q_OS_WIN guard with a non-Windows
+   workingSetMB fallback (2d610ef); Windows behaviour unchanged.
+
+Checkpoint R4: awaiting user review of R4-captures/

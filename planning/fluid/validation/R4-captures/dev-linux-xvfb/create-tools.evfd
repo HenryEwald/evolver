@@ -1,0 +1,537 @@
+{
+    "angles": [
+    ],
+    "features": [
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "1.204",
+            "id": "b6887620-dc43-447c-9b9a-4a108f990dec",
+            "name": "Air",
+            "source": "CRC Handbook of Chemistry and Physics",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "998.21",
+            "id": "ed2ef7d1-afb0-46ea-8a3b-e886ce18faf8",
+            "name": "Water",
+            "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+            "tension": "72.75"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": false,
+        "magnitude": "9.80665"
+    },
+    "id": "8b2aca92-5bc0-4cf0-b077-5112ee546ce0",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.25"
+    },
+    "name": "Untitled design",
+    "parameters": [
+    ],
+    "sketches": [
+        {
+            "constraints": [
+                {
+                    "expression": "0,0",
+                    "id": 0,
+                    "kind": "fixed",
+                    "refs": [
+                        0
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 1,
+                    "kind": "horizontal",
+                    "refs": [
+                        0
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 2,
+                    "kind": "vertical",
+                    "refs": [
+                        1
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 3,
+                    "kind": "horizontal",
+                    "refs": [
+                        2
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 4,
+                    "kind": "vertical",
+                    "refs": [
+                        3
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 5,
+                    "kind": "midpoint",
+                    "refs": [
+                        1,
+                        4
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 6,
+                    "kind": "point_on_entity",
+                    "refs": [
+                        7,
+                        6
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 7,
+                    "kind": "point_on_entity",
+                    "refs": [
+                        8,
+                        6
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 8,
+                    "kind": "point_on_entity",
+                    "refs": [
+                        9,
+                        6
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 9,
+                    "kind": "point_on_entity",
+                    "refs": [
+                        10,
+                        6
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 10,
+                    "kind": "point_on_entity",
+                    "refs": [
+                        11,
+                        6
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 11,
+                    "kind": "equal",
+                    "refs": [
+                        7,
+                        8
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 12,
+                    "kind": "equal",
+                    "refs": [
+                        7,
+                        9
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 13,
+                    "kind": "equal",
+                    "refs": [
+                        7,
+                        10
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 14,
+                    "kind": "equal",
+                    "refs": [
+                        7,
+                        11
+                    ]
+                },
+                {
+                    "expression": "-",
+                    "id": 15,
+                    "kind": "tangent",
+                    "refs": [
+                        12,
+                        14
+                    ]
+                },
+                {
+                    "expression": "-",
+                    "id": 16,
+                    "kind": "tangent",
+                    "refs": [
+                        12,
+                        15
+                    ]
+                },
+                {
+                    "expression": "-",
+                    "id": 17,
+                    "kind": "tangent",
+                    "refs": [
+                        13,
+                        14
+                    ]
+                },
+                {
+                    "expression": "-",
+                    "id": 18,
+                    "kind": "tangent",
+                    "refs": [
+                        13,
+                        15
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 19,
+                    "kind": "equal",
+                    "refs": [
+                        14,
+                        15
+                    ]
+                }
+            ],
+            "entities": [
+                {
+                    "a": 2,
+                    "b": 3,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 0,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 3,
+                    "b": 4,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 1,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 4,
+                    "b": 5,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 2,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 5,
+                    "b": 2,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 3,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 2,
+                    "b": 4,
+                    "centre": -1,
+                    "construction": true,
+                    "id": 4,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 3,
+                    "b": 5,
+                    "centre": -1,
+                    "construction": true,
+                    "id": 5,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": -1,
+                    "b": -1,
+                    "centre": 6,
+                    "construction": true,
+                    "id": 6,
+                    "kind": "circle",
+                    "radius": 15
+                },
+                {
+                    "a": 7,
+                    "b": 8,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 7,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 8,
+                    "b": 9,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 8,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 9,
+                    "b": 10,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 9,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 10,
+                    "b": 11,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 10,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 11,
+                    "b": 7,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 11,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 14,
+                    "b": 15,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 12,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 16,
+                    "b": 17,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 13,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 16,
+                    "b": 15,
+                    "centre": 13,
+                    "construction": false,
+                    "id": 14,
+                    "kind": "arc",
+                    "radius": 20
+                },
+                {
+                    "a": 14,
+                    "b": 17,
+                    "centre": 12,
+                    "construction": false,
+                    "id": 15,
+                    "kind": "arc",
+                    "radius": 20
+                },
+                {
+                    "a": 12,
+                    "b": 13,
+                    "centre": -1,
+                    "construction": true,
+                    "id": 16,
+                    "kind": "line",
+                    "radius": 0
+                },
+                {
+                    "a": 18,
+                    "b": 21,
+                    "centre": -1,
+                    "construction": false,
+                    "fit": [
+                        18,
+                        19,
+                        20,
+                        21
+                    ],
+                    "handles": [
+                        -1,
+                        -1,
+                        -1,
+                        -1
+                    ],
+                    "id": 17,
+                    "kind": "spline",
+                    "radius": 0
+                }
+            ],
+            "face_feature": "",
+            "face_index": -1,
+            "id": "f67d50e5-48bb-4455-8b3d-b4db677e933a",
+            "name": "Sketch 1",
+            "offset": "0",
+            "plane": "xy",
+            "points": [
+                {
+                    "id": 0,
+                    "x": 0,
+                    "y": 0
+                },
+                {
+                    "id": 1,
+                    "x": -90,
+                    "y": 40
+                },
+                {
+                    "id": 2,
+                    "x": -110,
+                    "y": 25
+                },
+                {
+                    "id": 3,
+                    "x": -70,
+                    "y": 25
+                },
+                {
+                    "id": 4,
+                    "x": -70,
+                    "y": 55
+                },
+                {
+                    "id": 5,
+                    "x": -110,
+                    "y": 55
+                },
+                {
+                    "id": 6,
+                    "x": -30,
+                    "y": 40
+                },
+                {
+                    "id": 7,
+                    "x": -15,
+                    "y": 40
+                },
+                {
+                    "id": 8,
+                    "x": -25.364745084375787,
+                    "y": 54.265847744427305
+                },
+                {
+                    "id": 9,
+                    "x": -42.13525491562421,
+                    "y": 48.8167787843871
+                },
+                {
+                    "id": 10,
+                    "x": -42.135254915624216,
+                    "y": 31.183221215612903
+                },
+                {
+                    "id": 11,
+                    "x": -25.36474508437579,
+                    "y": 25.734152255572695
+                },
+                {
+                    "id": 12,
+                    "x": 10,
+                    "y": 40
+                },
+                {
+                    "id": 13,
+                    "x": 40,
+                    "y": 40
+                },
+                {
+                    "id": 14,
+                    "x": 10,
+                    "y": 60
+                },
+                {
+                    "id": 15,
+                    "x": 40,
+                    "y": 60
+                },
+                {
+                    "id": 16,
+                    "x": 40,
+                    "y": 20
+                },
+                {
+                    "id": 17,
+                    "x": 10,
+                    "y": 20
+                },
+                {
+                    "id": 18,
+                    "x": -110,
+                    "y": -10
+                },
+                {
+                    "id": 19,
+                    "x": -90,
+                    "y": 5
+                },
+                {
+                    "id": 20,
+                    "x": -70,
+                    "y": -15
+                },
+                {
+                    "id": 21,
+                    "x": -50,
+                    "y": 0
+                },
+                {
+                    "id": 22,
+                    "x": -10,
+                    "y": -40
+                }
+            ]
+        }
+    ],
+    "study": {
+        "iterations": 20,
+        "refinements": 3,
+        "tolerance": "1e-7"
+    },
+    "tensions": [
+    ],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m"
+    }
+}

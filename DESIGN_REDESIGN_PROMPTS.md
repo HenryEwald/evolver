@@ -313,14 +313,21 @@ Updated 2026-10-08. Branch `claude/modeling-fusion-visual-editing-286m6z`
 | 33 Splines in solver, snaps, selection, profiles; curvature | complete (no ledger review) | 353bccc |
 | 34 Create tools: centre rectangle, circles, arcs, point | complete (no ledger review) | 813d50d |
 | 35 Create tools: polygon, slot, spline | complete with 34 (no ledger review) | 813d50d |
-| 36-63 | open; next is Task 36 (trim, extend, break) | |
+| 36 Trim, extend, break | complete, reviewed clean | 6786fc9, a4e2f5e |
+| 37 Fillet and offset | complete, reviewed clean | ba64b23, 606c016, ef0bec9 |
+| 38 Mirror, pattern, project | complete, reviewed clean | 8fb40a1 |
+| 39 Controller edit tools | complete, reviewed clean | 2d00c92, 14eedcc, ef0bec9 |
+| 40 Sketch ribbon, drawing, route | complete, reviewed clean | 6847b22 |
+| 40a Well-constrained slots | complete, reviewed clean | f045d3c, 06542ca |
+| 41 Checkpoint R4 | evidence and dev captures written; awaiting user review | this checkpoint's commit |
+| 42-63 | open; next is Task 42 after R4 approval | |
 
-Tasks 32-35 were implemented in one Claude Code session on Linux (Qt 6.8.3
-from conda-forge, the Linux engine and CLI) without the separate reviewer
-loop: run prompt 6 on `review-package.ps1 -Base 06b34d1 -Head 813d50d` before
-or with Task 36's review. Their unit suites pass there (56 suites, 1479
-checks); no real-window route covers them yet (Task 40 adds
-`--verify-sketch-tools`), and the new tools are not on the ribbon until Task
-40. A Linux Xvfb run of the existing design-start route aborted at exit with
-`malloc_consolidate(): unaligned fastbin chunk detected`; it is not yet known
-whether this also happens on Windows.
+Tasks 36-39 were implemented by a session on the pinned Windows kit after this
+section was first written, and Tasks 32-40a have since been reviewed in the
+ledger loop (all clean, fix rounds recorded in R4.txt). The ledger now lives in
+`.sdd/redesign/progress.md` on this machine; it is never committed. Unit suites
+pass on the Linux development build (60 suites, 2154 checks). The sketch-tools
+route has run only as a development check on Linux Xvfb; the Windows
+real-window run and the regression batch are still to run. A Linux exit abort
+`malloc_consolidate(): unaligned fastbin chunk detected` also occurs on the
+base commit; it is not known whether it happens on Windows.
