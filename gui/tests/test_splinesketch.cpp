@@ -121,6 +121,21 @@ UNIT_SUITE(splineSketch)
         QString why;
         auto refused = constraintsForSelection(s, ConstraintKind::Equal, {{}, {0}, {}}, 0, &why);
         u.check(refused.isEmpty() && why.contains("Splines"), "splines refuse constraints other than tangent and curvature");
+        u.check(why.contains("Constrain a fit point instead"), "the selection refusal tells the user to constrain a fit point: " + why);
+        {
+            Sketch onSpline = s;
+            onSpline.constraints.append({nextConstraintId(onSpline), ConstraintKind::PointOnEntity, {3, 0}, {}});
+            const auto onResult = solve(onSpline, evaluator);
+            u.check(onResult.status == SketchStatus::Conflicting, "the solver refuses a point on a spline");
+        }
+        {
+            Sketch noSpline;
+            noSpline.points = {{0, 0, 0}, {1, 4, 0}, {2, 0, 0}, {3, 2, 2}, {4, 0, 2}};
+            noSpline.entities = {{0, EntityKind::Line, 0, 1}, {1, EntityKind::Arc, 3, 4, 2, 0}};
+            noSpline.constraints.append({nextConstraintId(noSpline), ConstraintKind::Curvature, {0, 1}, "end,start,+"});
+            const auto curveResult = solve(noSpline, evaluator);
+            u.check(curveResult.status == SketchStatus::Conflicting, "a curvature constraint without a spline is refused, not read out of bounds");
+        }
         refused = constraintsForSelection(s, ConstraintKind::Coincident, {{3}, {0}, {}}, 0, &why);
         u.check(refused.isEmpty(), "a point cannot be put on a spline");
         SnapQuery query;

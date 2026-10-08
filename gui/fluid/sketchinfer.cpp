@@ -168,7 +168,7 @@ QVector<SketchConstraint> constraintsForSelection(const Sketch &s, ConstraintKin
         result << SketchConstraint{next++, k, refs, expression};
     };
     if (!splines.isEmpty() && kind != ConstraintKind::Tangent && kind != ConstraintKind::Curvature)
-        return refuse("Splines take tangent and curvature constraints; constrain their fit points for the rest");
+        return refuse("Splines take only tangent and curvature constraints. Constrain a fit point instead");
     if (kind == ConstraintKind::Tangent || kind == ConstraintKind::Curvature) {
         if (splines.isEmpty() && kind == ConstraintKind::Curvature)
             return refuse("Select a spline and a line, arc, circle or spline that meets it");

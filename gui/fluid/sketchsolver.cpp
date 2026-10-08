@@ -133,6 +133,12 @@ SolveResult solve(Sketch &s, const Evaluator &e, const SolveOptions &options) {
                 std::swap(first, second);
                 std::swap(firstIndex, secondIndex);
             }
+            if (first.kind != EntityKind::Spline) {
+                std::swap(first, second);
+                std::swap(firstIndex, secondIndex);
+            }
+            if (first.kind != EntityKind::Spline)
+                throw std::runtime_error("a tangent or curvature join needs a spline");
             const End a = splineEnd(first, chooseEnd(c, firstIndex, first, second));
             if (second.kind == EntityKind::Line) {
                 const P d = direction(second.id);
@@ -180,7 +186,7 @@ SolveResult solve(Sketch &s, const Evaluator &e, const SolveOptions &options) {
                 else {auto rr=radius(a.id)-radius(b.id);if(rr.v<0)rr=rr*constant(-1);row(length(point(a.centre)-point(b.centre))-(c.expression=="internal"?rr:radius(a.id)+radius(b.id)));}break;}
             case ConstraintKind::Equal:{auto a=entity(ref(0)),b=entity(ref(1));if(a.kind==EntityKind::Line&&b.kind==EntityKind::Line)row(length(direction(a.id))-length(direction(b.id)));else row(radius(a.id)-radius(b.id));break;}
             case ConstraintKind::Symmetric:{auto p=point(ref(0)),q=point(ref(1));auto a=entity(ref(2));auto d=direction(a.id);P mid{(p.x+q.x)/constant(2),(p.y+q.y)/constant(2)};row(cross(d,mid-point(a.a))/length(d));row(dot(q-p,d)/length(d));break;}
-            case ConstraintKind::PointOnEntity:{auto a=entity(ref(1));if(a.kind==EntityKind::Spline)throw std::runtime_error("point on a spline");auto p=point(ref(0));if(a.kind==EntityKind::Line){auto d=direction(a.id);row(cross(d,p-point(a.a))/length(d));}else row(length(p-point(a.centre))-radius(a.id));break;}
+            case ConstraintKind::PointOnEntity:{auto a=entity(ref(1));if(a.kind==EntityKind::Spline)throw std::runtime_error("point on a spline: Constrain a fit point instead");auto p=point(ref(0));if(a.kind==EntityKind::Line){auto d=direction(a.id);row(cross(d,p-point(a.a))/length(d));}else row(length(p-point(a.centre))-radius(a.id));break;}
             case ConstraintKind::Distance:case ConstraintKind::HorizontalDistance:case ConstraintKind::VerticalDistance:{auto p=point(ref(1))-point(ref(0));auto d=dimension(c.expression);if(c.kind==ConstraintKind::Distance&&d.v<=0)throw std::runtime_error("distance must be positive");row((c.kind==ConstraintKind::Distance?length(p):c.kind==ConstraintKind::HorizontalDistance?p.x:p.y)-d);break;}
             case ConstraintKind::Radius:case ConstraintKind::Diameter:{auto d=dimension(c.expression);if(d.v<=0)throw std::runtime_error("radius must be positive");row(radius(ref(0))*constant(c.kind==ConstraintKind::Diameter?2:1)-d);break;}
             case ConstraintKind::Angle:{auto a=direction(ref(0)),b=direction(ref(1));D r=angle(cross(a,b),dot(a,b))-dimension(c.expression)*constant(M_PI/180);r.v=std::remainder(r.v,2*M_PI);row(r);break;}
