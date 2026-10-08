@@ -5,11 +5,25 @@
 namespace Fluid {
 enum class SketchPlane { XY, XZ, YZ, Face };
 struct SketchPoint { int id; double x, y; };
-enum class EntityKind { Line, Arc, Circle };
-struct SketchEntity { int id; EntityKind kind; int a=-1,b=-1,centre=-1; double radius=0; bool construction=false; };
+enum class EntityKind { Line, Arc, Circle, Spline };
+struct SketchEntity {
+    int id;
+    EntityKind kind;
+    int a = -1;
+    int b = -1;
+    int centre = -1;
+    double radius = 0;
+    bool construction = false;
+    // R4 (RD-9): a spline passes through its fit points in order, with
+    // a == fit.first() and b == fit.last(); a closed spline has a == b.
+    // handles[i] is the tangent handle point of fit[i], or -1 (automatic).
+    QVector<int> fit;
+    QVector<int> handles;
+    bool projected = false;              // fixed copy of design face edges (Project)
+};
 enum class ConstraintKind { Coincident, Horizontal, Vertical, Parallel, Perpendicular, Tangent, Equal, Symmetric, Fixed,
     PointOnEntity, Distance, HorizontalDistance, VerticalDistance, Radius, Diameter, Angle,
-    Midpoint, Concentric, Collinear };
+    Midpoint, Concentric, Collinear, Curvature };
 struct SketchConstraint {
     int id;
     ConstraintKind kind;

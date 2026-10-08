@@ -5,11 +5,45 @@
 #include <limits>
 namespace Fluid {
 static const QStringList planes={"xy","xz","yz","face"};
-static const QStringList kinds={"line","arc","circle"};
+static const QStringList kinds={"line","arc","circle","spline"};
 static const QStringList constraintNames={"coincident","horizontal","vertical","parallel","perpendicular","tangent","equal","symmetric","fixed",
     "point_on_entity","distance","horizontal_distance","vertical_distance","radius","diameter","angle",
-    "midpoint","concentric","collinear"};
+    "midpoint","concentric","collinear","curvature"};
 QString constraintName(ConstraintKind k) {return constraintNames.value(int(k));}
+// R4: a spline's fit and handle points. Returns why it is malformed, or empty.
+static QString readSpline(const QJsonObject &e, const QSet<int> &pointIds, SketchEntity *x)
+{
+    if (!e["fit"].isArray() || !e["handles"].isArray())
+        return "spline needs fit and handles arrays";
+    for (const auto &v : e["fit"].toArray())
+        x->fit.append(v.toInt(-1));
+    for (const auto &v : e["handles"].toArray())
+        x->handles.append(v.toInt(-2));
+    if (x->fit.size() < 2)
+        return "spline needs at least two fit points";
+    if (x->handles.size() != x->fit.size())
+        return "spline needs one handle entry per fit point";
+    for (int id : x->fit)
+        if (!pointIds.contains(id))
+            return "spline refers to a missing fit point";
+    for (int id : x->handles)
+        if (id != -1 && !pointIds.contains(id))
+            return "spline refers to a missing handle point";
+    if (x->a != x->fit.first() || x->b != x->fit.last())
+        return "spline ends must be its first and last fit points";
+    const bool closed = x->a == x->b;
+    QSet<int> seen;
+    for (int i = 0; i < x->fit.size(); ++i) {
+        if (closed && i == x->fit.size() - 1)
+            break;
+        if (seen.contains(x->fit[i]))
+            return "spline repeats a fit point";
+        seen.insert(x->fit[i]);
+    }
+    if (closed && seen.size() < 3)
+        return "a closed spline needs three distinct fit points";
+    return {};
+}
 bool constraintRefIsPoint(ConstraintKind k, int j)
 {
     if (k == ConstraintKind::Coincident || k == ConstraintKind::Fixed || k == ConstraintKind::Distance)
@@ -25,7 +59,23 @@ bool constraintRefIsPoint(ConstraintKind k, int j)
 QJsonObject Sketch::toJson() const {
     QJsonArray ps,es,cs;
     for(const auto &p:points)ps.append(QJsonObject{{"id",p.id},{"x",p.x},{"y",p.y}});
-    for(const auto &e:entities)es.append(QJsonObject{{"id",e.id},{"kind",kinds.value(int(e.kind))},{"a",e.a},{"b",e.b},{"centre",e.centre},{"radius",e.radius},{"construction",e.construction}});
+    for (const auto &e : entities) {
+        QJsonObject entity{{"id",e.id},{"kind",kinds.value(int(e.kind))},{"a",e.a},{"b",e.b},{"centre",e.centre},{"radius",e.radius},{"construction",e.construction}};
+        // R4: written only when used, so earlier sketches keep their bytes.
+        if (e.kind == EntityKind::Spline) {
+            QJsonArray fit;
+            for (int id : e.fit)
+                fit.append(id);
+            QJsonArray handles;
+            for (int id : e.handles)
+                handles.append(id);
+            entity["fit"] = fit;
+            entity["handles"] = handles;
+        }
+        if (e.projected)
+            entity["projected"] = true;
+        es.append(entity);
+    }
     for(const auto &c:constraints){QJsonArray refs;for(int r:c.refs)refs.append(r);
         QJsonObject constraint{{"id",c.id},{"kind",constraintName(c.kind)},{"refs",refs},{"expression",c.expression}};
         if (c.driven)
@@ -55,6 +105,14 @@ std::optional<Sketch> Sketch::fromJson(const QJsonObject &o,QString *error) {
         auto e=v.toObject();const int kind=kinds.indexOf(e["kind"].toString());if(!v.isObject()||!integer(e["id"])||kind<0)return fail("malformed entity");
         const int id=e["id"].toInt();if(entityIds.contains(id))return fail("duplicate entity id");entityIds.insert(id);
         SketchEntity x{id,EntityKind(kind),e["a"].toInt(-1),e["b"].toInt(-1),e["centre"].toInt(-1),e["radius"].toDouble(),e["construction"].toBool()};
+        x.projected = e["projected"].toBool();
+        if (x.kind == EntityKind::Spline) {
+            const QString why = readSpline(e, pointIds, &x);
+            if (!why.isEmpty())
+                return fail(why);
+            s.entities.append(x);
+            continue;
+        }
         if(x.kind!=EntityKind::Circle&&(!pointIds.contains(x.a)||!pointIds.contains(x.b)||x.a==x.b))return fail("entity refers to missing or identical endpoint point");
         if(x.kind!=EntityKind::Line&&(!pointIds.contains(x.centre)||!(x.radius>0)||!std::isfinite(x.radius)))return fail("entity refers to missing centre point or invalid radius");
         s.entities.append(x);
