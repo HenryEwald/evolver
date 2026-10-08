@@ -1,0 +1,291 @@
+PASS real engine ready
+PASS real window exposed off desktop
+PASS real graphics context
+PASS real hardware OpenGL
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 591.86
+PASS workspace control exists
+PASS new XY sketch
+activate start attempts 0 active 1 focus QOpenGLWidget ms 0
+PASS window active with focus at sketch start
+PASS new sketch has fixed origin zero
+PASS controller and viewport attached
+PASS HUD hidden while sketching
+PASS tool state select start
+PASS tool state line start
+PASS tool state rectangle start
+PASS tool state circle start
+PASS tool state arc start
+PASS tool state dimension start
+PASS one controller tool selected start
+PASS invalid perpendicular selection disabled with guidance
+PASS visible sketch group menu CREATE
+PASS reachable enabled menu action design.sketch_tool_select
+PASS production menu opened by pointer CREATE
+PASS sketch menu capture CREATE
+PASS menu popup capture CREATE
+PASS visible sketch group menu CREATE
+PASS reachable enabled menu action design.sketch_tool_line
+PASS production menu opened by pointer CREATE
+PASS sketch menu capture CREATE
+PASS menu popup capture CREATE
+PASS tool state select visible menu
+PASS tool state line visible menu
+PASS tool state rectangle visible menu
+PASS tool state circle visible menu
+PASS tool state arc visible menu
+PASS tool state dimension visible menu
+PASS one controller tool selected visible menu
+PASS tool selection changes no document or Undo
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+PASS production visible ribbon action design.sketch_tool_select
+PASS tool state select visible ribbon
+PASS tool state line visible ribbon
+PASS tool state rectangle visible ribbon
+PASS tool state circle visible ribbon
+PASS tool state arc visible ribbon
+PASS tool state dimension visible ribbon
+PASS one controller tool selected visible ribbon
+PASS tool state select shortcut after ribbon
+PASS tool state line shortcut after ribbon
+PASS tool state rectangle shortcut after ribbon
+PASS tool state circle shortcut after ribbon
+PASS tool state arc shortcut after ribbon
+PASS tool state dimension shortcut after ribbon
+PASS one controller tool selected shortcut after ribbon
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+PASS tool state select Escape
+PASS tool state line Escape
+PASS tool state rectangle Escape
+PASS tool state circle Escape
+PASS tool state arc Escape
+PASS tool state dimension Escape
+PASS one controller tool selected Escape
+PASS natural sketch click inside viewport
+PASS one line cannot activate perpendicular
+PASS natural sketch click inside viewport
+PASS two pointer-selected lines enable perpendicular
+PASS visible sketch group menu CONSTRAINTS
+PASS reachable enabled menu action design.sketch_constraint_perpendicular
+PASS production menu opened by pointer CONSTRAINTS
+PASS sketch menu capture CONSTRAINTS
+PASS menu popup capture CONSTRAINTS
+usability perpendicular dot 8.0935791402225732e-10
+PASS visible menu solves perpendicular with one Undo at 1e-9
+PASS perpendicular interaction capture
+PASS perpendicular framebuffer capture
+PASS production visible ribbon action design.undo
+PASS constraint Undo restores exact bytes
+PASS tool state select Undo
+PASS tool state line Undo
+PASS tool state rectangle Undo
+PASS tool state circle Undo
+PASS tool state arc Undo
+PASS tool state dimension Undo
+PASS one controller tool selected Undo
+PASS production visible ribbon action design.redo
+PASS tool state select Redo
+PASS tool state line Redo
+PASS tool state rectangle Redo
+PASS tool state circle Redo
+PASS tool state arc Redo
+PASS tool state dimension Redo
+PASS one controller tool selected Redo
+PASS new XY sketch
+activate start attempts 0 active 1 focus QOpenGLWidget ms 0
+PASS window active with focus at sketch start
+PASS new sketch has fixed origin zero
+PASS controller and viewport attached
+PASS HUD hidden while sketching
+PASS production visible ribbon action design.sketch_tool_circle
+PASS natural sketch click inside viewport
+PASS sketch move inside viewport
+PASS natural sketch click inside viewport
+PASS visible sketch group menu DIMENSION
+PASS reachable enabled menu action design.sketch_tool_dimension
+PASS production menu opened by pointer DIMENSION
+PASS sketch menu capture DIMENSION
+PASS menu popup capture DIMENSION
+PASS tool state select dimension menu
+PASS tool state line dimension menu
+PASS tool state rectangle dimension menu
+PASS tool state circle dimension menu
+PASS tool state arc dimension menu
+PASS tool state dimension dimension menu
+PASS one controller tool selected dimension menu
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+PASS dimension placement immediately focuses value for typing
+PASS typed input targets value box
+PASS focused diameter expression capture
+usability diameter radius 8 error 0 relative 0 residual 0
+PASS visible menu diameter expression drives radius eight at absolute 1e-12
+PASS diameter interaction capture
+PASS diameter framebuffer capture
+PASS natural sketch click inside viewport
+PASS canvas dimension click focuses its expression
+PASS typed input targets value box
+PASS invalid dimension retains focus and exact document without Undo
+PASS dimension Escape cancels without edit and returns viewport focus
+PASS natural sketch click inside viewport
+PASS typed input targets value box
+usability edited diameter radius 10 error 0 residual 0
+PASS canvas diameter edit changes existing driving dimension once at absolute 1e-12
+PASS production visible ribbon action design.undo
+PASS canvas dimension Undo restores exact previous geometry and expression
+PASS tool state select dimension Undo
+PASS tool state line dimension Undo
+PASS tool state rectangle dimension Undo
+PASS tool state circle dimension Undo
+PASS tool state arc dimension Undo
+PASS tool state dimension dimension Undo
+PASS one controller tool selected dimension Undo
+PASS production visible ribbon action design.redo
+PASS canvas dimension Redo restores exact edited bytes
+PASS tool state select dimension Redo
+PASS tool state line dimension Redo
+PASS tool state rectangle dimension Redo
+PASS tool state circle dimension Redo
+PASS tool state arc dimension Redo
+PASS tool state dimension dimension Redo
+PASS one controller tool selected dimension Redo
+PASS production sketch context menu opens
+PASS context menu marks controller Dimension
+PASS context menu offers Select
+PASS tool state select context menu
+PASS tool state line context menu
+PASS tool state rectangle context menu
+PASS tool state circle context menu
+PASS tool state arc context menu
+PASS tool state dimension context menu
+PASS one controller tool selected context menu
+PASS new XY sketch
+activate start attempts 0 active 1 focus QOpenGLWidget ms 0
+PASS window active with focus at sketch start
+PASS new sketch has fixed origin zero
+PASS controller and viewport attached
+PASS HUD hidden while sketching
+PASS production visible ribbon action design.sketch_tool_line
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+PASS tool state select D shortcut
+PASS tool state line D shortcut
+PASS tool state rectangle D shortcut
+PASS tool state circle D shortcut
+PASS tool state arc D shortcut
+PASS tool state dimension D shortcut
+PASS one controller tool selected D shortcut
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+PASS line dimension placement focuses expression
+PASS typed input targets value box
+usability line length 18 error 0 residual 0
+PASS line driving dimension solves to eighteen at absolute 1e-12
+sketch caption CREATE width 65 text 38 indicator 12
+sketch caption MODIFY width 69 text 41 indicator 12
+sketch caption CONSTRAINTS width 101 text 73 indicator 12
+sketch caption DIMENSION width 89 text 61 indicator 12
+sketch caption FINISH width 62 text 34 indicator 12
+PASS SKETCH text and real menu indicators fit 1366x768
+PASS selected tool spacing capture 1366x768
+sketch caption CREATE width 65 text 38 indicator 12
+sketch caption MODIFY width 69 text 41 indicator 12
+sketch caption CONSTRAINTS width 101 text 73 indicator 12
+sketch caption DIMENSION width 89 text 61 indicator 12
+sketch caption FINISH width 62 text 34 indicator 12
+PASS SKETCH text and real menu indicators fit 1600x960
+PASS selected tool spacing capture 1600x960
+sketch caption CREATE width 65 text 38 indicator 12
+sketch caption MODIFY width 69 text 41 indicator 12
+sketch caption CONSTRAINTS width 101 text 73 indicator 12
+sketch caption DIMENSION width 89 text 61 indicator 12
+sketch caption FINISH width 62 text 34 indicator 12
+PASS SKETCH text and real menu indicators fit 1920x1080
+PASS selected tool spacing capture 1920x1080
+PASS production visible ribbon action design.sketch_finish
+PASS Finish clears all tool indications
+PASS new XY sketch
+activate start attempts 0 active 1 focus QOpenGLWidget ms 0
+PASS window active with focus at sketch start
+PASS new sketch has fixed origin zero
+PASS controller and viewport attached
+PASS HUD hidden while sketching
+PASS production visible ribbon action design.sketch_tool_arc
+PASS workspace switch clears active tool indication
+input budget visible sketch usability clicks 34/34 moves 1/1 keys 11/11 typed 15/15
+PASS visible sketch usability input budget
+PASS new XY sketch
+activate start attempts 0 active 1 focus QOpenGLWidget ms 0
+PASS window active with focus at sketch start
+PASS new sketch has fixed origin zero
+PASS controller and viewport attached
+PASS HUD hidden while sketching
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+PASS pointer selection includes two lines and a constraint glyph
+PASS mixed geometry and glyph selection disables perpendicular
+PASS production action search opens for alternate constraint execution
+PASS action search selects registered perpendicular
+PASS action search refuses mixed selection without document or Undo change
+input budget alternate constraint execution clicks 8/8 moves 0/0 keys 4/4 typed 20/20
+PASS alternate constraint execution input budget
+PASS new XY sketch
+activate start attempts 0 active 1 focus QOpenGLWidget ms 0
+PASS window active with focus at sketch start
+PASS new sketch has fixed origin zero
+PASS controller and viewport attached
+PASS HUD hidden while sketching
+PASS production visible ribbon action design.sketch_tool_circle
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+PASS production visible ribbon action design.sketch_tool_dimension
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+PASS typed input targets value box
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+PASS typed input targets value box
+PASS conflicting diameter offers production Make driven before unknown+
+PASS typed input targets value box
+PASS rejected diameter retains focus and withdraws driven offer: unknown+
+PASS alternate driven button dispatch preserves document and Undo after unknown+
+PASS typed input targets value box
+PASS fresh refusal offers Make driven before unsubmitted unknown+
+PASS typed input targets value box
+PASS pointer Make driven refuses current invalid text before Enter: unknown+
+PASS typed input targets value box
+PASS conflicting diameter offers production Make driven before 0
+PASS typed input targets value box
+PASS rejected diameter retains focus and withdraws driven offer: 0
+PASS alternate driven button dispatch preserves document and Undo after 0
+PASS typed input targets value box
+PASS fresh refusal offers Make driven before unsubmitted 0
+PASS typed input targets value box
+PASS pointer Make driven refuses current invalid text before Enter: 0
+PASS typed input targets value box
+PASS conflicting diameter offers production Make driven before -4
+PASS typed input targets value box
+PASS rejected diameter retains focus and withdraws driven offer: -4
+PASS alternate driven button dispatch preserves document and Undo after -4
+PASS typed input targets value box
+PASS fresh refusal offers Make driven before unsubmitted -4
+PASS typed input targets value box
+PASS pointer Make driven refuses current invalid text before Enter: -4
+PASS typed input targets value box
+PASS unchanged valid Make driven pointer conversion commits one reference Undo
+PASS production visible ribbon action design.undo
+PASS reference conversion Undo restores exact pre-offer document
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+PASS typed input targets value box
+PASS typed input targets value box
+PASS changed valid Make driven pointer converts current text to reference without a driving commit or stale parameters
+input budget rejected dimension completion clicks 16/16 moves 0/0 keys 27/27 typed 213/213
+PASS rejected dimension completion input budget
+RESULT PASS

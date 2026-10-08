@@ -1,7 +1,11 @@
 R3 - Datafiles in Design (2026-10-07)
 Feature branch: design-redesign, from fluid-fm7-templates. Spec:
 planning/fluid/2026-10-06-design-workspace-redesign-design.md (RD-1 to RD-21,
-decision D-174). No engine, bridge or protocol change. Nothing was merged,
+decision D-174). The redesign has no engine, bridge or protocol change.
+The branch also contains separate earlier D-175 source correction 72aa15a
+(threaded quantity Hessian constraint-row offsets in src/quantity.c), outside
+the redesign; this is not a claim that the whole branch has no src changes.
+Nothing was merged,
 pushed, published or packaged.
 
 Commits (git log --oneline 5c5dcac..HEAD, R2 approval to before this commit)
@@ -25,14 +29,14 @@ b18b75f Show the origin grid and axes in Design and pick the sketch plane in the
 The R3 commit (Task 31) holds this file, R3-captures/, the user-guide
 Datafiles in Design section, gui/README.md and STATUS.md.
 
-Unit suites (evolver-gui-unit through ctest -R gui-unit)
+Historical Task 31 unit suites (evolver-gui-unit through ctest -R gui-unit)
  Task 25 report: datafileDoc 25/25 initially; fix 1 38/38; fix 2 42/42.
  Task 30 final report: 53 suites, 1283 passed, 0 failed; review fix 1
  ctest 1/1 Passed, 15.28 s. Task 31 (documentation only, before commit):
  ctest --test-dir build-21-gui -R gui-unit --output-on-failure
  1/1 Passed, 15.42 s; 53 suites, 1283 passed, 0 failed.
 
-Routes (real windows off the desktop, NVIDIA GeForce RTX 5070 Laptop GPU,
+Historical Task 31 routes (real windows off the desktop, RTX 5070 Laptop GPU,
 GL 4.6.0 NVIDIA 592.01, platform windows; no offscreen, minimal or software
 renderer). Per RD-20 the full route batch, numerical comparison and package
 rebuild are deferred to R7. Task 31 copies existing evidence; no routes rerun.
@@ -84,16 +88,18 @@ First failures, kept as found
  in review fix 1. Production metadata removal and engine-facing preserved
  bytes now compare against an independent scan.
 
-Captures (R3-captures/, copied byte-identical from the final route runs)
- SHA-256 comparison confirms all 50 copied files match their source files.
+Historical Task 31 captures (original checkpoint, before Extra31d replacement)
+ The original checkpoint recorded 50 copy/source SHA-256 matches. Those
+ original build evidence paths are now absent; this was not rerun at Extra31d.
  design-datafile/: open-cube.png, open-mound.png, open-tankex.png, checks.txt
   and all supporting source, engine-state, CLI and Unlink oracle files
   from task30-review-fix1/design-datafile.
- design-layout/: layout-1366x768.png, layout-1600x960.png,
+ historical/task30-final/design-layout/: layout-1366x768.png, layout-1600x960.png,
   layout-1920x1080.png, layout-constrained.png, origin-grid.png,
   plane-pick.png, sketch-tab.png and checks.txt at scale 1 and under
   scale-1.5/ and scale-2/, from task30-final/design-layout.
- design-start/: start.png and checks.txt from task30-final/design-start.
+ historical/task30-final/design-start/: start.png and checks.txt from
+  task30-final/design-start. All 26 former layout/start files are preserved.
 
 Open notes
  Offset plane, Axis and Measure await R5; Constraint surface awaits R6.
@@ -112,6 +118,62 @@ User-requested revisions (extra Task 31a, 2026-10-07; pending re-review)
  Positive world-origin axes gain arrowheads and +X/+Y/+Z labels. Sketch-plane
  picking distinguishes blue XY, green XZ and orange YZ with translucent fills,
  labels and hover feedback; clicking selects that plane and Esc cancels.
- Extra31d will assemble final R3 captures after these requested revisions.
- Prior R3-captures above are historical evidence, not captures of these edits.
- Validation commands and fresh evidence: .sdd/redesign/task-31a-report.md.
+ Extra31d assembled the updated review bundle below after scoped re-review.
+ Prior R3 captures above remain historical evidence of the earlier checkpoint.
+ The originally referenced .sdd/redesign/task-31a-report.md is missing;
+ original 31a brief/report and original capture approval are not recovered.
+
+User-requested revisions (extra Task 31b and fix 1; scoped re-review complete)
+ Tools now expose their active state; constraint menus guide applicability.
+ Registered Action Search constraint execution also rejects mixed geometry/
+ glyph selection. Dimension placement focuses immediate typing, canvas edits
+ preserve identity, and invalid expressions/nonpositive radii withdraw stale
+ refused offers. Make driven validates the currently visible Value text,
+ including before Enter, and commits one reference edit with exact Undo.
+ Driving dimensions use the D-177 residual ceiling; default solver calls and
+ dragging retain their historical threshold. The documented radius-eight,
+ edited radius-ten and line-eighteen flows now meet absolute 1e-12 geometry
+ checks, with actual final error/residual zero at nominal scales 1/1.5/2.
+ Historical relative-bound PASS is not evidence of that absolute bound:
+ prior radius-eight error -1.9975132659055816e-12/residual 3.9950265318111633e-12;
+ radius-ten error -1.9984014443252818e-12/residual 3.9968028886505635e-12;
+ line-eighteen error/residual 1.7845280808614916e-11. Final values are zero.
+ Product revision 01b4772, fix 11772425aa3e6a3074ff29187b5c7657b5099824;
+ scoped fix-only re-review found all three findings addressed and no new
+ Critical/Important breakage. This does not establish whole-branch approval.
+ Original 31b brief/report are unavailable; reconstructed report and scoped
+ review remain under .sdd/redesign/. Missing original provenance is retained.
+
+Extra Task 31d capture assembly (documentation only, no new execution)
+ R3-captures/README.txt is the provenance and capture-type index;
+ provenance/copy-sha256.csv records 209 verified copies and 24 unchanged
+ historical datafile hashes. Earlier same-name images/checks were preserved
+ before replacing layout/start. No image was generated or edited here.
+ Latest sketch captures: extra31b-fix1-palette-final/sketch 459/459 PASS;
+ extra31b-fix1-palette-scale1.5/sketch and -scale2/sketch 261/261 each PASS.
+ No runner retry; final code corresponds to 1177242, exact source-diff and
+ executable hashes copied into provenance/. Final existing units: 53 suites,
+ 1379 passed, zero failed. These are prior executed checks, not Extra31d runs.
+ Layout/start are from extra31b-fix1-final: 163/163 (includes DPI children)
+ and 10/10 PASS without retry, explicitly prior-palette code. They exercise
+ unchanged routes, not the later Make driven callback. That batch's sketch
+ FAILED 430/438; failed checks and original raw evidence are preserved.
+ Fresh hardware is RTX 4080 SUPER / NVIDIA 591.86; it is distinct from the
+ historical RTX 5070 Laptop / 592.01 record. Real exposed windows off desktop.
+ Current layout captures show actual Browser and plane feedback at nominal
+ scales 1, 1.5 and 2; startup has scale 1 only. Current sketch scenes, menus,
+ direct popup grabs and dimension states are included at all three scales.
+ Ordinary full-window grabs, raw GL framebuffers and supplemental compositions
+ are distinctly labeled. Ordinary grabs can omit GL/QPainter annotations;
+ compositions show actual framebuffer/sibling overlays but are not live grabs
+ and must not be silently substituted as user-approved screenshots.
+ Historical datafile bytes, numerical comparison and Unlink evidence are
+ unchanged at revision 33c7785. No new datafile run or R7 release matrix,
+ numerical/protocol batch or package rebuild is claimed. Historical source
+ build directories and executable hashes are unavailable; see capture index.
+ Assembly validation: all copy hashes/path checks passed. Standard
+ git diff --cached --check flags inherited trailing spaces and blank EOF
+ lines in raw logs/source snapshots, retained byte-identical; the check with
+ core.whitespace=-blank-at-eol,-blank-at-eof passes. No evidence bytes were
+ trimmed to conceal those findings.
+ R3 remains the user's checkpoint. User review: pending.

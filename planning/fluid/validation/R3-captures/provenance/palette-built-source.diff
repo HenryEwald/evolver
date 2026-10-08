@@ -1,0 +1,513 @@
+﻿diff --git a/gui/README.md b/gui/README.md
+index 72bb3c9..4b3fba3 100644
+--- a/gui/README.md
++++ b/gui/README.md
+@@ -54,13 +54,16 @@ boxes, constraints chosen from the selection, the Sketch Palette and a context m
+ A selected sketch tool is highlighted in its ribbon button and menu. For
+ Perpendicular, choose Select, click one line's middle, Shift-click the other's,
+ then choose Sketch perpendicular in CONSTRAINTS. Invalid selections disable the
+-button and show a useful tooltip; one Design Undo restores the complete edit.
++button and show a useful tooltip; Action Search applies the same selection
++check. One Design Undo restores the complete edit.
+ For a diameter, choose Dimension in the visible DIMENSION menu (or D), click
+ the circle's circumference, click the label position, type an expression and
+ press Enter. Placement focuses the canvas value box automatically. Click an
+ existing driving value with Dimension active to edit it; invalid expressions
+ retain focus, and Escape cancels without editing. A line dimension uses the
+ same pick/place/type sequence; two-point dimensions need both points first.
++Make driven validates the current value, including text not yet submitted
++with Enter, and creates a reference dimension with one Design Undo.
+ A drag re-solves live within an 8 ms budget (up to 300 unknowns) and defers to
+ release beyond it. `--verify-sketch DIR` drives it with real input and counts every
+ click, move and key against a budget (390 checks).
+diff --git a/gui/fluid/designworkspace.cpp b/gui/fluid/designworkspace.cpp
+index acf4d6f..998e584 100644
+--- a/gui/fluid/designworkspace.cpp
++++ b/gui/fluid/designworkspace.cpp
+@@ -300,7 +300,7 @@ bool Shell::runSketchAction(const QString &id)
+         bool found = false;
+         for (const auto &action : sketchConstraintActions)
+             if (id == "design.sketch_constraint_" + QString(action.name)) {
+-                if (action.pointAndCurve && !sketchConstraintApplicable(sketchController->sketch(), action, sketchController->view().selection, nullptr))
++                if (!sketchConstraintApplicable(sketchController->sketch(), action, sketchController->view().selection, nullptr))
+                     return false;
+                 sketchController->applyConstraint(action.kind);
+                 found = true;
+diff --git a/gui/fluid/sketchcontroller.cpp b/gui/fluid/sketchcontroller.cpp
+index a1e530a..2c6170b 100644
+--- a/gui/fluid/sketchcontroller.cpp
++++ b/gui/fluid/sketchcontroller.cpp
+@@ -133,7 +133,11 @@ bool SketchController::parseValue(const QString &text, QString *expression, NewP
+ bool SketchController::solveAndCommit(const Sketch &after, const QString &what, int key, const NewParameters &added, bool dimension, QString *why)
+ {
+     Sketch solved = after;
+-    const SolveResult result = solve(solved, evaluatorFor(added));
++    SolveOptions options;
++    // D-177: canvas driving dimensions request absolute precision without changing defaults.
++    if (dimension)
++        options.absoluteResidualTolerance = 1e-12;
++    const SolveResult result = solve(solved, evaluatorFor(added), options);
+     const bool refused = result.status == SketchStatus::Conflicting || (dimension && result.status == SketchStatus::Redundant);
+     if (refused) {
+         if (why)
+@@ -247,6 +251,10 @@ bool SketchController::setInput(int index, const QString &text)
+     if (index < 0 || index >= shown.inputs.size())
+         return false;
+     const SketchInputKind kind = shown.inputs[index].kind;
++    if (kind == SketchInputKind::Value) {
++        refusedDimension.reset();
++        refusedParameters.clear();
++    }
+     QString expression;
+     QString why;
+     NewParameters added;
+diff --git a/gui/fluid/sketchcontroller.h b/gui/fluid/sketchcontroller.h
+index 2b7754d..673a28c 100644
+--- a/gui/fluid/sketchcontroller.h
++++ b/gui/fluid/sketchcontroller.h
+@@ -84,6 +84,7 @@ public:
+     bool applyConstraint(ConstraintKind);   // sketchselect.cpp
+     bool toggleConstruction();              // sketchselect.cpp
+     bool makeDriven();                      // sketchdimension.cpp
++    bool makeDriven(const QString &text);    // validate the current canvas input first
+ 
+ private:
+     struct Pick {
+diff --git a/gui/fluid/sketchdimension.cpp b/gui/fluid/sketchdimension.cpp
+index c834d69..66046a3 100644
+--- a/gui/fluid/sketchdimension.cpp
++++ b/gui/fluid/sketchdimension.cpp
+@@ -188,7 +188,7 @@ bool SketchController::commitDimension(bool driven)
+ 
+ bool SketchController::makeDriven()
+ {
+-    if (!refusedDimension)
++    if (!refusedDimension || rejectedInputs.contains(int(SketchInputKind::Value)))
+         return false;
+     SketchConstraint c = *refusedDimension;
+     c.driven = true;
+@@ -207,4 +207,20 @@ bool SketchController::makeDriven()
+     rebuildView();
+     return true;
+ }
++
++bool SketchController::makeDriven(const QString &text)
++{
++    if (!refusedDimension)
++        return false;
++    for (int i = 0; i < shown.inputs.size(); ++i) {
++        if (shown.inputs[i].kind != SketchInputKind::Value)
++            continue;
++        if (!setInput(i, text))
++            return false;
++        const bool committed = commitDimension(true);
++        rebuildView();
++        return committed;
++    }
++    return false;
++}
+ }
+diff --git a/gui/fluid/sketchpalette.cpp b/gui/fluid/sketchpalette.cpp
+index 401e2da..c0891cd 100644
+--- a/gui/fluid/sketchpalette.cpp
++++ b/gui/fluid/sketchpalette.cpp
+@@ -155,9 +155,16 @@ SketchPalette::SketchPalette(QWidget *viewportCentre, Shell *owner)
+     makeDriven->setObjectName("sketchMakeDriven");
+     drivenLayout->addWidget(makeDriven);
+     connect(makeDriven, &QPushButton::clicked, this, [this] {
+-        if (shell->sketchController)
+-            shell->sketchController->makeDriven();
+-        shell->viewport->setFocus();
++        const int value = inputKinds.indexOf(Fluid::SketchInputKind::Value);
++        if (!shell->sketchController || value < 0 || value >= inputs.size())
++            return;
++        auto input = inputs[value];
++        const bool committed = shell->sketchController->makeDriven(input->text());
++        input->setProperty("sketchInputRejected", !committed);
++        if (committed)
++            shell->viewport->setFocus();
++        else
++            input->setFocus();
+         changed();
+     });
+     auto cancel = new QPushButton("Cancel", driven);
+diff --git a/gui/fluid/sketchsolver.cpp b/gui/fluid/sketchsolver.cpp
+index 8063f1d..0ab58da 100644
+--- a/gui/fluid/sketchsolver.cpp
++++ b/gui/fluid/sketchsolver.cpp
+@@ -49,7 +49,7 @@ bool linear(Matrix a,Vector b,Vector *x) {
+ QString sketchStatusName(SketchStatus s) {
+     switch(s){case SketchStatus::UnderConstrained:return "Under-constrained";case SketchStatus::FullyConstrained:return "Fully constrained";case SketchStatus::Conflicting:return "Conflicting";case SketchStatus::Redundant:return "Redundant";}return {};
+ }
+-SolveResult solve(Sketch &s,const Evaluator &e) {
++SolveResult solve(Sketch &s, const Evaluator &e, const SolveOptions &options) {
+     SolveResult result;Vector x;QMap<int,int> points,radii;QMap<int,SketchEntity> entities;
+     for(const auto &p:s.points){if(points.contains(p.id)){result.status=SketchStatus::Conflicting;return result;}points[p.id]=x.size();x<<p.x<<p.y;}
+     for(const auto &en:s.entities){entities[en.id]=en;if(en.kind!=EntityKind::Line){radii[en.id]=x.size();x<<en.radius;}}
+@@ -113,8 +113,15 @@ SolveResult solve(Sketch &s,const Evaluator &e) {
+     };
+     Rows current;
+     try {current=rows(x);}catch(const std::exception &){result.status=SketchStatus::Conflicting;result.residual=INFINITY;if(owner>=0)result.conflicting.append(owner);return result;}
+-    double lambda=1e-3,scale=1;for(double v:x)scale=qMax(scale,std::fabs(v));
+-    for(int iteration=0;iteration<100&&std::sqrt(norm2(current.r))>=1e-12*scale;++iteration){result.iterations=iteration+1;
++    double lambda = 1e-3;
++    double scale = 1;
++    for (double v : x)
++        scale = qMax(scale, std::fabs(v));
++    double tolerance = 1e-12 * scale;
++    if (std::isfinite(options.absoluteResidualTolerance) && options.absoluteResidualTolerance > 0)
++        tolerance = qMin(tolerance, options.absoluteResidualTolerance);
++    for (int iteration = 0; iteration < 100 && std::sqrt(norm2(current.r)) >= tolerance; ++iteration) {
++        result.iterations = iteration + 1;
+         Matrix a(n,Vector(n,0));Vector b(n,0);
+         for(int r=0;r<current.r.size();++r)for(int i=0;i<n;++i){b[i]-=current.j[r][i]*current.r[r];for(int j=0;j<n;++j)a[i][j]+=current.j[r][i]*current.j[r][j];}
+         for(int i=0;i<n;++i)a[i][i]+=lambda*qMax(a[i][i],1e-12);
+@@ -123,7 +130,7 @@ SolveResult solve(Sketch &s,const Evaluator &e) {
+         try {auto next=rows(trial);if(positive&&norm2(next.r)<norm2(current.r)){x=trial;current=next;lambda=qMax(1e-15,lambda/10);}else lambda*=10;}catch(const std::exception &){lambda*=10;}
+     }
+     result.residual=std::sqrt(norm2(current.r));const auto factor=qr(current.j,n);result.freedoms=n-factor.rank;
+-    if(result.residual>=1e-12*scale){result.status=SketchStatus::Conflicting;double largest=0;QMap<int,double> errors;for(int i=0;i<current.r.size();++i)if(current.owners[i]>=0){errors[current.owners[i]]+=current.r[i]*current.r[i];largest=qMax(largest,errors[current.owners[i]]);}for(auto i=errors.cbegin();i!=errors.cend();++i)if(i.value()>largest*1e-4)result.conflicting.append(i.key());}
++    if(result.residual>=tolerance){result.status=SketchStatus::Conflicting;double largest=0;QMap<int,double> errors;for(int i=0;i<current.r.size();++i)if(current.owners[i]>=0){errors[current.owners[i]]+=current.r[i]*current.r[i];largest=qMax(largest,errors[current.owners[i]]);}for(auto i=errors.cbegin();i!=errors.cend();++i)if(i.value()>largest*1e-4)result.conflicting.append(i.key());}
+     else if(factor.rank<current.r.size()){
+         result.status=SketchStatus::Redundant;Matrix independent;int rank=0;
+         for(int i=0;i<current.j.size();++i){auto trial=independent;trial.append(current.j[i]);const int next=qr(trial,n).rank;if(next==rank){if(current.owners[i]>=0&&!result.conflicting.contains(current.owners[i]))result.conflicting.append(current.owners[i]);}else {independent=trial;rank=next;}}
+diff --git a/gui/fluid/sketchsolver.h b/gui/fluid/sketchsolver.h
+index f104567..eb48d56 100644
+--- a/gui/fluid/sketchsolver.h
++++ b/gui/fluid/sketchsolver.h
+@@ -9,7 +9,11 @@ struct SolveResult {
+ };
+ // Tangency expression: signed line side "+"/"-"; circles "external"/"internal".
+ // Angle dimensions are in degrees, as in the rest of the Design document.
+-SolveResult solve(Sketch &,const Evaluator &);
++struct SolveOptions {
++    // Zero keeps the historical scale-dependent residual stopping threshold.
++    double absoluteResidualTolerance = 0;
++};
++SolveResult solve(Sketch &, const Evaluator &, const SolveOptions & = {});
+ // Drag `pointId` towards `target` while keeping every constraint; see RD-8.
+ SolveResult solveDrag(Sketch &, const Evaluator &, int pointId, QPointF target);
+ QString sketchStatusName(SketchStatus);
+diff --git a/gui/tests/test_sketchcontroller.cpp b/gui/tests/test_sketchcontroller.cpp
+index d00e388..2807a7b 100644
+--- a/gui/tests/test_sketchcontroller.cpp
++++ b/gui/tests/test_sketchcontroller.cpp
+@@ -73,7 +73,77 @@ UNIT_SUITE(sketchController)
+         u.check(h.controller.view().inputs.size() == 1, "Dimension picks an existing canvas value for editing");
+         u.check(h.controller.setInput(0, "20") && h.controller.key(Qt::Key_Return, Qt::NoModifier), "canvas diameter edit commits");
+         u.check(h.controller.sketch().constraints.size() == constraints && h.controller.sketch().constraints.last().id == dimension.constraintId, "editing replaces the existing dimension identity");
+-        u.near(h.controller.sketch().entities.first().radius / 10, 1, 1e-12, "edited diameter drives circle radius within relative 1e-12");
++        u.near(h.controller.sketch().entities.first().radius, 10, 1e-12, "edited diameter drives circle radius within absolute 1e-12");
++    }
++    {
++        Harness h;
++        h.controller.setPixelsPerUnit(7);
++        h.controller.setTool(SketchTool::Circle);
++        h.click({30, 10});
++        h.click({35, 10});
++        h.controller.setTool(SketchTool::Dimension);
++        h.click({35, 10});
++        h.click({42, 20});
++        u.check(h.controller.setInput(0, "2*8") && h.controller.key(Qt::Key_Return, Qt::NoModifier), "usability diameter expression commits");
++        u.near(h.controller.sketch().entities.first().radius, 8, 1e-12, "usability diameter drives circle radius within absolute 1e-12");
++    }
++    for (const bool editing : {false, true}) {
++        for (const auto &invalid : QStringList{"unknown+", "0", "-4"}) {
++            const QString context = (editing ? "edited dimension: " : "new dimension: ") + invalid;
++            Harness h;
++            Sketch s = Harness::origin();
++            s.points.append({1, 20, 0});
++            s.entities.append({0, EntityKind::Circle, -1, -1, 1, 10});
++            s.constraints.append({1, ConstraintKind::Diameter, {0}, "20", false, {}});
++            s.constraints.last().label = QPointF(35, 15);
++            if (editing)
++                s.constraints.append({2, ConstraintKind::Radius, {0}, "10", false, {}});
++            h.controller.reset(s);
++            h.controller.setTool(SketchTool::Dimension);
++            if (!editing)
++                h.click({20, 10});
++            h.click({35, 15});
++            u.check(h.controller.setInput(0, "pending_diameter = 30"), "refused diameter accepts pending parameter before " + context);
++            u.check(!h.controller.key(Qt::Key_Return, Qt::NoModifier) && h.controller.view().offerDriven, "conflicting diameter offers driven before " + context);
++            u.check(h.keys.isEmpty() && h.parameters.isEmpty(), "infeasible driving dimension leaves commit and parameters untouched");
++            FluidDesign before = h.design;
++            before.sketches.append(h.controller.sketch());
++            const auto bytes = before.serialize();
++            const int commits = int(h.keys.size());
++            u.check(!h.controller.setInput(0, invalid), "invalid diameter is rejected after refused value: " + context);
++            u.check(!h.controller.view().offerDriven, "invalid replacement withdraws stale driven offer: " + context);
++            u.check(!h.controller.key(Qt::Key_Return, Qt::NoModifier), "invalid diameter cannot commit on Enter: " + context);
++            u.check(!h.controller.makeDriven(), "invalid diameter cannot commit stale Make driven: " + context);
++            FluidDesign after = h.design;
++            after.sketches.append(h.controller.sketch());
++            u.check(after.serialize() == bytes && h.keys.size() == commits && h.parameters.isEmpty(), "invalid alternate completion preserves document, Undo sink and parameters: " + context);
++            h.controller.setInput(0, "pending_diameter = 30");
++            u.check(!h.controller.key(Qt::Key_Return, Qt::NoModifier) && h.controller.view().offerDriven, "valid value restores refused offer for unsubmitted input: " + context);
++            u.check(!h.controller.makeDriven(invalid), "current invalid canvas text cannot commit before Enter: " + context);
++            after.sketches.last() = h.controller.sketch();
++            u.check(after.serialize() == bytes && h.keys.size() == commits && h.parameters.isEmpty(), "unsubmitted invalid input preserves document, Undo sink and parameters: " + context);
++        }
++        Harness h;
++        Sketch s = Harness::origin();
++        s.points.append({1, 20, 0});
++        s.entities.append({0, EntityKind::Circle, -1, -1, 1, 10});
++        s.constraints.append({1, ConstraintKind::Diameter, {0}, "20", false, {}});
++        s.constraints.last().label = QPointF(35, 15);
++        if (editing)
++            s.constraints.append({2, ConstraintKind::Radius, {0}, "10", false, {}});
++        h.controller.reset(s);
++        h.controller.setTool(SketchTool::Dimension);
++        if (!editing)
++            h.click({20, 10});
++        h.click({35, 15});
++        h.controller.setInput(0, "pending_diameter = 30");
++        u.check(!h.controller.key(Qt::Key_Return, Qt::NoModifier), "driven conversion starts from a refused driving attempt");
++        u.check(h.controller.makeDriven("current_diameter = 40"), "changed valid canvas text converts directly to driven");
++        const auto converted = h.controller.sketch().constraints.last();
++        u.check(converted.driven && converted.expression == "current_diameter" && h.parameters == NewParameters{{"current_diameter", "40"}}, "reference conversion uses current expression and parameters without stale additions");
++        u.check(h.keys.size() == 1 && h.what.last() == "Driven dimension", "explicit reference conversion commits exactly once");
++        u.check(converted.id == (editing ? 1 : 2) && h.controller.sketch().constraints.size() == (editing ? s.constraints.size() : s.constraints.size() + 1), "reference conversion preserves edited identity or adds one new dimension");
++        u.near(h.controller.sketch().entities.first().radius, 10, 1e-12, "reference conversion preserves solved geometry");
+     }
+     {
+         Harness h;
+diff --git a/gui/tests/test_sketchsolver.cpp b/gui/tests/test_sketchsolver.cpp
+index 2afd1a2..35a8b9e 100644
+--- a/gui/tests/test_sketchsolver.cpp
++++ b/gui/tests/test_sketchsolver.cpp
+@@ -11,6 +11,34 @@ static Sketch rectangle(bool height,bool conflict) {
+     if(conflict)s.constraints.append({7,ConstraintKind::Distance,{3,2},"4"});return s;
+ }
+ UNIT_SUITE(sketchSolver) {
++    {
++        const Evaluator evaluator(FluidDesign::empty());
++        Sketch initial;
++        initial.points = {{0, 0, 0}, {1, 30, 10}};
++        initial.entities = {{0, EntityKind::Circle, -1, -1, 1, 5}};
++        initial.constraints = {{0, ConstraintKind::Fixed, {0}, "0,0"}, {1, ConstraintKind::Diameter, {0}, "16"}};
++        auto historical = initial;
++        const auto defaultResult = solve(historical, evaluator);
++        u.check(defaultResult.status == SketchStatus::UnderConstrained && defaultResult.residual > 1e-12, "default call retains historical scaled precision");
++        auto explicitDefault = initial;
++        const auto explicitResult = solve(explicitDefault, evaluator, {});
++        u.check(explicitDefault.entities.first().radius == historical.entities.first().radius && explicitResult.residual == defaultResult.residual, "default options preserve existing call result");
++        auto warm = historical;
++        const auto warmResult = solve(warm, evaluator);
++        u.check(warmResult.iterations == 0 && warm.entities.first().radius == historical.entities.first().radius, "default warm start alone cannot refine accepted residual");
++        SolveOptions options;
++        options.absoluteResidualTolerance = 1e-12;
++        const auto refined = solve(warm, evaluator, options);
++        u.check(refined.status == SketchStatus::UnderConstrained && refined.iterations > 0 && refined.residual <= 1e-12, "explicit precision refines historical warm start");
++        u.near(warm.entities.first().radius, 8, 1e-12, "precise warm start meets absolute radius bound");
++        auto precise = initial;
++        const auto preciseResult = solve(precise, evaluator, options);
++        u.check(preciseResult.status == SketchStatus::UnderConstrained && preciseResult.residual <= 1e-12, "precise fresh solve respects residual ceiling");
++        u.near(precise.entities.first().radius, 8, 1e-12, "precise fresh solve meets absolute radius bound");
++        initial.constraints.append({2, ConstraintKind::Radius, {0}, "10"});
++        const auto infeasible = solve(initial, evaluator, options);
++        u.check(infeasible.status == SketchStatus::Conflicting && infeasible.residual > 1e-12, "precision request still refuses incompatible driving constraints");
++    }
+     auto d=FluidDesign::empty();d.parameters={{Authoring::newAuthorId(),"width","3",false}};Evaluator e(d);
+     auto full=rectangle(true,false);full.constraints[5].expression="width";auto r=solve(full,e);
+     u.check(r.status==SketchStatus::FullyConstrained&&r.freedoms==0,"rectangle fully constrained");
+diff --git a/gui/user-guide.html b/gui/user-guide.html
+index 5c1460c..3adc708 100644
+--- a/gui/user-guide.html
++++ b/gui/user-guide.html
+@@ -482,13 +482,16 @@ With Dimension active, click an existing driving value to edit its expression.
+ Invalid values keep the box focused and explain the error; Escape cancels the
+ dimension without changing the design. Driven (measured) dimensions show the
+ current value without constraining; an over-constraining new dimension offers
+-<b>Make driven</b>.</p>
++<b>Make driven</b>. That button checks the current box text, including changes
++not yet submitted with Enter. Invalid input keeps focus without editing;
++valid input creates a reference dimension with one Design Undo.</p>
+ <p><b>Constraints by selection.</b> Select entities, then choose a constraint in the
+ SKETCH tab or the sketch context menu; only constraints valid for the selection are
+ enabled (for example On Curve needs one point and one curve). To make two lines
+ perpendicular, choose Select, click the middle of one line, Shift-click the middle
+ of the other, then open CONSTRAINTS and choose Sketch perpendicular. A disabled
+-constraint's tooltip explains the selection it needs. The completed constraint is
++constraint's tooltip explains the selection it needs. Action Search uses the
++same selection check. The completed constraint is
+ one Design Undo; Undo restores the geometry and constraint together. Drag a free
+ point to
+ move it; the sketch re-solves live, and a slow solve is deferred to release. White is
+diff --git a/gui/verify_sketch.cpp b/gui/verify_sketch.cpp
+index b99878c..c5390d4 100644
+--- a/gui/verify_sketch.cpp
++++ b/gui/verify_sketch.cpp
+@@ -21,6 +21,8 @@
+ #include <QGuiApplication>
+ #include <QJsonDocument>
+ #include <QLineEdit>
++#include <QListWidget>
++#include <QDialog>
+ #include <QProcess>
+ #include <QProcessEnvironment>
+ #include <QPushButton>
+@@ -340,7 +342,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
+             diameter |= c.kind == ConstraintKind::Diameter && c.expression == "2*8" && !c.driven;
+         const double diameterRadius = shell.design.sketches.last().entities.first().radius;
+         log << "usability diameter radius " << diameterRadius << " error " << diameterRadius - 8 << " relative " << std::fabs(diameterRadius - 8) / 8 << " residual " << shell.sketchController->status().residual << '\n';
+-        check(diameter && std::fabs(diameterRadius - 8) / 8 <= 1e-12, "visible menu diameter expression drives radius eight at relative 1e-12");
++        check(diameter && std::fabs(diameterRadius - 8) <= 1e-12, "visible menu diameter expression drives radius eight at absolute 1e-12");
+         check(captureSketch("usability-diameter"), "diameter interaction capture");
+         check(shell.viewport->grabFramebuffer().save(out.filePath("usability-diameter-viewport.png")), "diameter framebuffer capture");
+         const auto diameterBytes = shell.design.serialize();
+@@ -357,7 +359,8 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
+             windowClick(label);
+             type("20");
+             key(Qt::Key_Return);
+-            check(shell.design.sketches.last().constraints.size() == 2 && shell.design.sketches.last().constraints.last().expression == "20" && std::fabs(shell.design.sketches.last().entities.first().radius - 10) / 10 <= 1e-12 && shell.designUndo.index() == diameterUndo + 1, "canvas diameter edit changes existing driving dimension once at relative 1e-12");
++            log << "usability edited diameter radius " << shell.design.sketches.last().entities.first().radius << " error " << shell.design.sketches.last().entities.first().radius - 10 << " residual " << shell.sketchController->status().residual << '\n';
++            check(shell.design.sketches.last().constraints.size() == 2 && shell.design.sketches.last().constraints.last().expression == "20" && std::fabs(shell.design.sketches.last().entities.first().radius - 10) <= 1e-12 && shell.designUndo.index() == diameterUndo + 1, "canvas diameter edit changes existing driving dimension once at absolute 1e-12");
+             const auto editedDiameter = shell.design.serialize();
+             visibleAction("design.undo");
+             check(shell.design.serialize() == diameterBytes, "canvas dimension Undo restores exact previous geometry and expression");
+@@ -406,7 +409,9 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
+         }
+         const auto &lineSketch = shell.design.sketches.last();
+         const auto &line = lineSketch.entities.first();
+-        check(lineSketch.constraints.last().kind == ConstraintKind::Distance && lineSketch.constraints.last().expression == "18" && std::fabs(QLineF(pointPosition(lineSketch, line.a), pointPosition(lineSketch, line.b)).length() - 18) / 18 <= 1e-12, "line driving dimension solves to eighteen at relative 1e-12");
++        const double lineLength = QLineF(pointPosition(lineSketch, line.a), pointPosition(lineSketch, line.b)).length();
++        log << "usability line length " << lineLength << " error " << lineLength - 18 << " residual " << shell.sketchController->status().residual << '\n';
++        check(lineSketch.constraints.last().kind == ConstraintKind::Distance && lineSketch.constraints.last().expression == "18" && std::fabs(lineLength - 18) <= 1e-12, "line driving dimension solves to eighteen at absolute 1e-12");
+         for (const auto &size : {QSize(1366, 768), QSize(1600, 960), QSize(1920, 1080)}) {
+             shell.setMinimumSize(size);
+             shell.resize(size);
+@@ -437,6 +442,109 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
+         shell.setMinimumSize(1600, 960);
+         shell.resize(1600, 960);
+         budget("visible sketch usability", 34, 1, 11, 15);
++        start(7);
++        key(Qt::Key_L);
++        windowClick({-45, -15}, Qt::ShiftModifier);
++        windowClick({-30, -5}, Qt::ShiftModifier);
++        key(Qt::Key_Escape);
++        windowClick({-20, -15}, Qt::ShiftModifier);
++        windowClick({-13, 0}, Qt::ShiftModifier);
++        key(Qt::Key_Escape);
++        key(Qt::Key_Escape);
++        windowClick({-37.5, -10});
++        windowClick({-16.5, -7.5}, Qt::ShiftModifier);
++        const auto glyph = shell.sketchController->view().glyphs.first();
++        windowClick(glyph.anchor, Qt::ShiftModifier);
++        check(shell.sketchController->view().selection.entities.size() == 2 && shell.sketchController->view().selection.constraints == QVector<int>{glyph.constraintId}, "pointer selection includes two lines and a constraint glyph");
++        check(!perpendicularButton->isEnabled(), "mixed geometry and glyph selection disables perpendicular");
++        const auto mixedBytes = shell.design.serialize();
++        const int mixedUndo = shell.designUndo.index();
++        shell.openActionSearch();
++        QTest::qWait(100);
++        auto search = shell.findChild<QDialog *>("actionSearch");
++        auto filter = search ? search->findChild<QLineEdit *>("actionSearchFilter") : nullptr;
++        auto results = search ? search->findChild<QListWidget *>("actionSearchResults") : nullptr;
++        auto open = search ? search->findChild<QPushButton *>("actionSearchOpen") : nullptr;
++        check(search && filter && results && open, "production action search opens for alternate constraint execution");
++        if (search && filter && results && open) {
++            QTest::keyClicks(filter, "Sketch perpendicular");
++            digits += int(QString("Sketch perpendicular").size());
++            check(results->count() == 1 && results->currentItem()->data(Qt::UserRole).toString() == "design.sketch_constraint_perpendicular", "action search selects registered perpendicular");
++            QTest::mouseClick(search->windowHandle(), Qt::LeftButton, Qt::NoModifier, open->mapTo(search, open->rect().center()));
++            ++clicks;
++            QTest::qWait(100);
++        }
++        check(shell.design.serialize() == mixedBytes && shell.designUndo.index() == mixedUndo, "action search refuses mixed selection without document or Undo change");
++        budget("alternate constraint execution", 8, 0, 4, 20);
++        start(7);
++        visibleAction("design.sketch_tool_circle");
++        windowClick({30, 10});
++        windowClick({35, 10});
++        visibleAction("design.sketch_tool_dimension");
++        windowClick({35, 10});
++        windowClick({42, 20});
++        type("10");
++        key(Qt::Key_Return);
++        windowClick({35, 10});
++        windowClick({42, -5});
++        auto makeDriven = shell.findChild<QPushButton *>("sketchMakeDriven");
++        const auto beforeInvalid = shell.design.serialize();
++        const int invalidUndo = shell.designUndo.index();
++        for (const auto &invalid : QStringList{"unknown+", "0", "-4"}) {
++            key(Qt::Key_A, Qt::ControlModifier);
++            type("pending_diameter = 20");
++            key(Qt::Key_Return);
++            check(makeDriven && makeDriven->isVisible() && shell.sketchController->view().offerDriven, "conflicting diameter offers production Make driven before " + invalid);
++            key(Qt::Key_A, Qt::ControlModifier);
++            type(invalid);
++            key(Qt::Key_Return);
++            auto input = shell.findChild<QLineEdit *>("sketchInput_0");
++            check(input && QApplication::focusWidget() == input && !shell.sketchController->view().offerDriven && makeDriven && !makeDriven->isVisible(), "rejected diameter retains focus and withdraws driven offer: " + invalid);
++            if (makeDriven)
++                makeDriven->click();
++            check(shell.design.serialize() == beforeInvalid && shell.designUndo.index() == invalidUndo, "alternate driven button dispatch preserves document and Undo after " + invalid);
++            key(Qt::Key_A, Qt::ControlModifier);
++            type("pending_diameter = 20");
++            key(Qt::Key_Return);
++            check(makeDriven && makeDriven->isVisible(), "fresh refusal offers Make driven before unsubmitted " + invalid);
++            key(Qt::Key_A, Qt::ControlModifier);
++            type(invalid);
++            if (makeDriven && makeDriven->isVisible()) {
++                QTest::mouseClick(shell.windowHandle(), Qt::LeftButton, Qt::NoModifier, makeDriven->mapTo(&shell, makeDriven->rect().center()));
++                ++clicks;
++            }
++            input = shell.findChild<QLineEdit *>("sketchInput_0");
++            check(input && QApplication::focusWidget() == input && !shell.sketchController->view().offerDriven && shell.design.serialize() == beforeInvalid && shell.designUndo.index() == invalidUndo, "pointer Make driven refuses current invalid text before Enter: " + invalid);
++        }
++        key(Qt::Key_A, Qt::ControlModifier);
++        type("pending_diameter = 20");
++        key(Qt::Key_Return);
++        if (makeDriven && makeDriven->isVisible()) {
++            QTest::mouseClick(shell.windowHandle(), Qt::LeftButton, Qt::NoModifier, makeDriven->mapTo(&shell, makeDriven->rect().center()));
++            ++clicks;
++        }
++        check(shell.design.sketches.last().constraints.last().driven && shell.design.sketches.last().constraints.last().expression == "pending_diameter" && shell.designUndo.index() == invalidUndo + 1, "unchanged valid Make driven pointer conversion commits one reference Undo");
++        visibleAction("design.undo");
++        check(shell.design.serialize() == beforeInvalid, "reference conversion Undo restores exact pre-offer document");
++        windowClick({35, 10});
++        windowClick({42, -5});
++        type("pending_diameter = 20");
++        key(Qt::Key_Return);
++        key(Qt::Key_A, Qt::ControlModifier);
++        type("current_diameter = 12");
++        if (makeDriven && makeDriven->isVisible()) {
++            QTest::mouseClick(shell.windowHandle(), Qt::LeftButton, Qt::NoModifier, makeDriven->mapTo(&shell, makeDriven->rect().center()));
++            ++clicks;
++        }
++        bool currentParameter = false;
++        bool staleParameter = false;
++        for (const auto &parameter : shell.design.parameters) {
++            currentParameter |= parameter.name == "current_diameter" && parameter.expression == "12";
++            staleParameter |= parameter.name == "pending_diameter";
++        }
++        check(shell.design.sketches.last().constraints.last().driven && shell.design.sketches.last().constraints.last().expression == "current_diameter" && currentParameter && !staleParameter && shell.designUndo.index() == invalidUndo + 1 && shell.design.sketches.last().entities.first().radius == 5, "changed valid Make driven pointer converts current text to reference without a driving commit or stale parameters");
++        key(Qt::Key_Escape);
++        budget("rejected dimension completion", 16, 0, 27, 213);
+         if (qEnvironmentVariableIsSet("EVOLVER_SKETCH_USABILITY_CHILD")) {
+             log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';
+             return passed ? 0 : 1;
+diff --git a/planning/gui/DECISIONS.md b/planning/gui/DECISIONS.md
+index cfc3cb9..e68c9f2 100644
+--- a/planning/gui/DECISIONS.md
++++ b/planning/gui/DECISIONS.md
+@@ -3370,3 +3370,20 @@ Positive world-origin axes end in projected, logical-pixel arrowheads and
+ YZ translucent fills, readable labels and brighter hover feedback. Picking,
+ depth, Esc and numerical camera/coordinates retain their existing behavior.
+ These changes await R3 user re-review; final captures are assembled by extra31d.
++
++## D-177 - Per-call absolute precision for driving sketch dimensions (2026-10-07)
++
++Extra31b review reproduced a radius-eight error of 1.9975132659055816e-12,
++outside the redesign section 11 absolute geometry bound. The historical
++sketch solver stops at residual 1e-12 times the initial coordinate scale;
++calling it again with the solved sketch stops immediately at the same rule.
++
++An optional `SolveOptions::absoluteResidualTolerance` caps that existing
++threshold for both iteration stopping and result classification. Its default
++zero preserves the historical threshold. Canvas driving-dimension commits request
++an absolute residual ceiling of 1e-12 through `SketchController::solveAndCommit`.
++Other solve calls and dragging retain their existing precision. This changes
++per-call precision only: residual equations, analytic differentiation,
++Levenberg-Marquardt, pivoted QR, iteration cap and other tolerances stay intact.
++The GUI does not synthesize coordinates or seed geometry to bypass the solver.
++Failed dimension solves still leave document and Undo unchanged.

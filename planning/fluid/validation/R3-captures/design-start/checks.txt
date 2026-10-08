@@ -8,7 +8,7 @@ PASS idle no-model engine chip ready
 engine ready 0 busy 0 haveState 1 failed 0 boundary NO_MODEL inputContext file_name model_present available 1 model_present 0
 PASS real window exposed off desktop
 PASS real hardware OpenGL
-renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2 GL 4.6.0 NVIDIA 592.01
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 591.86
 scale 1
 PASS full window capture start
 RESULT PASS
