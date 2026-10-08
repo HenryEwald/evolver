@@ -84,7 +84,11 @@ QJsonObject Sketch::toJson() const {
             constraint["label"] = QJsonArray{c.label->x(), c.label->y()};
         cs.append(constraint);
     }
-    return {{"id",id},{"name",name},{"plane",planes.value(int(plane))},{"offset",offset},{"face_feature",faceFeature},{"face_index",faceIndex},{"points",ps},{"entities",es},{"constraints",cs}};
+    QJsonObject out{{"id",id},{"name",name},{"plane",planes.value(int(plane))},{"offset",offset},{"face_feature",faceFeature},{"face_index",faceIndex},{"points",ps},{"entities",es},{"constraints",cs}};
+    // R5: written only when set, so earlier sketches keep their bytes.
+    if (!planeRef.isEmpty())
+        out["plane_ref"] = planeRef;
+    return out;
 }
 std::optional<Sketch> Sketch::fromJson(const QJsonObject &o,QString *error) {
     if(error)error->clear();
@@ -94,6 +98,7 @@ std::optional<Sketch> Sketch::fromJson(const QJsonObject &o,QString *error) {
     const int p=planes.indexOf(o["plane"].toString("xy"));if(p<0)return fail("unknown plane");s.plane=SketchPlane(p);
     if(s.id.isEmpty())return fail("missing id");
     s.offset=o["offset"].toString("0");s.faceFeature=o["face_feature"].toString();s.faceIndex=o["face_index"].toInt(-1);
+    s.planeRef=o["plane_ref"].toString();
     if(s.plane==SketchPlane::Face&&(s.faceFeature.isEmpty()||s.faceIndex<0))return fail("missing face reference");
     for(const QString key:{"points","entities","constraints"})if(!o[key].isArray())return fail("malformed "+key);
     QSet<int> pointIds,entityIds,constraintIds;

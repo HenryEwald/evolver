@@ -202,12 +202,90 @@ QVector<Profile> profiles(const Sketch &s,QStringList *errors){QStringList why;Q
     if(errors)*errors=why;return result;
 }
 
+QVector<Segments> openChains(const Sketch &s,QStringList *errors){
+    QMap<int,QPointF> points;double scale=1;
+    for(auto p:s.points){points[p.id]={p.x,p.y};scale=qMax(scale,qMax(std::fabs(p.x),std::fabs(p.y)));}
+    const double eps=1e-9*scale;
+    Segments segments;
+    for(const auto &e:s.entities){
+        if(e.construction||e.kind==EntityKind::Circle)continue;
+        if(!points.contains(e.a)||!points.contains(e.b))continue;
+        if(e.kind==EntityKind::Spline&&e.a==e.b)continue;
+        ProfileSegment p{e.kind,points.value(e.a),points.value(e.b),points.value(e.centre),e.radius,true};
+        if(e.kind==EntityKind::Arc&&(!points.contains(e.centre)||e.radius<=0))continue;
+        if(e.kind==EntityKind::Spline){
+            bool known=true;
+            for(int id:entityPointIds(e))known&=points.contains(id);
+            if(!known)continue;
+            for(const auto &piece:splineSegments(s,e))p.ctrl<<piece.p0<<piece.c0<<piece.c1<<piece.p1;
+        }
+        if(length(p.a-p.b)<eps)continue;
+        segments.append(p);
+    }
+    auto touching=[&](int self,QPointF at,const QSet<int> &skip){
+        QVector<int> found;
+        for(int i=0;i<segments.size();++i){
+            if(i==self||skip.contains(i))continue;
+            if(length(segments[i].a-at)<eps||length(segments[i].b-at)<eps)found.append(i);
+        }
+        return found;
+    };
+    QVector<Segments> chains;
+    QSet<int> used,none;
+    QStringList why;
+    for(int start=0;start<segments.size();++start){
+        if(used.contains(start))continue;
+        const bool freeA=touching(start,segments[start].a,none).isEmpty();
+        const bool freeB=touching(start,segments[start].b,none).isEmpty();
+        if(!freeA&&!freeB)continue;
+        auto first=segments[start];
+        if(!freeA)flipSegment(first);
+        Segments chain{first};
+        used.insert(start);
+        int self=start;
+        bool branched=false;
+        while(true){
+            const QPointF last=chain.last().b;
+            const auto next=touching(self,last,used);
+            const auto all=touching(self,last,none);
+            if(all.size()>1){branched=true;break;}
+            if(next.isEmpty())break;
+            auto p=segments[next[0]];
+            if(length(p.a-last)>=eps)flipSegment(p);
+            chain.append(p);
+            used.insert(next[0]);
+            self=next[0];
+        }
+        if(branched){why<<"profile branches at a point";continue;}
+        chains.append(chain);
+    }
+    if(errors)*errors=why;
+    return chains;
+}
+bool openProfileRole(Role role){
+    // Film and Constraint join this list with their roles (R6).
+    return role==Role::Wall;
+}
+
 std::optional<PlaneFrame> sketchPlaneFrame(const FluidDesign &d,const Sketch &s,QString *error) {
     if(error)error->clear();auto fail=[&](QString why)->std::optional<PlaneFrame>{if(error)*error=why;return {};};
     Evaluator e(d);auto offset=e.length(s.offset,error);if(!offset)return {};
-    if(s.plane==SketchPlane::XY)return PlaneFrame{{0,0,*offset},{1,0,0},{0,1,0},{0,0,1}};
-    if(s.plane==SketchPlane::XZ)return PlaneFrame{{0,*offset,0},{1,0,0},{0,0,1},{0,-1,0}};
-    if(s.plane==SketchPlane::YZ)return PlaneFrame{{*offset,0,0},{0,1,0},{0,0,1},{1,0,0}};
+    SketchPlane planeBase=s.plane;
+    if(!s.planeRef.isEmpty()&&s.plane!=SketchPlane::Face){
+        // R5: the construction plane supplies the base and its own offset; the sketch offset adds to it.
+        const ConstructionPlane *plane=nullptr;
+        for(const auto &candidate:d.planes)if(candidate.id==s.planeRef)plane=&candidate;
+        if(!plane)return fail("sketch construction plane is missing");
+        auto planeOffset=e.length(plane->offset,error);if(!planeOffset)return {};
+        if(plane->base=="xy")planeBase=SketchPlane::XY;
+        else if(plane->base=="xz")planeBase=SketchPlane::XZ;
+        else if(plane->base=="yz")planeBase=SketchPlane::YZ;
+        else return fail("construction plane base must be xy, xz or yz");
+        *offset+=*planeOffset;
+    }
+    if(planeBase==SketchPlane::XY)return PlaneFrame{{0,0,*offset},{1,0,0},{0,1,0},{0,0,1}};
+    if(planeBase==SketchPlane::XZ)return PlaneFrame{{0,*offset,0},{1,0,0},{0,0,1},{0,-1,0}};
+    if(planeBase==SketchPlane::YZ)return PlaneFrame{{*offset,0,0},{0,1,0},{0,0,1},{1,0,0}};
     const auto target=d.feature(s.faceFeature);if(!target)return fail("sketch face is missing");
     QSet<Id> visited;QVector<Feature> dependencies;const Feature *current=target;
     while(current){if(visited.contains(current->id))return fail("sketch face dependency cycle");visited.insert(current->id);dependencies.prepend(*current);const Sketch *sketch=nullptr;for(const auto &candidate:d.sketches)if(candidate.id==current->sketch)sketch=&candidate;
@@ -248,11 +326,46 @@ static Loop patchBoundary(const Face &face)
     boundary.sampled = true;
     return boundary;
 }
+// R5: a construction axis as a line in sketch coordinates (origin, direction),
+// in sketch units. The axis must lie in the sketch plane to 1e-9.
+static std::optional<QPair<QPointF,QPointF>> axisInSketch(const FluidDesign &d,const Evaluator &e,const Id &id,const PlaneFrame &basis,double unitLength,QString *why)
+{
+    const ConstructionAxis *axis=nullptr;
+    for(const auto &candidate:d.axes)if(candidate.id==id)axis=&candidate;
+    if(!axis){*why="revolve construction axis is missing";return {};}
+    QString problem;
+    const auto px=e.length(axis->point.x,&problem);
+    const auto py=e.length(axis->point.y,&problem);
+    const auto pz=e.length(axis->point.z,&problem);
+    const auto dx=e.value(axis->direction.x,&problem);
+    const auto dy=e.value(axis->direction.y,&problem);
+    const auto dz=e.value(axis->direction.z,&problem);
+    if(!px||!py||!pz||!dx||!dy||!dz){*why="revolve construction axis: "+problem;return {};}
+    const Vec3 point{*px,*py,*pz};
+    const Vec3 direction{*dx,*dy,*dz};
+    if(norm(direction)<1e-12){*why="revolve construction axis has zero length";return {};}
+    const Vec3 along=unit(direction);
+    const Vec3 offset=point-basis.origin;
+    const double off=dot(offset,basis.n)/unitLength;
+    const double scale=qMax(1.0,norm(offset)/unitLength);
+    if(std::fabs(off)>1e-9*scale||std::fabs(dot(along,basis.n))>1e-9){*why="revolve construction axis must lie in the sketch plane";return {};}
+    const QPointF origin2(dot(offset,basis.eu)/unitLength,dot(offset,basis.ev)/unitLength);
+    const QPointF direction2(dot(along,basis.eu),dot(along,basis.ev));
+    return QPair<QPointF,QPointF>(origin2,direction2);
+}
 std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Evaluator &e,QStringList *errors){
     auto fail=[&](QString why)->std::optional<Solid>{if(errors)errors->append(f.name+": "+why);return {};};
     const Sketch *original=nullptr;for(const auto &s:d.sketches)if(s.id==f.sketch)original=&s;if(!original)return fail("missing sketch");Sketch sketch=*original;
-    auto status=solve(sketch,e);if(status.status==SketchStatus::Conflicting)return fail("conflicting sketch constraints");QStringList why;auto ps=profiles(sketch,&why);if(!why.isEmpty())return fail(why.join("; "));auto index=e.value(f.dims.value("profile_index","0"),nullptr);if(!index||*index<0||std::floor(*index)!=*index||*index>=ps.size())return fail("select a closed profile");
-    const auto &profile=ps[int(*index)];QVector<Segments> loops{profile.outer};for(auto hole:profile.holes)loops.append(hole);
+    const bool open=f.profileOpen;
+    if(open&&!openProfileRole(f.role))return fail("an open profile makes a surface; use Wall, Film or Constraint");
+    auto status=solve(sketch,e);if(status.status==SketchStatus::Conflicting)return fail("conflicting sketch constraints");QStringList why;
+    QVector<Profile> ps;QVector<Segments> chains;
+    if(open){chains=openChains(sketch,&why);}else{ps=profiles(sketch,&why);}
+    if(!why.isEmpty())return fail(why.join("; "));
+    const int available=open?int(chains.size()):int(ps.size());
+    auto index=e.value(f.dims.value("profile_index","0"),nullptr);if(!index||*index<0||std::floor(*index)!=*index||*index>=available)return fail(open?"select an open chain":"select a closed profile");
+    QVector<Segments> loops;
+    if(open){loops={chains[int(*index)]};}else{const auto &profile=ps[int(*index)];loops={profile.outer};for(auto hole:profile.holes)loops.append(hole);}
     const double unitLength=toSI(Quantity::Length,d.units.length,1);QString frameError;auto basis=sketchPlaneFrame(d,sketch,&frameError);if(!basis)return fail(frameError);
     Vec3 o=basis->origin,eu=basis->eu,ev=basis->ev,normal=basis->n;
     auto embed=[=](QPointF p){return o+eu*(p.x()*unitLength)+ev*(p.y()*unitLength);};
@@ -264,7 +377,7 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
             for(int i=0;i<count;++i){loop.points.append(position(profilePoint(p,double(i)/count)));loop.curveKind.append(0);}}loop.sampled=curved;return loop;};
     if(f.role==Role::PinnedEdge){QVector<Loop> boundary;for(auto l:loops)boundary.append(sampledLoop(l,embed));addPlane(normal,boundary);return solid;}
     if(f.kind==FeatureKind::Extrude){auto distance=e.length(f.distance,nullptr);if(!distance||*distance<=0)return fail("extrude distance must be positive");double bottom=f.symmetric?-*distance/2:0,top=bottom+*distance;
-        for(int cap=0;cap<2;++cap){QVector<Loop> boundary;for(auto l:loops){auto loop=sampledLoop(l,[&](QPointF p){return embed(p)+normal*(cap?top:bottom);});if(!cap)std::reverse(loop.points.begin(),loop.points.end());boundary.append(loop);}addPlane(normal*(cap?1:-1),boundary);}
+        for(int cap=0;cap<(open?0:2);++cap){QVector<Loop> boundary;for(auto l:loops){auto loop=sampledLoop(l,[&](QPointF p){return embed(p)+normal*(cap?top:bottom);});if(!cap)std::reverse(loop.points.begin(),loop.points.end());boundary.append(loop);}addPlane(normal*(cap?1:-1),boundary);}
         for(auto l:loops)for(auto p:l){if(p.kind==EntityKind::Line){auto a=embed(p.a),b=embed(p.b);addPlane(unit(cross(b-a,normal)),{{{a+normal*bottom,b+normal*bottom,b+normal*top,a+normal*top},QVector<int>(4,0)}});}
             else if (p.kind == EntityKind::Spline) {
                 Face face;
@@ -288,9 +401,17 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
                 const int cols=qMax(1,boundedSamples(std::sqrt(2.0)*p.radius*std::fabs(profileSweep(p))*unitLength/(*h))),rows=qMax(1,boundedSamples(std::sqrt(2.0)*(*distance)/(*h)));
                 face.patch=[=](double u,double v){return embed(profilePoint(p,u))+normal*(bottom+(top-bottom)*v);};face.patchCols=cols;face.patchRows=rows;face.patchWidth=p.radius*std::fabs(profileSweep(p))*unitLength;face.patchHeight=*distance;
                 Loop boundary;for(int i=0;i<cols;++i)boundary.points.append(face.patch(double(i)/cols,0));for(int j=0;j<rows;++j)boundary.points.append(face.patch(1,double(j)/rows));for(int i=cols;i>0;--i)boundary.points.append(face.patch(double(i)/cols,1));for(int j=rows;j>0;--j)boundary.points.append(face.patch(0,double(j)/rows));boundary.curveKind=QVector<int>(boundary.points.size(),0);boundary.sampled=true;face.loops={boundary};solid.faces.append(face);}}
-        double a=0;for(auto l:loops)a+=area(l);solid.volume=a*unitLength*unitLength*(*distance);return solid;
+        double a=0;if(!open)for(auto l:loops)a+=area(l);solid.volume=a*unitLength*unitLength*(*distance);return solid;
     }
-    const SketchEntity *axis=nullptr;for(const auto &a:sketch.entities)if(a.id==f.axisEntity&&a.kind==EntityKind::Line)axis=&a;if(!axis)return fail("revolve needs an axis line");QMap<int,QPointF> points;for(auto p:sketch.points)points[p.id]={p.x,p.y};QPointF axisOrigin=points.value(axis->a),axisDirection=points.value(axis->b)-axisOrigin;double axisLength=length(axisDirection);if(axisLength<1e-12)return fail("revolve axis has zero length");axisDirection/=axisLength;QPointF radial{axisDirection.y(),-axisDirection.x()};
+    QPointF axisOrigin,axisDirection;
+    if(f.axisEntity<0&&!f.axisRef.isEmpty()){
+        QString why2;auto line=axisInSketch(d,e,f.axisRef,*basis,unitLength,&why2);if(!line)return fail(why2);
+        axisOrigin=line->first;axisDirection=line->second;
+    }else{
+        const SketchEntity *axis=nullptr;for(const auto &a:sketch.entities)if(a.id==f.axisEntity&&a.kind==EntityKind::Line)axis=&a;if(!axis)return fail("revolve needs an axis line");QMap<int,QPointF> points;for(auto p:sketch.points)points[p.id]={p.x,p.y};
+        axisOrigin=points.value(axis->a);axisDirection=points.value(axis->b)-axisOrigin;
+    }
+    double axisLength=length(axisDirection);if(axisLength<1e-12)return fail("revolve axis has zero length");axisDirection/=axisLength;QPointF radial{axisDirection.y(),-axisDirection.x()};
     auto rz=[=](QPointF p){auto y=p-axisOrigin;return QPointF(dot2(y,radial)*unitLength,dot2(y,axisDirection)*unitLength);};
     // Require the whole profile on one side. Axis endpoints themselves are valid.
     double minimum=INFINITY,maximum=-INFINITY;for(auto l:loops)for(auto p:l)for(int i=0;i<=128;++i){double r=rz(profilePoint(p,double(i)/128)).x();minimum=qMin(minimum,r);maximum=qMax(maximum,r);}if(minimum<-1e-12&&maximum>1e-12)return fail("revolve profile crosses axis");if(maximum<=1e-12){radial=-radial;}
@@ -327,7 +448,7 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
         if(face.loops.isEmpty()){Loop boundary;for(int i=0;i<face.patchCols;++i)boundary.points.append(face.patch(double(i)/face.patchCols,0));for(int j=0;j<face.patchRows;++j)boundary.points.append(face.patch(1,double(j)/face.patchRows));for(int i=face.patchCols;i>0;--i)boundary.points.append(face.patch(double(i)/face.patchCols,1));for(int j=face.patchRows;j>0;--j)boundary.points.append(face.patch(0,double(j)/face.patchRows));boundary.curveKind=QVector<int>(boundary.points.size(),0);boundary.sampled=true;face.loops={boundary};}
         solid.faces.append(face);
     }
-    if(!full)for(int cap=0;cap<2;++cap){QVector<Loop> boundary;for(auto l:loops)boundary.append(sampledLoop(l,[&](QPointF p){return revolved(p,cap?sweep:0);},true));Vec3 n=(radialAx*(-std::sin(cap?sweep:0))+azimuth*std::cos(cap?sweep:0))*(cap?1:-1);addPlane(n,boundary);}
+    if(!full&&!open)for(int cap=0;cap<2;++cap){QVector<Loop> boundary;for(auto l:loops)boundary.append(sampledLoop(l,[&](QPointF p){return revolved(p,cap?sweep:0);},true));Vec3 n=(radialAx*(-std::sin(cap?sweep:0))+azimuth*std::cos(cap?sweep:0))*(cap?1:-1);addPlane(n,boundary);}
     // Green: V = sweep/2 integral rho^2 ds. Gauss-Legendre on each arc.
     static const double gx[]={0.09501250983763744,0.2816035507792589,0.4580167776572274,0.6178762444026438,0.755404408355003,0.8656312023878318,0.9445750230732326,0.9894009349916499};
     static const double gw[]={0.1894506104550685,0.1826034150449236,0.1691565193950025,0.1495959888165767,0.1246289712555339,0.0951585116824928,0.0622535239386479,0.0271524594117541};double integral=0;
@@ -346,6 +467,6 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
             }
         }
     }
-    solid.volume=std::fabs(sweep/2*integral);return solid;
+    solid.volume=open?0:std::fabs(sweep/2*integral);return solid;
 }
 }

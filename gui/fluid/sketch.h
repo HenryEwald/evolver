@@ -38,6 +38,7 @@ bool constraintRefIsPoint(ConstraintKind, int index);
 struct Sketch {
     Authoring::AuthorId id; QString name; SketchPlane plane=SketchPlane::XY; QString offset="0";
     Authoring::AuthorId faceFeature; int faceIndex=-1;
+    Authoring::AuthorId planeRef;        // R5: a FluidDesign construction plane id; empty when none
     QVector<SketchPoint> points; QVector<SketchEntity> entities; QVector<SketchConstraint> constraints;
     QJsonObject toJson() const;
     static std::optional<Sketch> fromJson(const QJsonObject &,QString *error);

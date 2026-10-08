@@ -13,6 +13,12 @@ struct ProfileSegment {
 };
 struct Profile {QVector<ProfileSegment> outer;QVector<QVector<ProfileSegment>> holes;};
 QVector<Profile> profiles(const Sketch &,QStringList *errors);
+// R5: the open chains of the non-construction entities, each a path with two
+// free ends, oriented from its first free end. Closed loops belong to
+// profiles(); a branching point is reported in `errors` and skips that chain.
+QVector<QVector<ProfileSegment>> openChains(const Sketch &,QStringList *errors);
+// R5: an open profile makes a surface, so only these roles accept one.
+bool openProfileRole(Role);
 QPointF profilePoint(const ProfileSegment &,double t);
 std::optional<PlaneFrame> sketchPlaneFrame(const FluidDesign &,const Sketch &,QString *error);
 double profileSweep(const ProfileSegment &);

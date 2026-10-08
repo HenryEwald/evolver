@@ -17,12 +17,16 @@ struct Feature {
     Vec3Expr origin; Vec3Expr rotationAxis{"0", "0", "1"}; QString rotationDegrees = "0";
     Id sketch; QString distance; bool symmetric = false;      // Extrude
     QString revolveDegrees = "360"; int axisEntity = -1;      // Revolve
+    Id axisRef;                                // Revolve about a construction axis when axisEntity < 0
+    bool profileOpen = false;                  // the profile index selects an open chain: a surface, no caps
     bool suppressed = false;
     QString meshLength;                        // optional override
     QString gasModel = "fixed_volume";         // Gas: fixed_volume | ideal_gas
     bool convex = false;                       // Wall: CONVEX gap energy
     QString variableOffset;                    // Wall: design parameter name moved by virtual work, or empty
 };
+struct ConstructionPlane { Id id; QString name; QString base = "xy"; QString offset = "0"; };   // base: xy | xz | yz
+struct ConstructionAxis { Id id; QString name; Vec3Expr point; Vec3Expr direction{"0", "0", "1"}; };
 struct ContactAngle { Id fluid, wall; QString degrees; };
 struct Gravity { bool enabled = true; QString magnitude = "9.80665"; Vec3Expr direction{"0", "0", "-1"}; };
 struct MeshSettings { QString targetLength = "0.25"; QString order = "linear"; };
@@ -37,6 +41,8 @@ public:
     QVector<InterfaceTension> tensions;
     QVector<Feature> features;
     QVector<Sketch> sketches;
+    QVector<ConstructionPlane> planes;         // R5; JSON "planes" only when non-empty
+    QVector<ConstructionAxis> axes;            // R5; JSON "axes" only when non-empty
     QVector<ContactAngle> angles;
     Gravity gravity; MeshSettings mesh; StudySettings study;
     QByteArray userText;                       // the datafile text the user owns; never part of toJson()

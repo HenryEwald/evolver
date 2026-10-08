@@ -26,3 +26,39 @@ UNIT_SUITE(fluidDesignJson)
         u.check(!FluidDesign::fromJson(malformed,&error)&&error.contains(key),"malformed array item names "+key);
     }
 }
+UNIT_SUITE(constructionJson)
+{
+    FluidDesign d = FluidDesign::empty();
+    Feature box; box.id = Authoring::newAuthorId(); box.name = "Box"; box.dims = {{"width", "1"}, {"depth", "1"}, {"height", "1"}};
+    d.features.append(box);
+    Sketch s; s.id = Authoring::newAuthorId(); s.name = "S";
+    d.sketches.append(s);
+    const QByteArray plain = d.serialize();
+    const QJsonObject plainJson = d.toJson();
+    u.check(!plainJson.contains("planes") && !plainJson.contains("axes"), "no planes or axes keys when empty");
+    u.check(!plainJson["sketches"].toArray()[0].toObject().contains("plane_ref"), "no plane_ref when unset");
+    const QJsonObject feature = plainJson["features"].toArray()[0].toObject();
+    u.check(!feature.contains("axis_ref") && !feature.contains("profile_open"), "no axis_ref or profile_open by default");
+    QString error;
+    const auto back = FluidDesign::fromJson(plainJson, &error);
+    u.check(back && back->serialize() == plain && back->planes.isEmpty() && back->axes.isEmpty(), "document without the new keys reads and writes the same bytes");
+    ConstructionPlane plane{Authoring::newAuthorId(), "Mid", "xz", "2*h"};
+    ConstructionAxis axis{Authoring::newAuthorId(), "Spin", {"1", "0", "0"}, {"0", "1", "0"}};
+    d.planes = {plane};
+    d.axes = {axis};
+    d.sketches[0].planeRef = plane.id;
+    d.features[0].axisRef = axis.id;
+    d.features[0].profileOpen = true;
+    const auto round = FluidDesign::fromJson(d.toJson(), &error);
+    u.check(round && round->serialize() == d.serialize(), "construction document round trip is byte-identical");
+    u.check(round && round->planes.size() == 1 && round->planes[0].base == "xz" && round->planes[0].offset == "2*h", "plane fields read back");
+    u.check(round && round->axes.size() == 1 && round->axes[0].direction.y == "1" && round->axes[0].point.x == "1", "axis fields read back");
+    u.check(round && round->sketches[0].planeRef == plane.id && round->features[0].axisRef == axis.id && round->features[0].profileOpen, "references read back");
+    auto bad = d.toJson();
+    QJsonArray planes = bad["planes"].toArray();
+    QJsonObject first = planes[0].toObject();
+    first["base"] = "uv";
+    planes[0] = first;
+    bad["planes"] = planes;
+    u.check(!FluidDesign::fromJson(bad, &error) && error.contains("base"), "unknown plane base refused");
+}

@@ -56,3 +56,111 @@ UNIT_SUITE(sketchProfiles){
     bool sphere=false;if(!solids.isEmpty())for(auto f:solids[0].faces)sphere|=f.surface.type==SurfaceType::Sphere;u.check(errors.isEmpty()&&sphere,"quarter arc revolves into sphere");
     if(!solids.isEmpty())u.near(solids[0].volume,2*M_PI/3*1e-9,1e-22,"hemisphere revolve volume");
 }
+UNIT_SUITE(constructionPlanesAndAxes)
+{
+    auto d = FluidDesign::empty();
+    d.gravity.enabled = false;
+    d.parameters.append({Authoring::newAuthorId(), "h", "1", false});
+    d.planes = {{Authoring::newAuthorId(), "Shelf", "xz", "2"}};
+    Sketch s = profileRectangle(0, 0, 1, 1);
+    s.planeRef = d.planes[0].id;
+    s.offset = "1";
+    d.sketches = {s};
+    QString error;
+    auto frame = sketchPlaneFrame(d, d.sketches[0], &error);
+    u.check(frame.has_value(), "construction plane frame resolves: " + error);
+    if (frame) {
+        u.near(frame->origin.y, 0.003, 1e-15, "plane offset plus sketch offset");
+        u.near(frame->n.y, -1, 1e-15, "xz base normal");
+    }
+    d.sketches[0].planeRef = "missing";
+    u.check(!sketchPlaneFrame(d, d.sketches[0], &error) && error.contains("construction plane"), "missing plane refused");
+    d.sketches[0].planeRef.clear();
+    frame = sketchPlaneFrame(d, d.sketches[0], &error);
+    u.near(frame ? frame->origin.z : 0, 0.001, 1e-15, "sketch without a reference keeps its own xy frame");
+
+    // Revolve about a construction axis equals revolve about the same sketch line.
+    auto ring = profileRectangle(1, 0, 2, 1);
+    ring.points.append({4, 0, 0});
+    ring.points.append({5, 0, 1});
+    ring.entities.append({4, EntityKind::Line, 4, 5, -1, 0, true});
+    auto e = FluidDesign::empty();
+    e.gravity.enabled = false;
+    e.sketches = {ring};
+    Feature f;
+    f.id = Authoring::newAuthorId();
+    f.name = "Spin";
+    f.kind = FeatureKind::Revolve;
+    f.sketch = ring.id;
+    f.axisEntity = 4;
+    f.fluid = e.fluids[1].id;
+    e.features = {f};
+    QStringList errors;
+    const auto line = evaluate(e, &errors);
+    u.check(errors.isEmpty() && line.size() == 1, "revolve about a sketch line: " + errors.join(';'));
+    e.features[0].axisEntity = -1;
+    e.features[0].axisRef = "axis";
+    e.axes = {{"axis", "axis", {"0", "0", "0"}, {"0", "1", "0"}}};
+    const auto ref = evaluate(e, &errors);
+    u.check(errors.isEmpty() && ref.size() == 1, "revolve about a construction axis: " + errors.join(';'));
+    if (!line.isEmpty() && !ref.isEmpty()) {
+        u.near(ref[0].volume, line[0].volume, line[0].volume * 1e-12, "construction axis volume equals sketch line volume");
+        u.check(ref[0].faces.size() == line[0].faces.size(), "same face count");
+    }
+    e.axes[0].direction = {"0", "1", "1"};
+    errors.clear();
+    evaluate(e, &errors);
+    u.check(errors.join(';').contains("lie in the sketch plane"), "axis tilted out of the sketch plane refused");
+    e.axes[0] = {"axis", "axis", {"0", "0", "1"}, {"0", "1", "0"}};
+    errors.clear();
+    evaluate(e, &errors);
+    u.check(errors.join(';').contains("lie in the sketch plane"), "axis offset from the sketch plane refused");
+}
+UNIT_SUITE(openProfileSurfaces)
+{
+    auto d = FluidDesign::empty();
+    d.gravity.enabled = false;
+    d.mesh.targetLength = "0.1";
+    Sketch s;
+    s.id = Authoring::newAuthorId();
+    s.points = {{0, 0, 0}, {1, 1, 0}, {2, 1, 1}, {3, 5, 5}, {4, 6, 5}};
+    s.entities = {{0, EntityKind::Line, 0, 1}, {1, EntityKind::Line, 1, 2}, {2, EntityKind::Line, 3, 4}};
+    d.sketches = {s};
+    QStringList errors;
+    const auto chains = openChains(d.sketches[0], &errors);
+    u.check(errors.isEmpty() && chains.size() == 2 && chains[0].size() == 2 && chains[1].size() == 1, "two open chains found");
+    Feature f;
+    f.id = Authoring::newAuthorId();
+    f.name = "Curtain";
+    f.kind = FeatureKind::Extrude;
+    f.role = Role::Wall;
+    f.sketch = s.id;
+    f.distance = "2";
+    f.profileOpen = true;
+    d.features = {f};
+    auto solids = evaluate(d, &errors);
+    u.check(errors.isEmpty() && solids.size() == 1, "open extrude evaluates: " + errors.join(';'));
+    if (!solids.isEmpty()) {
+        u.check(solids[0].faces.size() == 2, "side faces only, no caps");
+        u.near(solids[0].volume, 0, 0, "open extrude has zero volume");
+    }
+    d.features[0].dims = {{"profile_index", "1"}};
+    errors.clear();
+    solids = evaluate(d, &errors);
+    u.check(errors.isEmpty() && !solids.isEmpty() && solids[0].faces.size() == 1, "the profile index selects the second chain");
+    d.features[0].dims = {{"profile_index", "2"}};
+    errors.clear();
+    evaluate(d, &errors);
+    u.check(errors.join(';').contains("select an open chain"), "chain index out of range refused");
+    d.features[0].dims.clear();
+    d.features[0].role = Role::Liquid;
+    d.features[0].fluid = d.fluids[1].id;
+    errors.clear();
+    solids = evaluate(d, &errors);
+    u.check(solids.isEmpty() && errors.join(';').contains("an open profile makes a surface; use Wall, Film or Constraint"), "liquid open profile refused");
+    d.features[0].role = Role::Wall;
+    d.sketches[0] = profileRectangle(0, 0, 1, 1);
+    d.features[0].sketch = d.sketches[0].id;
+    errors.clear();
+    u.check(openChains(d.sketches[0], &errors).isEmpty(), "a closed loop is not an open chain");
+}

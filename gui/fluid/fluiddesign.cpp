@@ -28,20 +28,35 @@ QJsonObject FluidDesign::toJson() const {
     for(const auto &t:tensions) ts.append(QJsonObject{{"a",t.a},{"b",t.b},{"tension",t.tension}});
     for(const auto &f:features) {
         QJsonObject dims; for(auto i=f.dims.cbegin();i!=f.dims.cend();++i) dims[i.key()]=i.value();
-        featuresJson.append(QJsonObject{{"id",f.id},{"name",f.name},{"kind",kinds[int(f.kind)]},{"role",roles[int(f.role)]},
+        QJsonObject feature{{"id",f.id},{"name",f.name},{"kind",kinds[int(f.kind)]},{"role",roles[int(f.role)]},
           {"fluid",f.fluid},{"dims",dims},{"origin",vec(f.origin)},{"rotation_axis",vec(f.rotationAxis)},
           {"rotation_degrees",f.rotationDegrees},{"sketch",f.sketch},{"distance",f.distance},{"symmetric",f.symmetric},
           {"revolve_degrees",f.revolveDegrees},{"axis_entity",f.axisEntity},{"suppressed",f.suppressed},
-          {"mesh_length",f.meshLength},{"gas_model",f.gasModel},{"convex",f.convex},{"variable_offset",f.variableOffset}});
+          {"mesh_length",f.meshLength},{"gas_model",f.gasModel},{"convex",f.convex},{"variable_offset",f.variableOffset}};
+        // R5: written only when set, so earlier features keep their bytes.
+        if(!f.axisRef.isEmpty())feature["axis_ref"]=f.axisRef;
+        if(f.profileOpen)feature["profile_open"]=true;
+        featuresJson.append(feature);
     }
     for(const auto &s:sketches) ss.append(s.toJson());
     for(const auto &a:angles) as.append(QJsonObject{{"fluid",a.fluid},{"wall",a.wall},{"degrees",a.degrees}});
-    return {{"kind","evolver-fluid-design"},{"format_version",FormatVersion},{"id",id},{"name",name},
+    QJsonObject out{{"kind","evolver-fluid-design"},{"format_version",FormatVersion},{"id",id},{"name",name},
       {"units",QJsonObject{{"length",units.length},{"tension",units.tension},{"density",units.density},{"pressure",units.pressure},{"force",units.force}}},
       {"parameters",ps},{"fluids",fs},{"tensions",ts},{"features",featuresJson},{"sketches",ss},{"angles",as},
       {"gravity",QJsonObject{{"enabled",gravity.enabled},{"magnitude",gravity.magnitude},{"direction",vec(gravity.direction)}}},
       {"mesh",QJsonObject{{"target_length",mesh.targetLength},{"order",mesh.order}}},
       {"study",QJsonObject{{"refinements",study.refinements},{"iterations",study.iterations},{"tolerance",study.tolerance}}}};
+    if(!planes.isEmpty()){
+        QJsonArray array;
+        for(const auto &p:planes)array.append(QJsonObject{{"id",p.id},{"name",p.name},{"base",p.base},{"offset",p.offset}});
+        out["planes"]=array;
+    }
+    if(!axes.isEmpty()){
+        QJsonArray array;
+        for(const auto &a:axes)array.append(QJsonObject{{"id",a.id},{"name",a.name},{"point",vec(a.point)},{"direction",vec(a.direction)}});
+        out["axes"]=array;
+    }
+    return out;
 }
 std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *error) {
     if(error) error->clear();
@@ -79,6 +94,7 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
         x.rotationDegrees=f["rotation_degrees"].toString("0");
         x.sketch=f["sketch"].toString();x.distance=f["distance"].toString();x.symmetric=f["symmetric"].toBool();
         x.revolveDegrees=f["revolve_degrees"].toString("360");x.axisEntity=f["axis_entity"].toInt(-1);x.suppressed=f["suppressed"].toBool();
+        x.axisRef=f["axis_ref"].toString();x.profileOpen=f["profile_open"].toBool();
         x.meshLength=f["mesh_length"].toString();x.gasModel=f["gas_model"].toString("fixed_volume");x.convex=f["convex"].toBool();x.variableOffset=f["variable_offset"].toString();d.features.append(x);
     }
     for(const auto &v:o["sketches"].toArray()){
@@ -101,6 +117,25 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
         auto s=Sketch::fromJson(object,&why);if(!s)return fail(why);d.sketches.append(*s);
     }
     for(const auto &v:o["angles"].toArray()){auto a=v.toObject();d.angles.append({a["fluid"].toString(),a["wall"].toString(),a["degrees"].toString()});}
+    for(const QString key:{"planes","axes"})if(o.contains(key)){
+        if(!o[key].isArray())return fail("Malformed array: "+key);
+        for(const auto &v:o[key].toArray()){
+            if(!v.isObject()||!v.toObject()["id"].isString())return fail("Malformed array: "+key);
+        }
+    }
+    for(const auto &v:o["planes"].toArray()){
+        auto p=v.toObject();
+        const QString base=p["base"].toString("xy");
+        if(base!="xy"&&base!="xz"&&base!="yz")return fail("Construction plane: unknown base "+base);
+        d.planes.append({p["id"].toString(),p["name"].toString(),base,p["offset"].toString("0")});
+    }
+    for(const auto &v:o["axes"].toArray()){
+        auto a=v.toObject();
+        ConstructionAxis axis{a["id"].toString(),a["name"].toString(),{},{"0","0","1"}};
+        if(a.contains("point"))axis.point=readVec(a["point"]);
+        if(a.contains("direction"))axis.direction=readVec(a["direction"]);
+        d.axes.append(axis);
+    }
     auto g=o["gravity"].toObject();d.gravity.enabled=g["enabled"].toBool(true);d.gravity.magnitude=g["magnitude"].toString("9.80665");if(g.contains("direction"))d.gravity.direction=readVec(g["direction"]);
     auto m=o["mesh"].toObject();d.mesh={m["target_length"].toString("0.25"),m["order"].toString("linear")};
     auto s=o["study"].toObject();d.study={s["refinements"].toInt(3),s["iterations"].toInt(20),s["tolerance"].toString("1e-7")};
