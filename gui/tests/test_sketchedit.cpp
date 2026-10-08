@@ -136,6 +136,64 @@ UNIT_SUITE(sketchedit)
         u.check(horizontal, "other constraint retained on first piece");
         u.check(rehomed, "endpoint incidence rehomed to surviving piece");
     }
+    for (ConstraintKind kind : {ConstraintKind::Tangent, ConstraintKind::Curvature}) {
+        auto joined = s;
+        joined.points.append({6, 12, 0});
+        SketchEntity splineEnd;
+        splineEnd.id = 3;
+        splineEnd.kind = EntityKind::Spline;
+        splineEnd.a = 1;
+        splineEnd.b = 6;
+        splineEnd.fit = {1, 6};
+        splineEnd.handles = {-1, -1};
+        joined.entities << splineEnd;
+        joined.constraints = {{0, kind, {3, 0}, {}}};
+        Sketch initial = joined;
+        u.check(solve(initial, Evaluator(FluidDesign::empty())).status != SketchStatus::Conflicting, constraintName(kind) + " shared-end fixture solves");
+        for (bool trimming : {true, false}) {
+            const QString name = (trimming ? "trim " : "break ") + constraintName(kind) + " at spline end";
+            auto result = valid(trimming ? trimEntity(joined, 0, {5, 0}, &why) : breakEntity(joined, 0, {5, 0}, &why), name);
+            if (result) {
+                bool mappedEnd = false;
+                for (const auto &constraint : result->constraints)
+                    if (constraint.id == 0 && constraint.kind == kind) {
+                        const auto *piece = findEntity(*result, constraint.refs[1]);
+                        mappedEnd = piece && piece->id != 0 && piece->b == 1 && constraint.refs[0] == 3;
+                    }
+                u.check(mappedEnd, name + " follows retained shared point identity");
+            }
+        }
+        auto removedJoin = valid(trimEntity(joined, 0, {9, 0}, &why), "trim away " + constraintName(kind) + " join");
+        if (removedJoin) {
+            bool retainedJoin = false;
+            for (const auto &constraint : removedJoin->constraints)
+                retainedJoin |= constraint.kind == kind;
+            u.check(!retainedJoin && findPoint(*removedJoin, 1), "removed implicit join dropped while spline endpoint remains");
+        }
+        auto reversedJoin = joined;
+        reversedJoin.entities.last().a = 6;
+        reversedJoin.entities.last().b = 1;
+        reversedJoin.entities.last().fit = {6, 1};
+        reversedJoin.constraints[0].refs = {0, 3};
+        auto reversedResult = valid(trimEntity(reversedJoin, 0, {5, 0}, &why), "trim reversed " + constraintName(kind) + " join");
+        if (reversedResult) {
+            bool mappedEnd = false;
+            for (const auto &constraint : reversedResult->constraints)
+                if (constraint.id == 0 && constraint.kind == kind) {
+                    const auto *piece = findEntity(*reversedResult, constraint.refs[0]);
+                    mappedEnd = piece && piece->id != 0 && piece->b == 1 && constraint.refs[1] == 3;
+                }
+            u.check(mappedEnd, "reversed relation follows spline end identity");
+        }
+        reversedJoin.constraints[0].expression = ",end";
+        auto explicitEnd = valid(trimEntity(reversedJoin, 0, {5, 0}, &why), "trim explicitly selected " + constraintName(kind) + " end");
+        if (explicitEnd) {
+            bool preserved = false;
+            for (const auto &constraint : explicitEnd->constraints)
+                preserved |= constraint.id == 0 && constraint.kind == kind && constraint.refs == QVector<int>{0, 3} && constraint.expression == ",end";
+            u.check(preserved, "explicit end selection remains on first piece");
+        }
+    }
     auto removed = s;
     removed.constraints = {{0, ConstraintKind::Fixed, {0}, "0,0"}};
     auto removePoint = valid(trimEntity(removed, 0, {1, 0}, &why), "remove constrained endpoint");

@@ -223,6 +223,27 @@ bool supportedCut(const Sketch &s, const Cut &cut)
             return false;
     return true;
 }
+// Match the solver's implicit spline-end selection, preserving its point id.
+std::optional<int> sharedSplineEnd(const Sketch &s, const SketchEntity &old, const SketchConstraint &c)
+{
+    if (c.kind != ConstraintKind::Tangent && c.kind != ConstraintKind::Curvature)
+        return {};
+    for (int i = 0; i < c.refs.size(); ++i) {
+        if (c.refs[i] == old.id)
+            continue;
+        const auto *other = findEntity(s, c.refs[i]);
+        if (!other || other->kind != EntityKind::Spline)
+            continue;
+        const QString selector = c.expression.split(',').value(i).trimmed();
+        if (selector == "start" || selector == "end")
+            continue;
+        if (other->a == old.a || other->a == old.b)
+            return other->a;
+        if (other->b == old.a || other->b == old.b)
+            return other->b;
+    }
+    return {};
+}
 void cleanup(Sketch &s, const SketchEntity &old, const QVector<SketchEntity> &pieces, int moved = -1)
 {
     QSet<int> used;
@@ -253,6 +274,17 @@ void cleanup(Sketch &s, const SketchEntity &old, const QVector<SketchEntity> &pi
                 for (const auto &piece : pieces)
                     if (entityPointIds(piece).contains(c.refs[j]))
                         home = piece.id;
+            }
+            const auto shared = sharedSplineEnd(s, old, c);
+            if (shared) {
+                bool found = false;
+                for (const auto &piece : pieces)
+                    if (piece.a == *shared || piece.b == *shared) {
+                        home = piece.id;
+                        found = true;
+                        break;
+                    }
+                drop |= !found;
             }
             if (c.kind == ConstraintKind::PointOnEntity) {
                 bool found = false;
