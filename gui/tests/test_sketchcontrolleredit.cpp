@@ -141,6 +141,46 @@ UNIT_SUITE(sketchControllerEdit)
         const auto &e = h.latest.entities[2];
         u.near(pointAt(h.latest, e.a).y(), side < 0 ? -2 : 2, 1e-12, "Offset follows cursor side");
     }
+    for (const double side : {-3.0, 3.0}) {
+        Sketch s;
+        s.points = {{0, 0, 0}, {1, 10, 0}, {2, 20, 0}, {3, 30, 0}};
+        s.entities = {{0, EntityKind::Line, 0, 1}, {1, EntityKind::Line, 1, 2}, {2, EntityKind::Line, 2, 3}};
+        EditHarness h(s);
+        h.controller.setTool(SketchTool::Offset);
+        h.click({15, 0});
+        h.controller.move({15, side}, Qt::NoModifier);
+        u.check(h.controller.setInput(0, "2") && h.enter() && h.commits == 1, "Offset from the middle edge of an open chain commits once");
+        bool onSide = h.latest.entities.size() == 6;
+        for (int i = 3; i < h.latest.entities.size(); ++i) {
+            const auto &e = h.latest.entities[i];
+            const double y = side < 0 ? -2 : 2;
+            onSide &= std::fabs(pointAt(h.latest, e.a).y() - y) <= 1e-12;
+            onSide &= std::fabs(pointAt(h.latest, e.b).y() - y) <= 1e-12;
+        }
+        u.check(onSide, "middle-edge Offset copies the entire chain on the cursor side");
+        u.check(danglingReferences(h.latest).isEmpty(), "middle-edge Offset leaves no dangling references");
+    }
+    for (const double side : {-3.0, 3.0}) {
+        for (const bool typed : {false, true}) {
+            Sketch s;
+            s.points = {{0, 0, 0}, {1, 10, 0}, {2, 10, 10}};
+            s.entities = {{0, EntityKind::Line, 1, 0}, {1, EntityKind::Line, 1, 2}};
+            EditHarness h(s);
+            h.controller.setTool(SketchTool::Offset);
+            h.click({5, 0});
+            h.controller.move({5, side}, Qt::NoModifier);
+            const bool ready = !typed || h.controller.setInput(0, "2");
+            u.check(ready && h.enter() && h.commits == 1 && h.latest.entities.size() == 4, "Offset of a reversed stored edge commits once");
+            if (h.latest.entities.size() == 4) {
+                const double distance = typed ? 2 : 3;
+                const double y = side < 0 ? -distance : distance;
+                const auto &e = h.latest.entities[2];
+                u.near(pointAt(h.latest, e.a).y(), y, 1e-12, "reversed-edge Offset start follows cursor side");
+                u.near(pointAt(h.latest, e.b).y(), y, 1e-12, "reversed-edge Offset end follows cursor side");
+            }
+            u.check(danglingReferences(h.latest).isEmpty(), "reversed-edge Offset leaves no dangling references");
+        }
+    }
     {
         Sketch s = corner();
         EditHarness h(s);

@@ -6,6 +6,39 @@
 #include <limits>
 
 namespace Fluid {
+namespace {
+// Match the core's forward-first traversal to translate a picked line's
+// stored a-to-b side into the chain's ordered left side.
+std::optional<bool> offsetReversed(const Sketch &s, const QVector<int> &ids, int clicked, bool reverse)
+{
+    if (ids.isEmpty())
+        return std::nullopt;
+    const SketchEntity *first = findEntity(s, ids.first());
+    int end = reverse ? first->a : first->b;
+    bool clickedReverse = reverse;
+    QSet<int> used = {first->id};
+    while (used.size() < ids.size()) {
+        const SketchEntity *next = nullptr;
+        for (int id : ids) {
+            const SketchEntity *candidate = findEntity(s, id);
+            if (!used.contains(id) && (candidate->a == end || candidate->b == end)) {
+                if (next)
+                    return std::nullopt;
+                next = candidate;
+            }
+        }
+        if (!next)
+            return std::nullopt;
+        const bool reversed = next->b == end;
+        if (next->id == clicked)
+            clickedReverse = reversed;
+        end = reversed ? next->a : next->b;
+        used.insert(next->id);
+    }
+    return clickedReverse;
+}
+}
+
 int SketchController::editEntityAt(QPointF p) const
 {
     int id = -1;
@@ -39,6 +72,21 @@ QVector<int> SketchController::editChain(int id) const
                 ends.insert(e.a);
                 ends.insert(e.b);
             }
+        }
+    }
+    QMap<int, int> degree;
+    for (int entity : chain) {
+        const SketchEntity *e = findEntity(current, entity);
+        ++degree[e->a];
+        ++degree[e->b];
+    }
+    // The core walks outward from its first edge. An open chain must
+    // start with an end edge even when the user picks an interior edge.
+    for (int i = 0; i < chain.size(); ++i) {
+        const SketchEntity *e = findEntity(current, chain[i]);
+        if (degree.value(e->a) == 1 || degree.value(e->b) == 1) {
+            chain.swapItemsAt(0, i);
+            break;
         }
     }
     return chain;
@@ -131,7 +179,11 @@ double SketchController::offsetDistance() const
     const QPointF d = pointAt(current, e->b) - a;
     const double length = std::hypot(d.x(), d.y());
     const QPointF v = cursor - a;
-    return length > 0 ? (d.x() * v.y() - d.y() * v.x()) / length : 0;
+    auto reversed = offsetReversed(current, editEntities, editEntity, false);
+    if (!reversed)
+        reversed = offsetReversed(current, editEntities, editEntity, true);
+    const double side = length > 0 ? (d.x() * v.y() - d.y() * v.x()) / length : 0;
+    return reversed.value_or(false) ? -side : side;
 }
 
 bool SketchController::commitEdit()
