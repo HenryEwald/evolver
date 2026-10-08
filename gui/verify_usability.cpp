@@ -29,13 +29,16 @@
 #include <QWindow>
 #include <QtTest/QTest>
 #include <algorithm>
+#ifdef Q_OS_WIN
 #include <windows.h>
 #include <psapi.h>
+#endif
 
 namespace {
 QByteArray read(const QString &path) {
     QFile f(path); return f.open(QIODevice::ReadOnly)?f.readAll():QByteArray();
 }
+#ifdef Q_OS_WIN
 double workingSetMB(qint64 pid)
 {
     HANDLE h=OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION,FALSE,DWORD(pid));
@@ -46,6 +49,18 @@ double workingSetMB(qint64 pid)
     CloseHandle(h);
     return mb;
 }
+#else
+double workingSetMB(qint64 pid)
+{
+    QFile status(QStringLiteral("/proc/%1/status").arg(pid));
+    if(!status.open(QIODevice::ReadOnly)) return -1;
+    const QList<QByteArray> lines=status.readAll().split('\n');
+    for(const QByteArray &line:lines) {
+        if(line.startsWith("VmRSS:")) return line.mid(6).trimmed().split(' ').value(0).toDouble()/1024.0;
+    }
+    return -1;
+}
+#endif
 double median(QList<double> v) { if(v.isEmpty()) return -1; std::sort(v.begin(),v.end()); return v.at(v.size()/2); }
 double maximum(const QList<double> &v) { return v.isEmpty()?-1:*std::max_element(v.begin(),v.end()); }
 }
