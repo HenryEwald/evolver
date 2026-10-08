@@ -3,6 +3,7 @@
 #include "sketchsolver.h"
 #include "vecmath.h"
 #include "units.h"
+#include <QRegularExpression>
 #include <QSet>
 #include <algorithm>
 #include <cmath>
@@ -155,32 +156,66 @@ QPointF profileDerivative(const ProfileSegment &s, double t)
 }
 double profileSweep(const ProfileSegment &s){if(s.kind==EntityKind::Spline||s.kind==EntityKind::Line)return 0;if(s.kind==EntityKind::Circle)return s.ccw?2*M_PI:-2*M_PI;double a=std::atan2(s.a.y()-s.centre.y(),s.a.x()-s.centre.x()),b=std::atan2(s.b.y()-s.centre.y(),s.b.x()-s.centre.x());double t=b-a;if(s.ccw){while(t<=0)t+=2*M_PI;}else {while(t>=0)t-=2*M_PI;}return t;}
 QPointF profilePoint(const ProfileSegment &s,double t){if(s.kind==EntityKind::Line)return s.a+(s.b-s.a)*t;if(s.kind==EntityKind::Spline)return splinePoint(pieces(s),t);double a=std::atan2(s.a.y()-s.centre.y(),s.a.x()-s.centre.x())+profileSweep(s)*t;return s.centre+QPointF(std::cos(a),std::sin(a))*s.radius;}
-QVector<Profile> profiles(const Sketch &s,QStringList *errors){QStringList why;QVector<Profile> result;QMap<int,QPointF> points;double scale=1;
-    for(auto p:s.points){points[p.id]={p.x,p.y};scale=qMax(scale,qMax(std::fabs(p.x),std::fabs(p.y)));}const double eps=1e-9*scale;
-    QVector<Segments> loops;Segments lines;
-    for(auto e:s.entities){if(e.construction)continue;
-        if(e.kind!=EntityKind::Circle&&(!points.contains(e.a)||!points.contains(e.b))){why<<"profile missing point";continue;}
-        if((e.kind==EntityKind::Arc||e.kind==EntityKind::Circle)&&(!points.contains(e.centre)||e.radius<=0)){why<<"profile invalid circle";continue;}
+// The sketch's non-construction entities as segments: open and closed paths in
+// `lines`, whole circles and closed splines in `loops`. Shared by profiles() and
+// openChains() so both read a sketch the same way.
+struct SketchSegments{Segments lines;QVector<Segments> loops;double eps=1e-9;};
+SketchSegments collectSegments(const Sketch &s,QStringList *why)
+{
+    SketchSegments out;
+    QMap<int,QPointF> points;
+    double scale=1;
+    for(auto p:s.points){
+        points[p.id]={p.x,p.y};
+        scale=qMax(scale,qMax(std::fabs(p.x),std::fabs(p.y)));
+    }
+    out.eps=1e-9*scale;
+    const double eps=out.eps;
+    for(auto e:s.entities){
+        if(e.construction)
+            continue;
+        if(e.kind!=EntityKind::Circle&&(!points.contains(e.a)||!points.contains(e.b))){
+            *why<<"profile missing point";
+            continue;
+        }
+        if((e.kind==EntityKind::Arc||e.kind==EntityKind::Circle)&&(!points.contains(e.centre)||e.radius<=0)){
+            *why<<"profile invalid circle";
+            continue;
+        }
         ProfileSegment p{e.kind,points.value(e.a),points.value(e.b),points.value(e.centre),e.radius,true};
-        if (e.kind == EntityKind::Spline) {
-            bool known = true;
-            for (int id : entityPointIds(e))
-                known &= points.contains(id);
-            if (!known) {
-                why << "profile missing point";
+        if(e.kind==EntityKind::Spline){
+            bool known=true;
+            for(int id:entityPointIds(e))
+                known&=points.contains(id);
+            if(!known){
+                *why<<"profile missing point";
                 continue;
             }
-            for (const auto &piece : splineSegments(s, e))
-                p.ctrl << piece.p0 << piece.c0 << piece.c1 << piece.p1;
-            if (e.a == e.b) {
-                loops.append({p});
+            for(const auto &piece:splineSegments(s,e))
+                p.ctrl<<piece.p0<<piece.c0<<piece.c1<<piece.p1;
+            if(e.a==e.b){
+                out.loops.append({p});
                 continue;
             }
         }
-        if(e.kind==EntityKind::Circle){p.a=p.b=p.centre+QPointF(e.radius,0);loops.append({p});}
-        else if(length(p.a-p.b)<eps)why<<"profile has zero length segment";
-        else {if(e.kind==EntityKind::Arc&&(std::fabs(length(p.a-p.centre)-p.radius)>eps||std::fabs(length(p.b-p.centre)-p.radius)>eps))why<<"profile arc endpoints are off circle";lines.append(p);}
+        if(e.kind==EntityKind::Circle){
+            p.a=p.b=p.centre+QPointF(e.radius,0);
+            out.loops.append({p});
+        }else if(length(p.a-p.b)<eps){
+            *why<<"profile has zero length segment";
+        }else{
+            if(e.kind==EntityKind::Arc&&(std::fabs(length(p.a-p.centre)-p.radius)>eps||std::fabs(length(p.b-p.centre)-p.radius)>eps))
+                *why<<"profile arc endpoints are off circle";
+            out.lines.append(p);
+        }
     }
+    return out;
+}
+QVector<Profile> profiles(const Sketch &s,QStringList *errors){QStringList why;QVector<Profile> result;
+    const SketchSegments collected=collectSegments(s,&why);
+    const double eps=collected.eps;
+    QVector<Segments> loops=collected.loops;
+    const Segments lines=collected.lines;
     QSet<int> used;
     for(int start=0;start<lines.size();++start){if(used.contains(start))continue;Segments loop;int next=start;QPointF first=lines[start].a,last=first;
         for(int steps=0;steps<=lines.size();++steps){if(used.contains(next))break;auto p=lines[next];if(length(last-p.a)>eps)flipSegment(p);loop.append(p);used.insert(next);last=p.b;if(length(last-first)<eps)break;
@@ -202,64 +237,64 @@ QVector<Profile> profiles(const Sketch &s,QStringList *errors){QStringList why;Q
     if(errors)*errors=why;return result;
 }
 
-QVector<Segments> openChains(const Sketch &s,QStringList *errors){
-    QMap<int,QPointF> points;double scale=1;
-    for(auto p:s.points){points[p.id]={p.x,p.y};scale=qMax(scale,qMax(std::fabs(p.x),std::fabs(p.y)));}
-    const double eps=1e-9*scale;
-    Segments segments;
-    for(const auto &e:s.entities){
-        if(e.construction||e.kind==EntityKind::Circle)continue;
-        if(!points.contains(e.a)||!points.contains(e.b))continue;
-        if(e.kind==EntityKind::Spline&&e.a==e.b)continue;
-        ProfileSegment p{e.kind,points.value(e.a),points.value(e.b),points.value(e.centre),e.radius,true};
-        if(e.kind==EntityKind::Arc&&(!points.contains(e.centre)||e.radius<=0))continue;
-        if(e.kind==EntityKind::Spline){
-            bool known=true;
-            for(int id:entityPointIds(e))known&=points.contains(id);
-            if(!known)continue;
-            for(const auto &piece:splineSegments(s,e))p.ctrl<<piece.p0<<piece.c0<<piece.c1<<piece.p1;
-        }
-        if(length(p.a-p.b)<eps)continue;
-        segments.append(p);
-    }
+QVector<Segments> openChains(const Sketch &s,QStringList *errors)
+{
+    QStringList ignored;
+    const SketchSegments collected=collectSegments(s,&ignored);
+    const Segments &segments=collected.lines;
+    const double eps=collected.eps;
     auto touching=[&](int self,QPointF at,const QSet<int> &skip){
         QVector<int> found;
         for(int i=0;i<segments.size();++i){
-            if(i==self||skip.contains(i))continue;
-            if(length(segments[i].a-at)<eps||length(segments[i].b-at)<eps)found.append(i);
+            if(i==self||skip.contains(i))
+                continue;
+            if(length(segments[i].a-at)<eps||length(segments[i].b-at)<eps)
+                found.append(i);
         }
         return found;
     };
     QVector<Segments> chains;
-    QSet<int> used,none;
+    QSet<int> used;
+    const QSet<int> none;
     QStringList why;
     for(int start=0;start<segments.size();++start){
-        if(used.contains(start))continue;
+        if(used.contains(start))
+            continue;
         const bool freeA=touching(start,segments[start].a,none).isEmpty();
         const bool freeB=touching(start,segments[start].b,none).isEmpty();
-        if(!freeA&&!freeB)continue;
+        if(!freeA&&!freeB)
+            continue;
         auto first=segments[start];
-        if(!freeA)flipSegment(first);
+        if(!freeA)
+            flipSegment(first);
         Segments chain{first};
         used.insert(start);
         int self=start;
         bool branched=false;
         while(true){
             const QPointF last=chain.last().b;
+            if(touching(self,last,none).size()>1){
+                branched=true;
+                break;
+            }
             const auto next=touching(self,last,used);
-            const auto all=touching(self,last,none);
-            if(all.size()>1){branched=true;break;}
-            if(next.isEmpty())break;
+            if(next.isEmpty())
+                break;
             auto p=segments[next[0]];
-            if(length(p.a-last)>=eps)flipSegment(p);
+            if(length(p.a-last)>=eps)
+                flipSegment(p);
             chain.append(p);
             used.insert(next[0]);
             self=next[0];
         }
-        if(branched){why<<"profile branches at a point";continue;}
-        chains.append(chain);
+        if(branched)
+            why<<"profile branches at a point";
+        else
+            chains.append(chain);
     }
-    if(errors)*errors=why;
+    why.removeDuplicates();
+    if(errors)
+        *errors=why;
     return chains;
 }
 bool openProfileRole(Role role){
@@ -274,13 +309,23 @@ std::optional<PlaneFrame> sketchPlaneFrame(const FluidDesign &d,const Sketch &s,
     if(!s.planeRef.isEmpty()&&s.plane!=SketchPlane::Face){
         // R5: the construction plane supplies the base and its own offset; the sketch offset adds to it.
         const ConstructionPlane *plane=nullptr;
-        for(const auto &candidate:d.planes)if(candidate.id==s.planeRef)plane=&candidate;
-        if(!plane)return fail("sketch construction plane is missing");
-        auto planeOffset=e.length(plane->offset,error);if(!planeOffset)return {};
-        if(plane->base=="xy")planeBase=SketchPlane::XY;
-        else if(plane->base=="xz")planeBase=SketchPlane::XZ;
-        else if(plane->base=="yz")planeBase=SketchPlane::YZ;
-        else return fail("construction plane base must be xy, xz or yz");
+        for(const auto &candidate:d.planes){
+            if(candidate.id==s.planeRef)
+                plane=&candidate;
+        }
+        if(!plane)
+            return fail("sketch construction plane is missing");
+        auto planeOffset=e.length(plane->offset,error);
+        if(!planeOffset)
+            return {};
+        if(plane->base=="xy")
+            planeBase=SketchPlane::XY;
+        else if(plane->base=="xz")
+            planeBase=SketchPlane::XZ;
+        else if(plane->base=="yz")
+            planeBase=SketchPlane::YZ;
+        else
+            return fail("construction plane base must be xy, xz or yz");
         *offset+=*planeOffset;
     }
     if(planeBase==SketchPlane::XY)return PlaneFrame{{0,0,*offset},{1,0,0},{0,1,0},{0,0,1}};
@@ -358,14 +403,37 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
     const Sketch *original=nullptr;for(const auto &s:d.sketches)if(s.id==f.sketch)original=&s;if(!original)return fail("missing sketch");Sketch sketch=*original;
     const bool open=f.profileOpen;
     if(open&&!openProfileRole(f.role))return fail("an open profile makes a surface; use Wall, Film or Constraint");
-    auto status=solve(sketch,e);if(status.status==SketchStatus::Conflicting)return fail("conflicting sketch constraints");QStringList why;
-    QVector<Profile> ps;QVector<Segments> chains;
-    if(open){chains=openChains(sketch,&why);}else{ps=profiles(sketch,&why);}
-    if(!why.isEmpty())return fail(why.join("; "));
+    auto status=solve(sketch,e);
+    if(status.status==SketchStatus::Conflicting)
+        return fail("conflicting sketch constraints");
+    QStringList why;
+    QVector<Profile> ps;
+    QVector<Segments> chains;
+    QStringList chainNotes;
+    if(open){
+        // A branching point drops only its own chain; the others stay selectable.
+        chains=openChains(sketch,&chainNotes);
+    }else{
+        ps=profiles(sketch,&why);
+    }
+    if(!why.isEmpty())
+        return fail(why.join("; "));
     const int available=open?int(chains.size()):int(ps.size());
-    auto index=e.value(f.dims.value("profile_index","0"),nullptr);if(!index||*index<0||std::floor(*index)!=*index||*index>=available)return fail(open?"select an open chain":"select a closed profile");
+    auto index=e.value(f.dims.value("profile_index","0"),nullptr);
+    if(!index||*index<0||std::floor(*index)!=*index||*index>=available){
+        if(!open)
+            return fail("select a closed profile");
+        return fail(("select an open chain; "+chainNotes.join("; ")).remove(QRegularExpression("; $")));
+    }
     QVector<Segments> loops;
-    if(open){loops={chains[int(*index)]};}else{const auto &profile=ps[int(*index)];loops={profile.outer};for(auto hole:profile.holes)loops.append(hole);}
+    if(open){
+        loops={chains[int(*index)]};
+    }else{
+        const auto &profile=ps[int(*index)];
+        loops={profile.outer};
+        for(auto hole:profile.holes)
+            loops.append(hole);
+    }
     const double unitLength=toSI(Quantity::Length,d.units.length,1);QString frameError;auto basis=sketchPlaneFrame(d,sketch,&frameError);if(!basis)return fail(frameError);
     Vec3 o=basis->origin,eu=basis->eu,ev=basis->ev,normal=basis->n;
     auto embed=[=](QPointF p){return o+eu*(p.x()*unitLength)+ev*(p.y()*unitLength);};
@@ -405,11 +473,25 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
     }
     QPointF axisOrigin,axisDirection;
     if(f.axisEntity<0&&!f.axisRef.isEmpty()){
-        QString why2;auto line=axisInSketch(d,e,f.axisRef,*basis,unitLength,&why2);if(!line)return fail(why2);
-        axisOrigin=line->first;axisDirection=line->second;
+        QString axisWhy;
+        auto line=axisInSketch(d,e,f.axisRef,*basis,unitLength,&axisWhy);
+        if(!line)
+            return fail(axisWhy);
+        axisOrigin=line->first;
+        axisDirection=line->second;
     }else{
-        const SketchEntity *axis=nullptr;for(const auto &a:sketch.entities)if(a.id==f.axisEntity&&a.kind==EntityKind::Line)axis=&a;if(!axis)return fail("revolve needs an axis line");QMap<int,QPointF> points;for(auto p:sketch.points)points[p.id]={p.x,p.y};
-        axisOrigin=points.value(axis->a);axisDirection=points.value(axis->b)-axisOrigin;
+        const SketchEntity *axis=nullptr;
+        for(const auto &a:sketch.entities){
+            if(a.id==f.axisEntity&&a.kind==EntityKind::Line)
+                axis=&a;
+        }
+        if(!axis)
+            return fail("revolve needs an axis line");
+        QMap<int,QPointF> points;
+        for(auto p:sketch.points)
+            points[p.id]={p.x,p.y};
+        axisOrigin=points.value(axis->a);
+        axisDirection=points.value(axis->b)-axisOrigin;
     }
     double axisLength=length(axisDirection);if(axisLength<1e-12)return fail("revolve axis has zero length");axisDirection/=axisLength;QPointF radial{axisDirection.y(),-axisDirection.x()};
     auto rz=[=](QPointF p){auto y=p-axisOrigin;return QPointF(dot2(y,radial)*unitLength,dot2(y,axisDirection)*unitLength);};

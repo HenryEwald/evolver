@@ -164,3 +164,60 @@ UNIT_SUITE(openProfileSurfaces)
     errors.clear();
     u.check(openChains(d.sketches[0], &errors).isEmpty(), "a closed loop is not an open chain");
 }
+UNIT_SUITE(openChainBranching)
+{
+    auto d = FluidDesign::empty();
+    d.gravity.enabled = false;
+    d.mesh.targetLength = "0.1";
+    Sketch s;
+    s.id = Authoring::newAuthorId();
+    // A tee (three lines meeting at point 0) and a separate clean chain.
+    s.points = {{0, 0, 0}, {1, 1, 0}, {2, -1, 0}, {3, 0, 1}, {4, 5, 5}, {5, 6, 5}, {6, 6, 6}};
+    s.entities = {{0, EntityKind::Line, 0, 1}, {1, EntityKind::Line, 0, 2}, {2, EntityKind::Line, 0, 3},
+                  {3, EntityKind::Line, 4, 5}, {4, EntityKind::Line, 5, 6}};
+    d.sketches = {s};
+    QStringList notes;
+    const auto chains = openChains(d.sketches[0], &notes);
+    u.check(chains.size() == 1 && chains[0].size() == 2, "the clean chain is still found beside a tee");
+    u.check(notes.size() == 1 && notes[0].contains("branches"), "branching reported once");
+    Feature f;
+    f.id = Authoring::newAuthorId();
+    f.name = "Curtain";
+    f.kind = FeatureKind::Extrude;
+    f.role = Role::Wall;
+    f.sketch = s.id;
+    f.distance = "1";
+    f.profileOpen = true;
+    d.features = {f};
+    QStringList errors;
+    const auto solids = evaluate(d, &errors);
+    u.check(errors.isEmpty() && solids.size() == 1 && solids[0].faces.size() == 2, "an open feature on the clean chain evaluates: " + errors.join(';'));
+}
+UNIT_SUITE(openRevolveSurface)
+{
+    auto d = FluidDesign::empty();
+    d.gravity.enabled = false;
+    d.mesh.targetLength = "0.1";
+    Sketch s;
+    s.id = Authoring::newAuthorId();
+    s.points = {{0, 1, 0}, {1, 2, 1}, {2, 0, 0}, {3, 0, 1}};
+    s.entities = {{0, EntityKind::Line, 0, 1}, {1, EntityKind::Line, 2, 3, -1, 0, true}};
+    d.sketches = {s};
+    Feature f;
+    f.id = Authoring::newAuthorId();
+    f.name = "Cone";
+    f.kind = FeatureKind::Revolve;
+    f.role = Role::Wall;
+    f.sketch = s.id;
+    f.axisEntity = 1;
+    f.revolveDegrees = "180";
+    f.profileOpen = true;
+    d.features = {f};
+    QStringList errors;
+    const auto solids = evaluate(d, &errors);
+    u.check(errors.isEmpty() && solids.size() == 1, "open revolve evaluates: " + errors.join(';'));
+    if (!solids.isEmpty()) {
+        u.check(solids[0].faces.size() == 1, "surface face only, no caps");
+        u.near(solids[0].volume, 0, 0, "open revolve has zero volume");
+    }
+}
