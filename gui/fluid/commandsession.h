@@ -5,6 +5,7 @@
 #pragma once
 #include "designcommandmodel.h"
 #include <QMap>
+#include <QSet>
 #include <optional>
 namespace Fluid {
 class CommandSession {
@@ -26,7 +27,8 @@ public:
     QMap<QString, QString> values() const;
     // A new pick; typed values of fields that still exist are kept.
     void setContext(const CommandContext &);
-    // The selection box's x: forgets what that box holds.
+    // The selection box's x: forgets what that box holds. In edit mode the record's own sketch
+    // would otherwise show through, so the box stays empty and proposed() refuses until a re-pick.
     void clearSelection(const QString &key);
     // The design after the command, or nothing with the reason in `why`.
     // Never changes before().
@@ -36,6 +38,7 @@ private:
     FluidDesign opened;
     CommandContext commandContext;
     QMap<QString, QString> typed;
+    QSet<QString> cleared;      // selection keys emptied with x in edit mode, until picked again
 };
 QString commandIconName(CommandKind);
 }

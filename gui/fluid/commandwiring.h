@@ -10,6 +10,9 @@
 namespace Fluid {
 // The command a ribbon ActionSpec id opens, or nothing for an immediate action.
 std::optional<CommandKind> commandForAction(const QString &actionId);
+// The command that edits a feature of this kind in place, and the context that opens it on the feature.
+CommandKind commandForFeature(FeatureKind);
+CommandContext editContext(const FluidDesign &, const Id &feature);
 // The dialog's starting context from the selected Design item.
 // `profileIndex` is the sketch profile the user last chose (Shell::sketchProfileIndex).
 CommandContext initialContext(CommandKind, const FluidDesign &, const Id &selection, int profileIndex = 0);

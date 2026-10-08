@@ -203,3 +203,7 @@ target_sources(evolver-gui-unit PRIVATE tests/test_commandwiring.cpp fluid/comma
 # Task 46: the local Design section plane.
 target_sources(evolver-gui PRIVATE fluid/designsection.cpp fluid/sectionpanel.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_designsection.cpp fluid/designsection.cpp)
+
+# Task 47: the Design History bar.
+target_sources(evolver-gui PRIVATE fluid/historymodel.cpp fluid/historybar.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_historymodel.cpp fluid/historymodel.cpp)

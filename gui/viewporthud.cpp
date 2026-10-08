@@ -118,7 +118,7 @@ void ViewportHud::reposition()
 {
     if(layout())layout()->activate();
     adjustSize();
-    move(qMax(0,(viewport->width()-width())/2),qMax(0,viewport->height()-height()-12));
+    move(qMax(0,(viewport->width()-width())/2),qMax(0,viewport->height()-height()-12-bottomInset));
 }
 
 void ViewportHud::paintEvent(QPaintEvent *)

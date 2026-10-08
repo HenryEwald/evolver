@@ -7,6 +7,7 @@
 #include "browseroverlay.h"
 #include "sketchpalette.h"
 #include "sectionpanel.h"
+#include "historybar.h"
 #include "../viewporthud.h"
 #include "units.h"
 #include "vecmath.h"
@@ -489,6 +490,7 @@ void Shell::buildDesignWorkspace()
     });
     browser = new BrowserOverlay(viewportCentre);
     browser->setObjectName("designBrowser");
+    historyBar = new HistoryBar(viewportCentre, this);
     viewport->designTriangleCountChanged = [this](qsizetype count) {
         browser->setTriangleCount(count);
     };
@@ -727,6 +729,15 @@ void Shell::setDesignMode(bool on)
     if (on)
         ribbon->setDocumentName(designDisplayName());
     browser->setVisible(on);
+    historyBar->setVisible(on);
+    historyBar->raise();
+    browser->setBottomInset(historyReserve());
+    if(viewport->hud) {
+        viewport->hud->bottomInset=historyReserve();
+        viewport->hud->reposition();
+    }
+    if(on)
+        historyBar->refresh();
     propertiesDock->setVisible(on);
     for (auto dock : {designFluidDock, designMeshDock, designStudyDock, designResultsDock, designDatafileDock})
         dock->hide();

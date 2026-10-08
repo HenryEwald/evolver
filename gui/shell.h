@@ -173,6 +173,11 @@ public:
     void toggleDesignSection();
     QVector<Fluid::PickedFace> designHighlights;
     bool openCommandDialog(const QString &actionId);
+    // Task 47: the History bar, and opening a feature's command in edit mode.
+    class HistoryBar *historyBar = nullptr;
+    bool openCommandEdit(const Fluid::Id &feature);
+    void showCommandDialog(Fluid::CommandKind, const Fluid::CommandContext &);
+    int historyReserve() const;     // pixels the bottom of viewportCentre gives the History bar
     bool fillTankFromPanel();
     Fluid::DesignScene designViewScene(const Fluid::FluidDesign &shown, QStringList *errors);
     Fluid::DesignPick designMovingFace;

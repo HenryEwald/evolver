@@ -67,6 +67,34 @@ UNIT_SUITE(commandSession) {
         CommandSession e(CommandKind::Box, d, edit);
         u.check(e.editing() && e.title() == "Edit Box" && e.context().newId.isEmpty(), "editing keeps the record's id");
     }
+    // Edit mode: x on a sweep's sketch shows an empty box and OK needs a re-pick.
+    {
+        auto d = polygonPinDesign();
+        auto other = d.sketches[0];
+        other.id = Authoring::newAuthorId();
+        other.name = "Other";
+        d.sketches.append(other);
+        d.features[1].distance = "1";
+        CommandContext c;
+        c.edited = d.features[1].id;
+        c.sketch = d.features[1].sketch;
+        CommandSession s(CommandKind::Extrude, d, c);
+        QString first;
+        u.check(!s.value("sketch").isEmpty() && s.proposed(&first), "an edit opens with its sketch and a valid proposal: " + first);
+        s.clearSelection("sketch");
+        u.check(s.value("sketch").isEmpty() && s.value("profile").isEmpty(), "x in edit mode empties the sketch and profile boxes");
+        QString why;
+        u.check(!s.proposed(&why) && !why.isEmpty(), "an emptied sketch box proposes nothing until it is picked again");
+        CommandContext picked = s.context();
+        picked.sketch = other.id;
+        s.setContext(picked);
+        u.check(s.value("sketch") == "Other", "a re-pick fills the box");
+        const auto after = s.proposed(nullptr);
+        u.check(after && after->features[1].sketch == other.id && after->features[1].id == c.edited, "the re-pick replaces the sketch of the edited feature");
+        CommandSession keep(CommandKind::Extrude, d, c);
+        keep.clearSelection("profile");
+        u.check(!keep.proposed(nullptr), "x on the profile box also needs a re-pick");
+    }
     // Proposals never change the session's opened copy. Dialog-level purity
     // (Shell::design, Design Undo, clean state) is verified by Task 48's route.
     {

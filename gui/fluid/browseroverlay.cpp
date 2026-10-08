@@ -154,6 +154,14 @@ void BrowserOverlay::setTriangleCount(qsizetype count)
     updateMask();
 }
 
+void BrowserOverlay::setBottomInset(int pixels)
+{
+    if (pixels == bottomInset)
+        return;
+    bottomInset = pixels;
+    updateMask();
+}
+
 void BrowserOverlay::setCollapsed(bool on)
 {
     folded = on;
@@ -186,7 +194,7 @@ void BrowserOverlay::updateMask()
     }
     if (items->verticalScrollBar()->isVisible())
         panelWidth += items->verticalScrollBar()->sizeHint().width();
-    setGeometry(8, 8, qMin(available, panelWidth), qMax(header->height() + 12, parentWidget()->height() - 16));
+    setGeometry(8, 8, qMin(available, panelWidth), qMax(header->height() + 12, parentWidget()->height() - 16 - bottomInset));
     layout()->activate();
     int bottom = header->geometry().bottom() + 6;
     for (QTreeWidgetItemIterator it(items); !folded && *it; ++it) {

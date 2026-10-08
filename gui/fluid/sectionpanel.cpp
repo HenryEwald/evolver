@@ -1,5 +1,6 @@
 #include "sectionpanel.h"
 #include "../shell.h"
+#include "historybar.h"
 #include "../viewport.h"
 #include <QButtonGroup>
 #include <QDoubleSpinBox>
@@ -167,14 +168,14 @@ bool SectionPanel::eventFilter(QObject *object, QEvent *event)
     return QFrame::eventFilter(object, event);
 }
 
-// Bottom left of the viewport, clear of the centred bottom HUD.
+// Bottom left of the viewport, above the History bar and clear of the centred bottom HUD.
 void SectionPanel::reposition()
 {
     auto centre = parentWidget();
     if (!centre)
         return;
     adjustSize();
-    move(14, qMax(0, centre->height() - height() - 14));
+    move(14, qMax(0, centre->height() - height() - 14 - shell->historyReserve()));
 }
 
 // INSPECT Section: shows or hides the local section plane over the Design scene.

@@ -64,6 +64,31 @@ std::optional<CommandKind> commandForAction(const QString &id)
     return map.value(id);
 }
 
+CommandKind commandForFeature(FeatureKind kind)
+{
+    static const CommandKind map[] = { CommandKind::Box, CommandKind::Cylinder, CommandKind::Sphere, CommandKind::SphericalCap,
+        CommandKind::Plate, CommandKind::Rod, CommandKind::Ring, CommandKind::CylinderTank, CommandKind::BoxTank,
+        CommandKind::Extrude, CommandKind::Revolve };
+    return map[int(kind)];
+}
+
+CommandContext editContext(const FluidDesign &d, const Id &id)
+{
+    CommandContext c;
+    const Feature *f = d.feature(id);
+    if (!f)
+        return c;
+    c.edited = id;
+    if (f->kind != FeatureKind::Extrude && f->kind != FeatureKind::Revolve)
+        return c;
+    c.sketch = f->sketch;
+    c.profileIndex = f->dims.value("profile_index", "0").toInt();
+    c.profileOpen = f->profileOpen;
+    c.axisEntity = f->axisEntity;
+    c.axisRef = f->axisRef;
+    return c;
+}
+
 CommandContext initialContext(CommandKind kind, const FluidDesign &d, const Id &selection, int profileIndex)
 {
     CommandContext c;

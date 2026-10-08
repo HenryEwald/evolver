@@ -1,6 +1,7 @@
 #include "sketchpalette.h"
 #include "valueboxplacement.h"
 #include "../shell.h"
+#include "historybar.h"
 #include "../actions.h"
 #include "../ribbon.h"
 #include "../theme.h"
@@ -348,9 +349,9 @@ void SketchPalette::reposition()
     adjustSize();
     move(qMax(0, centre->width() - width() - 14), cubeBottom.y() + 14);
     hint->adjustSize();
-    hint->move(qMax(0, (centre->width() - hint->width()) / 2), qMax(0, centre->height() - hint->height() - 14));
+    hint->move(qMax(0, (centre->width() - hint->width()) / 2), qMax(0, centre->height() - hint->height() - 14 - shell->historyReserve()));
     status->adjustSize();
-    status->move(12, qMax(0, centre->height() - status->height() - 14));
+    status->move(12, qMax(0, centre->height() - status->height() - 14 - shell->historyReserve()));
     if (!shell->sketchController)
         return;
     const auto &view = shell->sketchController->view();

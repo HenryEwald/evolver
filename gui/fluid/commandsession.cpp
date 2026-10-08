@@ -50,6 +50,8 @@ QVector<CommandField> CommandSession::fields() const
     for (auto &row : rows) {
         if (row.type != CommandField::Selection && typed.contains(row.key))
             row.value = typed.value(row.key);
+        if (row.type == CommandField::Selection && cleared.contains(row.key))
+            row.value.clear();
     }
     return rows;
 }
@@ -84,10 +86,18 @@ void CommandSession::setContext(const CommandContext &context)
     commandContext = context;
     if (commandContext.edited.isEmpty() && commandContext.newId.isEmpty())
         commandContext.newId = newId;
+    if (!commandContext.sketch.isEmpty()) {
+        cleared.remove("sketch");
+        cleared.remove("profile");
+    }
 }
 
 void CommandSession::clearSelection(const QString &key)
 {
+    if (editing() && (key == "sketch" || key == "profile")) {
+        cleared.insert("sketch");
+        cleared.insert("profile");
+    }
     if (key == "sketch") {
         commandContext.sketch.clear();
         commandContext.profileIndex = 0;
@@ -110,6 +120,11 @@ void CommandSession::clearSelection(const QString &key)
 
 std::optional<FluidDesign> CommandSession::proposed(QString *why) const
 {
+    if (cleared.contains("sketch")) {
+        if (why)
+            *why = "Choose a sketch profile";
+        return std::nullopt;
+    }
     return applyCommand(opened, commandKind, values(), commandContext, why);
 }
 }

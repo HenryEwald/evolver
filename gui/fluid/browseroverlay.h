@@ -24,6 +24,7 @@ public:
     void setCollapsed(bool);
     bool collapsed() const { return folded; }
     void updateMask();
+    void setBottomInset(int pixels);    // rows the panel leaves free at the bottom of the viewport (the History bar)
     QRect panelRect() const;
     QRect headerRect() const;
 protected:
@@ -35,5 +36,6 @@ private:
     QLabel *triangleCount = nullptr;
     bool folded = false;
     bool updating = false;
+    int bottomInset = 0;
     QRect panel;
 };

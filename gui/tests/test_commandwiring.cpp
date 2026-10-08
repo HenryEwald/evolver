@@ -153,4 +153,13 @@ UNIT_SUITE(commandWiring) {
         CommandSession s(CommandKind::Revolve, d, routeBrowserSelection(CommandKind::Revolve, d, c, sketch).value_or(c));
         u.check(s.proposed(nullptr).has_value(), "the wall representation row does not change the proposal");
     }
+    // Editing a feature in place.
+    {
+        auto d = polygonPinDesign();
+        const auto c = editContext(d, d.features[1].id);
+        u.check(c.edited == d.features[1].id && c.sketch == d.sketches[0].id, "an edit context names the feature and its sketch");
+        u.check(commandForFeature(FeatureKind::Revolve) == CommandKind::Revolve && commandForFeature(FeatureKind::Box) == CommandKind::Box
+                && commandForFeature(FeatureKind::BoxTank) == CommandKind::BoxTank, "a feature kind edits with its own command");
+        u.check(editContext(d, "missing").edited.isEmpty(), "an unknown feature gives no edit context");
+    }
 }

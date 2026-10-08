@@ -163,10 +163,13 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
         out.append(field("name", "Name", e ? e->name : kindLabel(kind) + " " + QString::number(d.features.size() + 1)));
     }
     if (kind == CommandKind::Extrude || kind == CommandKind::Revolve) {
-        const Id sketch = e ? e->sketch : c.sketch;
+        // A sketch picked in the context wins over the edited record's, so an edit can choose another profile.
+        const bool picked = !c.sketch.isEmpty();
+        const Id sketch = picked || !e ? c.sketch : e->sketch;
+        const bool open = picked || !e ? c.profileOpen : e->profileOpen;
+        const int profile = picked || !e ? c.profileIndex : e->dims.value("profile_index", "0").toInt();
         out.append(field("sketch", "Sketch", sketchName(d, sketch), Field::Selection));
-        out.append(field("profile", c.profileOpen || (e && e->profileOpen) ? "Open profile" : "Profile",
-                         QString::number(e ? e->dims.value("profile_index", "0").toInt() : c.profileIndex), Field::Selection));
+        out.append(field("profile", open ? "Open profile" : "Profile", QString::number(profile), Field::Selection));
         appendCommon(out, kind, d, e);
         if (kind == CommandKind::Extrude) {
             out.append(field("distance", "Distance", e ? e->distance : "1"));
@@ -339,10 +342,12 @@ std::optional<FluidDesign> applySweep(const FluidDesign &d, CommandKind kind, co
     if (f.name.isEmpty()) {
         return refuse(why, "Name is empty");
     }
-    if (!old) {
+    if (!old || !c.sketch.isEmpty()) {
         f.sketch = c.sketch;
         f.dims["profile_index"] = QString::number(c.profileIndex);
         f.profileOpen = c.profileOpen;
+    }
+    if (!old) {
         f.axisEntity = c.axisEntity;
         f.axisRef = c.axisRef;
     }

@@ -1,4 +1,5 @@
 #include "commandwiring.h"
+#include "historybar.h"
 #include "../shell.h"
 #include "designcommands.h"
 #include "datafiledoc.h"
@@ -313,6 +314,7 @@ void Shell::renderDesign()
         }
     }
     tree->expandAll(); tree->blockSignals(false);
+    if(historyBar)historyBar->refresh();
     auto scroll = propertiesScroll;
     auto old=scroll->widget();
     if(old)for(auto child:old->findChildren<QObject *>())QObject::disconnect(child,nullptr,this,nullptr);
@@ -864,7 +866,26 @@ bool Shell::openCommandDialog(const QString &actionId)
         statusBar()->showMessage("Add a tank first");
         return false;
     }
-    commandDialog=new CommandDialog(viewportCentre,this,*kind,context);
+    showCommandDialog(*kind,context);
+    return true;
+}
+
+// Task 47: opens the feature's own command with its values, to replace it in place.
+bool Shell::openCommandEdit(const Fluid::Id &feature)
+{
+    const auto *f=design.feature(feature);
+    if(!f)return false;
+    if(!browser)buildDesignWorkspace();
+    if(commandDialog)
+        commandDialog->reject();
+    designSelection=feature;
+    showCommandDialog(Fluid::commandForFeature(f->kind),Fluid::editContext(design,feature));
+    return true;
+}
+
+void Shell::showCommandDialog(Fluid::CommandKind kind,const Fluid::CommandContext &context)
+{
+    commandDialog=new CommandDialog(viewportCentre,this,kind,context);
     commandDialog->finished=[this,dialog=QPointer<CommandDialog>(commandDialog)](bool accepted){
         const auto created=dialog?dialog->session().context().newId:Fluid::Id();
         designHighlights.clear();
@@ -875,5 +896,4 @@ bool Shell::openCommandDialog(const QString &actionId)
         if(accepted&&design.features.size()==1)
             viewport->fit();
     };
-    return true;
 }
