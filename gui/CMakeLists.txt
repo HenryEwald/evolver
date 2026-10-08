@@ -199,3 +199,7 @@ target_sources(evolver-gui PRIVATE fluid/designcommandmodel.cpp fluid/designcomm
 target_sources(evolver-gui-unit PRIVATE tests/test_commandsession.cpp fluid/commandsession.cpp)
 target_sources(evolver-gui PRIVATE fluid/commandsession.cpp fluid/commanddialog.cpp fluid/commandwiring.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_commandwiring.cpp fluid/commandwiring.cpp)
+
+# Task 46: the local Design section plane.
+target_sources(evolver-gui PRIVATE fluid/designsection.cpp fluid/sectionpanel.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_designsection.cpp fluid/designsection.cpp)

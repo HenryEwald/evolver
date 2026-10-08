@@ -6,6 +6,7 @@
 #include "commandwiring.h"
 #include "browseroverlay.h"
 #include "sketchpalette.h"
+#include "sectionpanel.h"
 #include "../viewporthud.h"
 #include "units.h"
 #include "vecmath.h"
@@ -698,6 +699,8 @@ void Shell::setDesignMode(bool on)
     designMode=on;
     if (!on && commandDialog)
         commandDialog->reject();
+    if (!on && designSectionPanel)
+        designSectionPanel->close();
     if (!on)
         finishSketch();
     viewport->setCameraMode(on?CameraMode::Local:CameraMode::Engine);
@@ -762,8 +765,8 @@ bool Shell::runRibbonAction(const QString &id)
         return true;
     }
     if (id == "viewport.section") {
-        statusBar()->showMessage(viewport->sectionRefusal ? viewport->sectionRefusal() : QString("Section plane requires the Explore / Evolve engine viewport"));
-        return false;
+        toggleDesignSection();
+        return true;
     }
     return runDesignAction(id);
 }

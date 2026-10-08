@@ -15,6 +15,7 @@
 #include "viewcube.h"
 #include "sectiontool.h"
 #include "fluid/gizmo.h"
+#include "fluid/designsection.h"
 
 // The engine's own display settings, as published in the state snapshot's
 enum class CameraMode { Engine, Local };
@@ -46,6 +47,11 @@ public:
     int ghostTriangles() const {return int(ghostGeometry.triangles.size());}
     void setDesignScene(const Fluid::DesignScene &);
     const Fluid::DesignScene &designScene() const {return designGeometry;}
+    // Local Design section plane: drawn by discarding fragments, never sent to the engine or saved.
+    void setDesignSection(const Fluid::DesignSection &section){designSection=section;update();}
+    const Fluid::DesignSection &designSectionState() const {return designSection;}
+    // Called after setDesignScene so the section panel can re-read the bounds.
+    std::function<void()> designSceneChanged;
     Fluid::Id designSelected;
     Fluid::Vec3 designAnchor;
     bool designRotate=false;
@@ -270,6 +276,7 @@ private:
     // Navigation adapter only; these are GUI-owned triangles, never published values.
     Snapshot localNavigation;
     Fluid::DesignScene designGeometry,ghostGeometry;
+    Fluid::DesignSection designSection;
     Camera engineCamera, localCamera;
     ViewPresentation enginePresentation, localPresentation;
     int designDragAxis=-1;

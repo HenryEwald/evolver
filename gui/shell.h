@@ -168,6 +168,9 @@ public:
     bool designPreviewing = false;
     // Task 45: the active command dialog, and the faces (index -1: a whole feature) it highlights.
     QPointer<CommandDialog> commandDialog;
+    // Task 46: the local Design section plane (view only; not in the document).
+    class SectionPanel *designSectionPanel = nullptr;
+    void toggleDesignSection();
     QVector<Fluid::PickedFace> designHighlights;
     bool openCommandDialog(const QString &actionId);
     bool fillTankFromPanel();

@@ -535,7 +535,7 @@ void SceneRenderer::paintFixture(QOpenGLBuffer &buffer, const QMatrix4x4 &projec
     end();
 }
 
-void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &camera,const QMatrix4x4 &projection)
+void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &camera,const QMatrix4x4 &projection,const SectionPlane *sectionClip)
 {
     drawing=legacyProgram.isLinked()?&legacyProgram:&studioProgram;
     if(!drawing->isLinked()) return;
@@ -555,6 +555,10 @@ void SceneRenderer::paintDesign(const Fluid::DesignScene &scene,const Camera &ca
     lines(scene.lines,tokens.border);lines(scene.pinnedLines,tokens.accent);lines(scene.meshLines,tokens.mutedText);lines(scene.contactLines,tokens.edgeConstraint);
     begin();drawing->setUniformValue("projection",projection);drawing->setUniformValue("modelview",camera.modelView());
     drawing->setUniformValue("normals",camera.axisRotation()*camera.modelView());glDisable(GL_CULL_FACE);
+    if(sectionClip) {
+        drawing->setUniformValue("clipping",1.f);
+        drawing->setUniformValue("clipPlane",QVector4D(sectionClip->normal[0],sectionClip->normal[1],sectionClip->normal[2],sectionClip->offset));
+    }
     if(designBuffer.bind()) {
         designBuffer.allocate(vertices.constData(),int(vertices.size()*sizeof(float)));
         glEnable(GL_POLYGON_OFFSET_FILL);glPolygonOffset(1,1);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);

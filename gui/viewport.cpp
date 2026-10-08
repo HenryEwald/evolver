@@ -259,7 +259,9 @@ void Viewport::paintGL()
         }
         if(cameraMode==CameraMode::Local) {
             paintDesignGuideLines();
-            sceneRenderer.paintDesign(designGeometry,camera,projectionMatrix());
+            const auto clip=Fluid::sectionPlane(designSection);
+            sceneRenderer.paintDesign(designGeometry,camera,projectionMatrix(),designSection.on?&clip:nullptr);
+            if(designSection.on)sceneRenderer.paintSection(clip,designGeometry.low,designGeometry.high,camera,projectionMatrix());
             paintDesignPlanes();
         }
         else if (live) {
@@ -497,7 +499,9 @@ void Viewport::setCameraMode(CameraMode mode)
 
 void Viewport::setDesignScene(const Fluid::DesignScene &geometry)
 {
-    designGeometry=geometry;localNavigation=Snapshot();localNavigation.valid=true;localNavigation.spaceDimension=3;
+    designGeometry=geometry;
+    if(designSceneChanged)designSceneChanged();
+    localNavigation=Snapshot();localNavigation.valid=true;localNavigation.spaceDimension=3;
     if (designTriangleCountChanged)
         designTriangleCountChanged(geometry.triangles.size());
     for(const auto &t:geometry.triangles){Snapshot::Facet f{};for(int i=0;i<3;++i)for(int k=0;k<3;++k)f.point[i][k]=t.p[i][k];localNavigation.facets<<f;}
