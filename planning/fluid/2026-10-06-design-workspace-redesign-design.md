@@ -4,7 +4,8 @@ Status: approved with feedback, 2026-10-06. Decision record: D-174 (recorded by 
 Mockups: [Evolver Design Workspace Redesign](https://claude.ai/artifact/LrDYgA2Ragjoe3ueVE5qbx)
 (six screens and a clickable ribbon component; approved, with the changes in
 section 2.1).
-Implementation plan: [2026-10-06-design-workspace-redesign-plan.md](2026-10-06-design-workspace-redesign-plan.md),
+Implementation plans: [2026-10-06-design-workspace-redesign-plan.md](2026-10-06-design-workspace-redesign-plan.md)
+(R1-R3) and [2026-10-08-design-workspace-r4-r7-plan.md](2026-10-08-design-workspace-r4-r7-plan.md) (R4-R7),
 executed with subagent-driven development; prompts in
 [DESIGN_REDESIGN_PROMPTS.md](../../DESIGN_REDESIGN_PROMPTS.md). Mockup sources: [mockups/](mockups/).
 Supersedes the workspace sections of the
