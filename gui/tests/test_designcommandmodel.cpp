@@ -1,0 +1,306 @@
+#include "unit.h"
+#include "fluid/designcommandmodel.h"
+#include "fluid/evaluator.h"
+#include "fluidfixture.h"
+using namespace Fluid;
+namespace {
+using Values = QMap<QString, QString>;
+Feature box(const FluidDesign &d, const QString &name, const QString &z = "0")
+{
+    Feature f;
+    f.id = Authoring::newAuthorId();
+    f.name = name;
+    f.kind = FeatureKind::Box;
+    f.fluid = d.fluids[1].id;
+    f.dims = { { "width", "2" }, { "depth", "2" }, { "height", "3" } };
+    f.origin.z = z;
+    return f;
+}
+const Face *faceFacing(const QVector<Solid> &solids, const Id &feature, double nz)
+{
+    for (const auto &s : solids) {
+        for (const auto &f : s.faces) {
+            if (f.feature == feature && f.outward.z * nz > 0.9) {
+                return &f;
+            }
+        }
+    }
+    return nullptr;
+}
+double value(const FluidDesign &d, const QString &expression)
+{
+    QString why;
+    return Evaluator(d).length(expression, &why).value_or(-1);
+}
+FluidDesign squareSketchDesign(Id *sketchId, bool withAxisLine)
+{
+    auto d = FluidDesign::empty();
+    Sketch s;
+    s.id = Authoring::newAuthorId();
+    s.name = "Profile";
+    const double xy[4][2] = { { 1, 0 }, { 2, 0 }, { 2, 1 }, { 1, 1 } };
+    for (int j = 0; j < 4; ++j) {
+        s.points.append({ j, xy[j][0], xy[j][1] });
+        s.entities.append({ j, EntityKind::Line, j, (j + 1) % 4 });
+    }
+    if (withAxisLine) {
+        s.points.append({ 4, 0, 0 });
+        s.points.append({ 5, 0, 1 });
+        SketchEntity axis{ 4, EntityKind::Line, 4, 5 };
+        axis.construction = true;
+        s.entities.append(axis);
+    }
+    d.sketches = { s };
+    *sketchId = s.id;
+    return d;
+}
+}
+
+UNIT_SUITE(designCommandModel) {
+    const auto base = FluidDesign::empty();
+    // Every primitive builds its feature from the dialog defaults.
+    const struct { CommandKind kind; FeatureKind feature; Role role; } primitives[] = {
+        { CommandKind::Box, FeatureKind::Box, Role::Liquid }, { CommandKind::Cylinder, FeatureKind::Cylinder, Role::Liquid },
+        { CommandKind::Sphere, FeatureKind::Sphere, Role::Liquid }, { CommandKind::SphericalCap, FeatureKind::SphericalCap, Role::Liquid },
+        { CommandKind::Plate, FeatureKind::Plate, Role::Wall }, { CommandKind::Rod, FeatureKind::Rod, Role::Liquid },
+        { CommandKind::Ring, FeatureKind::Ring, Role::PinnedEdge }, { CommandKind::CylinderTank, FeatureKind::CylinderTank, Role::Wall },
+        { CommandKind::BoxTank, FeatureKind::BoxTank, Role::Wall } };
+    for (const auto &p : primitives) {
+        QString why;
+        const auto after = applyCommand(base, p.kind, {}, {}, &why);
+        const bool ok = after && after->features.size() == 1 && after->features[0].kind == p.feature && after->features[0].role == p.role;
+        u.check(ok, QString("primitive kind %1 builds its feature (%2)").arg(int(p.kind)).arg(why));
+        if (ok && p.role == Role::Liquid) {
+            u.check(after->features[0].fluid == base.fluids[1].id, QString("kind %1 takes the first liquid").arg(int(p.kind)));
+        }
+    }
+    {
+        const auto after = applyCommand(base, CommandKind::Box, { { "width", "4" }, { "depth", "5" }, { "height", "6" }, { "origin_z", "1" }, { "name", "Slab" } }, {}, nullptr);
+        u.check(after && after->features[0].dims["width"] == "4" && after->features[0].dims["height"] == "6" && after->features[0].origin.z == "1"
+                    && after->features[0].name == "Slab", "box takes typed dimensions, origin and name");
+        QString why;
+        u.check(!applyCommand(base, CommandKind::Box, { { "width", "-1" } }, {}, &why) && why.contains("width"), "negative width refused with a reason");
+        why.clear();
+        u.check(!applyCommand(base, CommandKind::Box, { { "height", "nonsense(" } }, {}, &why) && !why.isEmpty(), "unparseable expression refused with a reason");
+        why.clear();
+        u.check(!applyCommand(base, CommandKind::SphericalCap, { { "contact_angle", "200" } }, {}, &why) && why.contains("contact"), "cap contact angle out of range refused");
+        why.clear();
+        u.check(applyCommand(base, CommandKind::Box, { { "role", "Wall" }, { "fluid", "nowhere" } }, {}, &why).has_value(), "a wall ignores the fluid choice");
+        why.clear();
+        u.check(!applyCommand(base, CommandKind::Box, { { "fluid", "nowhere" } }, {}, &why) && why.contains("fluid"), "unknown fluid refused");
+        why.clear();
+        u.check(!applyCommand(base, CommandKind::Measure, {}, {}, &why) && !why.isEmpty(), "Measure never returns a design");
+    }
+    // Editing replaces in place.
+    {
+        auto d = base;
+        const auto first = box(d, "First");
+        const auto second = box(d, "Second");
+        const auto third = box(d, "Third");
+        d.features = { first, second, third };
+        CommandContext c;
+        c.edited = second.id;
+        const auto fields = commandFields(CommandKind::Box, d, c);
+        bool seen = false;
+        for (const auto &f : fields) {
+            seen = seen || (f.key == "width" && f.value == "2");
+        }
+        u.check(seen, "edit fields start from the feature");
+        const auto after = applyCommand(d, CommandKind::Box, { { "width", "9" } }, c, nullptr);
+        u.check(after && after->features.size() == 3 && after->features[1].id == second.id && after->features[1].dims["width"] == "9"
+                    && after->features[0].id == first.id && after->features[2].id == third.id && after->features[1].dims["height"] == "3",
+                "edit keeps id, position and untouched dims");
+        auto suppressed = d;
+        suppressed.features[1].suppressed = true;
+        suppressed.features[1].convex = true;
+        const auto kept = applyCommand(suppressed, CommandKind::Box, {}, c, nullptr);
+        u.check(kept && kept->features[1].suppressed && kept->features[1].convex, "edit keeps attributes the dialog does not show");
+        c.edited = Authoring::newAuthorId();
+        QString why;
+        u.check(!applyCommand(d, CommandKind::Box, {}, c, &why) && why.contains("no longer"), "edit of a deleted feature refused");
+    }
+    // Idempotence: the same values with the same id give the same document; re-applying them as an edit changes nothing.
+    {
+        CommandContext c;
+        c.newId = Authoring::newAuthorId();
+        const Values v{ { "radius", "0.7" }, { "height", "2" } };
+        const auto one = applyCommand(base, CommandKind::Cylinder, v, c, nullptr);
+        const auto two = applyCommand(base, CommandKind::Cylinder, v, c, nullptr);
+        u.check(one && two && one->sameDocument(*two), "same values twice give the same document");
+        CommandContext edit;
+        edit.edited = c.newId;
+        const auto again = applyCommand(*one, CommandKind::Cylinder, v, edit, nullptr);
+        u.check(again && again->sameDocument(*one), "re-applying as an edit is a no-op");
+        CommandContext planeCtx;
+        planeCtx.newId = Authoring::newAuthorId();
+        const auto p1 = applyCommand(base, CommandKind::OffsetPlane, { { "offset", "2" } }, planeCtx, nullptr);
+        const auto p2 = applyCommand(base, CommandKind::OffsetPlane, { { "offset", "2" } }, planeCtx, nullptr);
+        u.check(p1 && p2 && p1->sameDocument(*p2), "plane twice is the same document");
+    }
+    // Move adds to the origin expressions.
+    {
+        auto d = base;
+        auto f = box(d, "Box", "1");
+        f.origin.x = "2";
+        d.features = { f };
+        CommandContext c;
+        c.feature = f.id;
+        const auto after = applyCommand(d, CommandKind::Move, { { "dx", "3" }, { "dy", "4" }, { "dz", "-1" } }, c, nullptr);
+        u.check(after && value(*after, after->features[0].origin.x) == value(*after, "5") && value(*after, after->features[0].origin.y) == value(*after, "4")
+                    && value(*after, after->features[0].origin.z) == 0, "move adds to origin x, y, z");
+        u.check(after && after->features[0].origin.y == "4", "move into a zero origin keeps the typed text");
+        const auto none = applyCommand(d, CommandKind::Move, {}, c, nullptr);
+        u.check(none && none->sameDocument(d), "a zero move changes nothing");
+        QString why;
+        u.check(!applyCommand(d, CommandKind::Move, { { "dx", "1/" } }, c, &why) && !why.isEmpty(), "bad move refused");
+        u.check(!applyCommand(d, CommandKind::Move, { { "dx", "1" } }, {}, &why) && why.contains("Select"), "move with no feature refused");
+    }
+    // Rotate sets, then composes.
+    {
+        auto d = base;
+        auto f = box(d, "Box");
+        d.features = { f };
+        CommandContext c;
+        c.feature = f.id;
+        const auto turned = applyCommand(d, CommandKind::Rotate, { { "axis_x", "0" }, { "axis_y", "0" }, { "axis_z", "1" }, { "degrees", "30" } }, c, nullptr);
+        u.check(turned && turned->features[0].rotationDegrees == "30", "first rotation is stored as typed");
+        const auto twice = applyCommand(*turned, CommandKind::Rotate, { { "axis_z", "1" }, { "degrees", "60" } }, c, nullptr);
+        QString why;
+        const auto degrees = twice ? Evaluator(*twice).value(twice->features[0].rotationDegrees, &why).value_or(0) : 0;
+        u.near(degrees, 90, 1e-9, "two turns about z compose to 90 degrees");
+        u.check(!applyCommand(d, CommandKind::Rotate, { { "axis_z", "0" } }, c, &why) && why.contains("nonzero"), "zero axis refused");
+    }
+    // Fill tank equals tankFill.
+    {
+        auto d = base;
+        Feature tank;
+        tank.id = Authoring::newAuthorId();
+        tank.name = "Tank";
+        tank.kind = FeatureKind::CylinderTank;
+        tank.role = Role::Wall;
+        tank.dims = { { "radius", "2" }, { "height", "4" }, { "wall", "0.2" } };
+        d.features = { tank };
+        CommandContext c;
+        c.feature = tank.id;
+        c.newId = Authoring::newAuthorId();
+        QString why;
+        const auto expected = tankFill(d, tank.id, d.fluids[1].id, "1/3", true, &why);
+        const auto after = applyCommand(d, CommandKind::FillTank, { { "fluid", d.fluids[1].name }, { "height", "1/3" }, { "fraction", "true" } }, c, &why);
+        const bool same = expected && after && after->features.size() == 2 && after->features[1].dims == expected->dims
+            && after->features[1].kind == expected->kind && after->features[1].fluid == expected->fluid && after->features[1].role == Role::Liquid
+            && after->features[1].name == expected->name && after->features[1].id == c.newId;
+        u.check(same, "fill tank builds exactly what tankFill builds");
+        u.check(!applyCommand(d, CommandKind::FillTank, { { "height", "1" }, { "fraction", "true" } }, c, &why) && why.contains("rim"), "fill to the rim refused");
+        u.check(!applyCommand(d, CommandKind::FillTank, { { "fluid", d.fluids[0].name }, { "height", "1" } }, c, &why) && !why.isEmpty(), "filling with the ambient fluid refused");
+    }
+    // Offset plane and axis add their records.
+    {
+        QString why;
+        const auto plane = applyCommand(base, CommandKind::OffsetPlane, { { "name", "Top" }, { "base", "xz" }, { "offset", "2.5" } }, {}, &why);
+        u.check(plane && plane->planes.size() == 1 && plane->planes[0].base == "xz" && plane->planes[0].offset == "2.5" && plane->planes[0].name == "Top"
+                    && !plane->planes[0].id.isEmpty() && plane->features.isEmpty(), "offset plane adds a plane record");
+        u.check(!applyCommand(base, CommandKind::OffsetPlane, { { "base", "ab" } }, {}, &why) && why.contains("xy"), "plane base refused");
+        u.check(!applyCommand(base, CommandKind::OffsetPlane, { { "offset", "x+" } }, {}, &why).has_value(), "plane offset expression refused");
+        CommandContext edit;
+        edit.edited = plane->planes[0].id;
+        const auto moved = applyCommand(*plane, CommandKind::OffsetPlane, { { "offset", "3" } }, edit, &why);
+        u.check(moved && moved->planes.size() == 1 && moved->planes[0].id == edit.edited && moved->planes[0].offset == "3" && moved->planes[0].name == "Top",
+                "plane edit keeps its id and name");
+        const auto axis = applyCommand(base, CommandKind::Axis, { { "point_x", "1" }, { "direction_x", "1" }, { "direction_z", "0" } }, {}, &why);
+        u.check(axis && axis->axes.size() == 1 && axis->axes[0].point.x == "1" && axis->axes[0].direction.x == "1" && axis->axes[0].direction.z == "0",
+                "axis adds an axis record");
+        u.check(!applyCommand(base, CommandKind::Axis, { { "direction_z", "0" } }, {}, &why) && why.contains("nonzero"), "zero direction refused");
+    }
+    // Extrude and Revolve from a sketch.
+    {
+        Id sketch;
+        auto d = squareSketchDesign(&sketch, true);
+        const Id firstSketch = sketch;
+        CommandContext c;
+        c.sketch = sketch;
+        QString why;
+        const auto extruded = applyCommand(d, CommandKind::Extrude, { { "distance", "2" }, { "symmetric", "true" } }, c, &why);
+        u.check(extruded && extruded->features.size() == 1 && extruded->features[0].kind == FeatureKind::Extrude && extruded->features[0].sketch == sketch
+                    && extruded->features[0].distance == "2" && extruded->features[0].symmetric && extruded->features[0].dims["profile_index"] == "0",
+                QString("extrude builds the feature (%1)").arg(why));
+        u.check(!applyCommand(d, CommandKind::Extrude, { { "distance", "0" } }, c, &why) && why.contains("zero"), "zero distance refused");
+        CommandContext none;
+        u.check(!applyCommand(d, CommandKind::Extrude, {}, none, &why) && why.contains("sketch"), "extrude with no sketch refused");
+        u.check(!applyCommand(d, CommandKind::Extrude, { { "role", "Liquid" } }, [&] { auto o = c; o.profileOpen = true; return o; }(), &why).has_value(),
+                "an open profile cannot be a liquid");
+        CommandContext around = c;
+        u.check(!applyCommand(d, CommandKind::Revolve, {}, around, &why) && why.contains("axis"), "revolve without an axis refused");
+        around.axisEntity = 4;
+        const auto revolved = applyCommand(d, CommandKind::Revolve, { { "angle", "180" } }, around, &why);
+        u.check(revolved && revolved->features[0].kind == FeatureKind::Revolve && revolved->features[0].axisEntity == 4 && revolved->features[0].revolveDegrees == "180",
+                QString("revolve about a sketch line (%1)").arg(why));
+        u.check(!applyCommand(d, CommandKind::Revolve, { { "angle", "400" } }, around, &why) && why.contains("360"), "revolve angle limit");
+        auto withAxis = squareSketchDesign(&sketch, false);
+        ConstructionAxis axis;
+        axis.id = Authoring::newAuthorId();
+        axis.name = "Spin";
+        axis.direction = { "0", "1", "0" };
+        withAxis.axes = { axis };
+        CommandContext ref;
+        ref.sketch = sketch;
+        ref.axisRef = axis.id;
+        const auto about = applyCommand(withAxis, CommandKind::Revolve, {}, ref, &why);
+        u.check(about && about->features[0].axisRef == axis.id && about->features[0].axisEntity < 0, QString("revolve about a construction axis (%1)").arg(why));
+        const auto edited = applyCommand(*extruded, CommandKind::Extrude, { { "distance", "5" } }, [&] { CommandContext e; e.edited = extruded->features[0].id; return e; }(), &why);
+        u.check(edited && edited->features.size() == 1 && edited->features[0].distance == "5" && edited->features[0].sketch == firstSketch, "extrude edit keeps its sketch");
+    }
+    // Place on face.
+    {
+        auto d = base;
+        auto lower = box(d, "Lower");
+        auto upper = box(d, "Upper", "10");
+        d.features = { lower, upper };
+        const auto solids = evaluate(d, nullptr);
+        const auto *top = faceFacing(solids, lower.id, 1);
+        const auto *bottom = faceFacing(solids, upper.id, -1);
+        CommandContext c;
+        c.feature = upper.id;
+        c.faces = { { upper.id, bottom ? bottom->index : -1 }, { lower.id, top ? top->index : -1 } };
+        QString why;
+        const auto after = applyCommand(d, CommandKind::PlaceOnFace, {}, c, &why);
+        u.check(top && bottom && after, QString("place on face applies (%1)").arg(why));
+        if (after) {
+            const auto placed = evaluate(*after, nullptr);
+            const auto *a = faceFacing(placed, lower.id, 1);
+            const auto *b = faceFacing(placed, upper.id, -1);
+            u.check(a && b, "placed solids evaluate");
+            if (a && b) {
+                const auto m = measureFaces(*a, *b);
+                u.near(m.closestDistance, 0, 1e-12, "placed face touches its target");
+                u.near(m.angleDegrees, 180, 1e-9, "placed face opposes its target");
+            }
+        }
+        c.faces[1].feature = upper.id;
+        u.check(!applyCommand(d, CommandKind::PlaceOnFace, {}, c, &why) && !why.isEmpty(), "placing a feature on itself refused");
+        c.faces.clear();
+        u.check(!applyCommand(d, CommandKind::PlaceOnFace, {}, c, &why) && why.contains("Pick"), "place without faces refused");
+    }
+    // Measure of two parallel box faces gives their separation.
+    {
+        auto d = base;
+        auto lower = box(d, "Lower");
+        auto upper = box(d, "Upper", "5");
+        d.features = { lower, upper };
+        const auto solids = evaluate(d, nullptr);
+        const auto *top = faceFacing(solids, lower.id, 1);
+        const auto *bottom = faceFacing(solids, upper.id, -1);
+        u.check(top && bottom, "box faces found");
+        if (top && bottom) {
+            const auto m = measureFaces(*top, *bottom);
+            const double mm = 1e-3;
+            u.near(m.centroidDistance, 2 * mm, 1e-12, "centroid distance is the separation");
+            u.near(m.closestDistance, 2 * mm, 1e-12, "closest distance is the separation");
+            u.near(m.angleDegrees, 180, 1e-9, "opposed outward normals");
+            u.near(m.areaA, 4 * mm * mm, 1e-15, "area A");
+            u.near(m.areaB, 4 * mm * mm, 1e-15, "area B");
+            const auto same = measureFaces(*top, *top);
+            u.near(same.closestDistance, 0, 1e-15, "a face is at distance zero from itself");
+            u.near(same.angleDegrees, 0, 1e-9, "a face is parallel to itself");
+        }
+    }
+}

@@ -1,0 +1,407 @@
+#include "designcommandinternal.h"
+#include "gizmo.h"
+#include "profiles.h"
+#include "units.h"
+#include "vecmath.h"
+#include <QtMath>
+namespace Fluid {
+using namespace cmd;
+namespace {
+using Field = CommandField;
+struct DimSpec {
+    QString key, label, value;
+};
+QString kindLabel(CommandKind kind)
+{
+    switch (kind) {
+    case CommandKind::Extrude: return "Extrude";
+    case CommandKind::Revolve: return "Revolve";
+    case CommandKind::Box: return "Box";
+    case CommandKind::Cylinder: return "Cylinder";
+    case CommandKind::Sphere: return "Sphere";
+    case CommandKind::SphericalCap: return "Spherical cap";
+    case CommandKind::Plate: return "Plate";
+    case CommandKind::Rod: return "Rod";
+    case CommandKind::Ring: return "Ring";
+    case CommandKind::CylinderTank: return "Cylindrical tank";
+    case CommandKind::BoxTank: return "Box tank";
+    case CommandKind::Move: return "Move";
+    case CommandKind::Rotate: return "Rotate";
+    case CommandKind::PlaceOnFace: return "Place on face";
+    case CommandKind::FillTank: return "Fill tank";
+    case CommandKind::OffsetPlane: return "Offset plane";
+    case CommandKind::Axis: return "Axis";
+    case CommandKind::Measure: return "Measure";
+    }
+    return {};
+}
+bool isFeatureKind(CommandKind kind)
+{
+    return kind <= CommandKind::BoxTank;
+}
+FeatureKind featureKind(CommandKind kind)
+{
+    static const FeatureKind map[] = { FeatureKind::Extrude, FeatureKind::Revolve, FeatureKind::Box, FeatureKind::Cylinder,
+        FeatureKind::Sphere, FeatureKind::SphericalCap, FeatureKind::Plate, FeatureKind::Rod, FeatureKind::Ring,
+        FeatureKind::CylinderTank, FeatureKind::BoxTank };
+    return map[int(kind)];
+}
+QVector<DimSpec> dimSpecs(CommandKind kind)
+{
+    const DimSpec width{ "width", "Width", "1" };
+    const DimSpec depth{ "depth", "Depth", "1" };
+    const DimSpec height{ "height", "Height", "1" };
+    const DimSpec radius{ "radius", "Radius", "0.5" };
+    const DimSpec wall{ "wall", "Wall thickness", "0.1" };
+    switch (kind) {
+    case CommandKind::Box: return { width, depth, height };
+    case CommandKind::Cylinder:
+    case CommandKind::Rod: return { radius, height };
+    case CommandKind::Sphere:
+    case CommandKind::Ring: return { radius };
+    case CommandKind::SphericalCap: return { radius, { "contact_angle", "Contact angle (degrees)", "90" } };
+    case CommandKind::Plate: return { width, depth, { "thickness", "Thickness", "0.1" } };
+    case CommandKind::CylinderTank: return { radius, height, wall };
+    case CommandKind::BoxTank: return { width, depth, height, wall };
+    default: return {};
+    }
+}
+bool hasRoleChoice(CommandKind kind)
+{
+    switch (kind) {
+    case CommandKind::Box: case CommandKind::Cylinder: case CommandKind::Sphere: case CommandKind::SphericalCap:
+    case CommandKind::Extrude: case CommandKind::Revolve:
+        return true;
+    default:
+        return false;
+    }
+}
+Role fixedRole(CommandKind kind)
+{
+    switch (kind) {
+    case CommandKind::Plate: case CommandKind::CylinderTank: case CommandKind::BoxTank: return Role::Wall;
+    case CommandKind::Ring: return Role::PinnedEdge;
+    default: return Role::Liquid;
+    }
+}
+QString roleName(Role role)
+{
+    return roleNames.value(int(role));
+}
+Field field(QString key, QString label, QString value, Field::Type type = Field::Expression, QStringList choices = {})
+{
+    Field f;
+    f.key = key;
+    f.label = label;
+    f.value = value;
+    f.type = type;
+    f.choices = choices;
+    return f;
+}
+QStringList fluidNames(const FluidDesign &d)
+{
+    QStringList names;
+    for (const auto &f : d.fluids) {
+        names.append(f.name);
+    }
+    return names;
+}
+QString defaultFluidName(const FluidDesign &d)
+{
+    for (const auto &f : d.fluids) {
+        if (!f.ambient) {
+            return f.name;
+        }
+    }
+    return d.fluids.isEmpty() ? QString() : d.fluids[0].name;
+}
+const Feature *editedFeature(const FluidDesign &d, const CommandContext &c)
+{
+    return c.edited.isEmpty() ? nullptr : d.feature(c.edited);
+}
+QString sketchName(const FluidDesign &d, const Id &id)
+{
+    const auto *s = byId(d.sketches, id);
+    return s ? (s->name.isEmpty() ? QString("Sketch") : s->name) : QString();
+}
+QString fluidNameFor(const FluidDesign &d, const Id &id)
+{
+    const auto *f = d.fluid(id);
+    return f ? f->name : QString();
+}
+void appendCommon(QVector<Field> &out, CommandKind kind, const FluidDesign &d, const Feature *e)
+{
+    if (hasRoleChoice(kind)) {
+        const Role role = e ? e->role : Role::Liquid;
+        out.append(field("role", "Role", roleName(role), Field::Choice, roleNames));
+    }
+    const QString fluid = e && !e->fluid.isEmpty() ? fluidNameFor(d, e->fluid) : defaultFluidName(d);
+    if (kind != CommandKind::Plate && kind != CommandKind::CylinderTank && kind != CommandKind::BoxTank
+        && kind != CommandKind::Ring) {
+        out.append(field("fluid", "Fluid", fluid, Field::Choice, fluidNames(d)));
+    }
+}
+void appendOrigin(QVector<Field> &out, const Feature *e)
+{
+    out.append(field("origin_x", "Origin X", e ? e->origin.x : "0"));
+    out.append(field("origin_y", "Origin Y", e ? e->origin.y : "0"));
+    out.append(field("origin_z", "Origin Z", e ? e->origin.z : "0"));
+}
+}
+
+QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, const CommandContext &c)
+{
+    QVector<Field> out;
+    const Feature *e = editedFeature(d, c);
+    if (isFeatureKind(kind)) {
+        out.append(field("name", "Name", e ? e->name : kindLabel(kind) + " " + QString::number(d.features.size() + 1)));
+    }
+    if (kind == CommandKind::Extrude || kind == CommandKind::Revolve) {
+        const Id sketch = e ? e->sketch : c.sketch;
+        out.append(field("sketch", "Sketch", sketchName(d, sketch), Field::Selection));
+        out.append(field("profile", c.profileOpen || (e && e->profileOpen) ? "Open profile" : "Profile",
+                         QString::number(e ? e->dims.value("profile_index", "0").toInt() : c.profileIndex), Field::Selection));
+        appendCommon(out, kind, d, e);
+        if (kind == CommandKind::Extrude) {
+            out.append(field("distance", "Distance", e ? e->distance : "1"));
+            out.append(field("symmetric", "Symmetric", e && e->symmetric ? "true" : "false", Field::Check));
+        } else {
+            out.append(field("angle", "Angle (degrees)", e ? e->revolveDegrees : "360"));
+            const bool refAxis = e ? e->axisEntity < 0 && !e->axisRef.isEmpty() : !c.axisRef.isEmpty() && c.axisEntity < 0;
+            const Id ref = e ? e->axisRef : c.axisRef;
+            const int entity = e ? e->axisEntity : c.axisEntity;
+            const auto *axis = byId(d.axes, ref);
+            out.append(field("axis", "Axis", refAxis && axis ? axis->name : entity >= 0 ? QString("Line %1").arg(entity) : QString(), Field::Selection));
+        }
+        appendOrigin(out, e);
+        return out;
+    }
+    if (isFeatureKind(kind)) {
+        for (const auto &spec : dimSpecs(kind)) {
+            out.append(field(spec.key, spec.label, e ? e->dims.value(spec.key, spec.value) : spec.value));
+        }
+        appendCommon(out, kind, d, e);
+        appendOrigin(out, e);
+        return out;
+    }
+    switch (kind) {
+    case CommandKind::Move:
+        out.append(field("dx", "Move X", "0"));
+        out.append(field("dy", "Move Y", "0"));
+        out.append(field("dz", "Move Z", "0"));
+        break;
+    case CommandKind::Rotate:
+        out.append(field("axis_x", "Axis X", "0"));
+        out.append(field("axis_y", "Axis Y", "0"));
+        out.append(field("axis_z", "Axis Z", "1"));
+        out.append(field("degrees", "Angle (degrees)", "90"));
+        break;
+    case CommandKind::PlaceOnFace:
+        out.append(field("moving", "Moving face", c.faces.size() > 0 ? QString::number(c.faces[0].index) : QString(), Field::Selection));
+        out.append(field("target", "Target face", c.faces.size() > 1 ? QString::number(c.faces[1].index) : QString(), Field::Selection));
+        break;
+    case CommandKind::FillTank: {
+        const Feature *tank = d.feature(c.feature);
+        out.append(field("tank", "Tank", tank ? tank->name : QString(), Field::Selection));
+        out.append(field("fluid", "Fluid", defaultFluidName(d), Field::Choice, fluidNames(d)));
+        out.append(field("height", "Fill height", "0.5"));
+        out.append(field("fraction", "Height is a fraction of the tank", "true", Field::Check));
+        break;
+    }
+    case CommandKind::OffsetPlane: {
+        const auto *p = byId(d.planes, c.edited);
+        out.append(field("name", "Name", p ? p->name : QString("Plane %1").arg(d.planes.size() + 1)));
+        out.append(field("base", "Parallel to", p ? p->base : "xy", Field::Choice, { "xy", "xz", "yz" }));
+        out.append(field("offset", "Offset", p ? p->offset : "0"));
+        break;
+    }
+    case CommandKind::Axis: {
+        const auto *a = byId(d.axes, c.edited);
+        out.append(field("name", "Name", a ? a->name : QString("Axis %1").arg(d.axes.size() + 1)));
+        out.append(field("point_x", "Point X", a ? a->point.x : "0"));
+        out.append(field("point_y", "Point Y", a ? a->point.y : "0"));
+        out.append(field("point_z", "Point Z", a ? a->point.z : "0"));
+        out.append(field("direction_x", "Direction X", a ? a->direction.x : "0"));
+        out.append(field("direction_y", "Direction Y", a ? a->direction.y : "0"));
+        out.append(field("direction_z", "Direction Z", a ? a->direction.z : "1"));
+        break;
+    }
+    default:
+        break;
+    }
+    return out;
+}
+
+namespace {
+Values merged(const QVector<CommandField> &fields, const QMap<QString, QString> &given)
+{
+    Values v;
+    for (const auto &f : fields) {
+        v.map[f.key] = given.contains(f.key) ? given.value(f.key) : f.value;
+    }
+    return v;
+}
+std::optional<FluidDesign> finishFeature(const FluidDesign &before, FluidDesign after, Feature made, const CommandContext &c, QString *why)
+{
+    const int at = c.edited.isEmpty() ? -1 : [&] {
+        for (int i = 0; i < after.features.size(); ++i) {
+            if (after.features[i].id == c.edited) {
+                return i;
+            }
+        }
+        return -1;
+    }();
+    if (!c.edited.isEmpty() && at < 0) {
+        return refuse(why, "The feature being edited no longer exists");
+    }
+    if (at >= 0) {
+        made.id = after.features[at].id;
+        after.features[at] = made;
+    } else {
+        made.id = c.newId.isEmpty() ? Authoring::newAuthorId() : c.newId;
+        after.features.append(made);
+    }
+    QStringList problems;
+    evaluate(after, &problems);
+    const QString prefix = made.name + ":";
+    for (const auto &p : problems) {
+        if (p.startsWith(prefix)) {
+            return refuse(why, p);
+        }
+    }
+    Q_UNUSED(before);
+    return after;
+}
+std::optional<FluidDesign> applyFeature(const FluidDesign &d, CommandKind kind, const Values &v, const CommandContext &c, QString *why)
+{
+    const Feature *old = editedFeature(d, c);
+    Feature f = old ? *old : Feature();
+    f.kind = featureKind(kind);
+    f.name = v.get("name");
+    if (f.name.isEmpty()) {
+        return refuse(why, "Name is empty");
+    }
+    QString reason;
+    const Evaluator evaluator(d);
+    for (const auto &spec : dimSpecs(kind)) {
+        const QString text = v.get(spec.key);
+        const bool length = spec.key != "contact_angle";
+        if (!checkExpression(evaluator, spec.label, text, length, &reason)) {
+            return refuse(why, reason);
+        }
+        f.dims[spec.key] = text;
+    }
+    f.role = fixedRole(kind);
+    if (hasRoleChoice(kind) && !findRole(v.get("role"), &f.role)) {
+        return refuse(why, "Unknown role " + v.get("role"));
+    }
+    if (v.map.contains("fluid")) {
+        if (f.role == Role::Liquid || f.role == Role::Gas) {
+            if (!findFluid(d, v.get("fluid"), &f.fluid)) {
+                return refuse(why, "Choose a fluid");
+            }
+        } else {
+            f.fluid = Id();
+        }
+    }
+    const QString keys[3] = { "origin_x", "origin_y", "origin_z" };
+    QString* targets[3] = { &f.origin.x, &f.origin.y, &f.origin.z };
+    for (int i = 0; i < 3; ++i) {
+        if (!checkExpression(evaluator, "Origin", v.get(keys[i]), true, &reason)) {
+            return refuse(why, reason);
+        }
+        *targets[i] = v.get(keys[i]);
+    }
+    return finishFeature(d, d, f, c, why);
+}
+std::optional<FluidDesign> applySweep(const FluidDesign &d, CommandKind kind, const Values &v, const CommandContext &c, QString *why)
+{
+    const Feature *old = editedFeature(d, c);
+    Feature f = old ? *old : Feature();
+    f.kind = featureKind(kind);
+    f.name = v.get("name");
+    if (f.name.isEmpty()) {
+        return refuse(why, "Name is empty");
+    }
+    if (!old) {
+        f.sketch = c.sketch;
+        f.dims["profile_index"] = QString::number(c.profileIndex);
+        f.profileOpen = c.profileOpen;
+        f.axisEntity = c.axisEntity;
+        f.axisRef = c.axisRef;
+    }
+    if (!byId(d.sketches, f.sketch)) {
+        return refuse(why, "Choose a sketch profile");
+    }
+    if (!findRole(v.get("role"), &f.role)) {
+        return refuse(why, "Unknown role " + v.get("role"));
+    }
+    if (f.role == Role::Liquid || f.role == Role::Gas) {
+        if (!findFluid(d, v.get("fluid"), &f.fluid)) {
+            return refuse(why, "Choose a fluid");
+        }
+    } else {
+        f.fluid = Id();
+    }
+    if (f.profileOpen && !openProfileRole(f.role)) {
+        return refuse(why, "An open profile makes a surface; use Wall or Pinned edge");
+    }
+    QString reason;
+    const Evaluator evaluator(d);
+    double value = 0;
+    if (kind == CommandKind::Extrude) {
+        if (!checkExpression(evaluator, "Distance", v.get("distance"), true, &reason, &value)) {
+            return refuse(why, reason);
+        }
+        if (value == 0) {
+            return refuse(why, "Distance must not be zero");
+        }
+        f.distance = v.get("distance");
+        f.symmetric = v.get("symmetric") == "true";
+    } else {
+        if (!checkExpression(evaluator, "Angle", v.get("angle"), false, &reason, &value)) {
+            return refuse(why, reason);
+        }
+        if (!(value > 0 && value <= 360)) {
+            return refuse(why, "Angle must be greater than 0 and at most 360 degrees");
+        }
+        f.revolveDegrees = v.get("angle");
+        if (f.axisEntity < 0 && f.axisRef.isEmpty()) {
+            return refuse(why, "Choose a revolve axis");
+        }
+        if (f.axisEntity < 0 && !byId(d.axes, f.axisRef)) {
+            return refuse(why, "The construction axis no longer exists");
+        }
+    }
+    const QString keys[3] = { "origin_x", "origin_y", "origin_z" };
+    QString *targets[3] = { &f.origin.x, &f.origin.y, &f.origin.z };
+    for (int i = 0; i < 3; ++i) {
+        if (!checkExpression(evaluator, "Origin", v.get(keys[i]), true, &reason)) {
+            return refuse(why, reason);
+        }
+        *targets[i] = v.get(keys[i]);
+    }
+    return finishFeature(d, d, f, c, why);
+}
+}
+
+std::optional<FluidDesign> applyCommand(const FluidDesign &before, CommandKind kind, const QMap<QString, QString> &values,
+                                        const CommandContext &c, QString *why)
+{
+    if (kind == CommandKind::Measure) {
+        return refuse(why, "Measure does not change the design");
+    }
+    const Values v = merged(commandFields(kind, before, c), values);
+    switch (kind) {
+    case CommandKind::Extrude:
+    case CommandKind::Revolve: return applySweep(before, kind, v, c, why);
+    case CommandKind::Move: return applyMove(before, v, c, why);
+    case CommandKind::Rotate: return applyRotate(before, v, c, why);
+    case CommandKind::PlaceOnFace: return applyPlace(before, c, why);
+    case CommandKind::FillTank: return applyFill(before, v, c, why);
+    case CommandKind::OffsetPlane: return applyPlane(before, v, c, why);
+    case CommandKind::Axis: return applyAxis(before, v, c, why);
+    default: return applyFeature(before, kind, v, c, why);
+    }
+}
+}

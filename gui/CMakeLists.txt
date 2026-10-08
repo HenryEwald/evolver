@@ -193,3 +193,6 @@ target_sources(evolver-gui-unit PRIVATE tests/test_sketchcontrolleredit.cpp)
 
 target_sources(evolver-gui PRIVATE fluid/sketchedittools.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/sketchedittools.cpp)
+
+target_sources(evolver-gui-unit PRIVATE tests/test_designcommandmodel.cpp fluid/designcommandmodel.cpp fluid/designcommandedit.cpp fluid/designmeasure.cpp)
+target_sources(evolver-gui PRIVATE fluid/designcommandmodel.cpp fluid/designcommandedit.cpp fluid/designmeasure.cpp)
