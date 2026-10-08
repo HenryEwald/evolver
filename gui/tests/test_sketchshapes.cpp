@@ -200,7 +200,7 @@ UNIT_SUITE(sketchShapes)
         h.click({0, 0});
         h.click({20, 0});
         h.click({10, 3});
-        u.check(h.commits == 1 && h.count(EntityKind::Arc) == 2 && h.count(EntityKind::Line) == 3, "slot: two lines, two arcs, a construction centre line");
+        u.check(h.commits == 1 && h.count(EntityKind::Arc) == 2 && h.count(EntityKind::Line) == 7 && h.count(EntityKind::Line, true) == 5, "slot: two lines, two arcs, a centre line and four construction radii");
         Sketch solved = h.latest;
         const auto result = solve(solved, Evaluator(h.design));
         u.check(result.status != SketchStatus::Conflicting && result.residual < 1e-12, "slot solves");
@@ -208,8 +208,10 @@ UNIT_SUITE(sketchShapes)
             if (e.kind == EntityKind::Arc)
                 u.near(e.radius, 3, 1e-12, "slot arc radius is half the width");
         for (const auto &entity : solved.entities)
-            if (entity.kind == EntityKind::Line && entity.construction)
-                u.near(distance(pointAt(solved, entity.a), pointAt(solved, entity.b)), 20, 1e-12, "slot centre-to-centre length is exact");
+            if (entity.kind == EntityKind::Line && entity.construction) {
+                const double length = distance(pointAt(solved, entity.a), pointAt(solved, entity.b));
+                u.near(length, length > 10 ? 20 : 3, 1e-12, "slot centre line is 20 and each construction radius is 3");
+            }
         double xmin = INFINITY;
         double xmax = -INFINITY;
         double ymin = INFINITY;
@@ -228,6 +230,78 @@ UNIT_SUITE(sketchShapes)
         u.near(ymax - ymin, 6, 1e-12, "slot width is exact");
         QStringList errors;
         u.check(profiles(solved, &errors).size() == 1 && errors.isEmpty(), "a slot is one closed profile");
+
+        u.check(result.status == SketchStatus::UnderConstrained && result.freedoms == 3, QString("slot from a fixed origin keeps far centre and radius free (%1)").arg(result.freedoms));
+    }
+    {
+        // Free centres: independent count is 2 centres x 2 + 1 radius = 5.
+        Harness h(Sketch{});
+        h.controller.setTool(SketchTool::Slot);
+        h.click({0, 0});
+        h.click({20, 0});
+        h.click({10, 3});
+        Sketch solved = h.latest;
+        const auto result = solve(solved, Evaluator(h.design));
+        u.check(result.status == SketchStatus::UnderConstrained, QString("a fresh slot is neither Redundant nor Conflicting (%1)").arg(sketchStatusName(result.status)));
+        u.check(result.freedoms == 5, QString("slot freedoms are centres plus radius (%1)").arg(result.freedoms));
+        u.check(result.residual < 1e-12 && danglingReferences(h.latest).isEmpty(), "slot residual and references are clean");
+        // Drag one end of the far arc and keep tangent and equal relations.
+        int arcId = -1;
+        int farCentre = -1;
+        for (const auto &e : solved.entities)
+            if (e.kind == EntityKind::Arc && distance(pointAt(solved, e.centre), {20, 0}) < 1e-9) {
+                arcId = e.id;
+                farCentre = e.centre;
+            }
+        u.check(arcId >= 0, "far arc found");
+        const auto dragged = solveDrag(solved, Evaluator(h.design), farCentre, QPointF(25, 8));
+        u.check(dragged.status != SketchStatus::Conflicting && dragged.status != SketchStatus::Redundant && dragged.residual < 1e-12, "slot drag solves cleanly");
+        double radius = -1;
+        for (const auto &e : solved.entities) {
+            if (e.kind != EntityKind::Arc)
+                continue;
+            if (radius < 0)
+                radius = e.radius;
+            u.near(e.radius, radius, 1e-12, "equal radii hold after a drag");
+        }
+        for (const auto &line : solved.entities) {
+            if (line.kind != EntityKind::Line || line.construction)
+                continue;
+            for (const auto &arc : solved.entities) {
+                if (arc.kind != EntityKind::Arc)
+                    continue;
+                const QPointF a = pointAt(solved, line.a);
+                const QPointF b = pointAt(solved, line.b);
+                const QPointF c = pointAt(solved, arc.centre);
+                const double len = distance(a, b);
+                const double dist = std::fabs((b.x() - a.x()) * (a.y() - c.y()) - (a.x() - c.x()) * (b.y() - a.y())) / len;
+                u.near(dist, arc.radius, 1e-12, "line stays tangent after a drag");
+            }
+        }
+    }
+    {
+        // The Width box sits beside the gesture, off the segment from the second click to the cursor.
+        for (QPointF cursor : {QPointF(10, 3), QPointF(10, -3), QPointF(21, 2), QPointF(19, -0.5), QPointF(35, 1)}) {
+            Harness h(Sketch{});
+            h.controller.setTool(SketchTool::Slot);
+            h.click({0, 0});
+            h.click({20, 0});
+            h.controller.move(cursor, Qt::NoModifier);
+            const SketchInput *width = nullptr;
+            for (const auto &input : h.controller.view().inputs)
+                if (input.kind == SketchInputKind::Width)
+                    width = &input;
+            u.check(width != nullptr, "slot offers a Width box");
+            if (!width)
+                continue;
+            const QPointF a(20, 0);
+            const QPointF ab = cursor - a;
+            const double l2 = ab.x() * ab.x() + ab.y() * ab.y();
+            double t = l2 > 0 ? ((width->anchor.x() - a.x()) * ab.x() + (width->anchor.y() - a.y()) * ab.y()) / l2 : 0;
+            t = std::max(0.0, std::min(1.0, t));
+            const QPointF nearest = a + ab * t;
+            u.check(distance(nearest, width->anchor) > 12 / 10.0, QString("Width box anchor clear of the cursor path (%1)").arg(distance(nearest, width->anchor)));
+        }
     }
     {
         Harness h;

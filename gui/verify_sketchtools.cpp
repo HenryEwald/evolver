@@ -299,7 +299,10 @@ int verifySketchTools(Shell &shell, Engine &engine, const QString &directory)
     visibleAction("design.sketch_tool_slot");
     windowClick({10, 40});
     windowClick({40, 40});
-    // The Width box starts beside the centre line; the side is picked clear of it.
+    // The Width box sits on the side opposite the cursor, so the cursor walks to
+    // the side it picks in ordinary steps and the box moves out of its way.
+    move({35, 36});
+    move({30, 28});
     move({25, 20});
     windowClick({25, 20});
     oneEdit(undo, "slot");

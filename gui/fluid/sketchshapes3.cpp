@@ -141,12 +141,22 @@ bool SketchController::commitSlot(const Snap &side)
     after.entities.append({endArc, EntityKind::Arc, p3, p2, c2, r, construction});
     after.entities.append({startArc, EntityKind::Arc, p1, p4, c1, r, construction});
     after.entities.append({e++, EntityKind::Line, c1, c2, -1, 0, true});
-    for (int line : {top, bottom})
-        for (int arc : {endArc, startArc}) {
-            SketchSelection pair;
-            pair.entities = {line, arc};
-            after.constraints += constraintsForSelection(after, ConstraintKind::Tangent, pair, nextConstraintId(after), &why);
-        }
+    // A Tangent row between a side line and an arc that share their end point
+    // repeats the arc's own end-point-on-circle row (|p - c| >= distance(c,
+    // line), equal at the join), so the Jacobian loses rank and the sketch
+    // reads Redundant. A construction radius at each join, perpendicular to
+    // the side, states the same tangency with independent rows.
+    struct Join {
+        int centre;
+        int point;
+        int side;
+    };
+    const Join joins[] = {{c2, p2, top}, {c2, p3, bottom}, {c1, p1, top}, {c1, p4, bottom}};
+    for (const Join &join : joins) {
+        const int radial = e++;
+        after.entities.append({radial, EntityKind::Line, join.centre, join.point, -1, 0, true});
+        after.constraints.append({nextConstraintId(after), ConstraintKind::Perpendicular, {radial, join.side}, {}});
+    }
     after.constraints.append({nextConstraintId(after), ConstraintKind::Equal, {endArc, startArc}, {}});
     if (widthText)
         after.constraints.append({nextConstraintId(after), ConstraintKind::Diameter, {startArc}, widthExpression});
@@ -242,7 +252,10 @@ void SketchController::previewTools3(SketchView &v) const
         v.pendingLines << QLineF(first + n * r, second + n * r) << QLineF(second - n * r, first - n * r);
         v.pendingCurves << PendingCurve{second, second - n * r, second + n * r, r, false};
         v.pendingCurves << PendingCurve{first, first + n * r, first - n * r, r, false};
-        addInput(v, SketchInputKind::Width, (first + second) / 2 + n * (r + offset), QString::number(2 * r, 'g', 6));
+        // The box sits on the side of the axis opposite the cursor, so it never
+        // lies on the path from the second click toward the cursor.
+        const double sideSign = QPointF::dotProduct(end - first, n) >= 0 ? 1.0 : -1.0;
+        addInput(v, SketchInputKind::Width, (first + second) / 2 - n * sideSign * (r + offset), QString::number(2 * r, 'g', 6));
     } else if (active == SketchTool::Spline) {
         QVector<QPointF> fit;
         for (const Snap &snap : clicks)
