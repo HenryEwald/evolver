@@ -1,4 +1,5 @@
 #include "unit.h"
+#include "fluid/sketchcontroller.h"
 #include "fluid/sketchedit.h"
 #include "fluid/sketchgeom.h"
 #include "fluid/sketchsolver.h"
@@ -77,9 +78,30 @@ UNIT_SUITE(sketchcopies)
         for (const auto &c : grid->constraints)
             equal += c.kind == ConstraintKind::Equal;
         u.check(equal == 5, "each rectangular radius tied to source");
-        u.check(grid->constraints[0].expression == "1*(10)" && grid->constraints[1].expression == "0*(20)", "step expressions retained");
+        u.check(grid->constraints[0].expression == "1*(10)" && grid->constraints[1].expression == "0", "step expressions retained");
+        int zeroTies = 0;
+        for (const auto &c : grid->constraints) {
+            const bool axis = c.kind == ConstraintKind::HorizontalDistance || c.kind == ConstraintKind::VerticalDistance;
+            if (!axis)
+                continue;
+            u.check(!c.expression.startsWith("0*"), "no 0* tie expression");
+            zeroTies += c.expression == "0";
+            u.check(drawnAsDimension(c, evaluator) == (c.expression != "0"), "zero tie is a glyph, nonzero a label");
+        }
+        u.check(zeroTies == 3, "zero ties for 3x2 grid");
     }
     u.check(QJsonDocument(circle.toJson()).toJson() == circleBytes, "successful pattern preserves source bytes");
+    auto oneRow = valid(rectangularPattern(circle, {0}, 3, 1, {10, 20}, "10", "20", &why), "one direction pattern");
+    if (oneRow)
+        for (const auto &c : oneRow->constraints)
+            if (c.kind == ConstraintKind::VerticalDistance)
+                u.check(c.expression == "0", "one-direction pattern has no nonzero vertical dimension");
+    SketchConstraint evaluatedZero{900, ConstraintKind::HorizontalDistance, {0, 1}, "0*(10)"};
+    u.check(!drawnAsDimension(evaluatedZero, evaluator), "evaluated-zero distance is a glyph");
+    evaluatedZero.driven = true;
+    u.check(drawnAsDimension(evaluatedZero, evaluator), "driven zero distance stays a reference dimension");
+    SketchConstraint nonzero{901, ConstraintKind::VerticalDistance, {0, 1}, "5"};
+    u.check(drawnAsDimension(nonzero, evaluator), "nonzero distance is a label");
     auto singleton = valid(rectangularPattern(circle, {0}, 1, 1, {0, 0}, "0", "0", &why), "singleton rectangular pattern");
     if (singleton)
         u.check(QJsonDocument(singleton->toJson()).toJson() == circleBytes, "singleton keeps bytes");

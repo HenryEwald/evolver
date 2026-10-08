@@ -37,6 +37,10 @@ struct SketchDimensionView {
     QString text;
     bool driven = false;
 };
+// True when the sketch painter draws this constraint as a dimension label
+// (not as an alignment glyph). A non-driven axis distance that evaluates to
+// zero is an alignment glyph.
+bool drawnAsDimension(const SketchConstraint &, const Evaluator &);
 struct PendingCurve {
     QPointF centre;
     QPointF start;

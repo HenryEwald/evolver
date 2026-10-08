@@ -246,6 +246,10 @@ std::optional<Sketch> rectangularPattern(const Sketch &source, const QVector<int
             const auto transform = [delta](QPointF p) { return p + delta; };
             const QString dx = QString::number(i) + "*(" + dxExpression + ")";
             const QString dy = QString::number(j) + "*(" + dyExpression + ")";
+            // Index 0 in a direction is an alignment: the literal "0" is the
+            // convention of sketchinfer.cpp, so no "0*(d)" label is drawn.
+            const QString tieX = i == 0 ? QString("0") : dx;
+            const QString tieY = j == 0 ? QString("0") : dy;
             const auto fixedTransform = [dx, dy](const QString &expression) {
                 const auto xy = expression.split(',');
                 if (xy.size() != 2)
@@ -259,8 +263,8 @@ std::optional<Sketch> rectangularPattern(const Sketch &source, const QVector<int
                 const int copy = int(ids.point++);
                 points.insert(id, copy);
                 out.points.append({copy, p.x(), p.y()});
-                addConstraint(out, ids, ConstraintKind::HorizontalDistance, {id, copy}, dx);
-                addConstraint(out, ids, ConstraintKind::VerticalDistance, {id, copy}, dy);
+                addConstraint(out, ids, ConstraintKind::HorizontalDistance, {id, copy}, tieX);
+                addConstraint(out, ids, ConstraintKind::VerticalDistance, {id, copy}, tieY);
             }
             for (int id : entities) {
                 const SketchEntity copy = remapped(*findEntity(source, id), points, int(ids.entity++));

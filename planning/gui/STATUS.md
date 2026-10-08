@@ -4,7 +4,7 @@ Updated: 2026-10-07
 
 ## Current state
 
-**Redesign: R4 done pending capture review; next: Checkpoint R4 approval, then Task 42.**
+**Redesign: R4 approved (Task 41a done); next: Task 42.**
 R4 Tasks 32-40 and 40a (splines, the sketch edit tools and the ribbon/route)
 are implemented and reviewed clean on a Linux development build: 60 unit
 suites, 2154 checks pass. The `--verify-sketch-tools` route ran only as a

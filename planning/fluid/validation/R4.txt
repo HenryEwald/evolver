@@ -73,4 +73,4 @@ Rulings that changed behaviour
  - verify_usability build guard: Q_OS_WIN guard with a non-Windows
    workingSetMB fallback (2d610ef); Windows behaviour unchanged.
 
-Checkpoint R4: awaiting user review of R4-captures/
+Checkpoint R4: user approved on 2026-10-08 with one change (no zero-length pattern dimensions, Task 41a, commit in this change); the pinned Windows real-window gate is still to run.

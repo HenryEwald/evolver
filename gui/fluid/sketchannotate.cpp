@@ -119,6 +119,21 @@ double measured(const Sketch &s, const SketchConstraint &c)
 }
 }
 
+bool drawnAsDimension(const SketchConstraint &c, const Evaluator &evaluator)
+{
+    if (!isDimension(c))
+        return false;
+    if (c.driven)
+        return true;
+    if (c.kind != ConstraintKind::HorizontalDistance && c.kind != ConstraintKind::VerticalDistance)
+        return true;
+    // An axis distance that evaluates to zero is an alignment: it is drawn
+    // with the Horizontal/Vertical glyph, never as a "0" dimension label.
+    QString why;
+    const auto value = evaluator.value(c.expression, &why);
+    return !value || std::abs(*value) >= 1e-12;
+}
+
 void SketchController::annotate()
 {
     shown.glyphs.clear();
@@ -128,7 +143,7 @@ void SketchController::annotate()
     for (const auto &c : current.constraints) {
         if (c.refs.isEmpty())
             continue;
-        if (isDimension(c)) {
+        if (drawnAsDimension(c, evaluator)) {
             SketchDimensionView view;
             view.constraintId = c.id;
             view.driven = c.driven;
