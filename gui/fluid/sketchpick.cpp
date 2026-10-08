@@ -119,6 +119,7 @@ void SketchController::rebuildView()
     if (active == SketchTool::Dimension && dimensionLabel)
         input(SketchInputKind::Value, *dimensionLabel, number(measuredDimension()));
     previewTools(v);
+    previewEdits(v);
     shown = v;
     annotate();
 }

@@ -187,3 +187,8 @@ target_sources(evolver-gui-unit PRIVATE fluid/sketchedit.cpp fluid/sketcheditrou
 target_sources(evolver-gui-unit PRIVATE fluid/spline.cpp fluid/sketchgeom.cpp tests/test_spline.cpp tests/test_splinesketch.cpp)
 target_sources(evolver-gui PRIVATE fluid/sketchshapes2.cpp fluid/sketchshapes3.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/sketchshapes2.cpp fluid/sketchshapes3.cpp tests/test_sketchshapes.cpp)
+
+target_sources(evolver-gui-unit PRIVATE tests/test_sketchcontrolleredit.cpp)
+
+target_sources(evolver-gui PRIVATE fluid/sketchedittools.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/sketchedittools.cpp)

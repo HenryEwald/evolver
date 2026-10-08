@@ -84,12 +84,15 @@ Snap SketchController::snapAt(QPointF at, std::optional<QPointF> from) const
 
 bool SketchController::busy() const
 {
-    return !clicks.isEmpty() || !dimensionPoints.isEmpty() || !dimensionEntities.isEmpty() || dimensionLabel.has_value() || dragPoint >= 0;
+    return !clicks.isEmpty() || !locked.isEmpty() || !rejectedInputs.isEmpty() || !dimensionPoints.isEmpty() || !dimensionEntities.isEmpty() || dimensionLabel.has_value() || dragPoint >= 0;
 }
 
 void SketchController::endGesture()
 {
     clicks.clear();
+    editEntity = -1;
+    editPoint = -1;
+    editEntities.clear();
     locked.clear();
     rejectedInputs.clear();
     chainStartPoint = -1;
@@ -204,6 +207,8 @@ void SketchController::release(QPointF p, Qt::KeyboardModifiers m)
         lineClick(hoverSnap);
     else if (active == SketchTool::Dimension)
         dimensionClick(p);
+    else if (active >= SketchTool::Trim)
+        editClick(p);
     else
         shapeClick(hoverSnap);
     rebuildView();
@@ -240,6 +245,8 @@ bool SketchController::key(int qtKey, Qt::KeyboardModifiers m)
             done = commitCircle(hoverSnap);
         else if (active == SketchTool::Dimension && dimensionLabel)
             done = commitDimension(false);
+        else if (active >= SketchTool::Trim)
+            done = commitEdit();
         else
             done = keyCommit();
         rebuildView();
@@ -252,7 +259,8 @@ bool SketchController::key(int qtKey, Qt::KeyboardModifiers m)
     }
     static const QHash<int, SketchTool> letters = {
         {Qt::Key_L, SketchTool::Line}, {Qt::Key_R, SketchTool::Rectangle}, {Qt::Key_C, SketchTool::Circle},
-        {Qt::Key_A, SketchTool::Arc}, {Qt::Key_D, SketchTool::Dimension}};
+        {Qt::Key_A, SketchTool::Arc}, {Qt::Key_D, SketchTool::Dimension},
+        {Qt::Key_T, SketchTool::Trim}, {Qt::Key_O, SketchTool::Offset}, {Qt::Key_P, SketchTool::Project}};
     if (m == Qt::NoModifier && letters.contains(qtKey)) {
         setTool(letters.value(qtKey));
         return true;

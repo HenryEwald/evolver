@@ -91,6 +91,7 @@ public:
     bool toggleConstruction();              // sketchselect.cpp
     bool makeDriven();                      // sketchdimension.cpp
     bool makeDriven(const QString &text);    // validate the current canvas input first
+    bool projectLoops(const QVector<QVector<QPointF>> &);
 
 private:
     struct Pick {
@@ -178,6 +179,17 @@ private:
     bool commitSlot(const Snap &side);
     bool commitSpline(bool closed);
     void previewTools3(SketchView &) const;
+    // sketchedittools.cpp (R4 edit controller glue)
+    void editClick(QPointF);
+    bool commitEdit();
+    bool finishEdit(const std::optional<Sketch> &, const QString &, const NewParameters &, QString);
+    void previewEdits(SketchView &) const;
+    int editEntityAt(QPointF) const;
+    QVector<int> editChain(int) const;
+    double offsetDistance() const;
+    int editEntity = -1;
+    int editPoint = -1;
+    QVector<int> editEntities;
 };
 
 int addPoint(Sketch &, QPointF);
