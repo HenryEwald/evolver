@@ -26,6 +26,8 @@ private:
     QLabel *status = nullptr;
     QWidget *driven = nullptr;
     QVector<QLineEdit *> inputs;
+    QVector<QLabel *> inputLabels;     // R4 value kinds: one caption per box
+    bool labelledInputs = false;
     QVector<Fluid::SketchInputKind> inputKinds;
     void reposition();
     void openContextMenu(QPoint);

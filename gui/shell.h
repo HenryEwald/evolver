@@ -180,6 +180,7 @@ public:
     void editSketch(const Fluid::Id &);
     void finishSketch();
     bool runSketchAction(const QString &);
+    bool projectDesignFace(const Fluid::DesignPick &);
     bool runDesignAction(const QString &);
     bool saveDesign(const QString &,QString *why);
     bool openDesign(const QString &,QString *why);
@@ -928,6 +929,7 @@ int verifySection(Shell &,Engine &,const QString &);
 
 int verifyChrome(Shell &,Engine &,const QString &);
 int verifySketch(Shell &,Engine &,const QString &);
+int verifySketchTools(Shell &, Engine &, const QString &);
 int verifyDesignLayout(Shell &,Engine &,const QString &);
 int verifyDesignStart(Shell &,Engine &,const QString &);
 int verifyModelTree(Shell &,Engine &,const QString &);

@@ -218,6 +218,8 @@ public:
     std::function<void()> sketchChanged;
     std::function<void(QPoint globalPos)> sketchContextMenu;
     std::function<bool()> sketchFocusInput;
+    // R4 Project: with the Project tool active a click picks a design face.
+    std::function<void(const Fluid::DesignPick &)> sketchFacePicked;
     bool sketchShowGrid = true;
     bool sketchShowProfile = true;
     bool sketchShowPoints = true;

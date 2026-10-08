@@ -2,6 +2,8 @@
 #include "unit.h"
 #include "actions.h"
 #include "ribbonmodel.h"
+#include "fluid/sketchcontroller.h"
+#include <QFile>
 #include <QSet>
 
 UNIT_SUITE(ribbonModel)
@@ -41,6 +43,29 @@ UNIT_SUITE(ribbonModel)
         if (group.name == "RUN")
             run = group.actionIds.contains("evolve.go") && group.actionIds.contains("design.study_stop");
     u.check(run, "STUDY RUN holds Run and Stop");
+
+    // R4 (Task 40): every sketch tool and the curvature constraint is a
+    // SKETCH ribbon action on the design.sketch coverage row with a real icon.
+    QHash<QString, QString> sketchGroup;
+    for (const RibbonGroup &group : tabs[5].groups)
+        for (const QString &id : group.actionIds)
+            sketchGroup.insert(id, group.name);
+    const QStringList createTools = {"select", "line", "rectangle", "circle", "arc", "centre_rectangle", "circle_2point",
+                                     "circle_3point", "arc_3point", "arc_tangent", "point", "polygon", "slot", "spline"};
+    for (const QString &name : Fluid::sketchToolNames()) {
+        const QString id = "design.sketch_tool_" + name;
+        const ActionSpec *spec = Actions::find(id);
+        QString expected = createTools.contains(name) ? "CREATE" : "MODIFY";
+        if (name == "dimension")
+            expected = "DIMENSION";
+        u.check(spec && spec->coverageRow == "design.sketch", "sketch tool " + name + " is a design.sketch action");
+        u.check(sketchGroup.value(id) == expected, "sketch tool " + name + " sits in SKETCH " + expected);
+        u.check(spec && QFile::exists(":/icons/evolver/" + spec->icon + ".svg"), "sketch tool " + name + " icon resource exists");
+    }
+    const ActionSpec *curvature = Actions::find("design.sketch_constraint_curvature");
+    u.check(curvature && curvature->coverageRow == "design.sketch", "curvature constraint is a design.sketch action");
+    u.check(sketchGroup.value("design.sketch_constraint_curvature") == "CONSTRAINTS", "curvature constraint sits in SKETCH CONSTRAINTS");
+    u.check(curvature && QFile::exists(":/icons/evolver/" + curvature->icon + ".svg"), "curvature constraint icon resource exists");
 
     u.check(Ribbon::collapse({300, 200, 100}, {60, 60, 60}, 700) == QVector<bool>({false, false, false}), "fits: nothing collapses");
     u.check(Ribbon::collapse({300, 200, 100}, {60, 60, 60}, 580) == QVector<bool>({false, false, true}), "rightmost group collapses first");

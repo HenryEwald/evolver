@@ -227,9 +227,40 @@ void Viewport::paintSketch(QPainter &painter)
             painter.restore();
         }
     }
+    // R4: standalone points always draw as a cross; handle points draw as the
+    // diamonds above; points used only by projected geometry are purple.
+    QSet<int> usedPoints;
+    QSet<int> handlePoints;
+    QSet<int> ownPoints;
+    for(const auto &entity:sketch.entities) {
+        for(int id:entityPointIds(entity)) {
+            usedPoints.insert(id);
+            if(!entity.projected)
+                ownPoints.insert(id);
+        }
+        for(int id:entity.handles)
+            handlePoints.insert(id);
+    }
+    for(const auto &point:sketch.points) {
+        if(point.id==0 || usedPoints.contains(point.id) || handlePoints.contains(point.id))
+            continue;
+        const auto pixel=sketchPixel({point.x,point.y});
+        QColor color=status.freePoints.contains(point.id)?free:constrained;
+        if(conflictingPoints.contains(point.id))
+            color=conflict;
+        if(view.selection.points.contains(point.id))
+            color=tokens.accent;
+        painter.setPen(QPen(color,1.5));
+        painter.setBrush(Qt::NoBrush);
+        painter.drawLine(pixel+QPointF(-5,0),pixel+QPointF(5,0));
+        painter.drawLine(pixel+QPointF(0,-5),pixel+QPointF(0,5));
+        painter.drawEllipse(pixel,2.5,2.5);
+    }
     for(const auto &point:sketch.points) {
         if (!sketchShowPoints)
             break;
+        if(point.id!=0 && (!usedPoints.contains(point.id) || handlePoints.contains(point.id)))
+            continue;
         const auto pixel=sketchPixel({point.x,point.y});
         if(point.id==0) {
             Theme::icon("ev-origin",constrained).paint(&painter,QRect(qRound(pixel.x())-8,qRound(pixel.y())-8,16,16));
@@ -237,6 +268,8 @@ void Viewport::paintSketch(QPainter &painter)
         }
         const bool isFree=status.freePoints.contains(point.id);
         QColor color=isFree?free:constrained;
+        if(!ownPoints.contains(point.id))
+            color=projected;
         if(conflictingPoints.contains(point.id))
             color=conflict;
         if(view.selection.points.contains(point.id))

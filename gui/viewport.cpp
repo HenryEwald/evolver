@@ -872,6 +872,15 @@ void Viewport::mouseMoveEvent(QMouseEvent *event)
 void Viewport::mouseReleaseEvent(QMouseEvent *event)
 {
     updateSketchScale();
+    if (sketchController && event->button() == Qt::LeftButton && sketchController->tool() == Fluid::SketchTool::Project) {
+        // The existing design pick, not sketch geometry, takes the click.
+        const auto pick = Fluid::pickDesign(designGeometry, projectionMatrix() * camera.modelView(), size(), event->position());
+        if (sketchFacePicked)
+            sketchFacePicked(pick);
+        dragged = false;
+        update();
+        return;
+    }
     if (sketchController && event->button() == Qt::LeftButton) {
         const QPointF p = sketchCoordinate(event->position());
         if (std::isfinite(p.x()) && std::isfinite(p.y())) {

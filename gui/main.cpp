@@ -130,6 +130,7 @@ int main(int argc, char **argv)
         QString verifyDesignStartDir;
         QString verifyDesignLayoutDir;
         QString verifyDesignDatafileDir;
+        QString verifySketchToolsDir;
         QString verifyDesignWorkspaceDir,verifyFluidPhysicsDir,verifyFluidMultiphaseDir,verifyFluidResultsDir,verifyFluidTemplatesDir,authorFluidTemplatesDir;
         QString verifyCurvatureSettingsDir;
         QString verifySecondOrderDir;
@@ -176,6 +177,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-viewport") verifyViewportDir=value;
             else if(option=="--verify-visual-styles") verifyVisualStylesDir=value;
             else if(option=="--verify-sketch") verifySketchDir=value;
+            else if (option == "--verify-sketch-tools") verifySketchToolsDir = value;
             else if(option=="--verify-design-layout") verifyDesignLayoutDir=value;
             else if(option=="--verify-design-datafile") verifyDesignDatafileDir=value;
             else if(option=="--verify-chrome") verifyChromeDir=value;
@@ -348,6 +350,9 @@ int main(int argc, char **argv)
         });
         if(!verifySketchDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifySketchDir] {
             app.exit(verifySketch(shell,*engine,verifySketchDir));
+        });
+        if (!verifySketchToolsDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifySketchToolsDir] {
+            app.exit(verifySketchTools(shell, *engine, verifySketchToolsDir));
         });
         if (!verifyDesignDatafileDir.isEmpty()) QTimer::singleShot(1000, &shell, [&, engine, verifyDesignDatafileDir] {
             app.exit(verifyDesignDatafile(shell, *engine, verifyDesignDatafileDir));

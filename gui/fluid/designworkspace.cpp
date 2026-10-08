@@ -63,6 +63,7 @@ const SketchConstraintAction sketchConstraintActions[] = {
     {"collinear", Fluid::ConstraintKind::Collinear},
     {"symmetric", Fluid::ConstraintKind::Symmetric},
     {"on_curve", Fluid::ConstraintKind::Coincident, true},
+    {"curvature", Fluid::ConstraintKind::Curvature},
 };
 bool sketchConstraintApplicable(const Fluid::Sketch &sketch, const SketchConstraintAction &action,
                                 const Fluid::SketchSelection &selection, QString *why)
@@ -287,8 +288,7 @@ bool Shell::runSketchAction(const QString &id)
     if (!sketchController)
         return false;
     if (id.startsWith("design.sketch_tool_")) {
-        const QStringList tools = {"select", "line", "rectangle", "circle", "arc", "dimension"};
-        const int index = tools.indexOf(id.mid(19));
+        const int index = Fluid::sketchToolNames().indexOf(id.mid(19));
         if (index < 0)
             return false;
         sketchController->setTool(Fluid::SketchTool(index));
@@ -312,6 +312,45 @@ bool Shell::runSketchAction(const QString &id)
     viewport->update();
     renderDesign();
     return true;
+}
+
+// R4 Project (Task 40): the picked design face's boundary loops, projected
+// orthogonally into the sketch frame in design length units, become fixed
+// projected sketch geometry through the controller's one Undo entry.
+bool Shell::projectDesignFace(const Fluid::DesignPick &pick)
+{
+    if (!sketchController || sketchController->tool() != Fluid::SketchTool::Project)
+        return false;
+    const Fluid::Face *face = nullptr;
+    QStringList problems;
+    const auto solids = Fluid::evaluate(design, &problems);
+    for (const auto &solid : solids)
+        for (const auto &candidate : solid.faces)
+            if (pick.hit && candidate.feature == pick.feature && candidate.index == pick.face)
+                face = &candidate;
+    if (!face) {
+        statusBar()->showMessage("Click a face of the design to project its edges");
+        return false;
+    }
+    const auto &frame = viewport->sketchFrame;
+    const double unit = viewport->sketchUnit;
+    QVector<QVector<QPointF>> loops;
+    for (const auto &loop : face->loops) {
+        QVector<QPointF> projected;
+        for (const auto &q : loop.points) {
+            const auto d = q - frame.origin;
+            const QPointF p(Fluid::dot(d, frame.eu) / unit, Fluid::dot(d, frame.ev) / unit);
+            if (projected.isEmpty() || projected.last() != p)
+                projected.append(p);
+        }
+        loops.append(projected);
+    }
+    const bool done = sketchController->projectLoops(loops);
+    statusBar()->showMessage(done ? "Projected the face edges into the sketch" : sketchController->view().message);
+    viewport->sketchChanged();
+    viewport->update();
+    renderDesign();
+    return done;
 }
 
 void Shell::setPropertiesCollapsed(bool collapsed)
@@ -362,7 +401,7 @@ void Shell::buildDesignWorkspace()
             mode->setCurrentIndex(index);
     };
     viewport->sketchChanged = [this] {
-        const QStringList tools = {"select", "line", "rectangle", "circle", "arc", "dimension"};
+        const QStringList tools = Fluid::sketchToolNames();
         for (int i = 0; i < tools.size(); ++i)
             ribbon->setActionChecked("design.sketch_tool_" + tools[i], sketchController && int(sketchController->tool()) == i);
         if (!sketchController)
@@ -552,6 +591,9 @@ void Shell::buildDesignWorkspace()
         }
     setPropertiesCollapsed(QSettings().value("design/propertiesCollapsed", false).toBool());
     viewport->designPicked=[this](const auto &pick){pickDesignFace(pick);};
+    viewport->sketchFacePicked = [this](const Fluid::DesignPick &pick) {
+        projectDesignFace(pick);
+    };
     viewport->designDragStarted=[this](int axis) {
         const auto f=design.feature(designSelection);
         if(!f)return false;

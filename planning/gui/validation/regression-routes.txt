@@ -111,3 +111,4 @@ fluid-templates
 design-layout
 design-start
 design-datafile
+sketch-tools

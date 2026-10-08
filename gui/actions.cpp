@@ -2478,10 +2478,42 @@ QList<ActionSpec> build()
         list<<make("design.sketch_"+id,"Sketch "+id,"Design","Edit the local constrained sketch with Design Undo.","fluid sketch dimension profile","datafile.htm","vertices section","","","",{},false);
         list.last().coverageRow="design.sketch";
     }
-    for (const auto &kind : QStringList{"horizontal", "coincident", "tangent", "equal", "parallel", "perpendicular", "fix", "midpoint", "concentric", "collinear", "symmetric", "on_curve"}) {
+    for (const auto &kind : QStringList{"horizontal", "coincident", "tangent", "equal", "parallel", "perpendicular", "fix", "midpoint", "concentric", "collinear", "symmetric", "on_curve", "curvature"}) {
         list << make("design.sketch_constraint_" + kind, "Sketch " + kind, "Design",
                      "Apply a constraint to the sketch selection with Design Undo.",
                      "fluid sketch constraint", "datafile.htm", "vertices section", "", "", "", {}, false);
+        list.last().coverageRow = "design.sketch";
+    }
+    // R4 (RD-9, Task 40): the create and edit tools, one ribbon action each.
+    struct SketchToolAction {
+        const char *name;
+        const char *title;
+        const char *description;
+    };
+    static const SketchToolAction sketchTools[] = {
+        {"centre_rectangle", "Centre rectangle", "Draw a rectangle from its centre and a corner."},
+        {"circle_2point", "Circle by two points", "Draw a circle from the two ends of a diameter."},
+        {"circle_3point", "Circle by three points", "Draw a circle through three points."},
+        {"arc_3point", "Arc by three points", "Draw an arc from its ends and a point on it."},
+        {"arc_tangent", "Tangent arc", "Draw an arc tangent to the end of a line, arc or spline."},
+        {"point", "Point", "Place a standalone sketch point."},
+        {"polygon", "Polygon", "Draw a regular polygon from its centre and a vertex."},
+        {"slot", "Slot", "Draw a slot from its two arc centres and a width."},
+        {"spline", "Spline", "Draw a spline through fit points."},
+        {"trim", "Trim", "Remove the clicked piece of a curve between crossings."},
+        {"extend", "Extend", "Extend a curve to the next crossing."},
+        {"break", "Break", "Split a curve at its nearest crossings."},
+        {"offset", "Offset", "Offset a curve or chain by a distance."},
+        {"fillet", "Fillet", "Round a corner where two lines meet."},
+        {"mirror", "Mirror", "Mirror the selection about a line."},
+        {"pattern", "Rectangular pattern", "Repeat the selection along two directions."},
+        {"circular_pattern", "Circular pattern", "Repeat the selection about a centre point."},
+        {"project", "Project", "Project the edges of a design face into the sketch."},
+    };
+    for (const auto &tool : sketchTools) {
+        list << make("design.sketch_tool_" + QString(tool.name), tool.title, "Design",
+                     QString(tool.description) + " Local sketch edit with Design Undo.",
+                     "fluid sketch tool", "datafile.htm", "vertices section", "", "", "", {}, false);
         list.last().coverageRow = "design.sketch";
     }
     for(const auto &id:QStringList{"generate","preview","apply","solve","stop","detach"}) {
@@ -2594,6 +2626,25 @@ QList<ActionSpec> build()
         {"design.sketch_constraint_collinear", "SKETCH", "CONSTRAINTS", 9, "ev-c-collinear", false},
         {"design.sketch_constraint_symmetric", "SKETCH", "CONSTRAINTS", 10, "ev-c-symmetric", false},
         {"design.sketch_constraint_on_curve", "SKETCH", "CONSTRAINTS", 11, "ev-c-on-curve", false},
+        {"design.sketch_constraint_curvature", "SKETCH", "CONSTRAINTS", 12, "ev-c-curvature", false},
+        {"design.sketch_tool_centre_rectangle", "SKETCH", "CREATE", 5, "ev-centre-rectangle", false},
+        {"design.sketch_tool_circle_2point", "SKETCH", "CREATE", 6, "ev-circle-2point", false},
+        {"design.sketch_tool_circle_3point", "SKETCH", "CREATE", 7, "ev-circle-3point", false},
+        {"design.sketch_tool_arc_3point", "SKETCH", "CREATE", 8, "ev-arc-3point", false},
+        {"design.sketch_tool_arc_tangent", "SKETCH", "CREATE", 9, "ev-arc-tangent", false},
+        {"design.sketch_tool_point", "SKETCH", "CREATE", 10, "ev-point", false},
+        {"design.sketch_tool_polygon", "SKETCH", "CREATE", 11, "ev-polygon", false},
+        {"design.sketch_tool_slot", "SKETCH", "CREATE", 12, "ev-slot", false},
+        {"design.sketch_tool_spline", "SKETCH", "CREATE", 13, "ev-spline", false},
+        {"design.sketch_tool_trim", "SKETCH", "MODIFY", 1, "ev-trim", false},
+        {"design.sketch_tool_extend", "SKETCH", "MODIFY", 2, "ev-extend", false},
+        {"design.sketch_tool_break", "SKETCH", "MODIFY", 3, "ev-break", false},
+        {"design.sketch_tool_offset", "SKETCH", "MODIFY", 4, "ev-offset", false},
+        {"design.sketch_tool_fillet", "SKETCH", "MODIFY", 5, "ev-fillet", false},
+        {"design.sketch_tool_mirror", "SKETCH", "MODIFY", 6, "ev-mirror", false},
+        {"design.sketch_tool_pattern", "SKETCH", "MODIFY", 7, "ev-pattern", false},
+        {"design.sketch_tool_circular_pattern", "SKETCH", "MODIFY", 8, "ev-circular-pattern", false},
+        {"design.sketch_tool_project", "SKETCH", "MODIFY", 9, "ev-project", false},
         {"design.sketch_finish", "SKETCH", "FINISH", 0, "ev-finish", true},
     };
     for (ActionSpec &spec : list)

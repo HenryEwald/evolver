@@ -21,6 +21,36 @@
 #include <QVBoxLayout>
 #include <cmath>
 
+namespace {
+QString inputCaption(Fluid::SketchInputKind kind)
+{
+    using Fluid::SketchInputKind;
+    switch (kind) {
+    case SketchInputKind::Length: return "Length";
+    case SketchInputKind::Angle: return "Angle";
+    case SketchInputKind::Width: return "Width";
+    case SketchInputKind::Height: return "Height";
+    case SketchInputKind::Diameter: return "Diameter";
+    case SketchInputKind::Value: return "Value";
+    case SketchInputKind::Sides: return "Sides";
+    case SketchInputKind::Distance: return "Distance";
+    case SketchInputKind::Radius: return "Radius";
+    case SketchInputKind::Count: return "Count";
+    case SketchInputKind::Spacing: return "Spacing";
+    case SketchInputKind::Count2: return "Count 2";
+    case SketchInputKind::Spacing2: return "Spacing 2";
+    }
+    return {};
+}
+
+// The R4 value kinds show a caption beside their box; the R3 boxes keep
+// their unlabelled layout.
+bool captioned(Fluid::SketchInputKind kind)
+{
+    return kind >= Fluid::SketchInputKind::Sides;
+}
+}
+
 SketchPalette::SketchPalette(QWidget *viewportCentre, Shell *owner)
     : QWidget(viewportCentre), shell(owner)
 {
@@ -223,6 +253,15 @@ void SketchPalette::refresh()
         }
         inputs.clear();
         inputKinds.clear();
+        for (auto label : inputLabels) {
+            label->hide();
+            label->setObjectName({});
+            label->deleteLater();
+        }
+        inputLabels.clear();
+        labelledInputs = false;
+        for (const auto &in : view.inputs)
+            labelledInputs |= captioned(in.kind);
         for (int i = 0; i < view.inputs.size(); ++i) {
             auto input = new QLineEdit(parentWidget());
             input->setObjectName("sketchInput_" + QString::number(i));
@@ -230,7 +269,16 @@ void SketchPalette::refresh()
             input->setStyleSheet("QLineEdit { background: #141922; color: #e7ebf3; border: 1px solid #3a465c; border-radius: 4px; padding: 3px 6px; }"
                                  "QLineEdit:focus { border: 1px solid #7fb2ff; }");
             input->setFixedWidth(112);
+            input->setAccessibleName(inputCaption(view.inputs[i].kind));
             input->installEventFilter(this);
+            if (labelledInputs) {
+                auto label = new QLabel(inputCaption(view.inputs[i].kind), parentWidget());
+                label->setObjectName("sketchInputLabel_" + QString::number(i));
+                label->setAttribute(Qt::WA_TransparentForMouseEvents);
+                label->setStyleSheet("background: #1a202c; color: #c9d1de; border: 1px solid #344055; border-radius: 4px; padding: 2px 6px;");
+                label->setBuddy(input);
+                inputLabels.append(label);
+            }
             inputs.append(input);
             inputKinds.append(view.inputs[i].kind);
             connect(input, &QLineEdit::returnPressed, this, [this, input, i] {
@@ -256,6 +304,11 @@ void SketchPalette::refresh()
         input->setFont(font);
         input->show();
         input->raise();
+        if (i < inputLabels.size()) {
+            inputLabels[i]->adjustSize();
+            inputLabels[i]->show();
+            inputLabels[i]->raise();
+        }
     }
     // Placement completes the pick/place phase. The next keys belong to the
     // dimension expression without requiring the user to discover Tab first.
@@ -325,7 +378,17 @@ void SketchPalette::reposition()
             }
             position = Fluid::placeDiameterBox(anchor, inputs[i]->size(), available, hasBounds, bounds);
         }
+        if (labelledInputs) {
+            // Captioned boxes stack under the first anchor so captions never
+            // overlap the neighbouring box.
+            const auto first = shell->viewport->mapTo(centre, shell->viewport->sketchPixel(view.inputs.first().anchor).toPoint());
+            position = first + QPoint(0, i * (inputs[i]->height() + 4)) - QPoint(0, inputs[i]->height() / 2);
+        }
         inputs[i]->move(position);
+        if (i < inputLabels.size()) {
+            auto label = inputLabels[i];
+            label->move(position.x() - label->width() - 4, position.y() + (inputs[i]->height() - label->height()) / 2);
+        }
     }
     if (view.offerDriven && !view.inputs.isEmpty()) {
         driven->adjustSize();
@@ -379,6 +442,8 @@ void SketchPalette::hideEvent(QHideEvent *event)
     QWidget::hideEvent(event);
     for (auto input : inputs)
         input->hide();
+    for (auto label : inputLabels)
+        label->hide();
     hint->hide();
     status->hide();
     driven->hide();
@@ -403,8 +468,15 @@ void SketchPalette::openContextMenu(QPoint point)
             shell->runRibbonAction(id);
         });
     };
-    for (const auto &tool : QStringList{"select", "line", "rectangle", "circle", "arc", "dimension"})
-        add("design.sketch_tool_" + tool, tool.left(1).toUpper() + tool.mid(1));
+    const QStringList tools = Fluid::sketchToolNames();
+    for (int i = 0; i < tools.size(); ++i) {
+        // The R3 tools keep their short titles; R4 create and edit tools
+        // follow in two separated runs with their registry titles.
+        const bool early = i <= int(Fluid::SketchTool::Dimension);
+        if (i == int(Fluid::SketchTool::CentreRectangle) || i == int(Fluid::SketchTool::Trim))
+            menu.addSeparator();
+        add("design.sketch_tool_" + tools[i], early ? tools[i].left(1).toUpper() + tools[i].mid(1) : QString());
+    }
     menu.addSeparator();
     for (const auto &spec : Actions::all()) {
         if (!spec.id.startsWith("design.sketch_constraint_"))
