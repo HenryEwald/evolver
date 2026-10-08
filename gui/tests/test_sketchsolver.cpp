@@ -11,6 +11,34 @@ static Sketch rectangle(bool height,bool conflict) {
     if(conflict)s.constraints.append({7,ConstraintKind::Distance,{3,2},"4"});return s;
 }
 UNIT_SUITE(sketchSolver) {
+    {
+        const Evaluator evaluator(FluidDesign::empty());
+        Sketch initial;
+        initial.points = {{0, 0, 0}, {1, 30, 10}};
+        initial.entities = {{0, EntityKind::Circle, -1, -1, 1, 5}};
+        initial.constraints = {{0, ConstraintKind::Fixed, {0}, "0,0"}, {1, ConstraintKind::Diameter, {0}, "16"}};
+        auto historical = initial;
+        const auto defaultResult = solve(historical, evaluator);
+        u.check(defaultResult.status == SketchStatus::UnderConstrained && defaultResult.residual > 1e-12, "default call retains historical scaled precision");
+        auto explicitDefault = initial;
+        const auto explicitResult = solve(explicitDefault, evaluator, {});
+        u.check(explicitDefault.entities.first().radius == historical.entities.first().radius && explicitResult.residual == defaultResult.residual, "default options preserve existing call result");
+        auto warm = historical;
+        const auto warmResult = solve(warm, evaluator);
+        u.check(warmResult.iterations == 0 && warm.entities.first().radius == historical.entities.first().radius, "default warm start alone cannot refine accepted residual");
+        SolveOptions options;
+        options.absoluteResidualTolerance = 1e-12;
+        const auto refined = solve(warm, evaluator, options);
+        u.check(refined.status == SketchStatus::UnderConstrained && refined.iterations > 0 && refined.residual <= 1e-12, "explicit precision refines historical warm start");
+        u.near(warm.entities.first().radius, 8, 1e-12, "precise warm start meets absolute radius bound");
+        auto precise = initial;
+        const auto preciseResult = solve(precise, evaluator, options);
+        u.check(preciseResult.status == SketchStatus::UnderConstrained && preciseResult.residual <= 1e-12, "precise fresh solve respects residual ceiling");
+        u.near(precise.entities.first().radius, 8, 1e-12, "precise fresh solve meets absolute radius bound");
+        initial.constraints.append({2, ConstraintKind::Radius, {0}, "10"});
+        const auto infeasible = solve(initial, evaluator, options);
+        u.check(infeasible.status == SketchStatus::Conflicting && infeasible.residual > 1e-12, "precision request still refuses incompatible driving constraints");
+    }
     auto d=FluidDesign::empty();d.parameters={{Authoring::newAuthorId(),"width","3",false}};Evaluator e(d);
     auto full=rectangle(true,false);full.constraints[5].expression="width";auto r=solve(full,e);
     u.check(r.status==SketchStatus::FullyConstrained&&r.freedoms==0,"rectangle fully constrained");

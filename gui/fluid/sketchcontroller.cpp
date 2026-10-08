@@ -133,7 +133,11 @@ bool SketchController::parseValue(const QString &text, QString *expression, NewP
 bool SketchController::solveAndCommit(const Sketch &after, const QString &what, int key, const NewParameters &added, bool dimension, QString *why)
 {
     Sketch solved = after;
-    const SolveResult result = solve(solved, evaluatorFor(added));
+    SolveOptions options;
+    // D-177: canvas driving dimensions request absolute precision without changing defaults.
+    if (dimension)
+        options.absoluteResidualTolerance = 1e-12;
+    const SolveResult result = solve(solved, evaluatorFor(added), options);
     const bool refused = result.status == SketchStatus::Conflicting || (dimension && result.status == SketchStatus::Redundant);
     if (refused) {
         if (why)
@@ -247,6 +251,10 @@ bool SketchController::setInput(int index, const QString &text)
     if (index < 0 || index >= shown.inputs.size())
         return false;
     const SketchInputKind kind = shown.inputs[index].kind;
+    if (kind == SketchInputKind::Value) {
+        refusedDimension.reset();
+        refusedParameters.clear();
+    }
     QString expression;
     QString why;
     NewParameters added;

@@ -73,7 +73,77 @@ UNIT_SUITE(sketchController)
         u.check(h.controller.view().inputs.size() == 1, "Dimension picks an existing canvas value for editing");
         u.check(h.controller.setInput(0, "20") && h.controller.key(Qt::Key_Return, Qt::NoModifier), "canvas diameter edit commits");
         u.check(h.controller.sketch().constraints.size() == constraints && h.controller.sketch().constraints.last().id == dimension.constraintId, "editing replaces the existing dimension identity");
-        u.near(h.controller.sketch().entities.first().radius / 10, 1, 1e-12, "edited diameter drives circle radius within relative 1e-12");
+        u.near(h.controller.sketch().entities.first().radius, 10, 1e-12, "edited diameter drives circle radius within absolute 1e-12");
+    }
+    {
+        Harness h;
+        h.controller.setPixelsPerUnit(7);
+        h.controller.setTool(SketchTool::Circle);
+        h.click({30, 10});
+        h.click({35, 10});
+        h.controller.setTool(SketchTool::Dimension);
+        h.click({35, 10});
+        h.click({42, 20});
+        u.check(h.controller.setInput(0, "2*8") && h.controller.key(Qt::Key_Return, Qt::NoModifier), "usability diameter expression commits");
+        u.near(h.controller.sketch().entities.first().radius, 8, 1e-12, "usability diameter drives circle radius within absolute 1e-12");
+    }
+    for (const bool editing : {false, true}) {
+        for (const auto &invalid : QStringList{"unknown+", "0", "-4"}) {
+            const QString context = (editing ? "edited dimension: " : "new dimension: ") + invalid;
+            Harness h;
+            Sketch s = Harness::origin();
+            s.points.append({1, 20, 0});
+            s.entities.append({0, EntityKind::Circle, -1, -1, 1, 10});
+            s.constraints.append({1, ConstraintKind::Diameter, {0}, "20", false, {}});
+            s.constraints.last().label = QPointF(35, 15);
+            if (editing)
+                s.constraints.append({2, ConstraintKind::Radius, {0}, "10", false, {}});
+            h.controller.reset(s);
+            h.controller.setTool(SketchTool::Dimension);
+            if (!editing)
+                h.click({20, 10});
+            h.click({35, 15});
+            u.check(h.controller.setInput(0, "pending_diameter = 30"), "refused diameter accepts pending parameter before " + context);
+            u.check(!h.controller.key(Qt::Key_Return, Qt::NoModifier) && h.controller.view().offerDriven, "conflicting diameter offers driven before " + context);
+            u.check(h.keys.isEmpty() && h.parameters.isEmpty(), "infeasible driving dimension leaves commit and parameters untouched");
+            FluidDesign before = h.design;
+            before.sketches.append(h.controller.sketch());
+            const auto bytes = before.serialize();
+            const int commits = int(h.keys.size());
+            u.check(!h.controller.setInput(0, invalid), "invalid diameter is rejected after refused value: " + context);
+            u.check(!h.controller.view().offerDriven, "invalid replacement withdraws stale driven offer: " + context);
+            u.check(!h.controller.key(Qt::Key_Return, Qt::NoModifier), "invalid diameter cannot commit on Enter: " + context);
+            u.check(!h.controller.makeDriven(), "invalid diameter cannot commit stale Make driven: " + context);
+            FluidDesign after = h.design;
+            after.sketches.append(h.controller.sketch());
+            u.check(after.serialize() == bytes && h.keys.size() == commits && h.parameters.isEmpty(), "invalid alternate completion preserves document, Undo sink and parameters: " + context);
+            h.controller.setInput(0, "pending_diameter = 30");
+            u.check(!h.controller.key(Qt::Key_Return, Qt::NoModifier) && h.controller.view().offerDriven, "valid value restores refused offer for unsubmitted input: " + context);
+            u.check(!h.controller.makeDriven(invalid), "current invalid canvas text cannot commit before Enter: " + context);
+            after.sketches.last() = h.controller.sketch();
+            u.check(after.serialize() == bytes && h.keys.size() == commits && h.parameters.isEmpty(), "unsubmitted invalid input preserves document, Undo sink and parameters: " + context);
+        }
+        Harness h;
+        Sketch s = Harness::origin();
+        s.points.append({1, 20, 0});
+        s.entities.append({0, EntityKind::Circle, -1, -1, 1, 10});
+        s.constraints.append({1, ConstraintKind::Diameter, {0}, "20", false, {}});
+        s.constraints.last().label = QPointF(35, 15);
+        if (editing)
+            s.constraints.append({2, ConstraintKind::Radius, {0}, "10", false, {}});
+        h.controller.reset(s);
+        h.controller.setTool(SketchTool::Dimension);
+        if (!editing)
+            h.click({20, 10});
+        h.click({35, 15});
+        h.controller.setInput(0, "pending_diameter = 30");
+        u.check(!h.controller.key(Qt::Key_Return, Qt::NoModifier), "driven conversion starts from a refused driving attempt");
+        u.check(h.controller.makeDriven("current_diameter = 40"), "changed valid canvas text converts directly to driven");
+        const auto converted = h.controller.sketch().constraints.last();
+        u.check(converted.driven && converted.expression == "current_diameter" && h.parameters == NewParameters{{"current_diameter", "40"}}, "reference conversion uses current expression and parameters without stale additions");
+        u.check(h.keys.size() == 1 && h.what.last() == "Driven dimension", "explicit reference conversion commits exactly once");
+        u.check(converted.id == (editing ? 1 : 2) && h.controller.sketch().constraints.size() == (editing ? s.constraints.size() : s.constraints.size() + 1), "reference conversion preserves edited identity or adds one new dimension");
+        u.near(h.controller.sketch().entities.first().radius, 10, 1e-12, "reference conversion preserves solved geometry");
     }
     {
         Harness h;

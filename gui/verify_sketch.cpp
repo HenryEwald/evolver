@@ -21,6 +21,8 @@
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QDialog>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QPushButton>
@@ -340,7 +342,7 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
             diameter |= c.kind == ConstraintKind::Diameter && c.expression == "2*8" && !c.driven;
         const double diameterRadius = shell.design.sketches.last().entities.first().radius;
         log << "usability diameter radius " << diameterRadius << " error " << diameterRadius - 8 << " relative " << std::fabs(diameterRadius - 8) / 8 << " residual " << shell.sketchController->status().residual << '\n';
-        check(diameter && std::fabs(diameterRadius - 8) / 8 <= 1e-12, "visible menu diameter expression drives radius eight at relative 1e-12");
+        check(diameter && std::fabs(diameterRadius - 8) <= 1e-12, "visible menu diameter expression drives radius eight at absolute 1e-12");
         check(captureSketch("usability-diameter"), "diameter interaction capture");
         check(shell.viewport->grabFramebuffer().save(out.filePath("usability-diameter-viewport.png")), "diameter framebuffer capture");
         const auto diameterBytes = shell.design.serialize();
@@ -357,7 +359,8 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
             windowClick(label);
             type("20");
             key(Qt::Key_Return);
-            check(shell.design.sketches.last().constraints.size() == 2 && shell.design.sketches.last().constraints.last().expression == "20" && std::fabs(shell.design.sketches.last().entities.first().radius - 10) / 10 <= 1e-12 && shell.designUndo.index() == diameterUndo + 1, "canvas diameter edit changes existing driving dimension once at relative 1e-12");
+            log << "usability edited diameter radius " << shell.design.sketches.last().entities.first().radius << " error " << shell.design.sketches.last().entities.first().radius - 10 << " residual " << shell.sketchController->status().residual << '\n';
+            check(shell.design.sketches.last().constraints.size() == 2 && shell.design.sketches.last().constraints.last().expression == "20" && std::fabs(shell.design.sketches.last().entities.first().radius - 10) <= 1e-12 && shell.designUndo.index() == diameterUndo + 1, "canvas diameter edit changes existing driving dimension once at absolute 1e-12");
             const auto editedDiameter = shell.design.serialize();
             visibleAction("design.undo");
             check(shell.design.serialize() == diameterBytes, "canvas dimension Undo restores exact previous geometry and expression");
@@ -406,7 +409,9 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         }
         const auto &lineSketch = shell.design.sketches.last();
         const auto &line = lineSketch.entities.first();
-        check(lineSketch.constraints.last().kind == ConstraintKind::Distance && lineSketch.constraints.last().expression == "18" && std::fabs(QLineF(pointPosition(lineSketch, line.a), pointPosition(lineSketch, line.b)).length() - 18) / 18 <= 1e-12, "line driving dimension solves to eighteen at relative 1e-12");
+        const double lineLength = QLineF(pointPosition(lineSketch, line.a), pointPosition(lineSketch, line.b)).length();
+        log << "usability line length " << lineLength << " error " << lineLength - 18 << " residual " << shell.sketchController->status().residual << '\n';
+        check(lineSketch.constraints.last().kind == ConstraintKind::Distance && lineSketch.constraints.last().expression == "18" && std::fabs(lineLength - 18) <= 1e-12, "line driving dimension solves to eighteen at absolute 1e-12");
         for (const auto &size : {QSize(1366, 768), QSize(1600, 960), QSize(1920, 1080)}) {
             shell.setMinimumSize(size);
             shell.resize(size);
@@ -437,6 +442,109 @@ int verifySketch(Shell &shell, Engine &engine, const QString &directory)
         shell.setMinimumSize(1600, 960);
         shell.resize(1600, 960);
         budget("visible sketch usability", 34, 1, 11, 15);
+        start(7);
+        key(Qt::Key_L);
+        windowClick({-45, -15}, Qt::ShiftModifier);
+        windowClick({-30, -5}, Qt::ShiftModifier);
+        key(Qt::Key_Escape);
+        windowClick({-20, -15}, Qt::ShiftModifier);
+        windowClick({-13, 0}, Qt::ShiftModifier);
+        key(Qt::Key_Escape);
+        key(Qt::Key_Escape);
+        windowClick({-37.5, -10});
+        windowClick({-16.5, -7.5}, Qt::ShiftModifier);
+        const auto glyph = shell.sketchController->view().glyphs.first();
+        windowClick(glyph.anchor, Qt::ShiftModifier);
+        check(shell.sketchController->view().selection.entities.size() == 2 && shell.sketchController->view().selection.constraints == QVector<int>{glyph.constraintId}, "pointer selection includes two lines and a constraint glyph");
+        check(!perpendicularButton->isEnabled(), "mixed geometry and glyph selection disables perpendicular");
+        const auto mixedBytes = shell.design.serialize();
+        const int mixedUndo = shell.designUndo.index();
+        shell.openActionSearch();
+        QTest::qWait(100);
+        auto search = shell.findChild<QDialog *>("actionSearch");
+        auto filter = search ? search->findChild<QLineEdit *>("actionSearchFilter") : nullptr;
+        auto results = search ? search->findChild<QListWidget *>("actionSearchResults") : nullptr;
+        auto open = search ? search->findChild<QPushButton *>("actionSearchOpen") : nullptr;
+        check(search && filter && results && open, "production action search opens for alternate constraint execution");
+        if (search && filter && results && open) {
+            QTest::keyClicks(filter, "Sketch perpendicular");
+            digits += int(QString("Sketch perpendicular").size());
+            check(results->count() == 1 && results->currentItem()->data(Qt::UserRole).toString() == "design.sketch_constraint_perpendicular", "action search selects registered perpendicular");
+            QTest::mouseClick(search->windowHandle(), Qt::LeftButton, Qt::NoModifier, open->mapTo(search, open->rect().center()));
+            ++clicks;
+            QTest::qWait(100);
+        }
+        check(shell.design.serialize() == mixedBytes && shell.designUndo.index() == mixedUndo, "action search refuses mixed selection without document or Undo change");
+        budget("alternate constraint execution", 8, 0, 4, 20);
+        start(7);
+        visibleAction("design.sketch_tool_circle");
+        windowClick({30, 10});
+        windowClick({35, 10});
+        visibleAction("design.sketch_tool_dimension");
+        windowClick({35, 10});
+        windowClick({42, 20});
+        type("10");
+        key(Qt::Key_Return);
+        windowClick({35, 10});
+        windowClick({42, -5});
+        auto makeDriven = shell.findChild<QPushButton *>("sketchMakeDriven");
+        const auto beforeInvalid = shell.design.serialize();
+        const int invalidUndo = shell.designUndo.index();
+        for (const auto &invalid : QStringList{"unknown+", "0", "-4"}) {
+            key(Qt::Key_A, Qt::ControlModifier);
+            type("pending_diameter = 20");
+            key(Qt::Key_Return);
+            check(makeDriven && makeDriven->isVisible() && shell.sketchController->view().offerDriven, "conflicting diameter offers production Make driven before " + invalid);
+            key(Qt::Key_A, Qt::ControlModifier);
+            type(invalid);
+            key(Qt::Key_Return);
+            auto input = shell.findChild<QLineEdit *>("sketchInput_0");
+            check(input && QApplication::focusWidget() == input && !shell.sketchController->view().offerDriven && makeDriven && !makeDriven->isVisible(), "rejected diameter retains focus and withdraws driven offer: " + invalid);
+            if (makeDriven)
+                makeDriven->click();
+            check(shell.design.serialize() == beforeInvalid && shell.designUndo.index() == invalidUndo, "alternate driven button dispatch preserves document and Undo after " + invalid);
+            key(Qt::Key_A, Qt::ControlModifier);
+            type("pending_diameter = 20");
+            key(Qt::Key_Return);
+            check(makeDriven && makeDriven->isVisible(), "fresh refusal offers Make driven before unsubmitted " + invalid);
+            key(Qt::Key_A, Qt::ControlModifier);
+            type(invalid);
+            if (makeDriven && makeDriven->isVisible()) {
+                QTest::mouseClick(shell.windowHandle(), Qt::LeftButton, Qt::NoModifier, makeDriven->mapTo(&shell, makeDriven->rect().center()));
+                ++clicks;
+            }
+            input = shell.findChild<QLineEdit *>("sketchInput_0");
+            check(input && QApplication::focusWidget() == input && !shell.sketchController->view().offerDriven && shell.design.serialize() == beforeInvalid && shell.designUndo.index() == invalidUndo, "pointer Make driven refuses current invalid text before Enter: " + invalid);
+        }
+        key(Qt::Key_A, Qt::ControlModifier);
+        type("pending_diameter = 20");
+        key(Qt::Key_Return);
+        if (makeDriven && makeDriven->isVisible()) {
+            QTest::mouseClick(shell.windowHandle(), Qt::LeftButton, Qt::NoModifier, makeDriven->mapTo(&shell, makeDriven->rect().center()));
+            ++clicks;
+        }
+        check(shell.design.sketches.last().constraints.last().driven && shell.design.sketches.last().constraints.last().expression == "pending_diameter" && shell.designUndo.index() == invalidUndo + 1, "unchanged valid Make driven pointer conversion commits one reference Undo");
+        visibleAction("design.undo");
+        check(shell.design.serialize() == beforeInvalid, "reference conversion Undo restores exact pre-offer document");
+        windowClick({35, 10});
+        windowClick({42, -5});
+        type("pending_diameter = 20");
+        key(Qt::Key_Return);
+        key(Qt::Key_A, Qt::ControlModifier);
+        type("current_diameter = 12");
+        if (makeDriven && makeDriven->isVisible()) {
+            QTest::mouseClick(shell.windowHandle(), Qt::LeftButton, Qt::NoModifier, makeDriven->mapTo(&shell, makeDriven->rect().center()));
+            ++clicks;
+        }
+        bool currentParameter = false;
+        bool staleParameter = false;
+        for (const auto &parameter : shell.design.parameters) {
+            currentParameter |= parameter.name == "current_diameter" && parameter.expression == "12";
+            staleParameter |= parameter.name == "pending_diameter";
+        }
+        check(shell.design.sketches.last().constraints.last().driven && shell.design.sketches.last().constraints.last().expression == "current_diameter" && currentParameter && !staleParameter && shell.designUndo.index() == invalidUndo + 1 && shell.design.sketches.last().entities.first().radius == 5, "changed valid Make driven pointer converts current text to reference without a driving commit or stale parameters");
+        key(Qt::Key_Escape);
+        budget("rejected dimension completion", 16, 0, 27, 213);
         if (qEnvironmentVariableIsSet("EVOLVER_SKETCH_USABILITY_CHILD")) {
             log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';
             return passed ? 0 : 1;

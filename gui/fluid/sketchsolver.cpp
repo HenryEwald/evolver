@@ -49,7 +49,7 @@ bool linear(Matrix a,Vector b,Vector *x) {
 QString sketchStatusName(SketchStatus s) {
     switch(s){case SketchStatus::UnderConstrained:return "Under-constrained";case SketchStatus::FullyConstrained:return "Fully constrained";case SketchStatus::Conflicting:return "Conflicting";case SketchStatus::Redundant:return "Redundant";}return {};
 }
-SolveResult solve(Sketch &s,const Evaluator &e) {
+SolveResult solve(Sketch &s, const Evaluator &e, const SolveOptions &options) {
     SolveResult result;Vector x;QMap<int,int> points,radii;QMap<int,SketchEntity> entities;
     for(const auto &p:s.points){if(points.contains(p.id)){result.status=SketchStatus::Conflicting;return result;}points[p.id]=x.size();x<<p.x<<p.y;}
     for(const auto &en:s.entities){entities[en.id]=en;if(en.kind!=EntityKind::Line){radii[en.id]=x.size();x<<en.radius;}}
@@ -113,8 +113,15 @@ SolveResult solve(Sketch &s,const Evaluator &e) {
     };
     Rows current;
     try {current=rows(x);}catch(const std::exception &){result.status=SketchStatus::Conflicting;result.residual=INFINITY;if(owner>=0)result.conflicting.append(owner);return result;}
-    double lambda=1e-3,scale=1;for(double v:x)scale=qMax(scale,std::fabs(v));
-    for(int iteration=0;iteration<100&&std::sqrt(norm2(current.r))>=1e-12*scale;++iteration){result.iterations=iteration+1;
+    double lambda = 1e-3;
+    double scale = 1;
+    for (double v : x)
+        scale = qMax(scale, std::fabs(v));
+    double tolerance = 1e-12 * scale;
+    if (std::isfinite(options.absoluteResidualTolerance) && options.absoluteResidualTolerance > 0)
+        tolerance = qMin(tolerance, options.absoluteResidualTolerance);
+    for (int iteration = 0; iteration < 100 && std::sqrt(norm2(current.r)) >= tolerance; ++iteration) {
+        result.iterations = iteration + 1;
         Matrix a(n,Vector(n,0));Vector b(n,0);
         for(int r=0;r<current.r.size();++r)for(int i=0;i<n;++i){b[i]-=current.j[r][i]*current.r[r];for(int j=0;j<n;++j)a[i][j]+=current.j[r][i]*current.j[r][j];}
         for(int i=0;i<n;++i)a[i][i]+=lambda*qMax(a[i][i],1e-12);
@@ -123,7 +130,7 @@ SolveResult solve(Sketch &s,const Evaluator &e) {
         try {auto next=rows(trial);if(positive&&norm2(next.r)<norm2(current.r)){x=trial;current=next;lambda=qMax(1e-15,lambda/10);}else lambda*=10;}catch(const std::exception &){lambda*=10;}
     }
     result.residual=std::sqrt(norm2(current.r));const auto factor=qr(current.j,n);result.freedoms=n-factor.rank;
-    if(result.residual>=1e-12*scale){result.status=SketchStatus::Conflicting;double largest=0;QMap<int,double> errors;for(int i=0;i<current.r.size();++i)if(current.owners[i]>=0){errors[current.owners[i]]+=current.r[i]*current.r[i];largest=qMax(largest,errors[current.owners[i]]);}for(auto i=errors.cbegin();i!=errors.cend();++i)if(i.value()>largest*1e-4)result.conflicting.append(i.key());}
+    if(result.residual>=tolerance){result.status=SketchStatus::Conflicting;double largest=0;QMap<int,double> errors;for(int i=0;i<current.r.size();++i)if(current.owners[i]>=0){errors[current.owners[i]]+=current.r[i]*current.r[i];largest=qMax(largest,errors[current.owners[i]]);}for(auto i=errors.cbegin();i!=errors.cend();++i)if(i.value()>largest*1e-4)result.conflicting.append(i.key());}
     else if(factor.rank<current.r.size()){
         result.status=SketchStatus::Redundant;Matrix independent;int rank=0;
         for(int i=0;i<current.j.size();++i){auto trial=independent;trial.append(current.j[i]);const int next=qr(trial,n).rank;if(next==rank){if(current.owners[i]>=0&&!result.conflicting.contains(current.owners[i]))result.conflicting.append(current.owners[i]);}else {independent=trial;rank=next;}}

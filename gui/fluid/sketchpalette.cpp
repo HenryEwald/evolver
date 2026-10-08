@@ -155,9 +155,16 @@ SketchPalette::SketchPalette(QWidget *viewportCentre, Shell *owner)
     makeDriven->setObjectName("sketchMakeDriven");
     drivenLayout->addWidget(makeDriven);
     connect(makeDriven, &QPushButton::clicked, this, [this] {
-        if (shell->sketchController)
-            shell->sketchController->makeDriven();
-        shell->viewport->setFocus();
+        const int value = inputKinds.indexOf(Fluid::SketchInputKind::Value);
+        if (!shell->sketchController || value < 0 || value >= inputs.size())
+            return;
+        auto input = inputs[value];
+        const bool committed = shell->sketchController->makeDriven(input->text());
+        input->setProperty("sketchInputRejected", !committed);
+        if (committed)
+            shell->viewport->setFocus();
+        else
+            input->setFocus();
         changed();
     });
     auto cancel = new QPushButton("Cancel", driven);

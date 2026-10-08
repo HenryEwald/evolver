@@ -84,6 +84,7 @@ public:
     bool applyConstraint(ConstraintKind);   // sketchselect.cpp
     bool toggleConstruction();              // sketchselect.cpp
     bool makeDriven();                      // sketchdimension.cpp
+    bool makeDriven(const QString &text);    // validate the current canvas input first
 
 private:
     struct Pick {

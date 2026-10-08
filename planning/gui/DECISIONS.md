@@ -3370,3 +3370,20 @@ Positive world-origin axes end in projected, logical-pixel arrowheads and
 YZ translucent fills, readable labels and brighter hover feedback. Picking,
 depth, Esc and numerical camera/coordinates retain their existing behavior.
 These changes await R3 user re-review; final captures are assembled by extra31d.
+
+## D-177 - Per-call absolute precision for driving sketch dimensions (2026-10-07)
+
+Extra31b review reproduced a radius-eight error of 1.9975132659055816e-12,
+outside the redesign section 11 absolute geometry bound. The historical
+sketch solver stops at residual 1e-12 times the initial coordinate scale;
+calling it again with the solved sketch stops immediately at the same rule.
+
+An optional `SolveOptions::absoluteResidualTolerance` caps that existing
+threshold for both iteration stopping and result classification. Its default
+zero preserves the historical threshold. Canvas driving-dimension commits request
+an absolute residual ceiling of 1e-12 through `SketchController::solveAndCommit`.
+Other solve calls and dragging retain their existing precision. This changes
+per-call precision only: residual equations, analytic differentiation,
+Levenberg-Marquardt, pivoted QR, iteration cap and other tolerances stay intact.
+The GUI does not synthesize coordinates or seed geometry to bypass the solver.
+Failed dimension solves still leave document and Undo unchanged.

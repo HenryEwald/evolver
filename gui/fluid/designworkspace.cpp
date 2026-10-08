@@ -300,7 +300,7 @@ bool Shell::runSketchAction(const QString &id)
         bool found = false;
         for (const auto &action : sketchConstraintActions)
             if (id == "design.sketch_constraint_" + QString(action.name)) {
-                if (action.pointAndCurve && !sketchConstraintApplicable(sketchController->sketch(), action, sketchController->view().selection, nullptr))
+                if (!sketchConstraintApplicable(sketchController->sketch(), action, sketchController->view().selection, nullptr))
                     return false;
                 sketchController->applyConstraint(action.kind);
                 found = true;

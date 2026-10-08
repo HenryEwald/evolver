@@ -47,3 +47,62 @@ For each state,plain .png is the unchanged ordinary window grab;
 The plain QWidget grab omits QPainter/OpenGL sketch annotations;it is not substituted or described as a live screen capture.
 Earlier iteration/final-scale captures before explicit suffixing are supplemental compositions where noted in the report.
 No production renderer,Browser,plane,color,arrowhead,bridge,protocol or src changes.
+
+Fix round 1 (2026-10-07), formal findings 1-3
+Source base: 7d246f6dbf54048b1ad9e7e4e48a24af43e72877; final fix commit follows this evidence.
+Historical record above is retained. Its original raw evidence was later tracked
+in 4e3d2a6; the old "intentionally untracked" statement describes 01b4772 only.
+
+Invalid Value input clears refused dimension/parameters; rejected Enter and Make
+driven commit nothing. The palette validates current text even before Enter,
+preserves input focus on rejection, and converts valid text directly to reference
+with fresh parameters and exactly one Undo. Editing preserves constraint identity.
+Registered constraint actions now apply the ribbon's geometry-only guard too.
+D-177 adds a per-call absolute residual ceiling, disabled by default; canvas driving
+dimension commits request 1e-12. LM/QR, equations, iteration cap, default solve/drag and
+unrelated tolerances are unchanged. New geometry gates use absolute 1e-12.
+
+Fail-first focused controller: 89 passed, 8 failed (2 absolute, 6 stale completion/state).
+Fail-first focused real-window sketch: 4 expected FAIL (3 absolute, 1 action search).
+Initial focused green controller 127/127; solver 29/29, including default compatibility,
+default warm-start stops unchanged, precise warm/fresh solve, infeasible constraints.
+Final focused controller 157/157 covers current text, new/edited identity, parameters.
+Final full units: ctest --test-dir build-21-gui -R gui-unit --output-on-failure
+1/1 Passed; 53 suites, 1379 passed, 0 failed; 15.24s.
+Pinned GUI rebuild: both targets built, exit 0. Native TDM build: CLI+engine built, exit 0.
+Native CLI smoke: PASS, energy 6->4.90465376266204; EVOLVER_SMOKE_OK.
+
+First complete batch, Retry 0: sketch FAIL 430/438,95s; layout PASS 163/163,41s;
+start PASS 10/10,2s. Sketch's 8 failures exposed unconditional viewport focus after
+rejected button dispatch; this led to the palette follow-up. Keep this failed run.
+Layout/start evidence precedes palette follow-up; those routes do not use that
+callback and were not repeated. Their source delta/binary hashes are preserved.
+Final-code full sketch: PASS 459/459,97s, Retry 0.
+Final-code focused scale 1.5: PASS 261/261,20.55s, exit 0.
+Final-code focused scale 2: PASS 261/261,25.41s, exit 0.
+All required windows were real, off desktop, serial; no offscreen/software graphics.
+Current renderer: NVIDIA GeForce RTX 4080 SUPER, OpenGL 4.6.0 NVIDIA 591.86;
+historical logs above retain their actual RTX 5070 Laptop/592.01 provenance.
+
+Old/new absolute geometry errors and residuals (same documented flows):
+radius 8: error -1.9975132659055816e-12,residual 3.9950265318111633e-12 -> error 0,residual 0.
+radius 10: error -1.9984014443252818e-12,residual 3.9968028886505635e-12 -> error 0,residual 0.
+line 18: error 1.7845280808614916e-11,residual 1.7845280808614916e-11 -> error 0,residual 0.
+All three final flows meet absolute 1e-12 at nominal scales 1/1.5/2.
+Perpendicular 1e-9, radius 40 absolute 1e-12, physics and fresh CLI gates remain intact.
+Physics energy 3.8383890541539532; independent engine/fresh CLI relative difference 0,
+tolerance 1e-12. Aggregate original usability budget 34/1/11/15 remains unchanged.
+
+Final raw evidence (untracked, kept separately from historical/R3 captures):
+planning/gui/validation/extra31b-fix1-palette-final/sketch/
+planning/gui/validation/extra31b-fix1-palette-scale1.5/sketch/
+planning/gui/validation/extra31b-fix1-palette-scale2/sketch/
+Prior failed/affected evidence: extra31b-fix1-red/sketch/ and
+extra31b-fix1-final/{sketch,design-layout,design-start}/ under the same validation root.
+Plain .png remains ordinary unmodified QWidget grab; -framebuffer.png is raw real
+GL; -composited.png is supplemental framebuffer+actual sibling-overlay composition.
+QMenu popup grabs remain separate. Ordinary vs composed diameter pair was inspected;
+ordinary grab omits sketch annotations. No claim of user capture approval is made.
+Source/binary hashes, exact commands and all attempts are in reconstructed
+.sdd/redesign/task-31b-report.md and task-31b-fix1-* logs/snapshots.
+git diff --check: PASS. Full release matrix/protocol/numerical/package gates remain R7.

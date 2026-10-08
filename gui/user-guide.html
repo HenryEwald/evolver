@@ -482,13 +482,16 @@ With Dimension active, click an existing driving value to edit its expression.
 Invalid values keep the box focused and explain the error; Escape cancels the
 dimension without changing the design. Driven (measured) dimensions show the
 current value without constraining; an over-constraining new dimension offers
-<b>Make driven</b>.</p>
+<b>Make driven</b>. That button checks the current box text, including changes
+not yet submitted with Enter. Invalid input keeps focus without editing;
+valid input creates a reference dimension with one Design Undo.</p>
 <p><b>Constraints by selection.</b> Select entities, then choose a constraint in the
 SKETCH tab or the sketch context menu; only constraints valid for the selection are
 enabled (for example On Curve needs one point and one curve). To make two lines
 perpendicular, choose Select, click the middle of one line, Shift-click the middle
 of the other, then open CONSTRAINTS and choose Sketch perpendicular. A disabled
-constraint's tooltip explains the selection it needs. The completed constraint is
+constraint's tooltip explains the selection it needs. Action Search uses the
+same selection check. The completed constraint is
 one Design Undo; Undo restores the geometry and constraint together. Drag a free
 point to
 move it; the sketch re-solves live, and a slow solve is deferred to release. White is

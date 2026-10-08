@@ -188,7 +188,7 @@ bool SketchController::commitDimension(bool driven)
 
 bool SketchController::makeDriven()
 {
-    if (!refusedDimension)
+    if (!refusedDimension || rejectedInputs.contains(int(SketchInputKind::Value)))
         return false;
     SketchConstraint c = *refusedDimension;
     c.driven = true;
@@ -206,5 +206,21 @@ bool SketchController::makeDriven()
     endGesture();
     rebuildView();
     return true;
+}
+
+bool SketchController::makeDriven(const QString &text)
+{
+    if (!refusedDimension)
+        return false;
+    for (int i = 0; i < shown.inputs.size(); ++i) {
+        if (shown.inputs[i].kind != SketchInputKind::Value)
+            continue;
+        if (!setInput(i, text))
+            return false;
+        const bool committed = commitDimension(true);
+        rebuildView();
+        return committed;
+    }
+    return false;
 }
 }
