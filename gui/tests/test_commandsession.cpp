@@ -1,8 +1,6 @@
 #include "unit.h"
 #include "fluid/commandsession.h"
-#include "fluid/designcommands.h"
 #include "fluidfixture.h"
-#include <QUndoStack>
 using namespace Fluid;
 
 UNIT_SUITE(commandSession) {
@@ -69,34 +67,14 @@ UNIT_SUITE(commandSession) {
         CommandSession e(CommandKind::Box, d, edit);
         u.check(e.editing() && e.title() == "Edit Box" && e.context().newId.isEmpty(), "editing keeps the record's id");
     }
-    // Preview never changes the document, its Undo index or its clean state;
-    // OK pushes exactly one entry whose document is the previewed one; Cancel
-    // and Undo restore the opened bytes.
+    // Proposals never change the session's opened copy. Dialog-level purity
+    // (Shell::design, Design Undo, clean state) is verified by Task 48's route.
     {
-        auto design = base;
-        QUndoStack undo;
-        undo.setClean();
-        int renders = 0;
-        CommandSession s(CommandKind::Cylinder, design, {});
+        CommandSession s(CommandKind::Cylinder, base, {});
         for (const auto &r : { "0.2", "0.3", "0.4" }) {
             s.setValue("radius", r);
             s.proposed(nullptr);
         }
-        u.check(design.serialize() == baseBytes && s.before().serialize() == baseBytes, "previews leave the design byte for byte");
-        u.check(undo.index() == 0 && undo.count() == 0 && undo.isClean(), "previews leave Undo and the clean state");
-        const auto preview = s.proposed(nullptr);
-        u.check(preview.has_value(), "the cylinder proposal is valid");
-        if (!preview)
-            return;
-        undo.push(new SetDesignCommand(design, design, *preview, s.title(), [&] { ++renders; }));
-        u.check(undo.count() == 1 && undo.index() == 1 && !undo.isClean(), "OK pushes exactly one Design Undo entry");
-        u.check(design.serialize() == preview->serialize(), "the committed document is the previewed one");
-        undo.undo();
-        u.check(design.serialize() == baseBytes && undo.isClean(), "Undo restores the opened document byte for byte");
-        CommandSession cancelled(CommandKind::Sphere, design, {});
-        cancelled.setValue("radius", "2");
-        cancelled.proposed(nullptr);
-        u.check(design.serialize() == baseBytes && cancelled.before().serialize() == baseBytes, "Cancel leaves the opened bytes");
-        u.check(renders == 2, "the commit and the undo each redraw once");
+        u.check(s.before().serialize() == baseBytes, "proposals leave the session's opened document byte for byte");
     }
 }
