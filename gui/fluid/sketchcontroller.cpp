@@ -6,6 +6,14 @@
 
 namespace Fluid {
 
+QStringList sketchToolNames()
+{
+    return {"select", "line", "rectangle", "circle", "arc", "dimension",
+            "centre_rectangle", "circle_2point", "circle_3point", "arc_3point", "arc_tangent", "point",
+            "polygon", "slot", "spline", "trim", "extend", "break", "offset", "fillet", "mirror",
+            "pattern", "circular_pattern", "project"};
+}
+
 int addPoint(Sketch &s, QPointF p)
 {
     const int id = nextPointId(s);
@@ -205,6 +213,12 @@ bool SketchController::key(int qtKey, Qt::KeyboardModifiers m)
 {
     modifiers = m;
     if (qtKey == Qt::Key_Escape) {
+        // R4: Esc finishes an open spline of two or more fit points.
+        if (active == SketchTool::Spline && clicks.size() >= 2) {
+            commitSpline(false);
+            rebuildView();
+            return true;
+        }
         if (busy())
             endGesture();
         else if (active != SketchTool::Select)
@@ -226,6 +240,8 @@ bool SketchController::key(int qtKey, Qt::KeyboardModifiers m)
             done = commitCircle(hoverSnap);
         else if (active == SketchTool::Dimension && dimensionLabel)
             done = commitDimension(false);
+        else
+            done = keyCommit();
         rebuildView();
         return done;
     }

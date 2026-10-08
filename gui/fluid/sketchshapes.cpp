@@ -6,6 +6,8 @@ namespace Fluid {
 
 void SketchController::shapeClick(const Snap &snap)
 {
+    if (shapeClick2(snap))
+        return;
     if (active == SketchTool::Arc) {
         if (clicks.size() < 2) {
             clicks << snap;

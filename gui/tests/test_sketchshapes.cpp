@@ -1,0 +1,253 @@
+// gui/tests/test_sketchshapes.cpp
+#include "unit.h"
+#include "fluid/sketchcontroller.h"
+#include "fluid/sketchgeom.h"
+#include "fluid/profiles.h"
+#include <cmath>
+using namespace Fluid;
+
+namespace {
+struct Harness {
+    FluidDesign design = FluidDesign::empty();
+    Sketch latest;
+    int commits = 0;
+    QStringList what;
+    SketchController controller;
+    static Sketch origin()
+    {
+        Sketch s;
+        s.points = {{0, 0, 0}};
+        s.constraints = {{0, ConstraintKind::Fixed, {0}, "0,0"}};
+        return s;
+    }
+    Harness()
+        : controller(origin(),
+                     [this](const NewParameters &extra) {
+                         FluidDesign d = design;
+                         for (const auto &p : extra)
+                             d.parameters.append({Authoring::newAuthorId(), p.first, p.second, false});
+                         return Evaluator(d);
+                     },
+                     [this](const Sketch &s, const QString &text, int, const NewParameters &) {
+                         latest = s;
+                         ++commits;
+                         what << text;
+                     })
+    {
+        controller.setPixelsPerUnit(10);
+    }
+    void click(QPointF p)
+    {
+        controller.move(p, Qt::NoModifier);
+        controller.press(p, Qt::NoModifier);
+        controller.release(p, Qt::NoModifier);
+    }
+    int count(EntityKind kind, bool constructionOnly = false) const
+    {
+        int n = 0;
+        for (const auto &e : latest.entities)
+            n += e.kind == kind && (!constructionOnly || e.construction);
+        return n;
+    }
+    bool has(ConstraintKind kind) const
+    {
+        for (const auto &c : latest.constraints)
+            if (c.kind == kind)
+                return true;
+        return false;
+    }
+    bool consistent() const
+    {
+        Sketch probe = latest;
+        const auto result = solve(probe, Evaluator(design));
+        return danglingReferences(latest).isEmpty() && result.status != SketchStatus::Conflicting;
+    }
+};
+
+double distance(QPointF a, QPointF b)
+{
+    return std::hypot(a.x() - b.x(), a.y() - b.y());
+}
+}
+
+UNIT_SUITE(sketchShapes)
+{
+    u.check(sketchToolNames().size() == int(SketchTool::Project) + 1, "every tool has a ribbon name");
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::CentreRectangle);
+        h.click({0, 0});
+        h.controller.move({20, 10}, Qt::NoModifier);
+        u.check(h.controller.view().pendingLines.size() == 4 && h.controller.view().inputs.size() == 2, "centre rectangle previews with width and height boxes");
+        u.check(h.controller.setInput(0, "40") && h.controller.setInput(1, "20"), "typed width and height accepted");
+        u.check(h.controller.key(Qt::Key_Return, Qt::NoModifier), "Enter commits the typed centre rectangle");
+        u.check(h.commits == 1 && h.count(EntityKind::Line) == 6 && h.count(EntityKind::Line, true) == 2, "four sides and two construction diagonals");
+        Sketch solved = h.latest;
+        const auto result = solve(solved, Evaluator(h.design));
+        u.check(result.status == SketchStatus::FullyConstrained, "centre rectangle on the origin with typed sizes is fully constrained");
+        double xmin = 1e9, xmax = -1e9, ymin = 1e9, ymax = -1e9;
+        for (const auto &p : solved.points) {
+            xmin = std::min(xmin, p.x);
+            xmax = std::max(xmax, p.x);
+            ymin = std::min(ymin, p.y);
+            ymax = std::max(ymax, p.y);
+        }
+        u.near(xmax - xmin, 40, 1e-12, "centre rectangle width");
+        u.near(ymax - ymin, 20, 1e-12, "centre rectangle height");
+        u.near(xmin + xmax, 0, 1e-12, "centre rectangle centred in x");
+        u.check(h.consistent(), "centre rectangle leaves no dangling refs");
+    }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Circle2);
+        h.click({2, 0});
+        h.click({10, 0});
+        u.check(h.commits == 1 && h.count(EntityKind::Circle) == 1, "two-point circle drawn");
+        const auto &c = h.latest.entities[0];
+        u.near(c.radius, 4, 1e-12, "two-point circle radius is half the chord");
+        u.check(distance(pointAt(h.latest, c.centre), {6, 0}) < 1e-12, "two-point circle centre at the midpoint");
+    }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Circle3);
+        h.click({5, 0});
+        h.click({0, 5});
+        h.click({-5, 0});
+        u.check(h.commits == 1 && h.count(EntityKind::Circle) == 1, "three-point circle drawn");
+        u.near(h.latest.entities[0].radius, 5, 1e-12, "three-point circle radius");
+        u.check(distance(pointAt(h.latest, h.latest.entities[0].centre), {0, 0}) < 1e-12, "three-point circle centre");
+        Harness collinear;
+        collinear.controller.setTool(SketchTool::Circle3);
+        collinear.click({1, 1});
+        collinear.click({2, 2});
+        collinear.click({3, 3});
+        u.check(collinear.commits == 0 && !collinear.controller.view().message.isEmpty(), "collinear points refused with a message");
+    }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Arc3);
+        h.click({5, 0});
+        h.click({-5, 0});
+        h.click({0, -5});
+        u.check(h.commits == 1 && h.count(EntityKind::Arc) == 1, "three-point arc drawn");
+        const auto &arc = h.latest.entities[0];
+        u.check(distance(pointAt(h.latest, arc.a), {-5, 0}) < 1e-12 && distance(pointAt(h.latest, arc.b), {5, 0}) < 1e-12, "arc through the lower point runs counterclockwise from the left end");
+        u.near(arcSweep(h.latest, arc), M_PI, 1e-12, "three-point arc sweep");
+        u.check(h.consistent(), "three-point arc is consistent");
+    }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Line);
+        h.click({0, 0});
+        h.click({10, 0});
+        h.controller.key(Qt::Key_Escape, Qt::NoModifier);
+        h.controller.setTool(SketchTool::TangentArc);
+        h.click({10, 0});
+        h.click({10, 10});
+        u.check(h.commits == 2 && h.count(EntityKind::Arc) == 1, "tangent arc drawn from the end of a line");
+        const SketchEntity *arc = nullptr;
+        for (const auto &e : h.latest.entities)
+            if (e.kind == EntityKind::Arc)
+                arc = &e;
+        u.check(arc && distance(pointAt(h.latest, arc->centre), {10, 5}) < 1e-12 && std::fabs(arc->radius - 5) < 1e-12, "tangent arc centre and radius");
+        u.check(h.has(ConstraintKind::Tangent) && h.consistent(), "tangent arc carries a tangent constraint");
+        Harness off;
+        off.controller.setTool(SketchTool::TangentArc);
+        off.click({3, 3});
+        u.check(off.commits == 0 && off.controller.view().message.contains("tangent arc"), "a tangent arc must start on a curve end");
+    }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Line);
+        h.click({0, 0});
+        h.click({10, 0});
+        h.controller.key(Qt::Key_Escape, Qt::NoModifier);
+        h.controller.setTool(SketchTool::Point);
+        h.click({5, 0.05});
+        u.check(h.commits == 2 && h.latest.points.size() == 3, "point tool adds one point");
+        u.check(h.has(ConstraintKind::Midpoint), "a point on a midpoint snap infers Midpoint");
+        h.click({5, 0});
+        u.check(h.commits == 2 && h.controller.view().message.contains("already"), "no point on top of an existing point");
+    }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Polygon);
+        h.click({0, 0});
+        h.controller.move({6, 0}, Qt::NoModifier);
+        u.check(h.controller.view().pendingLines.size() == 6, "polygon previews six sides by default");
+        h.click({6, 0});
+        u.check(h.commits == 1 && h.count(EntityKind::Line) == 6 && h.count(EntityKind::Circle, true) == 1, "hexagon with a construction circumcircle");
+        Sketch solved = h.latest;
+        const auto result = solve(solved, Evaluator(h.design));
+        bool onCircle = true;
+        for (const auto &e : solved.entities)
+            if (e.kind == EntityKind::Line)
+                onCircle &= std::fabs(std::hypot(pointAt(solved, e.a).x(), pointAt(solved, e.a).y()) - 6) < 1e-12;
+        u.check(onCircle, "hexagon vertices on the circle");
+        u.check(result.status == SketchStatus::UnderConstrained && result.freedoms == 2, QString("hexagon about the fixed origin keeps radius and rotation free (%1)").arg(result.freedoms));
+        Harness typed;
+        typed.controller.setTool(SketchTool::Polygon);
+        typed.click({0, 0});
+        typed.controller.move({4, 0}, Qt::NoModifier);
+        u.check(typed.controller.setInput(0, "5") && typed.controller.key(Qt::Key_Return, Qt::NoModifier), "typed side count commits");
+        u.check(typed.count(EntityKind::Line) == 5, "pentagon from the typed count");
+    }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Slot);
+        h.click({0, 0});
+        h.click({20, 0});
+        h.click({10, 3});
+        u.check(h.commits == 1 && h.count(EntityKind::Arc) == 2 && h.count(EntityKind::Line) == 3, "slot: two lines, two arcs, a construction centre line");
+        Sketch solved = h.latest;
+        const auto result = solve(solved, Evaluator(h.design));
+        u.check(result.status != SketchStatus::Conflicting && result.residual < 1e-12, "slot solves");
+        for (const auto &e : solved.entities)
+            if (e.kind == EntityKind::Arc)
+                u.near(e.radius, 3, 1e-12, "slot arc radius is half the width");
+        QStringList errors;
+        u.check(profiles(solved, &errors).size() == 1 && errors.isEmpty(), "a slot is one closed profile");
+    }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Spline);
+        h.click({0, 0});
+        h.click({5, 4});
+        h.click({10, 0});
+        u.check(h.commits == 0 && h.controller.view().pendingLines.size() > 2, "spline previews while picking fit points");
+        u.check(h.controller.key(Qt::Key_Return, Qt::NoModifier), "Enter finishes an open spline");
+        u.check(h.commits == 1 && h.count(EntityKind::Spline) == 1, "open spline committed");
+        const auto &spline = h.latest.entities[0];
+        u.check(spline.fit.size() == 3 && spline.a != spline.b && spline.fit.first() == 0, "open spline starts on the origin point");
+        Harness closed;
+        closed.controller.setTool(SketchTool::Spline);
+        closed.click({0, 0});
+        closed.click({10, 0});
+        closed.click({10, 10});
+        closed.click({0.02, 0.02});
+        u.check(closed.commits == 1 && closed.latest.entities[0].a == closed.latest.entities[0].b, "a click on the first fit point closes the spline");
+        QStringList errors;
+        u.check(profiles(closed.latest, &errors).size() == 1, "a closed spline is a profile");
+        Harness cancelled;
+        cancelled.controller.setTool(SketchTool::Spline);
+        cancelled.click({1, 1});
+        cancelled.controller.key(Qt::Key_Escape, Qt::NoModifier);
+        u.check(cancelled.commits == 0 && cancelled.latest.entities.isEmpty(), "Esc with one fit point commits nothing");
+        Harness escaped;
+        escaped.controller.setTool(SketchTool::Spline);
+        escaped.click({1, 1});
+        escaped.click({4, 2});
+        escaped.controller.key(Qt::Key_Escape, Qt::NoModifier);
+        u.check(escaped.commits == 1 && escaped.count(EntityKind::Spline) == 1, "Esc with two fit points finishes the spline");
+    }
+    {
+        // A tool switch mid-gesture leaves nothing behind.
+        Harness h;
+        h.controller.setTool(SketchTool::Arc3);
+        h.click({5, 0});
+        h.controller.setTool(SketchTool::Circle2);
+        h.click({1, 1});
+        h.controller.key(Qt::Key_Escape, Qt::NoModifier);
+        u.check(h.commits == 0 && h.controller.view().pendingCurves.isEmpty() && h.controller.view().pendingLines.isEmpty(), "tool switch and Esc mid-gesture commit nothing");
+    }
+}

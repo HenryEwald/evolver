@@ -5,13 +5,19 @@
 #include <QLineF>
 #include <QMap>
 #include <QRectF>
+#include <QStringList>
 #include <QSet>
 #include <functional>
 #include <optional>
 
 namespace Fluid {
-enum class SketchTool { Select, Line, Rectangle, Circle, Arc, Dimension };
-enum class SketchInputKind { Length, Angle, Width, Height, Diameter, Value };
+enum class SketchTool { Select, Line, Rectangle, Circle, Arc, Dimension,
+    // R4 (RD-9), appended so earlier indices keep their meaning.
+    CentreRectangle, Circle2, Circle3, Arc3, TangentArc, Point, Polygon, Slot, Spline,
+    Trim, Extend, Break, Offset, Fillet, Mirror, Pattern, CircularPattern, Project };
+// The ribbon id suffix of each tool, in enum order (design.sketch_tool_<name>).
+QStringList sketchToolNames();
+enum class SketchInputKind { Length, Angle, Width, Height, Diameter, Value, Sides, Distance, Radius, Count, Spacing, Count2, Spacing2 };
 struct SketchInput {
     SketchInputKind kind = SketchInputKind::Length;
     QPointF anchor;
@@ -152,6 +158,26 @@ private:
     void rebuildView();
     // sketchannotate.cpp
     void annotate();
+    // sketchshapes2.cpp (R4 create tools)
+    bool shapeClick2(const Snap &);
+    bool commitCentreRectangle(const Snap &corner);
+    bool commitCircle2(const Snap &);
+    bool commitCircle3(const Snap &);
+    bool commitArc3(const Snap &);
+    bool startTangentArc(const Snap &);
+    bool commitTangentArc(const Snap &);
+    bool commitPoint(const Snap &);
+    bool keyCommit();
+    void previewTools(SketchView &) const;
+    void addInput(SketchView &, SketchInputKind, QPointF anchor, const QString &measured) const;
+    QString toolHint() const;
+    int tangentArcEntity = -1;
+    QPointF tangentArcDirection;
+    // sketchshapes3.cpp
+    bool commitPolygon(const Snap &vertex);
+    bool commitSlot(const Snap &side);
+    bool commitSpline(bool closed);
+    void previewTools3(SketchView &) const;
 };
 
 int addPoint(Sketch &, QPointF);

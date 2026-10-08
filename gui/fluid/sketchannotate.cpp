@@ -196,6 +196,9 @@ void SketchController::annotate()
     case SketchTool::Select:
         shown.hint = "Click to select · Shift adds · drag a window · drag free geometry · Delete removes";
         break;
+    default:
+        shown.hint = toolHint();
+        break;
     }
 }
 }
