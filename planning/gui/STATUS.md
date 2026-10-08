@@ -4,7 +4,15 @@ Updated: 2026-10-07
 
 ## Current state
 
-**Redesign: last completed R3, awaiting review; next: write the R4 plan.**
+**Redesign: R3 approved; R4-R7 planned; R4 Tasks 32-35 done; next: Task 36.**
+The [R4-R7 plan](../fluid/2026-10-08-design-workspace-r4-r7-plan.md) (Tasks 32-63)
+and the updated [prompts](../../DESIGN_REDESIGN_PROMPTS.md) (section 11 holds
+the task-by-task state) continue the redesign below. Tasks 32-35 (splines,
+spline solving and profiles, and the R4 create tools) ran on a Linux
+development build: 56 unit suites, 1479 checks pass; no Windows route or
+reviewer pass has run for them yet.
+
+**Redesign history: R3 completed and approved.**
 The Design workspace redesign (D-174,
 [spec](../fluid/2026-10-06-design-workspace-redesign-design.md)) runs on
 branch `design-redesign` in phases R1-R7. R1 added the ribbon, Browser overlay,
