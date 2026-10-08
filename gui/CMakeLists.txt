@@ -180,6 +180,8 @@ target_sources(evolver-gui PRIVATE verify_designdatafile.cpp)
 
 # R4 sketch entities and edit tools
 target_sources(evolver-gui PRIVATE fluid/spline.cpp fluid/sketchgeom.cpp)
+target_sources(evolver-gui PRIVATE fluid/sketchedit.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/sketchedit.cpp tests/test_sketchedit.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/spline.cpp fluid/sketchgeom.cpp tests/test_spline.cpp tests/test_splinesketch.cpp)
 target_sources(evolver-gui PRIVATE fluid/sketchshapes2.cpp fluid/sketchshapes3.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/sketchshapes2.cpp fluid/sketchshapes3.cpp tests/test_sketchshapes.cpp)
