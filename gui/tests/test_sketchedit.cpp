@@ -305,4 +305,146 @@ UNIT_SUITE(sketchedit)
     farSpline.entities[1].fit = {2, 3};
     farSpline.entities[1].handles = {-1, -1};
     u.check(!extendEntity(farSpline, 0, {2, 0}, &why) && why == "Constrain a fit point instead", "spline extension cut refused");
+    Sketch rectangle;
+    rectangle.points = {{0, 0, 0}, {1, 0, 20}, {2, 40, 20}, {3, 40, 0}};
+    rectangle.entities = {{0, EntityKind::Line, 0, 1}, {1, EntityKind::Line, 1, 2}, {2, EntityKind::Line, 2, 3}, {3, EntityKind::Line, 3, 0}};
+    rectangle.constraints = {{0, ConstraintKind::Fixed, {2}, "40,20"}, {1, ConstraintKind::Horizontal, {1}, {}}};
+    const auto rectangleBytes = QJsonDocument(rectangle.toJson()).toJson();
+    auto fillet = valid(filletCorner(rectangle, 2, 4, "2 * 2", &why), "fillet rectangle");
+    if (fillet) {
+        const auto &arc = fillet->entities.last();
+        u.check(arc.kind == EntityKind::Arc && !findPoint(*fillet, 2), "corner replaced by tangent points and arc");
+        u.near(pointAt(*fillet, arc.centre).x(), 36, 1e-12, "fillet centre x");
+        u.near(pointAt(*fillet, arc.centre).y(), 16, 1e-12, "fillet centre y");
+        u.near(arcSweep(*fillet, arc), M_PI / 2, 1e-12, "fillet uses minor CCW arc");
+        for (int id : {1, 2}) {
+            const auto &line = *findEntity(*fillet, id);
+            const QPointF delta = pointAt(*fillet, line.b) - pointAt(*fillet, line.a);
+            u.near(std::hypot(delta.x(), delta.y()), id == 1 ? 36 : 16, 1e-12, "fillet line length");
+            const int tangent = line.a == arc.a || line.a == arc.b ? line.a : line.b;
+            u.near(QPointF::dotProduct(delta, pointAt(*fillet, tangent) - pointAt(*fillet, arc.centre)), 0, 1e-12, "fillet tangency residual");
+        }
+        int tangencies = 0;
+        bool radiusExpression = false;
+        bool removedConstraint = true;
+        for (const auto &c : fillet->constraints) {
+            tangencies += c.kind == ConstraintKind::Tangent;
+            radiusExpression |= c.kind == ConstraintKind::Radius && c.expression == "2 * 2" && c.refs == QVector<int>{arc.id};
+            removedConstraint &= c.id != 0;
+        }
+        u.check(tangencies == 2 && radiusExpression && removedConstraint, "fillet tangency radius expression and corner cleanup");
+    }
+    u.check(!filletCorner(rectangle, 2, 20, "20", &why), "fillet equal to short line refused");
+    u.check(!filletCorner(rectangle, 2, 30, "30", &why), "oversized fillet refused");
+    u.check(!filletCorner(rectangle, 2, -1, "-1", &why), "negative fillet refused");
+    u.check(QJsonDocument(rectangle.toJson()).toJson() == rectangleBytes, "fillet input unchanged");
+    auto offset = valid(offsetChain(rectangle, {0, 2, 1, 3}, 2, &why), "offset clockwise rectangle");
+    if (offset) {
+        u.check(offset->entities.size() == 8, "offset adds copied chain");
+        double minX = 0;
+        double maxX = 40;
+        double minY = 0;
+        double maxY = 20;
+        for (int i = 4; i < 8; ++i) {
+            const auto &line = offset->entities[i];
+            const auto &next = offset->entities[4 + (i - 3) % 4];
+            u.check(line.b == next.a, "offset rectangle shared corners");
+            const QPointF p = pointAt(*offset, line.a);
+            minX = std::min(minX, p.x());
+            maxX = std::max(maxX, p.x());
+            minY = std::min(minY, p.y());
+            maxY = std::max(maxY, p.y());
+        }
+        u.near(maxX - minX, 44, 1e-12, "offset rectangle width");
+        u.near(maxY - minY, 24, 1e-12, "offset rectangle height");
+        int parallels = 0;
+        for (const auto &c : offset->constraints)
+            parallels += c.kind == ConstraintKind::Parallel;
+        u.check(parallels == 4, "offset lines parallel to originals");
+        Sketch originals = *offset;
+        originals.points.resize(rectangle.points.size());
+        originals.entities.resize(rectangle.entities.size());
+        originals.constraints.resize(rectangle.constraints.size());
+        u.check(QJsonDocument(originals.toJson()).toJson() == rectangleBytes, "offset retains original geometry and constraints byte for byte");
+    }
+    Sketch circle;
+    circle.points = {{0, 3, 5}};
+    circle.entities = {{0, EntityKind::Circle, -1, -1, 0, 6}};
+    auto circleOffset = valid(offsetChain(circle, {0}, -1, &why), "offset circle");
+    if (circleOffset) {
+        u.near(circleOffset->entities.last().radius, 5, 1e-12, "circle offset signed radius");
+        u.check(pointAt(*circleOffset, circleOffset->entities.last().centre) == QPointF(3, 5), "offset circle centre unchanged");
+        u.check(circleOffset->constraints.last().kind == ConstraintKind::Concentric, "circle offset concentric constraint");
+    }
+    u.check(!offsetChain(circle, {0}, -6, &why), "collapsed circle offset refused");
+    u.check(!offsetChain(rectangle, {0, 2}, 2, &why), "disconnected offset refused");
+    u.check(!offsetChain(rectangle, {0, 0}, 2, &why), "duplicate offset refused");
+    u.check(!offsetChain(farSpline, {1}, 2, &why), "spline offset refused");
+    u.check(QJsonDocument(rectangle.toJson()).toJson() == rectangleBytes, "offset input unchanged");
+    Sketch mixed;
+    mixed.points = {{0, 0, 0}, {1, 2, 0}, {2, 0, 2}};
+    mixed.entities = {{0, EntityKind::Line, 0, 1}, {1, EntityKind::Arc, 1, 2, 0, 2}};
+    auto mixedOffset = valid(offsetChain(mixed, {0, 1}, 1, &why), "offset line arc chain");
+    if (mixedOffset) {
+        const auto &line = mixedOffset->entities[2];
+        const auto &arc = mixedOffset->entities[3];
+        u.check(line.b == arc.a, "offset line arc has shared end");
+        u.near(pointAt(*mixedOffset, line.a).y(), 1, 1e-12, "offset open line uses left normal");
+        u.near(pointAt(*mixedOffset, arc.a).x(), std::sqrt(8.0), 1e-12, "offset line arc nearest intersection");
+        const QPointF radial = pointAt(*mixedOffset, arc.a) - pointAt(*mixedOffset, arc.centre);
+        u.near(std::hypot(radial.x(), radial.y()), 3, 1e-12, "offset arc shared end remains on circle");
+        u.near(arc.radius, 3, 1e-12, "offset arc signed radius");
+        u.check(mixedOffset->constraints.size() == 2 && mixedOffset->constraints.last().kind == ConstraintKind::Concentric, "offset mixed constraints");
+    }
+    const auto mixedBytes = QJsonDocument(mixed.toJson()).toJson();
+    u.check(!offsetChain(mixed, {0, 1}, -1.5, &why) && why.contains("shared end"), "impossible line arc offset join refused");
+    u.check(QJsonDocument(mixed.toJson()).toJson() == mixedBytes, "impossible mixed offset leaves input unchanged");
+    Sketch arcChain;
+    arcChain.points = {{0, 0, 0}, {1, 2, 0}, {2, 0, 2}, {3, -2, 0}};
+    arcChain.entities = {{0, EntityKind::Arc, 1, 2, 0, 2}, {1, EntityKind::Arc, 3, 2, 0, 2}};
+    auto arcOffset = valid(offsetChain(arcChain, {0, 1}, 1, &why), "offset reversed arc chain");
+    if (arcOffset) {
+        const auto &first = arcOffset->entities[2];
+        const auto &second = arcOffset->entities[3];
+        u.check(first.b == second.b, "reversed offset arc retains orientation and shared end");
+        u.near(pointAt(*arcOffset, first.b).y(), 3, 1e-12, "offset concentric arcs shared end");
+        u.near(arcSweep(*arcOffset, second), arcSweep(arcChain, arcChain.entities[1]), 1e-12, "offset preserves reversed arc CCW sweep");
+    }
+    Sketch openChain;
+    openChain.points = {{0, 0, 0}, {1, 5, 0}, {2, 10, 0}};
+    openChain.entities = {{0, EntityKind::Line, 1, 0}, {1, EntityKind::Line, 1, 2}};
+    auto openOffset = valid(offsetChain(openChain, {0, 1}, 2, &why), "offset traverses reversed first line");
+    if (openOffset) {
+        u.check(openOffset->entities[2].a == openOffset->entities[3].a, "collinear reversed lines share offset endpoint");
+        u.near(pointAt(*openOffset, openOffset->entities[2].a).y(), 2, 1e-12, "left normal follows chain traversal");
+    }
+    auto ccw = rectangle;
+    for (auto &e : ccw.entities)
+        std::swap(e.a, e.b);
+    auto inwardOffset = valid(offsetChain(ccw, {0, 1, 2, 3}, 2, &why), "offset counterclockwise rectangle");
+    if (inwardOffset) {
+        double minX = 40;
+        double maxX = 0;
+        double minY = 20;
+        double maxY = 0;
+        for (int i = 4; i < 8; ++i) {
+            const QPointF p = pointAt(*inwardOffset, inwardOffset->entities[i].a);
+            minX = std::min(minX, p.x());
+            maxX = std::max(maxX, p.x());
+            minY = std::min(minY, p.y());
+            maxY = std::max(maxY, p.y());
+        }
+        u.near(maxX - minX, 36, 1e-12, "counterclockwise positive offset width");
+        u.near(maxY - minY, 16, 1e-12, "counterclockwise positive offset height");
+    }
+    auto branched = rectangle;
+    branched.points.append({4, 50, 30});
+    branched.entities.append({4, EntityKind::Line, 2, 4});
+    u.check(!filletCorner(branched, 2, 4, "4", &why), "fillet refuses three incident lines");
+    u.check(!offsetChain(branched, {0, 1, 2, 3, 4}, 2, &why), "offset refuses branched chain");
+    u.check(!filletCorner(openChain, 1, 1, "1", &why), "fillet refuses collinear lines");
+    auto malformed = rectangle;
+    malformed.entities[0].a = 100;
+    u.check(!filletCorner(malformed, 2, 4, "4", &why), "fillet refuses dangling input");
+    u.check(!offsetChain(malformed, {0}, 2, &why), "offset refuses dangling input");
 }
