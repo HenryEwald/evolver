@@ -62,7 +62,7 @@ UNIT_SUITE(spline)
         const auto segments = splineSegments(fit, handles, false);
         u.check(distance(segments[1].c0, QPointF(5, 1)) < 1e-15, "the handle is the outgoing Bezier control point");
         const QPointF expected = hermite(fit[1], fit[2], tangents[1], tangents[2], 0.37);
-        u.check(distance(cubicPoint(segments[1], 0.37), expected) < 1e-14, "Bezier form reproduces the Hermite curve");
+        u.check(distance(cubicPoint(segments[1], 0.37), expected) <= 1e-15, "Bezier form reproduces the Hermite curve");
         const double h = 1e-6;
         const QPointF numeric = (cubicPoint(segments[0], 0.5 + h) - cubicPoint(segments[0], 0.5 - h)) / (2 * h);
         u.check(distance(numeric, cubicDerivative(segments[0], 0.5)) < 1e-8, "cubic derivative matches a central difference");
@@ -74,6 +74,16 @@ UNIT_SUITE(spline)
         const auto tangents = splineTangents(fit, Handles(5), true);
         u.check(distance(tangents[0], (fit[1] - fit[3]) / 2) < 1e-15, "closed tangents wrap at the start");
         u.check(distance(tangents[4], tangents[0]) < 1e-15, "closed tangents repeat at the closing point");
+        Handles endpointHandles(5);
+        endpointHandles[0] = QPointF(1, 0);
+        auto withFirst = splineTangents(fit, endpointHandles, true);
+        u.check(withFirst[0] == QPointF(3, 0) && withFirst[4] == tangents[4], "first handle overrides only the start tangent");
+        endpointHandles[4] = QPointF(0, 2);
+        const auto withBoth = splineTangents(fit, endpointHandles, true);
+        u.check(withBoth[0] == QPointF(3, 0) && withBoth[4] == QPointF(0, 6), "distinct first and closing handles each set their tangent");
+        endpointHandles[0] = std::nullopt;
+        const auto withLast = splineTangents(fit, endpointHandles, true);
+        u.check(withLast[0] == tangents[0] && withLast[4] == QPointF(0, 6), "closing handle overrides only the end tangent");
         const auto segments = splineSegments(fit, Handles(5), true);
         double area = 0;
         for (const auto &piece : segments)
@@ -105,6 +115,22 @@ UNIT_SUITE(spline)
         const QByteArray lineJson = QJsonDocument(line.toJson()).toJson();
         u.check(!lineJson.contains("fit") && !lineJson.contains("handles") && !lineJson.contains("projected") && !plain.contains("fit"), "non-spline entities add no new JSON keys");
         auto bad = s;
+        bad.entities[0].fit = {0};
+        bad.entities[0].handles = {-1};
+        u.check(!Sketch::fromJson(bad.toJson(), &why) && why.contains("two"), "fit size below two refused");
+        bad = s;
+        bad.entities[0].handles[0] = 99;
+        u.check(!Sketch::fromJson(bad.toJson(), &why) && why.contains("handle"), "missing handle point refused");
+        for (const QString &key : {QString("fit"), QString("handles")}) {
+            auto json = s.toJson();
+            auto entities = json["entities"].toArray();
+            auto entity = entities[0].toObject();
+            entity.remove(key);
+            entities[0] = entity;
+            json["entities"] = entities;
+            u.check(!Sketch::fromJson(json, &why) && why.contains("arrays"), "missing spline array refused: " + key);
+        }
+        bad = s;
         bad.entities[0].handles.removeLast();
         u.check(!Sketch::fromJson(bad.toJson(), &why) && why.contains("handle"), "handle count refused");
         bad = s;
@@ -147,6 +173,13 @@ UNIT_SUITE(spline)
         lines.entities = {{0, EntityKind::Line, 0, 1}, {1, EntityKind::Circle, -1, -1, 2, 1}};
         lines.constraints = {{0, ConstraintKind::Horizontal, {1}, {}}, {1, ConstraintKind::Radius, {0}, "1"}};
         u.check(danglingReferences(lines).size() == 2, "constraints on the wrong entity kind are reported");
+        lines.constraints = {{0, ConstraintKind::Equal, {0, 1}, {}}};
+        u.check(danglingReferences(lines).size() == 1, "mixed line/circle Equal is incompatible");
+        lines.entities.append({2, EntityKind::Line, 1, 2});
+        lines.constraints = {{0, ConstraintKind::Tangent, {0, 2}, {}}};
+        u.check(danglingReferences(lines).size() == 1, "line/line Tangent is incompatible");
+        lines.constraints = {{0, ConstraintKind::Equal, {0, 2}, {}}, {1, ConstraintKind::Tangent, {0, 1}, {}}};
+        u.check(danglingReferences(lines).isEmpty(), "line Equal and line/circle Tangent remain valid");
         u.check(entitySamples(lines, lines.entities[1], 8).size() == 17, "circle samples are closed");
     }
 }

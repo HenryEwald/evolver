@@ -44,7 +44,7 @@ QVector<QPointF> polyline(const ProfileSegment &s)
         out << s.a << s.b;
         return out;
     }
-    const int count = s.kind == EntityKind::Spline ? 32 * int(qMax<qsizetype>(1, s.ctrl.size() / 4)) : 64;
+    const int count = s.kind == EntityKind::Spline ? 64 * int(qMax<qsizetype>(1, s.ctrl.size() / 4)) : 64;
     for (int i = 0; i <= count; ++i)
         out << profilePoint(s, double(i) / count);
     return out;
@@ -331,7 +331,21 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
     // Green: V = sweep/2 integral rho^2 ds. Gauss-Legendre on each arc.
     static const double gx[]={0.09501250983763744,0.2816035507792589,0.4580167776572274,0.6178762444026438,0.755404408355003,0.8656312023878318,0.9445750230732326,0.9894009349916499};
     static const double gw[]={0.1894506104550685,0.1826034150449236,0.1691565193950025,0.1495959888165767,0.1246289712555339,0.0951585116824928,0.0622535239386479,0.0271524594117541};double integral=0;
-    for(auto l:loops)for(auto p:l)for(int i=0;i<8;++i)for(double sign:{-1.,1.}){double t=(1+sign*gx[i])/2;auto q=local(profilePoint(p,t));QPointF derivative=profileDerivative(p,t);integral+=gw[i]/2*q.x()*q.x()*dot2(derivative,axisDirection)*unitLength;}
+    for (const auto &loop : loops) {
+        for (const auto &segment : loop) {
+            const int count = segment.kind == EntityKind::Spline ? int(segment.ctrl.size() / 4) : 1;
+            for (int piece = 0; piece < count; ++piece) {
+                for (int i = 0; i < 8; ++i) {
+                    for (double sign : {-1., 1.}) {
+                        const double t = (piece + (1 + sign * gx[i]) / 2) / count;
+                        const auto q = local(profilePoint(segment, t));
+                        const QPointF derivative = profileDerivative(segment, t);
+                        integral += gw[i] / (2 * count) * q.x() * q.x() * dot2(derivative, axisDirection) * unitLength;
+                    }
+                }
+            }
+        }
+    }
     solid.volume=std::fabs(sweep/2*integral);return solid;
 }
 }

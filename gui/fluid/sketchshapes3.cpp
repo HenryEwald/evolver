@@ -165,7 +165,7 @@ bool SketchController::commitSpline(bool closed)
     QVector<Snap> used;
     for (const Snap &snap : clicks) {
         const int id = pointForSnap(after, snap);
-        if (!fit.isEmpty() && fit.last() == id)
+        if (fit.contains(id))
             continue;
         fit << id;
         used << snap;
@@ -190,6 +190,13 @@ bool SketchController::commitSpline(bool closed)
         const SketchEntity *curve = findEntity(after, snap.entityId);
         if (snap.kind == SnapKind::OnCurve && curve && curve->kind != EntityKind::Spline)
             after.constraints.append({nextConstraintId(after), ConstraintKind::PointOnEntity, {fit[i], snap.entityId}, {}});
+        if (snap.kind == SnapKind::Intersection) {
+            for (int entity : {snap.entityId, snap.otherEntityId}) {
+                const SketchEntity *intersectionCurve = findEntity(after, entity);
+                if (intersectionCurve && intersectionCurve->kind != EntityKind::Spline)
+                    after.constraints.append({nextConstraintId(after), ConstraintKind::PointOnEntity, {fit[i], entity}, {}});
+            }
+        }
         if (snap.kind == SnapKind::Midpoint)
             after.constraints.append({nextConstraintId(after), ConstraintKind::Midpoint, {fit[i], snap.entityId}, {}});
     }

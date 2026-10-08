@@ -20,8 +20,8 @@ struct Harness {
         s.constraints = {{0, ConstraintKind::Fixed, {0}, "0,0"}};
         return s;
     }
-    Harness()
-        : controller(origin(),
+    Harness(Sketch initial = origin())
+        : controller(initial,
                      [this](const NewParameters &extra) {
                          FluidDesign d = design;
                          for (const auto &p : extra)
@@ -106,6 +106,7 @@ UNIT_SUITE(sketchShapes)
         const auto &c = h.latest.entities[0];
         u.near(c.radius, 4, 1e-12, "two-point circle radius is half the chord");
         u.check(distance(pointAt(h.latest, c.centre), {6, 0}) < 1e-12, "two-point circle centre at the midpoint");
+        u.check(h.consistent(), "two-point circle is consistent");
     }
     {
         Harness h;
@@ -116,6 +117,7 @@ UNIT_SUITE(sketchShapes)
         u.check(h.commits == 1 && h.count(EntityKind::Circle) == 1, "three-point circle drawn");
         u.near(h.latest.entities[0].radius, 5, 1e-12, "three-point circle radius");
         u.check(distance(pointAt(h.latest, h.latest.entities[0].centre), {0, 0}) < 1e-12, "three-point circle centre");
+        u.check(h.consistent(), "three-point circle is consistent");
         Harness collinear;
         collinear.controller.setTool(SketchTool::Circle3);
         collinear.click({1, 1});
@@ -165,12 +167,12 @@ UNIT_SUITE(sketchShapes)
         h.controller.setTool(SketchTool::Point);
         h.click({5, 0.05});
         u.check(h.commits == 2 && h.latest.points.size() == 3, "point tool adds one point");
-        u.check(h.has(ConstraintKind::Midpoint), "a point on a midpoint snap infers Midpoint");
+        u.check(h.has(ConstraintKind::Midpoint) && h.consistent(), "a point on a midpoint snap infers Midpoint and is consistent");
         h.click({5, 0});
         u.check(h.commits == 2 && h.controller.view().message.contains("already"), "no point on top of an existing point");
     }
     {
-        Harness h;
+        Harness h(Sketch{});
         h.controller.setTool(SketchTool::Polygon);
         h.click({0, 0});
         h.controller.move({6, 0}, Qt::NoModifier);
@@ -184,7 +186,7 @@ UNIT_SUITE(sketchShapes)
             if (e.kind == EntityKind::Line)
                 onCircle &= std::fabs(std::hypot(pointAt(solved, e.a).x(), pointAt(solved, e.a).y()) - 6) < 1e-12;
         u.check(onCircle, "hexagon vertices on the circle");
-        u.check(result.status == SketchStatus::UnderConstrained && result.freedoms == 2, QString("hexagon about the fixed origin keeps radius and rotation free (%1)").arg(result.freedoms));
+        u.check(result.status == SketchStatus::UnderConstrained && result.freedoms == 4, QString("hexagon keeps centre, radius and rotation free (%1)").arg(result.freedoms));
         Harness typed;
         typed.controller.setTool(SketchTool::Polygon);
         typed.click({0, 0});
@@ -205,6 +207,25 @@ UNIT_SUITE(sketchShapes)
         for (const auto &e : solved.entities)
             if (e.kind == EntityKind::Arc)
                 u.near(e.radius, 3, 1e-12, "slot arc radius is half the width");
+        for (const auto &entity : solved.entities)
+            if (entity.kind == EntityKind::Line && entity.construction)
+                u.near(distance(pointAt(solved, entity.a), pointAt(solved, entity.b)), 20, 1e-12, "slot centre-to-centre length is exact");
+        double xmin = INFINITY;
+        double xmax = -INFINITY;
+        double ymin = INFINITY;
+        double ymax = -INFINITY;
+        for (const auto &entity : solved.entities) {
+            if (entity.construction)
+                continue;
+            for (const auto &point : entitySamples(solved, entity)) {
+                xmin = std::min(xmin, point.x());
+                xmax = std::max(xmax, point.x());
+                ymin = std::min(ymin, point.y());
+                ymax = std::max(ymax, point.y());
+            }
+        }
+        u.near(xmax - xmin, 26, 1e-12, "slot overall length is exact");
+        u.near(ymax - ymin, 6, 1e-12, "slot width is exact");
         QStringList errors;
         u.check(profiles(solved, &errors).size() == 1 && errors.isEmpty(), "a slot is one closed profile");
     }
@@ -239,6 +260,84 @@ UNIT_SUITE(sketchShapes)
         escaped.click({4, 2});
         escaped.controller.key(Qt::Key_Escape, Qt::NoModifier);
         u.check(escaped.commits == 1 && escaped.count(EntityKind::Spline) == 1, "Esc with two fit points finishes the spline");
+    }
+    {
+        for (SketchTool tool : {SketchTool::Circle2, SketchTool::Circle3}) {
+            Sketch initial;
+            initial.points = {{0, 5, 0}, {1, -5, 0}, {2, 0, 5}};
+            Harness h(initial);
+            h.controller.setTool(tool);
+            h.click({5, 0});
+            h.click({-5, 0});
+            if (tool == SketchTool::Circle3)
+                h.click({0, 5});
+            int incidence = 0;
+            for (const auto &constraint : h.latest.constraints)
+                incidence += constraint.kind == ConstraintKind::PointOnEntity;
+            u.check(h.commits == 1 && incidence == (tool == SketchTool::Circle2 ? 2 : 3) && h.consistent(), "circle snapped existing points have incidence constraints and solve consistently");
+        }
+        Sketch line;
+        line.points = {{0, 0, 0}, {1, 20, 0}};
+        line.entities = {{0, EntityKind::Line, 0, 1}};
+        Harness h(line);
+        h.controller.setTool(SketchTool::Point);
+        h.click({4, 0.05});
+        u.check(h.commits == 1 && h.has(ConstraintKind::PointOnEntity) && h.consistent(), "Point on-curve snap infers incidence and solves consistently");
+        u.check(distance(pointAt(h.latest, 2), {4, 0}) < 1e-12, "on-curve Point exact geometry");
+    }
+    {
+        for (SketchTool tool : {SketchTool::CentreRectangle, SketchTool::Circle2, SketchTool::Circle3, SketchTool::Arc3, SketchTool::TangentArc, SketchTool::Point, SketchTool::Polygon, SketchTool::Slot}) {
+            Sketch initial;
+            if (tool == SketchTool::TangentArc) {
+                initial.points = {{0, 0, 0}, {1, 10, 0}};
+                initial.entities = {{0, EntityKind::Line, 0, 1}};
+            }
+            Harness h(initial);
+            h.controller.setTool(tool);
+            if (tool != SketchTool::Point)
+                h.click(tool == SketchTool::TangentArc ? QPointF(10, 0) : QPointF(5, 5));
+            h.controller.key(Qt::Key_Escape, Qt::NoModifier);
+            u.check(h.commits == 0 && h.controller.sketch().toJson() == initial.toJson() && h.controller.view().pendingLines.isEmpty() && h.controller.view().pendingCurves.isEmpty(), "Esc cancels create gesture without an edit: " + QString::number(int(tool)));
+        }
+    }
+    {
+        Harness h;
+        h.controller.setTool(SketchTool::Spline);
+        h.click({0, 0});
+        h.click({5, 4});
+        h.click({5, 4});
+        u.check(h.commits == 1 && h.latest.entities[0].fit.size() == 2 && h.consistent(), "clicking the last fit point finishes an open spline");
+        Sketch existing;
+        existing.id = "existing";
+        existing.points = {{0, 0, 0}, {1, 5, 4}, {2, 10, 0}, {3, 15, 4}};
+        Harness repeated(existing);
+        repeated.controller.setTool(SketchTool::Spline);
+        for (QPointF point : {QPointF(0, 0), QPointF(5, 4), QPointF(10, 0), QPointF(5, 4), QPointF(15, 4)})
+            repeated.click(point);
+        repeated.controller.key(Qt::Key_Return, Qt::NoModifier);
+        QString why;
+        const auto back = Sketch::fromJson(repeated.latest.toJson(), &why);
+        u.check(repeated.commits == 1 && back && back->entities[0].fit == QVector<int>({0, 1, 2, 3}) && repeated.consistent(), "revisited interior fit id is discarded and the document reloads: " + why);
+        existing.entities = {{0, EntityKind::Spline}};
+        existing.entities[0].fit = {0, 1, 2, 1, 3};
+        existing.entities[0].handles = QVector<int>(5, -1);
+        existing.entities[0].a = 0;
+        existing.entities[0].b = 3;
+        u.check(!danglingReferences(existing).isEmpty(), "repeated non-closing fit id is diagnosed before committing");
+    }
+    {
+        Sketch crossing;
+        crossing.points = {{0, 0, 5}, {1, 12, 5}, {2, 5, 0}, {3, 5, 14}};
+        crossing.entities = {{0, EntityKind::Line, 0, 1}, {1, EntityKind::Line, 2, 3}};
+        Harness h(crossing);
+        h.controller.setTool(SketchTool::Spline);
+        h.click({5, 5});
+        h.click({15, 15});
+        h.controller.key(Qt::Key_Return, Qt::NoModifier);
+        int incidence = 0;
+        for (const auto &constraint : h.latest.constraints)
+            incidence += constraint.kind == ConstraintKind::PointOnEntity && constraint.refs[0] == 4;
+        u.check(h.commits == 1 && incidence == 2 && h.consistent(), "intersection spline fit point attaches to both intersecting curves");
     }
     {
         // A tool switch mid-gesture leaves nothing behind.

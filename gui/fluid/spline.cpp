@@ -39,13 +39,14 @@ QVector<QPointF> splineTangents(const QVector<QPointF> &fit, const QVector<std::
     if (closed) {
         const int n = count - 1;
         for (int i = 0; i < n; ++i) {
+            tangents[i] = (fit[(i + 1) % n] - fit[(i + n - 1) % n]) / 2;
+        }
+        tangents[n] = tangents[0];
+        for (int i = 0; i < count; ++i) {
             const auto handle = handleTangent(i);
             if (handle)
                 tangents[i] = *handle;
-            else
-                tangents[i] = (fit[(i + 1) % n] - fit[(i + n - 1) % n]) / 2;
         }
-        tangents[n] = tangents[0];
         return tangents;
     }
     if (count == 2) {

@@ -5,6 +5,7 @@
 #include "fluid/profiles.h"
 #include "fluid/geometry.h"
 #include "fluid/units.h"
+#include "fluid/generator.h"
 #include <cmath>
 using namespace Fluid;
 
@@ -44,6 +45,38 @@ double endCurvature(const Sketch &s, int entity, bool atEnd)
 UNIT_SUITE(splineSketch)
 {
     const Evaluator evaluator(FluidDesign::empty());
+    {
+        for (const QVector<int> &handles : {QVector<int>{3, -1, -1, -1}, QVector<int>{-1, -1, -1, 4}, QVector<int>{3, -1, -1, 4}}) {
+            Sketch s;
+            s.points = {{0, 0, 0}, {1, 4, 0}, {2, 0, 4}, {3, 1, 0}, {4, 1, -1}};
+            s.entities = {spline(0, {0, 1, 2, 0}, handles)};
+            const QPointF t = endTangent(s, 0, true);
+            const double k = endCurvature(s, 0, true);
+            const double r = 1 / std::fabs(k);
+            const QPointF centre = QPointF(-t.y(), t.x()) * (r / std::hypot(t.x(), t.y()));
+            s.points.append({5, centre.x(), centre.y()});
+            s.entities.append({1, EntityKind::Circle, -1, -1, 5, r});
+            for (const auto &point : s.points)
+                s.constraints.append({nextConstraintId(s), ConstraintKind::Fixed, {point.id}, QString::number(point.x, 'g', 17) + "," + QString::number(point.y, 'g', 17)});
+            s.constraints.append({nextConstraintId(s), ConstraintKind::Radius, {1}, QString::number(r, 'g', 17)});
+            s.constraints.append({nextConstraintId(s), ConstraintKind::Curvature, {0, 1}, "end,start,+"});
+            const auto result = solve(s, evaluator);
+            u.check(result.status != SketchStatus::Conflicting && result.residual < 1e-12, "closed solver end derivatives agree with sampled geometry for separate endpoint handles");
+            u.near(std::fabs(endCurvature(s, 0, true)), 1 / r, 1e-9, "sampled closed end curvature satisfies solved circle constraint");
+        }
+    }
+    {
+        Sketch s;
+        s.points = {{0, 0, 0}, {1, 4, 2}, {2, 8, 0}};
+        s.entities = {spline(0, {0, 1, 2})};
+        SketchController controller(s, [](const NewParameters &) { return Evaluator(FluidDesign::empty()); },
+            [](const Sketch &, const QString &, int, const NewParameters &) {});
+        controller.setPixelsPerUnit(10);
+        controller.press({-3, -3}, Qt::NoModifier);
+        controller.move({11, 5}, Qt::NoModifier);
+        controller.release({11, 5}, Qt::NoModifier);
+        u.check(controller.view().selection.entities == QVector<int>{0}, "window select picks a spline fully inside");
+    }
     {
         // A line ending where a spline starts; Tangent turns the spline's
         // start toward the line while the line stays horizontal.
@@ -128,6 +161,20 @@ UNIT_SUITE(splineSketch)
         u.check(controller.sketch().entities.isEmpty() && controller.sketch().points.size() == 1, "deleting a fit point deletes the spline and its orphan points");
     }
     {
+        // This narrow excursion above y=0 is between the 32-step samples,
+        // but is sampled at t=1/64 and crosses the profile's horizontal edge.
+        const double peak = 1.0 / 64;
+        const double y0 = 0.0001 - peak * peak;
+        const double y1 = 0.0001 - (1 - peak) * (1 - peak);
+        Sketch s;
+        s.points = {{0, 0, y0}, {1, 1, y1}, {2, 1, 0}, {3, 0, 0},
+            {4, 1.0 / 3, y0 + 2 * peak / 3}, {5, 4.0 / 3, y1 - 2 * (1 - peak) / 3}};
+        s.entities = {spline(0, {0, 1}, {4, 5}), {1, EntityKind::Line, 1, 2},
+            {2, EntityKind::Line, 2, 3}, {3, EntityKind::Line, 3, 0}};
+        QStringList errors;
+        u.check(profiles(s, &errors).isEmpty() && errors.contains("profile crosses itself"), "64-per-piece crossing samples refuse an excursion missed by 32 intervals");
+    }
+    {
         // A closed four-point spline is a profile; its area is the exact
         // Bezier area; extruded, its volume is area x distance.
         Sketch s;
@@ -138,14 +185,21 @@ UNIT_SUITE(splineSketch)
         QStringList errors;
         const auto ps = profiles(s, &errors);
         u.check(ps.size() == 1 && errors.isEmpty(), "a closed spline is a profile: " + errors.join(';'));
+        // Independent power-basis antiderivative of (x y' - y x') / 2.
         double exact = 0;
-        for (const auto &piece : splineSegments(s, closed))
-            exact += cubicAreaTerm(piece);
+        for (const auto &piece : splineSegments(s, closed)) {
+            const QVector<QPointF> coefficients = {piece.p0, (piece.c0 - piece.p0) * 3,
+                (piece.c1 - piece.c0 * 2 + piece.p0) * 3,
+                piece.p1 - piece.c1 * 3 + piece.c0 * 3 - piece.p0};
+            for (int i = 0; i < 4; ++i)
+                for (int j = 1; j < 4; ++j)
+                    exact += cross(coefficients[i], coefficients[j]) * j / (2 * (i + j));
+        }
         double polygon = 0;
-        const auto samples = entitySamples(s, closed, 400);
+        const auto samples = entitySamples(s, closed, 2000);
         for (int i = 0; i + 1 < samples.size(); ++i)
             polygon += cross(samples[i], samples[i + 1]) / 2;
-        u.check(std::fabs(polygon - exact) < 1e-5 * std::fabs(exact), QString("closed spline area matches a fine polygon (%1 vs %2)").arg(polygon, 0, 'g', 12).arg(exact, 0, 'g', 12));
+        u.check(std::fabs(polygon - exact) < 1e-6 * std::fabs(exact), QString("closed spline area matches a fine polygon (%1 vs %2)").arg(polygon, 0, 'g', 12).arg(exact, 0, 'g', 12));
         FluidDesign d = FluidDesign::empty();
         d.units.length = "m";
         d.sketches = {s};
@@ -170,12 +224,35 @@ UNIT_SUITE(splineSketch)
         }
     }
     {
+        Sketch s;
+        s.id = "wallSketch";
+        s.points = {{0, 0, 0}, {1, 4, 0}, {2, 4, 3}, {3, 0, 3}};
+        s.entities = {spline(0, {0, 1, 2, 3, 0})};
+        FluidDesign d = FluidDesign::empty();
+        d.units.length = "m";
+        d.sketches = {s};
+        Feature wall;
+        wall.id = "wall";
+        wall.kind = FeatureKind::Extrude;
+        wall.role = Role::Wall;
+        wall.sketch = s.id;
+        wall.distance = "2";
+        wall.dims["profile_index"] = "0";
+        Feature liquid = wall;
+        liquid.id = "liquid";
+        liquid.role = Role::Liquid;
+        liquid.fluid = d.fluids[1].id;
+        d.features = {wall, liquid};
+        const auto generated = generate(d);
+        u.check(generated.errors.contains("spline walls need the R6 wall representation"), "Freeform wetted walls are explicitly refused before generation");
+    }
+    {
         // Revolve a profile with a spline side about the y axis line and
         // compare the volume with Simpson integration of pi rho^2 ds.
         Sketch s;
         s.id = "rv";
-        s.points = {{0, 0, 0}, {1, 0, 4}, {2, 2, 0}, {3, 3, 1.5}, {4, 2.5, 4}};
-        s.entities = {{0, EntityKind::Line, 1, 0}, {1, EntityKind::Line, 0, 2}, spline(2, {2, 3, 4}), {3, EntityKind::Line, 4, 1}};
+        s.points = {{0, 0, 0}, {1, 0, 4}, {2, 2, 0}, {3, 3, 1.5}, {4, 2.5, 4}, {5, 1.5, 2.5}};
+        s.entities = {{0, EntityKind::Line, 1, 0}, {1, EntityKind::Line, 0, 2}, spline(2, {2, 3, 5, 4}), {3, EntityKind::Line, 4, 1}};
         FluidDesign d = FluidDesign::empty();
         d.units.length = "m";
         d.sketches = {s};
@@ -196,12 +273,14 @@ UNIT_SUITE(splineSketch)
         const auto segments = splineSegments(s, s.entities[2]);
         const int n = 20000;
         double spl = 0;
-        for (int i = 0; i <= n; ++i) {
-            const double t = double(i) / n;
-            const double w = (i == 0 || i == n) ? 1 : (i % 2 ? 4 : 2);
-            const QPointF p = splinePoint(segments, t);
-            const QPointF dp = splineDerivative(segments, t);
-            spl += w * p.x() * p.x() * dp.y();
+        for (const auto &piece : segments) {
+            for (int i = 0; i <= n; ++i) {
+                const double t = double(i) / n;
+                const double w = (i == 0 || i == n) ? 1 : (i % 2 ? 4 : 2);
+                const QPointF p = cubicPoint(piece, t);
+                const QPointF dp = cubicDerivative(piece, t);
+                spl += w * p.x() * p.x() * dp.y();
+            }
         }
         spl /= 3.0 * n;
         // Line from (0,0) to (2,0): ds = 0 contributes nothing; line (2.5,4) to (0,4) likewise.

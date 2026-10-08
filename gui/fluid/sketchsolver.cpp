@@ -73,6 +73,8 @@ SolveResult solve(Sketch &s, const Evaluator &e, const SolveOptions &options) {
             if (i < sp.handles.size() && sp.handles[i] >= 0)
                 return scaled(point(sp.handles[i]) - point(sp.fit[i]), 3);
             if (closed) {
+                // Wrap the automatic tangent before overriding each fit entry
+                // with its own handle, including the separate closing entry.
                 const int n = count - 1;
                 return scaled(point(sp.fit[(i + 1) % n]) - point(sp.fit[(i + n - 1) % n]), 0.5);
             }

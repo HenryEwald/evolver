@@ -100,6 +100,12 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         if(s.role==Role::Liquid||s.role==Role::Gas){if(liquid)out.errors.append("single-body generation received multiple bodies");else {liquid=&s;feature=d.feature(s.feature);}}
         if(s.role==Role::Wall){const auto f=d.feature(s.feature);
             if(f->kind==FeatureKind::Ring)out.errors.append("torus walls are not wettable");
+            for (const auto &face : s.faces) {
+                if (face.surface.type == SurfaceType::Freeform) {
+                    out.errors.append("spline walls need the R6 wall representation");
+                    break;
+                }
+            }
         }
     }
     if(!liquid)out.errors.append("no liquid to generate");

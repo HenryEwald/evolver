@@ -163,6 +163,15 @@ QStringList danglingReferences(const Sketch &s)
             for (int id : e.handles)
                 ok &= id == -1 || !missingPoint(id);
             ok &= !e.fit.isEmpty() && e.a == e.fit.first() && e.b == e.fit.last();
+            QSet<int> seen;
+            const bool closed = e.a == e.b;
+            for (int i = 0; i < e.fit.size(); ++i) {
+                if (closed && i == e.fit.size() - 1)
+                    continue;
+                ok &= !seen.contains(e.fit[i]);
+                seen.insert(e.fit[i]);
+            }
+            ok &= !closed || seen.size() >= 3;
             if (!ok)
                 problems << name + " has missing or inconsistent fit or handle points";
         }
@@ -187,6 +196,19 @@ QStringList danglingReferences(const Sketch &s)
             const QVector<EntityKind> kinds = acceptedKinds(c.kind, j);
             if (!kinds.isEmpty() && !kinds.contains(e->kind))
                 problems << name + " refers to an entity of the wrong kind";
+        }
+        if (c.kind == ConstraintKind::Equal || c.kind == ConstraintKind::Tangent) {
+            const SketchEntity *a = findEntity(s, c.refs[0]);
+            const SketchEntity *b = findEntity(s, c.refs[1]);
+            if (a && b) {
+                const bool firstRound = a->kind == EntityKind::Arc || a->kind == EntityKind::Circle;
+                const bool secondRound = b->kind == EntityKind::Arc || b->kind == EntityKind::Circle;
+                const bool bothLines = a->kind == EntityKind::Line && b->kind == EntityKind::Line;
+                const bool spline = a->kind == EntityKind::Spline || b->kind == EntityKind::Spline;
+                const bool valid = c.kind == ConstraintKind::Equal ? bothLines || (firstRound && secondRound) : spline || (!bothLines && (firstRound || secondRound));
+                if (!valid)
+                    problems << name + " refers to entities of incompatible kinds";
+            }
         }
         if (c.kind == ConstraintKind::Curvature) {
             const SketchEntity *a = findEntity(s, c.refs[0]);
