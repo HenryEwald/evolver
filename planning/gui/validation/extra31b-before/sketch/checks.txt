@@ -1,0 +1,113 @@
+PASS real engine ready
+PASS real window exposed off desktop
+PASS real graphics context
+PASS real hardware OpenGL
+renderer NVIDIA GeForce RTX 5070 Laptop GPU/PCIe/SSE2 GL 4.6.0 NVIDIA 592.01
+PASS workspace control exists
+PASS new XY sketch
+activate start attempts 0 active 1 focus QOpenGLWidget ms 0
+PASS window active with focus at sketch start
+PASS new sketch has fixed origin zero
+PASS controller and viewport attached
+PASS HUD hidden while sketching
+FAIL tool state select start
+PASS tool state line start
+PASS tool state rectangle start
+PASS tool state circle start
+PASS tool state arc start
+PASS tool state dimension start
+FAIL one controller tool selected start
+PASS invalid perpendicular selection disabled with guidance
+PASS visible sketch group menu CREATE
+PASS reachable enabled menu action design.sketch_tool_line
+PASS production menu opened by pointer CREATE
+PASS sketch menu capture CREATE
+PASS tool state select visible menu
+FAIL tool state line visible menu
+PASS tool state rectangle visible menu
+PASS tool state circle visible menu
+PASS tool state arc visible menu
+PASS tool state dimension visible menu
+FAIL one controller tool selected visible menu
+PASS tool selection changes no document or Undo
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+PASS production visible ribbon action design.sketch_tool_select
+FAIL tool state select visible ribbon
+PASS tool state line visible ribbon
+PASS tool state rectangle visible ribbon
+PASS tool state circle visible ribbon
+PASS tool state arc visible ribbon
+PASS tool state dimension visible ribbon
+FAIL one controller tool selected visible ribbon
+PASS tool state select shortcut after ribbon
+FAIL tool state line shortcut after ribbon
+PASS tool state rectangle shortcut after ribbon
+PASS tool state circle shortcut after ribbon
+PASS tool state arc shortcut after ribbon
+PASS tool state dimension shortcut after ribbon
+FAIL one controller tool selected shortcut after ribbon
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+FAIL tool state select Escape
+PASS tool state line Escape
+PASS tool state rectangle Escape
+PASS tool state circle Escape
+PASS tool state arc Escape
+PASS tool state dimension Escape
+FAIL one controller tool selected Escape
+PASS natural sketch click inside viewport
+PASS one line cannot activate perpendicular
+PASS natural sketch click inside viewport
+PASS two pointer-selected lines enable perpendicular
+PASS visible sketch group menu CONSTRAINTS
+PASS reachable enabled menu action design.sketch_constraint_perpendicular
+PASS production menu opened by pointer CONSTRAINTS
+PASS sketch menu capture CONSTRAINTS
+usability perpendicular dot 8.0948581171469414e-10
+PASS visible menu solves perpendicular with one Undo at 1e-9
+PASS perpendicular interaction capture
+PASS production visible ribbon action design.undo
+PASS constraint Undo restores exact bytes
+FAIL tool state select Undo
+PASS tool state line Undo
+PASS tool state rectangle Undo
+PASS tool state circle Undo
+PASS tool state arc Undo
+PASS tool state dimension Undo
+FAIL one controller tool selected Undo
+PASS production visible ribbon action design.redo
+FAIL tool state select Redo
+PASS tool state line Redo
+PASS tool state rectangle Redo
+PASS tool state circle Redo
+PASS tool state arc Redo
+PASS tool state dimension Redo
+FAIL one controller tool selected Redo
+PASS new XY sketch
+activate start attempts 0 active 1 focus QOpenGLWidget ms 0
+PASS window active with focus at sketch start
+PASS new sketch has fixed origin zero
+PASS controller and viewport attached
+PASS HUD hidden while sketching
+PASS production visible ribbon action design.sketch_tool_circle
+PASS natural sketch click inside viewport
+PASS sketch move inside viewport
+PASS natural sketch click inside viewport
+PASS visible sketch group menu DIMENSION
+PASS reachable enabled menu action design.sketch_tool_dimension
+PASS production menu opened by pointer DIMENSION
+PASS sketch menu capture DIMENSION
+PASS tool state select dimension menu
+PASS tool state line dimension menu
+PASS tool state rectangle dimension menu
+PASS tool state circle dimension menu
+PASS tool state arc dimension menu
+FAIL tool state dimension dimension menu
+FAIL one controller tool selected dimension menu
+PASS natural sketch click inside viewport
+PASS natural sketch click inside viewport
+FAIL dimension placement immediately focuses value for typing
+FAIL visible menu diameter expression drives radius eight at 1e-12
+PASS diameter interaction capture
+RESULT FAIL
