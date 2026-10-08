@@ -1,5 +1,6 @@
 // gui/fluid/sketchannotate.cpp
 #include "sketchcontroller.h"
+#include "sketchgeom.h"
 #include <QHash>
 #include <cmath>
 
@@ -54,6 +55,15 @@ Frame frameOf(const Sketch &s, int entityId)
             }
         } else if (e.kind == EntityKind::Circle) {
             f.anchor = pointPosition(s, e.centre) + QPointF(0, e.radius);
+        } else if (e.kind == EntityKind::Spline) {
+            const QVector<CubicSegment> segments = splineSegments(s, e);
+            const QPointF d = splineDerivative(segments, 0.5);
+            const double l = std::hypot(d.x(), d.y());
+            f.anchor = splinePoint(segments, 0.5);
+            if (l > 0) {
+                f.tangent = d / l;
+                f.normal = QPointF(-f.tangent.y(), f.tangent.x());
+            }
         } else {
             const QPointF c = pointPosition(s, e.centre);
             const QPointF a = pointPosition(s, e.a) - c;

@@ -1,35 +1,20 @@
 // gui/fluid/sketchselect.cpp
 #include "sketchcontroller.h"
+#include "sketchgeom.h"
 #include <QSet>
 #include <cmath>
 
 namespace Fluid {
 namespace {
+// Window selection tests samples, so lines are subdivided like curves.
 QVector<QPointF> samplesOf(const Sketch &s, const SketchEntity &e)
 {
+    const QVector<QPointF> samples = entitySamples(s, e, 32);
+    if (e.kind != EntityKind::Line)
+        return samples;
     QVector<QPointF> out;
-    if (e.kind == EntityKind::Line) {
-        const QPointF a = pointPosition(s, e.a);
-        const QPointF b = pointPosition(s, e.b);
-        for (int i = 0; i <= 32; ++i)
-            out << a + (b - a) * (i / 32.0);
-        return out;
-    }
-    const QPointF c = pointPosition(s, e.centre);
-    double start = 0;
-    double sweep = 2 * M_PI;
-    if (e.kind == EntityKind::Arc) {
-        const QPointF a = pointPosition(s, e.a) - c;
-        const QPointF b = pointPosition(s, e.b) - c;
-        start = std::atan2(a.y(), a.x());
-        sweep = std::atan2(b.y(), b.x()) - start;
-        if (sweep <= 0)
-            sweep += 2 * M_PI;
-    }
-    for (int i = 0; i <= 64; ++i) {
-        const double t = start + sweep * i / 64;
-        out << c + QPointF(std::cos(t), std::sin(t)) * e.radius;
-    }
+    for (int i = 0; i <= 32; ++i)
+        out << samples[0] + (samples[1] - samples[0]) * (i / 32.0);
     return out;
 }
 }
@@ -44,7 +29,7 @@ void SketchController::selectPress(QPointF p)
             if (e.id != pick.entity)
                 continue;
             double best = INFINITY;
-            for (int id : {e.a, e.b, e.centre}) {
+            for (int id : entityPointIds(e)) {
                 if (id < 0 || !lastSolve.freePoints.contains(id))
                     continue;
                 const QPointF q = pointPosition(current, id);
@@ -128,7 +113,8 @@ void SketchController::selectRelease(QPointF p)
             for (const auto &e : current.entities) {
                 if (fullyInside.contains(e.id))
                     continue;
-                heldOutside << e.a << e.b << e.centre;
+                for (int id : entityPointIds(e))
+                    heldOutside << id;
             }
         }
         for (const auto &q : current.points) {
@@ -188,19 +174,30 @@ bool SketchController::deleteSelection()
     QSet<int> points(selection.points.begin(), selection.points.end());
     points.remove(0);
     QSet<int> entities(selection.entities.begin(), selection.entities.end());
-    for (const auto &e : after.entities)
-        if (points.contains(e.a) || points.contains(e.b) || points.contains(e.centre))
+    for (auto &e : after.entities) {
+        // R4: a deleted handle makes its tangent automatic again; a deleted
+        // fit point deletes its spline.
+        for (int &handle : e.handles)
+            if (points.contains(handle))
+                handle = -1;
+        bool uses = points.contains(e.a) || points.contains(e.b) || points.contains(e.centre);
+        for (int id : e.fit)
+            uses |= points.contains(id);
+        if (uses)
             entities.insert(e.id);
+    }
     QSet<int> orphans;
     for (const auto &e : after.entities)
         if (entities.contains(e.id))
-            orphans << e.a << e.b << e.centre;
+            for (int id : entityPointIds(e))
+                orphans << id;
     after.entities.removeIf([&](const SketchEntity &e) {
         return entities.contains(e.id);
     });
     QSet<int> stillUsed = {0};
     for (const auto &e : after.entities)
-        stillUsed << e.a << e.b << e.centre;
+        for (int id : entityPointIds(e))
+            stillUsed << id;
     for (int id : orphans)
         if (id >= 0 && !stillUsed.contains(id))
             points.insert(id);

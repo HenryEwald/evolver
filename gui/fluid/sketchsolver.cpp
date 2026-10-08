@@ -52,7 +52,7 @@ QString sketchStatusName(SketchStatus s) {
 SolveResult solve(Sketch &s, const Evaluator &e, const SolveOptions &options) {
     SolveResult result;Vector x;QMap<int,int> points,radii;QMap<int,SketchEntity> entities;
     for(const auto &p:s.points){if(points.contains(p.id)){result.status=SketchStatus::Conflicting;return result;}points[p.id]=x.size();x<<p.x<<p.y;}
-    for(const auto &en:s.entities){entities[en.id]=en;if(en.kind!=EntityKind::Line){radii[en.id]=x.size();x<<en.radius;}}
+    for(const auto &en:s.entities){entities[en.id]=en;if(en.kind==EntityKind::Arc||en.kind==EntityKind::Circle){radii[en.id]=x.size();x<<en.radius;}}
     const int n=x.size();result.freedoms=n;int owner=-1;
     auto rows=[&](const Vector &values){Rows out;QVector<D> vars;for(int i=0;i<n;++i){D a{values[i],Vector(n,0)};a.g[i]=1;vars.append(a);}
         auto constant=[&](double v){return D{v,Vector(n,0)};};
@@ -62,6 +62,100 @@ SolveResult solve(Sketch &s, const Evaluator &e, const SolveOptions &options) {
         auto radius=[&](int id){if(!radii.contains(id))throw std::runtime_error("circle required");return vars[radii[id]];};
         auto row=[&](D a){if(!std::isfinite(a.v))throw std::runtime_error("nonfinite residual");out.r.append(a.v);out.j.append(a.g);out.owners.append(owner);};
         auto dimension=[&](QString expr){QString why;auto v=e.value(expr,&why);if(!v)throw std::runtime_error("invalid dimension");return constant(*v);};
+        // R4: spline end geometry. A fit point's tangent is its handle,
+        // 3 (H - P), or the Catmull-Rom rule with quadratic ends (spline.h).
+        auto scaled = [&](P p, double k) {
+            return P{p.x * constant(k), p.y * constant(k)};
+        };
+        auto splineTangent = [&](const SketchEntity &sp, int i, auto &self) -> P {
+            const bool closed = sp.a == sp.b;
+            const int count = int(sp.fit.size());
+            if (i < sp.handles.size() && sp.handles[i] >= 0)
+                return scaled(point(sp.handles[i]) - point(sp.fit[i]), 3);
+            if (closed) {
+                const int n = count - 1;
+                return scaled(point(sp.fit[(i + 1) % n]) - point(sp.fit[(i + n - 1) % n]), 0.5);
+            }
+            if (count == 2)
+                return point(sp.fit[1]) - point(sp.fit[0]);
+            if (i == 0)
+                return scaled(point(sp.fit[1]) - point(sp.fit[0]), 2) - self(sp, 1, self);
+            if (i == count - 1)
+                return scaled(point(sp.fit[i]) - point(sp.fit[i - 1]), 2) - self(sp, i - 1, self);
+            return scaled(point(sp.fit[i + 1]) - point(sp.fit[i - 1]), 0.5);
+        };
+        struct End {
+            P at;
+            P d1;
+            P d2;
+        };
+        // First and second derivative of the spline piece at its start or
+        // end: B''(0) = 6 (P1 - P0) - 4 T0 - 2 T1, B''(1) = 6 (P0 - P1) + 2 T0 + 4 T1.
+        auto splineEnd = [&](const SketchEntity &sp, bool atEnd) {
+            const int count = int(sp.fit.size());
+            const int i0 = atEnd ? count - 2 : 0;
+            const P p0 = point(sp.fit[i0]);
+            const P p1 = point(sp.fit[i0 + 1]);
+            const P t0 = splineTangent(sp, i0, splineTangent);
+            const P t1 = splineTangent(sp, i0 + 1, splineTangent);
+            if (atEnd)
+                return End{p1, t1, scaled(p0 - p1, 6) + scaled(t0, 2) + scaled(t1, 4)};
+            return End{p0, t0, scaled(p1 - p0, 6) - scaled(t0, 4) - scaled(t1, 2)};
+        };
+        auto curvature = [&](const End &e) {
+            const D speed = length(e.d1);
+            return cross(e.d1, e.d2) / (speed * speed * speed);
+        };
+        // Which end of a spline a constraint means: "start" or "end" by
+        // position in the expression, else the end sharing a point id with
+        // the other entity.
+        auto chooseEnd = [&](const SketchConstraint &c, int index, const SketchEntity &sp, const SketchEntity &other) {
+            const QString word = c.expression.split(',').value(index).trimmed();
+            if (word == "start")
+                return false;
+            if (word == "end")
+                return true;
+            const QVector<int> shared = {other.a, other.b};
+            if (shared.contains(sp.b) && !shared.contains(sp.a))
+                return true;
+            if (shared.contains(sp.a))
+                return false;
+            throw std::runtime_error("spline end not shared");
+        };
+        auto splineJoin = [&](const SketchConstraint &c, bool withCurvature) {
+            SketchEntity first = entity(c.refs.value(0));
+            SketchEntity second = entity(c.refs.value(1));
+            int firstIndex = 0;
+            int secondIndex = 1;
+            if (first.kind != EntityKind::Spline) {
+                std::swap(first, second);
+                std::swap(firstIndex, secondIndex);
+            }
+            const End a = splineEnd(first, chooseEnd(c, firstIndex, first, second));
+            if (second.kind == EntityKind::Line) {
+                const P d = direction(second.id);
+                row(cross(d, a.d1) / (length(d) * length(a.d1)));
+                if (withCurvature)
+                    row(curvature(a));
+                return;
+            }
+            if (second.kind == EntityKind::Spline) {
+                const End b = splineEnd(second, chooseEnd(c, secondIndex, second, first));
+                row(cross(a.d1, b.d1) / (length(a.d1) * length(b.d1)));
+                if (withCurvature) {
+                    const double sign = c.expression.split(',').value(2).trimmed() == "-" ? -1 : 1;
+                    row(curvature(a) - curvature(b) * constant(sign));
+                }
+                return;
+            }
+            const P radial = a.at - point(second.centre);
+            row(dot(radial, a.d1) / (length(radial) * length(a.d1)));
+            if (withCurvature) {
+                const D r = radius(second.id);
+                const D k = curvature(a);
+                row(k * k - constant(1) / (r * r));
+            }
+        };
         // Arcs carry intrinsic endpoint incidence, even before user constraints.
         for(auto en:s.entities)if(en.kind==EntityKind::Arc){owner=-1;row(length(point(en.a)-point(en.centre))-radius(en.id));row(length(point(en.b)-point(en.centre))-radius(en.id));}
         for(const auto &c:s.constraints){
@@ -74,12 +168,17 @@ SolveResult solve(Sketch &s, const Evaluator &e, const SolveOptions &options) {
             case ConstraintKind::Horizontal:row(direction(ref(0)).y);break;
             case ConstraintKind::Vertical:row(direction(ref(0)).x);break;
             case ConstraintKind::Parallel:case ConstraintKind::Perpendicular:{auto a=direction(ref(0)),b=direction(ref(1));row((c.kind==ConstraintKind::Parallel?cross(a,b):dot(a,b))/(length(a)*length(b)));break;}
-            case ConstraintKind::Tangent:{auto a=entity(ref(0)),b=entity(ref(1));if(b.kind==EntityKind::Line)std::swap(a,b);
+            case ConstraintKind::Tangent:{auto a=entity(ref(0)),b=entity(ref(1));
+                if (a.kind == EntityKind::Spline || b.kind == EntityKind::Spline) {
+                    splineJoin(c, false);
+                    break;
+                }
+                if(b.kind==EntityKind::Line)std::swap(a,b);
                 if(a.kind==EntityKind::Line){auto d=direction(a.id);row(cross(d,point(b.centre)-point(a.a))/length(d)-radius(b.id)*constant(c.expression=="-"?-1:1));}
                 else {auto rr=radius(a.id)-radius(b.id);if(rr.v<0)rr=rr*constant(-1);row(length(point(a.centre)-point(b.centre))-(c.expression=="internal"?rr:radius(a.id)+radius(b.id)));}break;}
             case ConstraintKind::Equal:{auto a=entity(ref(0)),b=entity(ref(1));if(a.kind==EntityKind::Line&&b.kind==EntityKind::Line)row(length(direction(a.id))-length(direction(b.id)));else row(radius(a.id)-radius(b.id));break;}
             case ConstraintKind::Symmetric:{auto p=point(ref(0)),q=point(ref(1));auto a=entity(ref(2));auto d=direction(a.id);P mid{(p.x+q.x)/constant(2),(p.y+q.y)/constant(2)};row(cross(d,mid-point(a.a))/length(d));row(dot(q-p,d)/length(d));break;}
-            case ConstraintKind::PointOnEntity:{auto a=entity(ref(1));auto p=point(ref(0));if(a.kind==EntityKind::Line){auto d=direction(a.id);row(cross(d,p-point(a.a))/length(d));}else row(length(p-point(a.centre))-radius(a.id));break;}
+            case ConstraintKind::PointOnEntity:{auto a=entity(ref(1));if(a.kind==EntityKind::Spline)throw std::runtime_error("point on a spline");auto p=point(ref(0));if(a.kind==EntityKind::Line){auto d=direction(a.id);row(cross(d,p-point(a.a))/length(d));}else row(length(p-point(a.centre))-radius(a.id));break;}
             case ConstraintKind::Distance:case ConstraintKind::HorizontalDistance:case ConstraintKind::VerticalDistance:{auto p=point(ref(1))-point(ref(0));auto d=dimension(c.expression);if(c.kind==ConstraintKind::Distance&&d.v<=0)throw std::runtime_error("distance must be positive");row((c.kind==ConstraintKind::Distance?length(p):c.kind==ConstraintKind::HorizontalDistance?p.x:p.y)-d);break;}
             case ConstraintKind::Radius:case ConstraintKind::Diameter:{auto d=dimension(c.expression);if(d.v<=0)throw std::runtime_error("radius must be positive");row(radius(ref(0))*constant(c.kind==ConstraintKind::Diameter?2:1)-d);break;}
             case ConstraintKind::Angle:{auto a=direction(ref(0)),b=direction(ref(1));D r=angle(cross(a,b),dot(a,b))-dimension(c.expression)*constant(M_PI/180);r.v=std::remainder(r.v,2*M_PI);row(r);break;}
@@ -100,6 +199,9 @@ SolveResult solve(Sketch &s, const Evaluator &e, const SolveOptions &options) {
                 row(d.y);
                 break;
             }
+            case ConstraintKind::Curvature:
+                splineJoin(c, true);
+                break;
             case ConstraintKind::Collinear: {
                 const auto first = entity(ref(0));
                 const auto d = direction(first.id);

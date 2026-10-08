@@ -18,6 +18,37 @@ double crossOf(QPointF p, QPointF q)
     return p.x() * q.y() - p.y() * q.x();
 }
 
+// R4: "<end of first>,<end of second>,<sign>" for a spline join; the ends
+// are the ones sharing a point id. Empty when they share none. The sign
+// says whether the two curves run the same way through the join (+) or
+// meet head to head or tail to tail (-).
+QString splineJoinEnds(const Sketch &s, int firstId, int secondId)
+{
+    const SketchEntity *first = entityOf(s, firstId);
+    const SketchEntity *second = entityOf(s, secondId);
+    if (!first || !second)
+        return {};
+    const QVector<std::pair<int, QString>> firstEnds = {{first->a, "start"}, {first->b, "end"}};
+    QVector<std::pair<int, QString>> secondEnds = {{second->a, "start"}, {second->b, "end"}};
+    if (second->kind == EntityKind::Circle)
+        secondEnds.clear();
+    for (const auto &f : firstEnds)
+        for (const auto &g : secondEnds)
+            if (f.first == g.first && f.first >= 0) {
+                const QString sign = f.second == g.second ? "-" : "+";
+                return f.second + "," + g.second + "," + sign;
+            }
+    if (second->kind == EntityKind::Circle || second->kind == EntityKind::Arc) {
+        const QPointF c = pointPosition(s, second->centre);
+        for (const auto &f : firstEnds) {
+            const QPointF p = pointPosition(s, f.first);
+            if (std::fabs(std::hypot(p.x() - c.x(), p.y() - c.y()) - second->radius) <= 1e-9 * std::max(1.0, second->radius))
+                return f.second + ",start,+";
+        }
+    }
+    return {};
+}
+
 QString side(const Sketch &s, const SketchEntity &line, const SketchEntity &curve)
 {
     const QPointF a = pointPosition(s, line.a);
@@ -70,14 +101,21 @@ QVector<SketchConstraint> inferLine(const Sketch &s, int lineId, const Snap &sta
         result << SketchConstraint{next++, ConstraintKind::Vertical, {lineId}, {}};
         aligned = true;
     }
+    // R4: a point cannot be held on a spline (only its fit points can be
+    // constrained), so on-curve and intersection snaps to splines infer nothing.
+    auto onCurve = [&](int pointId, int entityId) {
+        const SketchEntity *curve = entityOf(s, entityId);
+        if (!curve || curve->kind != EntityKind::Spline)
+            result << SketchConstraint{next++, ConstraintKind::PointOnEntity, {pointId, entityId}, {}};
+    };
     auto attach = [&](const Snap &snap, int pointId) {
         if (snap.kind == SnapKind::OnCurve) {
-            result << SketchConstraint{next++, ConstraintKind::PointOnEntity, {pointId, snap.entityId}, {}};
+            onCurve(pointId, snap.entityId);
         } else if (snap.kind == SnapKind::Midpoint) {
             result << SketchConstraint{next++, ConstraintKind::Midpoint, {pointId, snap.entityId}, {}};
         } else if (snap.kind == SnapKind::Intersection) {
-            result << SketchConstraint{next++, ConstraintKind::PointOnEntity, {pointId, snap.entityId}, {}};
-            result << SketchConstraint{next++, ConstraintKind::PointOnEntity, {pointId, snap.otherEntityId}, {}};
+            onCurve(pointId, snap.entityId);
+            onCurve(pointId, snap.otherEntityId);
         } else if (snap.kind == SnapKind::Tangent) {
             const SketchEntity *curve = entityOf(s, snap.entityId);
             if (!curve)
@@ -107,17 +145,20 @@ QVector<SketchConstraint> constraintsForSelection(const Sketch &s, ConstraintKin
     int next = firstId;
     QVector<int> lines;
     QVector<int> curves;
+    QVector<int> splines;
     for (int id : selection.entities) {
         const SketchEntity *e = entityOf(s, id);
         if (!e)
             continue;
         if (e->kind == EntityKind::Line)
             lines << id;
+        else if (e->kind == EntityKind::Spline)
+            splines << id;
         else
             curves << id;
     }
     const QVector<int> &points = selection.points;
-    const int count = int(points.size() + lines.size() + curves.size());
+    const int count = int(points.size() + lines.size() + curves.size() + splines.size());
     auto refuse = [&](const QString &text) {
         if (why)
             *why = text;
@@ -126,6 +167,23 @@ QVector<SketchConstraint> constraintsForSelection(const Sketch &s, ConstraintKin
     auto add = [&](ConstraintKind k, QVector<int> refs, const QString &expression = {}) {
         result << SketchConstraint{next++, k, refs, expression};
     };
+    if (!splines.isEmpty() && kind != ConstraintKind::Tangent && kind != ConstraintKind::Curvature)
+        return refuse("Splines take tangent and curvature constraints; constrain their fit points for the rest");
+    if (kind == ConstraintKind::Tangent || kind == ConstraintKind::Curvature) {
+        if (splines.isEmpty() && kind == ConstraintKind::Curvature)
+            return refuse("Select a spline and a line, arc, circle or spline that meets it");
+        if (!splines.isEmpty()) {
+            if (count != 2 || !points.isEmpty())
+                return refuse("Select a spline and a line, arc, circle or spline that meets it");
+            const int first = splines[0];
+            const int second = splines.size() == 2 ? splines[1] : (lines.isEmpty() ? curves.value(0) : lines[0]);
+            const QString ends = splineJoinEnds(s, first, second);
+            if (ends.isEmpty())
+                return refuse("The spline must share an end point with the other curve");
+            add(kind, {first, second}, ends);
+            return result;
+        }
+    }
     switch (kind) {
     case ConstraintKind::Horizontal:
     case ConstraintKind::Vertical:

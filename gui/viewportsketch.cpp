@@ -1,5 +1,6 @@
 #include "viewport.h"
 #include "fluid/profiles.h"
+#include "fluid/sketchgeom.h"
 #include "fluid/vecmath.h"
 #include "theme.h"
 #include <QPainter>
@@ -24,6 +25,7 @@ QString glyphIcon(Fluid::ConstraintKind kind)
     case ConstraintKind::Midpoint: return "ev-c-midpoint";
     case ConstraintKind::Concentric: return "ev-c-concentric";
     case ConstraintKind::Collinear: return "ev-c-collinear";
+    case ConstraintKind::Curvature: return "ev-c-curvature";
     default: return "ev-c-coincident";
     }
 }
@@ -186,10 +188,14 @@ void Viewport::paintSketch(QPainter &painter)
         }
     }
     painter.setBrush(Qt::NoBrush);
+    const QColor projected("#c9a2f2");
     for(const auto &entity:sketch.entities) {
         QColor color=constrained;
-        if(status.freePoints.contains(entity.a) || status.freePoints.contains(entity.b) || status.freePoints.contains(entity.centre))
-            color=free;
+        for(int id:entityPointIds(entity))
+            if(status.freePoints.contains(id) && !entity.handles.contains(id))
+                color=free;
+        if(entity.projected)
+            color=projected;
         if(entity.construction)
             color=construction;
         if(conflictingEntities.contains(entity.id) || conflictingPoints.contains(entity.a) ||
@@ -201,10 +207,25 @@ void Viewport::paintSketch(QPainter &painter)
             width=2.5;
         }
         painter.setPen(QPen(color,width,entity.construction?Qt::DashLine:Qt::SolidLine));
-        ProfileSegment segment{entity.kind,points.value(entity.a),points.value(entity.b),points.value(entity.centre),entity.radius,true};
-        if(entity.kind==EntityKind::Circle)
-            segment.a=segment.b=segment.centre+QPointF(entity.radius,0);
-        painter.drawPolyline(sampled(segment));
+        QPolygonF polyline;
+        for(const auto &p:entitySamples(sketch,entity,48))
+            polyline.append(sketchPixel(p));
+        painter.drawPolyline(polyline);
+        // R4: spline tangent handles, a thin line from the fit point to a diamond.
+        for(int i=0;i<entity.handles.size();++i) {
+            if(entity.handles[i]<0)
+                continue;
+            const auto from=sketchPixel(points.value(entity.fit.value(i)));
+            const auto to=sketchPixel(points.value(entity.handles[i]));
+            painter.save();
+            painter.setPen(QPen(pending,1));
+            painter.drawLine(from,to);
+            painter.translate(to);
+            painter.rotate(45);
+            painter.setBrush(pending);
+            painter.drawRect(QRectF(-3,-3,6,6));
+            painter.restore();
+        }
     }
     for(const auto &point:sketch.points) {
         if (!sketchShowPoints)

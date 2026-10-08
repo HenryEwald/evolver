@@ -38,8 +38,11 @@ void SketchController::dimensionClick(QPointF p)
                 return;
             }
         }
+        const SketchEntity *picked = pick.entity >= 0 ? entityIn(current, pick.entity) : nullptr;
         if (pick.point >= 0)
             dimensionPoints << pick.point;
+        else if (picked && picked->kind == EntityKind::Spline)
+            shown.message = "Dimension a spline through its fit points";
         else if (pick.entity >= 0)
             dimensionEntities << pick.entity;
         else
@@ -101,7 +104,7 @@ std::optional<SketchConstraint> SketchController::dimensionConstraint(const QStr
     }
     if (dimensionEntities.size() == 1) {
         const SketchEntity *e = entityIn(current, dimensionEntities[0]);
-        if (!e)
+        if (!e || e->kind == EntityKind::Spline)
             return std::nullopt;
         if (e->kind == EntityKind::Line) {
             c.refs = {e->a, e->b};

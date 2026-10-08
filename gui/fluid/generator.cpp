@@ -126,6 +126,9 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         const auto &face=liquid->faces[fi];
         for(const auto &wall:solids)if(wall.role==Role::Wall)for(const auto &wf:wall.faces) {
             if(face.surface.type!=wf.surface.type)continue;
+            // R4: spline faces are sampled patches; walls of revolution made
+            // from splines get an exact representation in R6.
+            if(face.surface.type==SurfaceType::Freeform)continue;
             const bool curved=face.surface.type!=SurfaceType::Plane;
             if(!curved) {
                 if(dot(face.outward,wf.outward)>-1+1e-9||std::fabs(dot(face.surface.point-wf.surface.point,wf.outward))>tolerance)continue;

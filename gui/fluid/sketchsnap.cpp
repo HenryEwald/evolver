@@ -1,5 +1,6 @@
 // gui/fluid/sketchsnap.cpp
 #include "sketchsnap.h"
+#include "sketchgeom.h"
 #include <QMap>
 #include <QSet>
 #include <algorithm>
@@ -15,6 +16,7 @@ struct Curve {
     QPointF b;
     QPointF centre;
     double radius = 0;
+    QVector<QPointF> poly;   // Spline: sampled polyline (R4)
 };
 
 double distance(QPointF p, QPointF q)
@@ -40,7 +42,7 @@ double angleAbout(QPointF p, QPointF centre)
 
 bool withinCurve(const Curve &c, QPointF p)
 {
-    if (c.kind == EntityKind::Circle)
+    if (c.kind == EntityKind::Circle || c.kind == EntityKind::Spline)
         return true;
     if (c.kind == EntityKind::Line) {
         const QPointF d = c.b - c.a;
@@ -57,8 +59,24 @@ bool withinCurve(const Curve &c, QPointF p)
     return at <= sweep + 1e-9;
 }
 
+QPointF nearestOnSegment(QPointF a, QPointF b, QPointF p)
+{
+    const QPointF d = b - a;
+    const double t = std::clamp(dot(p - a, d) / std::max(dot(d, d), 1e-300), 0.0, 1.0);
+    return a + d * t;
+}
+
 QPointF nearestOn(const Curve &c, QPointF p)
 {
+    if (c.kind == EntityKind::Spline) {
+        QPointF best = c.poly.value(0);
+        for (int i = 0; i + 1 < c.poly.size(); ++i) {
+            const QPointF q = nearestOnSegment(c.poly[i], c.poly[i + 1], p);
+            if (distance(q, p) < distance(best, p))
+                best = q;
+        }
+        return best;
+    }
     if (c.kind == EntityKind::Line) {
         const QPointF d = c.b - c.a;
         const double t = std::clamp(dot(p - c.a, d) / std::max(dot(d, d), 1e-300), 0.0, 1.0);
@@ -74,8 +92,46 @@ QPointF nearestOn(const Curve &c, QPointF p)
     return distance(p, c.a) <= distance(p, c.b) ? c.a : c.b;
 }
 
+QVector<QPointF> intersections(const Curve &u, const Curve &v);
+
+// A spline meets another curve where one of its polyline pieces does.
+QVector<QPointF> splineIntersections(const Curve &spline, const Curve &other)
+{
+    QVector<QPointF> result;
+    for (int i = 0; i + 1 < spline.poly.size(); ++i) {
+        Curve piece;
+        piece.kind = EntityKind::Line;
+        piece.a = spline.poly[i];
+        piece.b = spline.poly[i + 1];
+        QVector<QPointF> found;
+        if (other.kind == EntityKind::Spline) {
+            for (int j = 0; j + 1 < other.poly.size(); ++j) {
+                Curve second;
+                second.kind = EntityKind::Line;
+                second.a = other.poly[j];
+                second.b = other.poly[j + 1];
+                found += intersections(piece, second);
+            }
+        } else {
+            found = intersections(piece, other);
+        }
+        for (const QPointF &p : found) {
+            bool fresh = true;
+            for (const QPointF &q : result)
+                fresh &= distance(p, q) > 1e-12 * std::max(1.0, std::hypot(p.x(), p.y()));
+            if (fresh)
+                result << p;
+        }
+    }
+    return result;
+}
+
 QVector<QPointF> intersections(const Curve &u, const Curve &v)
 {
+    if (u.kind == EntityKind::Spline)
+        return splineIntersections(u, v);
+    if (v.kind == EntityKind::Spline)
+        return splineIntersections(v, u);
     QVector<QPointF> raw;
     auto lineCircle = [&raw](const Curve &line, const Curve &circle) {
         const QPointF d = line.b - line.a;
@@ -122,7 +178,7 @@ QVector<QPointF> intersections(const Curve &u, const Curve &v)
 QVector<QPointF> tangentPoints(const Curve &c, QPointF from)
 {
     QVector<QPointF> result;
-    if (c.kind == EntityKind::Line)
+    if (c.kind == EntityKind::Line || c.kind == EntityKind::Spline)
         return result;
     const QPointF r = from - c.centre;
     const double d = std::hypot(r.x(), r.y());
@@ -154,6 +210,8 @@ QVector<Curve> curvesOf(const Sketch &s, int ignore)
         c.a = points.value(e.a);
         c.b = points.value(e.b);
         c.centre = points.value(e.centre);
+        if (e.kind == EntityKind::Spline)
+            c.poly = entitySamples(s, e, 32);
         result << c;
     }
     return result;
@@ -203,15 +261,19 @@ Snap findSnap(const Sketch &s, const SnapQuery &query, const SnapSettings &setti
     QSet<int> centres;
     QSet<int> used;
     for (const auto &e : s.entities) {
-        used << e.a << e.b << e.centre;
+        for (int id : entityPointIds(e))
+            used << id;
         if (e.id == query.ignoreEntity)
             continue;
-        if (e.kind != EntityKind::Circle) {
+        if (e.kind == EntityKind::Line || e.kind == EntityKind::Arc) {
             endpoints << e.a;
             endpoints << e.b;
         }
-        if (e.kind != EntityKind::Line)
+        if (e.kind == EntityKind::Arc || e.kind == EntityKind::Circle)
             centres << e.centre;
+        // R4: every fit point of a spline is an endpoint; handles are not targets.
+        for (int id : e.fit)
+            endpoints << id;
     }
     for (const auto &p : s.points)
         if (!used.contains(p.id))
