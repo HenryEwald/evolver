@@ -534,7 +534,7 @@ void Shell::buildDesignWorkspace()
     connect(tree,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem *item) {
         designSelection=item?item->data(0,Qt::UserRole).toString():QString();
         if(commandDialog) {
-            const auto routed=Fluid::routeBrowserSelection(commandDialog->session().kind(),design,commandDialog->session().context(),designSelection);
+            const auto routed=Fluid::routeBrowserSelection(commandDialog->session().kind(),design,commandDialog->session().context(),designSelection,sketchProfileIndex);
             if(routed)
                 commandDialog->setContext(*routed);
         }

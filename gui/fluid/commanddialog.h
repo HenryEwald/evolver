@@ -39,6 +39,8 @@ private:
     QLabel *measurement = nullptr;
     QPushButton *ok = nullptr;
     QString selecting;
+    bool closing = false;
+    bool finishedOnce = false;
     QMap<QString, QPushButton *> selectionBoxes;
     void buildRows();
     void addRow(const Fluid::CommandField &);

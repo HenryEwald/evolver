@@ -70,12 +70,14 @@ void Shell::pickDesignFace(const Fluid::DesignPick &pick)
         updateDatafileScene();
         return;
     }
-    if(commandDialog) {
-        const QString key=commandDialog->activeSelection();
-        if(key.isEmpty())return;
+    const QString key=commandDialog?commandDialog->activeSelection():QString();
+    if(!key.isEmpty()) {
         QString why;
         const auto routed=Fluid::routePick(commandDialog->session().kind(),key,design,commandDialog->session().context(),{pick.feature,pick.face},&why);
-        if(!routed){statusBar()->showMessage(why);return;}
+        if(!routed) {
+            statusBar()->showMessage(why);
+            return;
+        }
         commandDialog->setContext(*routed);
         return;
     }
@@ -823,12 +825,23 @@ void Shell::refreshDesignGhosts()
 // The Fluid setup panel's own Fill tank form; the ribbon opens the dialog.
 bool Shell::fillTankFromPanel()
 {
-    const auto tanks=findChild<QComboBox *>("designFillTank"),fluids=findChild<QComboBox *>("designFillFluid");
+    const auto tanks=findChild<QComboBox *>("designFillTank");
+    const auto fluids=findChild<QComboBox *>("designFillFluid");
     const auto height=findChild<QLineEdit *>("designFillHeight");
     const auto fraction=findChild<QCheckBox *>("designFillFraction");
-    if(!tanks||!fluids||!height||!fraction)return false;
-    QString why;auto fill=Fluid::tankFill(design,tanks->currentData().toString(),fluids->currentData().toString(),height->text(),fraction->isChecked(),&why);
-    if(!fill){statusBar()->showMessage(why);return false;}auto after=design;after.features.append(*fill);designSelection=fill->id;applyDesignEdit(after,"Fill tank");return true;
+    if(!tanks||!fluids||!height||!fraction)
+        return false;
+    QString why;
+    auto fill=Fluid::tankFill(design,tanks->currentData().toString(),fluids->currentData().toString(),height->text(),fraction->isChecked(),&why);
+    if(!fill) {
+        statusBar()->showMessage(why);
+        return false;
+    }
+    auto after=design;
+    after.features.append(*fill);
+    designSelection=fill->id;
+    applyDesignEdit(after,"Fill tank");
+    return true;
 }
 
 // Opens the command dialog an action stands for, over the Design viewport.
@@ -846,7 +859,7 @@ bool Shell::openCommandDialog(const QString &actionId)
         viewport->designRotate=*kind==Fluid::CommandKind::Rotate;
         viewport->update();
     }
-    const auto context=Fluid::initialContext(*kind,design,designSelection);
+    const auto context=Fluid::initialContext(*kind,design,designSelection,sketchProfileIndex);
     if((*kind==Fluid::CommandKind::FillTank)&&context.feature.isEmpty()){
         statusBar()->showMessage("Add a tank first");
         return false;
@@ -858,6 +871,9 @@ bool Shell::openCommandDialog(const QString &actionId)
         if(accepted&&!created.isEmpty()&&design.feature(created))
             designSelection=created;
         renderDesign();
+        // The first feature frames the view, as the immediate Create did.
+        if(accepted&&design.features.size()==1)
+            viewport->fit();
     };
     return true;
 }

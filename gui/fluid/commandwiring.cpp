@@ -25,10 +25,10 @@ bool isSweep(CommandKind kind)
     return kind == CommandKind::Extrude || kind == CommandKind::Revolve;
 }
 // The first profile of the sketch; an open chain when it has no closed profile.
-void useSketch(CommandKind kind, const FluidDesign &d, CommandContext &c, const Id &id)
+void useSketch(CommandKind kind, const FluidDesign &d, CommandContext &c, const Id &id, int profileIndex)
 {
     c.sketch = id;
-    c.profileIndex = 0;
+    c.profileIndex = profileIndex;
     c.profileOpen = false;
     const Sketch *sketch = sketchById(d, id);
     if (!sketch)
@@ -64,12 +64,12 @@ std::optional<CommandKind> commandForAction(const QString &id)
     return map.value(id);
 }
 
-CommandContext initialContext(CommandKind kind, const FluidDesign &d, const Id &selection)
+CommandContext initialContext(CommandKind kind, const FluidDesign &d, const Id &selection, int profileIndex)
 {
     CommandContext c;
     if (isSweep(kind)) {
         if (sketchById(d, selection))
-            useSketch(kind, d, c, selection);
+            useSketch(kind, d, c, selection, profileIndex);
         return c;
     }
     if (!takesFeature(kind))
@@ -137,23 +137,15 @@ std::optional<CommandContext> routePick(CommandKind kind, const QString &key, co
     return refuse("Choose this in the Browser");
 }
 
-std::optional<CommandContext> routeBrowserSelection(CommandKind kind, const FluidDesign &d, const CommandContext &context, const Id &selected)
+std::optional<CommandContext> routeBrowserSelection(CommandKind kind, const FluidDesign &d, const CommandContext &context, const Id &selected,
+                                                    int profileIndex)
 {
     CommandContext c = context;
     if (isSweep(kind) && sketchById(d, selected)) {
         c.axisEntity = -1;
         c.axisRef.clear();
-        useSketch(kind, d, c, selected);
+        useSketch(kind, d, c, selected, profileIndex);
         return c;
-    }
-    if (kind == CommandKind::Revolve) {
-        for (const auto &axis : d.axes) {
-            if (axis.id == selected) {
-                c.axisRef = selected;
-                c.axisEntity = -1;
-                return c;
-            }
-        }
     }
     const Feature *feature = d.feature(selected);
     if (!feature || !takesFeature(kind) || (kind == CommandKind::FillTank && !isTank(*feature)))

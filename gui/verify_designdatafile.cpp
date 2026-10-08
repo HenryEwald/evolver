@@ -154,6 +154,7 @@ int verifyDesignDatafile(Shell &shell, Engine &engine, const QString &directory)
             QTest::mouseClick(button, Qt::LeftButton);
         if (shell.commandDialog)
             shell.commandDialog->accept();
+        check(!shell.commandDialog, "OK clears the active command dialog, so the next pick selects normally: " + id);
     }
     // Gravity requires contact support: use the production Place on face operation.
     QStringList placementProblems;

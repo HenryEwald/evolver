@@ -11,12 +11,14 @@ namespace Fluid {
 // The command a ribbon ActionSpec id opens, or nothing for an immediate action.
 std::optional<CommandKind> commandForAction(const QString &actionId);
 // The dialog's starting context from the selected Design item.
-CommandContext initialContext(CommandKind, const FluidDesign &, const Id &selection);
+// `profileIndex` is the sketch profile the user last chose (Shell::sketchProfileIndex).
+CommandContext initialContext(CommandKind, const FluidDesign &, const Id &selection, int profileIndex = 0);
 // A viewport face pick for the selection box `key`; nothing, with the reason in `why`, when it does not fit.
 std::optional<CommandContext> routePick(CommandKind, const QString &key, const FluidDesign &, const CommandContext &,
                                         const PickedFace &, QString *why);
-// A Browser selection (sketch, construction axis or feature) for whichever box it fits; nothing when none does.
-std::optional<CommandContext> routeBrowserSelection(CommandKind, const FluidDesign &, const CommandContext &, const Id &selected);
+// A Browser selection (sketch or feature) for whichever box it fits; nothing when none does.
+std::optional<CommandContext> routeBrowserSelection(CommandKind, const FluidDesign &, const CommandContext &, const Id &selected,
+                                                    int profileIndex = 0);
 // The faces (feature, index) or whole features (index -1) the viewport highlights for this context.
 QVector<PickedFace> highlightedFaces(CommandKind, const CommandContext &);
 // Measure over the two picked faces, in the design's length unit; nothing with the reason in `why`.

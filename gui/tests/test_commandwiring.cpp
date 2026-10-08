@@ -115,12 +115,30 @@ UNIT_SUITE(commandWiring) {
         axis.id = Authoring::newAuthorId();
         axis.name = "Spin";
         axis.point = { "0", "0", "0" };
-        axis.direction = { "0", "0", "1" };
+        axis.direction = { "0", "1", "0" };
         d.axes.append(axis);
-        auto a = r ? routeBrowserSelection(CommandKind::Revolve, d, *r, axis.id) : std::nullopt;
-        u.check(a && a->axisRef == axis.id && a->axisEntity < 0 && a->sketch == sketch, "a Browser axis replaces the line");
-        u.check(!routeBrowserSelection(CommandKind::Extrude, d, {}, axis.id), "an axis does not fit Extrude");
+        u.check(!routeBrowserSelection(CommandKind::Revolve, d, *r, axis.id), "the Browser selects no axis");
+        // The Axis choice lists the sketch line and each construction axis; the choice maps to the feature.
+        QString why;
+        bool listed = false;
+        for (const auto &f : commandFields(CommandKind::Revolve, d, *r)) {
+            if (f.key == "axis")
+                listed = f.type == CommandField::Choice && f.choices == QStringList({ "Sketch line", "Spin" }) && f.value == "Sketch line";
+        }
+        u.check(listed, "Revolve lists the sketch line and each construction axis");
+        auto byLine = applyCommand(d, CommandKind::Revolve, {}, *r, &why);
+        u.check(byLine && byLine->features.last().axisEntity == 4 && byLine->features.last().axisRef.isEmpty(), "Sketch line maps to the construction line");
+        auto byAxis = applyCommand(d, CommandKind::Revolve, { { "axis", "Spin" } }, *r, &why);
+        u.check(byAxis && byAxis->features.last().axisRef == axis.id && byAxis->features.last().axisEntity < 0, "an axis name maps to axisRef");
+        auto bare = d;
+        bare.sketches.last().entities.removeLast();
+        CommandContext none;
+        none.sketch = sketch;
+        auto noLine = applyCommand(bare, CommandKind::Revolve, {}, none, &why);
+        u.check(!noLine && why.contains("axis"), "Sketch line without a construction line is refused");
         u.check(initialContext(CommandKind::Extrude, d, sketch).sketch == sketch, "a selected sketch starts Extrude");
+        u.check(initialContext(CommandKind::Extrude, d, sketch, 1).profileIndex == 1, "the current sketch profile choice seeds Extrude");
+        u.check(routeBrowserSelection(CommandKind::Revolve, d, {}, sketch, 2)->profileIndex == 2, "the profile choice seeds a Browser sketch");
         u.check(!routeBrowserSelection(CommandKind::Box, d, {}, drop), "a primitive takes no Browser selection");
     }
     // Revolve shows the wall representation choice, disabled until Task 53.

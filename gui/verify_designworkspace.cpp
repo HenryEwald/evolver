@@ -134,7 +134,7 @@ int verifyDesignWorkspace(Shell &shell,Engine &engine,const QString &directory)
     check(role&&role->currentText()=="Liquid"&&fluid&&fluid->currentText()=="Water","box Liquid / Water controls");
     select(plate);role=shell.findChild<QComboBox *>("designProperty_role");check(role&&role->currentText()=="Wall","plate Wall control");
     const auto water=shell.design.fluids[1].id;edit("designProperty_theta_"+water,"60");
-    auto expected=initial;Fluid::Feature ep;ep.id=plate;ep.name="Plate 1";ep.kind=Fluid::FeatureKind::Plate;ep.role=Fluid::Role::Wall;ep.fluid=water;ep.dims={{"width","4"},{"depth","4"},{"thickness","0.10000000000000001"}};
+    auto expected=initial;Fluid::Feature ep;ep.id=plate;ep.name="Plate 1";ep.kind=Fluid::FeatureKind::Plate;ep.role=Fluid::Role::Wall;ep.dims={{"width","4"},{"depth","4"},{"thickness","0.1"}};
     Fluid::Feature eb;eb.id=box;eb.name="Box 2";eb.fluid=water;eb.dims={{"width","1"},{"depth","1"},{"height","1"}};
     expected.features={ep,eb};expected.angles={{water,plate,"60"}};
     check(masked(shell.design.toJson())==masked(expected.toJson()),"document JSON equals independent expected object (ids masked)");

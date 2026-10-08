@@ -11,6 +11,7 @@ using Field = CommandField;
 struct DimSpec {
     QString key, label, value;
 };
+const QString sketchLineChoice = "Sketch line";
 QString kindLabel(CommandKind kind)
 {
     switch (kind) {
@@ -174,9 +175,13 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
             out.append(field("angle", "Angle (degrees)", e ? e->revolveDegrees : "360"));
             const bool refAxis = e ? e->axisEntity < 0 && !e->axisRef.isEmpty() : !c.axisRef.isEmpty() && c.axisEntity < 0;
             const Id ref = e ? e->axisRef : c.axisRef;
-            const int entity = e ? e->axisEntity : c.axisEntity;
             const auto *axis = byId(d.axes, ref);
-            out.append(field("axis", "Axis", refAxis && axis ? axis->name : entity >= 0 ? QString("Line %1").arg(entity) : QString(), Field::Selection));
+            // The sketch's construction line, or any construction axis of the design by name.
+            QStringList axisChoices = { sketchLineChoice };
+            for (const auto &a : d.axes) {
+                axisChoices.append(a.name);
+            }
+            out.append(field("axis", "Axis", refAxis && axis ? axis->name : sketchLineChoice, Field::Choice, axisChoices));
             // Task 53 maps Feature::wallSurface and enables this row; until then applyCommand ignores it.
             out.append(field("wall_representation", "Wall representation", "Auto", Field::Choice, { "Auto" }));
         }
@@ -340,6 +345,21 @@ std::optional<FluidDesign> applySweep(const FluidDesign &d, CommandKind kind, co
         f.profileOpen = c.profileOpen;
         f.axisEntity = c.axisEntity;
         f.axisRef = c.axisRef;
+    }
+    if (kind == CommandKind::Revolve) {
+        // The Axis choice: a construction axis by name, or the sketch's construction line.
+        const QString choice = v.get("axis");
+        f.axisRef = Id();
+        for (const auto &a : d.axes) {
+            if (a.name == choice) {
+                f.axisRef = a.id;
+            }
+        }
+        if (!f.axisRef.isEmpty()) {
+            f.axisEntity = -1;
+        } else {
+            f.axisEntity = c.axisEntity >= 0 ? c.axisEntity : old ? old->axisEntity : -1;
+        }
     }
     if (!byId(d.sketches, f.sketch)) {
         return refuse(why, "Choose a sketch profile");

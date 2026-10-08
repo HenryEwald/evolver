@@ -258,12 +258,14 @@ void CommandDialog::refresh()
 
 void CommandDialog::refreshPreview()
 {
-    if (isVisible())
+    if (isVisible() && !closing)
         refresh();
 }
 
 void CommandDialog::accept()
 {
+    if (finishedOnce)
+        return;
     if (state.kind() == Fluid::CommandKind::Measure) {
         finish(true);
         return;
@@ -280,6 +282,8 @@ void CommandDialog::accept()
         reason->show();
         return;
     }
+    // The edit renders the document; the proposal must not be drawn again over it.
+    closing = true;
     shell->applyDesignEdit(*after, state.title());
     finish(true);
 }
@@ -291,6 +295,12 @@ void CommandDialog::reject()
 
 void CommandDialog::finish(bool accepted)
 {
+    if (finishedOnce)
+        return;
+    finishedOnce = true;
+    closing = true;
+    if (shell->commandDialog == this)
+        shell->commandDialog = nullptr;
     shell->endDesignPreview();
     hide();
     if (finished)
