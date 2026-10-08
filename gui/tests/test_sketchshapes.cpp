@@ -153,6 +153,8 @@ UNIT_SUITE(sketchShapes)
                 arc = &e;
         u.check(arc && distance(pointAt(h.latest, arc->centre), {10, 5}) < 1e-12 && std::fabs(arc->radius - 5) < 1e-12, "tangent arc centre and radius");
         u.check(h.has(ConstraintKind::Tangent) && h.consistent(), "tangent arc carries a tangent constraint");
+        Sketch probe = h.latest;
+        u.check(solve(probe, Evaluator(h.design)).status != SketchStatus::Redundant, "a tangent arc is not Redundant");
         Harness off;
         off.controller.setTool(SketchTool::TangentArc);
         off.click({3, 3});
@@ -200,7 +202,7 @@ UNIT_SUITE(sketchShapes)
         h.click({0, 0});
         h.click({20, 0});
         h.click({10, 3});
-        u.check(h.commits == 1 && h.count(EntityKind::Arc) == 2 && h.count(EntityKind::Line) == 7 && h.count(EntityKind::Line, true) == 5, "slot: two lines, two arcs, a centre line and four construction radii");
+        u.check(h.commits == 1 && h.count(EntityKind::Arc) == 2 && h.count(EntityKind::Line) == 3, "slot: two lines, two arcs, a construction centre line");
         Sketch solved = h.latest;
         const auto result = solve(solved, Evaluator(h.design));
         u.check(result.status != SketchStatus::Conflicting && result.residual < 1e-12, "slot solves");
@@ -208,10 +210,15 @@ UNIT_SUITE(sketchShapes)
             if (e.kind == EntityKind::Arc)
                 u.near(e.radius, 3, 1e-12, "slot arc radius is half the width");
         for (const auto &entity : solved.entities)
-            if (entity.kind == EntityKind::Line && entity.construction) {
-                const double length = distance(pointAt(solved, entity.a), pointAt(solved, entity.b));
-                u.near(length, length > 10 ? 20 : 3, 1e-12, "slot centre line is 20 and each construction radius is 3");
-            }
+            if (entity.kind == EntityKind::Line && entity.construction)
+                u.near(distance(pointAt(solved, entity.a), pointAt(solved, entity.b)), 20, 1e-12, "slot centre-to-centre length is exact");
+        int tangents = 0;
+        int equals = 0;
+        for (const auto &c : h.latest.constraints) {
+            tangents += c.kind == ConstraintKind::Tangent;
+            equals += c.kind == ConstraintKind::Equal;
+        }
+        u.check(tangents == 4 && equals == 1, "slot keeps four Tangent constraints and Equal arcs");
         double xmin = INFINITY;
         double xmax = -INFINITY;
         double ymin = INFINITY;

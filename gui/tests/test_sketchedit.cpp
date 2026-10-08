@@ -333,6 +333,8 @@ UNIT_SUITE(sketchedit)
             removedConstraint &= c.id != 0;
         }
         u.check(tangencies == 2 && radiusExpression && removedConstraint, "fillet tangency radius expression and corner cleanup");
+        Sketch probe = *fillet;
+        u.check(solve(probe, Evaluator(FluidDesign::empty())).status != SketchStatus::Redundant, "a fillet is not Redundant");
     }
     u.check(!filletCorner(rectangle, 2, 20, "20", &why), "fillet equal to short line refused");
     u.check(!filletCorner(rectangle, 2, 30, "30", &why), "oversized fillet refused");

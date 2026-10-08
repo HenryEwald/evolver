@@ -182,7 +182,14 @@ SolveResult solve(Sketch &s, const Evaluator &e, const SolveOptions &options) {
                     break;
                 }
                 if(b.kind==EntityKind::Line)std::swap(a,b);
-                if(a.kind==EntityKind::Line){auto d=direction(a.id);row(cross(d,point(b.centre)-point(a.a))/length(d)-radius(b.id)*constant(c.expression=="-"?-1:1));}
+                if(a.kind==EntityKind::Line){auto d=direction(a.id);
+                    // A line sharing an end point with the arc: that point lies on both, so the
+                    // distance row sits at an extremum there (zero gradient, Redundant). Use the
+                    // perpendicularity of the line and the radius at the shared point instead.
+                    int shared=-1;
+                    if(b.kind==EntityKind::Arc){if(a.a==b.a||a.a==b.b)shared=a.a;else if(a.b==b.a||a.b==b.b)shared=a.b;}
+                    if(shared>=0)row(dot(d,point(shared)-point(b.centre))/(length(d)*radius(b.id)));
+                    else row(cross(d,point(b.centre)-point(a.a))/length(d)-radius(b.id)*constant(c.expression=="-"?-1:1));}
                 else {auto rr=radius(a.id)-radius(b.id);if(rr.v<0)rr=rr*constant(-1);row(length(point(a.centre)-point(b.centre))-(c.expression=="internal"?rr:radius(a.id)+radius(b.id)));}break;}
             case ConstraintKind::Equal:{auto a=entity(ref(0)),b=entity(ref(1));if(a.kind==EntityKind::Line&&b.kind==EntityKind::Line)row(length(direction(a.id))-length(direction(b.id)));else row(radius(a.id)-radius(b.id));break;}
             case ConstraintKind::Symmetric:{auto p=point(ref(0)),q=point(ref(1));auto a=entity(ref(2));auto d=direction(a.id);P mid{(p.x+q.x)/constant(2),(p.y+q.y)/constant(2)};row(cross(d,mid-point(a.a))/length(d));row(dot(q-p,d)/length(d));break;}

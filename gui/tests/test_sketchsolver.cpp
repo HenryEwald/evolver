@@ -120,3 +120,17 @@ UNIT_SUITE(sketchConstraints) {
     auto c=run(ConstraintKind::Diameter,{13},"6",INFINITY,0);u.near(c.entities[3].radius,3,1e-10,"diameter changes radius");
     run(ConstraintKind::Angle,{10,12},"60",INFINITY,0);
 }
+
+UNIT_SUITE(sketchSharedTangent) {
+    Evaluator e(FluidDesign::empty());
+    // Line 10 from (0,0) to (4,0); arc 11 about (4,2) radius 2 from (4,0) to (6,2) share point 1.
+    Sketch s;
+    s.points = {{0, 0, 0}, {1, 4.1, 0.2}, {2, 6, 2}, {3, 4, 2.3}};
+    s.entities = {{10, EntityKind::Line, 0, 1}, {11, EntityKind::Arc, 1, 2, 3, 2}};
+    s.constraints = {{0, ConstraintKind::Fixed, {0}, "0,0"}, {1, ConstraintKind::Horizontal, {10}, {}}, {2, ConstraintKind::Tangent, {10, 11}, "+"}};
+    const auto r = solve(s, e);
+    u.check(r.status != SketchStatus::Redundant && r.status != SketchStatus::Conflicting && r.residual < 1e-12, "line and arc sharing an end point solve and are not Redundant");
+    const QPointF d(s.points[1].x - s.points[0].x, s.points[1].y - s.points[0].y);
+    const QPointF v(s.points[1].x - s.points[3].x, s.points[1].y - s.points[3].y);
+    u.near(d.x() * v.x() + d.y() * v.y(), 0, 1e-12, "shared-point tangency is exact");
+}
