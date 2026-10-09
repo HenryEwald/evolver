@@ -88,4 +88,4 @@ Observation for the user
  looks along X rather than Z. It may be the Z-up Design frame or the
  navigation change in c3b3d04. Not fixed here; please say if it is wrong.
 
-Checkpoint R5: awaiting user review of R5-captures/
+Checkpoint R5: user approved on 2026-10-09 with no changes; the pinned Windows real-window gate is still to run.
