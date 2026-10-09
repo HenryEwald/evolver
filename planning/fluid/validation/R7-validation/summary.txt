@@ -25,10 +25,21 @@ Gates
  PASS  24-numerical.py against build-native engine and CLI: 9/9 (cube, mound,
        knotty, twointor, quad, qmound, simplex3, 100grain, lagrange2) exact at 17
        digits, tolerance 0. The script hard-codes bin/; it was run through a
-       scratch wrapper that substitutes build-native/bin/ and writes to
-       numerical/ here (the tracked 24-native/numerical files are untouched).
- PASS  New routes: fluid-walls 149/149.
- FAIL  New routes: sketch-tools 169/177, design-commands 202/205 (see below).
+       wrapper that substitutes build-native/bin/ and writes to numerical/ here
+       (the tracked 24-native/numerical files are untouched). The wrapper is
+       committed as numerical/run-24-numerical.py: it execs the unmodified
+       24-numerical.py source (with __file__ set to the original, so ROOT is
+       unchanged) after exactly three string replacements, asserted in the
+       wrapper: 'bin/evolver-engine.exe' -> 'build-native/bin/evolver-engine.exe',
+       'bin/evolver.exe' -> 'build-native/bin/evolver.exe', and the OUT directory
+       'planning/gui/validation/24-native/numerical' ->
+       'planning/fluid/validation/R7-validation/numerical'. A sed of the same
+       three replacements diffs from the original at lines 18, 39 and 116 only.
+ New routes (the six added since the FM7 107-route batch):
+ PASS  design-layout 163/163 (passed on the runner's isolated retry; first run
+       FAIL 160/163), design-start 10/10, fluid-walls 149/149.
+ FAIL  design-datafile 67/68, sketch-tools 169/177, design-commands 202/205
+       (see below).
  FAIL  Full regression batch: regressions.ps1 -Build build-21-gui
        -Engine build-native/bin/evolver-engine.exe -Out build-21-gui/r7-regressions
        -Summary planning/fluid/validation/R7-validation/regressions.txt
@@ -91,15 +102,56 @@ Failing routes (failing checks.txt lines; full files under routes/)
  design-commands FAIL 202/205
    scale 1 device pixel ratio 1.5
    FAIL device pixel ratio matches QT_SCALE_FACTOR 1
-   FAIL design commands at QT_SCALE_FACTOR 1.5   (child: DPR 2.25, FAIL DPR check)
-   FAIL design commands at QT_SCALE_FACTOR 2     (child: DPR 3, FAIL DPR check and
-        Revolve Esc/Enter/Undo checks lines 82-94)
+   FAIL design commands at QT_SCALE_FACTOR 1.5
+   FAIL design commands at QT_SCALE_FACTOR 2
+   Child run scale-1.5 (routes/design-commands-scale-1.5-checks.txt): DPR 2.25,
+   1 FAIL line, the DPR check only.
+   Child run scale-2 (routes/design-commands-scale-2-checks.txt): DPR 3,
+   46 FAIL lines:
+     - the DPR check;
+     - Revolve: Esc closes/ends preview, Esc redraws, Enter closes, Enter adds
+       one Undo entry, commits the preview, adds its feature, Undo and Redo byte
+       for byte, construction-line full turn (9);
+     - Box: Cancel redraws, Esc closes, Esc redraws, Enter closes, one Undo
+       entry, commits the preview, adds its feature, Undo, Redo, default width
+       (10);
+     - Fill tank: the same nine dialog/Undo/Redo checks plus "adds a liquid in
+       the tank" (10);
+     - History bar: "History item <id> on the bar" (4 times), History click
+       reopens Box in edit mode, edit mode shows the feature's own width;
+     - Edit Box: Esc closes/ends preview, dialog field width visible, after
+       typing width draws the proposal, replaces the feature in place with
+       width 2;
+     - History drag: adds one Undo entry, moves Box to Extrude's place, Undo of
+       the drag restores the order;
+     - History menu offers Suppress, Suppress adds one Undo entry, Suppress
+       marks Revolve suppressed.
+   That is, at scale 2 (DPR 3) nearly every dialog and History-bar interaction
+   after Extrude failed, not only Revolve.
  The sketch-tools and design-commands DPR failures follow from the host's
  150 percent display scaling (system DPR multiplies QT_SCALE_FACTOR); whether the
  sketch-tools "drawn" probes and the scale-2 Revolve failures are only that
- effect was not established. flow-models, presentation and fluid-results passed
+ effect was not established. (The scale-2 run's 46 failures suggest the
+ DPR 3 window/dialog geometry broke the driven interactions broadly.) flow-models, presentation and fluid-results passed
  in the FM7 107-route batch.
 
 Files here: regressions.txt (one line per route), routes/*-checks.txt,
 real-engine.txt, numerical/, package-*.txt, package-MANIFEST.sha256,
-source-only-tally.csv.
+source-only-tally.csv, numerical/run-24-numerical.py, transcripts-head/.
+
+Fix round 1 (review of 5c14bb4)
+ Raw transcripts of the unit suite, mock protocol tests, protocol ctest and
+ CLI smoke are committed under transcripts-head/. They were re-run at HEAD
+ e79be7f (after task 61a's route fixes), not at 5c14bb4; build-21-gui,
+ build-native and build-protocol were up to date at e79be7f before the run.
+   unit-suite.txt      evolver-gui-unit.exe: 87 suites, 2721 passed, 0 failed
+   unit-ctest.txt      ctest -R gui-unit: 100% tests passed out of 1
+   protocol-mock.txt   test_protocol.py -v: Ran 22 tests, OK (the
+                       "System.Management.Automation.RemoteException" lines are
+                       PowerShell's wrapping of unittest's stderr, not failures)
+   protocol-ctest.txt  ctest -V in build-protocol: 100% tests passed out of 2
+   cli-smoke.txt       smoke.cmake with build-native/bin/evolver.exe: energy
+                       6 -> 4.90465376266204, "Evolver smoke check passed"
+ The Task 61 numbers above remain the Task 61 record at 7e70e13. Task 61a
+ (e79be7f, route code only) fixed the six failing routes; its evidence is in
+ fix-61a/.
