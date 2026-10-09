@@ -1,0 +1,28 @@
+
+
+ProcessId       : 34804
+ParentProcessId : 19092
+CommandLine     : "C:\Users\Henry\AppData\Local\Python\pythoncore-3.14-64\python.exe" 
+                  planning/fluid/validation/R6-walls/run-gates.py
+
+
+
+
+
+
+ProcessId       : 32564
+ParentProcessId : 34804
+CommandLine     : C:\Users\Henry\Documents\evolver\build-native\bin\evolver.exe -x -f 
+                  C:\Users\Henry\Documents\evolver\planning\fluid\validation\R6-walls\cylinder-exact.cmd 
+                  C:\Users\Henry\Documents\evolver\planning\fluid\validation\R6-walls\cylinder-exact.fe
+
+ProcessId       : 15548
+ParentProcessId : 34804
+CommandLine     : C:\Users\Henry\Documents\evolver\build-native\bin\evolver.exe -x -f 
+                  C:\Users\Henry\Documents\evolver\planning\fluid\validation\R6-walls\cylinder-exact.cmd 
+                  C:\Users\Henry\Documents\evolver\planning\fluid\validation\R6-walls\cylinder-exact.fe
+
+
+
+
+Original harness used max_workers=2. Increased to 12 pending jobs on 32 logical CPUs. Exact child processes 32564 and 15548 kept running without interruption and were adopted with Win32 process handles. Only verified supervisor 34804 was stopped. No numerical file, setting, command, or tolerance changed. Original gates output was empty before supervisor stop; exact first/replay outputs retained in place.

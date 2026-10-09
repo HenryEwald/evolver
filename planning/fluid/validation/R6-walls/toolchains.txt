@@ -1,0 +1,6 @@
+Engine / CLI: build-native; TDM-GCC 10.3.0; headless CLI, evolver-engine; Release
+GUI / unit: build-21-gui; Qt 6.8.3 mingw_64; MinGW-w64 GCC 13.1.0; C++17
+Host: Windows; PowerShell 5.1; 32 logical processors
+Harness: Python 3.14 standard library only; fresh subprocess per first/replay
+No real-window route required by Task54; no renderer used for CLI physics gates
+Original supervisor session43769 exited1 when specifically stopped; its CLI children retained.

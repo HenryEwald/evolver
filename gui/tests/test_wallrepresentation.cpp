@@ -107,6 +107,39 @@ void saveSample(const QString &name, const GeneratedStudy &study)
 }
 }
 
+// Task 54's optional CLI evidence fixtures use the production generator and
+// retain the Task 53 geometry. Numerical authority remains the Windows CLI.
+UNIT_SUITE(wallPhysicsFixtures)
+{
+    const QString directory = qEnvironmentVariable("EVOLVER_R6_WALL_FIXTURES");
+    if (directory.isEmpty())
+        return;
+    u.check(QDir().mkpath(directory), "create evidence directory");
+    for (const QString family : {"cylinder", "spline"}) {
+        const QStringList representations = family == "cylinder"
+            ? QStringList{"exact", "levelset", "boundary"}
+            : QStringList{"levelset", "boundary"};
+        for (const QString &representation : representations) {
+            auto design = family == "cylinder"
+                ? cylinderDesign(representation) : splineDesign(representation);
+            design.study.refinements = 3;
+            design.study.iterations = 100;
+            design.study.tolerance = "1e-12";
+            const auto study = generate(design);
+            u.check(study.errors.isEmpty(), family + " " + representation + ": " + study.errors.join(';'));
+            if (!study.errors.isEmpty())
+                continue;
+            const QString stem = directory + "/" + family + "-" + representation;
+            QFile source(stem + ".evfd");
+            u.check(source.open(QIODevice::WriteOnly), "open design " + stem);
+            u.check(source.write(design.serialize()) > 0, "write design " + stem);
+            QFile generated(stem + ".fe");
+            u.check(generated.open(QIODevice::WriteOnly), "open datafile " + stem);
+            u.check(generated.write(emitDatafile(study)) > 0, "write datafile " + stem);
+        }
+    }
+}
+
 UNIT_SUITE(wallRepresentations)
 {
     for (const QString representation : {"exact", "levelset", "boundary"}) {
