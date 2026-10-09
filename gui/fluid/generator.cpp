@@ -146,12 +146,21 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             if(std::any_of(contacts.cbegin(),contacts.cend(),[&](const Contact &c){return c.face==fi;})){out.errors.append("ambiguous coincident walls on face "+QString::number(fi));continue;}
             const auto wallFeature=d.feature(wall.feature);QString thetaExpr="90";for(const auto &a:d.angles)if(a.fluid==fluid->id&&a.wall==wall.feature)thetaExpr=a.degrees;
             const bool user=wall.role==Role::Constraint;
-            const double theta=user?90:value(thetaExpr);if(!user&&!(theta>0&&theta<180)){out.errors.append("contact angle must be strictly between 0 and 180 degrees");continue;}
+            const double theta=user?90:value(thetaExpr);
+            if(!user&&!(theta>0&&theta<180)){
+                out.errors.append("contact angle must be strictly between 0 and 180 degrees");
+                continue;
+            }
             if(!user&&(theta<10||theta>170))out.warnings.append("contact angle near 0 or 180 degrees on "+wallFeature->name);
-            Contact c;c.face=fi;c.wall=wallFeature;c.wallFace=wf;c.user=user;
+            Contact c;
+            c.face=fi;
+            c.wall=wallFeature;
+            c.wallFace=wf;
+            c.user=user;
             if(!user) {
                 c.theta=identifier("theta_"+fluidName+"_"+name(wallFeature->name));
-                if(std::any_of(contacts.cbegin(),contacts.cend(),[&](const Contact &other){return other.theta==c.theta;}))c.theta+="_"+QString::number(wf.index);
+                if(std::any_of(contacts.cbegin(),contacts.cend(),[&](const Contact &other){return other.theta==c.theta;}))
+                    c.theta+="_"+QString::number(wf.index);
                 parameter(c.theta,num(theta));
             }
             c.frame=frame((common&&!curved?wf.surface.point:face.surface.point)*(1/out.scales.L0),face.outward);c.curved=curved;
@@ -276,9 +285,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 c.constraint = contact.authorId;
                 out.model.constraints.append(contact);
             }
-            if (user) {
-                // A Constraint is the plain surface: no half-space guard (RD-13).
-            } else if (!c.profile || c.profile->monotoneInS()) {
+            // A Constraint is the plain surface: no half-space guard (RD-13).
+            if (!user && (!c.profile || c.profile->monotoneInS())) {
                 Authoring::Constraint guard = contact;
                 guard.authorId = Authoring::newAuthorId();
                 guard.sourceLabel = QString::number(2 * contacts.size() + 2);
@@ -288,7 +296,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 guard.integrands = {};
                 c.guard = guard.authorId;
                 out.model.constraints.append(guard);
-            } else {
+            } else if (!user) {
                 out.warnings.append("No wall guard: the profile is not single-valued in s on " + wallFeature->name);
             }
             if (!c.constraint.isEmpty())
@@ -313,7 +321,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     }
     if(!nested)for(const auto &solid:solids)if(solid.role==Role::Constraint) {
         const auto constraint=d.feature(solid.feature);
-        if(constraintApplies(*constraint,feature->id)&&std::none_of(contacts.cbegin(),contacts.cend(),[&](const Contact &c){return c.wall->id==constraint->id;}))
+        const bool met=std::any_of(contacts.cbegin(),contacts.cend(),[&](const Contact &c){return c.wall->id==constraint->id;});
+        if(constraintApplies(*constraint,feature->id)&&!met)
             out.warnings.append("Constraint "+constraint->name+" meets no face of "+feature->name);
     }
     if(!out.errors.isEmpty())return out;
@@ -344,12 +353,22 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         for(int li=0;li<face.loops.size();++li){const auto &loop=face.loops[li];
             Vec3 centre{};for(auto p:loop.points)centre=centre+p;centre=centre*(1.0/loop.points.size());
             for(int j=0;j<loop.points.size();++j){const auto a=loop.points[j],b=loop.points[(j+1)%loop.points.size()];
-                bool corner=false;bool userCorner=false;for(const auto &other:contacts)if(other.face!=c.face) {
+                bool corner=false;
+                bool userCorner=false;
+                for(const auto &other:contacts)if(other.face!=c.face) {
                     const auto &neighbour=liquid->faces[other.face];
-                    if(onFaceSurface(a,neighbour,tolerance)&&onFaceSurface(b,neighbour,tolerance)){corner=true;userCorner|=c.user||other.user;}
+                    if(onFaceSurface(a,neighbour,tolerance)&&onFaceSurface(b,neighbour,tolerance)) {
+                        corner=true;
+                        userCorner|=c.user||other.user;
+                    }
                 }
                 if(!corner)continue;
-                if(userCorner){const auto message="a Constraint contact line shares an edge with another contact on "+c.wall->name;if(!out.errors.contains(message))out.errors.append(message);continue;}
+                if(userCorner) {
+                    const auto message="a Constraint contact line shares an edge with another contact on "+c.wall->name;
+                    if(!out.errors.contains(message))
+                        out.errors.append(message);
+                    continue;
+                }
                 const bool arc=loop.curveKind.value(j)==1;
                 const auto ca=centre*(1/out.scales.L0),aa=a*(1/out.scales.L0),bb=b*(1/out.scales.L0);
                 const auto u=aa-ca,v=bb-ca,n=unit(cross(u,v));const double angle=std::atan2(norm(cross(u,v)),dot(u,v));
@@ -374,7 +393,12 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     }
     for(int fi=0;fi<liquid->faces.size();++fi){const auto &face=liquid->faces[fi];
         if(face.surface.type!=SurfaceType::Plane||face.loops.size()!=1)continue;
-        if(std::any_of(contacts.cbegin(),contacts.cend(),[&](const Contact &c){return c.user&&c.face==fi;})&&std::any_of(solids.cbegin(),solids.cend(),[](const Solid &s){return s.role==Role::PinnedEdge;})){out.errors.append("a pinned ring cannot share a face with a Constraint contact");continue;}
+        const bool userFace=std::any_of(contacts.cbegin(),contacts.cend(),[&](const Contact &c){return c.user&&c.face==fi;});
+        const bool pinned=std::any_of(solids.cbegin(),solids.cend(),[](const Solid &s){return s.role==Role::PinnedEdge;});
+        if(userFace&&pinned) {
+            out.errors.append("a pinned ring cannot share a face with a Constraint contact");
+            continue;
+        }
         Vec3 centre{};for(auto p:face.loops[0].points)centre=centre+p;centre=centre*(1.0/face.loops[0].points.size());const double radius=norm(face.loops[0].points[0]-centre);
         for(const auto &solid:solids)if(solid.role==Role::PinnedEdge){const auto feature=d.feature(solid.feature);
             const bool circle=feature->kind==FeatureKind::Ring&&feature->sketch.isEmpty();
