@@ -4,7 +4,7 @@ Updated: 2026-10-07
 
 ## Current state
 
-**Redesign: R5 done, pending capture review; next: Checkpoint R5 approval, then Task 50.**
+**Redesign: R5 approved; Task 50 (R6 boundary spike) done, gate failed so Level-set stays the spline-wall default; next: Task 51.**
 R5 Tasks 42-48 (construction planes and axes, open-profile surface features,
 command dialogs with live preview, local section plane, History bar and the
 design-commands route) are implemented and reviewed clean on a Linux

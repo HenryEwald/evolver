@@ -1,0 +1,37 @@
+R6 boundary spike (Task 50), CLI physics gate
+
+Platform: Linux engine/CLI (bin/evolver, built from src/ unchanged), a development
+build. This is NOT the pinned Windows TDM-GCC 10.3 build; the gate must be re-run
+there before it counts as release evidence.
+
+Files: tankex-constraint.fe (fe/tankex.fe with CONVEX removed from constraint 2),
+tankex-boundary.fe (wall as BOUNDARY 1 PARAMETERS 2: x1 TR*cos(p1), x2 p2,
+x3 TR*sin(p1); same energy/content integrands; wall vertices as (p1,p2) =
+(0,.5) (-pi/2,.5) (-pi,.5) (-3pi/2,.5); edges 5-8 on boundary 1).
+Schedule (schedule.cmd, identical for both): report; r; g 10; r; g 10; u; g 5;
+r; g 10; g 100 x3 (u = equiangulate). Run: EVOLVERPATH=fe:doc
+bin/evolver -x -f schedule.cmd FILE < /dev/null. Transcripts: transcript-constraint.txt,
+transcript-boundary.txt (values printed with %.17g).
+
+Final (after g 300):             constraint            boundary
+ total_energy                 1.4969997611756651    3.5990772682646481
+ body 1 volume                0.59999999999999987   0.59999999999999998
+ relative energy difference   1.404 (140%)  -> FAIL (gate 1e-6)
+ relative volume difference   1.9e-16 (volume is constrained to 0.6 in both)
+
+Initial state (before any step), same geometry in the plain 8-vertex mesh:
+ energy 1.414427124746191 vs 1.4144271247461906 (agree), but
+ body volume 0.6666666666666663 (constraint) vs -1.6666666666666643 (boundary).
+ The wall edge content/energy integrands that give correct chord-gap values
+ on a level-set constraint give a different value on a parametric boundary
+ (the boundary integrals follow the parametrized arc, not the chord), so the
+ content differs by -2.3333 and the energy after volume projection by +2.10.
+
+Other observations: the engine converts to named quantities for boundary
+integrals ("Converting to named quantities for boundary integrals"), no errors
+or warnings; both runs exit 0. Schedule was not tuned.
+
+Result: gate FAILED. Per spec 12, Level-set is the default for spline walls;
+the parametric (BOUNDARY) form is not used as-is. The reusing of the
+constraint-form gap integrands on a boundary is the likely cause; a separate
+derivation of arc-exact boundary integrands would be needed before retrying.
