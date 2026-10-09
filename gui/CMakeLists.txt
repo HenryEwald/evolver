@@ -208,3 +208,7 @@ target_sources(evolver-gui-unit PRIVATE tests/test_designsection.cpp fluid/desig
 # Task 47: the Design History bar.
 target_sources(evolver-gui PRIVATE fluid/historymodel.cpp fluid/historybar.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_historymodel.cpp fluid/historymodel.cpp)
+
+# R6 revolved wall profiles and checked Chebyshev fits
+target_sources(evolver-gui PRIVATE fluid/chebfit.cpp fluid/revolvedprofile.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/chebfit.cpp fluid/revolvedprofile.cpp tests/test_revolvedprofile.cpp)
