@@ -3,7 +3,7 @@ namespace Fluid {
 namespace {
 QString roleIcon(Role role)
 {
-    static const QStringList icons = { "ev-liquid", "ev-bubble", "ev-wall", "ev-pinned", "ev-ghost" };
+    static const QStringList icons = { "ev-liquid", "ev-bubble", "ev-wall", "ev-pinned", "ev-ghost", "ev-film", "ev-boundary-curve", "ev-constraint" };
     return icons.value(int(role));
 }
 bool hasSketch(const FluidDesign &d, const Id &id)

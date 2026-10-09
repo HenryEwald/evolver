@@ -132,7 +132,7 @@ int main(int argc, char **argv)
         QString verifyDesignDatafileDir;
         QString verifySketchToolsDir;
         QString verifyDesignCommandsDir;
-        QString verifyDesignWorkspaceDir,verifyFluidPhysicsDir,verifyFluidMultiphaseDir,verifyFluidResultsDir,verifyFluidTemplatesDir,authorFluidTemplatesDir;
+        QString verifyDesignWorkspaceDir,verifyFluidPhysicsDir,verifyFluidWallsDir,verifyFluidMultiphaseDir,verifyFluidResultsDir,verifyFluidTemplatesDir,authorFluidTemplatesDir;
         QString verifyCurvatureSettingsDir;
         QString verifySecondOrderDir;
         QString verifyFlowModelsDir;
@@ -192,6 +192,7 @@ int main(int argc, char **argv)
             else if(option=="--verify-navigation") verifyNavigationDir=value;
             else if(option=="--verify-design-workspace") verifyDesignWorkspaceDir=value;
             else if(option=="--verify-fluid-physics") verifyFluidPhysicsDir=value;
+            else if(option=="--verify-fluid-walls") verifyFluidWallsDir=value;
             else if(option=="--verify-fluid-multiphase") verifyFluidMultiphaseDir=value;
             else if(option=="--verify-fluid-core") verifyFluidCoreDir=value;
             else if(option=="--verify-workflow") verifyWorkflowDir=value;
@@ -401,6 +402,9 @@ int main(int argc, char **argv)
         });
         if(!verifyFluidPhysicsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyFluidPhysicsDir] {
             app.exit(verifyFluidPhysics(shell,*engine,verifyFluidPhysicsDir));
+        });
+        if(!verifyFluidWallsDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyFluidWallsDir] {
+            app.exit(verifyFluidWalls(shell,*engine,verifyFluidWallsDir));
         });
         if(!verifyFluidMultiphaseDir.isEmpty()) QTimer::singleShot(1000,&shell,[&,engine,verifyFluidMultiphaseDir] {
             app.exit(verifyFluidMultiphase(shell,*engine,verifyFluidMultiphaseDir));

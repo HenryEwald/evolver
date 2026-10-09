@@ -2521,10 +2521,10 @@ QList<ActionSpec> build()
         list.last().coverageRow="design.study";
     }
     const QStringList extraIds = {"show_fluid_setup", "show_mesh", "show_study", "show_results", "show_datafile",
-                                  "role_liquid", "role_gas", "role_wall", "role_pinned", "role_constraint",
+                                  "role_liquid", "role_gas", "role_wall", "role_pinned", "role_film", "role_boundary_curve", "role_constraint",
                                   "contact_angles", "gravity", "measure", "offset_plane", "axis"};
     const QStringList extraTitles = {"Fluid setup", "Mesh settings", "Study settings", "Results", "Show datafile",
-                                     "Liquid", "Gas bubble", "Wall", "Pinned edge", "Constraint surface",
+                                     "Liquid", "Gas bubble", "Wall", "Pinned edge", "Film", "Boundary curve", "Constraint surface",
                                      "Contact angles", "Gravity", "Measure", "Offset plane", "Axis"};
     for (int i = 0; i < extraIds.size(); ++i) {
         list << make("design." + extraIds[i], extraTitles[i], "Design",
@@ -2587,6 +2587,8 @@ QList<ActionSpec> build()
         {"design.role_wall", "DESIGN", "ASSIGN", 2, "ev-wall", false},
         {"design.role_pinned", "DESIGN", "ASSIGN", 3, "ev-pinned", false},
         {"design.role_constraint", "DESIGN", "ASSIGN", 4, "ev-constraint", false},
+        {"design.role_film", "DESIGN", "ASSIGN", 5, "ev-film", false},
+        {"design.role_boundary_curve", "DESIGN", "ASSIGN", 6, "ev-boundary-curve", false},
         {"design.offset_plane", "DESIGN", "CONSTRUCT", 0, "ev-plane", false},
         {"design.axis", "DESIGN", "CONSTRUCT", 1, "ev-axis", false},
         {"design.measure", "DESIGN", "INSPECT", 0, "ev-measure", false},

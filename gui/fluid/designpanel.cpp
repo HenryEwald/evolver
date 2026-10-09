@@ -50,9 +50,9 @@
 #include "../authoring/validation.h"
 
 namespace {
-const QStringList roles={"Liquid","Gas","Wall","Pinned edge","Ghost"};
+const QStringList roles={"Liquid","Gas","Wall","Pinned edge","Ghost","Film","Boundary curve","Constraint"};
 const QStringList kinds={"Box","Cylinder","Sphere","Spherical cap","Plate","Rod","Ring","Cylindrical tank","Box tank","Extrude","Revolve"};
-const QStringList icons={"ev-liquid","ev-bubble","ev-wall","ev-pinned","ev-ghost"};
+const QStringList icons={"ev-liquid","ev-bubble","ev-wall","ev-pinned","ev-ghost","ev-film","ev-boundary-curve","ev-constraint"};
 }
 
 void Shell::applyDesignEdit(const Fluid::FluidDesign &after,const QString &what,int mergeId)
@@ -286,7 +286,6 @@ void Shell::renderDesign()
     for(const auto &s:design.sketches) add(2,s.name,s.id);
     for(const auto &f:design.features) {
         auto item=add(3,f.name+(f.suppressed?" (suppressed)":""),f.id);
-        // Document roles can precede their role-control/icon wiring (Task 57).
         item->setIcon(0, Theme::icon(icons.value(int(f.role))));
         item->setCheckState(0,designHidden.contains(f.id)?Qt::Unchecked:Qt::Checked);
     }
@@ -344,14 +343,21 @@ void Shell::renderDesign()
         if(f->kind==Fluid::FeatureKind::Extrude){text("Distance","distance",f->distance,[selected](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected)x.distance=v;});auto symmetric=new QCheckBox("Symmetric extrusion");symmetric->setObjectName("designExtrudeSymmetric");symmetric->setChecked(f->symmetric);form->addRow(symmetric);connect(symmetric,&QCheckBox::toggled,this,[this,selected](bool on){auto after=design;for(auto &x:after.features)if(x.id==selected)x.symmetric=on;applyDesignEdit(after,"Symmetric extrusion");});}
         if(f->kind==Fluid::FeatureKind::Revolve){text("Angle (degrees)","revolve_degrees",f->revolveDegrees,[selected](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected)x.revolveDegrees=v;});auto axis=new QComboBox;axis->setObjectName("designRevolveAxis");for(auto s:design.sketches)if(s.id==f->sketch)for(auto en:s.entities)if(en.kind==Fluid::EntityKind::Line)axis->addItem(QString("Line %1").arg(en.id),en.id);axis->setCurrentIndex(axis->findData(f->axisEntity));form->addRow("Axis",axis);connect(axis,&QComboBox::activated,this,[this,axis,selected](int i){auto after=design;for(auto &x:after.features)if(x.id==selected)x.axisEntity=axis->itemData(i).toInt();applyDesignEdit(after,"Revolve axis");});}
 
+        const QStringList roleKeys=Shell::constraintDimKeys();
         for(auto it=f->dims.cbegin();it!=f->dims.cend();++it) {
-            const auto key=it.key(); text(key,"dim_"+key,it.value(),[selected,key](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected)x.dims[key]=v;});
+            const auto key=it.key();
+            if(f->role==Fluid::Role::Film&&key=="tension")
+                continue;
+            if(f->role==Fluid::Role::Constraint&&roleKeys.contains(key))
+                continue;
+            text(key,"dim_"+key,it.value(),[selected,key](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected)x.dims[key]=v;});
         }
         if(f->kind==Fluid::FeatureKind::SphericalCap&&!f->dims.contains("support_radius"))text("Spherical support radius (optional)","support_radius",{},[selected](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected){if(v.isEmpty())x.dims.remove("support_radius");else x.dims["support_radius"]=v;}},true,true);
         if(f->kind==Fluid::FeatureKind::Cylinder)for(const auto &key:QStringList{"inner_radius","top_shift_x","top_shift_y"})if(!f->dims.contains(key))text(key+" (optional)",key,{},[selected,key](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected){if(v.isEmpty())x.dims.remove(key);else x.dims[key]=v;}},true,true);
         if((f->role==Fluid::Role::Liquid||f->role==Fluid::Role::Gas)&&!f->dims.contains("target_volume"))text("Target volume (cubed length units, optional)","target_volume",{},[selected](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected){if(v.isEmpty())x.dims.remove("target_volume");else x.dims["target_volume"]=v;}},true,true);
         if(f->role==Fluid::Role::Wall){auto convex=new QCheckBox("CONVEX gap energy");convex->setChecked(f->convex);convex->setObjectName("designWallConvex");form->addRow(convex);connect(convex,&QCheckBox::clicked,this,[this,selected](bool on){auto after=design;for(auto &x:after.features)if(x.id==selected)x.convex=on;applyDesignEdit(after,"Set wall convex");});
             auto offset=new QCheckBox("Variable wall offset (virtual work)");offset->setObjectName("designWallVariableOffset");offset->setChecked(!f->variableOffset.isEmpty());form->addRow(offset);connect(offset,&QCheckBox::toggled,this,[this,selected](bool on){auto after=design;for(auto &x:after.features)if(x.id==selected)x.variableOffset=on?"enabled":"";applyDesignEdit(after,"Set variable wall offset");});}
+        addRoleProperties(form,*f,text);
         for(const auto &key:QStringList{"origin_x","origin_y","origin_z","axis_x","axis_y","axis_z","angle","mesh"}) {
             const auto v=key=="origin_x"?f->origin.x:key=="origin_y"?f->origin.y:key=="origin_z"?f->origin.z:
                          key=="axis_x"?f->rotationAxis.x:key=="axis_y"?f->rotationAxis.y:key=="axis_z"?f->rotationAxis.z:key=="angle"?f->rotationDegrees:f->meshLength;
@@ -475,11 +481,11 @@ bool Shell::runDesignAction(const QString &id)
     if (operation.startsWith("role_")) {
         static const QHash<QString, Fluid::Role> roles = {
             {"role_liquid", Fluid::Role::Liquid}, {"role_gas", Fluid::Role::Gas},
-            {"role_wall", Fluid::Role::Wall}, {"role_pinned", Fluid::Role::PinnedEdge}};
-        if (!roles.contains(operation)) {
-            statusBar()->showMessage("Constraint surfaces arrive in phase R6");
+            {"role_wall", Fluid::Role::Wall}, {"role_pinned", Fluid::Role::PinnedEdge},
+            {"role_film", Fluid::Role::Film}, {"role_boundary_curve", Fluid::Role::BoundaryCurve},
+            {"role_constraint", Fluid::Role::Constraint}};
+        if (!roles.contains(operation))
             return false;
-        }
         auto after = design;
         bool changed = false;
         for (auto &feature : after.features)

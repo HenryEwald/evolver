@@ -188,6 +188,10 @@ public:
     void buildFluidSetupForm(QFormLayout *form);
     void buildMeshForm(QFormLayout *form);
     void buildStudyForm(QFormLayout *form);
+    using DesignTextField = std::function<void(const QString &, const QString &, const QString &,
+                                               std::function<void(Fluid::FluidDesign &, const QString &)>, bool, bool)>;
+    static QStringList constraintDimKeys();
+    void addRoleProperties(QFormLayout *form, const Fluid::Feature &feature, const DesignTextField &text);
     int designFieldId(const QString &id, const QString &field);
     void setPropertiesCollapsed(bool collapsed);
     Fluid::Id sketchEditing;
@@ -943,6 +947,7 @@ int verifyWorkerCrash(Shell &,Engine &,const QString &);
 int verifyStartupFailure(Shell &,Engine &,const QString &);
 
 int verifyFluidPhysics(Shell &,Engine &,const QString &);
+int verifyFluidWalls(Shell &,Engine &,const QString &);
 int verifyFluidMultiphase(Shell &,Engine &,const QString &);
 
 int verifySection(Shell &,Engine &,const QString &);
