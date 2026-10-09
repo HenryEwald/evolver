@@ -4,7 +4,7 @@ Updated: 2026-10-07
 
 ## Current state
 
-**Redesign: R6 in progress. Tasks 50-52 are done (Task 50 gate FAILED, so Level-set is the spline-wall default); next: Task 53.**
+**Redesign: R6 complete through Task 57; Checkpoint R6 awaiting review; next Task 59.**
 See the [R4-R7 handoff](../fluid/validation/R4-R7-handoff.md) for the state,
 open rulings and environment. R5 Tasks 42-48 (construction planes and axes, open-profile surface features,
 command dialogs with live preview, local section plane, History bar and the
@@ -14,7 +14,15 @@ ran only as a development check (Linux Xvfb, llvmpipe; 201 PASS at scales 1,
 1.5 and 2, environmental FAILs only). The pinned Windows real-window run and
 the regression batch are still to run. Evidence:
 [R5 evidence](../fluid/validation/R5.txt) and
-`planning/fluid/validation/R5-captures/` (awaiting user review). The
+`planning/fluid/validation/R5-captures/` (approved 2026-10-09). R6 Tasks 50-57
+(revolved walls, wall representations, Film, Boundary curve and Constraint
+roles, role UI and the `--verify-fluid-walls` route) have physics gates
+recorded (Task 50 spike and Boundary gates FAIL, so Level-set stays the
+spline-wall default; catenoid and Constraint drop PASS) and 87 unit suites,
+2658 checks pass on the Linux development build. The route ran only as a
+development check (Linux Xvfb, llvmpipe; 149 PASS). See
+[R6 evidence](../fluid/validation/R6.txt) and
+`planning/fluid/validation/R6-captures/` (awaiting user review). The
 [R4-R7 plan](../fluid/2026-10-08-design-workspace-r4-r7-plan.md) and
 [prompts](../../DESIGN_REDESIGN_PROMPTS.md) section 11 hold the task state.
 R4 was approved 2026-10-08 (Task 41a done); see [R4 evidence](../fluid/validation/R4.txt).

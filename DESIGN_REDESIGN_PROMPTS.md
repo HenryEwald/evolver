@@ -332,7 +332,13 @@ Updated 2026-10-09. Next is Task 53. Branch `claude/modeling-fusion-visual-editi
 | 50 R6 boundary spike | complete; gate FAILED (2.56e-4 vs 1e-6), Level-set stays the default | 465d0b1, d7b148c, 0b44a48 |
 | 51 Revolved profile and Chebyshev fits | complete, two fix rounds, reviewed clean | c4bf28d, 41c1c51, df15936 |
 | 52 Spline-wall fields and self-check | complete, reviewed clean | 328ef7a |
-| 53-63 | open; next is Task 53 (R6 checkpoint at Task 58) | |
+| 53 Level-set and boundary walls of revolution | complete; run and reviewed on the pinned Windows kit | fe0aab8, edb5c7b |
+| 54 Wall representation physics gates | complete; Exact/Level-set PASS 2.17e-10, Boundary gates FAIL (3.29e-2, 6.37e-3); run and reviewed on the pinned Windows kit | b033469, c34896f |
+| 55 Film and Boundary-curve roles | complete, reviewed clean; catenoid PASS 0.011 percent vs 0.5 percent after the CG recovery tail | fe4858b, 5da8fb9 |
+| 56 Constraint role | complete, reviewed clean; Constraint vs Wall drop PASS about 1e-11 vs 1e-6 | 357a867, 574345a |
+| 57 UI for roles and wall representations | complete, reviewed clean; fluid-walls route 149 PASS (development check) | d75fa89 |
+| 58 Checkpoint R6 | evidence and development captures recorded; awaiting user review | (this commit) |
+| 59-63 | open; next is Task 59 (R7) | |
 
 Tasks 36-39 were implemented by a session on the pinned Windows kit after this
 section was first written, and Tasks 32-40a have since been reviewed in the

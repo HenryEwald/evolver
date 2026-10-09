@@ -1,0 +1,105 @@
+R6 - Revolved walls, Film, Boundary curve and Constraint roles (2026-10-09)
+Branch: claude/modeling-fusion-visual-editing-286m6z (continues design-redesign).
+Spec: planning/fluid/2026-10-06-design-workspace-redesign-design.md; plan:
+planning/fluid/2026-10-08-design-workspace-r4-r7-plan.md. No change under src/,
+to the bridge or to protocol v1. Nothing was merged, published or packaged.
+
+Commits per task (git log --oneline, tasks 50-57; this checkpoint commit follows)
+Task 50 R6 boundary spike: d7b148c, fix 0b44a48
+Task 51 Revolved profile and Chebyshev fits: c4bf28d, fixes 41c1c51, df15936
+Task 52 Spline-wall wetting, content and gravity fields: 328ef7a
+Task 53 Level-set and parametric-boundary walls of revolution: fe0aab8,
+ fix edb5c7b (revolved wall frames; shared Boundary contacts refused)
+Task 54 Wall representation physics gates: b033469, fix c34896f (confined
+ spline physics fixture; incomplete observations rejected)
+Task 55 Film and Boundary-curve roles; catenoid gate: fe4858b, fix 5da8fb9
+ (Film boundary joints, dependencies and tolerance; catenoid gate recovered)
+Task 56 Constraint role with user integrands: 357a867, fix 574345a (split
+ Constraint contact-loop statements)
+Task 57 UI for roles and wall representations; fluid-walls route: d75fa89
+
+Review state
+ Tasks 50-52 and 55-57: reviewed clean in the ledger loop (fix rounds as listed
+ above).
+ Tasks 53 and 54: run and reviewed by a session on the pinned Windows kit whose
+ ledger is not on this machine; the evidence for both was produced there
+ (TDM-GCC 10.3 engine and CLI, Qt 6.8.3 / GCC 13.1 GUI).
+
+Physics gate outcomes (read from the committed evidence; nothing re-derived)
+ Task 50 spike (planning/fluid/validation/R6-spike/): FAIL, relative energy
+  difference 2.56e-4 against the fixed 1e-6 (constraint E 1.4969997611756651,
+  boundary E 1.496616862422383). Cause: refining a BOUNDARY edge extrapolates
+  the new vertex's parameters instead of projecting onto the wall. Level-set
+  stays the default representation for spline walls; Boundary stays available
+  when forced. Linux run; the Task 54 directory repeats it on Windows (below).
+ Task 54 (R6-walls/ and R6-walls/fix-round1/), fixed schedule and tolerances
+  written before the first numerical run:
+  cylinder Exact / Level-set     2.17e-10 vs 1e-6   PASS
+  cylinder Exact / Boundary      3.29e-2  vs 1e-6   FAIL
+  cylinder Level-set / Boundary  3.29e-2  vs 1e-6   FAIL
+  confined spline tank Level-set / Boundary
+                                 6.37e-3  vs 5e-3   FAIL
+  Windows Task 50 spike          2.56e-4  vs 1e-6   FAIL (Windows engine
+                                 reproduces the Linux number)
+  All fresh-CLI replays: relative 0. Wall families are not accepted for
+  Boundary; Level-set is the Auto choice for spline walls.
+ Task 55 catenoid (R6-films/fix-round1/): PASS, 0.011 percent (1.14e-4) against
+  0.5 percent, after the predeclared conjugate-gradient recovery tail
+  (recovery-settings.txt recorded before the first recovery solve). Before the
+  recovery the gate was unproven (R6-films/checks.md).
+ Task 56 (R6-constraint/): Constraint plane vs Wall sessile drop PASS, about
+  1e-11 (3.1e-12, 1.6e-12, 1.3e-11 at the checkpoints) against 1e-6; fresh
+  replays 0 against 1e-12.
+ No tolerance was widened anywhere.
+
+Open item for the final review
+ The generated fluid_solve stops at its 2000-step cap on the catenoid Film
+ (last change 1.70e-10 against the study tolerance 1e-10) and on the Constraint
+ drop (last change 7.7e-07 against 1e-12). The spline tank converges (Boundary
+ 490 steps, Level-set 969). The replays agree to 1e-12 regardless.
+
+Unit suites (development build, Linux, Qt 6.8.3, Xvfb :99), fresh run
+ DISPLAY=:99 ctest --test-dir build-21-gui -R gui-unit: 1/1 passed (59.27 s).
+ build-21-gui/gui/bin/evolver-gui-unit: 87 suites, 2658 passed, 0 failed.
+
+Route (DEVELOPMENT CHECK ONLY: Linux Xvfb, llvmpipe, bin/evolver-engine Linux;
+launched with --engine bin/evolver-engine --model fe/cube.fe --directory .)
+ --verify-fluid-walls: 149 PASS, 0 FAIL, RESULT PASS, in
+  planning/fluid/validation/R6-captures/dev-linux-xvfb (checks.txt, generated
+  datafiles, replay transcripts, state JSON; a second run with a temporary
+  capture patch, 149 PASS, produced the PNGs). Four cases: tank-boundary,
+  tank-levelset, catenoid, constraint-drop; each drives Properties and ASSIGN
+  controls, Study Generate/Preview/Apply/Solve, then a fresh CLI replay
+  agrees on total_energy to 1e-12 (relative 0). This is not the route passing
+  on the pinned kit and not gate evidence.
+ Captures: planning/fluid/validation/R6-captures/ (see its README.txt). They
+  are development captures, not gate evidence.
+
+Known dev-platform issue
+ Linux exit abort "malloc_consolidate(): unaligned fastbin chunk detected"
+ after routes finish. Pre-existing; unknown on Windows.
+
+Still to run on the pinned Windows kit (Qt 6.8.3 win64_mingw, GCC 13.1.0)
+ From R4-R7-handoff.md "Still to run on the pinned Windows kit":
+ - --verify-sketch-tools real-window run (captures at scale 1) and
+   --verify-design-commands real-window run (scales 1, 1.5 and 2)
+ - recheck of the Linux-only --verify-sketch failures ("fresh CLI replay
+   completes", "CLI energy equals GUI engine", the two scale-2 children, "real
+   drag moves free point 20 pixels"), design-start and the sketch routes, and
+   whether the exit abort occurs on Windows
+ - the Task 50 spike on the Windows engine: done in R6-walls (2.56e-4 FAIL),
+   nothing left except the BOUNDARY orientation note
+ - the regression batch (planning/gui/validation/regressions.ps1) and the
+   package rebuild (R7, RD-20)
+ - planning/gui/validation/24-numerical.py against the Windows engine
+ Added by R6:
+ - --verify-fluid-walls as a real-window route (the development run is Linux
+   Xvfb only)
+ - Task 56 Constraint gate (R6-constraint/, compare.txt) on the TDM-GCC engine:
+   it ran only on Linux (checks.md says "Not the pinned Windows kit")
+ - Task 57 and the --verify-fluid-walls solves ran only on Linux
+ Already on the pinned kit, no rerun needed: Task 53 load/refinement checks
+ (task-53/checks.txt, TDM-GCC 10.3) and the Task 54 wall gates (R6-walls/) and
+ Task 55 catenoid gate (R6-films/, native TDM 10.3 engine).
+
+Checkpoint R6: awaiting user review
