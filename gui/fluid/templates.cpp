@@ -1,4 +1,5 @@
 #include "templates.h"
+#include "datafiledoc.h"
 #include "designscene.h"
 #include "geometry.h"
 #include "vecmath.h"
@@ -12,18 +13,20 @@ QVector<TemplateInfo> templateLibrary()
 {
     const QString base=":/fluid/templates/";
     return {
-        {base+"01-sessile-drop.evfd","Sessile drop on a plate","A water drop of volume drop_volume resting on a plate at contact angle theta, under gravity."},
-        {base+"02-pendant-drop.evfd","Pendant drop under a plate","A water drop hanging under a downward-facing plate at contact angle theta, under gravity."},
-        {base+"03-inclined-drop.evfd","Drop on an inclined plate","A drop on a plate tilted by tilt degrees. A support rim of radius rim_radius pins the contact line, because a uniform inclined plane gives no tangential support (D-163)."},
-        {base+"04-sphere-drop.evfd","Drop on a sphere","A drop on top of a sphere of radius sphere_radius at contact angle theta, without gravity."},
-        {base+"05-plate-bridge.evfd","Liquid bridge between parallel plates","A liquid bridge of radius bridge_radius between two plates a gap apart, at contact angle theta on both plates."},
-        {base+"06-rod-bridge.evfd","Liquid bridge between a rod end and a plate","A liquid bridge between the flat end of a rod of radius rod_radius and a plate a gap below it."},
-        {base+"07-sphere-bridge.evfd","Liquid bridge between two spheres","A revolved liquid bridge with neck radius neck between two spheres of radius sphere_radius a gap apart, without gravity."},
-        {base+"08-solder-column.evfd","Solder column between pinned rings","The fe/column.fe problem: molten solder pinned to two pads of radius pad_radius, the upper pad shifted by pad_shift."},
-        {base+"09-tank-ring.evfd","Liquid ring in a cylindrical tank","The fe/tankex.fe problem: a revolved ring of liquid in the floor corner of a tank whose axis is +Y, gravity -Z, contact angle 45 degrees, CONVEX gap energy on the tank."},
-        {base+"10-two-layer.evfd","Two-layer liquid in a box tank","An oil layer resting on a water layer on the floor of a box tank. The layers stay clear of the side walls, because contact lines that meet a wall corner are outside this version (design section 6)."},
-        {base+"11-bubble-in-drop.evfd","Gas bubble in a liquid drop","An air bubble of radius bubble_radius inside a free water drop of radius drop_radius, without gravity."},
-        {base+"12-double-bubble.evfd","Double bubble","Two gas bubbles of volumes large_volume and small_volume sharing a soap film, without gravity."},
+        {base+"01-sessile-drop.fe","Sessile drop on a plate","A water drop of volume drop_volume resting on a plate at contact angle theta, under gravity."},
+        {base+"02-pendant-drop.fe","Pendant drop under a plate","A water drop hanging under a downward-facing plate at contact angle theta, under gravity."},
+        {base+"03-inclined-drop.fe","Drop on an inclined plate","A drop on a plate tilted by tilt degrees. A support rim of radius rim_radius pins the contact line, because a uniform inclined plane gives no tangential support (D-163)."},
+        {base+"04-sphere-drop.fe","Drop on a sphere","A drop on top of a sphere of radius sphere_radius at contact angle theta, without gravity."},
+        {base+"05-plate-bridge.fe","Liquid bridge between parallel plates","A liquid bridge of radius bridge_radius between two plates a gap apart, at contact angle theta on both plates."},
+        {base+"06-rod-bridge.fe","Liquid bridge between a rod end and a plate","A liquid bridge between the flat end of a rod of radius rod_radius and a plate a gap below it."},
+        {base+"07-sphere-bridge.fe","Liquid bridge between two spheres","A revolved liquid bridge with neck radius neck between two spheres of radius sphere_radius a gap apart, without gravity."},
+        {base+"08-solder-column.fe","Solder column between pinned rings","The fe/column.fe problem: molten solder pinned to two pads of radius pad_radius, the upper pad shifted by pad_shift."},
+        {base+"09-tank-ring.fe","Liquid ring in a cylindrical tank","The fe/tankex.fe problem: a revolved ring of liquid in the floor corner of a tank whose axis is +Y, gravity -Z, contact angle 45 degrees, CONVEX gap energy on the tank."},
+        {base+"10-two-layer.fe","Two-layer liquid in a box tank","An oil layer resting on a water layer on the floor of a box tank. The layers stay clear of the side walls, because contact lines that meet a wall corner are outside this version (design section 6)."},
+        {base+"11-bubble-in-drop.fe","Gas bubble in a liquid drop","An air bubble of radius bubble_radius inside a free water drop of radius drop_radius, without gravity."},
+        {base+"12-double-bubble.fe","Double bubble","Two gas bubbles of volumes large_volume and small_volume sharing a soap film, without gravity."},
+        {base+"13-spline-tank.fe","Spline tank","A water fill in a tank whose wall is a revolved spline, on a floor, meeting the wall at 60 degrees. The wall uses the Level-set representation; spline walls fall back to it because the Boundary form failed its gates."},
+        {base+"14-catenoid-film.fe","Catenoid film","A soap film between two fixed rings of radius ring_radius a distance 2*half_gap apart. The generated Solve ends on its energy-change test, which is not a proof of a minimum; its energy agrees with the analytic catenoid area to about 0.1 percent."},
     };
 }
 
@@ -31,9 +34,17 @@ std::optional<FluidDesign> loadTemplate(const QString &resource, QString *why)
 {
     QFile file(resource);
     if(!file.open(QIODevice::ReadOnly)){if(why)*why="Cannot read template "+resource;return {};}
-    QJsonParseError error;const auto document=QJsonDocument::fromJson(file.readAll(),&error);
-    if(error.error!=QJsonParseError::NoError||!document.isObject()){if(why)*why="Template is not JSON: "+error.errorString();return {};}
-    auto design=FluidDesign::fromJson(document.object(),why);
+    const auto bytes=file.readAll();
+    std::optional<FluidDesign> design;
+    if(resource.endsWith(".fe",Qt::CaseInsensitive)) {
+        const auto read=readDesignFile(bytes);
+        design=read.design;
+        if(!design&&why)*why="Template has no design block: "+read.problems.join("; ");
+    } else {
+        QJsonParseError error;const auto document=QJsonDocument::fromJson(bytes,&error);
+        if(error.error!=QJsonParseError::NoError||!document.isObject()){if(why)*why="Template is not JSON: "+error.errorString();return {};}
+        design=FluidDesign::fromJson(document.object(),why);
+    }
     if(design)design->id=Authoring::newAuthorId();
     return design;
 }

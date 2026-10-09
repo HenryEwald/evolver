@@ -2,10 +2,76 @@
 #include "fluid/generator.h"
 #include "fluid/templates.h"
 #include <QFile>
+#include <algorithm>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QRegularExpression>
 using namespace Fluid;
+namespace {
+// The design JSON with every generated id replaced by its order of first
+// appearance, so two designs that differ only in their random ids compare equal.
+QByteArray canonical(QJsonObject object, bool withoutSketches)
+{
+    object.remove("id");
+    // Two vestigial fields differ by construction: the old author's Create dialogs stored the default fluid on
+    // walls and an Extrude distance on revolves. The command model stores neither, and neither is read.
+    auto features=object["features"].toArray();
+    for(int i=0;i<features.size();++i) {
+        auto f=features[i].toObject();
+        const QString role=f["role"].toString();
+        if(role!="liquid"&&role!="gas")f["fluid"]="";
+        if(f["kind"].toString()!="extrude")f["distance"]="";
+        if(withoutSketches)f.remove("axis_entity");
+        features[i]=f;
+    }
+    object["features"]=features;
+    if(withoutSketches)object.remove("sketches");
+    auto text=QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Compact));
+    QMap<QString,int> order;
+    QRegularExpression uuid("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+    int offset=0;
+    for(auto match=uuid.match(text,offset);match.hasMatch();match=uuid.match(text,offset)) {
+        if(!order.contains(match.captured()))order[match.captured()]=order.size();
+        const QString token="id"+QString::number(order[match.captured()]);
+        text.replace(match.capturedStart(),match.capturedLength(),token);
+        offset=match.capturedStart()+token.size();
+    }
+    return text.toUtf8();
+}
+// The generated datafile without its provenance line, which carries the design ID.
+QByteArray withoutProvenance(QByteArray text)
+{
+    QByteArrayList lines=text.split('\n');
+    lines.erase(std::remove_if(lines.begin(),lines.end(),[](const QByteArray &l){return l.startsWith("// evolver-fluid-design");}),lines.end());
+    // Every generated element carries a random "@author <uuid>" marker.
+    return QString::fromUtf8(lines.join('\n')).replace(QRegularExpression("@author [0-9a-f-]{36}"),"@author").toUtf8();
+}
+// A short excerpt around the first byte where two texts differ, for failure messages.
+QString firstDifference(const QByteArray &a, const QByteArray &b)
+{
+    int i=0;
+    while(i<a.size()&&i<b.size()&&a[i]==b[i])++i;
+    const int from=qMax(0,i-60);
+    return QString(" first difference at byte %1: [%2] vs [%3]").arg(i).arg(QString::fromUtf8(a.mid(from,140)),QString::fromUtf8(b.mid(from,140)));
+}
+// The sorted endpoint coordinates and construction flag of every sketch entity.
+double clean(double x){return std::round(x*1e9)/1e9+0.0;}
+QStringList geometry(const Sketch &s)
+{
+    QStringList lines;
+    for(const auto &e:s.entities) {
+        QPointF a,b;
+        for(const auto &p:s.points){if(p.id==e.a)a={p.x,p.y};if(p.id==e.b)b={p.x,p.y};}
+        const QString kind=e.kind==EntityKind::Line?"line":e.kind==EntityKind::Arc?"arc":"other";
+        lines<<QString("%1 %2 %3 %4 %5 %6").arg(kind).arg(e.construction).arg(clean(a.x()),0,'f',9).arg(clean(a.y()),0,'f',9).arg(clean(b.x()),0,'f',9).arg(clean(b.y()),0,'f',9);
+    }
+    lines.sort();
+    return lines;
+}
+}
 UNIT_SUITE(fluidTemplates){
     const auto library=templateLibrary();
-    u.check(library.size()==12,"twelve templates (design section 12)");
+    u.check(library.size()==14,"fourteen templates (twelve of design section 12, spline tank, catenoid film)");
     QSet<Id> ids;const auto tokens=Theme::tokens(Theme::Scheme::Light);
     for(const auto &t:library) {
         QString why;const auto d=loadTemplate(t.resource,&why);
@@ -23,6 +89,36 @@ UNIT_SUITE(fluidTemplates){
         u.check(drawn>96*96/20,t.title+QString(" thumbnail draws the features (%1 pixels)").arg(drawn));
     }
     u.check(ids.size()==library.size(),"each loaded template has its own ID");
+    // R7: the twelve templates are .fe documents now; each yields the design the .evfd it replaced did.
+    // Templates 7 and 9 were authored with Fixed constraints on every point; the sketch UI pins them with
+    // dimensions instead, so their sketches compare by geometry and the rest of the design byte for byte.
+    for(int i=0;i<12;++i) {
+        const auto &t=library[i];
+        u.check(t.resource.endsWith(".fe"),t.title+" is a .fe document");
+        const QString base=t.resource.mid(t.resource.lastIndexOf('/')+1).chopped(3);
+        QString why;
+        const auto old=loadTemplate(":/old-templates/"+base+".evfd",&why);
+        const auto now=loadTemplate(t.resource,&why);
+        if(!old||!now){u.check(false,base+" old and new designs load: "+why);continue;}
+        const bool sketched=base.startsWith("07-")||base.startsWith("09-");
+        const auto oldDesign=canonical(old->toJson(),sketched),newDesign=canonical(now->toJson(),sketched);
+        u.check(oldDesign==newDesign,base+" .fe yields the design of the old .evfd"+(oldDesign==newDesign?QString():firstDifference(oldDesign,newDesign)));
+        if(sketched) {
+            u.check(old->sketches.size()==1&&now->sketches.size()==1,base+" has one profile sketch");
+            if(old->sketches.size()==1&&now->sketches.size()==1) {
+                const auto a=geometry(old->sketches[0]),b=geometry(now->sketches[0]);
+                u.check(a==b,base+" sketch geometry matches to 1e-9: "+a.join("|")+" vs "+b.join("|"));
+            }
+        }
+        const auto before=generate(*old),after=generate(*now);
+        u.check(before.errors.isEmpty()&&after.errors.isEmpty(),base+" generates from both");
+        if(!sketched) {
+            const auto oldText=withoutProvenance(emitDatafile(before)),newText=withoutProvenance(emitDatafile(after));
+            u.check(oldText==newText,base+" generated datafile equals the old one"+(oldText==newText?QString():firstDifference(oldText,newText)));
+        }
+    }
+    // A .evfd resource still loads.
+    {QString why;u.check(loadTemplate(":/old-templates/01-sessile-drop.evfd",&why).has_value(),"a .evfd template still loads: "+why);}
     // D-171: parameter names built from long fluid names stay within the
     // 31-character symbol limit of src/symtable.c and stay distinct.
     {QString why;auto d=loadTemplate(library.value(11).resource,&why);

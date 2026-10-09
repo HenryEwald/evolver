@@ -265,7 +265,7 @@ metadata. Unsaved designs are marked with an asterisk and protected on close.
 The Design camera is local, including the cube, standard views and perspective;
 Design actions send no engine commands. Study, Results and Sketch are
 described below. File &gt; New design from template... starts from one of the
-twelve templates (see <a href="#fluid-templates">Fluid templates</a>).
+fourteen templates (see <a href="#fluid-templates">Fluid templates</a>).
 Modify &gt; Add parameter adds a named design parameter; edit its name and
 expression in Properties and use it in any dimension, angle or sketch value.</p>
 <h3 id="design-datafiles">Datafiles in Design</h3>
@@ -554,7 +554,7 @@ wall; spline and Boundary offsets are currently refused. Boundary walls with
 contact vertices shared by multiple bodies are refused; choose Exact or
 Level-set for these shared contact lines.</p>
 <h2 id="fluid-templates">Fluid templates</h2>
-<p>File &gt; New design from template... lists twelve ready designs with a
+<p>File &gt; New design from template... lists fourteen ready designs with a
 picture and a description. The chosen template opens as a new, unsaved design
 with its own ID: edit its parameters in Browser &gt; Parameters, then Save
 design As before Apply. Each template's dimensions are design parameters, so
@@ -574,6 +574,8 @@ Convergence tolerance set the generated solve schedule.</p>
 <tr><td>10 Two-layer liquid in a box tank</td><td>layer_radius, water_depth, oil_depth</td><td>An oil layer on a water layer on the tank floor, clear of the side walls.</td></tr>
 <tr><td>11 Gas bubble in a liquid drop</td><td>drop_radius, bubble_radius</td><td>No gravity. A fixed-volume air bubble inside a free drop.</td></tr>
 <tr><td>12 Double bubble</td><td>large_volume, small_volume, film_radius</td><td>No gravity. Two gas bodies share one film.</td></tr>
+<tr><td>13 Spline tank</td><td>base_radius, fill_height</td><td>A revolved spline wall (Level-set representation) on a floor, filled with water that meets the wall at 60 degrees.</td></tr>
+<tr><td>14 Catenoid film</td><td>ring_radius, half_gap</td><td>No gravity. A Film between two fixed Boundary-curve rings. The generated Solve ends on its energy-change test, which is not a proof of a minimum; its energy agrees with the analytic catenoid area to about 0.1 percent.</td></tr>
 </table>
 <p>Container studies (templates 9 and 10) turn conjugate gradients off before
 they refine. For template 9 this plain-gradient schedule can stop at a

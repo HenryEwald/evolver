@@ -1398,19 +1398,22 @@ session; it never restarts or solves automatically.
 
 ## Fluid templates (FM7)
 
-File > New design from template... opens a chooser with the twelve templates
-of the fluid design (section 12), each with a thumbnail drawn from the
-evaluated features and a description. The templates are `.evfd` resources in
-`gui/fluid/templates/` (`fluid/templates.cpp` lists them); a chosen template
+File > New design from template... opens a chooser with the fourteen templates
+(the twelve of the fluid design, section 12, a spline tank and a catenoid film), each with a thumbnail drawn from the
+evaluated features and a description. The templates are `.fe` design documents (empty user text, the generated
+blocks and the embedded design block) in `gui/fluid/templates/`
+(`fluid/templates.cpp` lists them; `loadTemplate` reads them through
+`readDesignFile`, and a `.evfd` still loads); a chosen template
 opens as a new unsaved design with a fresh ID, so Save As names it before
 Apply. Dimensions are design parameters: Modify > Add parameter adds one, and
 sketch points are Fixed to parameter expressions. Fluid > Remove fluid removes
 an unused non-ambient fluid. The Study tab edits refinements, iterations per
 stage and the convergence tolerance of the generated schedule.
 
-The templates are authored through the Design workspace controls by
-`--author-fluid-templates DIR` (Create, Properties, Fluid, Mesh, Study, Sketch
-tools, Save), which writes the files committed under `gui/fluid/templates/`
+The templates are authored by `--author-fluid-templates DIR`, which drives
+the command model (`commandFields`/`applyCommand`), the `SketchController`
+(tools, dimensions with parameter expressions) and the Properties, Fluid, Mesh
+and Study controls, and saves each as `.fe`. It writes the files committed under `gui/fluid/templates/`
 (D-172). Template 3 pins its inclined drop on a rim (D-163); template 10 keeps
 its oil and water layers on the box tank's floor, clear of the walls, because a
 free surface spanning a box tank meets the wall corners that v1 refuses.

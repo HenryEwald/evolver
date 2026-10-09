@@ -3,7 +3,7 @@
 #include "../theme.h"
 #include <QImage>
 namespace Fluid {
-// The FM7 template library (design section 12): saved .evfd documents in the
+// The FM7 template library (design section 12): saved .fe design documents (generated blocks plus the design block; .evfd still loads) in the
 // ":/fluid/templates" resource, each with its dimensions as design parameters.
 struct TemplateInfo { QString resource, title, description; };
 QVector<TemplateInfo> templateLibrary();

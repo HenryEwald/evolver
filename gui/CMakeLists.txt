@@ -161,9 +161,12 @@ target_sources(evolver-gui PRIVATE verify_fluidresults.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_templates.cpp)
 target_sources(evolver-gui PRIVATE fluid/templates.cpp verify_fluidtemplates.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/templates.cpp)
-file(GLOB EVOLVER_FLUID_TEMPLATES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} fluid/templates/*.evfd)
+file(GLOB EVOLVER_FLUID_TEMPLATES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} fluid/templates/*.fe fluid/templates/*.evfd)
 qt_add_resources(evolver-gui fluid-templates PREFIX "/fluid" BASE fluid FILES ${EVOLVER_FLUID_TEMPLATES})
 qt_add_resources(evolver-gui-unit fluid-templates-unit PREFIX "/fluid" BASE fluid FILES ${EVOLVER_FLUID_TEMPLATES})
+# The pre-R7 .evfd templates, kept as test data: each .fe template must yield the same design.
+file(GLOB EVOLVER_OLD_TEMPLATES RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} tests/data/old-templates/*.evfd)
+qt_add_resources(evolver-gui-unit old-templates-unit PREFIX "/" BASE tests/data FILES ${EVOLVER_OLD_TEMPLATES})
 
 target_sources(evolver-gui-unit PRIVATE ribbonmodel.cpp tests/test_ribbonmodel.cpp)
 target_sources(evolver-gui PRIVATE ribbonmodel.cpp)

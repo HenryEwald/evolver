@@ -1,7 +1,10 @@
 #include "shell.h"
 #include "ribbon.h"
 #include "engine.h"
+#include "fluid/designcommandmodel.h"
 #include "fluid/generator.h"
+#include "fluid/sketchcontroller.h"
+#include "fluid/sketchgeom.h"
 #include "fluid/templates.h"
 #include "programs.h"
 #include "authoring/validation.h"
@@ -70,17 +73,24 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
         QTest::qWait(60);
         return b != nullptr;
     };
-    auto createKind = [&](int kind) {
-        const QString id = "design.create_" + QString::number(kind);
-        if (kind == 3 || kind == 5 || kind == 6 || kind == 8) {
-            check(shell.runDesignAction(id), "control designCreate_" + QString::number(kind) + "Button");
-            QTest::qWait(60);
-        } else {
-            ribbonButton(id, "designCreate_" + QString::number(kind) + "Button");
+    // R5 command model: the same commandFields/applyCommand the Create dialogs use,
+    // committed as one Design edit (Shell::applyDesignEdit), so no design JSON is written here.
+    auto command = [&](CommandKind kind, QMap<QString, QString> values, CommandContext context, QString name) {
+        QString why;
+        const auto fields = commandFields(kind, shell.design, context);
+        for (auto it = values.cbegin(); it != values.cend(); ++it) {
+            bool known = false;
+            for (const auto &f : fields)
+                known |= f.key == it.key();
+            check(known, name + " command field " + it.key());
         }
-        if (shell.commandDialog)
-            shell.commandDialog->accept();
-        QTest::qWait(60);
+        const auto after = applyCommand(shell.design, kind, values, context, &why);
+        check(after.has_value(), name + " command " + commandLabel(kind) + " " + why);
+        if (after) {
+            shell.applyDesignEdit(*after, commandLabel(kind));
+            QTest::qWait(60);
+        }
+        return after.has_value();
     };
     auto parameter = [&](QString name, QString expression) {
         tab("Modify");
@@ -89,16 +99,25 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
         select(name);
         prop("expression", expression);
     };
-    // Create a feature with the Create toolbar and set its Properties.
+    // Create a feature with the command model, then set the properties the
+    // command does not carry (target volume, support radius, optional dims).
     auto create = [&](int kind, QString name, QMap<QString, QString> dims) {
-        tab("Create");
-        createKind(kind);
-        prop("name", name);
-        select(name);
+        static const CommandKind kinds[] = {CommandKind::Box, CommandKind::Cylinder, CommandKind::Sphere, CommandKind::SphericalCap, CommandKind::Plate,
+            CommandKind::Rod, CommandKind::Ring, CommandKind::CylinderTank, CommandKind::BoxTank};
+        const CommandKind commandKind = kinds[kind];
+        QMap<QString, QString> values{{"name", name}};
+        QMap<QString, QString> extras;
+        const auto fields = commandFields(commandKind, shell.design, {});
         for (auto it = dims.cbegin(); it != dims.cend(); ++it) {
-            const auto f = shell.design.feature(shell.designSelection);
-            prop(f && f->dims.contains(it.key()) ? "dim_" + it.key() : it.key(), it.value());
+            bool known = false;
+            for (const auto &f : fields)
+                known |= f.key == it.key();
+            (known ? values : extras)[it.key()] = it.value();
         }
+        command(commandKind, values, {}, name);
+        select(name);
+        for (auto it = extras.cbegin(); it != extras.cend(); ++it)
+            prop(it.key(), it.value());
     };
     auto place=[&](QString name,QString x,QString y,QString z,QString ax="0",QString ay="0",QString az="1",QString degrees="0"){select(name);prop("origin_x",x);prop("origin_y",y);prop("origin_z",z);prop("axis_x",ax);prop("axis_y",ay);prop("axis_z",az);prop("angle",degrees);};
     auto role=[&](QString name,Role r){select(name);activate("designProperty_role",int(r));};
@@ -113,20 +132,109 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
     auto fluidCell=[&](QString fluid,int column,QString value){tab("Fluid");auto table=shell.findChild<QTableWidget *>("designFluids");for(int r=0;table&&r<table->rowCount();++r)if(table->item(r,0)->text()==fluid){table->item(r,column)->setText(value);QTest::qWait(40);return;}check(false,"fluid row "+fluid);};
     auto removeFluid=[&](QString fluid){tab("Fluid");auto table=shell.findChild<QTableWidget *>("designFluids");for(int r=0;table&&r<table->rowCount();++r)if(table->item(r,0)->text()==fluid){table->setCurrentCell(r,0);button("designRemoveFluid");return;}check(false,"fluid row "+fluid);};
     auto tension=[&](QString a,QString b,QString value){tab("Fluid");edit("design_interface_"+fluidId(a)+"_"+fluidId(b),value);};
-    // Sketch helpers: production tools and clicks, then Fixed constraints with
-    // parameter expressions so every sketch point follows the design parameters.
-    auto tool=[&](QString name){button("sketchTool_"+name+"Button");};
-    auto click=[&](QPointF p){auto pixel=shell.viewport->sketchPixel(p).toPoint();check(shell.viewport->rect().contains(pixel),QString("sketch click %1,%2 inside viewport").arg(p.x()).arg(p.y()));QTest::mouseClick(shell.viewport,Qt::LeftButton,Qt::NoModifier,pixel);QTest::qWait(60);};
-    auto pointNear=[&](QPointF p){for(const auto &s:shell.design.sketches)if(s.id==shell.designSelection){for(auto q:s.points)if(std::hypot(q.x-p.x(),q.y-p.y())<1e-6)return q.id;for(auto q:s.points)log<<"  point "<<q.id<<' '<<q.x<<' '<<q.y<<'\n';}check(false,QString("sketch point at %1,%2").arg(p.x()).arg(p.y()));return -1;};
-    // Look every point up before the first constraint: each solve moves free points.
-    auto fixedId=[&](int id,QString expression){activate("sketchConstraintKind",int(ConstraintKind::Fixed));
-        auto refs=shell.findChild<QLineEdit *>("sketchRefs");refs->setText(QString::number(id));auto dim=shell.findChild<QLineEdit *>("sketchDimension");dim->setText(expression);button("sketchAddConstraint");};
-    auto fixAll=[&](QVector<QPair<QPointF,QString>> list){QVector<int> ids;for(auto &x:list)ids<<pointNear(x.first);for(int i=0;i<list.size();++i)fixedId(ids[i],list[i].second);};
-    auto newSketch=[&](int plane,double extent){tab("Sketch");activate("sketchPlane",plane);button("sketchNew");QTest::qWait(400);
-        const double pixelsPerUnit=0.8*qMin(shell.viewport->width(),shell.viewport->height())/(2*extent);log<<"viewport "<<shell.viewport->width()<<"x"<<shell.viewport->height()<<'\n';
-        auto scale=[&]{return QLineF(shell.viewport->sketchPixel({0,0}),shell.viewport->sketchPixel({1,0})).length();};
-        for(int i=0;i<4&&std::fabs(scale()/pixelsPerUnit-1)>0.05;++i){const double before=scale();shell.viewport->zoomBy(pixelsPerUnit/before);QTest::qWait(100);if(std::fabs(scale()-pixelsPerUnit)>std::fabs(before-pixelsPerUnit)){shell.viewport->zoomBy(before/pixelsPerUnit);shell.viewport->zoomBy(before/pixelsPerUnit);QTest::qWait(100);}}
-        log<<"sketch pixels per unit "<<scale()<<'\n';QTest::qWait(300);};
+    // Sketch helpers: the SketchController the canvas uses, driven with the same
+    // press/release/key/input calls the viewport makes, in sketch units. Driving
+    // dimensions with parameter expressions pin every point to the design parameters.
+    SketchController *sc = nullptr;
+    auto sync = [&] {
+        sc->setPixelsPerUnit(shell.viewport->sketchPixelsPerUnit());
+    };
+    auto tool = [&](SketchTool t) {
+        sync();
+        sc->setTool(t);
+    };
+    auto click = [&](QPointF p) {
+        sync();
+        sc->move(p, {});
+        sc->press(p, {});
+        sc->release(p, {});
+        QTest::qWait(10);
+    };
+    auto escape = [&] {
+        sc->key(Qt::Key_Escape, {});
+    };
+    auto dimension = [&](QPointF a, QPointF b, QPointF label, QString expression) {
+        const auto before = sc->sketch().constraints.size();
+        tool(SketchTool::Dimension);
+        click(a);
+        click(b);
+        click(label);
+        const bool typed = sc->setInput(0, expression);
+        sc->key(Qt::Key_Return, {});
+        const bool added = typed && sc->sketch().constraints.size() == before + 1;
+        // The solver refuses a dimension the profile already determines (redundant); the
+        // sketchState check below still requires the whole sketch fully constrained.
+        log << (added ? "dimension " : "NOTE dimension refused, already determined: ") << expression << " between "
+            << a.x() << ',' << a.y() << " and " << b.x() << ',' << b.y() << '\n';
+        if (!added)
+            escape();
+    };
+    // Horizontal and vertical distances from the sketch origin to p.
+    auto pin = [&](QPointF p, QString x, QString y, double offset) {
+        if (!x.isEmpty())
+            dimension({0, 0}, p, {p.x() / 2, qMax(0.0, p.y()) + offset}, x);
+        if (!y.isEmpty())
+            dimension({0, 0}, p, {qMax(0.0, p.x()) + offset, p.y() / 2}, y);
+    };
+    auto newSketch = [&](SketchPlane plane, double extent) {
+        shell.finishSketch();
+        check(shell.newSketch(plane, "0"), "new sketch");
+        QTest::qWait(400);
+        sc = shell.sketchController.get();
+        const double pixelsPerUnit = 0.8 * qMin(shell.viewport->width(), shell.viewport->height()) / (2 * extent);
+        auto scale = [&] {
+            return QLineF(shell.viewport->sketchPixel({0, 0}), shell.viewport->sketchPixel({1, 0})).length();
+        };
+        for (int i = 0; i < 4 && std::fabs(scale() / pixelsPerUnit - 1) > 0.05; ++i) {
+            const double before = scale();
+            shell.viewport->zoomBy(pixelsPerUnit / before);
+            QTest::qWait(100);
+            if (std::fabs(scale() - pixelsPerUnit) > std::fabs(before - pixelsPerUnit)) {
+                shell.viewport->zoomBy(before / pixelsPerUnit);
+                shell.viewport->zoomBy(before / pixelsPerUnit);
+                QTest::qWait(100);
+            }
+        }
+        SnapSettings snaps;
+        snaps.grid = false;
+        sc->setSnapSettings(snaps);
+        sync();
+        log << "sketch pixels per unit " << scale() << '\n';
+        QTest::qWait(300);
+    };
+    auto sketchState = [&](QString name) {
+        const auto &result = sc->status();
+        log << name << " sketch status " << int(result.status) << " freedoms " << result.freedoms << " residual " << result.residual << '\n';
+        check(result.status == SketchStatus::FullyConstrained && danglingReferences(sc->sketch()).isEmpty(),
+              name + " sketch fully constrained with no dangling reference");
+    };
+    // Finish the sketch and revolve it with the Revolve command: about the sketch's construction
+    // line when it has one, otherwise about the design axis "Spin".
+    auto revolveSketch=[&](QString name,QMap<QString,QString> values,bool open){
+        CommandContext context;
+        context.sketch=sc->sketch().id;
+        context.profileIndex=0;
+        context.profileOpen=open;
+        for(const auto &e:sc->sketch().entities)
+            if(e.construction)
+                context.axisEntity=e.id;
+        if(context.axisEntity<0){
+            context.axisRef=shell.design.axes.value(0).id;
+            values["axis"]="Spin";
+        }
+        shell.finishSketch();
+        values["name"]=name;
+        command(CommandKind::Revolve,values,context,name);
+        select(name);};
+    auto fixRings=[&]{
+        for(auto name:{"Lower ring","Upper ring"}){
+            select(name);
+            auto fixed=shell.findChild<QCheckBox *>("designBoundaryFixed");
+            if(check(fixed!=nullptr,QString("fixed flag of ")+name)&&!fixed->isChecked()){
+                fixed->click();
+                QTest::qWait(60);
+            }
+        }};
     auto save=[&](QString name){study(shell.design.study.refinements);QString why;check(shell.saveDesign(out.filePath(name),&why),"saved "+name+" "+why);
         const auto s=generate(shell.design);check(s.errors.isEmpty(),name+" generates: "+(s.errors+s.warnings).join("; "));};
     const QString capRadius="(3*drop_volume/(pi*(2-3*cos(theta*pi/180)+cos(theta*pi/180)^3)))^(1/3)";
@@ -135,81 +243,119 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
     fresh("Sessile drop on a plate");parameter("drop_volume","4");parameter("theta","60");
     create(4,"Plate",{{"width","12"},{"depth","12"},{"thickness","1"}});
     create(3,"Drop",{{"radius",capRadius},{"contact_angle","theta"},{"target_volume","drop_volume"}});
-    angle("Plate","Water","theta");mesh("0.25");study(2);save("01-sessile-drop.evfd");
+    angle("Plate","Water","theta");mesh("0.25");study(2);save("01-sessile-drop.fe");
     // 2. Pendant drop under a plate: plate and drop turned over, gravity -Z.
     fresh("Pendant drop under a plate");parameter("drop_volume","4");parameter("theta","90");
     create(4,"Plate",{{"width","12"},{"depth","12"},{"thickness","1"}});
     create(3,"Drop",{{"radius",capRadius},{"contact_angle","theta"},{"target_volume","drop_volume"}});
     place("Plate","0","0","0","1","0","0","180");place("Drop","0","0","0","1","0","0","180");
-    angle("Plate","Water","theta");mesh("0.25");study(2);save("02-pendant-drop.evfd");
+    angle("Plate","Water","theta");mesh("0.25");study(2);save("02-pendant-drop.fe");
     // 3. Drop on an inclined plate, pinned by a support rim (D-163).
     fresh("Drop on an inclined plate");parameter("drop_volume","4");parameter("tilt","20");parameter("rim_radius","1.2");
     create(4,"Plate",{{"width","12"},{"depth","12"},{"thickness","1"}});
     create(3,"Drop",{{"radius","rim_radius"},{"contact_angle","90"},{"target_volume","drop_volume"}});
     create(6,"Support rim",{{"radius","rim_radius"}});
     for(auto name:{"Plate","Drop","Support rim"})place(name,"0","0","0","0","1","0","tilt");
-    angle("Plate","Water","90");mesh("0.25");study(2);save("03-inclined-drop.evfd");
+    angle("Plate","Water","90");mesh("0.25");study(2);save("03-inclined-drop.fe");
     // 4. Drop on a sphere, without gravity.
     fresh("Drop on a sphere");parameter("sphere_radius","2");parameter("base_radius","1");parameter("drop_volume","2");parameter("theta","90");
     create(2,"Sphere",{{"radius","sphere_radius"}});role("Sphere",Role::Wall);place("Sphere","0","0","-sqrt(sphere_radius^2-base_radius^2)");
     create(3,"Drop",{{"radius","base_radius"},{"contact_angle","90"},{"support_radius","sphere_radius"},{"target_volume","drop_volume"}});
-    angle("Sphere","Water","theta");gravity(false);mesh("0.18");study(1);save("04-sphere-drop.evfd");
+    angle("Sphere","Water","theta");gravity(false);mesh("0.18");study(1);save("04-sphere-drop.fe");
     // 5. Liquid bridge between parallel plates.
     fresh("Liquid bridge between parallel plates");parameter("bridge_radius","1");parameter("gap","2");parameter("theta","90");
     create(4,"Bottom plate",{{"width","8"},{"depth","8"},{"thickness","1"}});
     create(4,"Top plate",{{"width","8"},{"depth","8"},{"thickness","1"}});place("Top plate","0","0","gap","1","0","0","180");
     create(1,"Bridge",{{"radius","bridge_radius"},{"height","gap"}});
-    angle("Bottom plate","Water","theta");angle("Top plate","Water","theta");mesh("0.2");study(1);save("05-plate-bridge.evfd");
+    angle("Bottom plate","Water","theta");angle("Top plate","Water","theta");mesh("0.2");study(1);save("05-plate-bridge.fe");
     // 6. Liquid bridge between a rod end and a plate.
     fresh("Liquid bridge between a rod end and a plate");parameter("rod_radius","1.5");parameter("gap","1");parameter("bridge_radius","1");parameter("theta","60");
     create(4,"Plate",{{"width","8"},{"depth","8"},{"thickness","1"}});
     create(5,"Rod",{{"radius","rod_radius"},{"height","4"}});role("Rod",Role::Wall);place("Rod","0","0","gap");
     create(1,"Bridge",{{"radius","bridge_radius"},{"height","gap"}});
-    angle("Plate","Water","theta");angle("Rod","Water","theta");mesh("0.2");study(1);save("06-rod-bridge.evfd");
+    angle("Plate","Water","theta");angle("Rod","Water","theta");mesh("0.2");study(1);save("06-rod-bridge.fe");
     // 7. Liquid bridge between two spheres: a revolved profile of two
     // sphere arcs, the axis and the free neck line, without gravity.
-    fresh("Liquid bridge between two spheres");parameter("sphere_radius","1");parameter("gap","0.2");parameter("neck","0.6");parameter("theta","45");
-    newSketch(1,1.15);
-    tool("Arc");click({0,-1.1});click({0.6,-0.3});click({0,-0.1});
-    tool("Line");click({0,-0.1});click({0,0.1});
-    tool("Arc");click({0,1.1});click({0,0.1});click({0.6,0.3});
-    tool("Line");click({0.6,0.3});click({0.6,-0.3});
-    shell.findChild<QCheckBox *>("sketchConstruction")->setChecked(true);tool("Line");click({0,-0.7});click({0,0.7});shell.findChild<QCheckBox *>("sketchConstruction")->setChecked(false);
-    tool("Select");
-    fixAll({{{0,-1.1},"0,-(sphere_radius+gap/2)"},{{0.6,-0.3},"neck,sqrt(sphere_radius^2-neck^2)-sphere_radius-gap/2"},{{0,-0.1},"0,-gap/2"},
-        {{0,0.1},"0,gap/2"},{{0,1.1},"0,sphere_radius+gap/2"},{{0.6,0.3},"neck,sphere_radius+gap/2-sqrt(sphere_radius^2-neck^2)"},
-        {{0,-0.7},"0,-(sphere_radius+gap/2)"},{{0,0.7},"0,sphere_radius+gap/2"}});
-    button("sketchFinish");
+    fresh("Liquid bridge between two spheres");
+    parameter("sphere_radius","1");
+    parameter("gap","0.2");
+    parameter("neck","0.6");
+    parameter("theta","45");
+    newSketch(SketchPlane::XZ,1.15);
+    tool(SketchTool::Arc);
+    click({0,-1.1});
+    click({0.6,-0.3});
+    click({0,-0.1});
+    tool(SketchTool::Line);
+    click({0,-0.1});
+    click({0,0.1});
+    escape();
+    tool(SketchTool::Arc);
+    click({0,1.1});
+    click({0,0.1});
+    click({0.6,0.3});
+    tool(SketchTool::Line);
+    click({0.6,0.3});
+    click({0.6,-0.3});
+    escape();
+    sc->setConstruction(true);
+    tool(SketchTool::Line);
+    click({0,-1.1});
+    click({0,1.1});
+    escape();
+    sc->setConstruction(false);
+    const QString cap="sphere_radius+gap/2-sqrt(sphere_radius^2-neck^2)";
+    pin({0,-1.1},"0","sphere_radius+gap/2",0.15);
+    pin({0.6,-0.3},"neck",cap,0.15);
+    pin({0,-0.1},"0","gap/2",0.15);
+    pin({0,0.1},"0","gap/2",0.15);
+    pin({0,1.1},"0","sphere_radius+gap/2",0.15);
+    pin({0.6,0.3},"neck",cap,0.15);
+    tool(SketchTool::Select);
+    sketchState("sphere bridge");
     tab("Create");
-    createKind(10);
-    prop("name","Bridge");
+    revolveSketch("Bridge",{},false);
     create(2,"Lower sphere",{{"radius","sphere_radius"}});role("Lower sphere",Role::Wall);place("Lower sphere","0","0","-(sphere_radius+gap/2)");
     create(2,"Upper sphere",{{"radius","sphere_radius"}});role("Upper sphere",Role::Wall);place("Upper sphere","0","0","sphere_radius+gap/2");
-    angle("Lower sphere","Water","theta");angle("Upper sphere","Water","theta");gravity(false);mesh("0.1");study(1);save("07-sphere-bridge.evfd");
+    angle("Lower sphere","Water","theta");angle("Upper sphere","Water","theta");gravity(false);mesh("0.1");study(1);save("07-sphere-bridge.fe");
     // 8. Solder column between pinned rings (fe/column.fe).
     fresh("Solder column between pinned rings");parameter("pad_radius","0.5");parameter("column_height","0.8");parameter("pad_shift","0.25");parameter("solder_volume","0.45");
     library("Solder Sn-Pb");removeFluid("Water");fluidCell("Air",2,"0");tab("Fluid");edit("design_gravityMagnitude","9.8");
     create(6,"Bottom pad",{{"radius","pad_radius"}});create(6,"Top pad",{{"radius","pad_radius"}});place("Top pad","0","pad_shift","column_height");
     create(1,"Column",{{"radius","pad_radius"},{"height","column_height"},{"top_shift_y","pad_shift"},{"target_volume","solder_volume"}});fluidOf("Column","Solder Sn-Pb");
-    mesh("0.12");study(2);save("08-solder-column.evfd");
+    mesh("0.12");study(2);save("08-solder-column.fe");
     // 9. Liquid ring in a cylindrical tank (fe/tankex.fe): tank radius one
     // capillary length, axis +Y, floor y = 0, floor loop radius sqrt(1/2) and
     // wall loop height 1/2 in tank radii, volume 0.6, 45 degrees, gravity -Z.
-    fresh("Liquid ring in a cylindrical tank");parameter("tank_radius","1000*sqrt(0.07275/((998.21-1.204)*9.80665))");parameter("ring_volume","0.6*tank_radius^3");parameter("theta","45");
-    newSketch(0,2.8);
-    tool("Polyline");click({1.9,0});click({2.7,0});click({2.7,1.4});click({1.9,0});
-    shell.findChild<QCheckBox *>("sketchConstruction")->setChecked(true);tool("Line");click({0,0});click({0,2.7});shell.findChild<QCheckBox *>("sketchConstruction")->setChecked(false);
-    tool("Select");
-    fixAll({{{1.9,0},"tank_radius*sqrt(0.5),0"},{{2.7,0},"tank_radius,0"},{{2.7,1.4},"tank_radius,tank_radius/2"},{{0,0},"0,0"},{{0,2.7},"0,tank_radius"}});
-    button("sketchFinish");
+    fresh("Liquid ring in a cylindrical tank");
+    parameter("tank_radius","1000*sqrt(0.07275/((998.21-1.204)*9.80665))");
+    parameter("ring_volume","0.6*tank_radius^3");
+    parameter("theta","45");
+    newSketch(SketchPlane::XY,2.8);
+    tool(SketchTool::Line);
+    click({1.9,0});
+    click({2.7,0});
+    click({2.7,1.4});
+    click({1.9,0});
+    escape();
+    sc->setConstruction(true);
+    tool(SketchTool::Line);
+    click({0,0});
+    click({0,2.7});
+    escape();
+    sc->setConstruction(false);
+    pin({1.9,0},"tank_radius*sqrt(0.5)","0",0.2);
+    pin({2.7,0},"tank_radius","0",0.2);
+    pin({2.7,1.4},"tank_radius","tank_radius/2",0.2);
+    pin({0,2.7},"0","tank_radius",0.2);
+    tool(SketchTool::Select);
+    sketchState("tank ring");
     tab("Create");
-    createKind(10);
-    prop("name","Ring liquid");
-    select("Ring liquid");
+    revolveSketch("Ring liquid",{},false);
     prop("target_volume","ring_volume");
     create(7,"Tank",{{"radius","tank_radius"},{"height","2*tank_radius"},{"wall","0.1*tank_radius"}});place("Tank","0","0","0","1","0","0","-90");
     select("Tank");if(auto convex=shell.findChild<QCheckBox *>("designWallConvex"))if(!convex->isChecked()){convex->click();QTest::qWait(60);}
-    angle("Tank","Water","theta");mesh("0.39");study(1);save("09-tank-ring.evfd");
+    angle("Tank","Water","theta");mesh("0.39");study(1);save("09-tank-ring.fe");
     // 10. Two-layer liquid in a box tank: oil on water on the tank floor,
     // clear of the side walls (corner contact lines are outside v1, D-172).
     fresh("Two-layer liquid in a box tank");parameter("layer_radius","1.5");parameter("water_depth","1");parameter("oil_depth","1");
@@ -217,12 +363,12 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
     create(8,"Tank",{{"width","8"},{"depth","8"},{"height","4"},{"wall","0.5"}});
     create(1,"Water layer",{{"radius","layer_radius"},{"height","water_depth"}});
     create(1,"Oil layer",{{"radius","layer_radius"},{"height","oil_depth"}});place("Oil layer","0","0","water_depth");fluidOf("Oil layer","Light oil");
-    tension("Water","Light oil","50");angle("Tank","Water","60");angle("Tank","Light oil","60");mesh("0.25");study(1);save("10-two-layer.evfd");
+    tension("Water","Light oil","50");angle("Tank","Water","60");angle("Tank","Light oil","60");mesh("0.25");study(1);save("10-two-layer.fe");
     // 11. Gas bubble in a liquid drop, without gravity.
     fresh("Gas bubble in a liquid drop");parameter("drop_radius","1");parameter("bubble_radius","0.3");
     custom("Air bubble","72.75","1.204");
     create(2,"Drop",{{"radius","drop_radius"}});create(2,"Bubble",{{"radius","bubble_radius"}});role("Bubble",Role::Gas);fluidOf("Bubble","Air bubble");
-    tension("Water","Air bubble","72.75");gravity(false);mesh("0.12");study(1);save("11-bubble-in-drop.evfd");
+    tension("Water","Air bubble","72.75");gravity(false);mesh("0.12");study(1);save("11-bubble-in-drop.fe");
     // 12. Double bubble: two gas bodies sharing a film. Each bubble starts as a
     // spherical cap on the shared disk with its own volume.
     fresh("Double bubble");parameter("large_volume","1");parameter("small_volume","0.6");parameter("film_radius","0.55");
@@ -232,8 +378,86 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
     create(3,"Small bubble",{{"radius","(film_radius^2+small_height^2)/(2*small_height)"},{"contact_angle","2*atan(small_height/film_radius)*180/pi"},{"target_volume","small_volume"}});
     role("Large bubble",Role::Gas);fluidOf("Large bubble","Air A");role("Small bubble",Role::Gas);fluidOf("Small bubble","Air B");
     place("Large bubble","0","0","0","0","1","0","90");place("Small bubble","0","0","0","0","1","0","-90");
-    tension("Air A","Air B","50");gravity(false);mesh("0.2");study(1);save("12-double-bubble.evfd");
+    tension("Air A","Air B","50");gravity(false);mesh("0.2");study(1);save("12-double-bubble.fe");
 
+    // 13. Spline tank: a revolved spline wall (Level-set, design section 12: the
+    // Boundary form failed its R6 gates) over a floor, with a water fill that
+    // meets the wall at 60 degrees, in millimetres and under gravity.
+    fresh("Spline tank");
+    parameter("base_radius","1");
+    parameter("fill_height","2");
+    command(CommandKind::Axis,{{"name","Spin"}},{},"Spin axis");
+    create(4,"Floor",{{"width","5"},{"depth","5"},{"thickness","0.2"}});
+    newSketch(SketchPlane::XZ,3.2);
+    tool(SketchTool::Spline);
+    click({1.39,3});
+    click({1.24,2});
+    click({1.11,1});
+    click({1,0});
+    escape();
+    pin({1,0},"base_radius","0",0.2);
+    pin({1.11,1},"1.11","1",0.2);
+    pin({1.24,2},"1.24","2",0.2);
+    pin({1.39,3},"1.39","3",0.2);
+    tool(SketchTool::Select);
+    sketchState("spline wall");
+    revolveSketch("Spline wall",{{"role","Wall"},{"wall_representation","Level-set"}},true);
+    newSketch(SketchPlane::XZ,3.2);
+    // The fill follows the wall: three fit points of the same rho(z) = 1 + 0.1 z + 0.01 z^2 reproduce
+    // the wall's piece exactly (Catmull-Rom with quadratic end conditions), so the side face is a contact.
+    tool(SketchTool::Line);
+    click({0,0});
+    click({1,0});
+    escape();
+    tool(SketchTool::Spline);
+    click({1,0});
+    click({1.11,1});
+    click({1.24,2});
+    escape();
+    tool(SketchTool::Line);
+    click({1.24,2});
+    click({0,2});
+    click({0,0});
+    escape();
+    pin({1,0},"base_radius","0",0.2);
+    pin({1.11,1},"1.11","1",0.2);
+    pin({1.24,2},"1.24","fill_height",0.2);
+    pin({0,2},"0","fill_height",0.2);
+    tool(SketchTool::Select);
+    sketchState("spline tank fill");
+    revolveSketch("Fill",{{"role","Liquid"}},false);
+    angle("Spline wall","Water","60");
+    mesh("0.25");
+    study(1);
+    save("13-spline-tank.fe");
+    // 14. Catenoid film: two fixed Boundary-curve rings and a Film revolved from
+    // an open line (the R6 film gate fixture), without gravity.
+    fresh("Catenoid film");
+    parameter("ring_radius","1");
+    parameter("half_gap","0.55");
+    create(6,"Lower ring",{{"radius","ring_radius"}});
+    role("Lower ring",Role::BoundaryCurve);
+    place("Lower ring","0","0","-half_gap");
+    create(6,"Upper ring",{{"radius","ring_radius"}});
+    role("Upper ring",Role::BoundaryCurve);
+    place("Upper ring","0","0","half_gap");
+    fixRings();
+    command(CommandKind::Axis,{{"name","Spin"}},{},"Spin axis");
+    newSketch(SketchPlane::XZ,0.9);
+    tool(SketchTool::Line);
+    click({1,-0.55});
+    click({1,0.55});
+    escape();
+    pin({1,-0.55},"ring_radius","half_gap",0.1);
+    pin({1,0.55},"ring_radius","half_gap",0.1);
+    tool(SketchTool::Select);
+    sketchState("catenoid profile");
+    revolveSketch("Film",{{"role","Wall"}},true);
+    role("Film",Role::Film);
+    gravity(false);
+    mesh("0.25");
+    study(2);
+    save("14-catenoid-film.fe");
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<'\n';return passed?0:1;
 }
 
