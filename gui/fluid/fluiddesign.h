@@ -8,12 +8,12 @@ struct Units { QString length = "mm", tension = "mN/m", density = "kg/m^3", pres
 struct DesignParameter { Id id; QString name, expression; bool runtime = false; };
 struct FluidSpec { Id id; QString name, tension, density, source; bool ambient = false; };   // expressions in design units
 struct InterfaceTension { Id a, b; QString tension; };
-enum class Role { Liquid, Gas, Wall, PinnedEdge, Ghost, Film, BoundaryCurve };
+enum class Role { Liquid, Gas, Wall, PinnedEdge, Ghost, Film, BoundaryCurve, Constraint };
 enum class FeatureKind { Box, Cylinder, Sphere, SphericalCap, Plate, Rod, Ring, CylinderTank, BoxTank, Extrude, Revolve };
 struct Feature {
     Id id; QString name; FeatureKind kind = FeatureKind::Box; Role role = Role::Liquid;
     Id fluid;                                  // Liquid and Gas
-    QMap<QString, QString> dims;               // kind-specific keys (FM1.6 table)
+    QMap<QString, QString> dims;               // kind-specific keys (FM1.6 table); Constraint: e1..e3, c1..c3, applies_to
     Vec3Expr origin; Vec3Expr rotationAxis{"0", "0", "1"}; QString rotationDegrees = "0";
     Id sketch; QString distance; bool symmetric = false;      // Extrude
     QString revolveDegrees = "360"; int axisEntity = -1;      // Revolve

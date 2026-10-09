@@ -1,4 +1,5 @@
 #include "filmgen.h"
+#include "constraintrole.h"
 #include "mesher.h"
 #include "profiles.h"
 #include "sketchsolver.h"
@@ -237,7 +238,8 @@ GeneratedStudy generateFilms(const FluidDesign &design)
     for (const auto &feature : design.features) {
         if (feature.suppressed)
             continue;
-        if (feature.role != Role::Film && feature.role != Role::BoundaryCurve && feature.role != Role::Ghost)
+        if (feature.role != Role::Film && feature.role != Role::BoundaryCurve && feature.role != Role::Ghost
+            && feature.role != Role::Constraint)
             out.errors.append("film-only generation cannot combine " + feature.name + " with a volume or wall role");
         if (feature.role == Role::Film && (feature.kind == FeatureKind::Extrude || feature.kind == FeatureKind::Revolve)
             && !feature.profileOpen)
@@ -290,6 +292,38 @@ GeneratedStudy generateFilms(const FluidDesign &design)
     }
     if (!runtimeTolerance)
         emittedTolerance = number(*tolerance);
+    // RD-13 Constraint role: one level-set CONSTRAINT per constraint face,
+    // declared when a film vertex first lies on it.
+    struct FilmConstraint {
+        const Feature *feature;
+        Face face;
+        Id id;
+    };
+    QVector<FilmConstraint> filmConstraints;
+    for (const auto &solid : solids) {
+        if (solid.role != Role::Constraint)
+            continue;
+        const auto feature = design.feature(solid.feature);
+        if (feature->wallSurface == "boundary")
+            out.errors.append(feature->name + ": a Boundary constraint representation applies to liquid contacts; use Exact or Level-set for a film");
+        for (const auto &face : solid.faces)
+            filmConstraints.append({feature, face, Id()});
+    }
+    if (!out.errors.isEmpty())
+        return out;
+    auto declare = [&](FilmConstraint &item) {
+        if (!item.id.isEmpty())
+            return;
+        const auto formula = constraintFormula(item.face, item.feature->wallSurface, out.scales.L0, &out.errors);
+        Authoring::Constraint constraint;
+        constraint.authorId = Authoring::newAuthorId();
+        constraint.sourceLabel = QString::number(out.model.constraints.size() + 1);
+        constraint.formula = formula.value_or(QString("0=0"));
+        constraint.integrands.energy = constraintIntegrand(*item.feature, "e", &out.errors);
+        constraint.integrands.content = constraintIntegrand(*item.feature, "c", &out.errors);
+        item.id = constraint.authorId;
+        out.model.constraints.append(constraint);
+    };
     for (const auto &solid : solids) {
         if (solid.role != Role::Film)
             continue;
@@ -347,6 +381,15 @@ GeneratedStudy generateFilms(const FluidDesign &design)
                 memberships[edge.key()] = i;
             }
         }
+        QVector<QVector<int>> onConstraint(mesh.vertices.size());
+        for (int i = 0; i < mesh.vertices.size(); ++i) {
+            for (int k = 0; k < filmConstraints.size(); ++k) {
+                if (constraintApplies(*filmConstraints[k].feature, feature->id)
+                    && onConstraintFace(mesh.vertices[i].p, filmConstraints[k].face, matchTolerance))
+                    onConstraint[i].append(k);
+            }
+        }
+        QVector<bool> onBoundary(mesh.vertices.size(), false);
         QVector<Id> vertices;
         for (int i = 0; i < mesh.vertices.size(); ++i) {
             const auto point = mesh.vertices[i].p;
@@ -381,6 +424,13 @@ GeneratedStudy generateFilms(const FluidDesign &design)
                     out.boundaryVertexPositions[vertex.authorId] = point;
                 }
             }
+            onBoundary[i] = !vertex.properties.boundary.isEmpty();
+            if (!onBoundary[i]) {
+                for (const int k : onConstraint[i]) {
+                    declare(filmConstraints[k]);
+                    vertex.properties.constraints.append(filmConstraints[k].id);
+                }
+            }
             vertices.append(vertex.authorId);
             out.model.vertices.append(vertex);
         }
@@ -404,6 +454,12 @@ GeneratedStudy generateFilms(const FluidDesign &design)
                         const auto &curve = boundaryCurves[memberships[key]];
                         edge.properties.boundary = curve.boundary;
                         edge.properties.fixed = curve.fixed;
+                    } else {
+                        // An edge with both ends on a constraint surface lies on it.
+                        for (const int k : onConstraint[a]) {
+                            if (onConstraint[b].contains(k) && !onBoundary[a] && !onBoundary[b])
+                                edge.properties.constraints.append(filmConstraints[k].id);
+                        }
                     }
                     edges[key] = out.model.edges.size();
                     out.model.edges.append(edge);

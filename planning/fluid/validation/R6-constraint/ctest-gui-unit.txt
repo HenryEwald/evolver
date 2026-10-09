@@ -1,0 +1,8 @@
+Internal ctest changing into directory: /home/user/evolver/build-21-gui
+Test project /home/user/evolver/build-21-gui
+    Start 1: gui-unit
+1/1 Test #1: gui-unit .........................   Passed   54.17 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =  54.18 sec

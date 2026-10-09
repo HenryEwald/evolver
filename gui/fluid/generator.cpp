@@ -7,6 +7,7 @@
 #include "paramwall.h"
 #include "wallrepresentation.h"
 #include "filmgen.h"
+#include "constraintrole.h"
 #include "../authoring/programsource.h"
 #include "../actions.h"
 #include <QRegularExpression>
@@ -29,30 +30,6 @@ QString methodName(const QString &base,const QString &suffix={}) {
     const auto hash=QString::fromLatin1(QCryptographicHash::hash(full.toUtf8(),QCryptographicHash::Sha256).toHex().left(10));
     return base.left(38-suffix.size()-hash.size())+"_"+hash+suffix;
 }
-bool inside(Vec3 p,const Face &wall,double tolerance) {
-    const auto fr=frame(wall.surface.point,wall.outward);const double x=dot(p-fr.origin,fr.eu),y=dot(p-fr.origin,fr.ev);
-    bool contained=false;
-    for(const auto &loop:wall.loops){bool in=false;
-        // A full circle loop is the polygon sample of an exact circle (D-171).
-        // Compare with the circle itself, so a coincident face sampled at
-        // other angles is not outside by the chord sagitta.
-        if(loop.points.size()>=8&&loop.curveKind.size()==loop.points.size()&&std::all_of(loop.curveKind.cbegin(),loop.curveKind.cend(),[](int k){return k==1;})) {
-            double cx=0,cy=0,radius=0;for(auto q:loop.points){cx+=dot(q-fr.origin,fr.eu);cy+=dot(q-fr.origin,fr.ev);}cx/=loop.points.size();cy/=loop.points.size();
-            for(auto q:loop.points)radius+=std::hypot(dot(q-fr.origin,fr.eu)-cx,dot(q-fr.origin,fr.ev)-cy);radius/=loop.points.size();
-            const double distance=std::hypot(x-cx,y-cy);if(std::fabs(distance-radius)<=tolerance)return true;
-            contained^=distance<radius;continue;
-        }
-        for(int i=0,j=int(loop.points.size())-1;i<loop.points.size();j=i++){
-            const auto a=loop.points[i]-fr.origin,b=loop.points[j]-fr.origin;
-            const double ax=dot(a,fr.eu),ay=dot(a,fr.ev),bx=dot(b,fr.eu),by=dot(b,fr.ev);
-            const Vec3 delta=loop.points[j]-loop.points[i],r=p-loop.points[i];const double t=dot(r,delta)/dot(delta,delta);
-            if(t>=0&&t<=1&&norm(r-delta*t)<=tolerance)return true;
-            if((ay>y)!=(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)in=!in;
-        }
-        contained^=in;
-    }
-    return contained;
-}
 struct Contact {
     int face;
     const Feature *wall;
@@ -66,16 +43,8 @@ struct Contact {
     std::optional<RevolvedProfile> profile;
     FieldText wet, content, gravity, runtimeGravity;
     bool curved = false;
+    bool user = false;   // Constraint role: user integrands, no wetting or guard
 };
-bool onSurface(Vec3 p,const Face &face,double tolerance) {
-    auto y=p-face.surface.point;const auto &s=face.surface;
-    if(s.type==SurfaceType::Plane)return std::fabs(dot(y,s.axis))<=tolerance;
-    if(s.type==SurfaceType::Sphere)return std::fabs(norm(y)-s.radius)<=tolerance;
-    const double axial=dot(y,s.axis),radius=norm(y-s.axis*axial);
-    if (s.type == SurfaceType::Revolved)
-        return s.profile && profileResidual(*s.profile, axial, radius) <= tolerance;
-    return std::fabs(radius-(s.type==SurfaceType::Cone?s.k*(axial-s.s0):s.radius))<=tolerance;
-}
 QVector<QString> gravityField(const PlaneFrame &f) {
     // D-144: direction parameters belong in the integrand, not in numeric
     // coefficients fixed by the initial design evaluation.
@@ -116,7 +85,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     const Solid *liquid=nullptr;const Feature *feature=nullptr;
     for(const auto &s:solids) {
         if(s.role==Role::Liquid||s.role==Role::Gas){if(liquid)out.errors.append("single-body generation received multiple bodies");else {liquid=&s;feature=d.feature(s.feature);}}
-        if(s.role==Role::Wall){const auto f=d.feature(s.feature);
+        if(s.role==Role::Wall||s.role==Role::Constraint){const auto f=d.feature(s.feature);
             if (!QStringList{"auto", "exact", "boundary", "levelset"}.contains(f->wallSurface))
                 out.errors.append("unknown wall representation on " + f->name);
             if(f->kind==FeatureKind::Ring)out.errors.append("torus walls are not wettable");
@@ -150,7 +119,8 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     double size=std::cbrt(liquid->volume);const double tolerance=1e-9*size;QVector<Contact> contacts;
     for(int fi=0;fi<liquid->faces.size();++fi) {
         const auto &face=liquid->faces[fi];
-        for(const auto &wall:solids)if(wall.role==Role::Wall)for(const auto &wf:wall.faces) {
+        for(const auto &wall:solids)if(wall.role==Role::Wall||wall.role==Role::Constraint)for(const auto &wf:wall.faces) {
+            if(wall.role==Role::Constraint&&!constraintApplies(*d.feature(wall.feature),feature->id))continue;
             if(face.surface.type!=wf.surface.type)continue;
             // R4: spline faces are sampled patches; walls of revolution made
             // from splines get an exact representation in R6.
@@ -158,7 +128,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
             const bool curved=face.surface.type!=SurfaceType::Plane;
             if(!curved) {
                 if(dot(face.outward,wf.outward)>-1+1e-9||std::fabs(dot(face.surface.point-wf.surface.point,wf.outward))>tolerance)continue;
-                bool contained=true;for(const auto &loop:face.loops)for(auto p:loop.points)contained&=inside(p,wf,tolerance);
+                bool contained=true;for(const auto &loop:face.loops)for(auto p:loop.points)contained&=insideFace(p,wf,tolerance);
                 if(!contained)continue;
             } else {
                 if(face.surface.type==SurfaceType::Torus){out.errors.append("torus walls are not wettable: "+d.feature(wall.feature)->name);continue;}
@@ -168,18 +138,23 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 else {if(std::fabs(dot(face.surface.axis,wf.surface.axis))<1-1e-9||norm(delta-wf.surface.axis*dot(delta,wf.surface.axis))>tolerance||std::fabs(face.surface.k-wf.surface.k)>1e-9)continue;}
                 // A shifted cylinder initial mesh is a free sheared surface,
                 // not an exact cylinder merely because its radii match.
-                bool exact=true;for(const auto &loop:face.loops)for(auto p:loop.points)exact&=onSurface(p,wf,tolerance);
+                bool exact=true;for(const auto &loop:face.loops)for(auto p:loop.points)exact&=onFaceSurface(p,wf,tolerance);
                 if(!exact)continue;
                 if(face.surface.type==SurfaceType::Cone&&
                    (dot(face.surface.axis,wf.surface.axis)<1-1e-9||norm(face.surface.point+face.surface.axis*face.surface.s0-wf.surface.point-wf.surface.axis*wf.surface.s0)>tolerance))continue;
             }
             if(std::any_of(contacts.cbegin(),contacts.cend(),[&](const Contact &c){return c.face==fi;})){out.errors.append("ambiguous coincident walls on face "+QString::number(fi));continue;}
             const auto wallFeature=d.feature(wall.feature);QString thetaExpr="90";for(const auto &a:d.angles)if(a.fluid==fluid->id&&a.wall==wall.feature)thetaExpr=a.degrees;
-            const double theta=value(thetaExpr);if(!(theta>0&&theta<180)){out.errors.append("contact angle must be strictly between 0 and 180 degrees");continue;}
-            if(theta<10||theta>170)out.warnings.append("contact angle near 0 or 180 degrees on "+wallFeature->name);
-            Contact c;c.face=fi;c.wall=wallFeature;c.wallFace=wf;c.theta=identifier("theta_"+fluidName+"_"+name(wallFeature->name));
-            if(std::any_of(contacts.cbegin(),contacts.cend(),[&](const Contact &other){return other.theta==c.theta;}))c.theta+="_"+QString::number(wf.index);
-            parameter(c.theta,num(theta));c.frame=frame((common&&!curved?wf.surface.point:face.surface.point)*(1/out.scales.L0),face.outward);c.curved=curved;
+            const bool user=wall.role==Role::Constraint;
+            const double theta=user?90:value(thetaExpr);if(!user&&!(theta>0&&theta<180)){out.errors.append("contact angle must be strictly between 0 and 180 degrees");continue;}
+            if(!user&&(theta<10||theta>170))out.warnings.append("contact angle near 0 or 180 degrees on "+wallFeature->name);
+            Contact c;c.face=fi;c.wall=wallFeature;c.wallFace=wf;c.user=user;
+            if(!user) {
+                c.theta=identifier("theta_"+fluidName+"_"+name(wallFeature->name));
+                if(std::any_of(contacts.cbegin(),contacts.cend(),[&](const Contact &other){return other.theta==c.theta;}))c.theta+="_"+QString::number(wf.index);
+                parameter(c.theta,num(theta));
+            }
+            c.frame=frame((common&&!curved?wf.surface.point:face.surface.point)*(1/out.scales.L0),face.outward);c.curved=curved;
             if(curved) {
                 auto basis=frame(c.frame.origin,face.surface.axis);
                 c.revolution={c.frame.origin,basis.n,basis.eu,basis.ev,face.surface.type,face.surface.radius/out.scales.L0,face.surface.k,face.surface.s0/out.scales.L0,!face.outwardAway};
@@ -224,10 +199,16 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                     return splineRevolutionField(density, *c.profile, c.revolution, g, runtime, &out.errors).value_or(FieldText{});
                 return curved ? revolutionField(density, c.revolution, g, runtime) : planeField(density, c.frame, g);
             };
-            c.wet = wallField(Density::Wetting);
-            c.content = wallField(Density::Content);
-            c.gravity = wallField(Density::Gravity);
-            c.runtimeGravity = wallField(Density::Gravity, true);
+            if (user && !wallFeature->variableOffset.isEmpty()) {
+                out.errors.append("Variable wall offset applies to Wall features only: " + wallFeature->name);
+                continue;
+            }
+            if (!user) {
+                c.wet = wallField(Density::Wetting);
+                c.content = wallField(Density::Content);
+                c.gravity = wallField(Density::Gravity);
+                c.runtimeGravity = wallField(Density::Gravity, true);
+            }
             if (!out.errors.isEmpty())
                 continue;
             Authoring::Constraint contact;contact.authorId=Authoring::newAuthorId();contact.sourceLabel=QString::number(2*contacts.size()+1);
@@ -250,7 +231,12 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                     continue;
                 }
             }
-            if (!options.closeWettedFaces) {
+            const auto userEnergy = user ? constraintIntegrand(*wallFeature, "e", &out.errors) : QVector<QString>{};
+            const auto userContent = user ? constraintIntegrand(*wallFeature, "c", &out.errors) : QVector<QString>{};
+            if (user && !options.closeWettedFaces) {
+                contact.integrands.energy = userEnergy;
+                contact.integrands.content = userContent;
+            } else if (!options.closeWettedFaces) {
                 for (int j = 0; j < 3; ++j)
                     contact.integrands.content.append("-(" + c.content.c[j] + ")");
             }
@@ -270,7 +256,13 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                     for (int j = 0; j < 3; ++j) {
                         boundary.components.append(num(origin[j]) + "+" + num(axis[j]) + "*(" + coordinates.first
                             + ")+(" + coordinates.second + ")*(" + num(first[j]) + "*cos(p2)+" + num(second[j]) + "*sin(p2))");
-                        if (!options.closeWettedFaces) {
+                        if (user && !options.closeWettedFaces) {
+                            // Boundary content uses the inverse edge orientation (Task50).
+                            if (!userContent.isEmpty())
+                                boundary.integrands.content.append("-(" + userContent[j] + ")");
+                            if (!userEnergy.isEmpty())
+                                boundary.integrands.energy.append(userEnergy[j]);
+                        } else if (!options.closeWettedFaces) {
                             // Boundary content uses the inverse edge orientation (Task50).
                             boundary.integrands.content.append(c.content.c[j]);
                             boundary.integrands.energy.append("(-" + tension + "*cos(" + c.theta + "*pi/180))*("
@@ -284,7 +276,9 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                 c.constraint = contact.authorId;
                 out.model.constraints.append(contact);
             }
-            if (!c.profile || c.profile->monotoneInS()) {
+            if (user) {
+                // A Constraint is the plain surface: no half-space guard (RD-13).
+            } else if (!c.profile || c.profile->monotoneInS()) {
                 Authoring::Constraint guard = contact;
                 guard.authorId = Authoring::newAuthorId();
                 guard.sourceLabel = QString::number(2 * contacts.size() + 2);
@@ -305,17 +299,22 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     // A contact constraint supplies support through adhesion, including the
     // pendant G<0 mound gate; an isolated liquid has no such support.
     if(!nested&&d.gravity.enabled&&gravity>0&&contacts.isEmpty()&&std::none_of(solids.cbegin(),solids.cend(),[](const Solid &s){return s.role==Role::PinnedEdge;}))out.errors.append("liquid "+feature->name+" has no support under gravity");
-    for(const auto &c:contacts)for(const auto &wall:solids)if(wall.role==Role::Wall)for(const auto &wf:wall.faces) {
+    for(const auto &c:contacts)for(const auto &wall:solids)if(wall.role==Role::Wall||wall.role==Role::Constraint)for(const auto &wf:wall.faces) {
         if(wall.feature==c.wall->id&&wf.index==c.wallFace.index)continue;
         // Fully wetted neighbours have fixed corner curves, not a moving
         // contact line. Only inspect vertices belonging to a free face.
         bool corner=false;
         for(const auto &loop:liquid->faces[c.face].loops)for(auto p:loop.points)
-            if(onSurface(p,wf,tolerance)&&(wf.surface.type!=SurfaceType::Plane||inside(p,wf,tolerance))) {
+            if(onFaceSurface(p,wf,tolerance)&&(wf.surface.type!=SurfaceType::Plane||insideFace(p,wf,tolerance))) {
                 for(int fi=0;fi<liquid->faces.size();++fi)if(std::none_of(contacts.cbegin(),contacts.cend(),[&](const Contact &other){return other.face==fi;}))
                     for(const auto &freeLoop:liquid->faces[fi].loops)for(auto q:freeLoop.points)if(norm(p-q)<=tolerance)corner=true;
             }
         if(corner)out.errors.append("contact line on "+c.wall->name+" meets the corner with "+d.feature(wall.feature)->name);
+    }
+    if(!nested)for(const auto &solid:solids)if(solid.role==Role::Constraint) {
+        const auto constraint=d.feature(solid.feature);
+        if(constraintApplies(*constraint,feature->id)&&std::none_of(contacts.cbegin(),contacts.cend(),[&](const Contact &c){return c.wall->id==constraint->id;}))
+            out.warnings.append("Constraint "+constraint->name+" meets no face of "+feature->name);
     }
     if(!out.errors.isEmpty())return out;
     QMap<QString,Id> offsetOwners;
@@ -345,11 +344,12 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
         for(int li=0;li<face.loops.size();++li){const auto &loop=face.loops[li];
             Vec3 centre{};for(auto p:loop.points)centre=centre+p;centre=centre*(1.0/loop.points.size());
             for(int j=0;j<loop.points.size();++j){const auto a=loop.points[j],b=loop.points[(j+1)%loop.points.size()];
-                bool corner=false;for(const auto &other:contacts)if(other.face!=c.face) {
+                bool corner=false;bool userCorner=false;for(const auto &other:contacts)if(other.face!=c.face) {
                     const auto &neighbour=liquid->faces[other.face];
-                    if(onSurface(a,neighbour,tolerance)&&onSurface(b,neighbour,tolerance))corner=true;
+                    if(onFaceSurface(a,neighbour,tolerance)&&onFaceSurface(b,neighbour,tolerance)){corner=true;userCorner|=c.user||other.user;}
                 }
                 if(!corner)continue;
+                if(userCorner){const auto message="a Constraint contact line shares an edge with another contact on "+c.wall->name;if(!out.errors.contains(message))out.errors.append(message);continue;}
                 const bool arc=loop.curveKind.value(j)==1;
                 const auto ca=centre*(1/out.scales.L0),aa=a*(1/out.scales.L0),bb=b*(1/out.scales.L0);
                 const auto u=aa-ca,v=bb-ca,n=unit(cross(u,v));const double angle=std::atan2(norm(cross(u,v)),dot(u,v));
@@ -374,6 +374,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     }
     for(int fi=0;fi<liquid->faces.size();++fi){const auto &face=liquid->faces[fi];
         if(face.surface.type!=SurfaceType::Plane||face.loops.size()!=1)continue;
+        if(std::any_of(contacts.cbegin(),contacts.cend(),[&](const Contact &c){return c.user&&c.face==fi;})&&std::any_of(solids.cbegin(),solids.cend(),[](const Solid &s){return s.role==Role::PinnedEdge;})){out.errors.append("a pinned ring cannot share a face with a Constraint contact");continue;}
         Vec3 centre{};for(auto p:face.loops[0].points)centre=centre+p;centre=centre*(1.0/face.loops[0].points.size());const double radius=norm(face.loops[0].points[0]-centre);
         for(const auto &solid:solids)if(solid.role==Role::PinnedEdge){const auto feature=d.feature(solid.feature);
             const bool circle=feature->kind==FeatureKind::Ring&&feature->sketch.isEmpty();
@@ -434,7 +435,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     // its nominal value 1 and add the runtime change through a named energy.
     const Id tensionUpdate=instance("tension_update_"+fluidName,"facet_scalar_integral","1",{});
     out.model.methodInstances.last().scalarIntegrand=tension+"-("+num(sigma/out.scales.sigma0)+")";
-    for(auto &c:contacts)if(!options.closeWettedFaces) {
+    for(auto &c:contacts)if(!options.closeWettedFaces&&!c.user) {
         const QString suffix=fluidName+"_"+name(c.wall->name)+"_"+QString::number(c.wallFace.index);
         const auto wet = c.wet;
         QVector<QString> wetText{wet.c[0],wet.c[1],wet.c[2]};
@@ -510,7 +511,7 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
     for(const auto &t:mesh.triangles)for(int j=0;j<3;++j){const int a=t.v[j],b=t.v[(j+1)%3];const auto key=qMakePair(qMin(a,b),qMax(a,b));adjacent[key].append(t.face);}
     for(const auto &t:mesh.triangles) {
         Authoring::Facet f;f.authorId=Authoring::newAuthorId();f.sourceLabel=QString::number(out.model.facets.size()+1);f.properties.quantities={grav,tensionUpdate};f.properties.density=tension;
-        for(const auto &c:contacts){if(options.closeWettedFaces&&t.face==c.face){f.properties.density="-"+tension+"*cos("+c.theta+"*pi/180)";f.properties.quantities.removeAll(tensionUpdate);}else if(!c.guard.isEmpty())f.properties.constraints.append(c.guard);}
+        for(const auto &c:contacts){if(options.closeWettedFaces&&t.face==c.face&&!c.user){f.properties.density="-"+tension+"*cos("+c.theta+"*pi/180)";f.properties.quantities.removeAll(tensionUpdate);}else if(!c.guard.isEmpty())f.properties.constraints.append(c.guard);}
         for(int j=0;j<3;++j){int a=t.v[j],b=t.v[(j+1)%3];const Key key=qMakePair(qMin(a,b),qMax(a,b));
             if(!edges.contains(key)){Authoring::Edge edge;edge.authorId=Authoring::newAuthorId();edge.sourceLabel=QString::number(out.model.edges.size()+1);
                 for(const auto &c:contacts) {
@@ -603,7 +604,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
                 if(circle){Vec3 c{};for(auto p:loop.points)c=c+p;c=c*(1.0/loop.points.size());radius=qMax(radius,norm(project(c)-centre)+norm(loop.points[0]-c));}
                 else for(auto p:loop.points)radius=qMax(radius,norm(project(p)-centre));}}
         return qMakePair(qMax(0.0,norm(centre)-radius),norm(centre)+radius);};
-    auto exactCylinder=[&](const Face &face,double tolerance){for(const auto &loop:face.loops)for(auto p:loop.points)if(!onSurface(p,face,tolerance))return false;return true;};
+    auto exactCylinder=[&](const Face &face,double tolerance){for(const auto &loop:face.loops)for(auto p:loop.points)if(!onFaceSurface(p,face,tolerance))return false;return true;};
     auto contains=[&](const Solid &outer,const Solid &inner,double tolerance){
         if(sphere(outer)&&sphere(inner))return norm(outer.faces[0].surface.point-inner.faces[0].surface.point)+inner.faces[0].surface.radius<outer.faces[0].surface.radius-tolerance;
         if(sphere(outer)){const auto &f=outer.faces[0];bool found=false;for(const auto &face:inner.faces){
@@ -681,7 +682,7 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
         Id gravityId;for(const auto &i:s.model.methodInstances)if(i.name.startsWith("gravity_")&&i.method=="facet_vector_integral")gravityId=i.authorId;bodyGravity.append(gravityId);
         QMap<Id,Id> declarations;
         QMap<QString, QString> boundaryLabels;
-        for(auto c:s.model.constraints){Id id;for(const auto &old:out.model.constraints)if(old.formula==c.formula&&old.nonnegative==c.nonnegative&&old.nonpositive==c.nonpositive&&old.integrands.content==c.integrands.content)id=old.authorId;
+        for(auto c:s.model.constraints){Id id;for(const auto &old:out.model.constraints)if(old.formula==c.formula&&old.nonnegative==c.nonnegative&&old.nonpositive==c.nonpositive&&old.integrands.content==c.integrands.content&&old.integrands.energy==c.integrands.energy)id=old.authorId;
             if(id.isEmpty()){c.sourceLabel=QString::number(out.model.constraints.size()+1);out.model.constraints.append(c);id=c.authorId;}declarations[c.authorId]=id;}
         for (auto b : s.model.boundaries) {
             const QString oldLabel = b.sourceLabel;

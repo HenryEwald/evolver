@@ -5,7 +5,7 @@
 #include <QCryptographicHash>
 
 namespace Fluid {
-static const QStringList roles{"liquid", "gas", "wall", "pinned_edge", "ghost", "film", "boundary_curve"};
+static const QStringList roles{"liquid", "gas", "wall", "pinned_edge", "ghost", "film", "boundary_curve", "constraint"};
 static const QStringList kinds{"box", "cylinder", "sphere", "spherical_cap", "plate", "rod", "ring", "cylinder_tank", "box_tank", "extrude", "revolve"};
 static QJsonObject vec(const Vec3Expr &v) { return {{"x",v.x},{"y",v.y},{"z",v.z}}; }
 static Vec3Expr readVec(const QJsonValue &v) {

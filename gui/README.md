@@ -124,6 +124,17 @@ without being meshed. Study tolerance expressions resolve static design
 parameters and declare any runtime parameters used by the solve program.
 Role-selection controls are the separate Task 57 handoff; these generator
 roles are available through the Design document format in this task.
+The `constraint` role (RD-13) turns a surface feature (a Plate, tank, sphere,
+or an open Extrude/Revolve profile) into a plain level-set `CONSTRAINT`, or a
+parametric `BOUNDARY` when its wall representation is Boundary, with optional
+user energy (`dims.e1..e3`) and content (`dims.c1..c3`) integrands in
+Evolver text over the model coordinates. A missing component is `0`. Under
+`dims.applies_to` (feature ids, comma-separated; empty means every liquid and
+film) a liquid's face on the surface becomes the contact, and mesh vertices of a
+film that lie on the surface get the constraint, as do edges with both ends on
+it. There is no half-space guard, wetting energy, contact angle or report wall.
+Two contact faces that share an edge are refused, and a film refuses the
+Boundary representation. The role-selection control is Task 57.
 Contact lines at wall
 corners and hemisphere-wide wetted sphere caps are refused. `--verify-design-workspace DIR` exercises this workspace with
 the real desktop OpenGL renderer.

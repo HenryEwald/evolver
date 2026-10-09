@@ -535,6 +535,15 @@ Film sketches may use Ghost construction faces; those faces are not meshed.
 Study tolerance expressions support static and runtime design parameters.
 Film/volume mixtures and unsupported curve types are refused. Role-selection
 controls are a separate Task 57 handoff.</p>
+<p>The <code>constraint</code> role makes a surface feature a level-set
+constraint (or, with the Boundary wall representation, a parametric boundary
+for a liquid contact). <code>dims.e1</code> to <code>e3</code> and
+<code>c1</code> to <code>c3</code> are optional energy and content integrands
+written in Evolver expressions over the model coordinates, and
+<code>dims.applies_to</code> lists feature ids (empty means every liquid and
+film). Liquid faces on the surface and film vertices and edges on it receive the
+constraint; there is no guard or contact angle. Faces that share an edge are
+refused.</p>
 <p>Revolve offers Auto, Exact, Boundary and Level-set wall representations.
 Auto uses Exact for analytic walls and Level-set for spline walls. Level-set
 requires a radius that is single-valued along the axis. Boundary uses the exact
