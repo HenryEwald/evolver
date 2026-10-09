@@ -241,3 +241,60 @@ UNIT_SUITE(wallRepresentations)
         "body composition remaps both boundary refinement selectors");
     saveSample("cylinder-pair", combined);
 }
+
+UNIT_SUITE(wallFrameAndSharedRing)
+{
+    for (const QString representation : {"levelset", "boundary"}) {
+        const auto reference = generate(splineDesign(representation));
+        auto contactCount = [](const GeneratedStudy &study) {
+            int count = 0;
+            for (const auto &vertex : study.model.vertices) {
+                bool contact = !vertex.properties.boundary.isEmpty();
+                for (const auto &id : vertex.properties.constraints) {
+                    const auto constraint = study.model.constraint(id);
+                    contact |= constraint && !constraint->nonnegative && !constraint->nonpositive;
+                }
+                count += contact;
+            }
+            return count;
+        };
+        for (const QString frame : {"shifted", "reversed", "shifted-reversed"}) {
+            auto d = splineDesign(representation);
+            if (frame.contains("shifted")) {
+                d.features[0].origin.z = "0.5";
+                for (auto &point : d.sketches[0].points)
+                    point.y -= 0.5;
+            }
+            if (frame.contains("reversed")) {
+                d.axes.append({"reverse-axis", "Reverse", {}, {"0", "0", "-1"}});
+                d.features[0].axisRef = "reverse-axis";
+            }
+            const auto study = generate(d);
+            const QString label = representation + " " + frame;
+            u.check(study.errors.isEmpty(), label + " coincident wall generates: " + study.errors.join(';'));
+            u.check(contactCount(reference) > 0 && contactCount(study) == contactCount(reference),
+                label + " preserves every contact vertex despite a different wall frame");
+            saveSample("spline-" + representation + "-" + frame, study);
+        }
+    }
+    auto shared = cylinderDesign("exact");
+    auto upper = shared.features[1];
+    upper.id = "upper-fill";
+    upper.origin.z = "1";
+    shared.features.append(upper);
+    shared.tensions = {{upper.fluid, upper.fluid, "72.75"}};
+    const auto exact = generate(shared);
+    bool commonInterface = false;
+    if (exact.model.bodies.size() == 2) {
+        for (const auto &a : exact.model.bodies[0].boundary) {
+            for (const auto &b : exact.model.bodies[1].boundary)
+                commonInterface |= a.target == b.target && a.reversed != b.reversed;
+        }
+    }
+    u.check(exact.errors.isEmpty() && commonInterface, "stacked cylinders have an actual shared contact-ring interface in Exact: " + exact.errors.join(';'));
+    shared.features[0].wallSurface = "boundary";
+    const auto boundary = generate(shared);
+    u.check(boundary.errors.join(';').contains("Boundary walls cannot compose shared contact vertices"),
+        "Boundary composition explicitly refuses the shared contact ring before losing oriented integrands");
+    u.check(emitDatafile(boundary).isEmpty(), "refused shared Boundary contact produces no datafile");
+}

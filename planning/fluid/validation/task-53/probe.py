@@ -116,8 +116,12 @@ def run(sample):
     return energy, volume
 
 
-results = {name: run(name) for name in ["cylinder-exact", "cylinder-levelset", "cylinder-boundary",
-                                      "spline-auto", "spline-levelset", "spline-boundary", "spline-tilted"]}
+samples = ["cylinder-exact", "cylinder-levelset", "cylinder-boundary", "spline-auto",
+           "spline-levelset", "spline-boundary", "spline-tilted"]
+samples += [f"spline-{representation}-{frame}"
+            for representation in ["levelset", "boundary"]
+            for frame in ["shifted", "reversed", "shifted-reversed"]]
+results = {name: run(name) for name in samples}
 reference = results["cylinder-exact"]
 for name in ["cylinder-levelset", "cylinder-boundary"]:
     candidate = results[name]
@@ -125,5 +129,11 @@ for name in ["cylinder-levelset", "cylinder-boundary"]:
           all(abs(a - b) <= CYLINDER_AGREEMENT_REL * max(1, abs(a), abs(b))
               for a, b in zip(reference, candidate)),
           name + " initial energy and volume agree with Exact at 1e-12 relative")
+for name in samples[7:]:
+    reference = results["spline-levelset"]
+    candidate = results[name]
+    check(reference is not None and candidate is not None and
+          abs(reference[0] - candidate[0]) <= CYLINDER_AGREEMENT_REL * max(1, abs(reference[0]), abs(candidate[0])),
+          name + " initial energy agrees with the coincident reference at 1e-12 relative")
 print(f"RESULT {len(FAILURES)} failures")
 raise SystemExit(bool(FAILURES))

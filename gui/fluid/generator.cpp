@@ -189,8 +189,14 @@ static GeneratedStudy generateOne(const FluidDesign &d,const GenerateOptions &op
                     if(wide||face.loops.isEmpty()){out.errors.append("wetted cap on sphere "+wallFeature->name+" is wider than a hemisphere");continue;}
                     c.revolution=chooseSphereAxis(c.revolution,mean);
                 }
-                if (face.surface.type == SurfaceType::Revolved || wallFeature->wallSurface == "boundary" || wallFeature->wallSurface == "levelset")
+                if (face.surface.type == SurfaceType::Revolved || wallFeature->wallSurface == "boundary" || wallFeature->wallSurface == "levelset") {
                     c.profile = wallProfile(wf, 1 / out.scales.L0, &out.errors);
+                    // The profile's s/rho belong to the wall's origin and directed
+                    // axis, even when the coincident liquid uses another frame.
+                    const auto wallBasis = frame(wf.surface.point * (1 / out.scales.L0), wf.surface.axis);
+                    c.revolution = {wallBasis.origin, wallBasis.n, wallBasis.eu, wallBasis.ev, wf.surface.type,
+                        wf.surface.radius / out.scales.L0, wf.surface.k, wf.surface.s0 / out.scales.L0, !face.outwardAway};
+                }
             }
             QString representation = curved ? wallFeature->wallSurface : QString("exact");
             if (representation == "auto")
@@ -712,6 +718,15 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
             if (s.boundaryVertexPositions.contains(v.authorId))
                 p = s.boundaryVertexPositions.value(v.authorId);
             const auto k=key(p);
+            const bool parameterWallVertex = s.boundaryVertexPositions.contains(v.authorId);
+            if (vertexIds.contains(k) && (parameterWallVertex || out.boundaryVertexPositions.contains(vertexIds[k]))) {
+                // An edge/vertex has only one boundary tuple. Welding would lose
+                // the second body's membership and oriented boundary integrands.
+                out.errors.append("Boundary walls cannot compose shared contact vertices; use Exact or Level-set walls");
+                return out;
+            }
+            if (parameterWallVertex)
+                out.boundaryVertexPositions[v.authorId] = p;
             if(!vertexIds.contains(k)){v.sourceLabel=QString::number(out.model.vertices.size()+1);vertexIds[k]=v.authorId;out.model.vertices.append(v);}else for(auto &old:out.model.vertices)if(old.authorId==vertexIds[k])for(auto c:v.properties.constraints)if(!old.properties.constraints.contains(c))old.properties.constraints.append(c);
             vertices[v.authorId]=vertexIds[k];}
         for(auto e:s.model.edges){const auto original=e.authorId;e.tail=vertices[e.tail];e.head=vertices[e.head];remap(e.properties);QStringList ends{e.tail,e.head};ends.sort();const auto k=ends.join("/");

@@ -529,7 +529,9 @@ requires a radius that is single-valued along the axis. Boundary uses the exact
 profile parameter and the angle, with separate chart membership at the angular
 seam so refinement stays on the wall. Spline fields that cannot meet the checked
 fit tolerance are refused. Variable wall offsets require an analytic constraint
-wall; spline and Boundary offsets are currently refused.</p>
+wall; spline and Boundary offsets are currently refused. Boundary walls with
+contact vertices shared by multiple bodies are refused; choose Exact or
+Level-set for these shared contact lines.</p>
 <h2 id="fluid-templates">Fluid templates</h2>
 <p>File &gt; New design from template... lists twelve ready designs with a
 picture and a description. The chosen template opens as a new, unsaved design

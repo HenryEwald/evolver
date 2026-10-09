@@ -121,6 +121,8 @@ safe refinement across the seam. Wetting, volume and gravity belong to the
 contact line; wall faces remain unmeshed. Spline fields that do not meet the
 checked fit tolerance are refused. Variable wall offsets currently require an
 analytic constraint wall and are refused for spline and Boundary walls.
+Boundary walls with contact vertices shared by multiple bodies are refused;
+use Exact or Level-set for these shared contact lines.
 
 The modeling viewport has a view cube, axis triad and View > Standard views.
 With viewport focus, use 1/3/7 for Front/Right/Top, Ctrl with those keys for
