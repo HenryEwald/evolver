@@ -124,3 +124,34 @@ hashes; use the archive for the exact CLI-validated originals. Archive CRC,
 all member hashes, actual bytes, provenance, staged normalization and all five
 design-header hashes pass `archive-validation.txt`. No newline or terminal
 blank-line normalization was applied to validated originals.
+
+Fix round 1 adds a separate `fix-round1/` confined spline tank: a 3 mm
+sidewall, 1 mm fill, physical Plate floor and 0.25 mm initial mesh. The new
+common schedule was fixed before solving (one refinement, 100 iterations,
+1e-12 generated convergence; then g 200 / g 200). The original fixtures,
+settings, transcripts and generated schedules remain unchanged.
+
+Boundary contact vertices cannot carry constraints (RD12 and the native
+manual); the floor guard applies to other liquid vertices. Every checkpoint
+requires all-vertex floor residuals, contact axial-domain observations and,
+for Boundary, cubic parameter-domain observations. Both initial load-only
+probes validated every reporting tail before four independent full solves.
+All contacts remain well inside the wall domain. This is evidence for the
+tested wet range, without general endpoint confinement outside that range.
+
+The new native CLI first/replay energies match exactly, with finite complete
+observations, zero volume/floor/domain residuals and passing convergence.
+The confined comparison still FAILS: Level-set 0.08464007546962382 versus
+Boundary 0.0851830036644669, relative 0.00637366812024686 > 0.005. Level-set
+prints 393 zero-area facet warnings per run; Boundary prints none. The spline
+family remains unaccepted. Original cylinder/spike comparison failures and
+the original spline ERROR attempts remain explicit concerns.
+
+`observations.py` now rejects missing/nonfinite/duplicate observations,
+undeclared empty aggregates and engine ERROR records. Named residuals from
+both first and replay runs are required. `test-observations.py` uses actual
+native transcripts and mutations, including replay failures and domain
+violations. `fix-round1/reassess-original.py` reassesses existing logs only:
+18 PASS / 10 FAIL, with every original family still unaccepted. New confined
+results contain 14 PASS / 2 FAIL. No numerical core, boundary cubic, protocol,
+bridge, product UI, dependency or JSON compatibility change is included.

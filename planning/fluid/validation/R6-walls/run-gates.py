@@ -2,12 +2,13 @@
 import concurrent.futures
 import hashlib
 import json
-import math
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+sys.dont_write_bytecode = True
+from observations import contract, parse, residual_gate
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -96,14 +97,12 @@ def validate_diagnostics():
         if result.returncode:
             raise RuntimeError(f"{name}: diagnostic probe failed, exit {result.returncode}; no full reruns started")
         output = (HERE / (name + "-diagnostics-probe.txt")).read_text()
-        if not re.search(r"^R6 (start|final) energy", output, re.M):
-            raise RuntimeError(f"{name}: missing diagnostic checkpoint")
+        labels, unused = contract(name, (HERE / (name + ".fe")).read_text())
+        observation = parse(output, labels, unused, {"start"} if name in FAMILIES else {"final"})
+        if not observation["observations_valid"]:
+            raise RuntimeError(f"{name}: diagnostic observation invalid: {observation['observation_issues']}")
         if name in FAMILIES and "fluid_report body 1 height" not in output:
             raise RuntimeError(f"{name}: missing procedure report output")
-        for value in re.findall(r"^R6 [^\r\n]*residual ([+\-\d.eE]+)", output, re.M):
-            number = float(value)
-            if not math.isfinite(number) or (-1e37 < number < 0):
-                raise RuntimeError(f"{name}: invalid diagnostic residual {value}")
         print(name, "load-only diagnostics PASS", flush=True)
 
 
@@ -123,29 +122,21 @@ def relative(a, b):
     return abs(a - b) / max(abs(a), abs(b), 1e-300)
 
 
-def assess(runs):
+def assess(runs, output_directory=HERE, source_directory=HERE):
     values = {}
     for run in runs:
         name = run["name"]
-        text = (HERE / (name + ("-replay" if run["replay"] else "-first") + ".txt")).read_text(errors="replace")
-        checkpoints = {}
-        for match in re.finditer(r"R6 (start|solve|settle|final) energy (\S+) volume (\S+) target (\S+) vertices (\d+) facets (\d+)", text):
-            step, energy, volume, target, vertices, facets = match.groups()
-            checkpoints[step] = dict(energy=float(energy), volume=float(volume), target=float(target),
-                                     vertices=int(vertices), facets=int(facets))
-        raw_residuals = [float(x) for x in re.findall(r"R6 [^\r\n]*residual ([+\-\d.eE]+)", text)]
-        # Evolver's max(empty set) is -1e38. An unused constraint has no
-        # applicable residual; never treat the sentinel as a measured value.
-        empty = [x for x in raw_residuals if x <= -1e37]
-        residual = [x for x in raw_residuals if x > -1e37]
-        errors = re.findall(r"ERROR \d+: [^\r\n]+", text)
-        values[name + ("-replay" if run["replay"] else "")] = dict(exit=run["exit"], checkpoints=checkpoints, residuals=residual, empty_constraint_aggregates=empty, errors=errors,
-                                                                      warnings=len(re.findall(r"WARNING \d+:", text)))
+        text = (source_directory / (name + ("-replay" if run["replay"] else "-first") + ".txt")).read_text(errors="replace")
+        labels, unused = contract(name, (source_directory / (name + ".fe")).read_text())
+        required = {"start", "solve", "settle", "final"} if name in FAMILIES else {"final"}
+        observation = parse(text, labels, unused, required)
+        observation["exit"] = run["exit"]
+        values[name + ("-replay" if run["replay"] else "")] = observation
     checks = []
     for name in FAMILIES + ["spike-constraint", "spike-boundary"]:
         first = values[name]
         repeat = values[name + "-replay"]
-        valid = first["exit"] == repeat["exit"] == 0 and "final" in first["checkpoints"] and "final" in repeat["checkpoints"]
+        valid = first["exit"] == repeat["exit"] == 0 and first["observations_valid"] and repeat["observations_valid"]
         checks.append(dict(check=name + " CLI", passed=valid))
         if not valid:
             continue
@@ -153,7 +144,7 @@ def assess(runs):
         difference = relative(final["energy"], repeat["checkpoints"]["final"]["energy"])
         checks.append(dict(check=name + " replay", passed=difference <= TOLERANCES["replay"], relative=difference))
         volume_error = abs(final["volume"] - final["target"])
-        checks.append(dict(check=name + " residuals", passed=volume_error <= TOLERANCES["residual"] and all(math.isfinite(x) and 0 <= x <= TOLERANCES["residual"] for x in first["residuals"]), volume_absolute=volume_error, constraints=first["residuals"], empty_constraints="N/A" if first["empty_constraint_aggregates"] else "none"))
+        checks.append(dict(check=name + " residuals", passed=residual_gate(first, TOLERANCES["residual"]) and residual_gate(repeat, TOLERANCES["residual"]), volume_absolute=volume_error, constraints=first["residuals"], replay_constraints=repeat["residuals"], empty_constraints="N/A" if first["empty_constraint_aggregates"] else "none"))
         if name in FAMILIES:
             drift = relative(first["checkpoints"]["settle"]["energy"], final["energy"])
             checks.append(dict(check=name + " convergence", passed=drift <= TOLERANCES["convergence"], relative=drift))
@@ -162,14 +153,14 @@ def assess(runs):
                           ("cylinder-levelset", "cylinder-boundary", "cylinder"),
                           ("spline-levelset", "spline-boundary", "spline"),
                           ("spike-constraint", "spike-boundary", "spike")]:
-        valid = all(values[n]["exit"] == 0 and "final" in values[n]["checkpoints"] for n in [a, b])
+        valid = all(values[n]["exit"] == 0 and values[n]["observations_valid"] for n in [a, b, a + "-replay", b + "-replay"])
         difference = relative(values[a]["checkpoints"]["final"]["energy"], values[b]["checkpoints"]["final"]["energy"]) if valid else None
         checks.append(dict(check=a + " vs " + b, passed=valid and difference <= TOLERANCES[family], relative=difference, tolerance=TOLERANCES[family]))
     for family in ["cylinder", "spline", "spike"]:
         family_checks = [check for check in checks if check["check"].startswith(family)]
         checks.append(dict(check=family + " physics gate", passed=all(check["passed"] for check in family_checks)))
     result = dict(runs=runs, values=values, checks=checks)
-    (HERE / "results.json").write_text(json.dumps(result, indent=2) + "\n")
+    (output_directory / "results.json").write_text(json.dumps(result, indent=2) + "\n")
     for check in checks:
         print("PASS" if check["passed"] else "FAIL", check, flush=True)
     return all(check["passed"] for check in checks)

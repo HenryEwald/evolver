@@ -7,6 +7,7 @@
 #include <QJsonArray>
 #include <QFile>
 #include <QDir>
+#include <QJsonDocument>
 using namespace Fluid;
 
 namespace {
@@ -137,6 +138,64 @@ UNIT_SUITE(wallPhysicsFixtures)
             u.check(generated.open(QIODevice::WriteOnly), "open datafile " + stem);
             u.check(generated.write(emitDatafile(study)) > 0, "write datafile " + stem);
         }
+    }
+}
+
+// A separate equilibrium fixture: floor at z=0, 3 mm wall, 1 mm fill.
+// Both profiles follow rho(z)=1+0.1*z+0.01*z^2 in millimetres.
+UNIT_SUITE(confinedSplinePhysicsFixtures)
+{
+    const QString directory = qEnvironmentVariable("EVOLVER_R6_CONFINED_FIXTURES");
+    if (directory.isEmpty())
+        return;
+    u.check(QDir().mkpath(directory), "create confined evidence directory");
+    for (const QString representation : {"levelset", "boundary"}) {
+        auto design = splineDesign(representation);
+        design.units.length = "mm";
+        design.gravity.direction = {"0", "0", "-1"};
+        design.mesh.targetLength = "0.25";
+        design.study.refinements = 1;
+        design.study.iterations = 100;
+        design.study.tolerance = "1e-12";
+        design.sketches[0].points = {{0, 1.39, 3}, {1, 1, 0},
+            {4, 1.23, 2}, {5, 0.9, -1}};
+        design.sketches[1].points = {{0, 0, 0}, {1, 1, 0}, {2, 1.11, 1},
+            {3, 0, 1}, {4, 1.0333333333333333, 0.3333333333333333},
+            {5, 1.15, 1.3333333333333333}};
+        Feature floor;
+        floor.id = "floor";
+        floor.name = "Tank floor";
+        floor.kind = FeatureKind::Plate;
+        floor.role = Role::Wall;
+        floor.dims = {{"width", "5"}, {"depth", "5"}, {"thickness", "0.2"}};
+        design.features.prepend(floor);
+        design.angles = {{design.features.last().fluid, "wall", "60"}};
+        const auto study = generate(design);
+        u.check(study.errors.isEmpty(), representation + " confined generation: " + study.errors.join(';'));
+        if (!study.errors.isEmpty())
+            continue;
+        bool floorGuard = false;
+        for (const auto &constraint : study.model.constraints) {
+            if (constraint.nonnegative && constraint.formula == "0*x+0*y+1*z=0") {
+                floorGuard = std::all_of(study.model.vertices.cbegin(), study.model.vertices.cend(),
+                    [&](const Authoring::Vertex &v) { return !v.properties.boundary.isEmpty()
+                        || v.properties.constraints.contains(constraint.authorId); });
+            }
+        }
+        u.check(floorGuard, representation + " physical floor guard applies to every nonboundary liquid vertex");
+        const QString stem = directory + "/spline-tank-" + representation;
+        QFile source(stem + ".evfd");
+        u.check(source.open(QIODevice::WriteOnly) && source.write(design.serialize()) > 0, "save confined design");
+        QFile generated(stem + ".fe");
+        u.check(generated.open(QIODevice::WriteOnly) && generated.write(emitDatafile(study)) > 0, "save confined datafile");
+        QJsonObject metadata;
+        metadata["length_scale_m"] = study.scales.L0;
+        metadata["wall_height_engine"] = 0.003 / study.scales.L0;
+        metadata["floor_guard_nonboundary_vertices"] = floorGuard;
+        metadata["floor_guard_label"] = "2";
+        metadata["unused_constraint"] = "1";
+        QFile record(stem + "-metadata.json");
+        u.check(record.open(QIODevice::WriteOnly) && record.write(QJsonDocument(metadata).toJson()) > 0, "save confinement metadata");
     }
 }
 

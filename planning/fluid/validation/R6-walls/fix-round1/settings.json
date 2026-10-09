@@ -1,0 +1,20 @@
+{
+  "schedule": "original generated fluid_solve (1 refinement,100 iterations,1e-12), g 200, g 200",
+  "mesh_target_mm": 0.25,
+  "study": {
+    "refinements": 1,
+    "iterations": 100,
+    "tolerance": 1e-12
+  },
+  "tolerances": {
+    "cylinder": 1e-06,
+    "spline": 0.005,
+    "spike": 1e-06,
+    "replay": 1e-12,
+    "convergence": 1e-08,
+    "residual": 1e-08
+  },
+  "concurrency": 4,
+  "restriction": "Boundary contact vertices cannot carry constraints. Plate floor guards nonboundary vertices; contact physical/parameter domain and all-vertex floor residuals required at each checkpoint. No general endpoint confinement claim.",
+  "initial_margin_fraction": 0.1
+}
