@@ -302,7 +302,7 @@ If no agent runs the loop, a person can:
 
 ## 11. Where the work stands
 
-Updated 2026-10-09. Branch `claude/modeling-fusion-visual-editing-286m6z`
+Updated 2026-10-09. Next is Task 53. Branch `claude/modeling-fusion-visual-editing-286m6z`
 (continues `design-redesign`).
 
 | Task | State | Commit |
@@ -328,8 +328,11 @@ Updated 2026-10-09. Branch `claude/modeling-fusion-visual-editing-286m6z`
 | 46 Local section plane | complete, reviewed clean | 6e2a6d2 |
 | 47 History bar | complete, reviewed clean | a48f4d9 |
 | 48 design-commands route | complete, reviewed clean | 5df607f |
-| 49 Checkpoint R5 | evidence and dev captures written; awaiting user review | this checkpoint's commit |
-| 50-63 | open; next is Task 50 after R5 approval | |
+| 49 Checkpoint R5 | approved 2026-10-09, no changes | 5a1029f |
+| 50 R6 boundary spike | complete; gate FAILED (2.56e-4 vs 1e-6), Level-set stays the default | 465d0b1, d7b148c, 0b44a48 |
+| 51 Revolved profile and Chebyshev fits | complete, two fix rounds, reviewed clean | c4bf28d, 41c1c51, df15936 |
+| 52 Spline-wall fields and self-check | complete, reviewed clean | 328ef7a |
+| 53-63 | open; next is Task 53 (R6 checkpoint at Task 58) | |
 
 Tasks 36-39 were implemented by a session on the pinned Windows kit after this
 section was first written, and Tasks 32-40a have since been reviewed in the
@@ -340,3 +343,9 @@ route has run only as a development check on Linux Xvfb; the Windows
 real-window run and the regression batch are still to run. A Linux exit abort
 `malloc_consolidate(): unaligned fastbin chunk detected` also occurs on the
 base commit; it is not known whether it happens on Windows.
+
+The controller stopped after Task 52 on 2026-10-09. The environment setup, the
+open rulings and the list of pinned-kit items are in
+[R4-R7-handoff.md](planning/fluid/validation/R4-R7-handoff.md), and the full
+ledger is in [R4-R7-ledger.md](planning/fluid/validation/R4-R7-ledger.md); the
+ledger must be restored to `.sdd/redesign/progress.md` before resuming.

@@ -4,8 +4,9 @@ Updated: 2026-10-07
 
 ## Current state
 
-**Redesign: R5 approved; Task 50 (R6 boundary spike) done, gate failed so Level-set stays the spline-wall default; next: Task 51.**
-R5 Tasks 42-48 (construction planes and axes, open-profile surface features,
+**Redesign: R6 in progress. Tasks 50-52 are done (Task 50 gate FAILED, so Level-set is the spline-wall default); next: Task 53.**
+See the [R4-R7 handoff](../fluid/validation/R4-R7-handoff.md) for the state,
+open rulings and environment. R5 Tasks 42-48 (construction planes and axes, open-profile surface features,
 command dialogs with live preview, local section plane, History bar and the
 design-commands route) are implemented and reviewed clean on a Linux
 development build: 70 unit suites, 2402 checks pass. `--verify-design-commands`
