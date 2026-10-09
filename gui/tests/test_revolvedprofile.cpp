@@ -190,4 +190,21 @@ UNIT_SUITE(revolvedProfiles)
     cap.radius = 1;
     const auto top = RevolvedProfile::make({cap}, nullptr);
     u.check(top && top->monotoneInS(), "arc over the top is monotone");
+
+    // Three pieces; the knot at 1/3 has a vertical tangent in s (ds/dt = 0 there) and s reverses.
+    ProfileSegment knots;
+    knots.kind = EntityKind::Spline;
+    knots.ctrl = {{0, 1}, {1, 1.1}, {2, 1.2}, {3, 1.3},
+                  {3, 1.3}, {3, 1.4}, {3, 1.5}, {3, 1.6},
+                  {3, 1.6}, {3, 1.7}, {2, 1.8}, {1, 1.9}};
+    knots.a = knots.ctrl.first();
+    knots.b = knots.ctrl.last();
+    const auto reversed3 = RevolvedProfile::make({knots}, nullptr);
+    u.check(reversed3 && !reversed3->monotoneInS(), "a reversal at a knot of a 3-piece spline is not monotone");
+    ProfileSegment steady = knots;
+    steady.ctrl[9] = {4, 1.7};
+    steady.ctrl[10] = {5, 1.8};
+    steady.ctrl[11] = {6, 1.9};
+    const auto steady3 = RevolvedProfile::make({steady}, nullptr);
+    u.check(steady3 && steady3->monotoneInS(), "a stationary knot without reversal stays monotone");
 }

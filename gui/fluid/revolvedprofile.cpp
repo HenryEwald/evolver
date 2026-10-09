@@ -27,6 +27,8 @@ QVector<double> breakpoints(const ProfileSegment &seg)
     } else if (seg.kind == EntityKind::Spline) {
         const int count = seg.ctrl.size() / 4;
         for (int piece = 0; piece < count; ++piece) {
+            if (piece > 0)
+                out << double(piece) / count;
             const double x0 = seg.ctrl[4 * piece].x();
             const double x1 = seg.ctrl[4 * piece + 1].x();
             const double x2 = seg.ctrl[4 * piece + 2].x();
@@ -46,9 +48,11 @@ QVector<double> breakpoints(const ProfileSegment &seg)
             } else {
                 const double disc = qb * qb - 4 * qa * qc;
                 if (disc >= 0) {
-                    const double root = std::sqrt(disc);
-                    roots << (-qb - root) / (2 * qa);
-                    roots << (-qb + root) / (2 * qa);
+                    const double sign = qb < 0 ? -1.0 : 1.0;
+                    const double q = -(qb + sign * std::sqrt(disc)) / 2;
+                    roots << q / qa;
+                    if (q != 0)
+                        roots << qc / q;
                 }
             }
             for (double tau : roots) {
