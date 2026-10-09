@@ -79,6 +79,36 @@ UNIT_SUITE(chebyshevFits)
     u.check(!chebyshevFit([](double s) { return s; }, 1, 1).has_value(), "an empty interval is refused");
 }
 
+UNIT_SUITE(chebyshevText)
+{
+    auto fitOn = [](double a, double b) {
+        return chebyshevFit([](double s) { return 1 + 0.5 * s - 0.25 * s * s; }, a, b);
+    };
+    for (const auto &range : {std::pair<double, double>(-3, -1), {-2, 2}, {0, 4}, {-1, 3}, {2, 5}}) {
+        const auto fit = fitOn(range.first, range.second);
+        const QString label = QString("[%1, %2]").arg(range.first).arg(range.second);
+        u.check(fit.has_value(), "quadratic fits on " + label);
+        if (!fit)
+            continue;
+        const QString sub = fit->substitution();
+        const QString horner = fit->horner();
+        u.check(!sub.contains("--") && !sub.contains("+-") && !sub.contains("-+"), "substitution well formed on " + label + ": " + sub);
+        u.check(!horner.contains("--") && !horner.contains("+-") && !horner.contains("-+"), "horner well formed on " + label + ": " + horner);
+    }
+    const auto negative = fitOn(-3, -1);
+    u.check(negative && negative->substitution() == "(2*s+4)/(2)", "negative interval text is (2*s+4)/(2)");
+    const auto symmetric = fitOn(-2, 2);
+    u.check(symmetric && symmetric->substitution() == "(2*s-0)/(4)", "zero-sum interval text is (2*s-0)/(4)");
+    const auto zeroStart = fitOn(0, 4);
+    u.check(zeroStart && zeroStart->substitution() == "(2*s-4)/(4)", "zero start text is (2*s-4)/(4)");
+    ChebFit fixed;
+    fixed.coeffs = {-1.5, 2, -0.25};
+    u.check(fixed.horner() == "-1.5+u*(2+u*(-0.25))", "horner with negative coefficients: " + fixed.horner());
+    ChebFit one;
+    one.coeffs = {-2};
+    u.check(one.horner("v") == "-2", "single coefficient horner");
+}
+
 UNIT_SUITE(revolvedProfiles)
 {
     // A bowl: a spline rising in s from (0,1) to (3,2.5), then a straight run.
@@ -127,4 +157,37 @@ UNIT_SUITE(revolvedProfiles)
     why.clear();
     u.check(!RevolvedProfile::make({lineSegment({0, 1}, {1, -1})}, &why).has_value() && !why.isEmpty(), "crossing the axis is refused");
     u.check(!RevolvedProfile::make({}, nullptr).has_value(), "empty chain refused");
+
+    // ds/dtau = 3 k (tau - .501)(tau - .505): s turns back only between 128-sample points.
+    const double k = 3;
+    const double a0 = k * 0.501 * 0.505;
+    const double a1 = a0 - k * 1.006 / 2;
+    const double a2 = k - a0 + 2 * a1;
+    const ProfileSegment brief = splinePiece({0, 1}, {a0, 1.1}, {a0 + a1, 1.2}, {a0 + a1 + a2, 1.3});
+    const auto hidden = RevolvedProfile::make({brief}, nullptr);
+    u.check(hidden && !hidden->monotoneInS(), "a brief reversal between samples is not monotone");
+    u.check(hidden && !hidden->rhoAtS(0.1).has_value(), "no rho(s) for the brief reversal");
+
+    // Same shape without the reversal (double root outside) stays monotone.
+    const ProfileSegment calm = splinePiece({0, 1}, {1, 1.1}, {2, 1.2}, {3, 1.3});
+    const auto fine = RevolvedProfile::make({calm}, nullptr);
+    u.check(fine && fine->monotoneInS(), "uniform spline is monotone");
+
+    // Arc: bottom of a circle about (0, 2), counterclockwise past angle 0.
+    ProfileSegment arc;
+    arc.kind = EntityKind::Arc;
+    arc.a = {0, 1};
+    arc.b = {-1, 2};
+    arc.centre = {0, 2};
+    arc.radius = 1;
+    arc.ccw = true;
+    const auto round = RevolvedProfile::make({arc}, nullptr);
+    u.check(round && !round->monotoneInS(), "arc through angle 0 and pi/2 turns back in s");
+    ProfileSegment cap = arc;
+    cap.a = {0.8, 2.6};
+    cap.b = {-0.8, 2.6};
+    cap.centre = {0, 2};
+    cap.radius = 1;
+    const auto top = RevolvedProfile::make({cap}, nullptr);
+    u.check(top && top->monotoneInS(), "arc over the top is monotone");
 }

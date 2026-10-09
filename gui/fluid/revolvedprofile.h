@@ -26,11 +26,11 @@ public:
     QPair<double, double> wettedRange() const { return m_range; }
     // rho at axial position s, solved piece by piece to 1e-12 in s; none when
     // the chain is not monotone in s or s is outside the wetted range.
-    std::optional<double> rhoAtS(double s) const;
+    std::optional<double> rhoAtS(double target) const;
     // d rho / d s = (d rho/dt) / (d s/dt) at the same position.
-    std::optional<double> slopeAtS(double s) const;
+    std::optional<double> slopeAtS(double target) const;
 private:
-    std::optional<QPair<int, double>> locate(double s) const;
+    std::optional<QPair<int, double>> locate(double target) const;
     QVector<ProfileSegment> m_pieces;
     bool m_monotone = false;
     QPair<double, double> m_range;

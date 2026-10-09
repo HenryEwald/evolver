@@ -51,8 +51,12 @@ QString ChebFit::horner(const QString &variable) const
 
 QString ChebFit::substitution(const QString &s) const
 {
-    return QString("(2*%1-%2-%3)/(%4)")
-        .arg(s, QString::number(a, 'g', 17), QString::number(b, 'g', 17), QString::number(b - a, 'g', 17));
+    // u = (2 s - (a + b)) / (b - a), with the constant folded into one signed
+    // number so no "--" or "+-" is ever written.
+    const double shift = a + b;
+    const QString sign = shift < 0 ? "+" : "-";
+    return QString("(2*%1%2%3)/(%4)")
+        .arg(s, sign, QString::number(std::fabs(shift), 'g', 17), QString::number(b - a, 'g', 17));
 }
 
 namespace {
