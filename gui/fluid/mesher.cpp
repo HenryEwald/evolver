@@ -61,6 +61,7 @@ SurfaceMesh meshFaces(const Solid &solid,const QVector<int> &faces,double h,Mesh
         if(f.surface.type==SurfaceType::Torus){auto y=(p+q+r)*(1.0/3)-f.surface.point;auto radial=unit(y-f.surface.axis*dot(y,f.surface.axis));n=(y-radial*f.surface.radius)*(f.outwardAway?1:-1);}
         // R4: a Freeform patch keeps its grid orientation, flipped by outwardAway.
         if(f.surface.type==SurfaceType::Freeform)n=cross(q-p,r-p)*(f.outwardAway?1:-1);
+        if(f.surface.type==SurfaceType::Revolved)n=cross(q-p,r-p)*(f.patchForward?1:-1);
         if(dot(cross(q-p,r-p),n)<0)std::swap(b,c);
         if(a==b||b==c||a==c||norm(cross(q-p,r-p))<h*h*1e-14)return;
         m.triangles.append({{a,b,c},fi});};

@@ -113,6 +113,15 @@ Contact lines at wall
 corners and hemisphere-wide wetted sphere caps are refused. `--verify-design-workspace DIR` exercises this workspace with
 the real desktop OpenGL renderer.
 
+Revolve's Wall representation choice offers Auto, Exact, Boundary and Level-set.
+Auto keeps analytic walls exact and uses Level-set for spline walls. Level-set
+requires a radius that is single-valued along the axis; Boundary emits the exact
+profile and angle as two parameters and splits angular chart membership for
+safe refinement across the seam. Wetting, volume and gravity belong to the
+contact line; wall faces remain unmeshed. Spline fields that do not meet the
+checked fit tolerance are refused. Variable wall offsets currently require an
+analytic constraint wall and are refused for spline and Boundary walls.
+
 The modeling viewport has a view cube, axis triad and View > Standard views.
 With viewport focus, use 1/3/7 for Front/Right/Top, Ctrl with those keys for
 the opposite views, 0 for isometric, H for Home, Z to frame the confirmed

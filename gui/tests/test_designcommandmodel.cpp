@@ -234,6 +234,15 @@ UNIT_SUITE(designCommandModel) {
         const auto revolved = applyCommand(d, CommandKind::Revolve, { { "angle", "180" } }, around, &why);
         u.check(revolved && revolved->features[0].kind == FeatureKind::Revolve && revolved->features[0].axisEntity == 4 && revolved->features[0].revolveDegrees == "180",
                 QString("revolve about a sketch line (%1)").arg(why));
+        const auto boundary = applyCommand(d, CommandKind::Revolve, {{"wall_representation", "Boundary"}}, around, &why);
+        u.check(boundary && boundary->features[0].wallSurface == "boundary", "Revolve maps Boundary to the persisted wall representation");
+        CommandContext editRepresentation;
+        editRepresentation.edited = boundary->features[0].id;
+        bool selected = false;
+        for (const auto &field : commandFields(CommandKind::Revolve, *boundary, editRepresentation))
+            selected |= field.key == "wall_representation" && field.value == "Boundary" && field.choices.size() == 4;
+        u.check(selected, "editing Revolve restores its representation and exposes four choices");
+        u.check(!applyCommand(d, CommandKind::Revolve, {{"wall_representation", "invalid"}}, around, &why), "unknown Revolve representation is refused");
         u.check(!applyCommand(d, CommandKind::Revolve, { { "angle", "400" } }, around, &why) && why.contains("360"), "revolve angle limit");
         auto withAxis = squareSketchDesign(&sketch, false);
         ConstructionAxis axis;

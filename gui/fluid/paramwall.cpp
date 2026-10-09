@@ -354,6 +354,8 @@ std::optional<FieldText> splineRevolutionField(Density d, const RevolvedProfile 
     const QString c0[3] = {number(f.c0.x), number(f.c0.y), number(f.c0.z)};
     const QStringList y = {"(x-(" + c0[0] + "))", "(y-(" + c0[1] + "))", "(z-(" + c0[2] + "))"};
     const QString st = dotText(f.a, y);
+    const QString fitSt = "((" + st + "<" + number(range.first) + ")?" + number(range.first)
+        + ":((" + number(range.second) + "<" + st + ")?" + number(range.second) + ":" + st + "))";
     const QString r2 = "(" + y[0] + "^2+" + y[1] + "^2+" + y[2] + "^2-(" + st + ")^2)";
     const QString rt = "sqrt(" + r2 + ")";
     const QString C = "(" + dotText(f.e1, y) + "/" + rt + ")";
@@ -383,7 +385,7 @@ std::optional<FieldText> splineRevolutionField(Density d, const RevolvedProfile 
                 }
             }
             // Every fit on a range shares its [lo, hi], so one substitution serves.
-            pieces << hornerText(horner, "(" + range.fits.first().substitution(st) + ")", gravityNames);
+            pieces << hornerText(horner, "(" + range.fits.first().substitution(fitSt) + ")", gravityNames);
         }
         QString text = pieces.last();
         for (int k = ranges.size() - 2; k >= 0; --k)

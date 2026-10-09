@@ -24,6 +24,7 @@ DesignScene tessellate(const QVector<Solid> &solids,const Theme::Tokens &tokens,
             if(f.surface.type==SurfaceType::Cone){auto y=(a+b+c)*(1.0/3)-f.surface.point;auto radial=y-f.surface.axis*dot(y,f.surface.axis);n=unit(radial-f.surface.axis*(norm(radial)*f.surface.k))*(f.outwardAway?1:-1);}
             if(f.surface.type==SurfaceType::Torus){auto y=(a+b+c)*(1.0/3)-f.surface.point;auto radial=unit(y-f.surface.axis*dot(y,f.surface.axis));n=unit(y-radial*f.surface.radius)*(f.outwardAway?1:-1);}
             if(f.surface.type==SurfaceType::Freeform)n=unit(cross(b-a,c-a))*(f.outwardAway?1:-1);
+            if(f.surface.type==SurfaceType::Revolved)n=unit(cross(b-a,c-a))*(f.patchForward?1:-1);
             if(dot(cross(b-a,c-a),n)<0)std::swap(b,c);
             DesignTriangle t{};t.feature=s.feature;t.face=f.index;
             int i=0;for(auto p:{a,b,c}){bound(p);t.p[i][0]=float(p.x);t.p[i][1]=float(p.y);t.p[i++][2]=float(p.z);}

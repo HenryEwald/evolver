@@ -290,6 +290,13 @@ UNIT_SUITE(splineWallSelfCheck)
             const double fitted = loop.circulation(fromText);
             u.near(fitted, area, 1e-8 * std::fabs(area), label + " fitted text circulation equals the surface integral");
             u.check(field->c[0].contains("?"), label + " text selects the piece with ?:");
+            const auto range = profile->wettedRange();
+            for (double s : {range.first - 0.2, range.second + 0.2}) {
+                const Vec3 point = loop.frame.c0 + loop.frame.a * s + loop.frame.e1 * 1.4;
+                const double error = norm(fromText(point) - field->evaluate(point));
+                u.check(error <= 1e-9 * std::max(1.0, norm(field->evaluate(point))),
+                    label + " emitted coefficients clamp outside the profile range");
+            }
             if (d == Density::Gravity)
                 u.check(field->c[0].contains("gx") && field->c[2].contains("gz"), label + " runtime gravity stays symbolic");
         }

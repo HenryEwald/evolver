@@ -23,6 +23,7 @@ struct Feature {
     QString meshLength;                        // optional override
     QString gasModel = "fixed_volume";         // Gas: fixed_volume | ideal_gas
     bool convex = false;                       // Wall: CONVEX gap energy
+    QString wallSurface = "auto";              // Wall: auto | exact | boundary | levelset (RD-10)
     QString variableOffset;                    // Wall: design parameter name moved by virtual work, or empty
 };
 struct ConstructionPlane { Id id; QString name; QString base = "xy"; QString offset = "0"; };   // base: xy | xz | yz

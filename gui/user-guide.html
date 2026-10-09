@@ -523,6 +523,13 @@ have end caps. Loops inside a profile become holes; open, branching or crossing
 profiles are refused. Torus faces from revolved arcs cannot be wetted. Use the
 usual Role, Fluid, Place on face and Study controls for the resulting feature.
 Design Undo covers sketch and feature edits.</p>
+<p>Revolve offers Auto, Exact, Boundary and Level-set wall representations.
+Auto uses Exact for analytic walls and Level-set for spline walls. Level-set
+requires a radius that is single-valued along the axis. Boundary uses the exact
+profile parameter and the angle, with separate chart membership at the angular
+seam so refinement stays on the wall. Spline fields that cannot meet the checked
+fit tolerance are refused. Variable wall offsets require an analytic constraint
+wall; spline and Boundary offsets are currently refused.</p>
 <h2 id="fluid-templates">Fluid templates</h2>
 <p>File &gt; New design from template... lists twelve ready designs with a
 picture and a description. The chosen template opens as a new, unsaved design

@@ -131,8 +131,6 @@ void CommandDialog::addRow(const Fluid::CommandField &field)
         box->setObjectName(name);
         box->addItems(field.choices);
         box->setCurrentIndex(field.choices.indexOf(field.value));
-        // Task 53 enables the wall representation row.
-        box->setEnabled(field.key != "wall_representation");
         connect(box, &QComboBox::activated, this, [this, box, field](int) {
             state.setValue(field.key, box->currentText());
             refresh();

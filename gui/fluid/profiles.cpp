@@ -1,4 +1,5 @@
 #include "profiles.h"
+#include "revolvedprofile.h"
 #include "sketchgeom.h"
 #include "sketchsolver.h"
 #include "vecmath.h"
@@ -510,7 +511,7 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
             else if(std::fabs(b.x()-a.x())<1e-14)face.surface={SurfaceType::Cylinder,axisPoint,axisAx,a.x()};
             else {double k=(b.x()-a.x())/(b.y()-a.y());face.surface={SurfaceType::Cone,axisPoint,axisAx,0,k,a.y()-a.x()/k};}}
         else if (p.kind == EntityKind::Spline) {
-            face.surface.type = SurfaceType::Freeform;
+            face.surface.type = SurfaceType::Revolved;
             face.surface.point = axisPoint;
             face.surface.axis = axisAx;
         }
@@ -521,8 +522,26 @@ std::optional<Solid> sketchSolid(const FluidDesign &d,const Feature &f,const Eva
         face.patchWidth=segmentLength(p)*unitLength;face.patchHeight=maxR*sweep;
         face.patchCols=qMax(1,boundedSamples(std::sqrt(2.0)*face.patchWidth/(*h)));face.patchRows=angularCount;
         face.patch=[=](double u,double v){return revolved(profilePoint(p,u),v*sweep);};
-        if (face.surface.type == SurfaceType::Freeform)
-            face.outwardAway = patchOutwardAway(face);
+        if (face.surface.type == SurfaceType::Revolved)
+            face.patchForward = patchOutwardAway(face);
+        if (face.surface.type != SurfaceType::Plane) {
+            ProfileSegment section = p;
+            auto sr = [&](QPointF q) {
+                const auto r = local(q);
+                return QPointF(r.y() - dot(face.surface.point - axisPoint, axisAx), r.x());
+            };
+            section.a = sr(p.a);
+            section.b = sr(p.b);
+            section.centre = sr(p.centre);
+            section.radius *= unitLength;
+            section.ccw = handed > 0 ? !p.ccw : p.ccw;
+            for (auto &control : section.ctrl)
+                control = sr(control);
+            auto profile = RevolvedProfile::make({section}, errors);
+            if (!profile)
+                return std::nullopt;
+            face.surface.profile = std::make_shared<const RevolvedProfile>(*profile);
+        }
         // Full planar and cylindrical rings use the established exact mesher.
         if(simpleRing&&p.kind==EntityKind::Line){auto ring=[&](QPointF q,bool reverse){Loop loop;if(std::fabs(local(q).x())<1e-14)return loop;for(int i=0;i<64;++i){loop.points.append(revolved(q,(reverse?-1:1)*2*M_PI*i/64));loop.curveKind.append(1);}return loop;};
             if(face.surface.type==SurfaceType::Plane){auto outer=a.x()>b.x()?p.a:p.b,inner=a.x()>b.x()?p.b:p.a;face.loops={ring(outer,dot(face.outward,axisAx)<0)};auto hole=ring(inner,dot(face.outward,axisAx)>0);if(!hole.points.isEmpty())face.loops.append(hole);face.patch={};}

@@ -1,0 +1,243 @@
+#include "unit.h"
+#include "fluid/generator.h"
+#include "fluid/designcommands.h"
+#include "fluid/profiles.h"
+#include "fluid/wallrepresentation.h"
+#include "fluid/vecmath.h"
+#include <QJsonArray>
+#include <QFile>
+#include <QDir>
+using namespace Fluid;
+
+namespace {
+FluidDesign cylinderDesign(const QString &representation)
+{
+    auto d = FluidDesign::empty();
+    d.gravity.enabled = false;
+    d.units.length = "m";
+    d.mesh.targetLength = "0.2";
+    Feature tank;
+    tank.id = "tank";
+    tank.name = "Tank";
+    tank.kind = FeatureKind::CylinderTank;
+    tank.role = Role::Wall;
+    tank.dims = {{"radius", "1"}, {"height", "3"}, {"wall", "0.1"}};
+    Feature liquid;
+    liquid.id = "liquid";
+    liquid.name = "Fill";
+    liquid.kind = FeatureKind::Cylinder;
+    liquid.fluid = d.fluids[1].id;
+    liquid.dims = {{"radius", "1"}, {"height", "1"}};
+    d.features = {tank, liquid};
+    d.angles = {{liquid.fluid, tank.id, "60"}};
+    auto json = d.toJson();
+    auto features = json["features"].toArray();
+    auto wall = features[0].toObject();
+    wall["wall_surface"] = representation;
+    features[0] = wall;
+    json["features"] = features;
+    return *FluidDesign::fromJson(json, nullptr);
+}
+
+FluidDesign splineDesign(const QString &representation)
+{
+    auto d = FluidDesign::empty();
+    d.units.length = "m";
+    d.gravity.enabled = true;
+    d.gravity.direction = {"0.3", "0.4", "-0.8660254037844386"};
+    d.mesh.targetLength = "0.2";
+    d.axes = {{"axis", "Spin", {}, {"0", "0", "1"}}};
+    Sketch liquid;
+    liquid.id = "liquid-sketch";
+    liquid.plane = SketchPlane::XZ;
+    liquid.points = {{0, 0, 0}, {1, 1, 0}, {2, 1.2, 1}, {3, 0, 1},
+        {4, 1.1, 0.3333333333333333}, {5, 1.3, 1.3333333333333333}};
+    SketchEntity curve{1, EntityKind::Spline, 1, 2};
+    curve.fit = {1, 2};
+    curve.handles = {4, 5};
+    liquid.entities = {{0, EntityKind::Line, 0, 1}, curve,
+        {2, EntityKind::Line, 2, 3}, {3, EntityKind::Line, 3, 0}};
+    Sketch wall = liquid;
+    wall.id = "wall-sketch";
+    wall.points[0] = {0, 1.2, 1};
+    wall.points[1] = {1, 1, 0};
+    wall.points[4] = {4, 1.1, 0.6666666666666667};
+    wall.points[5] = {5, 0.9, -0.3333333333333333};
+    curve.a = 0;
+    curve.b = 1;
+    curve.fit = {0, 1};
+    curve.handles = {4, 5};
+    wall.entities = {curve};
+    d.sketches = {wall, liquid};
+    Feature f;
+    f.id = "wall";
+    f.name = "Spline wall";
+    f.kind = FeatureKind::Revolve;
+    f.role = Role::Wall;
+    f.sketch = wall.id;
+    f.axisRef = "axis";
+    f.profileOpen = true;
+    f.dims["profile_index"] = "0";
+    Feature fill = f;
+    fill.id = "fill";
+    fill.name = "Fill";
+    fill.sketch = liquid.id;
+    fill.role = Role::Liquid;
+    fill.fluid = d.fluids[1].id;
+    fill.profileOpen = false;
+    d.features = {f, fill};
+    auto json = d.toJson();
+    auto features = json["features"].toArray();
+    auto item = features[0].toObject();
+    item["wall_surface"] = representation;
+    features[0] = item;
+    json["features"] = features;
+    return *FluidDesign::fromJson(json, nullptr);
+}
+
+void saveSample(const QString &name, const GeneratedStudy &study)
+{
+    const auto directory = qEnvironmentVariable("EVOLVER_TASK53_SAMPLES");
+    if (directory.isEmpty() || !study.errors.isEmpty())
+        return;
+    QDir().mkpath(directory);
+    QFile file(directory + "/" + name + ".fe");
+    if (file.open(QIODevice::WriteOnly))
+        file.write(emitDatafile(study));
+}
+}
+
+UNIT_SUITE(wallRepresentations)
+{
+    for (const QString representation : {"exact", "levelset", "boundary"}) {
+        const auto d = cylinderDesign(representation);
+        const auto stored = d.toJson()["features"].toArray()[0].toObject();
+        u.check(stored["wall_surface"].toString() == representation, "wall representation round trips " + representation);
+        const auto study = generate(d);
+        u.check(study.errors.isEmpty(), "cylinder " + representation + ": " + study.errors.join(';'));
+        if (representation == "boundary") {
+            u.check(study.model.boundaries.size() == 2, "contact loop uses two seam charts");
+            u.check(study.model.settings.metricView.interpBdryParam, "boundary parameters interpolate within each chart");
+            bool contact = false;
+            bool exclusive = true;
+            for (const auto &vertex : study.model.vertices) {
+                if (vertex.properties.boundary.isEmpty())
+                    continue;
+                contact = true;
+                exclusive &= vertex.coordinates.size() == 2 && vertex.properties.constraints.isEmpty();
+            }
+            u.check(contact && exclusive, "boundary contact vertices carry only two parameters");
+            bool local = true;
+            int seams = 0;
+            QMap<Id, const Authoring::Vertex *> vertices;
+            for (const auto &vertex : study.model.vertices)
+                vertices[vertex.authorId] = &vertex;
+            for (const auto &edge : study.model.edges) {
+                if (edge.properties.boundary.isEmpty())
+                    continue;
+                const auto tail = vertices.value(edge.tail);
+                const auto head = vertices.value(edge.head);
+                if (tail->properties.boundary == head->properties.boundary)
+                    local &= std::fabs(tail->coordinates[1].toDouble() - head->coordinates[1].toDouble()) <= M_PI;
+                else {
+                    ++seams;
+                    local &= edge.properties.boundary == tail->properties.boundary || edge.properties.boundary == head->properties.boundary;
+                }
+            }
+            u.check(local && seams == 2, "two chart transitions use endpoint extrapolation; same-chart edges never wrap");
+            const auto exact = generate(cylinderDesign("exact"));
+            const auto content = exact.model.constraints[2].integrands.content;
+            bool signs = content.size() == 3;
+            for (const auto &boundary : study.model.boundaries) {
+                signs &= boundary.integrands.energy.size() == 3 && boundary.integrands.content.size() == 3;
+                for (int j = 0; j < 3 && signs; ++j)
+                    signs &= content[j] == "-(" + boundary.integrands.content[j] + ")";
+            }
+            u.check(signs, "boundary content negates the constraint form and energy attaches to boundary");
+            QSet<QString> labels;
+            for (const auto &wall : study.reportWalls)
+                labels.insert(wall.label);
+            u.check(labels.size() == study.reportWalls.size(), "report identities distinguish boundary and constraint walls");
+        }
+        saveSample("cylinder-" + representation, study);
+    }
+    auto legacy = cylinderDesign("auto");
+    u.check(!legacy.toJson()["features"].toArray()[0].toObject().contains("wall_surface"), "Auto keeps legacy serialization");
+    auto invalid = legacy.toJson();
+    auto invalidFeatures = invalid["features"].toArray();
+    auto invalidWall = invalidFeatures[0].toObject();
+    invalidWall["wall_surface"] = "unknown";
+    invalidFeatures[0] = invalidWall;
+    invalid["features"] = invalidFeatures;
+    u.check(!FluidDesign::fromJson(invalid, nullptr), "unknown wall representation is refused");
+    legacy.features[0].wallSurface = "unknown";
+    u.check(generate(legacy).errors.join(';').contains("unknown wall representation"), "programmatic unknown representation is refused by generation");
+    for (const QString representation : {"auto", "levelset", "boundary", "exact"}) {
+        const auto d = splineDesign(representation);
+        const auto study = generate(d);
+        if (representation == "exact") {
+            u.check(!study.errors.isEmpty(), "Exact refuses a nonanalytic spline wall");
+            continue;
+        }
+        u.check(study.errors.isEmpty(), "spline " + representation + ": " + study.errors.join(';'));
+        if (representation == "auto")
+            u.check(study.model.boundaries.isEmpty(), "Auto uses Level-set after the Task50 gate failure");
+        saveSample("spline-" + representation, study);
+    }
+    auto tilted = splineDesign("boundary");
+    for (auto &feature : tilted.features) {
+        feature.origin = {"0.25", "0.125", "0.4"};
+        feature.rotationAxis = {"0", "1", "0"};
+        feature.rotationDegrees = "30";
+    }
+    const auto large = generate(tilted);
+    u.check(large.errors.isEmpty(), "tilted and translated spline fields generate: " + large.errors.join(';'));
+    saveSample("spline-tilted", large);
+    const auto walls = evaluate(tilted, nullptr);
+    bool onlyFace = !walls.isEmpty();
+    for (const auto &solid : walls) {
+        for (const auto &face : solid.faces) {
+            if (face.surface.type != SurfaceType::Revolved)
+                continue;
+            onlyFace &= face.surface.profile && face.surface.profile->pieceCount() == 1;
+        }
+    }
+    u.check(onlyFace, "revolved spline surfaces retain only their own wall-face profile");
+    if (walls.size() == 2) {
+        const auto &wall = walls[0].faces[0];
+        const auto &liquid = walls[1].faces[1];
+        u.check(wall.outwardAway != liquid.outwardAway && dot(wall.outward, liquid.outward) < -1 + 1e-10,
+            "opposite radial normals are independent of the patch grid orientation");
+    }
+    for (const QString representation : {"boundary", "levelset"}) {
+        auto displaced = splineDesign(representation);
+        displaced.features[0].variableOffset = "height";
+        u.check(generate(displaced).errors.join(';').contains("Variable wall offset"), "spline offset refuses incomplete runtime fields " + representation);
+    }
+    auto displacedCylinder = cylinderDesign("boundary");
+    displacedCylinder.features[0].variableOffset = "height";
+    u.check(generate(displacedCylinder).errors.join(';').contains("Variable wall offset"), "Boundary cylinder offset is refused explicitly");
+    auto pair = cylinderDesign("boundary");
+    const auto single = generate(pair);
+    auto secondWall = pair.features[0];
+    secondWall.id = "second-wall";
+    secondWall.origin.x = "4";
+    auto secondFill = pair.features[1];
+    secondFill.id = "second-fill";
+    secondFill.origin.x = "4";
+    pair.features.append(secondWall);
+    pair.features.append(secondFill);
+    const auto combined = generate(pair);
+    u.check(combined.errors.isEmpty() && combined.model.vertices.size() == 2 * single.model.vertices.size(),
+        "body composition welds parameter vertices by their physical position: " + combined.errors.join(';'));
+    QSet<QString> selectors;
+    for (const auto &statement : combined.program.statements) {
+        for (const auto &operation : statement.body) {
+            if (operation.actionId == "mesh.refine_selected" && operation.arguments.value("selector").contains("on_boundary"))
+                selectors.insert(operation.arguments.value("selector"));
+        }
+    }
+    u.check(selectors.contains("edge where on_boundary 1 or on_boundary 2") && selectors.contains("edge where on_boundary 3 or on_boundary 4"),
+        "body composition remaps both boundary refinement selectors");
+    saveSample("cylinder-pair", combined);
+}

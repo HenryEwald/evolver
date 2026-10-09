@@ -141,7 +141,7 @@ UNIT_SUITE(commandWiring) {
         u.check(routeBrowserSelection(CommandKind::Revolve, d, {}, sketch, 2)->profileIndex == 2, "the profile choice seeds a Browser sketch");
         u.check(!routeBrowserSelection(CommandKind::Box, d, {}, drop), "a primitive takes no Browser selection");
     }
-    // Revolve shows the wall representation choice, disabled until Task 53.
+    // Revolve exposes the persisted wall representation choice.
     {
         Id sketch = addSquareSketch(d, true);
         CommandContext c;
@@ -151,7 +151,9 @@ UNIT_SUITE(commandWiring) {
             found = found || (f.key == "wall_representation" && f.type == CommandField::Choice && f.value == "Auto");
         u.check(found, "Revolve lists the wall representation row");
         CommandSession s(CommandKind::Revolve, d, routeBrowserSelection(CommandKind::Revolve, d, c, sketch).value_or(c));
-        u.check(s.proposed(nullptr).has_value(), "the wall representation row does not change the proposal");
+        s.setValue("wall_representation", "Level-set");
+        const auto proposal = s.proposed(nullptr);
+        u.check(proposal && proposal->features.last().wallSurface == "levelset", "the wall representation row changes the proposal");
     }
     // Editing a feature in place.
     {

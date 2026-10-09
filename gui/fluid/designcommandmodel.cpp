@@ -185,8 +185,10 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
                 axisChoices.append(a.name);
             }
             out.append(field("axis", "Axis", refAxis && axis ? axis->name : sketchLineChoice, Field::Choice, axisChoices));
-            // Task 53 maps Feature::wallSurface and enables this row; until then applyCommand ignores it.
-            out.append(field("wall_representation", "Wall representation", "Auto", Field::Choice, { "Auto" }));
+            const QStringList representations{"auto", "exact", "boundary", "levelset"};
+            const QStringList choices{"Auto", "Exact", "Boundary", "Level-set"};
+            const int selected = representations.indexOf(e ? e->wallSurface : QString("auto"));
+            out.append(field("wall_representation", "Wall representation", choices.value(selected, "Auto"), Field::Choice, choices));
         }
         appendOrigin(out, e);
         return out;
@@ -352,6 +354,12 @@ std::optional<FluidDesign> applySweep(const FluidDesign &d, CommandKind kind, co
         f.axisRef = c.axisRef;
     }
     if (kind == CommandKind::Revolve) {
+        const QStringList choices{"Auto", "Exact", "Boundary", "Level-set"};
+        const QStringList representations{"auto", "exact", "boundary", "levelset"};
+        const int representation = choices.indexOf(v.get("wall_representation"));
+        if (representation < 0)
+            return refuse(why, "Unknown wall representation");
+        f.wallSurface = representations[representation];
         // The Axis choice: a construction axis by name, or the sketch's construction line.
         const QString choice = v.get("axis");
         f.axisRef = Id();

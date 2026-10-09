@@ -36,6 +36,8 @@ QJsonObject FluidDesign::toJson() const {
         // R5: written only when set, so earlier features keep their bytes.
         if(!f.axisRef.isEmpty())feature["axis_ref"]=f.axisRef;
         if(f.profileOpen)feature["profile_open"]=true;
+        if (f.wallSurface != "auto")
+            feature["wall_surface"] = f.wallSurface;
         featuresJson.append(feature);
     }
     for(const auto &s:sketches) ss.append(s.toJson());
@@ -95,6 +97,11 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
         x.sketch=f["sketch"].toString();x.distance=f["distance"].toString();x.symmetric=f["symmetric"].toBool();
         x.revolveDegrees=f["revolve_degrees"].toString("360");x.axisEntity=f["axis_entity"].toInt(-1);x.suppressed=f["suppressed"].toBool();
         x.axisRef=f["axis_ref"].toString();x.profileOpen=f["profile_open"].toBool();
+        if (f.contains("wall_surface") && !f["wall_surface"].isString())
+            return fail("Malformed array: features (wall_surface)");
+        x.wallSurface = f["wall_surface"].toString("auto");
+        if (!QStringList{"auto", "exact", "boundary", "levelset"}.contains(x.wallSurface))
+            return fail("Malformed array: features (unknown wall_surface)");
         x.meshLength=f["mesh_length"].toString();x.gasModel=f["gas_model"].toString("fixed_volume");x.convex=f["convex"].toBool();x.variableOffset=f["variable_offset"].toString();d.features.append(x);
     }
     for(const auto &v:o["sketches"].toArray()){

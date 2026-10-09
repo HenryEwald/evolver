@@ -7,19 +7,27 @@ QString reportProcedureText(const GeneratedStudy &s) {
     QString text="procedure fluid_report () {\n local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine;\n";
     for(const auto &w:s.reportWalls) {
         const auto k=w.label,b=w.body;
+        QString selector = "on_constraint " + k;
+        if (!w.boundaries.isEmpty()) {
+            QStringList choices;
+            for (const auto &boundary : w.boundaries)
+                choices.append("on_boundary " + boundary);
+            selector = choices.join(" or ");
+        }
         auto normal=w.normal;
         if(!w.planar)for(auto &component:normal)for(const auto &axis:QStringList{"x","y","z"})
             component.replace(QRegularExpression("\\b"+axis+"\\b"),"((ee.vertex[1]."+axis+"+ee.vertex[2]."+axis+")/2)");
         text+=" contacttotal := 0; weighted := 0; sinsum := 0; amin := 180; amax := 0;\n";
-        text+=" foreach edge ee where on_constraint "+k+" do {\n  foreach ee.facet ff where ff.frontbody == "+b+" or ff.backbody == "+b+" do {\n";
+        text+=" foreach edge ee where "+selector+" do {\n  foreach ee.facet ff where ff.frontbody == "+b+" or ff.backbody == "+b+" do {\n";
         // CLI verified: edge adjacency gives oriented facets; frontbody is
         // relative to that orientation. Clamp roundoff before acos.
         text+="   nn := sqrt(ff.x^2 + ff.y^2 + ff.z^2);\n   if nn > 0 then {\n";
         text+="    cosine := (ff.frontbody == "+b+" ? 1 : -1)*(ff.x*("+normal.value(0)+") + ff.y*("+normal.value(1)+") + ff.z*("+normal.value(2)+"))/nn;\n";
         text+="    if cosine > 1 then cosine := 1; if cosine < -1 then cosine := -1;\n    ang := acos(cosine)*180/pi;\n    weighted += ang*ee.length; contacttotal += ee.length; sinsum += sin(ang*pi/180)*ee.length;\n    if ang < amin then amin := ang; if ang > amax then amax := ang;\n   };\n  };\n };\n";
         text+=" if contacttotal > 0 then printf \"fluid_report wall "+k+" body "+b+" mean %.17g min %.17g max %.17g length %.17g sinlength %.17g\\n\", weighted/contacttotal, amin, amax, contacttotal, sinsum;\n";
-        text+=" foreach vertex vv where on_constraint "+k+" do printf \"fluid_report vertex "+k+" body "+b+" %.17g %.17g %.17g\\n\",vv.x,vv.y,vv.z;\n";
-        text+=" printf \"fluid_report guard "+k+" count %d\\n\",count(vertex where hit_constraint "+w.guard+",1);\n";
+        text+=" foreach vertex vv where "+selector+" do printf \"fluid_report vertex "+k+" body "+b+" %.17g %.17g %.17g\\n\",vv.x,vv.y,vv.z;\n";
+        if (!w.guard.isEmpty())
+            text+=" printf \"fluid_report guard "+k+" count %d\\n\",count(vertex where hit_constraint "+w.guard+",1);\n";
         // info_only values stay stale during ordinary iteration. Reading the
         // quantity explicitly asks the engine to evaluate it at this revision.
         for(const auto &quantity:QStringList{w.area,w.length,w.heightMoment})if(!quantity.isEmpty())text+=" printf \"fluid_report quantity "+quantity+" %.17g\\n\","+quantity+".value;\n";

@@ -2,17 +2,21 @@
 #include "fluiddesign.h"
 #include "wallfields.h"
 #include <functional>
+#include <memory>
 namespace Fluid {
+class RevolvedProfile;
 struct Surface {
     SurfaceType type = SurfaceType::Plane;
     Vec3 point, axis;            // plane: point + normal (axis); cylinder/cone/sphere/torus: centre c0 + axis
     double radius = 0, k = 0, s0 = 0, minor = 0;   // cylinder R; cone rho = k (s - s0); torus major R + minor r
+    std::shared_ptr<const RevolvedProfile> profile;   // this face's (s, rho) in SI, about point + axis
 };
 struct Loop { QVector<Vec3> points; QVector<int> curveKind; bool sampled=false; };   // polyline samples + 0 line / 1 circular arc per segment
 struct Face {
     Id feature; int index=0; Surface surface; QVector<Loop> loops; Vec3 outward; bool outwardAway=true;
     // GUI-owned parametric sweep, u/v in [0,1]. Analytic surface stays exact.
     std::function<Vec3(double,double)> patch;
+    bool patchForward = true;   // Revolved: grid orientation, independent of the physical radial normal
     int patchCols=0,patchRows=0; double patchWidth=0,patchHeight=0;
 };
 struct Solid { Id feature; Role role; QVector<Face> faces; double volume = 0; };   // volume in SI (m^3)
