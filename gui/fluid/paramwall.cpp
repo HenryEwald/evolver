@@ -19,6 +19,8 @@ const int kF = 1;
 const int kSlope = 2;
 const int kArc = 3;   // sqrt(1 + F'^2)
 const int kGravity = 4;   // G = g . c0, g_a, g_1, g_2
+// rho^2 below this (times the profile scale squared) counts as on the axis.
+const double kAxisGuard = 1e-24;
 
 QString number(double v)
 {
@@ -356,10 +358,20 @@ std::optional<FieldText> splineRevolutionField(Density d, const RevolvedProfile 
     const QString st = dotText(f.a, y);
     const QString fitSt = "((" + st + "<" + number(range.first) + ")?" + number(range.first)
         + ":((" + number(range.second) + "<" + st + ")?" + number(range.second) + ":" + st + "))";
-    const QString r2 = "(" + y[0] + "^2+" + y[1] + "^2+" + y[2] + "^2-(" + st + ")^2)";
+    // rho^2 as |a x y|^2: never negative, and no cancellation between two
+    // large squares far along the axis (Task 62a, I2: ERROR 1258 in the
+    // engine). Within 1e-12 of the axis the field takes its axis value 0: the
+    // anchored A vanishes there like rho^2, and an unanchored A is singular
+    // on the axis, which a contact line on a wall of positive radius never
+    // reaches unless the model has run away.
+    const QString ax[3] = {"(" + number(f.a.y) + "*" + y[2] + "-" + number(f.a.z) + "*" + y[1] + ")",
+                           "(" + number(f.a.z) + "*" + y[0] + "-" + number(f.a.x) + "*" + y[2] + ")",
+                           "(" + number(f.a.x) + "*" + y[1] + "-" + number(f.a.y) + "*" + y[0] + ")"};
+    const QString r2 = "(" + ax[0] + "^2+" + ax[1] + "^2+" + ax[2] + "^2)";
+    const QString nearAxis = "(" + r2 + "<" + number(kAxisGuard * scale * scale) + ")";
     const QString rt = "sqrt(" + r2 + ")";
-    const QString C = "(" + dotText(f.e1, y) + "/" + rt + ")";
-    const QString S = "(" + dotText(f.e2, y) + "/" + rt + ")";
+    const QString C = "(" + nearAxis + "?1:(" + dotText(f.e1, y) + "/" + rt + "))";
+    const QString S = "(" + nearAxis + "?0:(" + dotText(f.e2, y) + "/" + rt + "))";
     QStringList gravityNames = {"(" + number(dot(g, f.c0)) + ")", "(" + number(dot(g, f.a)) + ")",
                                 "(" + number(dot(g, f.e1)) + ")", "(" + number(dot(g, f.e2)) + ")"};
     if (runtimeGravity) {
@@ -419,13 +431,10 @@ std::optional<FieldText> splineRevolutionField(Density d, const RevolvedProfile 
         if (hasSin)
             bt += "+(" + groupText(false, m, true) + ")*" + sm;
     }
-    const QString ax[3] = {"(" + number(f.a.y) + "*" + y[2] + "-" + number(f.a.z) + "*" + y[1] + ")",
-                           "(" + number(f.a.z) + "*" + y[0] + "-" + number(f.a.x) + "*" + y[2] + ")",
-                           "(" + number(f.a.x) + "*" + y[1] + "-" + number(f.a.y) + "*" + y[0] + ")"};
     const double av[] = {f.a.x, f.a.y, f.a.z};
     FieldText result;
     for (int j = 0; j < 3; ++j) {
-        result.c[j] = "(" + A + ")*" + ax[j] + "/" + r2 + "+(" + bt + ")*" + number(av[j]);
+        result.c[j] = "(" + nearAxis + "?0:((" + A + ")*" + ax[j] + "/" + r2 + "))+(" + bt + ")*" + number(av[j]);
         result.p[j] = Poly::zero(3);
     }
     // curl(c0 x x)/6 = c0/3 supplies the translated content term.
@@ -435,11 +444,14 @@ std::optional<FieldText> splineRevolutionField(Density d, const RevolvedProfile 
         result.c[2] += "+((" + c0[0] + ")*y-(" + c0[1] + ")*x)/6";
     }
     const QVector<double> gravityValues = {dot(g, f.c0), dot(g, f.a), dot(g, f.e1), dot(g, f.e2)};
-    result.evaluate = [wall, f, d, gravityValues, range](const Vec3 &x) {
+    const double axisGuard = kAxisGuard * scale * scale;
+    result.evaluate = [wall, f, d, gravityValues, range, axisGuard](const Vec3 &x) {
         const Vec3 yv = x - f.c0;
         const double sv = std::min(std::max(dot(f.a, yv), range.first), range.second);
-        const double rho = norm(yv - f.a * dot(f.a, yv));
-        const double phi = std::atan2(dot(f.e2, yv), dot(f.e1, yv));
+        const Vec3 around = cross(f.a, yv);
+        const double rho2 = dot(around, around);
+        const bool nearAxis = rho2 < axisGuard;
+        const double phi = nearAxis ? 0.0 : std::atan2(dot(f.e2, yv), dot(f.e1, yv));
         const QVector<double> values = wall->values(wall->intervalAt(sv), sv);
         double a = 0;
         double b = 0;
@@ -453,7 +465,9 @@ std::optional<FieldText> splineRevolutionField(Density d, const RevolvedProfile 
             else
                 b += term * (c.sine ? std::sin(c.mode * phi) : std::cos(c.mode * phi));
         }
-        Vec3 w = cross(f.a, yv) * (a / (rho * rho)) + f.a * b;
+        Vec3 w = f.a * b;
+        if (!nearAxis)
+            w = w + around * (a / rho2);
         if (d == Density::Content)
             w = w + cross(f.c0, x) * (1.0 / 6);
         return w;
