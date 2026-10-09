@@ -1,0 +1,7 @@
+First run of the I1 gate. These fixtures were exported by a unit binary whose
+paramwall.cpp object was stale (still the HEAD 6879250 field text, without the
+I2 axis guard): a file-restore during the I2 red/green check kept an old
+timestamp, so make did not recompile it. The gate settings were unchanged.
+Result: FAIL (zero-g 7.99e-3, gravity 1.93e-1, tolerance 1e-6). Kept as
+evidence; the gate was rerun with fixtures from the rebuilt binary (parent
+directory).

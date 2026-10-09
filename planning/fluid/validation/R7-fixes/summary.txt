@@ -1,0 +1,98 @@
+Task 62a: R4-R7 review fixes C1, I1, I2, I3, M4 and the I6 Constraint rerun.
+Pinned kit: build-native (TDM-GCC 10.3) evolver.exe / evolver-engine.exe,
+unchanged (no src/ change); build-21-gui (Qt 6.8.3, MinGW GCC 13.1.0).
+
+C1 - Boundary wall representation
+  Investigation (bounded): the reviewer's lead was that BOUNDARY energy
+  integrands keep the method-instance sign while the content is negated.
+  Not supported: the engine applies a boundary energy quantity to e_id
+  (src/lexinit2.c, "boundary energy integrals", apply_quantity(e_id,...)),
+  the same orientation as the Level-set edge method instances, and on the
+  identical initial mesh the R6 start energies agree:
+    Exact     -0.0093804963316006518  volume 0.99785675341129976
+    Level-set -0.0093804963316006518  volume 0.99785675341129976
+    Boundary  -0.0093804963316007628  volume 0.99785675341129976
+    (relative 1.2e-14; R6-walls/cylinder-*-first-corrected.txt)
+  So the integrands agree on the start state; the gap grows during the solve.
+  No cause is asserted and no generator fix was found. The Task 54 gates
+  were NOT rerun (no change that could make them pass): Boundary stays
+  unaccepted.
+  Product: "Boundary (experimental)" in Properties and the Revolve dialog
+  (Extrude has no representation choice); every Generate with a Boundary
+  wall adds a Study warning naming the failed gate; the guide states the
+  numbers and that the cause is not known. Decision D-178.
+  RESULT: Boundary remains FAIL (unaccepted), now labelled and warned.
+
+I1 - Level-set spline-wall gate (i1-spline-gate/)
+  Settings and tolerance written in settings.txt before the first run:
+  straight spline wall (Level-set) vs analytic cylinder (Exact), same drop,
+  zero-g and tilted-gravity cases, refinements 2, fluid_solve + g 500 + g 500,
+  pinned CLI, relative final energy tolerance 1e-6.
+  Run 1 (run1-pre-i2-field/, fixtures from a stale paramwall object, i.e. the
+  HEAD field text): zero-g 7.99e-3 FAIL, gravity 1.93e-1 FAIL.
+  Run 2 (fixtures from the rebuilt binary with the I2 guard), results.txt:
+    zero-g : Exact -0.096051815478057412, spline -0.095305308283311074,
+             relative 7.77e-3 > 1e-6  FAIL
+    gravity: Exact -0.0015061134203698257, spline -0.0012158068738463146,
+             relative 1.93e-1 > 1e-6  FAIL
+    Both pairs: no ERROR, settle-to-final drift 0, volume = target.
+    Observation (not a cause): the spline liquid's contact ring is sampled
+    with 45 vertices against 32 for the cylinder, so the meshes differ
+    (5941 vs 4417 final vertices); start energies differ by 4.9e-1 / 5.7e-2.
+  RESULT: FAIL. Level-set spline walls get the C1 treatment: Auto and
+  Level-set are labelled "(experimental)" on a spline wall, every Generate
+  with a spline wall warns. Template 13 stays on Level-set (both forms
+  failed) and its description and guide row say it is not validated.
+
+I2 - spline field division on the axis
+  paramwall.cpp now writes rho^2 as |a x y|^2 (no cancellation, never
+  negative) and takes the axis value 0 when rho^2 < 1e-24 * scale^2 (C, S,
+  the A term and the C++ evaluator).
+  Unit test splineFieldNearAxis, built from the original Task 54 splineDesign
+  (Level-set, 3 refinements): the wall content field is finite on the axis
+  and at (1e-7, 0, 1e5), where |y|^2 - s^2 cancels to 0 in double.
+  Red/green: against HEAD paramwall.cpp 6 passed, 3 failed; fixed 9/9.
+  Diagnostic (i2-original/): the regenerated original fixture in the pinned
+  CLI with the R6 command file ran 392 iterations with no ERROR (the HEAD
+  fixture hit ERROR 1258 after about 200); the model itself still diverges
+  (energy -1.2e165), as the open-side drop did before; the run was stopped
+  by hand and only an excerpt of its transcript is kept.
+  RESULT: PASS (guard and test).
+
+I3 - Constraint applies_to
+  generate() refuses any applies_to token that is not a Liquid, Gas or Film
+  feature id (no datafile). Both Delete paths (History deleteFeature and the
+  Browser delete) call stripAppliesTo in the same applyDesignEdit; a
+  Constraint whose last target is deleted is suppressed instead of widening
+  to every liquid. Properties resolves names through resolveAppliesTo and
+  refuses unknown names with a message under the field and in the status
+  bar, storing nothing. Unit: constraintRoleLiquid (refusal, non-liquid
+  target, mixed token, skip for another liquid), constraintAppliesTo (8).
+  RESULT: PASS.
+
+M4 - template 14 claim
+  "agrees with the analytic catenoid area to about 0.1 percent" was not
+  checked anywhere. Corrected in templates.cpp and the guide to "Its energy
+  is not checked against the analytic catenoid area." (For reference only:
+  the R6 Film run's 6.5110195815771315 is 1.0e-4 below the analytic area
+  6.511673525090318 for R = 1, half gap 0.55; that run is not this template.)
+
+I6 (part) - Task 56 Constraint gate on the pinned CLI (i6-constraint/)
+  Same R6-constraint datafiles and gate.cmd (hashes in provenance.txt),
+  same tolerances (1e-6 checkpoints, 1e-12 replay), build-native evolver.exe.
+    ENERGY_SOLVE 2.6059212133486946 vs 2.6059212133406291  3.1e-12
+    ENERGY_G500  2.6056134525925696 vs 2.6056134525884569  1.6e-12
+    ENERGY_G1000 2.6054164515096918 vs 2.6054164514746101  1.3e-11
+    replays: 0 relative for all six.
+  RESULT: PASS.
+
+Unit: ctest gui-unit 1/1 passed (ctest-gui-unit.txt); 90 suites, 2762
+passed, 0 failed (gui-unit-detail.txt).
+Template author (template-author/checks.txt): 698 PASS, 0 FAIL; only
+13-spline-tank.fe was replaced.
+Routes: routes.txt (routes-first.txt keeps the first batch, where
+fluid-walls crashed on a stale combo pointer in the route itself).
+  Final batch (regressions.ps1, off-desktop windows, pinned engine):
+    fluid-walls PASS 149/149, fluid-templates PASS 275/275,
+    design-datafile PASS 70/70, fluid-core PASS 102/102,
+    design-commands PASS 205/205 (checks copied to routes/).

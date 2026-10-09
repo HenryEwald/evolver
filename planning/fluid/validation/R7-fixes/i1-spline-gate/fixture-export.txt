@@ -1,0 +1,22 @@
+﻿PASS straightSplineWall: create spline gate directory
+PASS straightSplineWall: line-exact-zero-g wall surface type
+PASS straightSplineWall: line-exact-zero-g generates: 
+PASS straightSplineWall: line-exact-zero-g wall constraint form
+PASS straightSplineWall: save line-exact-zero-g design
+PASS straightSplineWall: save line-exact-zero-g datafile
+PASS straightSplineWall: spline-levelset-zero-g wall surface type
+PASS straightSplineWall: spline-levelset-zero-g generates: 
+PASS straightSplineWall: spline-levelset-zero-g wall constraint form
+PASS straightSplineWall: save spline-levelset-zero-g design
+PASS straightSplineWall: save spline-levelset-zero-g datafile
+PASS straightSplineWall: line-exact-gravity wall surface type
+PASS straightSplineWall: line-exact-gravity generates: 
+PASS straightSplineWall: line-exact-gravity wall constraint form
+PASS straightSplineWall: save line-exact-gravity design
+PASS straightSplineWall: save line-exact-gravity datafile
+PASS straightSplineWall: spline-levelset-gravity wall surface type
+PASS straightSplineWall: spline-levelset-gravity generates: 
+PASS straightSplineWall: spline-levelset-gravity wall constraint form
+PASS straightSplineWall: save spline-levelset-gravity design
+PASS straightSplineWall: save spline-levelset-gravity datafile
+1 suites, 21 passed, 0 failed

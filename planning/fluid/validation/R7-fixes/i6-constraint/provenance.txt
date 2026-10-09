@@ -1,0 +1,5 @@
+CLI C:\Users\Henry\Documents\evolver\build-native\bin\evolver.exe sha256 d1f94ffe25383b47891d5894b43edb96521ae5db01fd1656f654c4d4a91a44ca
+wall-drop.fe sha256 7bc91c5b1bc835c5b4e5efe659beb910beb0c66bc0ea278904b7bb044927b50e
+constraint-drop.fe sha256 822d3961a43de1ad441878e5b784ab6ee8acc31d3d8e37a747a929050d8c7372
+gate.cmd sha256 90e95b9b46033d4d2a0179125a1a0edfd0ada1175cea66ec7eb39e4270579be9
+exit codes [0, 0, 0, 0]

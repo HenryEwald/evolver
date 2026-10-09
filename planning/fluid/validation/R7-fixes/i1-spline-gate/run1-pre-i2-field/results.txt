@@ -1,0 +1,27 @@
+line-exact-zero-g: exit 0, errors 0
+  start  energy -0.0093804963316008738 volume 0.99785675341130053 target 1 vertices 269 facets 504
+  solve  energy -0.096051815469969881 volume 1 target 1 vertices 4417 facets 8576
+  settle energy -0.096051815478057412 volume 1 target 1 vertices 4417 facets 8576
+  final  energy -0.096051815478057412 volume 1 target 1 vertices 4417 facets 8576
+spline-levelset-zero-g: exit 0, errors 0
+  start  energy -0.0047510924684033284 volume 0.99891656015863339 target 0.99999999999999978 vertices 361 facets 675
+  solve  energy -0.095284232944468972 volume 0.99999999999999978 target 0.99999999999999978 vertices 5941 facets 11520
+  settle energy -0.095284232971613925 volume 0.99999999999999956 target 0.99999999999999978 vertices 5941 facets 11520
+  final  energy -0.095284232971613925 volume 0.99999999999999956 target 0.99999999999999978 vertices 5941 facets 11520
+line-exact-gravity: exit 0, errors 0
+  start  energy 0.023264511323113968 volume 0.15445296450374871 target 0.15478470629750377 vertices 269 facets 504
+  solve  energy -0.0015061133711484764 volume 0.15478470629750377 target 0.15478470629750377 vertices 4417 facets 8576
+  settle energy -0.0015061134203698257 volume 0.15478470629750379 target 0.15478470629750377 vertices 4417 facets 8576
+  final  energy -0.0015061134203698257 volume 0.15478470629750379 target 0.15478470629750377 vertices 4417 facets 8576
+spline-levelset-gravity: exit 0, errors 0
+  start  energy 0.024667160785413311 volume 0.15461700637986669 target 0.15478470629750371 vertices 361 facets 675
+  solve  energy -0.001215807139476166 volume 0.15478470629750371 target 0.15478470629750371 vertices 5941 facets 11520
+  settle energy -0.0012158072230572525 volume 0.15478470629750371 target 0.15478470629750371 vertices 5941 facets 11520
+  final  energy -0.0012158072230572525 volume 0.15478470629750371 target 0.15478470629750371 vertices 5941 facets 11520
+GATE zero-g: start relative 0.493514 (diagnostic); final relative 0.0079913378276419752; tolerance 1e-06: FAIL
+  line-exact-zero-g: settle-to-final drift 0, final volume vs target 0 (diagnostics)
+  spline-levelset-zero-g: settle-to-final drift 0, final volume vs target 2.22045e-16 (diagnostics)
+GATE gravity: start relative 0.056863 (diagnostic); final relative 0.19275188268443191; tolerance 1e-06: FAIL
+  line-exact-gravity: settle-to-final drift 0, final volume vs target 1.79317e-16 (diagnostics)
+  spline-levelset-gravity: settle-to-final drift 0, final volume vs target 0 (diagnostics)
+OVERALL FAIL

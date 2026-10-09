@@ -1,0 +1,6 @@
+﻿fluid-walls PASS 149/149 342s
+fluid-templates PASS 275/275 667s
+design-datafile PASS 70/70 7s
+fluid-core PASS 102/102 123s
+design-commands PASS 205/205 57s
+TOTAL 5 routes, 0 FAIL, 1196s, parallel 4, evidence build-21-gui/regressions-62a (not committed)
