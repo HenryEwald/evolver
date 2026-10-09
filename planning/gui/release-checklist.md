@@ -169,3 +169,15 @@ The full 107-route batch has zero FAIL (three routes passed on the runner's
 isolated retry, recorded), 24-numerical 9/9 at 17 digits, protocol ctest,
 mock and real-engine tests and the CLI smoke pass.
 [FM7 checks, hashes and retained attempts](../fluid/validation/FM7.txt).
+
+## R7 release validation (2026-10-09)
+
+R7 reran the gates on the design-workspace redesign (HEAD 7e70e13): unit suite
+2721/2721, CLI smoke, protocol ctest/mock/real-engine tests and 24-numerical
+9/9 at 17 digits pass. The 113-route batch has 6 FAIL routes (flow-models,
+presentation, fluid-results, design-datafile, sketch-tools, design-commands),
+so this is not a release candidate. The package was staged locally in
+`build-package-r7/` (installer SHA-256
+`18d7e6be2553d72b255faa4915d98b47b83a50ab7c069aa17651df78748b2323`, 185 files);
+`selftest.ps1` was not run because a per-user install is present on the host.
+Nothing was published. [R7 checks](../fluid/validation/R7-validation/summary.txt).

@@ -1,0 +1,105 @@
+R7 - Release validation (Task 61), 2026-10-09
+Branch claude/modeling-fusion-visual-editing-286m6z at 7e70e13 (HEAD before this
+evidence commit). Host: the pinned Windows kit (DESKTOP, Windows 11 Home
+10.0.26200, NVIDIA GeForce RTX 4080 SUPER, GL 4.6.0, display scaling 150 percent,
+so a window's device pixel ratio is 1.5 without QT_SCALE_FACTOR).
+No product code was changed. Nothing was pushed or published.
+
+Builds (from HEAD, both already up to date: no object was recompiled)
+ build-native (TDM-GCC 10.3, engine + CLI): cmake --build build-native --parallel 4 -> EXIT 0
+ build-21-gui (Qt 6.8.3 win64_mingw, GCC 13.1.0): cmake --build build-21-gui --parallel 4 -> EXIT 0
+
+Gates
+ PASS  Unit suite: ctest --test-dir build-21-gui -R gui-unit -> 1/1 passed;
+       evolver-gui-unit.exe: 87 suites, 2721 passed, 0 failed.
+ PASS  CLI smoke: cmake -P scripts/smoke.cmake (EVOLVERPATH=fe;doc), both with
+       the default bin/evolver.exe and with
+       -DEVOLVER_EXECUTABLE=build-native/bin/evolver.exe: energy 6 -> 4.90465376266204,
+       EVOLVER_SMOKE_OK, "Evolver smoke check passed".
+ PASS  Protocol ctest (build-protocol, TDM-GCC): protocol-c-codec and
+       protocol-v1-adversarial, 2/2.
+ PASS  gui/protocol/test_protocol.py build-protocol/bin/protocol-mock-engine.exe:
+       Ran 22 tests, OK.
+ PASS  gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe:
+       50 PASS, 0 FAIL (real-engine.txt).
+ PASS  24-numerical.py against build-native engine and CLI: 9/9 (cube, mound,
+       knotty, twointor, quad, qmound, simplex3, 100grain, lagrange2) exact at 17
+       digits, tolerance 0. The script hard-codes bin/; it was run through a
+       scratch wrapper that substitutes build-native/bin/ and writes to
+       numerical/ here (the tracked 24-native/numerical files are untouched).
+ PASS  New routes: fluid-walls 149/149.
+ FAIL  New routes: sketch-tools 169/177, design-commands 202/205 (see below).
+ FAIL  Full regression batch: regressions.ps1 -Build build-21-gui
+       -Engine build-native/bin/evolver-engine.exe -Out build-21-gui/r7-regressions
+       -Summary planning/fluid/validation/R7-validation/regressions.txt
+       TOTAL 113 routes, 6 FAIL, 2620s, parallel 4 (windows off the desktop).
+       107 PASS, one of them (design-layout) passed on the runner's isolated
+       retry (first run FAIL 160/163). The six FAIL routes failed their retry too.
+ PASS  Coverage: py -3 planning/gui/validation/V14-coverage.py --tally
+       build-21-gui/r7-regressions/acceptance/source-only-tally.csv -> authoring
+       80/80 visual, operational 202/202 implemented, PASS. Only the tally path
+       line of coverage-authoring.md changed; coverage-operational.md unchanged.
+       The tally is copied here (source-only-tally.csv).
+ PASS  Package stage: packaging/windows/stage.ps1 -Out build-package-r7 -> EXIT 0,
+       185 files, installer 23,336,969 bytes (package-build.txt,
+       package-MANIFEST.sha256). build.txt says "working tree modified: yes"
+       because the untracked evidence and the regenerated coverage report were
+       present; no source file differed from 7e70e13.
+         installer sha256 18d7e6be2553d72b255faa4915d98b47b83a50ab7c069aa17651df78748b2323
+         gui       sha256 23e3e806a5949948ee01af32cebb2eafbf8c88669dda02d730ac474b6f5d2bf1
+         engine    sha256 aa0608cca3eaeb00aa0c0b75dd958c0d7842d22c7bda2adfbed4b5f855e91fc3
+         cli       sha256 d1f94ffe25383b47891d5894b43edb96521ae5db01fd1656f654c4d4a91a44ca
+ NOT RUN  Package selftest: selftest.ps1 -Installer build-package-r7/... -OffDesktop
+       -RemoveTestFiles stopped at its precondition "FAIL no per-user Surface
+       Evolver install is present before the test" (package-selftest-checks.txt):
+       the user's own per-user install (C:\Users\Henry\AppData\Local\Programs\
+       Surface Evolver\, installed 2026-10-04) is present. It was not uninstalled,
+       because it is the user's software; nothing was installed or removed.
+
+Failing routes (failing checks.txt lines; full files under routes/)
+ flow-models FAIL 262/268
+   FAIL dirichlet_mode-on: energy, bodies and topology equal
+   FAIL dirichlet_mode-on: energy and coordinates equal all printed digits
+   FAIL dirichlet_mode-off: energy, bodies and topology equal
+   FAIL dirichlet_mode-off: energy and coordinates equal all printed digits
+   FAIL dirichlet_mode-on: CLI parity digit for digit
+   FAIL dirichlet_mode-off: CLI parity digit for digit
+ presentation FAIL 924/925
+   FAIL all 53 viewport icons registered
+   (verify_presentation.cpp:118 counts *.svg under :/icons/lucide and
+   :/icons/evolver; gui/resources/icons now holds 151 SVGs after the ev-* ribbon
+   icons, so the hard-coded 53 is stale.)
+ fluid-results FAIL 109/110
+   inclined normal force weight component within 1 percent measured
+   7.4723039692025189e-05 expected 9.3687918107927587e-05 relative
+   0.20242608437573603 tolerance 0.01
+   FAIL inclined normal force weight component within 1 percent
+ design-datafile FAIL 67/68
+   FAIL engine-facing Unlink text changes only by removing marker and block lines
+   (unlinked.fe equals unlinked-expected.fe byte for byte; the failing conjunct
+   is shell.designFileBytes(nullptr) or decoded.userText, verify_designdatafile.cpp:382)
+ sketch-tools FAIL 169/177
+   scale 1 device pixel ratio 1.5
+   FAIL captures at scale 1
+   FAIL centre rectangle drawn
+   FAIL slot drawn
+   FAIL spline drawn from its samples
+   FAIL standalone point placed at 1e-12 and drawn
+   FAIL fillet arc drawn
+   FAIL pattern copies drawn
+   FAIL projected geometry drawn purple
+ design-commands FAIL 202/205
+   scale 1 device pixel ratio 1.5
+   FAIL device pixel ratio matches QT_SCALE_FACTOR 1
+   FAIL design commands at QT_SCALE_FACTOR 1.5   (child: DPR 2.25, FAIL DPR check)
+   FAIL design commands at QT_SCALE_FACTOR 2     (child: DPR 3, FAIL DPR check and
+        Revolve Esc/Enter/Undo checks lines 82-94)
+ The sketch-tools and design-commands DPR failures follow from the host's
+ 150 percent display scaling (system DPR multiplies QT_SCALE_FACTOR); whether the
+ sketch-tools "drawn" probes and the scale-2 Revolve failures are only that
+ effect was not established. flow-models, presentation and fluid-results passed
+ in the FM7 107-route batch.
+
+Files here: regressions.txt (one line per route), routes/*-checks.txt,
+real-engine.txt, numerical/, package-*.txt, package-MANIFEST.sha256,
+source-only-tally.csv.

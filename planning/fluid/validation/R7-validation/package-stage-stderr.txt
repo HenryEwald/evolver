@@ -1,0 +1,7 @@
+﻿powershell : Warning: Cannot find any version of the dxcompiler.dll and dxil.dll.
+At line:1 char:408
++ ... alidation/; powershell -NoProfile -ExecutionPolicy Bypass -File packa ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Warning: Cannot...l and dxil.dll.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
