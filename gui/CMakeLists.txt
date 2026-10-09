@@ -178,6 +178,7 @@ target_sources(evolver-gui-unit PRIVATE fluid/datafilescene.cpp tests/test_dataf
   authoring/editordocument.cpp)
 target_sources(evolver-gui PRIVATE verify_designdatafile.cpp)
 target_sources(evolver-gui PRIVATE verify_sketchtools.cpp)
+target_sources(evolver-gui PRIVATE verify_designcommands.cpp)
 
 # R4 sketch entities and edit tools
 target_sources(evolver-gui PRIVATE fluid/sketcheditcopies.cpp)

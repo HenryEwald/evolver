@@ -112,3 +112,4 @@ design-layout
 design-start
 design-datafile
 sketch-tools
+design-commands

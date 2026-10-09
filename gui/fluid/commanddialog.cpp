@@ -252,7 +252,20 @@ void CommandDialog::refresh()
     reason->setText(measure ? QString() : why);
     reason->setVisible(!measure && !why.isEmpty());
     ok->setEnabled(measure || after.has_value());
+    fitHeight();
+    // Rows rebuilt by a pick are shown by a queued call from their layout; fit again once they are.
+    QMetaObject::invokeMethod(this, [this] { fitHeight(); }, Qt::QueuedConnection);
+}
+
+// The height the rows and the wrapped labels need at the fixed 280 px width;
+// adjustSize alone wraps at the size hint's width and clips the measurement.
+void CommandDialog::fitHeight()
+{
+    layout()->invalidate();
     adjustSize();
+    const int wrapped = heightForWidth(width());
+    if (wrapped > 0)
+        resize(width(), wrapped);
     reposition();
 }
 

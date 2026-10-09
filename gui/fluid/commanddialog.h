@@ -47,6 +47,7 @@ private:
     void addSelectionRow(const Fluid::CommandField &);
     void highlightSelection();
     void refresh();
+    void fitHeight();
     void reposition();
     void finish(bool accepted);
 };
