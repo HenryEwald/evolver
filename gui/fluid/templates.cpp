@@ -25,8 +25,8 @@ QVector<TemplateInfo> templateLibrary()
         {base+"10-two-layer.fe","Two-layer liquid in a box tank","An oil layer resting on a water layer on the floor of a box tank. The layers stay clear of the side walls, because contact lines that meet a wall corner are outside this version (design section 6)."},
         {base+"11-bubble-in-drop.fe","Gas bubble in a liquid drop","An air bubble of radius bubble_radius inside a free water drop of radius drop_radius, without gravity."},
         {base+"12-double-bubble.fe","Double bubble","Two gas bubbles of volumes large_volume and small_volume sharing a soap film, without gravity."},
-        {base+"13-spline-tank.fe","Spline tank","A water fill in a tank whose wall is a revolved spline, on a floor, meeting the wall at 60 degrees. The wall uses the Level-set representation; spline walls fall back to it because the Boundary form failed its gates."},
-        {base+"14-catenoid-film.fe","Catenoid film","A soap film between two fixed rings of radius ring_radius a distance 2*half_gap apart. The generated Solve ends on its energy-change test, which is not a proof of a minimum; its energy agrees with the analytic catenoid area to about 0.1 percent."},
+        {base+"13-spline-tank.fe","Spline tank","A water fill in a tank whose wall is a revolved spline, on a floor, meeting the wall at 60 degrees. The wall uses the Level-set representation. Warning: spline walls are experimental. The Level-set spline wall failed its reference gate against the analytic cylinder and the Boundary form failed its gates, so the results of this template are not validated."},
+        {base+"14-catenoid-film.fe","Catenoid film","A soap film between two fixed rings of radius ring_radius a distance 2*half_gap apart. The generated Solve ends on its energy-change test, which is not a proof of a minimum. Its energy is not checked against the analytic catenoid area."},
     };
 }
 

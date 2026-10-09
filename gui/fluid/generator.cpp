@@ -806,6 +806,12 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     return out;
 }
 GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
+    const auto unresolved = appliesToErrors(d);
+    if (!unresolved.isEmpty()) {
+        GeneratedStudy refused;
+        refused.errors = unresolved;
+        return refused;
+    }
     bool films = false;
     bool volumes = false;
     for (const auto &feature : d.features) {
@@ -814,8 +820,13 @@ GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
         films |= feature.role == Role::Film;
         volumes |= feature.role == Role::Liquid || feature.role == Role::Gas;
     }
-    if (films)
-        return generateFilms(d);
+    // Task 62a (C1, I1): every Generate with an experimental wall says so.
+    const auto experimental = experimentalWallWarnings(d);
+    if (films) {
+        auto filmStudy = generateFilms(d);
+        filmStudy.warnings += experimental;
+        return filmStudy;
+    }
     if (std::any_of(d.features.cbegin(), d.features.cend(), [](const Feature &f) {
         return !f.suppressed && f.role == Role::BoundaryCurve;
     })) {
@@ -824,6 +835,7 @@ GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
         return refused;
     }
     auto s=generateBodies(d,options);
+    s.warnings += experimental;
     if(s.errors.isEmpty()) {
         // Reports use one numeric wall identity across the engine's separate
         // constraint and boundary namespaces. Preserve old constraint labels.

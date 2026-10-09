@@ -380,8 +380,9 @@ int authorFluidTemplates(Shell &shell,Engine &engine,const QString &directory)
     place("Large bubble","0","0","0","0","1","0","90");place("Small bubble","0","0","0","0","1","0","-90");
     tension("Air A","Air B","50");gravity(false);mesh("0.2");study(1);save("12-double-bubble.fe");
 
-    // 13. Spline tank: a revolved spline wall (Level-set, design section 12: the
-    // Boundary form failed its R6 gates) over a floor, with a water fill that
+    // 13. Spline tank: a revolved spline wall (Level-set; spline walls are
+    // experimental: both Level-set and Boundary failed their reference gates,
+    // Task 62a) over a floor, with a water fill that
     // meets the wall at 60 degrees, in millimetres and under gravity.
     fresh("Spline tank");
     parameter("base_radius","1");

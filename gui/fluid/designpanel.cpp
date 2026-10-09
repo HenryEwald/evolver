@@ -2,6 +2,7 @@
 #include "historybar.h"
 #include "../shell.h"
 #include "designcommands.h"
+#include "constraintrole.h"
 #include "datafiledoc.h"
 #include "datafilepanel.h"
 #include "browseroverlay.h"
@@ -572,6 +573,7 @@ bool Shell::runDesignAction(const QString &id)
     } else if(operation=="delete") {
         after.parameters.removeIf([&](const auto &p){return p.id==designSelection;});
         after.features.removeIf([&](const auto &f){return f.id==designSelection;});after.angles.removeIf([&](const auto &a){return a.wall==designSelection;});
+        Fluid::stripAppliesTo(after,designSelection);
     } else if(operation=="suppress") {for(auto &f:after.features)if(f.id==designSelection)f.suppressed=!f.suppressed;}
     else if(operation=="preview_mesh") {designMeshPreview=true;renderDesign();return true;}
     else return false;

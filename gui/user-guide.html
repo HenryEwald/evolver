@@ -604,16 +604,20 @@ and edges. <b>Constraint surface</b> turns a surface into a level-set constraint
 (or a parametric boundary) with optional energy and content integrands; see
 Sketches, extrude and revolve for the rules.</p>
 <p>A Wall or Constraint feature has a <b>Wall representation</b> in Properties
-(and in the Extrude or Revolve dialog): Auto, Exact, Boundary or Level-set. Auto
-uses Exact for analytic walls and Level-set for spline walls. Exact needs an
-analytic surface. Level-set needs a radius that is single-valued along the axis.
-Boundary is the parametric representation of a wall of revolution.
-<b>Boundary did not pass its physics gates:</b> against Exact and Level-set it
+(and in the Revolve dialog): Auto, Exact, Boundary or Level-set. Auto uses Exact
+for analytic walls and Level-set for spline walls. Exact needs an analytic
+surface. Level-set needs a radius that is single-valued along the axis. Boundary
+is the parametric representation of a wall of revolution.
+<b>Boundary and spline walls are experimental.</b> The choosers label them
+"(experimental)", and every Generate with one adds a warning to the Study
+status. Boundary did not pass its physics gates: against Exact and Level-set it
 disagreed in energy by about 3.3e-2 on a cylinder (gate 1e-6), 6.4e-3 on a spline
-tank (gate 5e-3) and 2.6e-4 in the first spike (gate 1e-6), because refining a
-boundary edge extrapolates its parameters instead of projecting onto the wall. It
-stays available when you choose it, but Level-set remains the default for spline
-walls, and Boundary results should not be trusted to the accuracy of the others.
+tank (gate 5e-3) and 2.6e-4 in the first spike (gate 1e-6). A spline wall in
+Level-set did not pass its gate either: a spline that is exactly a straight
+cylinder disagreed with the Exact cylinder by 7.8e-3 without gravity and 1.9e-1
+with gravity (gate 1e-6). The causes of these differences are not known. Use
+Exact or Level-set on analytic walls for validated results; Level-set on an
+analytic cylinder agreed with Exact to 2.2e-10.
 The Film (catenoid) and Constraint (sessile drop) gates passed.</p>
 <h2 id="fluid-templates">Fluid templates</h2>
 <p>File &gt; New design from template... lists fourteen ready designs with a
@@ -636,8 +640,8 @@ Convergence tolerance set the generated solve schedule.</p>
 <tr><td>10 Two-layer liquid in a box tank</td><td>layer_radius, water_depth, oil_depth</td><td>An oil layer on a water layer on the tank floor, clear of the side walls.</td></tr>
 <tr><td>11 Gas bubble in a liquid drop</td><td>drop_radius, bubble_radius</td><td>No gravity. A fixed-volume air bubble inside a free drop.</td></tr>
 <tr><td>12 Double bubble</td><td>large_volume, small_volume, film_radius</td><td>No gravity. Two gas bodies share one film.</td></tr>
-<tr><td>13 Spline tank</td><td>base_radius, fill_height</td><td>A revolved spline wall (Level-set representation) on a floor, filled with water that meets the wall at 60 degrees.</td></tr>
-<tr><td>14 Catenoid film</td><td>ring_radius, half_gap</td><td>No gravity. A Film between two fixed Boundary-curve rings. The generated Solve ends on its energy-change test, which is not a proof of a minimum; its energy agrees with the analytic catenoid area to about 0.1 percent.</td></tr>
+<tr><td>13 Spline tank</td><td>base_radius, fill_height</td><td>A revolved spline wall (Level-set representation) on a floor, filled with water that meets the wall at 60 degrees. Experimental: spline walls have not passed a reference gate, so its results are not validated.</td></tr>
+<tr><td>14 Catenoid film</td><td>ring_radius, half_gap</td><td>No gravity. A Film between two fixed Boundary-curve rings. The generated Solve ends on its energy-change test, which is not a proof of a minimum. Its energy is not checked against the analytic catenoid area.</td></tr>
 </table>
 <p>Container studies (templates 9 and 10) turn conjugate gradients off before
 they refine. For template 9 this plain-gradient schedule can stop at a

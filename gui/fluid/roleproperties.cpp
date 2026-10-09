@@ -1,7 +1,13 @@
 #include "../shell.h"
+#include "constraintrole.h"
+#include "wallrepresentation.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFormLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QStatusBar>
+#include <QVBoxLayout>
 
 // Properties rows for the surface roles (RD-10, RD-13): the wall representation
 // of Wall and Constraint, the Film tension, the Boundary curve fixed flag and
@@ -18,10 +24,10 @@ void Shell::addRoleProperties(QFormLayout *form, const Fluid::Feature &feature, 
     const auto selected = feature.id;
     const auto role = feature.role;
     if (role == Fluid::Role::Wall || role == Fluid::Role::Constraint) {
-        const QStringList representations{"auto", "exact", "boundary", "levelset"};
+        const QStringList representations = Fluid::wallRepresentationKeys();
         auto combo = new QComboBox;
         combo->setObjectName("designWallRepresentation");
-        combo->addItems({"Auto", "Exact", "Boundary", "Level-set"});
+        combo->addItems(Fluid::wallRepresentationLabels(Fluid::isSplineWall(design, feature)));
         combo->setCurrentIndex(qMax(0, representations.indexOf(feature.wallSurface)));
         form->addRow("Wall representation", combo);
         connect(combo, &QComboBox::activated, this, [this, selected, representations](int index) {
@@ -82,26 +88,44 @@ void Shell::addRoleProperties(QFormLayout *form, const Fluid::Feature &feature, 
         const auto target = design.feature(token.trimmed());
         names << (target ? target->name : token.trimmed());
     }
-    text("Applies to (feature names, empty = every liquid)", "applies_to", names.join(", "),
-         [selected](auto &d, const auto &v) {
-             QStringList ids;
-             for (const auto &token : v.split(',', Qt::SkipEmptyParts)) {
-                 const auto name = token.trimmed();
-                 QString id = name;
-                 for (const auto &candidate : d.features) {
-                     if (candidate.name == name)
-                         id = candidate.id;
-                 }
-                 ids << id;
-             }
-             for (auto &x : d.features) {
-                 if (x.id != selected)
-                     continue;
-                 if (ids.isEmpty())
-                     x.dims.remove("applies_to");
-                 else
-                     x.dims["applies_to"] = ids.join(",");
-             }
-         },
-         false, true);
+    // Task 62a (I3): a name that matches no liquid, gas or film is refused
+    // with the reason under the field; nothing is stored for it.
+    auto row = new QWidget;
+    auto layout = new QVBoxLayout(row);
+    layout->setContentsMargins(0, 0, 0, 0);
+    auto input = new QLineEdit(names.join(", "));
+    input->setObjectName("designProperty_applies_to");
+    auto error = new QLabel;
+    error->setObjectName("designProperty_applies_to_error");
+    error->setWordWrap(true);
+    layout->addWidget(input);
+    layout->addWidget(error);
+    form->addRow("Applies to (feature names, empty = every liquid)", row);
+    auto validate = [this, input, error] {
+        QString why;
+        Fluid::resolveAppliesTo(design, input->text(), &why);
+        error->setText(why);
+        input->setProperty("expressionError", why);
+        return why;
+    };
+    connect(input, &QLineEdit::textChanged, this, [validate] { validate(); });
+    validate();
+    connect(input, &QLineEdit::editingFinished, this, [this, input, selected] {
+        QString why;
+        const auto ids = Fluid::resolveAppliesTo(design, input->text(), &why);
+        if (!ids) {
+            statusBar()->showMessage("Applies to refused: " + why);
+            return;
+        }
+        auto after = design;
+        for (auto &x : after.features) {
+            if (x.id != selected)
+                continue;
+            if (ids->isEmpty())
+                x.dims.remove("applies_to");
+            else
+                x.dims["applies_to"] = *ids;
+        }
+        applyDesignEdit(after, "Edit applies_to", designFieldId(selected, "applies_to"));
+    });
 }

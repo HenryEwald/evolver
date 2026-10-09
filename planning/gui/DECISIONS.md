@@ -3387,3 +3387,22 @@ per-call precision only: residual equations, analytic differentiation,
 Levenberg-Marquardt, pivoted QR, iteration cap and other tolerances stay intact.
 The GUI does not synthesize coordinates or seed geometry to bypass the solver.
 Failed dimension solves still leave document and Undo unchanged.
+
+## D-178 - Boundary and spline walls ship as experimental (2026-10-09)
+
+Task 62 review C1/I1: spec section 2 requires each parametric wall family to
+pass a reference gate. Boundary failed every R6 gate (cylinder 3.3e-2, spline
+tank 6.4e-3, spike 2.6e-4). The Task 62a Level-set spline gate (a spline that
+is exactly a straight cylinder against the Exact cylinder, tolerance 1e-6
+fixed before the first run, pinned TDM CLI) failed at 7.8e-3 without gravity
+and 1.9e-1 with gravity (planning/fluid/validation/R7-fixes/). No cause is
+asserted; the reviewer's lead (unnegated BOUNDARY energy integrands) is not
+supported: the R6 start energies agree to 1.1e-16.
+
+The criterion is deferred for these families, not met. They stay available
+but are never a plain choice: the Properties combo and the Revolve dialog label
+Boundary "(experimental)" everywhere, and Level-set and Auto
+"(experimental)" on a spline wall; every Generate with a Boundary or spline
+wall adds a Study warning that names the failed gate. Template 13 keeps
+Level-set and says it is not validated. Exact and Level-set on analytic walls
+(gate 2.2e-10) remain the validated representations.

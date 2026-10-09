@@ -153,7 +153,9 @@ int verifyFluidWalls(Shell &shell, Engine &active, const QString &directory)
                 check(shell.designUndo.count() == entries + 1, c.name + " representation edit is one Design Undo entry");
                 check(shell.design.feature(shell.designSelection)->wallSurface != fixtureDesign.feature(shell.designSelection)->wallSurface,
                       c.name + " representation edit reaches the document");
-                const int restoreIndex = QStringList{"Auto", "Exact", "Boundary", "Level-set"}.indexOf(original);
+                // The edit rebuilt Properties: find the new combo, never the deleted one.
+                auto rebuilt = shell.findChild<QComboBox *>("designWallRepresentation");
+                const int restoreIndex = rebuilt ? rebuilt->findText(original) : -1;
                 activate("designWallRepresentation", restoreIndex);
             }
         }

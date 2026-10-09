@@ -215,4 +215,64 @@ QString radialText(const RevolutionFrame &f)
     // On the axis, subtraction of squared lengths can be slightly negative.
     return "sqrt((" + square + "<0)?0:" + square + ")";
 }
+
+QStringList wallRepresentationKeys()
+{
+    return {"auto", "exact", "boundary", "levelset"};
+}
+
+QStringList wallRepresentationLabels(bool splineWall)
+{
+    if (splineWall)
+        return {"Auto (Level-set, experimental)", "Exact", "Boundary (experimental)", "Level-set (experimental)"};
+    return {"Auto", "Exact", "Boundary (experimental)", "Level-set"};
+}
+
+QString wallRepresentationKey(const QString &label)
+{
+    for (bool spline : {false, true}) {
+        const int index = wallRepresentationLabels(spline).indexOf(label);
+        if (index >= 0)
+            return wallRepresentationKeys()[index];
+    }
+    return {};
+}
+
+bool isSplineSketch(const FluidDesign &d, const Id &sketch)
+{
+    for (const auto &s : d.sketches) {
+        if (s.id != sketch)
+            continue;
+        for (const auto &entity : s.entities) {
+            if (entity.kind == EntityKind::Spline && !entity.construction)
+                return true;
+        }
+    }
+    return false;
+}
+
+bool isSplineWall(const FluidDesign &d, const Feature &f)
+{
+    return f.kind == FeatureKind::Revolve && isSplineSketch(d, f.sketch);
+}
+
+QStringList experimentalWallWarnings(const FluidDesign &d)
+{
+    QStringList out;
+    for (const auto &f : d.features) {
+        if (f.suppressed || (f.role != Role::Wall && f.role != Role::Constraint))
+            continue;
+        if (f.wallSurface == "boundary") {
+            out.append(f.name + " uses the Boundary wall representation, which is experimental: it failed its physics "
+                "reference gates (cylinder energy 3.3e-2 relative from Exact; the cause is not known). Use Exact or "
+                "Level-set for validated results.");
+        } else if (isSplineWall(d, f)) {
+            out.append(f.name + " is a spline wall, which is experimental: the Level-set spline wall failed its "
+                "reference gate against the analytic cylinder (energy 7.8e-3 relative without gravity and 1.9e-1 with "
+                "gravity, gate 1e-6; the cause is not known), and the Boundary form failed its gates too, so its results "
+                "are not validated.");
+        }
+    }
+    return out;
+}
 }

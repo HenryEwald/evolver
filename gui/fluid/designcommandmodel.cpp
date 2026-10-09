@@ -3,6 +3,7 @@
 #include "profiles.h"
 #include "units.h"
 #include "vecmath.h"
+#include "wallrepresentation.h"
 #include <QtMath>
 namespace Fluid {
 using namespace cmd;
@@ -185,10 +186,10 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
                 axisChoices.append(a.name);
             }
             out.append(field("axis", "Axis", refAxis && axis ? axis->name : sketchLineChoice, Field::Choice, axisChoices));
-            const QStringList representations{"auto", "exact", "boundary", "levelset"};
-            const QStringList choices{"Auto", "Exact", "Boundary", "Level-set"};
+            const QStringList representations = wallRepresentationKeys();
+            const QStringList choices = wallRepresentationLabels(isSplineSketch(d, sketch));
             const int selected = representations.indexOf(e ? e->wallSurface : QString("auto"));
-            out.append(field("wall_representation", "Wall representation", choices.value(selected, "Auto"), Field::Choice, choices));
+            out.append(field("wall_representation", "Wall representation", choices.value(selected, choices.first()), Field::Choice, choices));
         }
         appendOrigin(out, e);
         return out;
@@ -354,12 +355,10 @@ std::optional<FluidDesign> applySweep(const FluidDesign &d, CommandKind kind, co
         f.axisRef = c.axisRef;
     }
     if (kind == CommandKind::Revolve) {
-        const QStringList choices{"Auto", "Exact", "Boundary", "Level-set"};
-        const QStringList representations{"auto", "exact", "boundary", "levelset"};
-        const int representation = choices.indexOf(v.get("wall_representation"));
-        if (representation < 0)
+        const QString representation = wallRepresentationKey(v.get("wall_representation"));
+        if (representation.isEmpty())
             return refuse(why, "Unknown wall representation");
-        f.wallSurface = representations[representation];
+        f.wallSurface = representation;
         // The Axis choice: a construction axis by name, or the sketch's construction line.
         const QString choice = v.get("axis");
         f.axisRef = Id();

@@ -4,6 +4,7 @@
 #include "fluid/profiles.h"
 #include "fluid/wallrepresentation.h"
 #include "fluid/vecmath.h"
+#include "textreader.h"
 #include <QJsonArray>
 #include <QFile>
 #include <QDir>
@@ -94,6 +95,78 @@ FluidDesign splineDesign(const QString &representation)
     features[0] = item;
     json["features"] = features;
     return *FluidDesign::fromJson(json, nullptr);
+}
+
+// Task 62a (I1): a 1 mm liquid cylinder on a floor plate inside a revolved
+// wall of radius 1 mm and height 3 mm. With spline = false the wall and the
+// liquid side are sketch lines (analytic cylinder, Exact); with spline = true
+// they are cubic splines with collinear handles, so the same straight
+// cylinder reaches the generator as a Revolved profile (Level-set).
+FluidDesign straightWallDesign(bool spline, bool gravity)
+{
+    auto d = FluidDesign::empty();
+    d.units.length = "mm";
+    d.gravity.enabled = gravity;
+    d.gravity.direction = {"0.3", "0.4", "-0.8660254037844386"};
+    d.mesh.targetLength = "0.2";
+    d.study.refinements = 2;
+    d.study.iterations = 100;
+    d.study.tolerance = "1e-12";
+    d.axes = {{"axis", "Spin", {}, {"0", "0", "1"}}};
+    Sketch liquid;
+    liquid.id = "liquid-sketch";
+    liquid.plane = SketchPlane::XZ;
+    liquid.points = {{0, 0, 0}, {1, 1, 0}, {2, 1, 1}, {3, 0, 1}};
+    SketchEntity side{1, EntityKind::Line, 1, 2};
+    if (spline) {
+        liquid.points.append({4, 1, 1.0 / 3});
+        liquid.points.append({5, 1, 4.0 / 3});
+        side.kind = EntityKind::Spline;
+        side.fit = {1, 2};
+        side.handles = {4, 5};
+    }
+    liquid.entities = {{0, EntityKind::Line, 0, 1}, side, {2, EntityKind::Line, 2, 3}, {3, EntityKind::Line, 3, 0}};
+    Sketch wall;
+    wall.id = "wall-sketch";
+    wall.plane = SketchPlane::XZ;
+    wall.points = {{0, 1, 3}, {1, 1, 0}};
+    SketchEntity profile{0, EntityKind::Line, 0, 1};
+    if (spline) {
+        wall.points.append({2, 1, 2});
+        wall.points.append({3, 1, -1});
+        profile.kind = EntityKind::Spline;
+        profile.fit = {0, 1};
+        profile.handles = {2, 3};
+    }
+    wall.entities = {profile};
+    d.sketches = {wall, liquid};
+    Feature floor;
+    floor.id = "floor";
+    floor.name = "Floor";
+    floor.kind = FeatureKind::Plate;
+    floor.role = Role::Wall;
+    floor.dims = {{"width", "5"}, {"depth", "5"}, {"thickness", "0.2"}};
+    Feature f;
+    f.id = "wall";
+    f.name = "Wall";
+    f.kind = FeatureKind::Revolve;
+    f.role = Role::Wall;
+    f.sketch = wall.id;
+    f.axisRef = "axis";
+    f.profileOpen = true;
+    f.dims["profile_index"] = "0";
+    f.wallSurface = spline ? "levelset" : "exact";
+    Feature fill = f;
+    fill.id = "fill";
+    fill.name = "Fill";
+    fill.sketch = liquid.id;
+    fill.role = Role::Liquid;
+    fill.fluid = d.fluids[1].id;
+    fill.profileOpen = false;
+    fill.wallSurface = "auto";
+    d.features = {floor, f, fill};
+    d.angles = {{fill.fluid, "wall", "60"}};
+    return d;
 }
 
 void saveSample(const QString &name, const GeneratedStudy &study)
@@ -199,6 +272,87 @@ UNIT_SUITE(confinedSplinePhysicsFixtures)
     }
 }
 
+// Task 62a (I1) gate fixtures: the straight spline wall in Level-set against
+// the analytic cylinder in Exact. The CLI runs and tolerance are recorded in
+// planning/fluid/validation/R7-fixes/.
+UNIT_SUITE(straightSplineWall)
+{
+    const QString directory = qEnvironmentVariable("EVOLVER_R7_SPLINE_GATE");
+    if (!directory.isEmpty())
+        u.check(QDir().mkpath(directory), "create spline gate directory");
+    for (bool gravity : {false, true}) {
+        for (bool spline : {false, true}) {
+            const auto design = straightWallDesign(spline, gravity);
+            const QString label = QString(spline ? "spline-levelset" : "line-exact") + (gravity ? "-gravity" : "-zero-g");
+            const auto solids = evaluate(design, nullptr);
+            bool revolved = false;
+            bool cylinder = false;
+            for (const auto &solid : solids) {
+                if (solid.feature != "wall")
+                    continue;
+                for (const auto &face : solid.faces) {
+                    revolved |= face.surface.type == SurfaceType::Revolved;
+                    cylinder |= face.surface.type == SurfaceType::Cylinder;
+                }
+            }
+            u.check(spline ? revolved && !cylinder : cylinder && !revolved, label + " wall surface type");
+            const auto study = generate(design);
+            u.check(study.errors.isEmpty(), label + " generates: " + study.errors.join(';'));
+            bool levelset = false;
+            for (const auto &constraint : study.model.constraints)
+                levelset |= constraint.formula.startsWith("sqrt(");
+            u.check(spline == levelset, label + " wall constraint form");
+            if (directory.isEmpty() || !study.errors.isEmpty())
+                continue;
+            QFile source(directory + "/" + label + ".evfd");
+            u.check(source.open(QIODevice::WriteOnly) && source.write(design.serialize()) > 0, "save " + label + " design");
+            QFile generated(directory + "/" + label + ".fe");
+            u.check(generated.open(QIODevice::WriteOnly) && generated.write(emitDatafile(study)) > 0, "save " + label + " datafile");
+        }
+    }
+}
+
+// Task 62a (I2): the original Task 54 open-side spline tank (splineDesign,
+// Level-set, 3 refinements) aborted the engine with ERROR 1258, division by
+// zero in the wall constraint's content, after the run had diverged onto the
+// axis. Its emitted content field must stay finite on the axis and where
+// |y|^2 - s^2 cancels to zero far along it.
+UNIT_SUITE(splineFieldNearAxis)
+{
+    auto design = splineDesign("levelset");
+    design.study.refinements = 3;
+    design.study.iterations = 100;
+    design.study.tolerance = "1e-12";
+    const auto study = generate(design);
+    u.check(study.errors.isEmpty(), "original spline fixture generates: " + study.errors.join(';'));
+    const Authoring::Constraint *wall = nullptr;
+    for (const auto &constraint : study.model.constraints) {
+        if (constraint.formula.startsWith("sqrt(") && constraint.integrands.content.size() == 3)
+            wall = &constraint;
+    }
+    u.check(wall != nullptr, "the spline wall constraint carries a content field");
+    if (!wall)
+        return;
+    const double far = 1e5;
+    const double offset = 1e-7;
+    u.check((offset * offset + far * far) - far * far == 0, "the far point cancels |y|^2 - s^2 to zero in double");
+    const QVector<Vec3> points = {{0, 0, 0}, {0, 0, 0.5}, {0, 0, 3}, {0, 0, -2}, {0, 0, far},
+                                  {offset, 0, far}, {0, 3 * offset, -far}};
+    for (int j = 0; j < 3; ++j) {
+        TestText::TextReader reader(wall->integrands.content[j]);
+        const auto component = reader.parse();
+        u.check(!reader.failed(), QString("content component %1 reads back").arg(j + 1));
+        if (reader.failed())
+            continue;
+        bool finite = true;
+        for (const auto &p : points) {
+            const double v[6] = {p.x, p.y, p.z, 0, 0, -1};
+            finite &= std::isfinite(component(v));
+        }
+        u.check(finite, QString("content component %1 is finite on and near the axis").arg(j + 1));
+    }
+}
+
 UNIT_SUITE(wallRepresentations)
 {
     for (const QString representation : {"exact", "levelset", "boundary"}) {
@@ -252,6 +406,20 @@ UNIT_SUITE(wallRepresentations)
             u.check(labels.size() == study.reportWalls.size(), "report identities distinguish boundary and constraint walls");
         }
         saveSample("cylinder-" + representation, study);
+    }
+    // Task 62a (C1, I1): experimental families are labelled and warned on every Generate.
+    u.check(wallRepresentationLabels(false).value(2) == "Boundary (experimental)" && wallRepresentationLabels(false).value(3) == "Level-set",
+        "Boundary is labelled experimental; Level-set on an analytic wall is not");
+    u.check(wallRepresentationLabels(true).value(3) == "Level-set (experimental)" && wallRepresentationLabels(true).value(0).contains("experimental"),
+        "Level-set and Auto are labelled experimental on a spline wall");
+    u.check(wallRepresentationKey("Boundary (experimental)") == "boundary" && wallRepresentationKey("Level-set (experimental)") == "levelset"
+        && wallRepresentationKey("Boundary").isEmpty(), "labels map back to the persisted keys");
+    const auto boundaryWarning = generate(cylinderDesign("boundary")).warnings.join(';');
+    u.check(boundaryWarning.contains("Boundary wall representation, which is experimental"), "a Boundary wall warns on Generate: " + boundaryWarning);
+    u.check(!generate(cylinderDesign("levelset")).warnings.join(';').contains("experimental"), "an analytic Level-set wall does not warn");
+    for (const QString representation : {"auto", "levelset", "boundary"}) {
+        const auto warning = generate(splineDesign(representation)).warnings.join(';');
+        u.check(warning.contains("experimental"), "a spline wall warns on Generate (" + representation + "): " + warning);
     }
     auto legacy = cylinderDesign("auto");
     u.check(!legacy.toJson()["features"].toArray()[0].toObject().contains("wall_surface"), "Auto keeps legacy serialization");

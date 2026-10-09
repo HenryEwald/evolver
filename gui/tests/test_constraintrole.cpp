@@ -2,6 +2,7 @@
 #include "fluidfixture.h"
 #include "fluid/constraintrole.h"
 #include "fluid/generator.h"
+#include "fluid/historymodel.h"
 #include "fluid/profiles.h"
 #include <QDir>
 #include <QFile>
@@ -242,10 +243,26 @@ UNIT_SUITE(constraintRoleLiquid)
     u.check(withContent.errors.isEmpty() && withContent.model.constraints[0].integrands.content == QVector<QString>({"0", "0", "z*x"}),
         "user content is the constraint content integrand: " + withContent.errors.join(';'));
 
+    // Task 62a (I3): an applies_to token that names no liquid, gas or film
+    // feature is a generation error, never a silent skip.
+    auto unknown = constraintDrop();
+    unknown.features[0].dims["applies_to"] = "not-the-drop";
+    const auto refused = generate(unknown);
+    u.check(refused.errors.join(';').contains("applies to \"not-the-drop\", which is not a liquid, gas or film feature"),
+        "an unresolved applies_to target is a generation error: " + refused.errors.join(';'));
+    u.check(emitDatafile(refused).isEmpty(), "an unresolved applies_to target writes no datafile");
+    auto wallTarget = constraintDrop();
+    wallTarget.features[0].dims["applies_to"] = wallTarget.features[0].id;
+    u.check(generate(wallTarget).errors.join(';').contains("not a liquid, gas or film"), "applies_to naming a non-liquid feature is refused");
     auto elsewhere = constraintDrop();
-    elsewhere.features[0].dims["applies_to"] = "not-the-drop";
+    auto other = elsewhere.features[1];
+    other.id = "other-drop";
+    other.name = "Other drop";
+    other.suppressed = true;
+    elsewhere.features.append(other);
+    elsewhere.features[0].dims["applies_to"] = "other-drop";
     const auto skipped = generate(elsewhere);
-    u.check(skipped.errors.isEmpty() && skipped.model.constraints.isEmpty(), "a Constraint that does not apply to the liquid is skipped: " + skipped.errors.join(';'));
+    u.check(skipped.errors.isEmpty() && skipped.model.constraints.isEmpty(), "a Constraint that applies to another liquid is skipped: " + skipped.errors.join(';'));
     auto away = constraintDrop();
     away.features[0].origin.z = "-5";
     const auto untouched = generate(away);
@@ -253,8 +270,10 @@ UNIT_SUITE(constraintRoleLiquid)
         "a Constraint that meets no liquid face is reported");
     auto named = constraintDrop();
     named.features[1].id = "the-drop";
-    named.features[0].dims["applies_to"] = "x, the-drop";
+    named.features[0].dims["applies_to"] = "the-drop";
     u.check(generate(named).model.constraints.size() == 1, "applies_to selects the liquid by feature id");
+    named.features[0].dims["applies_to"] = "x, the-drop";
+    u.check(generate(named).errors.join(';').contains("applies to \"x\""), "one unresolved token among resolved ones is still an error");
 
     auto offset = constraintDrop();
     offset.features[0].variableOffset = "height";
@@ -353,4 +372,37 @@ UNIT_SUITE(constraintRoleFilm)
     boundary.features[1].wallSurface = "boundary";
     u.check(generate(boundary).errors.join(';').contains("liquid contacts"), "a film refuses the Boundary representation");
     saveFixture("film-plane", d, study);
+}
+
+// Task 62a (I3): Properties resolves names to ids and refuses unknown names;
+// deleting a target removes its id from every applies_to in the same edit.
+UNIT_SUITE(constraintAppliesTo)
+{
+    auto d = constraintDrop();
+    d.features[1].id = "the-drop";
+    auto second = d.features[1];
+    second.id = "second-drop";
+    second.name = "Second drop";
+    d.features.append(second);
+    QString why;
+    const auto both = resolveAppliesTo(d, "Drop, Second drop", &why);
+    u.check(both && *both == "the-drop,second-drop", "Properties resolves names to feature ids: " + both.value_or("refused") + " " + why);
+    u.check(resolveAppliesTo(d, "", &why) == QString(), "empty text applies to every liquid");
+    why.clear();
+    u.check(!resolveAppliesTo(d, "Drop, Dorp", &why) && why.contains("\"Dorp\""), "an unknown name is refused: " + why);
+    why.clear();
+    u.check(!resolveAppliesTo(d, d.features[0].name, &why), "the name of a non-liquid feature is refused: " + why);
+
+    d.features[0].dims["applies_to"] = "the-drop,second-drop";
+    const auto once = deleteFeature(d, "second-drop");
+    u.check(once.features[0].dims.value("applies_to") == "the-drop" && !once.features[0].suppressed,
+        "History Delete strips the deleted id and keeps the other target");
+    u.check(appliesToErrors(once).isEmpty(), "no applies_to token dangles after Delete");
+    const auto twice = deleteFeature(once, "the-drop");
+    u.check(!twice.features[0].dims.contains("applies_to") && twice.features[0].suppressed,
+        "deleting the last target suppresses the Constraint instead of widening it to every liquid");
+    auto direct = d;
+    direct.features.removeIf([](const Feature &f) { return f.id == "the-drop"; });
+    stripAppliesTo(direct, "the-drop");
+    u.check(direct.features[0].dims.value("applies_to") == "second-drop", "the Browser Delete helper strips the deleted id");
 }

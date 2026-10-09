@@ -95,6 +95,76 @@ bool constraintApplies(const Feature &constraint, const Id &target)
     return false;
 }
 
+bool appliesToTarget(const Feature &feature)
+{
+    return feature.role == Role::Liquid || feature.role == Role::Gas || feature.role == Role::Film;
+}
+
+QStringList appliesToErrors(const FluidDesign &d)
+{
+    QStringList errors;
+    for (const auto &constraint : d.features) {
+        if (constraint.suppressed || constraint.role != Role::Constraint)
+            continue;
+        for (const auto &item : constraint.dims.value("applies_to").split(',', Qt::SkipEmptyParts)) {
+            const auto id = item.trimmed();
+            const auto target = d.feature(id);
+            if (target && appliesToTarget(*target))
+                continue;
+            errors.append("Constraint " + constraint.name + " applies to \"" + id
+                + "\", which is not a liquid, gas or film feature");
+        }
+    }
+    return errors;
+}
+
+std::optional<QString> resolveAppliesTo(const FluidDesign &d, const QString &names, QString *why)
+{
+    QStringList ids;
+    for (const auto &token : names.split(',', Qt::SkipEmptyParts)) {
+        const auto name = token.trimmed();
+        if (name.isEmpty())
+            continue;
+        Id id;
+        for (const auto &candidate : d.features) {
+            if (candidate.name == name && appliesToTarget(candidate))
+                id = candidate.id;
+        }
+        if (id.isEmpty()) {
+            if (why)
+                *why = "\"" + name + "\" is not the name of a liquid, gas or film feature";
+            return std::nullopt;
+        }
+        if (!ids.contains(id))
+            ids << id;
+    }
+    return ids.join(",");
+}
+
+void stripAppliesTo(FluidDesign &d, const Id &deleted)
+{
+    for (auto &feature : d.features) {
+        if (feature.role != Role::Constraint || !feature.dims.contains("applies_to"))
+            continue;
+        QStringList kept;
+        bool removed = false;
+        for (const auto &item : feature.dims.value("applies_to").split(',', Qt::SkipEmptyParts)) {
+            if (item.trimmed() == deleted)
+                removed = true;
+            else
+                kept << item.trimmed();
+        }
+        if (!removed)
+            continue;
+        if (kept.isEmpty()) {
+            feature.dims.remove("applies_to");
+            feature.suppressed = true;
+        } else {
+            feature.dims["applies_to"] = kept.join(",");
+        }
+    }
+}
+
 QVector<QString> constraintIntegrand(const Feature &constraint, const QString &prefix, QStringList *errors)
 {
     QVector<QString> components;

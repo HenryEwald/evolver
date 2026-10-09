@@ -1,4 +1,5 @@
 #include "historymodel.h"
+#include "constraintrole.h"
 namespace Fluid {
 namespace {
 QString roleIcon(Role role)
@@ -67,6 +68,7 @@ FluidDesign deleteFeature(const FluidDesign &d, const Id &feature)
     auto after = d;
     after.features.removeIf([&](const Feature &f) { return f.id == feature; });
     after.angles.removeIf([&](const ContactAngle &a) { return a.wall == feature; });
+    stripAppliesTo(after, feature);
     return after;
 }
 }
