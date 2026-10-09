@@ -95,6 +95,15 @@ decision entry.
   first run, plus a fresh CLI replay at 1e-12 relative energy. Templates in
   `fluid/templates/` are authored with `--author-fluid-templates DIR` through
   the Design controls, not by editing JSON.
+  Every Design document change goes through `Shell::applyDesignEdit(after,
+  what, mergeId)`; a command dialog (`fluid/commanddialog.cpp`) previews through
+  `Shell::previewDesign` and commits one Undo entry on OK. The History bar and
+  Section panel are siblings inside `viewportCentre`; never reparent the
+  viewport. New `FluidDesign`/`Sketch` JSON keys are written only when they differ
+  from their default. The Boundary wall representation failed its physics gates
+  (Level-set is the default for spline walls); do not enable it by default without
+  a new passing gate. Coverage rows `design.workspace`, `design.sketch` and
+  `design.roles`.
 - Protocol changes: `ctest` in a `gui/protocol` build, `protocol/test_protocol.py`
   and `protocol/test_real_engine.py`.
 - Record evidence under `../planning/gui/validation/<card>/` with

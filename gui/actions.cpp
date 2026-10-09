@@ -2530,7 +2530,8 @@ QList<ActionSpec> build()
         list << make("design." + extraIds[i], extraTitles[i], "Design",
                      "Edit the GUI-owned design document; no engine command.",
                      "fluid design ribbon", "datafile.htm", "vertices section", "", "", "", {}, false);
-        list.last().coverageRow = "design.workspace";
+        const bool surfaceRole = extraIds[i] == "role_film" || extraIds[i] == "role_boundary_curve" || extraIds[i] == "role_constraint";
+        list.last().coverageRow = surfaceRole ? "design.roles" : "design.workspace";
     }
     list<<make("fluid.solve","Run generated fluid solve","Scripts","Run the visible generated fluid_solve command through Program.","fluid study solve","commands.htm","command definition","model_loaded","","fluid_solve");
     list.last().coverageRow="fluid.study_solve";

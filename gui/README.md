@@ -24,7 +24,8 @@ Solve, the iteration count, Run and Stop. Every button is an `ActionSpec` in
 `actions.cpp` (fields `ribbonTab`, `ribbonGroup`, `ribbonOrder`,
 `ribbonLarge`), so the ribbon, menus and action search share one description.
 Groups that do not fit collapse to a dropdown from the right. Offset plane,
-Axis and Measure are placeholders until R5, Constraint surface until R6.
+Axis and Measure open command dialogs (R5); ASSIGN also holds the Film, Boundary
+curve and Constraint surface roles (R6).
 Icons are the `resources/icons/evolver/ev-*.svg` set (RD-19). Explore/Evolve
 keeps its toolbars.
 
@@ -67,6 +68,27 @@ with Enter, and creates a reference dimension with one Design Undo.
 A drag re-solves live within an 8 ms budget (up to 300 unknowns) and defers to
 release beyond it. `--verify-sketch DIR` drives it with real input and counts every
 click, move and key against a budget (459 checks).
+
+The create and edit sketch tools are one ribbon `ActionSpec` each (row
+`design.sketch`): centre rectangle, circle by 2 or 3 points, 3-point and tangent
+arcs, point, polygon, slot, spline; trim, extend, break, offset, fillet, mirror,
+rectangular and circular pattern, project. After every edit tool
+`danglingReferences(sketch)` is empty.
+
+Command dialogs (`fluid/commanddialog.cpp`, pure model in `designcommandmodel.cpp`
+and `commandsession.cpp`) cover the create, modify, Fill tank, Offset plane, Axis
+and Measure commands: every field change previews through `Shell::previewDesign`
+without touching `Shell::design`, and OK commits exactly one
+`applyDesignEdit`. The History bar (`fluid/historybar.cpp`, 40 px strip at the
+bottom of `viewportCentre`) lists sketches and features in order; click edits,
+the menu offers Edit/Suppress/Delete and a drag reorders. INSPECT > Section
+(`sectionpanel.cpp`, rules in `designsection.cpp`) is a view-only local section
+plane of the Design scene: no engine command, no document change, no Undo.
+Wall representations (Auto, Exact, Boundary, Level-set) are a per-feature
+`wallSurface` for Wall and Constraint features. The Boundary form failed its
+physics gates (planning/fluid/validation/R6.txt), so Level-set remains the Auto
+choice for spline walls. Coverage rows: `design.workspace`, `design.sketch`,
+`design.roles`.
 
 Select **Design** in the workspace selector to build a fluid design. Browser
 visibility is display-only; Suppress and feature order are document edits.
@@ -122,8 +144,7 @@ Chord joints are included in the rim mesh even when they fall between its
 initial samples. Ghost construction faces remain available to Film sketches
 without being meshed. Study tolerance expressions resolve static design
 parameters and declare any runtime parameters used by the solve program.
-Role-selection controls are the separate Task 57 handoff; these generator
-roles are available through the Design document format in this task.
+The ASSIGN buttons choose these roles for the selected feature (one Design Undo).
 The `constraint` role (RD-13) turns a surface feature (a Plate, tank, sphere,
 or an open Extrude/Revolve profile) into a plain level-set `CONSTRAINT`, or a
 parametric `BOUNDARY` when its wall representation is Boundary, with optional
@@ -134,7 +155,7 @@ film) a liquid's face on the surface becomes the contact, and mesh vertices of a
 film that lie on the surface get the constraint, as do edges with both ends on
 it. There is no half-space guard, wetting energy, contact angle or report wall.
 Two contact faces that share an edge are refused, and a film refuses the
-Boundary representation. The role-selection control is Task 57.
+Boundary representation.
 Contact lines at wall
 corners and hemisphere-wide wetted sphere caps are refused. `--verify-design-workspace DIR` exercises this workspace with
 the real desktop OpenGL renderer.

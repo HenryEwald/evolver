@@ -22,7 +22,9 @@ and its numerical results.</p>
 <a href="#recover">Save and recover</a> &middot;
 <a href="#navigate">Navigate and present</a> &middot;
 <a href="#fluid-design">Fluid design</a> &middot;
+<a href="#fluid-commands">Command dialogs</a> &middot;
 <a href="#fluid-sketching">Sketching</a> &middot;
+<a href="#fluid-roles">Roles and walls</a> &middot;
 <a href="#fluid-templates">Fluid templates</a> &middot;
 <a href="#fluid-reference">Fluid reference and limits</a> &middot;
 <a href="#reference">Terminal reference</a> &middot;
@@ -227,8 +229,10 @@ groups: on DESIGN these are Create, Modify, Assign (liquid, gas bubble, wall,
 pinned edge), Construct, Inspect and Study. On STUDY, the Run group holds
 Apply, Solve, the iteration count, Run and Stop. When the window is too
 narrow, groups on the right fold into drop-down buttons. Hover over a button
-for its name. Offset plane, Axis, Measure and Constraint surface are not yet
-available and say so in the status bar.</p>
+for its name. Offset plane, Axis and Measure open command dialogs
+(<a href="#fluid-commands">Command dialogs</a>); the ASSIGN group also holds the
+Film, Boundary curve and Constraint surface roles
+(<a href="#fluid-roles">Roles and wall representations</a>).</p>
 <p>The viewport fills the middle of the window. The Browser lists the design
 over the viewport's left edge on one translucent rectangular panel. The whole
 panel takes Browser input; outside it you can pick and orbit. The panel fits
@@ -454,6 +458,31 @@ threaded constrained Hessian gives a spurious negative bridge mode (D-170).
 The disabled control explains this; use Startup options, restart without
 <code>-p</code>, Apply and Solve. No restart or solve runs automatically. Both actions appear in History
 and are unavailable while the engine is running.</p>
+<h2 id="fluid-commands">Command dialogs</h2>
+<p>Create (Extrude, Revolve, Box, Cylinder, Sphere, Spherical cap, Plate, Rod, Ring,
+Cylindrical tank, Box tank), Move, Rotate, Place on face, Fill tank, Offset plane,
+Axis and Measure open a command dialog: a frame over the viewport, below the view
+cube, with one row per field. Fields are design expressions, choices, checks or
+selection boxes; a selection box is filled by the next pick in the viewport. Every
+change previews the proposed design in the viewport without changing the document.
+OK (or Enter) commits the command as exactly one Design Undo entry; Cancel (or Esc)
+draws the current document again and changes nothing. If the fields are invalid
+the dialog says why and OK stays disabled. Offset plane adds a construction plane
+parallel to XY, XZ or YZ at an offset; Axis adds a construction axis; Measure
+reports distances and angles between picked entities and does not edit the
+document. Clicking an item in the <a href="#fluid-history">History bar</a>
+reopens its dialog in edit mode.</p>
+<h2 id="fluid-history">History bar and Section</h2>
+<p>A 40 pixel strip at the bottom of the Design viewport lists the sketches and
+features in document order. Click an item to open its command dialog in edit mode.
+The context menu offers Edit, Suppress and Delete. Drag an item to reorder
+features. Every change is one Design Undo entry. The strip scrolls with the wheel
+when the list is wider than the window.</p>
+<p><b>Section.</b> INSPECT &gt; Section opens a small panel over the Design
+viewport with an axis (X, Y, Z), an offset slider and value box, and Flip. It cuts
+away the part of the design on one side of the plane so you can see inside a tank.
+The section is view only: it sends no engine command, does not change the document
+and is not part of Design Undo. Done closes the panel.</p>
 <h2 id="fluid-sketching">Sketching</h2>
 <p>In Design the SKETCH ribbon tab appears while a sketch is being edited. Pick a plane
 (XY, XZ, YZ or a planar face), New sketch, and the local camera turns to it. The
@@ -464,6 +493,14 @@ The active tool is highlighted in its ribbon button and menu entry. Choose Selec
 before selecting geometry for constraints. Click in the viewport to place points;
 Enter commits the shape from the current
 cursor position or typed values. X toggles Construction on the selection.</p>
+<p><b>More create and edit tools.</b> The CREATE group also offers Centre rectangle,
+Circle by two points, Circle by three points, Arc by three points, Tangent arc, Point,
+Polygon (centre and vertex), Slot (two arc centres and a width) and Spline (fit
+points). The MODIFY group offers Trim, Extend, Break, Offset, Fillet, Mirror,
+Rectangular pattern, Circular pattern and Project (the edges of a design face into
+the sketch). Each is one ribbon button with its own icon and tooltip, and each
+edit is one Design Undo. An edit never leaves a constraint or dimension pointing at
+an entity that no longer exists.</p>
 <p><b>Snaps.</b> The cursor snaps within 10 logical pixels to endpoints, centres,
 midpoints, intersections, tangent points, points on a curve and an adaptive grid. The
 active snap is drawn and named at the cursor.</p>
@@ -533,8 +570,9 @@ fixes contacts; finite line-chain endpoints and joints always stay fixed.
 Chord joints become rim vertices even between the initial mesh samples.
 Film sketches may use Ghost construction faces; those faces are not meshed.
 Study tolerance expressions support static and runtime design parameters.
-Film/volume mixtures and unsupported curve types are refused. Role-selection
-controls are a separate Task 57 handoff.</p>
+Film/volume mixtures and unsupported curve types are refused. The ASSIGN
+buttons that choose these roles are described in
+<a href="#fluid-roles">Roles and wall representations</a>.</p>
 <p>The <code>constraint</code> role makes a surface feature a level-set
 constraint (or, with the Boundary wall representation, a parametric boundary
 for a liquid contact). <code>dims.e1</code> to <code>e3</code> and
@@ -553,6 +591,30 @@ fit tolerance are refused. Variable wall offsets require an analytic constraint
 wall; spline and Boundary offsets are currently refused. Boundary walls with
 contact vertices shared by multiple bodies are refused; choose Exact or
 Level-set for these shared contact lines.</p>
+<h2 id="fluid-roles">Roles and wall representations</h2>
+<p>Select a feature in the Browser, then choose a role in DESIGN &gt; ASSIGN:
+Liquid, Gas bubble, Wall, Pinned edge, Constraint surface, Film or Boundary
+curve. The change is one Design Undo entry; with nothing selected the status bar
+says "Select a feature first".</p>
+<p><b>Film</b> meshes an open profile or a primitive's faces as a surface with
+tension (Properties: Film tension, default 1) and no volume. <b>Boundary
+curve</b> turns a Ring or a sketch's circles and line chains into a curve on which
+films can attach; Properties has a Fixed check that fixes its contact vertices
+and edges. <b>Constraint surface</b> turns a surface into a level-set constraint
+(or a parametric boundary) with optional energy and content integrands; see
+Sketches, extrude and revolve for the rules.</p>
+<p>A Wall or Constraint feature has a <b>Wall representation</b> in Properties
+(and in the Extrude or Revolve dialog): Auto, Exact, Boundary or Level-set. Auto
+uses Exact for analytic walls and Level-set for spline walls. Exact needs an
+analytic surface. Level-set needs a radius that is single-valued along the axis.
+Boundary is the parametric representation of a wall of revolution.
+<b>Boundary did not pass its physics gates:</b> against Exact and Level-set it
+disagreed in energy by about 3.3e-2 on a cylinder (gate 1e-6), 6.4e-3 on a spline
+tank (gate 5e-3) and 2.6e-4 in the first spike (gate 1e-6), because refining a
+boundary edge extrapolates its parameters instead of projecting onto the wall. It
+stays available when you choose it, but Level-set remains the default for spline
+walls, and Boundary results should not be trusted to the accuracy of the others.
+The Film (catenoid) and Constraint (sessile drop) gates passed.</p>
 <h2 id="fluid-templates">Fluid templates</h2>
 <p>File &gt; New design from template... lists fourteen ready designs with a
 picture and a description. The chosen template opens as a new, unsaved design
