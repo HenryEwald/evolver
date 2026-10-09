@@ -4,7 +4,7 @@ Updated: 2026-10-07
 
 ## Current state
 
-**Redesign: R6 complete through Task 57; Checkpoint R6 awaiting review; next Task 59.**
+**Redesign: R6 complete through Task 57; Checkpoint R6 approved 2026-10-09; next Task 59.**
 See the [R4-R7 handoff](../fluid/validation/R4-R7-handoff.md) for the state,
 open rulings and environment. R5 Tasks 42-48 (construction planes and axes, open-profile surface features,
 command dialogs with live preview, local section plane, History bar and the
@@ -22,7 +22,7 @@ spline-wall default; catenoid and Constraint drop PASS) and 87 unit suites,
 2658 checks pass on the Linux development build. The route ran only as a
 development check (Linux Xvfb, llvmpipe; 149 PASS). See
 [R6 evidence](../fluid/validation/R6.txt) and
-`planning/fluid/validation/R6-captures/` (awaiting user review). The
+`planning/fluid/validation/R6-captures/` (approved 2026-10-09). The
 [R4-R7 plan](../fluid/2026-10-08-design-workspace-r4-r7-plan.md) and
 [prompts](../../DESIGN_REDESIGN_PROMPTS.md) section 11 hold the task state.
 R4 was approved 2026-10-08 (Task 41a done); see [R4 evidence](../fluid/validation/R4.txt).

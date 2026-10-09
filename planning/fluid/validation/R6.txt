@@ -102,4 +102,4 @@ Still to run on the pinned Windows kit (Qt 6.8.3 win64_mingw, GCC 13.1.0)
  (task-53/checks.txt, TDM-GCC 10.3) and the Task 54 wall gates (R6-walls/) and
  Task 55 catenoid gate (R6-films/, native TDM 10.3 engine).
 
-Checkpoint R6: awaiting user review
+Checkpoint R6: user approved on 2026-10-09 with no changes; the pinned Windows real-window gate is still to run.
