@@ -1,0 +1,19 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Enter command: fluid_solve := {  // @author 80c13514-c0ee-4b35-9ac4-e9dec0922b04
+more>   conj_grad off;  // @author 912cbbc2-c57f-4889-8373-d2d5829613e6
+more>   go 100;  // @author 727f7951-798c-460f-aea0-f992705463e1
+more>   'u';  // @author d13ea66e-76f1-4963-9791-78dbabae92ba
+more>   'V';  // @author 195e02d0-96c4-43b4-9e25-27714c1e07cf
+more>   go 100;  // @author f41e2876-9499-4067-b0ee-d69ee5152356
+more>   'r';  // @author a9e3c4a6-5fb4-4f03-aa63-9991d6717174
+more>   go 100;  // @author bbd6e13d-20a1-477c-a3df-3e1016ef941f
+more>   'u';  // @author 2bee5ef0-648a-4002-8297-3b19e53432a3
+more>   'V';  // @author 05cefd1d-5947-4582-b729-8f7d5044c8cb
+more>   go 100;  // @author 083a7cb4-c7c2-41f1-b6ba-2dbef42c887d
+more>   'r';  // @author 19fb6bf4-ecc9-4f36-bac9-a76be94e5877
+more>   go 40;  // @author a4cae9c8-f2d7-42b4-9661-9493333d52fe
+more>   { gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < 2000 and abs(gui_converge_previous - total_energy) > 1e-10 and breakflag == 0) };  // @author 445c597c-f12c-4522-a563-392d4e8cce9e
+more> }  // @author 80c13514-c0ee-4b35-9ac4-e9dec0922b04
+Enter command: 
+Enter command: 

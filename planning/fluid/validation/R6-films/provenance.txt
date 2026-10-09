@@ -1,0 +1,14 @@
+TDM gcc.exe (tdm64-1) 10.3.0
+GUI g++.exe (x86_64-posix-seh-rev1, Built by MinGW-Builds project) 13.1.0
+Qt 6.8.3 win64_mingw
+Caches: build-native; build-21-gui
+BASE c34896f; no source, bridge or protocol modifications
+build-native/bin/evolver.exe sha256 d1f94ffe25383b47891d5894b43edb96521ae5db01fd1656f654c4d4a91a44ca
+build-native/bin/evolver-engine.exe sha256 aa0608cca3eaeb00aa0c0b75dd958c0d7842d22c7bda2adfbed4b5f855e91fc3
+build-21-gui/gui/bin/evolver-gui.exe sha256 ef2c65ed0ae75f1e9f50f108a5ae0515de87b914e8d745acc3dd90c81402889d
+build-21-gui/gui/bin/evolver-gui-unit.exe sha256 65b185c147ac6e8aaa5c6ce8636938fdb2055ec713bad0bd536dd963103dfff3
+fe/cat.fe sha256 0c9a37bdecbb904e75b463b73884526866b81797f56aa1ed3801a3ff498ed871
+planning/fluid/validation/R6-films/catenoid.evfd sha256 9dbd028c232c3e6ca7dd65878e292d124c9e436d443c6bf204ffce6359ae6fc6
+planning/fluid/validation/R6-films/catenoid.fe sha256 ab02cce238b5bc7ff32f651ba4beb8823d603a5f037d4d48b406749627c1c221
+planning/fluid/validation/R6-films/generated-full.cmd sha256 405d9e0f90a487262e8d0f49e39f68d63dcb28d52b447ae08b6e4a5ec6efba32
+planning/fluid/validation/R6-films/reference-full.cmd sha256 fe51a5f6fed7e18460d93e4674b1fd2f93b87fb901e34f572d417f094a58557e

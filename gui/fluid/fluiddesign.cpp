@@ -5,7 +5,7 @@
 #include <QCryptographicHash>
 
 namespace Fluid {
-static const QStringList roles{"liquid", "gas", "wall", "pinned_edge", "ghost"};
+static const QStringList roles{"liquid", "gas", "wall", "pinned_edge", "ghost", "film", "boundary_curve"};
 static const QStringList kinds{"box", "cylinder", "sphere", "spherical_cap", "plate", "rod", "ring", "cylinder_tank", "box_tank", "extrude", "revolve"};
 static QJsonObject vec(const Vec3Expr &v) { return {{"x",v.x},{"y",v.y},{"z",v.z}}; }
 static Vec3Expr readVec(const QJsonValue &v) {
@@ -27,7 +27,12 @@ QJsonObject FluidDesign::toJson() const {
     for(const auto &f:fluids) fs.append(QJsonObject{{"id",f.id},{"name",f.name},{"tension",f.tension},{"density",f.density},{"source",f.source},{"ambient",f.ambient}});
     for(const auto &t:tensions) ts.append(QJsonObject{{"a",t.a},{"b",t.b},{"tension",t.tension}});
     for(const auto &f:features) {
-        QJsonObject dims; for(auto i=f.dims.cbegin();i!=f.dims.cend();++i) dims[i.key()]=i.value();
+        QJsonObject dims;
+        for (auto i = f.dims.cbegin(); i != f.dims.cend(); ++i) {
+            if (f.role == Role::Film && i.key() == "tension" && i.value() == "1")
+                continue;
+            dims[i.key()] = i.value();
+        }
         QJsonObject feature{{"id",f.id},{"name",f.name},{"kind",kinds[int(f.kind)]},{"role",roles[int(f.role)]},
           {"fluid",f.fluid},{"dims",dims},{"origin",vec(f.origin)},{"rotation_axis",vec(f.rotationAxis)},
           {"rotation_degrees",f.rotationDegrees},{"sketch",f.sketch},{"distance",f.distance},{"symmetric",f.symmetric},
@@ -36,6 +41,8 @@ QJsonObject FluidDesign::toJson() const {
         // R5: written only when set, so earlier features keep their bytes.
         if(!f.axisRef.isEmpty())feature["axis_ref"]=f.axisRef;
         if(f.profileOpen)feature["profile_open"]=true;
+        if (f.fixed)
+            feature["fixed"] = true;
         if (f.wallSurface != "auto")
             feature["wall_surface"] = f.wallSurface;
         featuresJson.append(feature);
@@ -97,6 +104,9 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
         x.sketch=f["sketch"].toString();x.distance=f["distance"].toString();x.symmetric=f["symmetric"].toBool();
         x.revolveDegrees=f["revolve_degrees"].toString("360");x.axisEntity=f["axis_entity"].toInt(-1);x.suppressed=f["suppressed"].toBool();
         x.axisRef=f["axis_ref"].toString();x.profileOpen=f["profile_open"].toBool();
+        if (f.contains("fixed") && !f["fixed"].isBool())
+            return fail("Malformed array: features (fixed)");
+        x.fixed = f["fixed"].toBool();
         if (f.contains("wall_surface") && !f["wall_surface"].isString())
             return fail("Malformed array: features (wall_surface)");
         x.wallSurface = f["wall_surface"].toString("auto");

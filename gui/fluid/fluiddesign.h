@@ -8,7 +8,7 @@ struct Units { QString length = "mm", tension = "mN/m", density = "kg/m^3", pres
 struct DesignParameter { Id id; QString name, expression; bool runtime = false; };
 struct FluidSpec { Id id; QString name, tension, density, source; bool ambient = false; };   // expressions in design units
 struct InterfaceTension { Id a, b; QString tension; };
-enum class Role { Liquid, Gas, Wall, PinnedEdge, Ghost };
+enum class Role { Liquid, Gas, Wall, PinnedEdge, Ghost, Film, BoundaryCurve };
 enum class FeatureKind { Box, Cylinder, Sphere, SphericalCap, Plate, Rod, Ring, CylinderTank, BoxTank, Extrude, Revolve };
 struct Feature {
     Id id; QString name; FeatureKind kind = FeatureKind::Box; Role role = Role::Liquid;
@@ -19,6 +19,7 @@ struct Feature {
     QString revolveDegrees = "360"; int axisEntity = -1;      // Revolve
     Id axisRef;                                // Revolve about a construction axis when axisEntity < 0
     bool profileOpen = false;                  // the profile index selects an open chain: a surface, no caps
+    bool fixed = false;                        // BoundaryCurve: fix contact vertices and edges
     bool suppressed = false;
     QString meshLength;                        // optional override
     QString gasModel = "fixed_volume";         // Gas: fixed_volume | ideal_gas

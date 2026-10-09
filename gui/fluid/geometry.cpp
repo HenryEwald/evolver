@@ -44,6 +44,10 @@ QVector<Solid> evaluate(const FluidDesign &d,QStringList *diagnostics) {
     QStringList errors;Evaluator e(d);errors=e.diagnostics();QVector<Solid> result;
     for(const auto &f:d.features) {
         if(f.suppressed)continue;
+        // Boundary curves are one-dimensional declarations, not solid faces.
+        // filmgen evaluates their sketches directly, including open line chains.
+        if (f.role == Role::BoundaryCurve && !f.sketch.isEmpty())
+            continue;
         const int before=int(errors.size());
         auto val=[&](const QString &s,bool length=false){QString why;const auto v=length?e.length(s,&why):e.value(s,&why);if(!v)errors.append(f.name+": "+why);return v.value_or(0);};
         auto dim=[&](const QString &key){const double v=val(f.dims.value(key),true);if(!(v>0))errors.append(f.name+": dimension "+key+" must be positive");return v;};

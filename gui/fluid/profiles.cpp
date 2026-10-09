@@ -299,8 +299,8 @@ QVector<Segments> openChains(const Sketch &s,QStringList *errors)
     return chains;
 }
 bool openProfileRole(Role role){
-    // Film and Constraint join this list with their roles (R6).
-    return role==Role::Wall;
+    // Constraint joins this list in R6 Task 56.
+    return role == Role::Wall || role == Role::Film;
 }
 
 std::optional<PlaneFrame> sketchPlaneFrame(const FluidDesign &d,const Sketch &s,QString *error) {

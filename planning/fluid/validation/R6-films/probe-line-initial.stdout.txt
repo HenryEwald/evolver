@@ -1,0 +1,21 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Enter command: fluid_solve := {  // @author b2797ac6-ed22-4cd0-af74-b37af478f4a7
+more>   conj_grad off;  // @author 0e5b76fe-74d8-4a9a-95fc-176f93d61a61
+more>   go 100;  // @author aa2f558d-0eda-414d-87ac-9ea81d4626d9
+more>   'u';  // @author f08daa22-1d31-4e26-8604-3267d2fa39e7
+more>   'V';  // @author 6f11fb8c-8820-4c95-99ea-f3175f4f40a7
+more>   go 100;  // @author 32671773-401e-4d03-ac53-02c5a8b02a42
+more>   'r';  // @author 1ba1d6f2-a09d-427e-9188-6685fcccf882
+more>   go 100;  // @author 7c2c778c-36f4-4a3d-b09b-b7b550066d72
+more>   'u';  // @author 8f5bd4e1-6028-4125-9383-6cd550ecb8a1
+more>   'V';  // @author a949e028-b5bd-46f0-a9ae-76d3c0f58cb8
+more>   go 100;  // @author 9eadcb3a-3f0f-413c-973c-1a01173d7738
+more>   'r';  // @author 0aac6757-f337-46d8-84e9-02a6540f0413
+more>   go 40;  // @author 3a6cc348-61f3-47b5-93ea-dd0cd7f92908
+more>   { gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < 2000 and abs(gui_converge_previous - total_energy) > 1e-10 and breakflag == 0) };  // @author c0feeffe-df6d-49e6-b75d-7c38c1ec4f58
+more> }  // @author b2797ac6-ed22-4cd0-af74-b37af478f4a7
+Enter command: 
+Enter command: CHAIN_AREA 2
+Enter command: CHAIN_CONTACTS 36
+Enter command: 

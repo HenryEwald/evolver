@@ -1,0 +1,38 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Enter command: 
+Enter command: // Evolution to collapse and pop neck, as in Manual tutorial
+Enter command: gogo := { r; u; g 120; t .05; o; g 5; }
+Enter command: 
+Enter command: // Demonstrating saddle point due to triangulation arrangement.
+Enter command: // First setting parameters to stable values.
+Enter command: gogo2 := { rmax := 1; zmax := 0.55; recalc;
+more>            g; u; r; g 50;  // at this point have nearly a saddle point
+more>            g 200;   // triangulation twists around to lower energy
+more>          }
+Enter command: 
+Enter command: // Faster version of the above using conjugate gradient
+Enter command: gogo3 := { rmax := 1; zmax := 0.55; recalc;
+more>            g; u; r; U; g 25;  // at this point have nearly a saddle point
+more>            g 35;
+more>          }
+Enter command: 
+Enter command: // High accuracy evolution, using higher-order Lagrange elements.
+Enter command: gogo4 := { u; zmax := 0.55; rmax := cosh(zmax); recalc;
+more>            r; g 5; hessian;
+more>            r; g 5; hessian;
+more>            lagrange 2; g 5; hessian;
+more>            lagrange 4; g 5; hessian;
+more>            lagrange 6; g 5; hessian;
+more>            lagrange 8; g 5; hessian; 
+more>            true_area := 2*pi*(zmax + 0.5*sinh(2*zmax));
+more>            printf"Difference from true area: %g\n",total_area - true_area;
+more> }
+Enter command:            
+Enter command:            
+Enter command: 
+Enter command: Enter command: Enter command: Enter command: Enter command: Enter command: FINAL_ENERGY 8.6275793624984907
+Enter command: FINAL_COUNTS 18 42 24 0
+Enter command: FINAL_RING_RESIDUAL 0
+Enter command: FINAL_ENERGY_DELTA 0 STEPS 0
+Enter command: Enter command: Enter new datafile name (none to continue, q to quit): 

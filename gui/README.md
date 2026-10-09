@@ -109,6 +109,17 @@ offset, points with id/x/y, and ordered line entities with a/b point IDs.
 Coordinates are design expressions; the loop must be convex and closed.
 Corners stay fixed and interior vertices slide on straight boundaries.
 Sketch constraints and the interactive sketch editor arrive in FM5.
+The format-1 Design model also accepts `film` and `boundary_curve` roles
+(RD-13). A film meshes an open Extrude/Revolve profile or a primitive's face
+set, with `dims.tension` defaulting to 1 and no volume body. Film-only studies
+use `filmgen.cpp` and emit `fluid_solve`. A Boundary-curve uses a Ring or a
+sketch's circles/line chains and emits one-parameter boundaries; coincident
+film rim vertices store angles or chord parameters, without constraints.
+Optional `fixed: true` fixes its contact vertices and edges. Line-chain joints
+and endpoints always stay fixed so a parameter tuple cannot leave its finite
+chord. Film/volume mixtures and unsupported curve types are refused.
+Role-selection controls are the separate Task 57 handoff; these generator
+roles are available through the Design document format in this task.
 Contact lines at wall
 corners and hemisphere-wide wetted sphere caps are refused. `--verify-design-workspace DIR` exercises this workspace with
 the real desktop OpenGL renderer.

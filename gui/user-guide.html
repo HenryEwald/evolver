@@ -523,6 +523,15 @@ have end caps. Loops inside a profile become holes; open, branching or crossing
 profiles are refused. Torus faces from revolved arcs cannot be wetted. Use the
 usual Role, Fluid, Place on face and Study controls for the resulting feature.
 Design Undo covers sketch and feature edits.</p>
+<p>The format-1 Design document accepts <code>film</code> and
+<code>boundary_curve</code> roles (RD-13). Films mesh open Extrude/Revolve
+profiles or primitive face sets, with <code>dims.tension</code> default 1 and
+no volume body. Film-only studies emit <code>fluid_solve</code>. A
+Boundary-curve uses a Ring or sketch circles/line chains; coincident rim
+vertices carry angle or chord parameters. Optional <code>fixed: true</code>
+fixes contacts; finite line-chain endpoints and joints always stay fixed.
+Film/volume mixtures and unsupported curve types are refused. Role-selection
+controls are a separate Task 57 handoff.</p>
 <p>Revolve offers Auto, Exact, Boundary and Level-set wall representations.
 Auto uses Exact for analytic walls and Level-set for spline walls. Level-set
 requires a radius that is single-valued along the axis. Boundary uses the exact

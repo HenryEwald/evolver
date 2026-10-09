@@ -1,0 +1,52 @@
+PASS reference-complete-first completed with exit zero
+PASS reference-complete-first has no stderr diagnostics
+PASS generated-full-first completed with exit zero
+PASS generated-full-first has no stderr diagnostics
+PASS generated-full-repeat completed with exit zero
+PASS generated-full-repeat has no stderr diagnostics
+PASS catenoid relative energy 6.30443681128969E-05 <= 0.005
+PASS successful fresh full CLI repeat relative energy 0 <= 1e-12
+FAIL settled energy delta 1.50762780037894E-09 <= unchanged 1e-10 criterion
+PASS settled ring residual 1.11022302462516E-16 <= 1e-10 m
+PASS film has zero volume bodies
+PASS settled energy delta 9.99555993530521E-11 <= unchanged 1e-10 criterion
+PASS settled ring residual 3.33066907387547E-16 <= 1e-10 m
+PASS film has zero volume bodies
+PASS settled energy delta 9.99555993530521E-11 <= unchanged 1e-10 criterion
+PASS settled ring residual 3.33066907387547E-16 <= 1e-10 m
+PASS film has zero volume bodies
+PASS refine-fixed completed with exit zero
+PASS refine-fixed has no stderr diagnostics
+PASS refine-fixed R0 ring membership/geometry
+PASS refine-fixed R1 ring membership/geometry
+PASS refine-fixed R1 seam-safe refinement, ratio=0.500913890245237
+PASS refine-fixed R2 ring membership/geometry
+PASS refine-fixed R2 seam-safe refinement, ratio=0.500228211869054
+PASS refine-sliding completed with exit zero
+PASS refine-sliding has no stderr diagnostics
+PASS refine-sliding R0 ring membership/geometry
+PASS refine-sliding R1 ring membership/geometry
+PASS refine-sliding R1 seam-safe refinement, ratio=0.500913890245237
+PASS refine-sliding R2 ring membership/geometry
+PASS refine-sliding R2 seam-safe refinement, ratio=0.500228211869054
+PASS probe-line completed with exit zero
+PASS probe-line has no stderr diagnostics
+PASS CHAIN_RESIDUAL geometry remains on its finite frame
+PASS CHAIN_REFINED_RESIDUAL geometry remains on its finite frame
+PASS CHAIN_CORNER0 geometry remains on its finite frame
+PASS CHAIN_CORNER1 geometry remains on its finite frame
+PASS CHAIN_CORNER2 geometry remains on its finite frame
+PASS CHAIN_CORNER3 geometry remains on its finite frame
+PASS CHAIN_SETTLED_B1 geometry remains on its finite frame
+PASS CHAIN_SETTLED_B2 geometry remains on its finite frame
+PASS CHAIN_SETTLED_B3 geometry remains on its finite frame
+PASS CHAIN_SETTLED_B4 geometry remains on its finite frame
+PASS line film retains known planar area 2
+PASS sliding-evolve completed with exit zero
+PASS sliding-evolve has no stderr diagnostics
+PASS refined sliding contact stays on rings during evolution
+PASS catenoid datafile provenance matches serialized design
+PASS catenoid-sliding datafile provenance matches serialized design
+PASS line-chain datafile provenance matches serialized design
+PASS sketch-circle datafile provenance matches serialized design
+50 passed, 1 failed

@@ -6,6 +6,7 @@
 #include "report.h"
 #include "paramwall.h"
 #include "wallrepresentation.h"
+#include "filmgen.h"
 #include "../authoring/programsource.h"
 #include "../actions.h"
 #include <QRegularExpression>
@@ -780,6 +781,23 @@ static GeneratedStudy generateBodies(const FluidDesign &d,const GenerateOptions 
     return out;
 }
 GeneratedStudy generate(const FluidDesign &d,const GenerateOptions &options) {
+    bool films = false;
+    bool volumes = false;
+    for (const auto &feature : d.features) {
+        if (feature.suppressed)
+            continue;
+        films |= feature.role == Role::Film;
+        volumes |= feature.role == Role::Liquid || feature.role == Role::Gas;
+    }
+    if (films)
+        return generateFilms(d);
+    if (std::any_of(d.features.cbegin(), d.features.cend(), [](const Feature &f) {
+        return !f.suppressed && f.role == Role::BoundaryCurve;
+    })) {
+        GeneratedStudy refused;
+        refused.errors.append(volumes ? "Boundary-curve role requires a film-only study" : "no film to generate");
+        return refused;
+    }
     auto s=generateBodies(d,options);
     if(s.errors.isEmpty()) {
         // Reports use one numeric wall identity across the engine's separate

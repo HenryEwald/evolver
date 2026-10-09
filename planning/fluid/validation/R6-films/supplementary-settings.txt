@@ -1,0 +1,11 @@
+Recorded before any supplemental evolution, after the original generated
+fluid_solve capped at 2000 with E=6.5110195815771315 and delta=1.7042456335047973e-10.
+That endpoint does not satisfy the original 1e-10 convergence criterion.
+Controller permits one separate common settling stage, preserving originals.
+Common supplementary schedule: plain gradients retained, no remesh/averaging;
+energy-change tolerance remains 1e-10; cap 20000 iterations.
+Run the identical stage after the original reference and generated schedules.
+Fresh CLI repeats start from original fe/cat.fe and generated catenoid.fe and
+execute every original and supplementary command in order.
+Compare converged endpoints at the unchanged 0.005 reference gate and 1e-12
+relative-energy successful replay gate. No further tuning is planned.

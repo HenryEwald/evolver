@@ -219,3 +219,6 @@ target_sources(evolver-gui-unit PRIVATE fluid/paramwall.cpp tests/test_paramwall
 target_sources(evolver-gui-unit PRIVATE tests/test_wallrepresentation.cpp)
 target_sources(evolver-gui PRIVATE fluid/wallrepresentation.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/wallrepresentation.cpp)
+target_sources(evolver-gui-unit PRIVATE tests/test_filmgen.cpp)
+target_sources(evolver-gui PRIVATE fluid/filmgen.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/filmgen.cpp)

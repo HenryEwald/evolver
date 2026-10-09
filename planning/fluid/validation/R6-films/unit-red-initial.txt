@@ -1,0 +1,2 @@
+FAIL fluidFilms: Film role reads in format 1: Malformed array: features (unknown kind or role)
+1 suites, 0 passed, 1 failed

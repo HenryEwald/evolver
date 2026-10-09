@@ -286,7 +286,8 @@ void Shell::renderDesign()
     for(const auto &s:design.sketches) add(2,s.name,s.id);
     for(const auto &f:design.features) {
         auto item=add(3,f.name+(f.suppressed?" (suppressed)":""),f.id);
-        item->setIcon(0,Theme::icon(icons[int(f.role)]));
+        // Document roles can precede their role-control/icon wiring (Task 57).
+        item->setIcon(0, Theme::icon(icons.value(int(f.role))));
         item->setCheckState(0,designHidden.contains(f.id)?Qt::Unchecked:Qt::Checked);
     }
     if(!design.userText.isEmpty()) {

@@ -1,0 +1,8 @@
+PASS filmLineChains: open extrude film with line-chain boundary: 
+PASS filmLineChains: one boundary per chord
+PASS filmLineChains: four joints stay fixed while chord interior vertices slide
+PASS filmLineChains: open line chains are accepted
+PASS filmLineChains: branched line chains are refused
+PASS filmLineChains: unsupported arc boundary is diagnosed
+PASS filmLineChains: sketch circle supplies an exact circular boundary
+1 suites, 7 passed, 0 failed
