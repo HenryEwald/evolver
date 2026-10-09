@@ -302,7 +302,7 @@ If no agent runs the loop, a person can:
 
 ## 11. Where the work stands
 
-Updated 2026-10-08. Branch `claude/modeling-fusion-visual-editing-286m6z`
+Updated 2026-10-09. Branch `claude/modeling-fusion-visual-editing-286m6z`
 (continues `design-redesign`).
 
 | Task | State | Commit |
@@ -319,8 +319,17 @@ Updated 2026-10-08. Branch `claude/modeling-fusion-visual-editing-286m6z`
 | 39 Controller edit tools | complete, reviewed clean | 2d00c92, 14eedcc, ef0bec9 |
 | 40 Sketch ribbon, drawing, route | complete, reviewed clean | 6847b22 |
 | 40a Well-constrained slots | complete, reviewed clean | f045d3c, 06542ca |
-| 41 Checkpoint R4 | evidence and dev captures written; awaiting user review | this checkpoint's commit |
-| 42-63 | open; next is Task 42 after R4 approval | |
+| 41 Checkpoint R4 | approved 2026-10-08 | d3de1ec |
+| 41a Pattern alignment (R4 change) | complete, reviewed clean | f338e9c |
+| 42 Construction planes and axes; open-profile features | complete, reviewed clean | 3e726b7, 3583da8 |
+| 43 Pure command model and Measure | complete, reviewed clean | 741bda2 |
+| 44 Command dialog overlay with live preview | complete, reviewed clean | 7c6349f, 4a10fd9 |
+| 45 Open command dialogs from the ribbon | complete, reviewed clean | 22cba4f, a70cf07 |
+| 46 Local section plane | complete, reviewed clean | 6e2a6d2 |
+| 47 History bar | complete, reviewed clean | a48f4d9 |
+| 48 design-commands route | complete, reviewed clean | 5df607f |
+| 49 Checkpoint R5 | evidence and dev captures written; awaiting user review | this checkpoint's commit |
+| 50-63 | open; next is Task 50 after R5 approval | |
 
 Tasks 36-39 were implemented by a session on the pinned Windows kit after this
 section was first written, and Tasks 32-40a have since been reviewed in the

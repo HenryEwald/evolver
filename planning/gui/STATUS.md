@@ -4,16 +4,19 @@ Updated: 2026-10-07
 
 ## Current state
 
-**Redesign: R4 approved (Task 41a done); next: Task 42.**
-R4 Tasks 32-40 and 40a (splines, the sketch edit tools and the ribbon/route)
-are implemented and reviewed clean on a Linux development build: 60 unit
-suites, 2154 checks pass. The `--verify-sketch-tools` route ran only as a
-development check (Linux Xvfb, llvmpipe; 174 PASS, 3 environmental FAIL).
-The pinned Windows real-window run and the regression batch are still to run.
-Evidence: [R4 evidence](../fluid/validation/R4.txt) and
-`planning/fluid/validation/R4-captures/` (awaiting user review). The
+**Redesign: R5 done, pending capture review; next: Checkpoint R5 approval, then Task 50.**
+R5 Tasks 42-48 (construction planes and axes, open-profile surface features,
+command dialogs with live preview, local section plane, History bar and the
+design-commands route) are implemented and reviewed clean on a Linux
+development build: 70 unit suites, 2402 checks pass. `--verify-design-commands`
+ran only as a development check (Linux Xvfb, llvmpipe; 201 PASS at scales 1,
+1.5 and 2, environmental FAILs only). The pinned Windows real-window run and
+the regression batch are still to run. Evidence:
+[R5 evidence](../fluid/validation/R5.txt) and
+`planning/fluid/validation/R5-captures/` (awaiting user review). The
 [R4-R7 plan](../fluid/2026-10-08-design-workspace-r4-r7-plan.md) and
 [prompts](../../DESIGN_REDESIGN_PROMPTS.md) section 11 hold the task state.
+R4 was approved 2026-10-08 (Task 41a done); see [R4 evidence](../fluid/validation/R4.txt).
 
 **Redesign history: R3 completed and approved.**
 The Design workspace redesign (D-174,

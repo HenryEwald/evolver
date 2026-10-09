@@ -74,3 +74,15 @@ Rulings that changed behaviour
    workingSetMB fallback (2d610ef); Windows behaviour unchanged.
 
 Checkpoint R4: user approved on 2026-10-08 with one change (no zero-length pattern dimensions, Task 41a, commit in this change); the pinned Windows real-window gate is still to run.
+
+Note 2026-10-09 (correction). The R4 dev runs above that reported "real engine
+ready" failures, and the two --verify-sketch failures put down to the engine
+("production Apply validates and reloads", "CG through shared dispatcher"),
+came from launching the routes without --model fe/cube.fe --directory . (the
+regressions.ps1 invocation). They were not engine or platform problems. Re-run
+with --model at R5 (Linux Xvfb, development check): --verify-sketch-tools 175
+PASS, FAIL only the 2 environmental checks; --verify-sketch 452 PASS, FAIL: the
+2 environmental, "fresh CLI replay completes", "CLI energy equals GUI engine",
+the two QT_SCALE_FACTOR 2 children and "real drag moves free point 20 pixels"
+(all also on commit 4a10fd9). "production Apply validates and reloads" and
+"CG through shared dispatcher" now PASS. "real engine ready" passes.

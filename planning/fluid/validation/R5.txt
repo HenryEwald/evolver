@@ -1,0 +1,91 @@
+R5 - Design command dialogs, section plane, History bar (2026-10-09)
+Branch: claude/modeling-fusion-visual-editing-286m6z (continues design-redesign).
+Spec: planning/fluid/2026-10-06-design-workspace-redesign-design.md; plan:
+planning/fluid/2026-10-08-design-workspace-r4-r7-plan.md. No change under src/,
+to the bridge or to protocol v1. Nothing was merged, published or packaged.
+
+Commits (git log --oneline f338e9c..HEAD, before this checkpoint commit)
+Task 42 Construction planes and axes; open-profile surface features: 3e726b7
+ Fix 3583da8 (open-chain branching no longer fails every open feature; shared
+ profile segment collection; profiles.cpp one statement per line)
+Task 43 Pure command model for Design commands and Measure: 741bda2
+Task 44 Command dialog overlay with live preview: 7c6349f
+ Fix 4a10fd9 (tautological command-session purity checks dropped)
+Task 45 Open command dialogs from the ribbon: 22cba4f
+ Fix a70cf07 (dialog lifecycle, profile choice, Revolve axis, two route
+ regressions in design-workspace and design-datafile)
+Task 46 Local section plane for the Design scene: 6e2a6d2
+Task 47 History bar: a48f4d9
+Task 48 design-commands route: 5df607f (added CommandDialog::fitHeight() so the
+ Measure result is not clipped)
+Also in range: 2d610ef/f338e9c belong to R4 (Task 41a pattern alignment).
+
+Review state
+ Task 42: spec PASS / quality CHANGES (3 Important), 1 fix round, re-review clean.
+ Task 43: spec PASS / quality APPROVED.
+ Task 44: spec PASS / quality CHANGES (purity tests passed by construction),
+ 1 fix round, re-review clean.
+ Task 45: spec FAIL (routes broken by the task) / quality CHANGES (finish() not
+ idempotent, profile choice lost, no Revolve design axis), 1 fix round,
+ re-review clean.
+ Task 46: spec PASS / quality APPROVED.
+ Task 47: spec PASS / quality APPROVED.
+ Task 48: spec PASS / quality APPROVED.
+ All tasks reviewed clean; minor findings stay deferred in the ledger.
+
+Unit suites (development build, Linux, Qt 6.8.3, Xvfb)
+ build-21-gui/gui/bin/evolver-gui-unit: 70 suites, 2402 passed, 0 failed.
+
+Routes (DEVELOPMENT CHECKS ONLY: Linux Xvfb, llvmpipe, bin/evolver-engine Linux;
+all launched with --engine bin/evolver-engine --model fe/cube.fe --directory .)
+ --verify-design-commands: 201 PASS, 4 FAIL, in
+  planning/fluid/validation/R5-captures/dev-linux-xvfb (checks.txt and the
+  full-window captures at scale 1, 1.5 and 2). The 4 FAILs are the 2
+  environmental ones ("real window exposed off desktop", "real hardware
+  OpenGL") and the parent checks "design commands at QT_SCALE_FACTOR 1.5/2",
+  which fail only because each child run carries the same 2 environmental
+  FAILs; each child has 201 PASS and no other FAIL.
+ Re-runs for regression (not committed, /tmp/claude-0/route-49-<name>):
+  sketch-tools:     175 PASS; FAIL: the 2 environmental only.
+  sketch:           452 PASS; FAIL: the 2 environmental, "fresh CLI replay
+   completes", "CLI energy equals GUI engine", "rectangle at QT_SCALE_FACTOR 2",
+   "natural circle gap and window hit routing at QT_SCALE_FACTOR 2" (the two
+   scale children), "real drag moves free point 20 pixels". All of these are
+   the known Linux dev failures, also present on commit 4a10fd9.
+  design-workspace: 54 PASS; FAIL: the 2 environmental only.
+  design-datafile:  67 PASS; FAIL: "real window exposed off desktop" only.
+  design-layout:    159 PASS; FAIL: the 2 environmental and the parents
+   "Design layout at QT_SCALE_FACTOR 1.5/2" (children carry the same 2).
+ "real engine ready" passes on every run. Captures are not gate evidence (see
+ R5-captures/README.txt).
+
+Known dev-platform issue
+ Linux exit abort "malloc_consolidate(): unaligned fastbin chunk detected"
+ after routes finish (exit 134/1). Also on earlier commits; unknown on Windows.
+
+Still to run on the pinned Windows kit (Qt 6.8.3 win64_mingw, GCC 13.1.0)
+ - --verify-design-commands real-window run, captures at scale 1, 1.5 and 2
+ - the regression batch (planning/gui/validation/regressions.ps1) and the
+   routes above (sketch failures "fresh CLI replay completes", "CLI energy
+   equals GUI engine", scale-2 children, "real drag moves free point 20 pixels")
+ - R7 items per RD-20 (full batch, numerical comparison, package rebuild)
+
+Rulings that changed behaviour
+ - Revolve axis is a dialog Choice ("sketch line" plus construction axes by
+   name -> Feature::axisRef), not new Browser groups.
+ - The "Auto" wall row in the command dialogs is disabled until Task 53
+   (open profiles accept Wall only; Film and Constraint come with Tasks 55/56).
+ - History lists all sketches first, then features in feature order (the
+   document keeps them in separate arrays).
+ - In edit mode, clearing an Extrude/Revolve selection with x shows an empty
+   box and requires a re-pick before OK.
+ - Dialog OK refuses if Shell::design changed while the dialog was open.
+ - The dialog never takes keyboard focus on open; Enter is OK and Esc is
+   Cancel from the viewport/ribbon (checked by the route).
+
+Observation for the user
+ "viewport.top looks along X in the Design scene" - the standard Top view
+ looks along X rather than Z. It may be the Z-up Design frame or the
+ navigation change in c3b3d04. Not fixed here; please say if it is wrong.
+
+Checkpoint R5: awaiting user review of R5-captures/
