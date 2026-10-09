@@ -212,3 +212,7 @@ target_sources(evolver-gui-unit PRIVATE tests/test_historymodel.cpp fluid/histor
 # R6 revolved wall profiles and checked Chebyshev fits
 target_sources(evolver-gui PRIVATE fluid/chebfit.cpp fluid/revolvedprofile.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/chebfit.cpp fluid/revolvedprofile.cpp tests/test_revolvedprofile.cpp)
+
+# R6 spline-wall fields (RD-11)
+target_sources(evolver-gui PRIVATE fluid/paramwall.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/paramwall.cpp tests/test_paramwall.cpp)
