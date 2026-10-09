@@ -118,6 +118,10 @@ film rim vertices store angles or chord parameters, without constraints.
 Optional `fixed: true` fixes its contact vertices and edges. Line-chain joints
 and endpoints always stay fixed so a parameter tuple cannot leave its finite
 chord. Film/volume mixtures and unsupported curve types are refused.
+Chord joints are included in the rim mesh even when they fall between its
+initial samples. Ghost construction faces remain available to Film sketches
+without being meshed. Study tolerance expressions resolve static design
+parameters and declare any runtime parameters used by the solve program.
 Role-selection controls are the separate Task 57 handoff; these generator
 roles are available through the Design document format in this task.
 Contact lines at wall

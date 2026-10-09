@@ -3,6 +3,7 @@
 #include "profiles.h"
 #include "sketchsolver.h"
 #include "vecmath.h"
+#include <QRegularExpression>
 #include <QSet>
 
 namespace Fluid {
@@ -38,6 +39,57 @@ std::optional<double> parameter(const Curve &curve, Vec3 point, double tolerance
         || norm(delta - curve.u * t) > tolerance)
         return {};
     return qBound(0.0, t, 1.0);
+}
+
+void insertChordJoints(SurfaceMesh &mesh, const QVector<Curve> &curves, double tolerance)
+{
+    // Boundary declarations have finite chords. Include each chord endpoint
+    // in the actual rim topology before assigning its one-parameter tuple.
+    // Otherwise a grid edge spanning a joint belongs to neither chord.
+    for (const auto &curve : curves) {
+        if (curve.radius > 0)
+            continue;
+        for (const auto point : {curve.origin, curve.origin + curve.u}) {
+            using Pair = QPair<int, int>;
+            QMap<Pair, QVector<QPair<int, int>>> incidence;
+            for (int i = 0; i < mesh.triangles.size(); ++i) {
+                const auto &triangle = mesh.triangles[i];
+                for (int j = 0; j < 3; ++j) {
+                    const int a = triangle.v[j];
+                    const int b = triangle.v[(j + 1) % 3];
+                    incidence[qMakePair(qMin(a, b), qMax(a, b))].append(qMakePair(i, j));
+                }
+            }
+            bool present = false;
+            for (auto edge = incidence.cbegin(); edge != incidence.cend(); ++edge) {
+                if (edge.value().size() != 1)
+                    continue;
+                present |= norm(mesh.vertices[edge.key().first].p - point) <= tolerance
+                    || norm(mesh.vertices[edge.key().second].p - point) <= tolerance;
+            }
+            if (present)
+                continue;
+            for (auto edge = incidence.cbegin(); edge != incidence.cend(); ++edge) {
+                if (edge.value().size() != 1)
+                    continue;
+                const auto a = mesh.vertices[edge.key().first].p;
+                const auto delta = mesh.vertices[edge.key().second].p - a;
+                const double t = dot(point - a, delta) / dot(delta, delta);
+                if (!(t > 0 && t < 1) || norm(point - a - delta * t) > tolerance)
+                    continue;
+                const auto owner = edge.value().first();
+                const auto triangle = mesh.triangles[owner.first];
+                const int tail = triangle.v[owner.second];
+                const int head = triangle.v[(owner.second + 1) % 3];
+                const int opposite = triangle.v[(owner.second + 2) % 3];
+                const int vertex = mesh.vertices.size();
+                mesh.vertices.append({point, {triangle.face}});
+                mesh.triangles[owner.first] = {{tail, vertex, opposite}, triangle.face};
+                mesh.triangles.append({{vertex, head, opposite}, triangle.face});
+                break;
+            }
+        }
+    }
 }
 
 QVector<Curve> curves(const FluidDesign &design, GeneratedStudy &out)
@@ -203,23 +255,44 @@ GeneratedStudy generateFilms(const FluidDesign &design)
     if (!out.errors.isEmpty())
         return out;
     const auto boundaryCurves = curves(design, out);
-    FluidDesign surfaces = design;
-    surfaces.features.removeIf([](const Feature &feature) {
-        return feature.role != Role::Film;
-    });
     QStringList errors;
-    const auto solids = evaluate(surfaces, &errors);
+    // Face sketches resolve construction dependencies against the full
+    // document. Ghost solids participate in evaluation, never film emission.
+    const auto solids = evaluate(design, &errors);
     out.errors += errors;
     if (!out.errors.isEmpty())
         return out;
-    if (solids.isEmpty()) {
+    if (std::none_of(solids.cbegin(), solids.cend(), [](const Solid &solid) {
+        return solid.role == Role::Film;
+    })) {
         out.errors.append("no film to generate");
         return out;
     }
     out.model.settings.order = design.mesh.order;
     if (design.mesh.order == "lagrange")
         out.model.settings.lagrangeOrder = 2;
+    QString emittedTolerance = design.study.tolerance;
+    bool runtimeTolerance = false;
+    for (const auto &definition : design.parameters) {
+        const QRegularExpression reference("\\b" + QRegularExpression::escape(definition.name) + "\\b",
+            QRegularExpression::CaseInsensitiveOption);
+        const auto initial = evaluator.value(definition.expression, nullptr);
+        if (definition.runtime) {
+            Authoring::Parameter parameter;
+            parameter.authorId = Authoring::newAuthorId();
+            parameter.name = definition.name;
+            parameter.value = number(*initial);
+            out.model.parameters.append(parameter);
+            runtimeTolerance |= reference.match(emittedTolerance).hasMatch();
+        } else {
+            emittedTolerance.replace(reference, "(" + number(*initial) + ")");
+        }
+    }
+    if (!runtimeTolerance)
+        emittedTolerance = number(*tolerance);
     for (const auto &solid : solids) {
+        if (solid.role != Role::Film)
+            continue;
         const auto feature = design.feature(solid.feature);
         QString why;
         const auto tension = evaluator.value(feature->dims.value("tension", "1"), &why);
@@ -236,11 +309,17 @@ GeneratedStudy generateFilms(const FluidDesign &design)
         for (int i = 0; i < solid.faces.size(); ++i)
             faces.append(i);
         MeshDiagnostics diagnostics;
-        const auto mesh = meshFaces(solid, faces, *h, &diagnostics);
+        auto mesh = meshFaces(solid, faces, *h, &diagnostics);
         out.errors += diagnostics.errors;
         out.warnings += diagnostics.warnings;
         if (!diagnostics.errors.isEmpty())
             continue;
+        const double matchTolerance = *h * 1e-8;
+        insertChordJoints(mesh, boundaryCurves, matchTolerance);
+        if (mesh.triangles.size() > 200000) {
+            out.errors.append(feature->name + ": film boundary joints exceed the mesh facet limit");
+            continue;
+        }
         using Pair = QPair<int, int>;
         auto pair = [](int a, int b) {
             return qMakePair(qMin(a, b), qMax(a, b));
@@ -252,7 +331,6 @@ GeneratedStudy generateFilms(const FluidDesign &design)
         }
         QSet<int> exterior;
         QMap<Pair, int> memberships;
-        const double matchTolerance = *h * 1e-8;
         for (auto edge = incidence.cbegin(); edge != incidence.cend(); ++edge) {
             if (edge.value() > 2)
                 out.errors.append(feature->name + ": non-manifold film mesh");
@@ -354,7 +432,7 @@ GeneratedStudy generateFilms(const FluidDesign &design)
         command.body.append(action("mesh.refine"));
     }
     command.body.append(action("evolve.go", {{"count", "40"}}));
-    command.body.append(action("evolve.converge", {{"tolerance", design.study.tolerance}, {"limit", "2000"}}));
+    command.body.append(action("evolve.converge", {{"tolerance", emittedTolerance}, {"limit", "2000"}}));
     out.program.statements.append(command);
     for (const auto &diagnostic : out.model.validate()) {
         if (diagnostic.severity == Authoring::Diagnostic::Error)

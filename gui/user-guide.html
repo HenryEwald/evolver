@@ -530,6 +530,9 @@ no volume body. Film-only studies emit <code>fluid_solve</code>. A
 Boundary-curve uses a Ring or sketch circles/line chains; coincident rim
 vertices carry angle or chord parameters. Optional <code>fixed: true</code>
 fixes contacts; finite line-chain endpoints and joints always stay fixed.
+Chord joints become rim vertices even between the initial mesh samples.
+Film sketches may use Ghost construction faces; those faces are not meshed.
+Study tolerance expressions support static and runtime design parameters.
 Film/volume mixtures and unsupported curve types are refused. Role-selection
 controls are a separate Task 57 handoff.</p>
 <p>Revolve offers Auto, Exact, Boundary and Level-set wall representations.

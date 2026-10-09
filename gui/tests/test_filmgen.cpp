@@ -52,6 +52,91 @@ FluidDesign catenoid()
     return d;
 }
 
+void saveSample(const QString &, const FluidDesign &, const GeneratedStudy &);
+
+UNIT_SUITE(filmReviewRegressions)
+{
+    auto d = catenoid();
+    d.axes.clear();
+    d.sketches[0].plane = SketchPlane::XY;
+    d.sketches[0].points = {{0, -1, 0}, {1, 1, 0}};
+    d.features[0].kind = FeatureKind::Extrude;
+    d.features[0].axisRef.clear();
+    d.features[0].distance = "1";
+    Sketch chain;
+    chain.id = "unsampled-chain";
+    chain.plane = SketchPlane::XZ;
+    chain.points = {{0, -1, 0}, {1, 1, 0}, {2, 1, 1}, {3, -1, 1}, {4, 0.1, 0}};
+    chain.entities = {{0, EntityKind::Line, 0, 4}, {4, EntityKind::Line, 4, 1},
+        {1, EntityKind::Line, 1, 2}, {2, EntityKind::Line, 2, 3}, {3, EntityKind::Line, 3, 0}};
+    d.sketches.append(chain);
+    Feature boundary;
+    boundary.id = "split-frame";
+    boundary.role = Role::BoundaryCurve;
+    boundary.sketch = chain.id;
+    d.features = {d.features[0], boundary};
+    for (const bool fixed : {false, true}) {
+        d.features[1].fixed = fixed;
+        const auto study = generate(d);
+        u.check(study.errors.isEmpty(), "unsampled collinear joint generates: " + study.errors.join(';'));
+        bool joint = false;
+        bool covered = true;
+        QMap<Id, int> incidence;
+        for (const auto &facet : study.model.facets) {
+            for (const auto &edge : facet.boundary)
+                ++incidence[edge.target];
+        }
+        for (const auto &edge : study.model.edges) {
+            if (incidence[edge.authorId] == 1)
+                covered &= !edge.properties.boundary.isEmpty() && edge.properties.fixed == fixed;
+        }
+        for (const auto &vertex : study.model.vertices) {
+            const auto p = study.boundaryVertexPositions.value(vertex.authorId);
+            if (norm(p - Vec3{0.1, 0, 0}) < 1e-12)
+                joint = vertex.properties.fixed && vertex.coordinates.size() == 1;
+        }
+        u.check(joint, "unsampled finite-chord joint is present and fixed");
+        u.check(covered, "every exterior edge has finite-chord membership and optional fixed");
+        saveSample(fixed ? "unsampled-fixed" : "unsampled-sliding", d, study);
+    }
+    auto ghostDesign = d;
+    ghostDesign.features.removeLast();
+    Feature ghost;
+    ghost.id = "construction-box";
+    ghost.kind = FeatureKind::Box;
+    ghost.role = Role::Ghost;
+    ghost.dims = {{"width", "2"}, {"depth", "2"}, {"height", "0.5"}};
+    ghostDesign.features.prepend(ghost);
+    ghostDesign.sketches[0].plane = SketchPlane::Face;
+    ghostDesign.sketches[0].faceFeature = ghost.id;
+    ghostDesign.sketches[0].faceIndex = 1;
+    const auto dependency = generate(ghostDesign);
+    u.check(dependency.errors.isEmpty(), "Film sketch resolves Ghost face dependency: " + dependency.errors.join(';'));
+    auto bare = d;
+    bare.features.removeLast();
+    const auto bareStudy = generate(bare);
+    u.check(dependency.model.facets.size() == bareStudy.model.facets.size() && dependency.model.bodies.isEmpty(),
+        "Ghost contributes neither facets nor a volume body");
+    saveSample("ghost-face", ghostDesign, dependency);
+    auto named = catenoid();
+    named.parameters = {{"runtime-eps", "eps", "1e-10", true}, {"static-bias", "bias", "0", false}};
+    named.study.tolerance = "eps+bias";
+    const auto runtime = generate(named);
+    bool declared = false;
+    for (const auto &p : runtime.model.parameters)
+        declared |= p.name == "eps" && p.value.toDouble() == 1e-10;
+    const auto runtimeSource = emitDatafile(runtime);
+    u.check(runtime.errors.isEmpty() && declared, "named runtime tolerance is declared with validated initial value");
+    u.check(runtimeSource.contains("> eps+(0)") && !runtimeSource.contains("> eps+bias"),
+        "runtime tolerance keeps its declared name and inlines static dependencies");
+    saveSample("named-tolerance", named, runtime);
+    named.parameters[0].runtime = false;
+    const auto staticStudy = generate(named);
+    u.check(staticStudy.errors.isEmpty() && !emitDatafile(staticStudy).contains("> eps")
+        && staticStudy.model.parameters.isEmpty(), "static named tolerance emits the validated numeric value");
+    saveSample("static-tolerance", named, staticStudy);
+}
+
 void saveSample(const QString &name, const FluidDesign &design, const GeneratedStudy &study)
 {
     const auto directory = qEnvironmentVariable("EVOLVER_TASK55_SAMPLES");

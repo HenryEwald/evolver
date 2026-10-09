@@ -1,0 +1,47 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Enter command: fluid_solve := {  // @author b7d13435-010b-49ca-a7f1-764e638395b4
+more>   conj_grad off;  // @author e122f83c-2545-4169-b9e0-a61540c5105d
+more>   go 100;  // @author 1482fc0a-9bea-4b12-862d-446ec70575b5
+more>   'u';  // @author cb8d5b11-a635-41f4-a9e8-b5db1f25d55b
+more>   'V';  // @author 3b679004-fb94-4060-9173-195ac8fc330b
+more>   go 100;  // @author c7358f3b-93e2-4ebb-8bc9-de2f11f8d4c7
+more>   'r';  // @author b4249c5e-d464-473f-b59a-7541fc17c27d
+more>   go 100;  // @author 47b2b69e-8967-4696-81ad-c2ac068272ba
+more>   'u';  // @author 7dcad11c-9957-4d75-9e47-d5fc7021e87a
+more>   'V';  // @author 03874259-8477-418b-8330-a19021c05b79
+more>   go 100;  // @author f71eaa35-bc42-4f1c-8cb5-69154454ec91
+more>   'r';  // @author 21dce83c-f314-416f-9642-13a73ad7daf9
+more>   go 40;  // @author eb0c77ba-1e71-4b4b-afbd-c5b66c93e234
+more>   { gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < 2000 and abs(gui_converge_previous - total_energy) > 1e-10 and breakflag == 0) };  // @author 1fb07141-926e-451c-b1a1-e07ec26d7c19
+more> }  // @author b7d13435-010b-49ca-a7f1-764e638395b4
+Enter command: 
+Enter command: CONTACTS 37
+Enter command: UNBOUND_RIM 0
+Enter command: JOINT_RESIDUAL 8.3266726846886741e-17
+Enter command: JOINT_FIXED 1
+Enter command: FIXED_RIM 37
+Enter command: AREA 2
+Enter command: Enter command: Vertices: 328  Edges: 907  Facets: 580  Bodies: 0  Facetedges: 1740
+Element memory: 268672
+Total data memory: 568305 bytes.
+Enter command: Vertices: 1235  Edges: 3554  Facets: 2320  Bodies: 0  Facetedges: 6960
+Element memory: 1052184
+Total data memory: 1508977 bytes.
+Enter command:  10. area:  2.00000000000000 energy:  2.00000000000000  scale: 0.00000
+  9. area:  2.00000000000000 energy:  2.00000000000000  scale: 0.00000
+  8. area:  2.00000000000000 energy:  2.00000000000000  scale: 0.00000
+  7. area:  2.00000000000000 energy:  2.00000000000000  scale: 0.00000
+  6. area:  2.00000000000000 energy:  2.00000000000000  scale: 0.00000
+  5. area:  2.00000000000000 energy:  2.00000000000000  scale: 0.00000
+  4. area:  2.00000000000000 energy:  2.00000000000000  scale: 0.00000
+  3. area:  2.00000000000000 energy:  2.00000000000000  scale: 0.00000
+  2. area:  2.00000000000000 energy:  2.00000000000000  scale: 0.00000
+  1. area:  2.00000000000000 energy:  2.00000000000000  scale: 0.00000
+Enter command: REFINED_CONTACTS 148
+Enter command: REFINED_UNBOUND_RIM 0
+Enter command: REFINED_JOINT_RESIDUAL 8.3266726846886741e-17
+Enter command: REFINED_JOINT_FIXED 1
+Enter command: REFINED_FIXED_RIM 148
+Enter command: REFINED_AREA 2
+Enter command: Enter command: Enter new datafile name (none to continue, q to quit): 
