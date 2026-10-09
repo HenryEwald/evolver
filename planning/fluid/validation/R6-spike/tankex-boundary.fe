@@ -46,9 +46,15 @@ e1:  -wstuff*z  + RHO*GY*y^2*z/4 + RHO*GZ*y*z^2/3 - RHO*gstuff*z
 e2:    0
 e3:   wstuff*x  - RHO*GY*y^2*x/4 - RHO*GZ*y*z*x/3 + RHO*gstuff*x
 content:               // so volumes calculated correctly
-c1:   vstuff*z - z*y/6 + vstuff*z/2
+// Sign: the engine applies a BOUNDARY edge's content integral to a body
+// with the opposite orientation to a CONSTRAINT edge's (src/lexinit2.c
+// convert_bodies_to_quantities applies inverse_id(e_id) for boundary
+// content but e_id for constraint content; fe/column.fe is written for the
+// boundary convention). So c1..c3 here are the negated constraint-2
+// content integrands; the volume they add is identical.
+c1:  -(vstuff*z - z*y/6 + vstuff*z/2)
 c2:    0
-c3:  -vstuff*x + x*y/6 - vstuff*x/2
+c3:  -(-vstuff*x + x*y/6 - vstuff*x/2)
 
 // named quantity for arbitrary direction gravity on facets
 quantity arb_grav energy method facet_vector_integral global

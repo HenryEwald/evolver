@@ -6,32 +6,85 @@ there before it counts as release evidence.
 
 Files: tankex-constraint.fe (fe/tankex.fe with CONVEX removed from constraint 2),
 tankex-boundary.fe (wall as BOUNDARY 1 PARAMETERS 2: x1 TR*cos(p1), x2 p2,
-x3 TR*sin(p1); same energy/content integrands; wall vertices as (p1,p2) =
-(0,.5) (-pi/2,.5) (-pi,.5) (-3pi/2,.5); edges 5-8 on boundary 1).
-Schedule (schedule.cmd, identical for both): report; r; g 10; r; g 10; u; g 5;
-r; g 10; g 100 x3 (u = equiangulate). Run: EVOLVERPATH=fe:doc
-bin/evolver -x -f schedule.cmd FILE < /dev/null. Transcripts: transcript-constraint.txt,
-transcript-boundary.txt (values printed with %.17g).
+x3 TR*sin(p1); same energy integrands; content integrands negated, see fix
+round 1; wall vertices as (p1,p2) = (0,.5) (-pi/2,.5) (-pi,.5) (-3pi/2,.5);
+edges 5-8 on boundary 1).
+Schedule (schedule.cmd, identical for both, unchanged): report; r; g 10; r; g 10;
+u; g 5; r; g 10; g 100 x3 (u = equiangulate). Run from the repo root:
+EVOLVERPATH=fe:doc bin/evolver -x -f planning/fluid/validation/R6-spike/schedule.cmd FILE < /dev/null.
+Transcripts: transcript-constraint.txt, transcript-boundary.txt (%.17g).
+Tolerance: 1e-6 relative on total energy, fixed at the first run; not widened.
 
-Final (after g 300):             constraint            boundary
- total_energy                 1.4969997611756651    3.5990772682646481
+------------------------------------------------------------------------------
+Fix round 1: diagnosis
+
+1. Initial volume 0.6667 vs -1.6667 was a datafile mistake (content sign), not
+   a physics difference. With show_all_quantities, before any step:
+     constraint: body_1_vol_meth -0.5, body_1_con_2_meth +1.1667 -> V 0.6667
+     boundary:   body_1_vol_meth -0.5, body_1_bdry_1_meth -1.1667 -> V -1.6667
+   Per edge 5..8: constraint content +0.291666666667 each, boundary content
+   -0.291666666667 each; wall energy per edge identical (-0.600009775591,
+   -0.600009775591, -0.460490224409, -0.460490224409) in both. So the
+   integrands evaluate identically on the same chords; only the orientation
+   with which the content method is applied to the body differs.
+   Engine cause (read, not changed): src/lexinit2.c convert_bodies_to_quantities()
+   applies constraint content as apply_method(e_id) for the body of the facet
+   that traverses e_id positively (the documented rule in doc/datafile.htm),
+   but applies boundary content as apply_method_num(inverse_id(e_id)) for that
+   same body. Boundary integrals always force conversion to named quantities
+   ("Converting to named quantities for boundary integrals"), so this path is
+   always taken. fe/column.fe, the only sample with BOUNDARY content, is written
+   for this convention (top-ring edges are used negatively by the body's facets
+   and the content ZH*x dy is added as +ZH*area: body_1_bdry_1_meth
+   0.000519615 = hexagon area * ZH).
+   Mistake named: tankex-boundary.fe copied the constraint content integrands
+   verbatim; on a BOUNDARY they must be negated. Fix: c1 = -(constraint c1),
+   c3 = -(constraint c3). Energy integrands unchanged (energy is applied to e_id
+   in both forms). Chord-gap terms are evaluated along the same straight chords
+   in both forms, so they model the same physics; SYMMETRIC_CONTENT and the
+   p1/p2 -> x1..x3 map were checked (list vertices: wall vertices land on
+   (1,.5,0) (0,.5,-1) (-1,.5,0) (0,.5,1), the same as the constraint file).
+   Corrected initial state: E 1.414427124746191 vs 1.4144271247461906,
+   V 0.6666666666666663 vs 0.66666666666666796 (agree).
+
+2. Remaining difference: refinement places new wall vertices differently.
+   After the first r (no iteration): E 1.6735622593464847 (constraint) vs
+   1.6735586661645834 (boundary), rel 2.1e-6. New wall vertex 13 sits at angle
+   -0.785398 (level-set projection of the chord midpoint) vs -0.787574 on the
+   boundary: the engine extrapolates a new boundary vertex's parameters from
+   one endpoint (doc/constrnt.htm, "Extrapolating instead of interpolating
+   midpoint parameters"), which is not the arc midpoint. interp_bdry_param
+   cannot be used instead: the closed wall loop must wrap in p1 on some edge
+   (edge 8, -3pi/2 -> 0), where interpolation puts the midpoint on the wrong
+   side. The schedule does not converge between refinements (g 10), so the
+   2e-6 offset grows (r1+g10: 1.3555418592 vs 1.3541699743, rel 1.0e-3) and
+   equiangulation switches 28 edges (constraint) vs 27 (boundary): the two
+   runs end on different meshes. Neither run is converged at g300 (energy
+   still falling ~8e-6 per 100 steps in both).
+
+Corrected gate result (after g 300):  constraint            boundary
+ total_energy                 1.4969997611756651    1.496616862422383
  body 1 volume                0.59999999999999987   0.59999999999999998
- relative energy difference   1.404 (140%)  -> FAIL (gate 1e-6)
+ relative energy difference   2.56e-4  -> FAIL (gate 1e-6)
  relative volume difference   1.9e-16 (volume is constrained to 0.6 in both)
 
-Initial state (before any step), same geometry in the plain 8-vertex mesh:
- energy 1.414427124746191 vs 1.4144271247461906 (agree), but
- body volume 0.6666666666666663 (constraint) vs -1.6666666666666643 (boundary).
- The wall edge content/energy integrands that give correct chord-gap values
- on a level-set constraint give a different value on a parametric boundary
- (the boundary integrals follow the parametrized arc, not the chord), so the
- content differs by -2.3333 and the energy after volume projection by +2.10.
+Extra evidence (not the gate; extra-refine.cmd = schedule then r; g 10; g 100;
+transcripts extra-refine-constraint.txt / extra-refine-boundary.txt):
+ r4+g10   1.5081595224796658 vs 1.5080421877963899   rel 7.8e-5
+ r4+g110  1.5080234718694316 vs 1.5079315224564995   rel 6.1e-5
+ The gap shrinks about 4x under one more refinement (2.56e-4 -> 6.1e-5),
+ consistent with a discretization/path difference rather than different
+ physics. Not committed, scratch only: switching to conjugate gradient (U)
+ after the schedule makes the CONVEX-free level-set run degenerate (wall chords
+ 0 to 1.118 long, a zero-area facet, energy 1.2503) while the boundary run
+ settles at 1.45844 with chords 0.125-0.279; hessian diverges in both. So no
+ converged common minimum was available to compare to 1e-6 either.
 
-Other observations: the engine converts to named quantities for boundary
-integrals ("Converting to named quantities for boundary integrals"), no errors
-or warnings; both runs exit 0. Schedule was not tuned.
-
-Result: gate FAILED. Per spec 12, Level-set is the default for spline walls;
-the parametric (BOUNDARY) form is not used as-is. The reusing of the
-constraint-form gap integrands on a boundary is the likely cause; a separate
-derivation of arc-exact boundary integrands would be needed before retrying.
+Result: gate FAILED (2.56e-4 vs 1e-6). Engine-side cause: refined vertices on a
+parametric BOUNDARY get extrapolated parameters (not the level-set projection
+of the chord midpoint), and the fixed, unconverged schedule amplifies this
+into a different equiangulated mesh. Secondary engine finding for authors:
+BOUNDARY content integrals are applied with the opposite orientation to
+CONSTRAINT content integrals, so a generator must negate them. Per spec 12,
+Level-set stays the default for spline walls; the parametric (BOUNDARY) form
+is not used.

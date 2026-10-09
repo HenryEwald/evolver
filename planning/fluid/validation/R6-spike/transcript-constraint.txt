@@ -8,7 +8,7 @@ total_energy 1.414427124746191 volume 0.6666666666666663 area 2.8284271247461903
 Enter command: r; g 10; printf "STEP r1+g10\n"; report;
 Vertices: 24  Edges: 56  Facets: 32  Bodies: 1  Facetedges: 96
 Element memory: 19864
-Total data memory: 492589 bytes.
+Total data memory: 492624 bytes.
  10. area:  3.02235601727674 energy:  1.51604697311583  scale: 0.733337
   9. area:  2.86728254547753 energy:  1.47140005126404  scale: 0.292447
   8. area:  2.86197471726317 energy:  1.44064597513799  scale: 0.764610
@@ -24,7 +24,7 @@ total_energy 1.3555418592337389 volume 0.59999992606951424 area 2.72586064094126
 Enter command: r; g 10; printf "STEP r2+g10\n"; report;
 Vertices: 80  Edges: 208  Facets: 128  Bodies: 1  Facetedges: 384
 Element memory: 73752
-Total data memory: 545373 bytes.
+Total data memory: 545408 bytes.
  10. area:  2.91690456702837 energy:  1.50964665988616  scale: 0.129945
   9. area:  2.91799767055290 energy:  1.50090487597951  scale: 0.0744807
   8. area:  2.92349785818888 energy:  1.49698353011162  scale: 0.127291
@@ -49,7 +49,7 @@ total_energy 1.4603185021855454 volume 0.59999999852927233 area 2.87311503005054
 Enter command: r; g 10; printf "STEP r3+g10\n"; report;
 Vertices: 288  Edges: 800  Facets: 512  Bodies: 1  Facetedges: 1536
 Element memory: 283288
-Total data memory: 791869 bytes.
+Total data memory: 791904 bytes.
  10. area:  2.92545926273563 energy:  1.50164462123012  scale: 0.186271
   9. area:  2.92592276801427 energy:  1.50108583597279  scale: 0.0318274
   8. area:  2.92595576104598 energy:  1.50079761458385  scale: 0.0451008
