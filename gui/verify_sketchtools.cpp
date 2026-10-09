@@ -78,8 +78,11 @@ int verifySketchTools(Shell &shell, Engine &engine, const QString &directory)
     check(shell.viewport->isValid(), "real graphics context");
     const QString renderer = shell.viewport->renderer.toLower();
     check(!renderer.isEmpty() && !renderer.contains("software") && !renderer.contains("llvmpipe") && !renderer.contains("gdi generic"), "real hardware OpenGL");
-    log << "scale " << qEnvironmentVariable("QT_SCALE_FACTOR", "1") << " device pixel ratio " << shell.devicePixelRatioF() << '\n';
-    check(qEnvironmentVariable("QT_SCALE_FACTOR", "1") == "1" && shell.devicePixelRatioF() == 1, "captures at scale 1");
+    // Captures are at Qt scale 1: no QT_SCALE_FACTOR, so the device pixel
+    // ratio is exactly the display scale Windows reports for the window.
+    const double displayScale = Verify::systemScale(&shell);
+    log << "scale " << qEnvironmentVariable("QT_SCALE_FACTOR", "1") << " display scale " << displayScale << " device pixel ratio " << shell.devicePixelRatioF() << '\n';
+    check(qEnvironmentVariable("QT_SCALE_FACTOR", "1") == "1" && shell.devicePixelRatioF() == displayScale, "captures at scale 1");
     if (auto autosave = shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))
         autosave->setChecked(false);
     shell.viewport->setPresentation(ViewPresentation::legacy());
@@ -206,13 +209,17 @@ int verifySketchTools(Shell &shell, Engine &engine, const QString &directory)
         return n;
     };
     // A drawn sketch stroke differs from the cleared background somewhere
-    // within two logical pixels of its sample.
+    // within two logical pixels of its sample. sketchPixel is in logical
+    // pixels and the framebuffer in device pixels, so both the sample and the
+    // two-pixel search radius are scaled by the framebuffer's ratio.
     auto drawnNear = [&](QPointF p, const QColor &colour = QColor(), int tolerance = 0) {
         const auto image = shell.viewport->grabFramebuffer();
-        const QPoint centre = shell.viewport->sketchPixel(p).toPoint();
+        const qreal ratio = image.devicePixelRatio();
+        const QPoint centre = (shell.viewport->sketchPixel(p) * ratio).toPoint();
+        const int reach = int(std::ceil(2 * ratio));
         const QColor background = QColor::fromRgbF(Viewport::designClear[0], Viewport::designClear[1], Viewport::designClear[2]);
-        for (int dy = -2; dy <= 2; ++dy)
-            for (int dx = -2; dx <= 2; ++dx) {
+        for (int dy = -reach; dy <= reach; ++dy)
+            for (int dx = -reach; dx <= reach; ++dx) {
                 const QColor c = image.pixelColor(centre + QPoint(dx, dy));
                 if (colour.isValid()) {
                     if (std::abs(c.red() - colour.red()) + std::abs(c.green() - colour.green()) + std::abs(c.blue() - colour.blue()) <= tolerance)

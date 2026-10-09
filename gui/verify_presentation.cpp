@@ -115,7 +115,16 @@ int verifyPresentation(Shell &shell, Engine &engine, const QString &directory)
     for (const auto &folder : {":/icons/lucide", ":/icons/evolver"})
         for (const auto &file : QDir(folder).entryList({"*.svg"}, QDir::Files))
             iconNames.append(QFileInfo(file).completeBaseName());
-    check(iconNames.size() == 53, "all 53 viewport icons registered");
+    // The resource registry globs gui/resources/icons/*/*.svg at build time,
+    // so every source SVG must be registered under the same folder and name.
+    QStringList sourceIcons;
+    for (const QString folder : {"lucide", "evolver"}) {
+        const QDir sourceFolder("gui/resources/icons/" + folder);
+        for (const auto &file : sourceFolder.entryList({"*.svg"}, QDir::Files))
+            sourceIcons.append(QFileInfo(file).completeBaseName());
+    }
+    log << "registered icons " << iconNames.size() << " source icons " << sourceIcons.size() << '\n';
+    check(iconNames.size() >= 53 && iconNames == sourceIcons, QString("all %1 icons in gui/resources/icons registered, including the 53 viewport icons").arg(sourceIcons.size()));
     const QPalette oldPalette = qApp->palette();
     const QString oldSheet = qApp->styleSheet();
     for (auto scheme : {Theme::Scheme::Dark, Theme::Scheme::Light}) {

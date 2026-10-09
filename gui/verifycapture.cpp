@@ -1,6 +1,9 @@
 #include "verifycapture.h"
 #include <QPixmap>
 #include <QWidget>
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
 namespace Verify {
 bool captureWindow(QWidget *window, const QDir &directory, const QString &stem)
 {
@@ -18,5 +21,25 @@ Share viewportShare(const QWidget *window, const QWidget *viewport)
     share.height = double(v.height()) / w.height();
     share.area = double(v.width()) * v.height() / (double(w.width()) * w.height());
     return share;
+}
+
+double systemScale(QWidget *window)
+{
+#ifdef Q_OS_WIN
+    using DpiForWindow = UINT(WINAPI *)(HWND);
+    const HMODULE user32 = GetModuleHandleW(L"user32.dll");
+    if (!user32)
+        return 1;
+    const auto dpiForWindow = reinterpret_cast<DpiForWindow>(reinterpret_cast<void *>(GetProcAddress(user32, "GetDpiForWindow")));
+    if (!dpiForWindow)
+        return 1;
+    const UINT dpi = dpiForWindow(reinterpret_cast<HWND>(window->winId()));
+    if (dpi == 0)
+        return 1;
+    return dpi / 96.0;
+#else
+    Q_UNUSED(window);
+    return 1;
+#endif
 }
 }

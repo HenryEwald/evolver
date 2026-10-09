@@ -1,0 +1,44 @@
+R7 fix 61a - regression-route failures, 2026-10-09
+Base 5c14bb4. Host: the pinned Windows kit (RTX 4080 SUPER, GL 4.6.0, display
+scaling 150 percent). Engine build-native/bin/evolver-engine.exe (unchanged).
+Only route code (gui/verify_*.cpp, gui/verifycapture.*) changed; no product,
+src/, bridge or protocol change.
+
+Build: cmake --build build-21-gui -> evolver-gui and evolver-gui-unit built.
+Unit: ctest --test-dir build-21-gui -R gui-unit -> 1/1 passed;
+      87 suites, 2721 passed, 0 failed.
+
+The six failing routes (regressions.ps1 -Build build-21-gui
+-Engine build-native/bin/evolver-engine.exe -Retry 0, windows off the desktop,
+evidence build-21-gui/fix61a, not committed; checks.txt copies in routes/):
+ flow-models      PASS 269/269   (R7: FAIL 262/268)
+ presentation     PASS 925/925   (R7: FAIL 924/925)
+ design-datafile  PASS 70/70     (R7: FAIL 67/68)
+ fluid-results    PASS 114/114   (R7: FAIL 109/110)
+   inclined normal force measured 9.2875436456813624e-05 expected
+   9.3687918107927492e-05 relative 0.0086722 tolerance 0.01 (unchanged);
+   rim attached in the real engine: inclined_rim vertices 25 edges 25
+ sketch-tools     PASS 177/177   (R7: FAIL 169/177); display scale 1.5, DPR 1.5
+ design-commands  PASS 205/205   (R7: FAIL 202/205)
+   child scale 1.5: 0 FAIL, DPR 2.25 = 1.5 x display scale 1.5
+   child scale 2:   0 FAIL, DPR 3    = 2   x display scale 1.5
+
+Routes that link the changed shared verifycapture.cpp (evidence
+build-21-gui/fix61a-shared):
+ design-layout    PASS 163/163 (scale 1.5 and 2 children included)
+ design-start     PASS 10/10
+ sketch           PASS 459/459
+
+Causes (details in .sdd/redesign/task-61a-report.md):
+ flow-models: not an R4-R7 regression (fails identically at d929fab). The
+   route's CLI was the stale bin/evolver.exe (Oct 4, before D-175 72aa15a),
+   and since 72aa15a an extra hessian_seek run only in the typed parity engine
+   (its baseline) changes later quantity-Hessian sums in the last digit.
+ fluid-results: not an R4-R7 regression (fails identically at d929fab).
+   a5e3e98 (R3) made Apply write the design's datafile, so the route's D-163
+   rim, added to generatedStudy->model after Generate, never reached the engine.
+ presentation: hard-coded 53 icons, stale since the Design icon set (0829206).
+ design-datafile: platform-dependent (fails at d929fab too): on this CRLF
+   checkout the Datafile editor shows every line CRLF while the engine-facing
+   bytes keep the generated blocks LF; the oracle used the editor text.
+ sketch-tools / design-commands: 150 percent display scaling only.

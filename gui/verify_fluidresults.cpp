@@ -69,20 +69,20 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
         click("designStudy_generate");
         check(shell.generatedStudy&&shell.generatedStudy->errors.isEmpty(),name+" generated: "+(shell.generatedStudy?shell.generatedStudy->errors.join("; "):shell.studyStatus));if(!shell.generatedStudy||!shell.generatedStudy->errors.isEmpty())return false;
         if(name=="inclined") {
-            // D-163: an infinite uniform tilted plate supplies no tangential
-            // support. A circular constraint pins the rim radially in the
-            // plane, preserving the wetting measures unlike a boundary rim.
-            auto &study=*shell.generatedStudy;const auto &w=study.reportWalls[0];const auto basis=frame({0,0,0.0002},w.face.outward);
-            auto dotText=[&](Vec3 v){return "("+QString::number(v.x,'g',17)+"*x+"+QString::number(v.y,'g',17)+"*y+"+QString::number(v.z,'g',17)+"*z-("+QString::number(dot(v,basis.origin)/study.scales.L0,'g',17)+"))";};
-            Authoring::Constraint rim;rim.authorId=Authoring::newAuthorId();rim.sourceLabel=QString::number(study.model.constraints.size()+1);const double radius=sphericalCap(1e-9,90).footprint/study.scales.L0;
-            rim.formula=dotText(basis.eu)+"^2+"+dotText(basis.ev)+"^2="+QString::number(radius*radius,'g',17);
-            auto addRim=[&](auto &properties){bool contact=false;for(const auto &id:properties.constraints)contact|=study.model.constraint(id)->sourceLabel==w.label;if(contact)properties.constraints.append(rim.authorId);};
-            for(auto &v:study.model.vertices)addRim(v.properties);
-            for(auto &e:study.model.edges)addRim(e.properties);
-            study.model.constraints.append(rim);
+            // The rim is ordinary datafile text in the design (see below), so
+            // it must reach the generated file that Apply writes and loads.
             log<<"inclined fixture: a circular rim constraint supplies tangential support (D-163), with no normal component; wall measures remain attached\n";
+            check(shell.designFileBytes(nullptr).contains("constraint inclined_rim formula:"),"inclined rim constraint is in the design's datafile text");
         }
+        const auto stdoutBefore=engine->stdoutBytes.size();
         click("designStudy_apply");check(wait([&]{return !shell.studyValidation;})&&settle(),name+" Apply real engine");check(shell.loadedDesignHash==d.sha256Hex(),name+" provenance matches");
+        if(name=="inclined") {
+            const auto applied=read(name+".generated.fe");
+            check(applied.contains("constraint inclined_rim formula:")&&applied.contains("set vertex constraint inclined_rim where on_constraint"),"inclined rim constraint and attachment in the applied datafile");
+            const auto attached=QRegularExpression("inclined_rim vertices (\\d+) edges (\\d+)").match(QString::fromUtf8(engine->stdoutBytes.mid(stdoutBefore)));
+            log<<"inclined rim attached in the engine: "<<attached.captured(0)<<'\n';
+            check(attached.hasMatch()&&attached.captured(1).toInt()>0&&attached.captured(1)==attached.captured(2),"inclined rim attached to every contact vertex and edge in the real engine");
+        }
         if(solve){
             if(name=="pendant"||name=="inclined")check(shell.dispatch(Actions::preview(*Actions::find("evolve.conjugate_gradient"),{{"state","on"}},nullptr),"FM6 gravity fixture solver")&&settle(),name+" explicit conjugate-gradient action");
             click("designStudy_solve");check(wait([&]{return engine->busy()||shell.studyStatus.startsWith("Solve submitted");})&&settle(),name+" solve finishes");}
@@ -132,6 +132,31 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
         d.gravity.magnitude="100";
         if(!kind){for(auto &f:d.features){f.rotationAxis={"1","0","0"};f.rotationDegrees="180";}d.gravity.direction={"0","0","1"};}
         else for(auto &f:d.features){f.rotationAxis={"0","1","0"};f.rotationDegrees="20";f.origin.z="0.2";}
+        if(kind) {
+            // D-163: an infinite uniform tilted plate supplies no tangential
+            // support. A circular level-set constraint pins the rim radially in
+            // the plane, preserving the wetting measures unlike a boundary rim.
+            // Apply writes and loads the design's datafile (user text plus the
+            // generated blocks), so the rim is user datafile text: a named
+            // constraint and read-section commands that attach it to every
+            // vertex and edge on the wall's contact constraint.
+            const auto probe=generate(d);
+            if(probe.errors.isEmpty()&&!probe.reportWalls.isEmpty()) {
+                const auto &w=probe.reportWalls[0];
+                const auto basis=frame({0,0,0.0002},w.face.outward);
+                auto dotText=[&](Vec3 v){return "("+QString::number(v.x,'g',17)+"*x+"+QString::number(v.y,'g',17)+"*y+"+QString::number(v.z,'g',17)+"*z-("+QString::number(dot(v,basis.origin)/probe.scales.L0,'g',17)+"))";};
+                const double radius=sphericalCap(1e-9,90).footprint/probe.scales.L0;
+                const QString formula=dotText(basis.eu)+"^2+"+dotText(basis.ev)+"^2="+QString::number(radius*radius,'g',17);
+                QString text="// D-163 rim fixture (verify_fluidresults.cpp)\n";
+                text+="constraint inclined_rim formula: "+formula+"\n";
+                text+="\nread\n";
+                text+="set vertex constraint inclined_rim where on_constraint "+w.label+"\n";
+                text+="set edge constraint inclined_rim where on_constraint "+w.label+"\n";
+                text+="printf \"inclined_rim vertices %d edges %d\\n\", count(vertex where on_constraint inclined_rim,1), count(edge where on_constraint inclined_rim,1)\n";
+                d.userText=text.toUtf8();
+            }
+            check(!d.userText.isEmpty(),"inclined rim fixture computed from the generated wall frame");
+        }
         const QString name=kind?"inclined":"pendant";if(!load(d,name))continue;const auto results=report(name);const auto scale=shell.generatedStudy->scales;
         const auto m=shell.generatedStudy->reportWalls.value(0).face.outward;const Vec3 g=kind?Vec3{0,0,-1}:Vec3{0,0,1};
         const double expected=-results.bodies.value(0).volume/std::pow(scale.L0,3)*results.bond.value("Water")*dot(g,m)*scale.sigma0*scale.L0;

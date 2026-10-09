@@ -55,6 +55,15 @@ int verifyFlowModels(Shell &shell,Engine &active,const QString &executable,const
     second.launch(executable,root.filePath("fe/cube.fe"),root.absolutePath());
     check(settle(second),"independent engine at identical thread count");
     check(active.options==second.options && active.options.contains("-p1"),"both engines run -p1");
+    // The no-switch baselines run in a third engine. Since D-175 (72aa15a) the
+    // threaded quantity Hessian's hash table keeps its size across load, so
+    // an extra hessian_seek in the parity engine changes the summation order
+    // of later Hessians in the last printed digit. The GUI engine, the typed
+    // parity engine and the fresh CLI must therefore share one command history.
+    Engine baselineEngine(nullptr);
+    baselineEngine.options=active.options;
+    baselineEngine.launch(executable,root.filePath("fe/cube.fe"),root.absolutePath());
+    check(settle(baselineEngine),"baseline engine at identical thread count");
     shell.evolutionDock->show(); shell.evolutionDock->raise(); QTest::qWait(100);
     QStringList script,reports;
     const QString report="{ printf \"energy %.17g\\n\", total_energy; foreach vertex vv do printf \"%d %.17g %.17g %.17g\\n\", vv.id, vv.x, vv.y, vv.z }";
@@ -123,16 +132,20 @@ int verifyFlowModels(Shell &shell,Engine &active,const QString &executable,const
     for(const auto &c : cases) {
         check(both("load "+Actions::quoteString(c.model)) && both("autodisplay off"),c.word+": both engines load the sample");
         for(const auto &s : c.setup) check(both(s),c.word+": setup "+s);
-        // The same run without the switch, in the independent engine only;
+        // The same run without the switch, in the baseline engine only;
         // dirichlet_mode's baseline makes the same named-quantity conversion.
         bool baseline=true;
-        if(c.word=="dirichlet_mode") baseline &= typed(second,"convert_to_quantities");
-        for(const auto &r : c.run) baseline &= typed(second,r);
+        baseline &= typed(baselineEngine,"load "+Actions::quoteString(c.model));
+        baseline &= typed(baselineEngine,"autodisplay off");
+        for(const auto &s : c.setup)
+            baseline &= typed(baselineEngine,s);
+        if(c.word=="dirichlet_mode")
+            baseline &= typed(baselineEngine,"convert_to_quantities");
+        for(const auto &r : c.run)
+            baseline &= typed(baselineEngine,r);
         const QString base=out.filePath(c.word+"-baseline.txt");
-        baseline &= typed(second,report+" >>> "+Actions::quoteString(base));
-        baseline &= typed(second,"load "+Actions::quoteString(c.model)) && typed(second,"autodisplay off");
-        for(const auto &s : c.setup) baseline &= typed(second,s);
-        check(baseline && !read(base).isEmpty(),c.word+": independent baseline without the switch, then resynchronized");
+        baseline &= typed(baselineEngine,report+" >>> "+Actions::quoteString(base));
+        check(baseline && !read(base).isEmpty(),c.word+": independent baseline without the switch in a third engine");
         check(formRun(c.word,"on",c.reply),c.word+" on: control and typed complete");
         check(flow(active).value(c.word).toBool() && flow(second).value(c.word).toBool(),c.word+" on: owner flag published in both");
         if(!c.coefficient.isEmpty())
@@ -197,7 +210,10 @@ int verifyFlowModels(Shell &shell,Engine &active,const QString &executable,const
     script<<"q"<<"q";
     check(save("replay.cmd",script.join('\n').toUtf8()+"\n"),"CLI replay saved");
     QProcess cli; cli.setWorkingDirectory(root.absolutePath());
-    cli.start(root.filePath("bin/evolver.exe"),{"-p1",cube});
+    // The CLI built with the engine under test (bin/ can hold an older build).
+    const QString cliPath=QFileInfo(executable).dir().filePath("evolver.exe");
+    log<<"CLI "<<cliPath<<'\n';
+    cli.start(cliPath,{"-p1",cube});
     check(cli.waitForStarted(5000),"fresh CLI at identical p1");
     cli.write(script.join('\n').toUtf8()+"\n"); cli.closeWriteChannel();
     const bool ended=wait([&] { return cli.state()==QProcess::NotRunning; },180000);
@@ -211,6 +227,9 @@ int verifyFlowModels(Shell &shell,Engine &active,const QString &executable,const
     shell.grab().save(out.filePath("window.png"));
     save("stdout.txt",active.stdoutBytes); save("stderr.txt",active.stderrBytes);
     save("typed-stdout.txt",second.stdoutBytes); save("typed-stderr.txt",second.stderrBytes);
+    save("baseline-stdout.txt",baselineEngine.stdoutBytes);
+    save("baseline-stderr.txt",baselineEngine.stderrBytes);
+    baselineEngine.stop();
     second.stop(); QTest::qWait(200);
     log<<"checks "<<count<<"\nRESULT "<<(passed?"PASS":"FAIL")<<'\n';
     return passed?0:1;

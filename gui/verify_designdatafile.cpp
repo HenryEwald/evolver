@@ -321,45 +321,68 @@ int verifyDesignDatafile(Shell &shell, Engine &engine, const QString &directory)
     // Unlink the saved composed design, preserving its generated ordinary text.
     check(shell.openDesign(designPath, &why), "reopen composed design for Unlink");
     shell.regenerateDatafile(true);
+    // Two texts are compared. The engine-facing bytes are what Save and Apply
+    // write. The Datafile editor shows the same lines, but when the user file
+    // uses CRLF (a Windows checkout of fe/cube.fe) it shows every line with
+    // CRLF, including the generated LF lines, so its bytes differ from the
+    // engine-facing bytes only in line endings.
     const auto linked = shell.datafilePanel->text();
+    const auto linkedEngine = shell.designFileBytes(nullptr);
+    log << "linked engine-facing bytes " << linkedEngine.size() << " editor bytes " << linked.size() << '\n';
     // Independent byte oracle: discard only the known metadata spans.
-    QByteArray expectedUnlinked;
-    int delimiterLines = 0;
-    int metadataBlocks = 0;
-    bool inMetadata = false;
-    int offset = 0;
-    while (offset < linked.size()) {
-        const int newline = linked.indexOf('\n', offset);
-        const int end = newline < 0 ? int(linked.size()) : newline + 1;
-        const auto bytes = linked.mid(offset, end - offset);
-        auto line = bytes;
-        if (line.endsWith('\n'))
-            line.chop(1);
-        if (line.endsWith('\r'))
-            line.chop(1);
-        offset = end;
-        if (inMetadata) {
-            if (line == "*/") {
-                inMetadata = false;
-                ++metadataBlocks;
+    struct UnlinkOracle {
+        QByteArray expected;
+        int delimiterLines = 0;
+        int metadataBlocks = 0;
+        bool inMetadata = false;
+    };
+    auto unlinkOracle = [](const QByteArray &text) {
+        UnlinkOracle result;
+        int offset = 0;
+        while (offset < text.size()) {
+            const int newline = text.indexOf('\n', offset);
+            const int end = newline < 0 ? int(text.size()) : newline + 1;
+            const auto bytes = text.mid(offset, end - offset);
+            auto line = bytes;
+            if (line.endsWith('\n'))
+                line.chop(1);
+            if (line.endsWith('\r'))
+                line.chop(1);
+            offset = end;
+            if (result.inMetadata) {
+                if (line == "*/") {
+                    result.inMetadata = false;
+                    ++result.metadataBlocks;
+                }
+                continue;
             }
-            continue;
+            if (line == "/* evolver-design 1") {
+                result.inMetadata = true;
+                continue;
+            }
+            bool delimiter = false;
+            for (const auto &section : {QByteArray("header"), QByteArray("vertices"), QByteArray("edges"), QByteArray("faces"), QByteArray("bodies"), QByteArray("read")})
+                delimiter |= line == "// >>> design " + section || line == "// <<< design " + section;
+            if (delimiter) {
+                ++result.delimiterLines;
+                continue;
+            }
+            result.expected += bytes;
         }
-        if (line == "/* evolver-design 1") {
-            inMetadata = true;
-            continue;
-        }
-        bool delimiter = false;
-        for (const auto &section : {QByteArray("header"), QByteArray("vertices"), QByteArray("edges"), QByteArray("faces"), QByteArray("bodies"), QByteArray("read")})
-            delimiter |= line == "// >>> design " + section || line == "// <<< design " + section;
-        if (delimiter) {
-            ++delimiterLines;
-            continue;
-        }
-        expectedUnlinked += bytes;
-    }
-    check(delimiterLines == 12 && metadataBlocks == 1 && !inMetadata, "independent Unlink oracle removes only twelve delimiter lines and one closed metadata block");
-    check(save("unlinked-expected.fe", expectedUnlinked), "save independently preserved Unlink bytes");
+        return result;
+    };
+    const UnlinkOracle engineOracle = unlinkOracle(linkedEngine);
+    const UnlinkOracle editorOracle = unlinkOracle(linked);
+    const bool engineCounts = engineOracle.delimiterLines == 12 && engineOracle.metadataBlocks == 1 && !engineOracle.inMetadata;
+    const bool editorCounts = editorOracle.delimiterLines == 12 && editorOracle.metadataBlocks == 1 && !editorOracle.inMetadata;
+    check(engineCounts && editorCounts, "independent Unlink oracle removes only twelve delimiter lines and one closed metadata block");
+    QByteArray engineLf = engineOracle.expected;
+    engineLf.replace("\r\n", "\n");
+    QByteArray editorLf = editorOracle.expected;
+    editorLf.replace("\r\n", "\n");
+    check(engineLf == editorLf, "editor and engine-facing Unlink oracles hold the same lines");
+    const QByteArray expectedUnlinked = engineOracle.expected;
+    check(save("unlinked-expected.fe", expectedUnlinked) && save("unlinked-editor-expected.fe", editorOracle.expected), "save independently preserved Unlink bytes");
     auto unlinkButton = shell.findChild<QPushButton *>("datafileUnlink");
     check(unlinkButton && unlinkButton->isVisible(), "production Unlink button available");
     bool confirmed = false;
@@ -379,8 +402,11 @@ int verifyDesignDatafile(Shell &shell, Engine &engine, const QString &directory)
     const auto unlinked = shell.datafilePanel->text();
     const auto decoded = Fluid::readDesignFile(unlinked);
     check(confirmed && !decoded.design && Fluid::generatedRanges(unlinked).isEmpty() && shell.design.features.isEmpty() && shell.design.sketches.isEmpty(), "Unlink removes marker and blocks and empties design");
-    check(unlinked == expectedUnlinked && shell.designFileBytes(nullptr) == expectedUnlinked && decoded.userText == expectedUnlinked, "engine-facing Unlink text changes only by removing marker and block lines");
+    const auto unlinkedEngine = shell.designFileBytes(nullptr);
+    check(unlinkedEngine == expectedUnlinked && shell.design.userText == expectedUnlinked, "engine-facing Unlink text changes only by removing marker and block lines");
+    check(unlinked == editorOracle.expected && decoded.userText == editorOracle.expected, "Datafile editor Unlink text changes only by removing marker and block lines");
     save("unlinked.fe", unlinked);
+    save("unlinked-engine.fe", unlinkedEngine);
     save("engine-stdout.txt", engine.stdoutBytes);
     save("engine-stderr.txt", engine.stderrBytes);
     return passed ? 0 : 1;

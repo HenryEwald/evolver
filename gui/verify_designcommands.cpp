@@ -156,8 +156,11 @@ int verifyDesignCommands(Shell &shell, Engine &engine, const QString &directory)
     check(shell.viewport->isValid(), "real graphics context");
     const QString renderer = shell.viewport->renderer.toLower();
     check(!renderer.isEmpty() && !renderer.contains("software") && !renderer.contains("llvmpipe") && !renderer.contains("gdi generic"), "real hardware OpenGL");
-    log << "scale " << scale << " device pixel ratio " << shell.devicePixelRatioF() << '\n';
-    check(std::fabs(shell.devicePixelRatioF() - scale.toDouble()) < 1e-9, "device pixel ratio matches QT_SCALE_FACTOR " + scale);
+    // Qt multiplies QT_SCALE_FACTOR by the display scale Windows reports for
+    // the window (150 percent gives 1.5), so the expected ratio is the product.
+    const double displayScale = Verify::systemScale(&shell);
+    log << "scale " << scale << " display scale " << displayScale << " device pixel ratio " << shell.devicePixelRatioF() << '\n';
+    check(std::fabs(shell.devicePixelRatioF() - scale.toDouble() * displayScale) < 1e-9, "device pixel ratio matches QT_SCALE_FACTOR " + scale + " times the display scale");
     if (auto autosave = shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))
         autosave->setChecked(false);
     shell.viewport->setPresentation(ViewPresentation::legacy());
