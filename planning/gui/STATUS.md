@@ -4,7 +4,7 @@ Updated: 2026-10-10
 
 ## Current state
 
-**Redesign: Task 62b UI fixes implemented; native validation in progress; next Task 63.**
+**Redesign: Task 62b UI fixes implemented; six-route native gate passes; next Task 63.**
 The fixes cover command-dialog gizmo previews, source-sketch Revolve axis picking,
 failed spline Escape cleanup and Mirror axis exclusions. The pinned Windows kit
 passes 90 unit suites, 2805 checks. Native R4-R6 capture evidence and route results

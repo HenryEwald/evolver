@@ -1,0 +1,18 @@
+﻿g++.exe (x86_64-posix-seh-rev1, Built by MinGW-Builds project) 13.1.0
+gcc.exe (tdm64-1) 10.3.0
+QMake version 3.1
+Using Qt version 6.8.3 in C:/Qt/6.8.3/mingw_64/lib
+
+
+Path : C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\evolver-gui.exe
+Hash : B16ED80CA6577081A6F6378E962B931598E19B79AD1AA045EEB041C1A91387C4
+
+Path : C:\Users\Henry\Documents\evolver\build-native\bin\evolver-engine.exe
+Hash : AA0608CCA3EAEB00AA0C0B75DD958C0D7842D22C7BDA2ADFBED4B5F855E91FC3
+
+Path : C:\Users\Henry\Documents\evolver\build-native\bin\evolver.exe
+Hash : D1F94FFE25383B47891D5894B43EDB96521AE5DB01FD1656F654C4D4A91A44CA
+
+
+
+

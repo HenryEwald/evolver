@@ -10,8 +10,8 @@ PASS Design workspace with its ribbon
 PASS ribbon tab DESIGN visible
 PASS ribbon tab DESIGN current after a click
 PASS whole-window capture fixture at scale 2
-PASS Browser lists 5e99f0e5-9a9d-4988-b4d0-ffd03b1a7e67
-PASS Browser click selects 5e99f0e5-9a9d-4988-b4d0-ffd03b1a7e67
+PASS Browser lists 64bf8531-5ffc-4b50-a9da-4c58227d38fc
+PASS Browser click selects 64bf8531-5ffc-4b50-a9da-4c58227d38fc
 PASS design saved and clean before the command
 ribbon design.create_10 visible 1 enabled 1
 PASS visible enabled ribbon action design.create_10
@@ -32,8 +32,8 @@ PASS dialog button commandDialogCancel visible and enabled
 PASS Revolve axis Cancel closes the dialog and ends the preview
 PASS Revolve axis Cancel restores the design byte for byte with the Undo index and clean state
 PASS Revolve axis Cancel draws the current document again
-PASS Browser lists 5e99f0e5-9a9d-4988-b4d0-ffd03b1a7e67
-PASS Browser click selects 5e99f0e5-9a9d-4988-b4d0-ffd03b1a7e67
+PASS Browser lists 64bf8531-5ffc-4b50-a9da-4c58227d38fc
+PASS Browser click selects 64bf8531-5ffc-4b50-a9da-4c58227d38fc
 PASS design saved and clean before the command
 ribbon design.create_9 visible 1 enabled 1
 PASS visible enabled ribbon action design.create_9
@@ -76,8 +76,8 @@ PASS Extrude adds its feature and marks the design modified
 PASS Extrude Undo restores the document byte for byte
 PASS Extrude Redo restores the commit byte for byte
 PASS Extrude made from the selected sketch with the default distance
-PASS Browser lists 5e99f0e5-9a9d-4988-b4d0-ffd03b1a7e67
-PASS Browser click selects 5e99f0e5-9a9d-4988-b4d0-ffd03b1a7e67
+PASS Browser lists 64bf8531-5ffc-4b50-a9da-4c58227d38fc
+PASS Browser click selects 64bf8531-5ffc-4b50-a9da-4c58227d38fc
 PASS design saved and clean before the command
 ribbon design.create_10 visible 1 enabled 1
 PASS visible enabled ribbon action design.create_10
@@ -208,8 +208,8 @@ PASS Fill tank Redo restores the commit byte for byte
 PASS Fill tank adds a liquid in the tank
 PASS ribbon tab DESIGN visible
 PASS ribbon tab DESIGN current after a click
-PASS Browser lists 188941fc-4105-46fc-b6ea-0c891b93e63b
-PASS Browser click selects 188941fc-4105-46fc-b6ea-0c891b93e63b
+PASS Browser lists 0743cd53-3b13-4fb7-a362-f986e7c18632
+PASS Browser click selects 0743cd53-3b13-4fb7-a362-f986e7c18632
 PASS design saved and clean before the command
 ribbon design.move visible 1 enabled 1
 PASS visible enabled ribbon action design.move
@@ -279,7 +279,7 @@ PASS visible enabled ribbon action viewport.section
 PASS INSPECT Section turns the section off again
 PASS History bar visible
 PASS design saved and clean before the command
-PASS History item 188941fc-4105-46fc-b6ea-0c891b93e63b on the bar
+PASS History item 0743cd53-3b13-4fb7-a362-f986e7c18632 on the bar
 PASS History click reopens Box in edit mode
 PASS edit mode shows the feature's own width
 PASS edit mode open leaves the design unchanged
@@ -289,7 +289,7 @@ key 16777216 focus QOpenGLWidget
 PASS Edit Box Esc closes the dialog and ends the preview
 PASS Edit Box Esc restores the design byte for byte with the Undo index and clean state
 PASS Edit Box Esc draws the current document again
-PASS History item 188941fc-4105-46fc-b6ea-0c891b93e63b on the bar
+PASS History item 0743cd53-3b13-4fb7-a362-f986e7c18632 on the bar
 PASS dialog field width visible
 PASS typed 2 into width
 Edit Box after typing width preview scene 576 5b2348baea8e0a56 document scene 576 4647fd487112c812
@@ -299,21 +299,21 @@ PASS dialog button commandDialogOk visible and enabled
 PASS Edit Box OK adds exactly one Design Undo entry
 PASS Edit Box replaces the feature in place with width 2
 PASS design saved and clean before the command
-PASS History item 188941fc-4105-46fc-b6ea-0c891b93e63b on the bar
-PASS History item c6cf0378-d138-43f9-b491-9fc67d6e5bf0 on the bar
-order before e570bde8-930e-4e7a-bbc6-fb6b42bbdc9b,c6cf0378-d138-43f9-b491-9fc67d6e5bf0,d71f06b0-94fb-4564-bf73-55b954bd725e,188941fc-4105-46fc-b6ea-0c891b93e63b,0a176835-b38e-427e-8899-2c60b90ac69a after e570bde8-930e-4e7a-bbc6-fb6b42bbdc9b,188941fc-4105-46fc-b6ea-0c891b93e63b,c6cf0378-d138-43f9-b491-9fc67d6e5bf0,d71f06b0-94fb-4564-bf73-55b954bd725e,0a176835-b38e-427e-8899-2c60b90ac69a
+PASS History item 0743cd53-3b13-4fb7-a362-f986e7c18632 on the bar
+PASS History item a5146a20-4c39-49fb-bdc7-e1565261a06d on the bar
+order before df6137fe-4d3d-4d2b-98cd-d9ac70445adc,a5146a20-4c39-49fb-bdc7-e1565261a06d,42a57a2a-fb51-4ca1-a633-80d02a1b7ceb,0743cd53-3b13-4fb7-a362-f986e7c18632,d41cca71-de0b-44dc-961c-4b4b80879118 after df6137fe-4d3d-4d2b-98cd-d9ac70445adc,0743cd53-3b13-4fb7-a362-f986e7c18632,a5146a20-4c39-49fb-bdc7-e1565261a06d,42a57a2a-fb51-4ca1-a633-80d02a1b7ceb,d41cca71-de0b-44dc-961c-4b4b80879118
 PASS History drag adds exactly one Design Undo entry
 PASS History drag moves Box to Extrude's place
 PASS Undo of the drag restores the order byte for byte
 PASS design saved and clean before the command
-PASS History item d71f06b0-94fb-4564-bf73-55b954bd725e on the bar
+PASS History item 42a57a2a-fb51-4ca1-a633-80d02a1b7ceb on the bar
 History menu Edit;Suppress;Delete;
 PASS History menu offers Suppress
 PASS Suppress adds exactly one Design Undo entry
 PASS Suppress marks Revolve suppressed
 PASS whole-window capture history-suppressed at scale 2
 PASS design saved and clean before the command
-PASS History item 0a176835-b38e-427e-8899-2c60b90ac69a on the bar
+PASS History item d41cca71-de0b-44dc-961c-4b4b80879118 on the bar
 History menu Edit;Suppress;Delete;
 PASS History menu offers Delete
 PASS Delete adds exactly one Design Undo entry
@@ -324,17 +324,17 @@ ribbon design.measure visible 1 enabled 1
 PASS visible enabled ribbon action design.measure
 PASS ribbon design.measure opens the Measure dialog
 PASS Measure dialog open
-Box 1 a4732335-e6ad-4bee-af2a-dc733ef6c9f4
-Box 2 19c2733e-6a11-4ffa-b891-7edee2e56b6b
+Box 1 dbd66cb1-0c9a-4b23-9935-76a144539da9
+Box 2 c48b721e-1165-4a5f-9dcd-8d2d0643c1cd
 PASS top face centre projects
 top face 0 pixel 785,256
 PASS top face centre on the viewport
-pick 0 face a4732335-e6ad-4bee-af2a-dc733ef6c9f4 1
+pick 0 face dbd66cb1-0c9a-4b23-9935-76a144539da9 1
 PASS top face centre projects
 top face 1 pixel 479,432
 PASS top face centre on the viewport
-pick 1 face a4732335-e6ad-4bee-af2a-dc733ef6c9f4 1
-pick 1 face 19c2733e-6a11-4ffa-b891-7edee2e56b6b 1
+pick 1 face dbd66cb1-0c9a-4b23-9935-76a144539da9 1
+pick 1 face c48b721e-1165-4a5f-9dcd-8d2d0643c1cd 1
 measurement Centroid distance 3 mm; Closest distance 2 mm; Angle between normals 0 deg; Area A 1 mm^2; Area B 1 mm^2
 PASS the whole measurement is shown
 PASS Measure reports the known separation of the top faces: centroids 3 mm, closest 2 mm
