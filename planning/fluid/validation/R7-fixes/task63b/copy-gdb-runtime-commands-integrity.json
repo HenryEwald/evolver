@@ -1,0 +1,30 @@
+[
+    {
+        "RelativePath":  "checks.txt",
+        "SourceSHA256":  "EF1089BA427D60BD8C7B549D06429596FB0380E4E6DB233A444CF6120C5D0F34",
+        "CopySHA256":  "EF1089BA427D60BD8C7B549D06429596FB0380E4E6DB233A444CF6120C5D0F34",
+        "Bytes":  2762,
+        "Verified":  true
+    },
+    {
+        "RelativePath":  "corpus-runtime.csv",
+        "SourceSHA256":  "B913B650080824DDD070BDD064EB8A1DF05680AF10AB773D8295FA2F9B099A3A",
+        "CopySHA256":  "B913B650080824DDD070BDD064EB8A1DF05680AF10AB773D8295FA2F9B099A3A",
+        "Bytes":  910,
+        "Verified":  true
+    },
+    {
+        "RelativePath":  "generated.cmd",
+        "SourceSHA256":  "CCA452BF72BF76CF36D5F97148DFB041D1C8C68499BF7F8EEBA9D28D72709EED",
+        "CopySHA256":  "CCA452BF72BF76CF36D5F97148DFB041D1C8C68499BF7F8EEBA9D28D72709EED",
+        "Bytes":  3382,
+        "Verified":  true
+    },
+    {
+        "RelativePath":  "handwritten.cmd",
+        "SourceSHA256":  "81E1971591952E8852B78F6F71144CD1561346AA5E697416B442962FA0E0EE6E",
+        "CopySHA256":  "81E1971591952E8852B78F6F71144CD1561346AA5E697416B442962FA0E0EE6E",
+        "Bytes":  1074,
+        "Verified":  true
+    }
+]

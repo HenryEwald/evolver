@@ -1,0 +1,2242 @@
+
+build-21-gui/gui/bin/evolver-gui.exe:     file format pei-x86-64
+
+
+Disassembly of section .text:
+
+0000000140145660 <_ZN5Shell15buildFilesPanelEv>:
+   140145660:	41 57                	push   %r15
+   140145662:	41 56                	push   %r14
+   140145664:	41 55                	push   %r13
+   140145666:	41 54                	push   %r12
+   140145668:	55                   	push   %rbp
+   140145669:	57                   	push   %rdi
+   14014566a:	56                   	push   %rsi
+   14014566b:	53                   	push   %rbx
+   14014566c:	48 81 ec b8 01 00 00 	sub    $0x1b8,%rsp
+   140145673:	0f 29 b4 24 a0 01 00 	movaps %xmm6,0x1a0(%rsp)
+   14014567a:	00 
+   14014567b:	49 89 ce             	mov    %rcx,%r14
+   14014567e:	b9 28 00 00 00       	mov    $0x28,%ecx
+   140145683:	e8 28 95 c0 00       	call   140d4ebb0 <_Znwy>
+   140145688:	45 31 c0             	xor    %r8d,%r8d
+   14014568b:	31 d2                	xor    %edx,%edx
+   14014568d:	48 89 c3             	mov    %rax,%rbx
+   140145690:	48 89 84 24 00 01 00 	mov    %rax,0x100(%rsp)
+   140145697:	00 
+   140145698:	48 89 c1             	mov    %rax,%rcx
+   14014569b:	ff 15 e7 13 26 01    	call   *0x12613e7(%rip)        # 1413a6a88 <__imp__ZN7QWidgetC1EPS_6QFlagsIN2Qt10WindowTypeEE>
+   1401456a1:	b9 20 00 00 00       	mov    $0x20,%ecx
+   1401456a6:	e8 05 95 c0 00       	call   140d4ebb0 <_Znwy>
+   1401456ab:	48 89 da             	mov    %rbx,%rdx
+   1401456ae:	48 89 c7             	mov    %rax,%rdi
+   1401456b1:	48 89 84 24 b0 00 00 	mov    %rax,0xb0(%rsp)
+   1401456b8:	00 
+   1401456b9:	48 89 c1             	mov    %rax,%rcx
+   1401456bc:	ff 15 66 08 26 01    	call   *0x1260866(%rip)        # 1413a5f28 <__imp__ZN11QVBoxLayoutC1EP7QWidget>
+   1401456c2:	41 b8 08 00 00 00    	mov    $0x8,%r8d
+   1401456c8:	ba 08 00 00 00       	mov    $0x8,%edx
+   1401456cd:	48 89 f9             	mov    %rdi,%rcx
+   1401456d0:	c7 44 24 20 08 00 00 	movl   $0x8,0x20(%rsp)
+   1401456d7:	00 
+   1401456d8:	41 b9 08 00 00 00    	mov    $0x8,%r9d
+   1401456de:	ff 15 4c 10 26 01    	call   *0x126104c(%rip)        # 1413a6730 <__imp__ZN7QLayout18setContentsMarginsEiiii>
+   1401456e4:	b9 28 00 00 00       	mov    $0x28,%ecx
+   1401456e9:	e8 c2 94 c0 00       	call   140d4ebb0 <_Znwy>
+   1401456ee:	45 31 c0             	xor    %r8d,%r8d
+   1401456f1:	31 d2                	xor    %edx,%edx
+   1401456f3:	48 89 c3             	mov    %rax,%rbx
+   1401456f6:	48 89 c1             	mov    %rax,%rcx
+   1401456f9:	48 8b 05 78 0f 26 01 	mov    0x1260f78(%rip),%rax        # 1413a6678 <__imp__ZN6QLabelC1EP7QWidget6QFlagsIN2Qt10WindowTypeEE>
+   140145700:	48 89 84 24 e8 00 00 	mov    %rax,0xe8(%rsp)
+   140145707:	00 
+   140145708:	ff d0                	call   *%rax
+   14014570a:	48 8d 05 6c 06 da 00 	lea    0xda066c(%rip),%rax        # 140ee5d7d <.rdata+0x65d>
+   140145711:	48 89 d9             	mov    %rbx,%rcx
+   140145714:	48 c7 84 24 28 01 00 	movq   $0xb,0x128(%rsp)
+   14014571b:	00 0b 00 00 00 
+   140145720:	48 89 84 24 20 01 00 	mov    %rax,0x120(%rsp)
+   140145727:	00 
+   140145728:	48 8d 84 24 20 01 00 	lea    0x120(%rsp),%rax
+   14014572f:	00 
+   140145730:	48 89 44 24 68       	mov    %rax,0x68(%rsp)
+   140145735:	48 89 c2             	mov    %rax,%rdx
+   140145738:	48 8b 05 71 ec 25 01 	mov    0x125ec71(%rip),%rax        # 1413a43b0 <__imp__ZN7QObject13setObjectNameE14QAnyStringView>
+   14014573f:	4c 8d bc 24 80 01 00 	lea    0x180(%rsp),%r15
+   140145746:	00 
+   140145747:	4c 8d a4 24 10 01 00 	lea    0x110(%rsp),%r12
+   14014574e:	00 
+   14014574f:	48 89 44 24 70       	mov    %rax,0x70(%rsp)
+   140145754:	ff d0                	call   *%rax
+   140145756:	48 8b 05 cb 0e 26 01 	mov    0x1260ecb(%rip),%rax        # 1413a6628 <__imp__ZN6QLabel11setWordWrapEb>
+   14014575d:	48 89 d9             	mov    %rbx,%rcx
+   140145760:	ba 01 00 00 00       	mov    $0x1,%edx
+   140145765:	48 89 84 24 d8 00 00 	mov    %rax,0xd8(%rsp)
+   14014576c:	00 
+   14014576d:	ff d0                	call   *%rax
+   14014576f:	48 8b 05 d2 0e 26 01 	mov    0x1260ed2(%rip),%rax        # 1413a6648 <__imp__ZN6QLabel23setTextInteractionFlagsE6QFlagsIN2Qt19TextInteractionFlagEE>
+   140145776:	48 89 d9             	mov    %rbx,%rcx
+   140145779:	ba 01 00 00 00       	mov    $0x1,%edx
+   14014577e:	48 89 84 24 08 01 00 	mov    %rax,0x108(%rsp)
+   140145785:	00 
+   140145786:	ff d0                	call   *%rax
+   140145788:	48 89 da             	mov    %rbx,%rdx
+   14014578b:	48 8b 1d 3e 03 26 01 	mov    0x126033e(%rip),%rbx        # 1413a5ad0 <__imp__ZN10QBoxLayout9addWidgetEP7QWidgeti6QFlagsIN2Qt13AlignmentFlagEE>
+   140145792:	45 31 c9             	xor    %r9d,%r9d
+   140145795:	45 31 c0             	xor    %r8d,%r8d
+   140145798:	48 89 f9             	mov    %rdi,%rcx
+   14014579b:	48 89 9c 24 b8 00 00 	mov    %rbx,0xb8(%rsp)
+   1401457a2:	00 
+   1401457a3:	ff d3                	call   *%rbx
+   1401457a5:	4c 89 f1             	mov    %r14,%rcx
+   1401457a8:	e8 b3 76 03 00       	call   14017ce60 <_ZN5Shell22buildSessionFilesPanelEv>
+   1401457ad:	45 31 c9             	xor    %r9d,%r9d
+   1401457b0:	45 31 c0             	xor    %r8d,%r8d
+   1401457b3:	48 89 f9             	mov    %rdi,%rcx
+   1401457b6:	48 89 c2             	mov    %rax,%rdx
+   1401457b9:	ff d3                	call   *%rbx
+   1401457bb:	4c 89 f1             	mov    %r14,%rcx
+   1401457be:	e8 5d ad 03 00       	call   140180520 <_ZN5Shell18buildExternalPanelEv>
+   1401457c3:	48 89 f9             	mov    %rdi,%rcx
+   1401457c6:	45 31 c9             	xor    %r9d,%r9d
+   1401457c9:	45 31 c0             	xor    %r8d,%r8d
+   1401457cc:	48 89 c2             	mov    %rax,%rdx
+   1401457cf:	ff d3                	call   *%rbx
+   1401457d1:	b9 28 00 00 00       	mov    $0x28,%ecx
+   1401457d6:	e8 d5 93 c0 00       	call   140d4ebb0 <_Znwy>
+   1401457db:	4c 8b 2d 4e ed 25 01 	mov    0x125ed4e(%rip),%r13        # 1413a4530 <__imp__ZN7QString8fromUtf8E14QByteArrayView>
+   1401457e2:	4c 89 e2             	mov    %r12,%rdx
+   1401457e5:	4c 89 f9             	mov    %r15,%rcx
+   1401457e8:	48 c7 84 24 10 01 00 	movq   $0x15,0x110(%rsp)
+   1401457ef:	00 15 00 00 00 
+   1401457f4:	48 89 c7             	mov    %rax,%rdi
+   1401457f7:	48 8d 05 2f 08 da 00 	lea    0xda082f(%rip),%rax        # 140ee602d <.rdata+0x90d>
+   1401457fe:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   140145805:	00 
+   140145806:	41 ff d5             	call   *%r13
+   140145809:	48 8b 05 b0 13 26 01 	mov    0x12613b0(%rip),%rax        # 1413a6bc0 <__imp__ZN9QGroupBoxC1ERK7QStringP7QWidget>
+   140145810:	45 31 c0             	xor    %r8d,%r8d
+   140145813:	4c 89 fa             	mov    %r15,%rdx
+   140145816:	48 89 f9             	mov    %rdi,%rcx
+   140145819:	48 89 84 24 d0 00 00 	mov    %rax,0xd0(%rsp)
+   140145820:	00 
+   140145821:	ff d0                	call   *%rax
+   140145823:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   14014582a:	00 
+   14014582b:	48 85 c0             	test   %rax,%rax
+   14014582e:	74 0a                	je     14014583a <_ZN5Shell15buildFilesPanelEv+0x1da>
+   140145830:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140145834:	0f 84 53 1e 00 00    	je     14014768d <_ZN5Shell15buildFilesPanelEv+0x202d>
+   14014583a:	b9 20 00 00 00       	mov    $0x20,%ecx
+   14014583f:	e8 6c 93 c0 00       	call   140d4ebb0 <_Znwy>
+   140145844:	48 89 fa             	mov    %rdi,%rdx
+   140145847:	48 89 c6             	mov    %rax,%rsi
+   14014584a:	48 89 c1             	mov    %rax,%rcx
+   14014584d:	48 8b 05 a4 03 26 01 	mov    0x12603a4(%rip),%rax        # 1413a5bf8 <__imp__ZN11QFormLayoutC1EP7QWidget>
+   140145854:	48 89 84 24 e0 00 00 	mov    %rax,0xe0(%rsp)
+   14014585b:	00 
+   14014585c:	ff d0                	call   *%rax
+   14014585e:	b9 28 00 00 00       	mov    $0x28,%ecx
+   140145863:	e8 48 93 c0 00       	call   140d4ebb0 <_Znwy>
+   140145868:	4c 89 e2             	mov    %r12,%rdx
+   14014586b:	4c 89 f9             	mov    %r15,%rcx
+   14014586e:	48 c7 84 24 10 01 00 	movq   $0xe,0x110(%rsp)
+   140145875:	00 0e 00 00 00 
+   14014587a:	48 89 c3             	mov    %rax,%rbx
+   14014587d:	48 8d 05 bf 07 da 00 	lea    0xda07bf(%rip),%rax        # 140ee6043 <.rdata+0x923>
+   140145884:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   14014588b:	00 
+   14014588c:	41 ff d5             	call   *%r13
+   14014588f:	48 8b 05 02 05 26 01 	mov    0x1260502(%rip),%rax        # 1413a5d98 <__imp__ZN11QPushButtonC1ERK7QStringP7QWidget>
+   140145896:	45 31 c0             	xor    %r8d,%r8d
+   140145899:	4c 89 fa             	mov    %r15,%rdx
+   14014589c:	48 89 d9             	mov    %rbx,%rcx
+   14014589f:	48 89 84 24 98 00 00 	mov    %rax,0x98(%rsp)
+   1401458a6:	00 
+   1401458a7:	ff d0                	call   *%rax
+   1401458a9:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   1401458b0:	00 
+   1401458b1:	48 85 c0             	test   %rax,%rax
+   1401458b4:	74 0a                	je     1401458c0 <_ZN5Shell15buildFilesPanelEv+0x260>
+   1401458b6:	f0 83 28 01          	lock subl $0x1,(%rax)
+   1401458ba:	0f 84 bb 1d 00 00    	je     14014767b <_ZN5Shell15buildFilesPanelEv+0x201b>
+   1401458c0:	48 8d 05 8b 07 da 00 	lea    0xda078b(%rip),%rax        # 140ee6052 <.rdata+0x932>
+   1401458c7:	48 89 d9             	mov    %rbx,%rcx
+   1401458ca:	48 8b 54 24 68       	mov    0x68(%rsp),%rdx
+   1401458cf:	48 c7 84 24 28 01 00 	movq   $0xf,0x128(%rsp)
+   1401458d6:	00 0f 00 00 00 
+   1401458db:	48 89 84 24 20 01 00 	mov    %rax,0x120(%rsp)
+   1401458e2:	00 
+   1401458e3:	48 8b 44 24 70       	mov    0x70(%rsp),%rax
+   1401458e8:	ff d0                	call   *%rax
+   1401458ea:	48 8d 05 77 07 da 00 	lea    0xda0777(%rip),%rax        # 140ee6068 <.rdata+0x948>
+   1401458f1:	4c 89 e2             	mov    %r12,%rdx
+   1401458f4:	4c 89 f9             	mov    %r15,%rcx
+   1401458f7:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   1401458fe:	00 
+   1401458ff:	48 c7 84 24 10 01 00 	movq   $0x5c,0x110(%rsp)
+   140145906:	00 5c 00 00 00 
+   14014590b:	41 ff d5             	call   *%r13
+   14014590e:	48 8b 05 db 0e 26 01 	mov    0x1260edb(%rip),%rax        # 1413a67f0 <__imp__ZN7QWidget10setToolTipERK7QString>
+   140145915:	4c 89 fa             	mov    %r15,%rdx
+   140145918:	48 89 d9             	mov    %rbx,%rcx
+   14014591b:	48 89 84 24 a0 00 00 	mov    %rax,0xa0(%rsp)
+   140145922:	00 
+   140145923:	ff d0                	call   *%rax
+   140145925:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   14014592c:	00 
+   14014592d:	48 85 c0             	test   %rax,%rax
+   140145930:	74 0a                	je     14014593c <_ZN5Shell15buildFilesPanelEv+0x2dc>
+   140145932:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140145936:	0f 84 2d 1d 00 00    	je     140147669 <_ZN5Shell15buildFilesPanelEv+0x2009>
+   14014593c:	48 8b 05 dd 09 26 01 	mov    0x12609dd(%rip),%rax        # 1413a6320 <__imp__ZN15QAbstractButton7clickedEb>
+   140145943:	b9 18 00 00 00       	mov    $0x18,%ecx
+   140145948:	48 c7 84 24 88 01 00 	movq   $0x0,0x188(%rsp)
+   14014594f:	00 00 00 00 00 
+   140145954:	48 8d ac 24 60 01 00 	lea    0x160(%rsp),%rbp
+   14014595b:	00 
+   14014595c:	48 89 84 24 80 01 00 	mov    %rax,0x180(%rsp)
+   140145963:	00 
+   140145964:	e8 47 92 c0 00       	call   140d4ebb0 <_Znwy>
+   140145969:	4d 89 f8             	mov    %r15,%r8
+   14014596c:	4d 89 f1             	mov    %r14,%r9
+   14014596f:	48 89 e9             	mov    %rbp,%rcx
+   140145972:	48 8d 15 e7 63 00 00 	lea    0x63e7(%rip),%rdx        # 14014bd60 <_ZN9QtPrivate15QCallableObjectIZN5Shell15buildFilesPanelEvEUlvE_NS_4ListIJEEEvE4implEiPNS_15QSlotObjectBaseEP7QObjectPPvPb>
+   140145979:	c7 00 01 00 00 00    	movl   $0x1,(%rax)
+   14014597f:	48 89 50 08          	mov    %rdx,0x8(%rax)
+   140145983:	48 8b 15 86 09 26 01 	mov    0x1260986(%rip),%rdx        # 1413a6310 <__imp__ZN15QAbstractButton16staticMetaObjectE>
+   14014598a:	4c 89 70 10          	mov    %r14,0x10(%rax)
+   14014598e:	48 89 44 24 28       	mov    %rax,0x28(%rsp)
+   140145993:	48 8b 05 ce e9 25 01 	mov    0x125e9ce(%rip),%rax        # 1413a4368 <__imp__ZN7QObject11connectImplEPKS_PPvS1_S3_PN9QtPrivate15QSlotObjectBaseEN2Qt14ConnectionTypeEPKiPK11QMetaObject>
+   14014599a:	48 c7 44 24 38 00 00 	movq   $0x0,0x38(%rsp)
+   1401459a1:	00 00 
+   1401459a3:	48 89 54 24 40       	mov    %rdx,0x40(%rsp)
+   1401459a8:	48 89 da             	mov    %rbx,%rdx
+   1401459ab:	c7 44 24 30 00 00 00 	movl   $0x0,0x30(%rsp)
+   1401459b2:	00 
+   1401459b3:	48 89 84 24 80 00 00 	mov    %rax,0x80(%rsp)
+   1401459ba:	00 
+   1401459bb:	48 c7 44 24 20 00 00 	movq   $0x0,0x20(%rsp)
+   1401459c2:	00 00 
+   1401459c4:	ff d0                	call   *%rax
+   1401459c6:	48 8b 05 9b e5 25 01 	mov    0x125e59b(%rip),%rax        # 1413a3f68 <__imp__ZN11QMetaObject10ConnectionD1Ev>
+   1401459cd:	48 89 e9             	mov    %rbp,%rcx
+   1401459d0:	48 89 44 24 78       	mov    %rax,0x78(%rsp)
+   1401459d5:	ff d0                	call   *%rax
+   1401459d7:	48 8d 05 e7 06 da 00 	lea    0xda06e7(%rip),%rax        # 140ee60c5 <.rdata+0x9a5>
+   1401459de:	4c 89 e2             	mov    %r12,%rdx
+   1401459e1:	4c 89 f9             	mov    %r15,%rcx
+   1401459e4:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   1401459eb:	00 
+   1401459ec:	48 c7 84 24 10 01 00 	movq   $0x6,0x110(%rsp)
+   1401459f3:	00 06 00 00 00 
+   1401459f8:	41 ff d5             	call   *%r13
+   1401459fb:	48 8b 05 de 01 26 01 	mov    0x12601de(%rip),%rax        # 1413a5be0 <__imp__ZN11QFormLayout6addRowERK7QStringP7QWidget>
+   140145a02:	49 89 d8             	mov    %rbx,%r8
+   140145a05:	4c 89 fa             	mov    %r15,%rdx
+   140145a08:	48 89 f1             	mov    %rsi,%rcx
+   140145a0b:	48 89 84 24 88 00 00 	mov    %rax,0x88(%rsp)
+   140145a12:	00 
+   140145a13:	ff d0                	call   *%rax
+   140145a15:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140145a1c:	00 
+   140145a1d:	48 85 c0             	test   %rax,%rax
+   140145a20:	74 0a                	je     140145a2c <_ZN5Shell15buildFilesPanelEv+0x3cc>
+   140145a22:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140145a26:	0f 84 2b 1c 00 00    	je     140147657 <_ZN5Shell15buildFilesPanelEv+0x1ff7>
+   140145a2c:	b9 28 00 00 00       	mov    $0x28,%ecx
+   140145a31:	e8 7a 91 c0 00       	call   140d4ebb0 <_Znwy>
+   140145a36:	4c 89 e2             	mov    %r12,%rdx
+   140145a39:	4c 89 f9             	mov    %r15,%rcx
+   140145a3c:	48 c7 84 24 10 01 00 	movq   $0x10,0x110(%rsp)
+   140145a43:	00 10 00 00 00 
+   140145a48:	48 89 c3             	mov    %rax,%rbx
+   140145a4b:	48 8d 05 7a 06 da 00 	lea    0xda067a(%rip),%rax        # 140ee60cc <.rdata+0x9ac>
+   140145a52:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   140145a59:	00 
+   140145a5a:	41 ff d5             	call   *%r13
+   140145a5d:	48 8b 84 24 98 00 00 	mov    0x98(%rsp),%rax
+   140145a64:	00 
+   140145a65:	45 31 c0             	xor    %r8d,%r8d
+   140145a68:	4c 89 fa             	mov    %r15,%rdx
+   140145a6b:	48 89 d9             	mov    %rbx,%rcx
+   140145a6e:	ff d0                	call   *%rax
+   140145a70:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140145a77:	00 
+   140145a78:	48 85 c0             	test   %rax,%rax
+   140145a7b:	74 0a                	je     140145a87 <_ZN5Shell15buildFilesPanelEv+0x427>
+   140145a7d:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140145a81:	0f 84 be 1b 00 00    	je     140147645 <_ZN5Shell15buildFilesPanelEv+0x1fe5>
+   140145a87:	48 8d 05 4f 06 da 00 	lea    0xda064f(%rip),%rax        # 140ee60dd <.rdata+0x9bd>
+   140145a8e:	48 89 d9             	mov    %rbx,%rcx
+   140145a91:	48 8b 54 24 68       	mov    0x68(%rsp),%rdx
+   140145a96:	48 c7 84 24 28 01 00 	movq   $0x11,0x128(%rsp)
+   140145a9d:	00 11 00 00 00 
+   140145aa2:	48 89 84 24 20 01 00 	mov    %rax,0x120(%rsp)
+   140145aa9:	00 
+   140145aaa:	48 8b 44 24 70       	mov    0x70(%rsp),%rax
+   140145aaf:	ff d0                	call   *%rax
+   140145ab1:	48 8d 05 38 06 da 00 	lea    0xda0638(%rip),%rax        # 140ee60f0 <.rdata+0x9d0>
+   140145ab8:	4c 89 e2             	mov    %r12,%rdx
+   140145abb:	4c 89 f9             	mov    %r15,%rcx
+   140145abe:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   140145ac5:	00 
+   140145ac6:	48 c7 84 24 10 01 00 	movq   $0x57,0x110(%rsp)
+   140145acd:	00 57 00 00 00 
+   140145ad2:	41 ff d5             	call   *%r13
+   140145ad5:	48 8b 84 24 a0 00 00 	mov    0xa0(%rsp),%rax
+   140145adc:	00 
+   140145add:	4c 89 fa             	mov    %r15,%rdx
+   140145ae0:	48 89 d9             	mov    %rbx,%rcx
+   140145ae3:	ff d0                	call   *%rax
+   140145ae5:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140145aec:	00 
+   140145aed:	48 85 c0             	test   %rax,%rax
+   140145af0:	74 0a                	je     140145afc <_ZN5Shell15buildFilesPanelEv+0x49c>
+   140145af2:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140145af6:	0f 84 37 1b 00 00    	je     140147633 <_ZN5Shell15buildFilesPanelEv+0x1fd3>
+   140145afc:	48 8b 05 1d 08 26 01 	mov    0x126081d(%rip),%rax        # 1413a6320 <__imp__ZN15QAbstractButton7clickedEb>
+   140145b03:	b9 18 00 00 00       	mov    $0x18,%ecx
+   140145b08:	48 c7 84 24 88 01 00 	movq   $0x0,0x188(%rsp)
+   140145b0f:	00 00 00 00 00 
+   140145b14:	48 89 84 24 80 01 00 	mov    %rax,0x180(%rsp)
+   140145b1b:	00 
+   140145b1c:	e8 8f 90 c0 00       	call   140d4ebb0 <_Znwy>
+   140145b21:	4d 89 f8             	mov    %r15,%r8
+   140145b24:	4d 89 f1             	mov    %r14,%r9
+   140145b27:	48 89 e9             	mov    %rbp,%rcx
+   140145b2a:	48 8d 15 7f 58 00 00 	lea    0x587f(%rip),%rdx        # 14014b3b0 <_ZN9QtPrivate15QCallableObjectIZN5Shell15buildFilesPanelEvEUlvE0_NS_4ListIJEEEvE4implEiPNS_15QSlotObjectBaseEP7QObjectPPvPb>
+   140145b31:	c7 00 01 00 00 00    	movl   $0x1,(%rax)
+   140145b37:	48 89 50 08          	mov    %rdx,0x8(%rax)
+   140145b3b:	48 8b 15 ce 07 26 01 	mov    0x12607ce(%rip),%rdx        # 1413a6310 <__imp__ZN15QAbstractButton16staticMetaObjectE>
+   140145b42:	4c 89 70 10          	mov    %r14,0x10(%rax)
+   140145b46:	48 89 44 24 28       	mov    %rax,0x28(%rsp)
+   140145b4b:	48 8b 84 24 80 00 00 	mov    0x80(%rsp),%rax
+   140145b52:	00 
+   140145b53:	48 c7 44 24 38 00 00 	movq   $0x0,0x38(%rsp)
+   140145b5a:	00 00 
+   140145b5c:	48 89 54 24 40       	mov    %rdx,0x40(%rsp)
+   140145b61:	48 89 da             	mov    %rbx,%rdx
+   140145b64:	c7 44 24 30 00 00 00 	movl   $0x0,0x30(%rsp)
+   140145b6b:	00 
+   140145b6c:	48 c7 44 24 20 00 00 	movq   $0x0,0x20(%rsp)
+   140145b73:	00 00 
+   140145b75:	ff d0                	call   *%rax
+   140145b77:	48 8b 44 24 78       	mov    0x78(%rsp),%rax
+   140145b7c:	48 89 e9             	mov    %rbp,%rcx
+   140145b7f:	ff d0                	call   *%rax
+   140145b81:	48 8d 05 c0 05 da 00 	lea    0xda05c0(%rip),%rax        # 140ee6148 <.rdata+0xa28>
+   140145b88:	4c 89 e2             	mov    %r12,%rdx
+   140145b8b:	4c 89 f9             	mov    %r15,%rcx
+   140145b8e:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   140145b95:	00 
+   140145b96:	48 c7 84 24 10 01 00 	movq   $0x10,0x110(%rsp)
+   140145b9d:	00 10 00 00 00 
+   140145ba2:	41 ff d5             	call   *%r13
+   140145ba5:	49 89 d8             	mov    %rbx,%r8
+   140145ba8:	4c 89 fa             	mov    %r15,%rdx
+   140145bab:	48 89 f1             	mov    %rsi,%rcx
+   140145bae:	48 8b 84 24 88 00 00 	mov    0x88(%rsp),%rax
+   140145bb5:	00 
+   140145bb6:	ff d0                	call   *%rax
+   140145bb8:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140145bbf:	00 
+   140145bc0:	48 85 c0             	test   %rax,%rax
+   140145bc3:	74 0a                	je     140145bcf <_ZN5Shell15buildFilesPanelEv+0x56f>
+   140145bc5:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140145bc9:	0f 84 52 1a 00 00    	je     140147621 <_ZN5Shell15buildFilesPanelEv+0x1fc1>
+   140145bcf:	b9 28 00 00 00       	mov    $0x28,%ecx
+   140145bd4:	e8 d7 8f c0 00       	call   140d4ebb0 <_Znwy>
+   140145bd9:	4c 89 e2             	mov    %r12,%rdx
+   140145bdc:	4c 89 f9             	mov    %r15,%rcx
+   140145bdf:	48 c7 84 24 10 01 00 	movq   $0x11,0x110(%rsp)
+   140145be6:	00 11 00 00 00 
+   140145beb:	48 89 c3             	mov    %rax,%rbx
+   140145bee:	48 89 84 24 c0 00 00 	mov    %rax,0xc0(%rsp)
+   140145bf5:	00 
+   140145bf6:	48 8d 05 5c 05 da 00 	lea    0xda055c(%rip),%rax        # 140ee6159 <.rdata+0xa39>
+   140145bfd:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   140145c04:	00 
+   140145c05:	41 ff d5             	call   *%r13
+   140145c08:	48 8b 84 24 98 00 00 	mov    0x98(%rsp),%rax
+   140145c0f:	00 
+   140145c10:	45 31 c0             	xor    %r8d,%r8d
+   140145c13:	4c 89 fa             	mov    %r15,%rdx
+   140145c16:	48 89 d9             	mov    %rbx,%rcx
+   140145c19:	ff d0                	call   *%rax
+   140145c1b:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140145c22:	00 
+   140145c23:	48 85 c0             	test   %rax,%rax
+   140145c26:	74 0a                	je     140145c32 <_ZN5Shell15buildFilesPanelEv+0x5d2>
+   140145c28:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140145c2c:	0f 84 dd 19 00 00    	je     14014760f <_ZN5Shell15buildFilesPanelEv+0x1faf>
+   140145c32:	48 8b 9c 24 c0 00 00 	mov    0xc0(%rsp),%rbx
+   140145c39:	00 
+   140145c3a:	48 8d 05 2a 05 da 00 	lea    0xda052a(%rip),%rax        # 140ee616b <.rdata+0xa4b>
+   140145c41:	48 c7 84 24 28 01 00 	movq   $0x12,0x128(%rsp)
+   140145c48:	00 12 00 00 00 
+   140145c4d:	48 8b 54 24 68       	mov    0x68(%rsp),%rdx
+   140145c52:	48 89 84 24 20 01 00 	mov    %rax,0x120(%rsp)
+   140145c59:	00 
+   140145c5a:	48 8b 44 24 70       	mov    0x70(%rsp),%rax
+   140145c5f:	48 89 d9             	mov    %rbx,%rcx
+   140145c62:	ff d0                	call   *%rax
+   140145c64:	48 8d 05 15 05 da 00 	lea    0xda0515(%rip),%rax        # 140ee6180 <.rdata+0xa60>
+   140145c6b:	4c 89 e2             	mov    %r12,%rdx
+   140145c6e:	4c 89 f9             	mov    %r15,%rcx
+   140145c71:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   140145c78:	00 
+   140145c79:	48 c7 84 24 10 01 00 	movq   $0x59,0x110(%rsp)
+   140145c80:	00 59 00 00 00 
+   140145c85:	41 ff d5             	call   *%r13
+   140145c88:	48 8b 84 24 a0 00 00 	mov    0xa0(%rsp),%rax
+   140145c8f:	00 
+   140145c90:	4c 89 fa             	mov    %r15,%rdx
+   140145c93:	48 89 d9             	mov    %rbx,%rcx
+   140145c96:	ff d0                	call   *%rax
+   140145c98:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140145c9f:	00 
+   140145ca0:	48 85 c0             	test   %rax,%rax
+   140145ca3:	74 0a                	je     140145caf <_ZN5Shell15buildFilesPanelEv+0x64f>
+   140145ca5:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140145ca9:	0f 84 4e 19 00 00    	je     1401475fd <_ZN5Shell15buildFilesPanelEv+0x1f9d>
+   140145caf:	48 8b 05 6a 06 26 01 	mov    0x126066a(%rip),%rax        # 1413a6320 <__imp__ZN15QAbstractButton7clickedEb>
+   140145cb6:	b9 18 00 00 00       	mov    $0x18,%ecx
+   140145cbb:	48 c7 84 24 88 01 00 	movq   $0x0,0x188(%rsp)
+   140145cc2:	00 00 00 00 00 
+   140145cc7:	48 8d 1d 32 96 00 00 	lea    0x9632(%rip),%rbx        # 14014f300 <_ZN9QtPrivate15QCallableObjectIZN5Shell15buildFilesPanelEvEUlvE1_NS_4ListIJEEEvE4implEiPNS_15QSlotObjectBaseEP7QObjectPPvPb>
+   140145cce:	48 89 84 24 80 01 00 	mov    %rax,0x180(%rsp)
+   140145cd5:	00 
+   140145cd6:	e8 d5 8e c0 00       	call   140d4ebb0 <_Znwy>
+   140145cdb:	4d 89 f8             	mov    %r15,%r8
+   140145cde:	4d 89 f1             	mov    %r14,%r9
+   140145ce1:	48 89 e9             	mov    %rbp,%rcx
+   140145ce4:	48 89 58 08          	mov    %rbx,0x8(%rax)
+   140145ce8:	48 8b 1d 21 06 26 01 	mov    0x1260621(%rip),%rbx        # 1413a6310 <__imp__ZN15QAbstractButton16staticMetaObjectE>
+   140145cef:	c7 00 01 00 00 00    	movl   $0x1,(%rax)
+   140145cf5:	4c 89 70 10          	mov    %r14,0x10(%rax)
+   140145cf9:	48 89 44 24 28       	mov    %rax,0x28(%rsp)
+   140145cfe:	48 8b 84 24 80 00 00 	mov    0x80(%rsp),%rax
+   140145d05:	00 
+   140145d06:	48 89 5c 24 40       	mov    %rbx,0x40(%rsp)
+   140145d0b:	48 8b 9c 24 c0 00 00 	mov    0xc0(%rsp),%rbx
+   140145d12:	00 
+   140145d13:	48 c7 44 24 38 00 00 	movq   $0x0,0x38(%rsp)
+   140145d1a:	00 00 
+   140145d1c:	c7 44 24 30 00 00 00 	movl   $0x0,0x30(%rsp)
+   140145d23:	00 
+   140145d24:	48 c7 44 24 20 00 00 	movq   $0x0,0x20(%rsp)
+   140145d2b:	00 00 
+   140145d2d:	48 89 da             	mov    %rbx,%rdx
+   140145d30:	ff d0                	call   *%rax
+   140145d32:	48 8b 44 24 78       	mov    0x78(%rsp),%rax
+   140145d37:	48 89 e9             	mov    %rbp,%rcx
+   140145d3a:	ff d0                	call   *%rax
+   140145d3c:	48 8d 05 97 04 da 00 	lea    0xda0497(%rip),%rax        # 140ee61da <.rdata+0xaba>
+   140145d43:	4c 89 e2             	mov    %r12,%rdx
+   140145d46:	4c 89 f9             	mov    %r15,%rcx
+   140145d49:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   140145d50:	00 
+   140145d51:	48 c7 84 24 10 01 00 	movq   $0x9,0x110(%rsp)
+   140145d58:	00 09 00 00 00 
+   140145d5d:	41 ff d5             	call   *%r13
+   140145d60:	49 89 d8             	mov    %rbx,%r8
+   140145d63:	4c 89 fa             	mov    %r15,%rdx
+   140145d66:	48 89 f1             	mov    %rsi,%rcx
+   140145d69:	48 8b 84 24 88 00 00 	mov    0x88(%rsp),%rax
+   140145d70:	00 
+   140145d71:	ff d0                	call   *%rax
+   140145d73:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140145d7a:	00 
+   140145d7b:	48 85 c0             	test   %rax,%rax
+   140145d7e:	74 0a                	je     140145d8a <_ZN5Shell15buildFilesPanelEv+0x72a>
+   140145d80:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140145d84:	0f 84 61 18 00 00    	je     1401475eb <_ZN5Shell15buildFilesPanelEv+0x1f8b>
+   140145d8a:	b9 28 00 00 00       	mov    $0x28,%ecx
+   140145d8f:	e8 1c 8e c0 00       	call   140d4ebb0 <_Znwy>
+   140145d94:	4c 89 e2             	mov    %r12,%rdx
+   140145d97:	4c 89 f9             	mov    %r15,%rcx
+   140145d9a:	48 c7 84 24 10 01 00 	movq   $0x11,0x110(%rsp)
+   140145da1:	00 11 00 00 00 
+   140145da6:	48 89 c3             	mov    %rax,%rbx
+   140145da9:	48 89 84 24 f0 00 00 	mov    %rax,0xf0(%rsp)
+   140145db0:	00 
+   140145db1:	48 8d 05 2c 04 da 00 	lea    0xda042c(%rip),%rax        # 140ee61e4 <.rdata+0xac4>
+   140145db8:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   140145dbf:	00 
+   140145dc0:	41 ff d5             	call   *%r13
+   140145dc3:	48 8b 84 24 98 00 00 	mov    0x98(%rsp),%rax
+   140145dca:	00 
+   140145dcb:	45 31 c0             	xor    %r8d,%r8d
+   140145dce:	4c 89 fa             	mov    %r15,%rdx
+   140145dd1:	48 89 d9             	mov    %rbx,%rcx
+   140145dd4:	ff d0                	call   *%rax
+   140145dd6:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140145ddd:	00 
+   140145dde:	48 85 c0             	test   %rax,%rax
+   140145de1:	74 0a                	je     140145ded <_ZN5Shell15buildFilesPanelEv+0x78d>
+   140145de3:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140145de7:	0f 84 ec 17 00 00    	je     1401475d9 <_ZN5Shell15buildFilesPanelEv+0x1f79>
+   140145ded:	48 8b 9c 24 f0 00 00 	mov    0xf0(%rsp),%rbx
+   140145df4:	00 
+   140145df5:	48 8d 05 fa 03 da 00 	lea    0xda03fa(%rip),%rax        # 140ee61f6 <.rdata+0xad6>
+   140145dfc:	48 c7 84 24 28 01 00 	movq   $0x12,0x128(%rsp)
+   140145e03:	00 12 00 00 00 
+   140145e08:	48 8b 54 24 68       	mov    0x68(%rsp),%rdx
+   140145e0d:	48 89 84 24 20 01 00 	mov    %rax,0x120(%rsp)
+   140145e14:	00 
+   140145e15:	48 8b 44 24 70       	mov    0x70(%rsp),%rax
+   140145e1a:	48 89 d9             	mov    %rbx,%rcx
+   140145e1d:	ff d0                	call   *%rax
+   140145e1f:	48 8b 05 fa 04 26 01 	mov    0x12604fa(%rip),%rax        # 1413a6320 <__imp__ZN15QAbstractButton7clickedEb>
+   140145e26:	b9 18 00 00 00       	mov    $0x18,%ecx
+   140145e2b:	48 c7 84 24 88 01 00 	movq   $0x0,0x188(%rsp)
+   140145e32:	00 00 00 00 00 
+   140145e37:	48 89 84 24 80 01 00 	mov    %rax,0x180(%rsp)
+   140145e3e:	00 
+   140145e3f:	e8 6c 8d c0 00       	call   140d4ebb0 <_Znwy>
+   140145e44:	4d 89 f8             	mov    %r15,%r8
+   140145e47:	4d 89 f1             	mov    %r14,%r9
+   140145e4a:	48 89 e9             	mov    %rbp,%rcx
+   140145e4d:	48 8d 15 5c 4f 00 00 	lea    0x4f5c(%rip),%rdx        # 14014adb0 <_ZN9QtPrivate15QCallableObjectIZN5Shell15buildFilesPanelEvEUlvE2_NS_4ListIJEEEvE4implEiPNS_15QSlotObjectBaseEP7QObjectPPvPb>
+   140145e54:	c7 00 01 00 00 00    	movl   $0x1,(%rax)
+   140145e5a:	48 89 50 08          	mov    %rdx,0x8(%rax)
+   140145e5e:	48 8b 15 ab 04 26 01 	mov    0x12604ab(%rip),%rdx        # 1413a6310 <__imp__ZN15QAbstractButton16staticMetaObjectE>
+   140145e65:	4c 89 70 10          	mov    %r14,0x10(%rax)
+   140145e69:	48 89 44 24 28       	mov    %rax,0x28(%rsp)
+   140145e6e:	48 8b 84 24 80 00 00 	mov    0x80(%rsp),%rax
+   140145e75:	00 
+   140145e76:	48 c7 44 24 38 00 00 	movq   $0x0,0x38(%rsp)
+   140145e7d:	00 00 
+   140145e7f:	48 89 54 24 40       	mov    %rdx,0x40(%rsp)
+   140145e84:	48 89 da             	mov    %rbx,%rdx
+   140145e87:	c7 44 24 30 00 00 00 	movl   $0x0,0x30(%rsp)
+   140145e8e:	00 
+   140145e8f:	48 c7 44 24 20 00 00 	movq   $0x0,0x20(%rsp)
+   140145e96:	00 00 
+   140145e98:	ff d0                	call   *%rax
+   140145e9a:	48 8b 44 24 78       	mov    0x78(%rsp),%rax
+   140145e9f:	48 89 e9             	mov    %rbp,%rcx
+   140145ea2:	ff d0                	call   *%rax
+   140145ea4:	66 0f ef c0          	pxor   %xmm0,%xmm0
+   140145ea8:	49 89 d8             	mov    %rbx,%r8
+   140145eab:	4c 89 fa             	mov    %r15,%rdx
+   140145eae:	48 8b 84 24 88 00 00 	mov    0x88(%rsp),%rax
+   140145eb5:	00 
+   140145eb6:	0f 29 84 24 80 01 00 	movaps %xmm0,0x180(%rsp)
+   140145ebd:	00 
+   140145ebe:	48 89 f1             	mov    %rsi,%rcx
+   140145ec1:	48 c7 84 24 90 01 00 	movq   $0x0,0x190(%rsp)
+   140145ec8:	00 00 00 00 00 
+   140145ecd:	ff d0                	call   *%rax
+   140145ecf:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140145ed6:	00 
+   140145ed7:	48 85 c0             	test   %rax,%rax
+   140145eda:	74 0a                	je     140145ee6 <_ZN5Shell15buildFilesPanelEv+0x886>
+   140145edc:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140145ee0:	0f 84 e1 16 00 00    	je     1401475c7 <_ZN5Shell15buildFilesPanelEv+0x1f67>
+   140145ee6:	48 89 fa             	mov    %rdi,%rdx
+   140145ee9:	48 8b 8c 24 b0 00 00 	mov    0xb0(%rsp),%rcx
+   140145ef0:	00 
+   140145ef1:	45 31 c9             	xor    %r9d,%r9d
+   140145ef4:	45 31 c0             	xor    %r8d,%r8d
+   140145ef7:	48 8b 84 24 b8 00 00 	mov    0xb8(%rsp),%rax
+   140145efe:	00 
+   140145eff:	ff d0                	call   *%rax
+   140145f01:	b9 28 00 00 00       	mov    $0x28,%ecx
+   140145f06:	e8 a5 8c c0 00       	call   140d4ebb0 <_Znwy>
+   140145f0b:	4c 89 e2             	mov    %r12,%rdx
+   140145f0e:	4c 89 f9             	mov    %r15,%rcx
+   140145f11:	48 c7 84 24 10 01 00 	movq   $0x12,0x110(%rsp)
+   140145f18:	00 12 00 00 00 
+   140145f1d:	48 89 c7             	mov    %rax,%rdi
+   140145f20:	48 89 84 24 c8 00 00 	mov    %rax,0xc8(%rsp)
+   140145f27:	00 
+   140145f28:	48 8d 05 da 02 da 00 	lea    0xda02da(%rip),%rax        # 140ee6209 <.rdata+0xae9>
+   140145f2f:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   140145f36:	00 
+   140145f37:	41 ff d5             	call   *%r13
+   140145f3a:	48 8b 84 24 d0 00 00 	mov    0xd0(%rsp),%rax
+   140145f41:	00 
+   140145f42:	45 31 c0             	xor    %r8d,%r8d
+   140145f45:	4c 89 fa             	mov    %r15,%rdx
+   140145f48:	48 89 f9             	mov    %rdi,%rcx
+   140145f4b:	ff d0                	call   *%rax
+   140145f4d:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140145f54:	00 
+   140145f55:	48 85 c0             	test   %rax,%rax
+   140145f58:	74 0a                	je     140145f64 <_ZN5Shell15buildFilesPanelEv+0x904>
+   140145f5a:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140145f5e:	0f 84 51 16 00 00    	je     1401475b5 <_ZN5Shell15buildFilesPanelEv+0x1f55>
+   140145f64:	b9 20 00 00 00       	mov    $0x20,%ecx
+   140145f69:	e8 42 8c c0 00       	call   140d4ebb0 <_Znwy>
+   140145f6e:	48 8b 94 24 c8 00 00 	mov    0xc8(%rsp),%rdx
+   140145f75:	00 
+   140145f76:	48 89 84 24 a8 00 00 	mov    %rax,0xa8(%rsp)
+   140145f7d:	00 
+   140145f7e:	48 89 c1             	mov    %rax,%rcx
+   140145f81:	48 8b 84 24 e0 00 00 	mov    0xe0(%rsp),%rax
+   140145f88:	00 
+   140145f89:	ff d0                	call   *%rax
+   140145f8b:	b9 28 00 00 00       	mov    $0x28,%ecx
+   140145f90:	e8 1b 8c c0 00       	call   140d4ebb0 <_Znwy>
+   140145f95:	31 d2                	xor    %edx,%edx
+   140145f97:	48 89 c7             	mov    %rax,%rdi
+   140145f9a:	48 89 c1             	mov    %rax,%rcx
+   140145f9d:	ff 15 0d 0c 26 01    	call   *0x1260c0d(%rip)        # 1413a6bb0 <__imp__ZN9QComboBoxC1EP7QWidget>
+   140145fa3:	48 8d 05 72 02 da 00 	lea    0xda0272(%rip),%rax        # 140ee621c <.rdata+0xafc>
+   140145faa:	48 8b 54 24 68       	mov    0x68(%rsp),%rdx
+   140145faf:	48 89 f9             	mov    %rdi,%rcx
+   140145fb2:	48 c7 84 24 28 01 00 	movq   $0x11,0x128(%rsp)
+   140145fb9:	00 11 00 00 00 
+   140145fbe:	48 89 84 24 20 01 00 	mov    %rax,0x120(%rsp)
+   140145fc5:	00 
+   140145fc6:	48 8b 44 24 70       	mov    0x70(%rsp),%rax
+   140145fcb:	ff d0                	call   *%rax
+   140145fcd:	0f b6 05 5c 62 25 01 	movzbl 0x125625c(%rip),%eax        # 14139c230 <_ZGVZN12_GLOBAL__N_113exportFormatsEvE7formats>
+   140145fd4:	84 c0                	test   %al,%al
+   140145fd6:	0f 84 d1 16 00 00    	je     1401476ad <_ZN5Shell15buildFilesPanelEv+0x204d>
+   140145fdc:	48 8b 05 6d 62 25 01 	mov    0x125626d(%rip),%rax        # 14139c250 <_ZZN12_GLOBAL__N_113exportFormatsEvE7formats+0x10>
+   140145fe3:	48 8b 1d 5e 62 25 01 	mov    0x125625e(%rip),%rbx        # 14139c248 <_ZZN12_GLOBAL__N_113exportFormatsEvE7formats+0x8>
+   140145fea:	48 c1 e0 06          	shl    $0x6,%rax
+   140145fee:	48 01 d8             	add    %rbx,%rax
+   140145ff1:	48 39 d8             	cmp    %rbx,%rax
+   140145ff4:	48 89 84 24 90 00 00 	mov    %rax,0x90(%rsp)
+   140145ffb:	00 
+   140145ffc:	0f 84 29 01 00 00    	je     14014612b <_ZN5Shell15buildFilesPanelEv+0xacb>
+   140146002:	48 8d 84 24 40 01 00 	lea    0x140(%rsp),%rax
+   140146009:	00 
+   14014600a:	48 89 44 24 58       	mov    %rax,0x58(%rsp)
+   14014600f:	90                   	nop
+   140146010:	48 8b 33             	mov    (%rbx),%rsi
+   140146013:	31 c0                	xor    %eax,%eax
+   140146015:	48 85 f6             	test   %rsi,%rsi
+   140146018:	74 12                	je     14014602c <_ZN5Shell15buildFilesPanelEv+0x9cc>
+   14014601a:	80 3e 00             	cmpb   $0x0,(%rsi)
+   14014601d:	74 0d                	je     14014602c <_ZN5Shell15buildFilesPanelEv+0x9cc>
+   14014601f:	48 8d 4e 01          	lea    0x1(%rsi),%rcx
+   140146023:	e8 18 79 c1 00       	call   140d5d940 <strlen>
+   140146028:	48 83 c0 01          	add    $0x1,%rax
+   14014602c:	48 89 84 24 10 01 00 	mov    %rax,0x110(%rsp)
+   140146033:	00 
+   140146034:	4c 89 e2             	mov    %r12,%rdx
+   140146037:	48 89 e9             	mov    %rbp,%rcx
+   14014603a:	48 89 b4 24 18 01 00 	mov    %rsi,0x118(%rsp)
+   140146041:	00 
+   140146042:	ff 15 b8 e3 25 01    	call   *0x125e3b8(%rip)        # 1413a4400 <__imp__ZN7QString10fromLatin1E14QByteArrayView>
+   140146048:	48 89 ea             	mov    %rbp,%rdx
+   14014604b:	4c 89 f9             	mov    %r15,%rcx
+   14014604e:	ff 15 2c e6 25 01    	call   *0x125e62c(%rip)        # 1413a4680 <__imp__ZN8QVariantC1ERK7QString>
+   140146054:	48 8b 73 08          	mov    0x8(%rbx),%rsi
+   140146058:	31 c0                	xor    %eax,%eax
+   14014605a:	48 85 f6             	test   %rsi,%rsi
+   14014605d:	74 12                	je     140146071 <_ZN5Shell15buildFilesPanelEv+0xa11>
+   14014605f:	80 3e 00             	cmpb   $0x0,(%rsi)
+   140146062:	74 0d                	je     140146071 <_ZN5Shell15buildFilesPanelEv+0xa11>
+   140146064:	48 8d 4e 01          	lea    0x1(%rsi),%rcx
+   140146068:	e8 d3 78 c1 00       	call   140d5d940 <strlen>
+   14014606d:	48 83 c0 01          	add    $0x1,%rax
+   140146071:	48 8b 4c 24 58       	mov    0x58(%rsp),%rcx
+   140146076:	48 89 84 24 10 01 00 	mov    %rax,0x110(%rsp)
+   14014607d:	00 
+   14014607e:	4c 89 e2             	mov    %r12,%rdx
+   140146081:	48 89 b4 24 18 01 00 	mov    %rsi,0x118(%rsp)
+   140146088:	00 
+   140146089:	ff 15 71 e3 25 01    	call   *0x125e371(%rip)        # 1413a4400 <__imp__ZN7QString10fromLatin1E14QByteArrayView>
+   14014608f:	48 89 f9             	mov    %rdi,%rcx
+   140146092:	ff 15 f0 11 26 01    	call   *0x12611f0(%rip)        # 1413a7288 <__imp__ZNK9QComboBox5countEv>
+   140146098:	48 8d b4 24 38 01 00 	lea    0x138(%rsp),%rsi
+   14014609f:	00 
+   1401460a0:	89 44 24 60          	mov    %eax,0x60(%rsp)
+   1401460a4:	48 89 f1             	mov    %rsi,%rcx
+   1401460a7:	ff 15 fb f0 25 01    	call   *0x125f0fb(%rip)        # 1413a51a8 <__imp__ZN5QIconC1Ev>
+   1401460ad:	4c 8b 4c 24 58       	mov    0x58(%rsp),%r9
+   1401460b2:	49 89 f0             	mov    %rsi,%r8
+   1401460b5:	48 89 f9             	mov    %rdi,%rcx
+   1401460b8:	8b 54 24 60          	mov    0x60(%rsp),%edx
+   1401460bc:	4c 89 7c 24 20       	mov    %r15,0x20(%rsp)
+   1401460c1:	ff 15 81 0a 26 01    	call   *0x1260a81(%rip)        # 1413a6b48 <__imp__ZN9QComboBox10insertItemEiRK5QIconRK7QStringRK8QVariant>
+   1401460c7:	48 89 f1             	mov    %rsi,%rcx
+   1401460ca:	ff 15 e0 f0 25 01    	call   *0x125f0e0(%rip)        # 1413a51b0 <__imp__ZN5QIconD1Ev>
+   1401460d0:	48 8b 84 24 40 01 00 	mov    0x140(%rsp),%rax
+   1401460d7:	00 
+   1401460d8:	48 85 c0             	test   %rax,%rax
+   1401460db:	74 13                	je     1401460f0 <_ZN5Shell15buildFilesPanelEv+0xa90>
+   1401460dd:	f0 83 28 01          	lock subl $0x1,(%rax)
+   1401460e1:	75 0d                	jne    1401460f0 <_ZN5Shell15buildFilesPanelEv+0xa90>
+   1401460e3:	48 8b 8c 24 40 01 00 	mov    0x140(%rsp),%rcx
+   1401460ea:	00 
+   1401460eb:	e8 b8 77 c1 00       	call   140d5d8a8 <free>
+   1401460f0:	4c 89 f9             	mov    %r15,%rcx
+   1401460f3:	ff 15 c7 e5 25 01    	call   *0x125e5c7(%rip)        # 1413a46c0 <__imp__ZN8QVariantD1Ev>
+   1401460f9:	48 8b 84 24 60 01 00 	mov    0x160(%rsp),%rax
+   140146100:	00 
+   140146101:	48 85 c0             	test   %rax,%rax
+   140146104:	74 13                	je     140146119 <_ZN5Shell15buildFilesPanelEv+0xab9>
+   140146106:	f0 83 28 01          	lock subl $0x1,(%rax)
+   14014610a:	75 0d                	jne    140146119 <_ZN5Shell15buildFilesPanelEv+0xab9>
+   14014610c:	48 8b 8c 24 60 01 00 	mov    0x160(%rsp),%rcx
+   140146113:	00 
+   140146114:	e8 8f 77 c1 00       	call   140d5d8a8 <free>
+   140146119:	48 83 c3 40          	add    $0x40,%rbx
+   14014611d:	48 39 9c 24 90 00 00 	cmp    %rbx,0x90(%rsp)
+   140146124:	00 
+   140146125:	0f 85 e5 fe ff ff    	jne    140146010 <_ZN5Shell15buildFilesPanelEv+0x9b0>
+   14014612b:	48 8d 05 fc 00 da 00 	lea    0xda00fc(%rip),%rax        # 140ee622e <.rdata+0xb0e>
+   140146132:	66 48 0f 6e cf       	movq   %rdi,%xmm1
+   140146137:	66 49 0f 6e f6       	movq   %r14,%xmm6
+   14014613c:	48 c7 84 24 10 01 00 	movq   $0x6,0x110(%rsp)
+   140146143:	00 06 00 00 00 
+   140146148:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   14014614f:	00 
+   140146150:	4c 89 e2             	mov    %r12,%rdx
+   140146153:	4c 89 f9             	mov    %r15,%rcx
+   140146156:	66 0f 6c f1          	punpcklqdq %xmm1,%xmm6
+   14014615a:	41 ff d5             	call   *%r13
+   14014615d:	48 8b 8c 24 a8 00 00 	mov    0xa8(%rsp),%rcx
+   140146164:	00 
+   140146165:	49 89 f8             	mov    %rdi,%r8
+   140146168:	4c 89 fa             	mov    %r15,%rdx
+   14014616b:	48 8b 84 24 88 00 00 	mov    0x88(%rsp),%rax
+   140146172:	00 
+   140146173:	ff d0                	call   *%rax
+   140146175:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   14014617c:	00 
+   14014617d:	48 85 c0             	test   %rax,%rax
+   140146180:	74 0a                	je     14014618c <_ZN5Shell15buildFilesPanelEv+0xb2c>
+   140146182:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140146186:	0f 84 17 14 00 00    	je     1401475a3 <_ZN5Shell15buildFilesPanelEv+0x1f43>
+   14014618c:	b9 28 00 00 00       	mov    $0x28,%ecx
+   140146191:	e8 1a 8a c0 00       	call   140d4ebb0 <_Znwy>
+   140146196:	45 31 c0             	xor    %r8d,%r8d
+   140146199:	31 d2                	xor    %edx,%edx
+   14014619b:	48 89 c3             	mov    %rax,%rbx
+   14014619e:	48 89 c1             	mov    %rax,%rcx
+   1401461a1:	48 8b 84 24 e8 00 00 	mov    0xe8(%rsp),%rax
+   1401461a8:	00 
+   1401461a9:	ff d0                	call   *%rax
+   1401461ab:	48 8d 05 83 00 da 00 	lea    0xda0083(%rip),%rax        # 140ee6235 <.rdata+0xb15>
+   1401461b2:	48 89 d9             	mov    %rbx,%rcx
+   1401461b5:	48 8b 54 24 68       	mov    0x68(%rsp),%rdx
+   1401461ba:	48 c7 84 24 28 01 00 	movq   $0xf,0x128(%rsp)
+   1401461c1:	00 0f 00 00 00 
+   1401461c6:	48 89 84 24 20 01 00 	mov    %rax,0x120(%rsp)
+   1401461cd:	00 
+   1401461ce:	48 8b 44 24 70       	mov    0x70(%rsp),%rax
+   1401461d3:	48 8d 35 96 d1 ff ff 	lea    -0x2e6a(%rip),%rsi        # 140143370 <_ZN9QtPrivate15QCallableObjectIZN5Shell15buildFilesPanelEvEUlvE3_NS_4ListIJEEEvE4implEiPNS_15QSlotObjectBaseEP7QObjectPPvPb>
+   1401461da:	ff d0                	call   *%rax
+   1401461dc:	ba 01 00 00 00       	mov    $0x1,%edx
+   1401461e1:	48 8b 84 24 d8 00 00 	mov    0xd8(%rsp),%rax
+   1401461e8:	00 
+   1401461e9:	48 89 d9             	mov    %rbx,%rcx
+   1401461ec:	ff d0                	call   *%rax
+   1401461ee:	48 8b 05 a3 09 26 01 	mov    0x12609a3(%rip),%rax        # 1413a6b98 <__imp__ZN9QComboBox19currentIndexChangedEi>
+   1401461f5:	b9 28 00 00 00       	mov    $0x28,%ecx
+   1401461fa:	0f 29 b4 24 40 01 00 	movaps %xmm6,0x140(%rsp)
+   140146201:	00 
+   140146202:	48 89 9c 24 50 01 00 	mov    %rbx,0x150(%rsp)
+   140146209:	00 
+   14014620a:	48 c7 84 24 88 01 00 	movq   $0x0,0x188(%rsp)
+   140146211:	00 00 00 00 00 
+   140146216:	48 89 84 24 80 01 00 	mov    %rax,0x180(%rsp)
+   14014621d:	00 
+   14014621e:	e8 8d 89 c0 00       	call   140d4ebb0 <_Znwy>
+   140146223:	4d 89 f8             	mov    %r15,%r8
+   140146226:	4d 89 f1             	mov    %r14,%r9
+   140146229:	48 89 e9             	mov    %rbp,%rcx
+   14014622c:	48 8b 94 24 40 01 00 	mov    0x140(%rsp),%rdx
+   140146233:	00 
+   140146234:	c7 00 01 00 00 00    	movl   $0x1,(%rax)
+   14014623a:	48 89 70 08          	mov    %rsi,0x8(%rax)
+   14014623e:	48 89 50 10          	mov    %rdx,0x10(%rax)
+   140146242:	48 8b 94 24 48 01 00 	mov    0x148(%rsp),%rdx
+   140146249:	00 
+   14014624a:	48 89 50 18          	mov    %rdx,0x18(%rax)
+   14014624e:	48 8b 94 24 50 01 00 	mov    0x150(%rsp),%rdx
+   140146255:	00 
+   140146256:	48 89 50 20          	mov    %rdx,0x20(%rax)
+   14014625a:	48 8b 15 27 09 26 01 	mov    0x1260927(%rip),%rdx        # 1413a6b88 <__imp__ZN9QComboBox16staticMetaObjectE>
+   140146261:	48 89 44 24 28       	mov    %rax,0x28(%rsp)
+   140146266:	48 8b 84 24 80 00 00 	mov    0x80(%rsp),%rax
+   14014626d:	00 
+   14014626e:	48 c7 44 24 38 00 00 	movq   $0x0,0x38(%rsp)
+   140146275:	00 00 
+   140146277:	c7 44 24 30 00 00 00 	movl   $0x0,0x30(%rsp)
+   14014627e:	00 
+   14014627f:	48 89 54 24 40       	mov    %rdx,0x40(%rsp)
+   140146284:	48 89 fa             	mov    %rdi,%rdx
+   140146287:	48 c7 44 24 20 00 00 	movq   $0x0,0x20(%rsp)
+   14014628e:	00 00 
+   140146290:	ff d0                	call   *%rax
+   140146292:	48 8b 44 24 78       	mov    0x78(%rsp),%rax
+   140146297:	48 89 e9             	mov    %rbp,%rcx
+   14014629a:	ff d0                	call   *%rax
+   14014629c:	48 8d 8c 24 40 01 00 	lea    0x140(%rsp),%rcx
+   1401462a3:	00 
+   1401462a4:	e8 77 c8 ff ff       	call   140142b20 <_ZZN5Shell15buildFilesPanelEvENKUlvE3_clEv>
+   1401462a9:	66 0f ef c0          	pxor   %xmm0,%xmm0
+   1401462ad:	49 89 d8             	mov    %rbx,%r8
+   1401462b0:	4c 89 fa             	mov    %r15,%rdx
+   1401462b3:	48 8b 8c 24 a8 00 00 	mov    0xa8(%rsp),%rcx
+   1401462ba:	00 
+   1401462bb:	0f 29 84 24 80 01 00 	movaps %xmm0,0x180(%rsp)
+   1401462c2:	00 
+   1401462c3:	48 8b 84 24 88 00 00 	mov    0x88(%rsp),%rax
+   1401462ca:	00 
+   1401462cb:	48 c7 84 24 90 01 00 	movq   $0x0,0x190(%rsp)
+   1401462d2:	00 00 00 00 00 
+   1401462d7:	ff d0                	call   *%rax
+   1401462d9:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   1401462e0:	00 
+   1401462e1:	48 85 c0             	test   %rax,%rax
+   1401462e4:	74 0a                	je     1401462f0 <_ZN5Shell15buildFilesPanelEv+0xc90>
+   1401462e6:	f0 83 28 01          	lock subl $0x1,(%rax)
+   1401462ea:	0f 84 a1 12 00 00    	je     140147591 <_ZN5Shell15buildFilesPanelEv+0x1f31>
+   1401462f0:	b9 28 00 00 00       	mov    $0x28,%ecx
+   1401462f5:	e8 b6 88 c0 00       	call   140d4ebb0 <_Znwy>
+   1401462fa:	4c 89 e2             	mov    %r12,%rdx
+   1401462fd:	4c 89 f9             	mov    %r15,%rcx
+   140146300:	48 c7 84 24 10 01 00 	movq   $0x9,0x110(%rsp)
+   140146307:	00 09 00 00 00 
+   14014630c:	48 89 c7             	mov    %rax,%rdi
+   14014630f:	48 89 84 24 f8 00 00 	mov    %rax,0xf8(%rsp)
+   140146316:	00 
+   140146317:	48 8d 05 27 ff d9 00 	lea    0xd9ff27(%rip),%rax        # 140ee6245 <.rdata+0xb25>
+   14014631e:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   140146325:	00 
+   140146326:	41 ff d5             	call   *%r13
+   140146329:	48 8b 84 24 98 00 00 	mov    0x98(%rsp),%rax
+   140146330:	00 
+   140146331:	45 31 c0             	xor    %r8d,%r8d
+   140146334:	4c 89 fa             	mov    %r15,%rdx
+   140146337:	48 89 f9             	mov    %rdi,%rcx
+   14014633a:	ff d0                	call   *%rax
+   14014633c:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140146343:	00 
+   140146344:	48 85 c0             	test   %rax,%rax
+   140146347:	74 0a                	je     140146353 <_ZN5Shell15buildFilesPanelEv+0xcf3>
+   140146349:	f0 83 28 01          	lock subl $0x1,(%rax)
+   14014634d:	0f 84 2c 12 00 00    	je     14014757f <_ZN5Shell15buildFilesPanelEv+0x1f1f>
+   140146353:	48 8b bc 24 f8 00 00 	mov    0xf8(%rsp),%rdi
+   14014635a:	00 
+   14014635b:	48 8d 05 ed fe d9 00 	lea    0xd9feed(%rip),%rax        # 140ee624f <.rdata+0xb2f>
+   140146362:	48 c7 84 24 28 01 00 	movq   $0xb,0x128(%rsp)
+   140146369:	00 0b 00 00 00 
+   14014636e:	48 8b 54 24 68       	mov    0x68(%rsp),%rdx
+   140146373:	48 89 84 24 20 01 00 	mov    %rax,0x120(%rsp)
+   14014637a:	00 
+   14014637b:	48 8d 35 0e 6a 00 00 	lea    0x6a0e(%rip),%rsi        # 14014cd90 <_ZN9QtPrivate15QCallableObjectIZN5Shell15buildFilesPanelEvEUlvE4_NS_4ListIJEEEvE4implEiPNS_15QSlotObjectBaseEP7QObjectPPvPb>
+   140146382:	48 8b 44 24 70       	mov    0x70(%rsp),%rax
+   140146387:	48 89 f9             	mov    %rdi,%rcx
+   14014638a:	ff d0                	call   *%rax
+   14014638c:	48 8b 05 8d ff 25 01 	mov    0x125ff8d(%rip),%rax        # 1413a6320 <__imp__ZN15QAbstractButton7clickedEb>
+   140146393:	b9 20 00 00 00       	mov    $0x20,%ecx
+   140146398:	48 c7 84 24 88 01 00 	movq   $0x0,0x188(%rsp)
+   14014639f:	00 00 00 00 00 
+   1401463a4:	48 89 84 24 80 01 00 	mov    %rax,0x180(%rsp)
+   1401463ab:	00 
+   1401463ac:	e8 ff 87 c0 00       	call   140d4ebb0 <_Znwy>
+   1401463b1:	4d 89 f8             	mov    %r15,%r8
+   1401463b4:	48 89 fa             	mov    %rdi,%rdx
+   1401463b7:	4d 89 f1             	mov    %r14,%r9
+   1401463ba:	48 89 70 08          	mov    %rsi,0x8(%rax)
+   1401463be:	48 8b 35 4b ff 25 01 	mov    0x125ff4b(%rip),%rsi        # 1413a6310 <__imp__ZN15QAbstractButton16staticMetaObjectE>
+   1401463c5:	48 89 e9             	mov    %rbp,%rcx
+   1401463c8:	c7 00 01 00 00 00    	movl   $0x1,(%rax)
+   1401463ce:	0f 11 70 10          	movups %xmm6,0x10(%rax)
+   1401463d2:	48 89 44 24 28       	mov    %rax,0x28(%rsp)
+   1401463d7:	48 8b 84 24 80 00 00 	mov    0x80(%rsp),%rax
+   1401463de:	00 
+   1401463df:	48 89 74 24 40       	mov    %rsi,0x40(%rsp)
+   1401463e4:	48 c7 44 24 38 00 00 	movq   $0x0,0x38(%rsp)
+   1401463eb:	00 00 
+   1401463ed:	c7 44 24 30 00 00 00 	movl   $0x0,0x30(%rsp)
+   1401463f4:	00 
+   1401463f5:	48 c7 44 24 20 00 00 	movq   $0x0,0x20(%rsp)
+   1401463fc:	00 00 
+   1401463fe:	ff d0                	call   *%rax
+   140146400:	48 8b 44 24 78       	mov    0x78(%rsp),%rax
+   140146405:	48 89 e9             	mov    %rbp,%rcx
+   140146408:	ff d0                	call   *%rax
+   14014640a:	66 0f ef c0          	pxor   %xmm0,%xmm0
+   14014640e:	48 8b 8c 24 a8 00 00 	mov    0xa8(%rsp),%rcx
+   140146415:	00 
+   140146416:	49 89 f8             	mov    %rdi,%r8
+   140146419:	48 8b 84 24 88 00 00 	mov    0x88(%rsp),%rax
+   140146420:	00 
+   140146421:	0f 29 84 24 80 01 00 	movaps %xmm0,0x180(%rsp)
+   140146428:	00 
+   140146429:	4c 89 fa             	mov    %r15,%rdx
+   14014642c:	48 c7 84 24 90 01 00 	movq   $0x0,0x190(%rsp)
+   140146433:	00 00 00 00 00 
+   140146438:	ff d0                	call   *%rax
+   14014643a:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140146441:	00 
+   140146442:	48 85 c0             	test   %rax,%rax
+   140146445:	74 0a                	je     140146451 <_ZN5Shell15buildFilesPanelEv+0xdf1>
+   140146447:	f0 83 28 01          	lock subl $0x1,(%rax)
+   14014644b:	0f 84 1c 11 00 00    	je     14014756d <_ZN5Shell15buildFilesPanelEv+0x1f0d>
+   140146451:	b9 28 00 00 00       	mov    $0x28,%ecx
+   140146456:	e8 55 87 c0 00       	call   140d4ebb0 <_Znwy>
+   14014645b:	4c 89 e2             	mov    %r12,%rdx
+   14014645e:	4c 89 f9             	mov    %r15,%rcx
+   140146461:	48 c7 84 24 10 01 00 	movq   $0x1b,0x110(%rsp)
+   140146468:	00 1b 00 00 00 
+   14014646d:	48 89 c3             	mov    %rax,%rbx
+   140146470:	48 8d 05 e4 fd d9 00 	lea    0xd9fde4(%rip),%rax        # 140ee625b <.rdata+0xb3b>
+   140146477:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   14014647e:	00 
+   14014647f:	41 ff d5             	call   *%r13
+   140146482:	48 8b 84 24 98 00 00 	mov    0x98(%rsp),%rax
+   140146489:	00 
+   14014648a:	45 31 c0             	xor    %r8d,%r8d
+   14014648d:	4c 89 fa             	mov    %r15,%rdx
+   140146490:	48 89 d9             	mov    %rbx,%rcx
+   140146493:	ff d0                	call   *%rax
+   140146495:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   14014649c:	00 
+   14014649d:	48 85 c0             	test   %rax,%rax
+   1401464a0:	74 0a                	je     1401464ac <_ZN5Shell15buildFilesPanelEv+0xe4c>
+   1401464a2:	f0 83 28 01          	lock subl $0x1,(%rax)
+   1401464a6:	0f 84 af 10 00 00    	je     14014755b <_ZN5Shell15buildFilesPanelEv+0x1efb>
+   1401464ac:	48 8d 05 c4 fd d9 00 	lea    0xd9fdc4(%rip),%rax        # 140ee6277 <.rdata+0xb57>
+   1401464b3:	48 89 d9             	mov    %rbx,%rcx
+   1401464b6:	48 8b 54 24 68       	mov    0x68(%rsp),%rdx
+   1401464bb:	48 c7 84 24 28 01 00 	movq   $0xf,0x128(%rsp)
+   1401464c2:	00 0f 00 00 00 
+   1401464c7:	48 89 84 24 20 01 00 	mov    %rax,0x120(%rsp)
+   1401464ce:	00 
+   1401464cf:	48 8b 44 24 70       	mov    0x70(%rsp),%rax
+   1401464d4:	ff d0                	call   *%rax
+   1401464d6:	48 8d 05 ab fd d9 00 	lea    0xd9fdab(%rip),%rax        # 140ee6288 <.rdata+0xb68>
+   1401464dd:	4c 89 e2             	mov    %r12,%rdx
+   1401464e0:	4c 89 f9             	mov    %r15,%rcx
+   1401464e3:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   1401464ea:	00 
+   1401464eb:	48 c7 84 24 10 01 00 	movq   $0x51,0x110(%rsp)
+   1401464f2:	00 51 00 00 00 
+   1401464f7:	41 ff d5             	call   *%r13
+   1401464fa:	48 8b 84 24 a0 00 00 	mov    0xa0(%rsp),%rax
+   140146501:	00 
+   140146502:	4c 89 fa             	mov    %r15,%rdx
+   140146505:	48 89 d9             	mov    %rbx,%rcx
+   140146508:	ff d0                	call   *%rax
+   14014650a:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140146511:	00 
+   140146512:	48 85 c0             	test   %rax,%rax
+   140146515:	74 0a                	je     140146521 <_ZN5Shell15buildFilesPanelEv+0xec1>
+   140146517:	f0 83 28 01          	lock subl $0x1,(%rax)
+   14014651b:	0f 84 28 10 00 00    	je     140147549 <_ZN5Shell15buildFilesPanelEv+0x1ee9>
+   140146521:	48 8b 05 f8 fd 25 01 	mov    0x125fdf8(%rip),%rax        # 1413a6320 <__imp__ZN15QAbstractButton7clickedEb>
+   140146528:	b9 18 00 00 00       	mov    $0x18,%ecx
+   14014652d:	48 c7 84 24 88 01 00 	movq   $0x0,0x188(%rsp)
+   140146534:	00 00 00 00 00 
+   140146539:	48 8d 3d 50 71 00 00 	lea    0x7150(%rip),%rdi        # 14014d690 <_ZN9QtPrivate15QCallableObjectIZN5Shell15buildFilesPanelEvEUlvE5_NS_4ListIJEEEvE4implEiPNS_15QSlotObjectBaseEP7QObjectPPvPb>
+   140146540:	48 89 84 24 80 01 00 	mov    %rax,0x180(%rsp)
+   140146547:	00 
+   140146548:	e8 63 86 c0 00       	call   140d4ebb0 <_Znwy>
+   14014654d:	4d 89 f8             	mov    %r15,%r8
+   140146550:	4d 89 f1             	mov    %r14,%r9
+   140146553:	48 89 da             	mov    %rbx,%rdx
+   140146556:	48 89 78 08          	mov    %rdi,0x8(%rax)
+   14014655a:	48 8b 3d af fd 25 01 	mov    0x125fdaf(%rip),%rdi        # 1413a6310 <__imp__ZN15QAbstractButton16staticMetaObjectE>
+   140146561:	48 89 e9             	mov    %rbp,%rcx
+   140146564:	c7 00 01 00 00 00    	movl   $0x1,(%rax)
+   14014656a:	4c 89 70 10          	mov    %r14,0x10(%rax)
+   14014656e:	48 89 44 24 28       	mov    %rax,0x28(%rsp)
+   140146573:	48 8b 84 24 80 00 00 	mov    0x80(%rsp),%rax
+   14014657a:	00 
+   14014657b:	48 89 7c 24 40       	mov    %rdi,0x40(%rsp)
+   140146580:	48 c7 44 24 38 00 00 	movq   $0x0,0x38(%rsp)
+   140146587:	00 00 
+   140146589:	c7 44 24 30 00 00 00 	movl   $0x0,0x30(%rsp)
+   140146590:	00 
+   140146591:	48 c7 44 24 20 00 00 	movq   $0x0,0x20(%rsp)
+   140146598:	00 00 
+   14014659a:	ff d0                	call   *%rax
+   14014659c:	48 8b 44 24 78       	mov    0x78(%rsp),%rax
+   1401465a1:	48 89 e9             	mov    %rbp,%rcx
+   1401465a4:	ff d0                	call   *%rax
+   1401465a6:	48 8d 05 2d fd d9 00 	lea    0xd9fd2d(%rip),%rax        # 140ee62da <.rdata+0xbba>
+   1401465ad:	4c 89 e2             	mov    %r12,%rdx
+   1401465b0:	4c 89 f9             	mov    %r15,%rcx
+   1401465b3:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   1401465ba:	00 
+   1401465bb:	48 c7 84 24 10 01 00 	movq   $0xa,0x110(%rsp)
+   1401465c2:	00 0a 00 00 00 
+   1401465c7:	41 ff d5             	call   *%r13
+   1401465ca:	48 8b 8c 24 a8 00 00 	mov    0xa8(%rsp),%rcx
+   1401465d1:	00 
+   1401465d2:	49 89 d8             	mov    %rbx,%r8
+   1401465d5:	4c 89 fa             	mov    %r15,%rdx
+   1401465d8:	48 8b 84 24 88 00 00 	mov    0x88(%rsp),%rax
+   1401465df:	00 
+   1401465e0:	ff d0                	call   *%rax
+   1401465e2:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   1401465e9:	00 
+   1401465ea:	48 85 c0             	test   %rax,%rax
+   1401465ed:	74 0a                	je     1401465f9 <_ZN5Shell15buildFilesPanelEv+0xf99>
+   1401465ef:	f0 83 28 01          	lock subl $0x1,(%rax)
+   1401465f3:	0f 84 3e 0f 00 00    	je     140147537 <_ZN5Shell15buildFilesPanelEv+0x1ed7>
+   1401465f9:	48 8b 94 24 c8 00 00 	mov    0xc8(%rsp),%rdx
+   140146600:	00 
+   140146601:	45 31 c9             	xor    %r9d,%r9d
+   140146604:	45 31 c0             	xor    %r8d,%r8d
+   140146607:	48 8b 8c 24 b0 00 00 	mov    0xb0(%rsp),%rcx
+   14014660e:	00 
+   14014660f:	48 8b 84 24 b8 00 00 	mov    0xb8(%rsp),%rax
+   140146616:	00 
+   140146617:	ff d0                	call   *%rax
+   140146619:	b9 28 00 00 00       	mov    $0x28,%ecx
+   14014661e:	e8 8d 85 c0 00       	call   140d4ebb0 <_Znwy>
+   140146623:	4c 89 e2             	mov    %r12,%rdx
+   140146626:	4c 89 f9             	mov    %r15,%rcx
+   140146629:	48 c7 84 24 10 01 00 	movq   $0x16,0x110(%rsp)
+   140146630:	00 16 00 00 00 
+   140146635:	48 89 c7             	mov    %rax,%rdi
+   140146638:	48 8d 05 a6 fc d9 00 	lea    0xd9fca6(%rip),%rax        # 140ee62e5 <.rdata+0xbc5>
+   14014663f:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   140146646:	00 
+   140146647:	41 ff d5             	call   *%r13
+   14014664a:	48 8b 84 24 d0 00 00 	mov    0xd0(%rsp),%rax
+   140146651:	00 
+   140146652:	45 31 c0             	xor    %r8d,%r8d
+   140146655:	4c 89 fa             	mov    %r15,%rdx
+   140146658:	48 89 f9             	mov    %rdi,%rcx
+   14014665b:	ff d0                	call   *%rax
+   14014665d:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140146664:	00 
+   140146665:	48 85 c0             	test   %rax,%rax
+   140146668:	74 0a                	je     140146674 <_ZN5Shell15buildFilesPanelEv+0x1014>
+   14014666a:	f0 83 28 01          	lock subl $0x1,(%rax)
+   14014666e:	0f 84 b1 0e 00 00    	je     140147525 <_ZN5Shell15buildFilesPanelEv+0x1ec5>
+   140146674:	b9 20 00 00 00       	mov    $0x20,%ecx
+   140146679:	e8 32 85 c0 00       	call   140d4ebb0 <_Znwy>
+   14014667e:	48 89 fa             	mov    %rdi,%rdx
+   140146681:	48 89 c6             	mov    %rax,%rsi
+   140146684:	48 89 c1             	mov    %rax,%rcx
+   140146687:	48 8b 84 24 e0 00 00 	mov    0xe0(%rsp),%rax
+   14014668e:	00 
+   14014668f:	ff d0                	call   *%rax
+   140146691:	b9 28 00 00 00       	mov    $0x28,%ecx
+   140146696:	e8 15 85 c0 00       	call   140d4ebb0 <_Znwy>
+   14014669b:	4c 89 e2             	mov    %r12,%rdx
+   14014669e:	4c 89 f9             	mov    %r15,%rcx
+   1401466a1:	48 c7 84 24 10 01 00 	movq   $0x1d,0x110(%rsp)
+   1401466a8:	00 1d 00 00 00 
+   1401466ad:	48 89 c3             	mov    %rax,%rbx
+   1401466b0:	48 89 84 24 90 00 00 	mov    %rax,0x90(%rsp)
+   1401466b7:	00 
+   1401466b8:	48 8d 05 3d fc d9 00 	lea    0xd9fc3d(%rip),%rax        # 140ee62fc <.rdata+0xbdc>
+   1401466bf:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   1401466c6:	00 
+   1401466c7:	41 ff d5             	call   *%r13
+   1401466ca:	48 8b 84 24 98 00 00 	mov    0x98(%rsp),%rax
+   1401466d1:	00 
+   1401466d2:	45 31 c0             	xor    %r8d,%r8d
+   1401466d5:	4c 89 fa             	mov    %r15,%rdx
+   1401466d8:	48 89 d9             	mov    %rbx,%rcx
+   1401466db:	ff d0                	call   *%rax
+   1401466dd:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   1401466e4:	00 
+   1401466e5:	48 85 c0             	test   %rax,%rax
+   1401466e8:	74 0a                	je     1401466f4 <_ZN5Shell15buildFilesPanelEv+0x1094>
+   1401466ea:	f0 83 28 01          	lock subl $0x1,(%rax)
+   1401466ee:	0f 84 1f 0e 00 00    	je     140147513 <_ZN5Shell15buildFilesPanelEv+0x1eb3>
+   1401466f4:	48 8b 9c 24 90 00 00 	mov    0x90(%rsp),%rbx
+   1401466fb:	00 
+   1401466fc:	48 8d 05 17 fc d9 00 	lea    0xd9fc17(%rip),%rax        # 140ee631a <.rdata+0xbfa>
+   140146703:	48 c7 84 24 28 01 00 	movq   $0x11,0x128(%rsp)
+   14014670a:	00 11 00 00 00 
+   14014670f:	48 8b 54 24 68       	mov    0x68(%rsp),%rdx
+   140146714:	48 89 84 24 20 01 00 	mov    %rax,0x120(%rsp)
+   14014671b:	00 
+   14014671c:	48 8b 44 24 70       	mov    0x70(%rsp),%rax
+   140146721:	48 89 d9             	mov    %rbx,%rcx
+   140146724:	ff d0                	call   *%rax
+   140146726:	48 8d 05 03 fc d9 00 	lea    0xd9fc03(%rip),%rax        # 140ee6330 <.rdata+0xc10>
+   14014672d:	4c 89 e2             	mov    %r12,%rdx
+   140146730:	4c 89 f9             	mov    %r15,%rcx
+   140146733:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   14014673a:	00 
+   14014673b:	48 c7 84 24 10 01 00 	movq   $0x4e,0x110(%rsp)
+   140146742:	00 4e 00 00 00 
+   140146747:	41 ff d5             	call   *%r13
+   14014674a:	48 8b 84 24 a0 00 00 	mov    0xa0(%rsp),%rax
+   140146751:	00 
+   140146752:	4c 89 fa             	mov    %r15,%rdx
+   140146755:	48 89 d9             	mov    %rbx,%rcx
+   140146758:	ff d0                	call   *%rax
+   14014675a:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140146761:	00 
+   140146762:	48 85 c0             	test   %rax,%rax
+   140146765:	74 0a                	je     140146771 <_ZN5Shell15buildFilesPanelEv+0x1111>
+   140146767:	f0 83 28 01          	lock subl $0x1,(%rax)
+   14014676b:	0f 84 90 0d 00 00    	je     140147501 <_ZN5Shell15buildFilesPanelEv+0x1ea1>
+   140146771:	48 8b 05 a8 fb 25 01 	mov    0x125fba8(%rip),%rax        # 1413a6320 <__imp__ZN15QAbstractButton7clickedEb>
+   140146778:	b9 18 00 00 00       	mov    $0x18,%ecx
+   14014677d:	48 c7 84 24 88 01 00 	movq   $0x0,0x188(%rsp)
+   140146784:	00 00 00 00 00 
+   140146789:	48 8d 1d 20 83 00 00 	lea    0x8320(%rip),%rbx        # 14014eab0 <_ZN9QtPrivate15QCallableObjectIZN5Shell15buildFilesPanelEvEUlvE6_NS_4ListIJEEEvE4implEiPNS_15QSlotObjectBaseEP7QObjectPPvPb>
+   140146790:	48 89 84 24 80 01 00 	mov    %rax,0x180(%rsp)
+   140146797:	00 
+   140146798:	e8 13 84 c0 00       	call   140d4ebb0 <_Znwy>
+   14014679d:	4d 89 f8             	mov    %r15,%r8
+   1401467a0:	4d 89 f1             	mov    %r14,%r9
+   1401467a3:	48 89 e9             	mov    %rbp,%rcx
+   1401467a6:	48 89 58 08          	mov    %rbx,0x8(%rax)
+   1401467aa:	48 8b 1d 5f fb 25 01 	mov    0x125fb5f(%rip),%rbx        # 1413a6310 <__imp__ZN15QAbstractButton16staticMetaObjectE>
+   1401467b1:	c7 00 01 00 00 00    	movl   $0x1,(%rax)
+   1401467b7:	4c 89 70 10          	mov    %r14,0x10(%rax)
+   1401467bb:	48 89 44 24 28       	mov    %rax,0x28(%rsp)
+   1401467c0:	48 8b 84 24 80 00 00 	mov    0x80(%rsp),%rax
+   1401467c7:	00 
+   1401467c8:	48 89 5c 24 40       	mov    %rbx,0x40(%rsp)
+   1401467cd:	48 8b 9c 24 90 00 00 	mov    0x90(%rsp),%rbx
+   1401467d4:	00 
+   1401467d5:	48 c7 44 24 38 00 00 	movq   $0x0,0x38(%rsp)
+   1401467dc:	00 00 
+   1401467de:	c7 44 24 30 00 00 00 	movl   $0x0,0x30(%rsp)
+   1401467e5:	00 
+   1401467e6:	48 c7 44 24 20 00 00 	movq   $0x0,0x20(%rsp)
+   1401467ed:	00 00 
+   1401467ef:	48 89 da             	mov    %rbx,%rdx
+   1401467f2:	ff d0                	call   *%rax
+   1401467f4:	48 8b 44 24 78       	mov    0x78(%rsp),%rax
+   1401467f9:	48 89 e9             	mov    %rbp,%rcx
+   1401467fc:	ff d0                	call   *%rax
+   1401467fe:	48 8d 05 7a fb d9 00 	lea    0xd9fb7a(%rip),%rax        # 140ee637f <.rdata+0xc5f>
+   140146805:	4c 89 e2             	mov    %r12,%rdx
+   140146808:	4c 89 f9             	mov    %r15,%rcx
+   14014680b:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   140146812:	00 
+   140146813:	48 c7 84 24 10 01 00 	movq   $0xe,0x110(%rsp)
+   14014681a:	00 0e 00 00 00 
+   14014681f:	41 ff d5             	call   *%r13
+   140146822:	49 89 d8             	mov    %rbx,%r8
+   140146825:	4c 89 fa             	mov    %r15,%rdx
+   140146828:	48 89 f1             	mov    %rsi,%rcx
+   14014682b:	48 8b 84 24 88 00 00 	mov    0x88(%rsp),%rax
+   140146832:	00 
+   140146833:	ff d0                	call   *%rax
+   140146835:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   14014683c:	00 
+   14014683d:	48 85 c0             	test   %rax,%rax
+   140146840:	74 0a                	je     14014684c <_ZN5Shell15buildFilesPanelEv+0x11ec>
+   140146842:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140146846:	0f 84 a3 0c 00 00    	je     1401474ef <_ZN5Shell15buildFilesPanelEv+0x1e8f>
+   14014684c:	b9 28 00 00 00       	mov    $0x28,%ecx
+   140146851:	e8 5a 83 c0 00       	call   140d4ebb0 <_Znwy>
+   140146856:	45 31 c0             	xor    %r8d,%r8d
+   140146859:	31 d2                	xor    %edx,%edx
+   14014685b:	48 89 c3             	mov    %rax,%rbx
+   14014685e:	48 89 c1             	mov    %rax,%rcx
+   140146861:	48 8b 84 24 e8 00 00 	mov    0xe8(%rsp),%rax
+   140146868:	00 
+   140146869:	ff d0                	call   *%rax
+   14014686b:	48 8d 05 17 f5 d9 00 	lea    0xd9f517(%rip),%rax        # 140ee5d89 <.rdata+0x669>
+   140146872:	48 89 d9             	mov    %rbx,%rcx
+   140146875:	48 8b 54 24 68       	mov    0x68(%rsp),%rdx
+   14014687a:	48 c7 84 24 28 01 00 	movq   $0x12,0x128(%rsp)
+   140146881:	00 12 00 00 00 
+   140146886:	48 89 84 24 20 01 00 	mov    %rax,0x120(%rsp)
+   14014688d:	00 
+   14014688e:	48 8b 44 24 70       	mov    0x70(%rsp),%rax
+   140146893:	ff d0                	call   *%rax
+   140146895:	48 8b 84 24 d8 00 00 	mov    0xd8(%rsp),%rax
+   14014689c:	00 
+   14014689d:	ba 01 00 00 00       	mov    $0x1,%edx
+   1401468a2:	48 89 d9             	mov    %rbx,%rcx
+   1401468a5:	ff d0                	call   *%rax
+   1401468a7:	48 8b 84 24 08 01 00 	mov    0x108(%rsp),%rax
+   1401468ae:	00 
+   1401468af:	ba 01 00 00 00       	mov    $0x1,%edx
+   1401468b4:	48 89 d9             	mov    %rbx,%rcx
+   1401468b7:	ff d0                	call   *%rax
+   1401468b9:	48 8d 05 ce fa d9 00 	lea    0xd9face(%rip),%rax        # 140ee638e <.rdata+0xc6e>
+   1401468c0:	4c 89 e2             	mov    %r12,%rdx
+   1401468c3:	4c 89 f9             	mov    %r15,%rcx
+   1401468c6:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   1401468cd:	00 
+   1401468ce:	48 c7 84 24 10 01 00 	movq   $0xe,0x110(%rsp)
+   1401468d5:	00 0e 00 00 00 
+   1401468da:	41 ff d5             	call   *%r13
+   1401468dd:	49 89 d8             	mov    %rbx,%r8
+   1401468e0:	4c 89 fa             	mov    %r15,%rdx
+   1401468e3:	48 89 f1             	mov    %rsi,%rcx
+   1401468e6:	48 8b 84 24 88 00 00 	mov    0x88(%rsp),%rax
+   1401468ed:	00 
+   1401468ee:	ff d0                	call   *%rax
+   1401468f0:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   1401468f7:	00 
+   1401468f8:	48 85 c0             	test   %rax,%rax
+   1401468fb:	74 0a                	je     140146907 <_ZN5Shell15buildFilesPanelEv+0x12a7>
+   1401468fd:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140146901:	0f 84 d6 0b 00 00    	je     1401474dd <_ZN5Shell15buildFilesPanelEv+0x1e7d>
+   140146907:	b9 28 00 00 00       	mov    $0x28,%ecx
+   14014690c:	e8 9f 82 c0 00       	call   140d4ebb0 <_Znwy>
+   140146911:	4c 89 e2             	mov    %r12,%rdx
+   140146914:	4c 89 f9             	mov    %r15,%rcx
+   140146917:	48 c7 84 24 10 01 00 	movq   $0x12,0x110(%rsp)
+   14014691e:	00 12 00 00 00 
+   140146923:	48 89 c3             	mov    %rax,%rbx
+   140146926:	48 8d 05 70 fa d9 00 	lea    0xd9fa70(%rip),%rax        # 140ee639d <.rdata+0xc7d>
+   14014692d:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   140146934:	00 
+   140146935:	41 ff d5             	call   *%r13
+   140146938:	48 8b 84 24 98 00 00 	mov    0x98(%rsp),%rax
+   14014693f:	00 
+   140146940:	45 31 c0             	xor    %r8d,%r8d
+   140146943:	4c 89 fa             	mov    %r15,%rdx
+   140146946:	48 89 d9             	mov    %rbx,%rcx
+   140146949:	ff d0                	call   *%rax
+   14014694b:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140146952:	00 
+   140146953:	48 85 c0             	test   %rax,%rax
+   140146956:	74 0a                	je     140146962 <_ZN5Shell15buildFilesPanelEv+0x1302>
+   140146958:	f0 83 28 01          	lock subl $0x1,(%rax)
+   14014695c:	0f 84 69 0b 00 00    	je     1401474cb <_ZN5Shell15buildFilesPanelEv+0x1e6b>
+   140146962:	48 8d 05 47 fa d9 00 	lea    0xd9fa47(%rip),%rax        # 140ee63b0 <.rdata+0xc90>
+   140146969:	48 89 d9             	mov    %rbx,%rcx
+   14014696c:	48 8b 54 24 68       	mov    0x68(%rsp),%rdx
+   140146971:	48 c7 84 24 28 01 00 	movq   $0x13,0x128(%rsp)
+   140146978:	00 13 00 00 00 
+   14014697d:	48 89 84 24 20 01 00 	mov    %rax,0x120(%rsp)
+   140146984:	00 
+   140146985:	48 8b 44 24 70       	mov    0x70(%rsp),%rax
+   14014698a:	ff d0                	call   *%rax
+   14014698c:	48 8d 05 35 fa d9 00 	lea    0xd9fa35(%rip),%rax        # 140ee63c8 <.rdata+0xca8>
+   140146993:	4c 89 e2             	mov    %r12,%rdx
+   140146996:	4c 89 f9             	mov    %r15,%rcx
+   140146999:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   1401469a0:	00 
+   1401469a1:	48 c7 84 24 10 01 00 	movq   $0x59,0x110(%rsp)
+   1401469a8:	00 59 00 00 00 
+   1401469ad:	41 ff d5             	call   *%r13
+   1401469b0:	48 8b 84 24 a0 00 00 	mov    0xa0(%rsp),%rax
+   1401469b7:	00 
+   1401469b8:	4c 89 fa             	mov    %r15,%rdx
+   1401469bb:	48 89 d9             	mov    %rbx,%rcx
+   1401469be:	ff d0                	call   *%rax
+   1401469c0:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   1401469c7:	00 
+   1401469c8:	48 85 c0             	test   %rax,%rax
+   1401469cb:	74 0a                	je     1401469d7 <_ZN5Shell15buildFilesPanelEv+0x1377>
+   1401469cd:	f0 83 28 01          	lock subl $0x1,(%rax)
+   1401469d1:	0f 84 e2 0a 00 00    	je     1401474b9 <_ZN5Shell15buildFilesPanelEv+0x1e59>
+   1401469d7:	48 8b 05 42 f9 25 01 	mov    0x125f942(%rip),%rax        # 1413a6320 <__imp__ZN15QAbstractButton7clickedEb>
+   1401469de:	b9 18 00 00 00       	mov    $0x18,%ecx
+   1401469e3:	48 c7 84 24 88 01 00 	movq   $0x0,0x188(%rsp)
+   1401469ea:	00 00 00 00 00 
+   1401469ef:	48 89 84 24 80 01 00 	mov    %rax,0x180(%rsp)
+   1401469f6:	00 
+   1401469f7:	e8 b4 81 c0 00       	call   140d4ebb0 <_Znwy>
+   1401469fc:	4d 89 f8             	mov    %r15,%r8
+   1401469ff:	4d 89 f1             	mov    %r14,%r9
+   140146a02:	48 89 e9             	mov    %rbp,%rcx
+   140146a05:	48 8d 15 e4 95 ff ff 	lea    -0x6a1c(%rip),%rdx        # 14013fff0 <_ZN9QtPrivate15QCallableObjectIZN5Shell15buildFilesPanelEvEUlvE7_NS_4ListIJEEEvE4implEiPNS_15QSlotObjectBaseEP7QObjectPPvPb>
+   140146a0c:	c7 00 01 00 00 00    	movl   $0x1,(%rax)
+   140146a12:	48 89 50 08          	mov    %rdx,0x8(%rax)
+   140146a16:	48 8b 15 f3 f8 25 01 	mov    0x125f8f3(%rip),%rdx        # 1413a6310 <__imp__ZN15QAbstractButton16staticMetaObjectE>
+   140146a1d:	4c 89 70 10          	mov    %r14,0x10(%rax)
+   140146a21:	48 89 44 24 28       	mov    %rax,0x28(%rsp)
+   140146a26:	48 8b 84 24 80 00 00 	mov    0x80(%rsp),%rax
+   140146a2d:	00 
+   140146a2e:	48 c7 44 24 38 00 00 	movq   $0x0,0x38(%rsp)
+   140146a35:	00 00 
+   140146a37:	48 89 54 24 40       	mov    %rdx,0x40(%rsp)
+   140146a3c:	48 89 da             	mov    %rbx,%rdx
+   140146a3f:	c7 44 24 30 00 00 00 	movl   $0x0,0x30(%rsp)
+   140146a46:	00 
+   140146a47:	48 c7 44 24 20 00 00 	movq   $0x0,0x20(%rsp)
+   140146a4e:	00 00 
+   140146a50:	ff d0                	call   *%rax
+   140146a52:	48 8b 44 24 78       	mov    0x78(%rsp),%rax
+   140146a57:	48 89 e9             	mov    %rbp,%rcx
+   140146a5a:	ff d0                	call   *%rax
+   140146a5c:	66 0f ef c0          	pxor   %xmm0,%xmm0
+   140146a60:	49 89 d8             	mov    %rbx,%r8
+   140146a63:	4c 89 fa             	mov    %r15,%rdx
+   140146a66:	48 8b 84 24 88 00 00 	mov    0x88(%rsp),%rax
+   140146a6d:	00 
+   140146a6e:	0f 29 84 24 80 01 00 	movaps %xmm0,0x180(%rsp)
+   140146a75:	00 
+   140146a76:	48 89 f1             	mov    %rsi,%rcx
+   140146a79:	48 c7 84 24 90 01 00 	movq   $0x0,0x190(%rsp)
+   140146a80:	00 00 00 00 00 
+   140146a85:	ff d0                	call   *%rax
+   140146a87:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140146a8e:	00 
+   140146a8f:	48 85 c0             	test   %rax,%rax
+   140146a92:	74 0a                	je     140146a9e <_ZN5Shell15buildFilesPanelEv+0x143e>
+   140146a94:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140146a98:	0f 84 09 0a 00 00    	je     1401474a7 <_ZN5Shell15buildFilesPanelEv+0x1e47>
+   140146a9e:	48 89 fa             	mov    %rdi,%rdx
+   140146aa1:	48 8b bc 24 b0 00 00 	mov    0xb0(%rsp),%rdi
+   140146aa8:	00 
+   140146aa9:	45 31 c9             	xor    %r9d,%r9d
+   140146aac:	45 31 c0             	xor    %r8d,%r8d
+   140146aaf:	48 8b 84 24 b8 00 00 	mov    0xb8(%rsp),%rax
+   140146ab6:	00 
+   140146ab7:	48 89 f9             	mov    %rdi,%rcx
+   140146aba:	ff d0                	call   *%rax
+   140146abc:	ba 01 00 00 00       	mov    $0x1,%edx
+   140146ac1:	48 89 f9             	mov    %rdi,%rcx
+   140146ac4:	ff 15 e6 ef 25 01    	call   *0x125efe6(%rip)        # 1413a5ab0 <__imp__ZN10QBoxLayout10addStretchEi>
+   140146aca:	b9 28 00 00 00       	mov    $0x28,%ecx
+   140146acf:	e8 dc 80 c0 00       	call   140d4ebb0 <_Znwy>
+   140146ad4:	31 d2                	xor    %edx,%edx
+   140146ad6:	48 89 c3             	mov    %rax,%rbx
+   140146ad9:	48 89 c1             	mov    %rax,%rcx
+   140146adc:	ff 15 e6 f2 25 01    	call   *0x125f2e6(%rip)        # 1413a5dc8 <__imp__ZN11QScrollAreaC1EP7QWidget>
+   140146ae2:	ba 01 00 00 00       	mov    $0x1,%edx
+   140146ae7:	48 89 d9             	mov    %rbx,%rcx
+   140146aea:	ff 15 c0 f2 25 01    	call   *0x125f2c0(%rip)        # 1413a5db0 <__imp__ZN11QScrollArea18setWidgetResizableEb>
+   140146af0:	48 8b 94 24 00 01 00 	mov    0x100(%rsp),%rdx
+   140146af7:	00 
+   140146af8:	48 89 d9             	mov    %rbx,%rcx
+   140146afb:	ff 15 bf f2 25 01    	call   *0x125f2bf(%rip)        # 1413a5dc0 <__imp__ZN11QScrollArea9setWidgetEP7QWidget>
+   140146b01:	b9 28 00 00 00       	mov    $0x28,%ecx
+   140146b06:	e8 a5 80 c0 00       	call   140d4ebb0 <_Znwy>
+   140146b0b:	4c 89 e2             	mov    %r12,%rdx
+   140146b0e:	4c 89 f9             	mov    %r15,%rcx
+   140146b11:	48 c7 84 24 10 01 00 	movq   $0x5,0x110(%rsp)
+   140146b18:	00 05 00 00 00 
+   140146b1d:	48 89 c6             	mov    %rax,%rsi
+   140146b20:	48 8d 05 fb f8 d9 00 	lea    0xd9f8fb(%rip),%rax        # 140ee6422 <.rdata+0xd02>
+   140146b27:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   140146b2e:	00 
+   140146b2f:	41 ff d5             	call   *%r13
+   140146b32:	45 31 c9             	xor    %r9d,%r9d
+   140146b35:	4d 89 f0             	mov    %r14,%r8
+   140146b38:	4c 89 fa             	mov    %r15,%rdx
+   140146b3b:	48 89 f1             	mov    %rsi,%rcx
+   140146b3e:	ff 15 2c f0 25 01    	call   *0x125f02c(%rip)        # 1413a5b70 <__imp__ZN11QDockWidgetC1ERK7QStringP7QWidget6QFlagsIN2Qt10WindowTypeEE>
+   140146b44:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140146b4b:	00 
+   140146b4c:	49 89 b6 50 17 00 00 	mov    %rsi,0x1750(%r14)
+   140146b53:	48 85 c0             	test   %rax,%rax
+   140146b56:	74 11                	je     140146b69 <_ZN5Shell15buildFilesPanelEv+0x1509>
+   140146b58:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140146b5c:	0f 84 33 09 00 00    	je     140147495 <_ZN5Shell15buildFilesPanelEv+0x1e35>
+   140146b62:	49 8b b6 50 17 00 00 	mov    0x1750(%r14),%rsi
+   140146b69:	48 8d 05 45 f1 d9 00 	lea    0xd9f145(%rip),%rax        # 140ee5cb5 <.rdata+0x595>
+   140146b70:	48 89 f1             	mov    %rsi,%rcx
+   140146b73:	48 8b 54 24 68       	mov    0x68(%rsp),%rdx
+   140146b78:	48 c7 84 24 28 01 00 	movq   $0x5,0x128(%rsp)
+   140146b7f:	00 05 00 00 00 
+   140146b84:	48 89 84 24 20 01 00 	mov    %rax,0x120(%rsp)
+   140146b8b:	00 
+   140146b8c:	48 8b 44 24 70       	mov    0x70(%rsp),%rax
+   140146b91:	ff d0                	call   *%rax
+   140146b93:	49 8b 8e 50 17 00 00 	mov    0x1750(%r14),%rcx
+   140146b9a:	48 89 da             	mov    %rbx,%rdx
+   140146b9d:	ff 15 c5 ef 25 01    	call   *0x125efc5(%rip)        # 1413a5b68 <__imp__ZN11QDockWidget9setWidgetEP7QWidget>
+   140146ba3:	ba 02 00 00 00       	mov    $0x2,%edx
+   140146ba8:	4d 8b 86 50 17 00 00 	mov    0x1750(%r14),%r8
+   140146baf:	4c 89 f1             	mov    %r14,%rcx
+   140146bb2:	ff 15 38 f1 25 01    	call   *0x125f138(%rip)        # 1413a5cf0 <__imp__ZN11QMainWindow13addDockWidgetEN2Qt14DockWidgetAreaEP11QDockWidget>
+   140146bb8:	49 8b 96 78 13 00 00 	mov    0x1378(%r14),%rdx
+   140146bbf:	48 85 d2             	test   %rdx,%rdx
+   140146bc2:	74 1d                	je     140146be1 <_ZN5Shell15buildFilesPanelEv+0x1581>
+   140146bc4:	4c 89 f1             	mov    %r14,%rcx
+   140146bc7:	4d 8b 86 50 17 00 00 	mov    0x1750(%r14),%r8
+   140146bce:	ff 15 54 f1 25 01    	call   *0x125f154(%rip)        # 1413a5d28 <__imp__ZN11QMainWindow16tabifyDockWidgetEP11QDockWidgetS1_>
+   140146bd4:	49 8b 8e 78 13 00 00 	mov    0x1378(%r14),%rcx
+   140146bdb:	ff 15 f7 fd 25 01    	call   *0x125fdf7(%rip)        # 1413a69d8 <__imp__ZN7QWidget5raiseEv>
+   140146be1:	48 8b 05 f0 01 26 01 	mov    0x12601f0(%rip),%rax        # 1413a6dd8 <__imp__ZNK11QMainWindow7menuBarEv>
+   140146be8:	4c 89 f1             	mov    %r14,%rcx
+   140146beb:	48 89 84 24 a8 00 00 	mov    %rax,0xa8(%rsp)
+   140146bf2:	00 
+   140146bf3:	ff d0                	call   *%rax
+   140146bf5:	48 8b 3d 14 06 26 01 	mov    0x1260614(%rip),%rdi        # 1413a7210 <__imp__ZNK7QWidget7actionsEv>
+   140146bfc:	48 89 e9             	mov    %rbp,%rcx
+   140146bff:	48 89 c2             	mov    %rax,%rdx
+   140146c02:	ff d7                	call   *%rdi
+   140146c04:	48 83 bc 24 70 01 00 	cmpq   $0x0,0x170(%rsp)
+   140146c0b:	00 00 
+   140146c0d:	0f 85 c0 01 00 00    	jne    140146dd3 <_ZN5Shell15buildFilesPanelEv+0x1773>
+   140146c13:	48 8b 84 24 60 01 00 	mov    0x160(%rsp),%rax
+   140146c1a:	00 
+   140146c1b:	48 85 c0             	test   %rax,%rax
+   140146c1e:	74 18                	je     140146c38 <_ZN5Shell15buildFilesPanelEv+0x15d8>
+   140146c20:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140146c24:	75 12                	jne    140146c38 <_ZN5Shell15buildFilesPanelEv+0x15d8>
+   140146c26:	48 8b 8c 24 60 01 00 	mov    0x160(%rsp),%rcx
+   140146c2d:	00 
+   140146c2e:	e8 75 6c c1 00       	call   140d5d8a8 <free>
+   140146c33:	0f 1f 44 00 00       	nopl   0x0(%rax,%rax,1)
+   140146c38:	4c 89 f1             	mov    %r14,%rcx
+   140146c3b:	48 8b 84 24 a8 00 00 	mov    0xa8(%rsp),%rax
+   140146c42:	00 
+   140146c43:	ff d0                	call   *%rax
+   140146c45:	48 89 e9             	mov    %rbp,%rcx
+   140146c48:	48 89 c2             	mov    %rax,%rdx
+   140146c4b:	ff d7                	call   *%rdi
+   140146c4d:	48 8b 84 24 60 01 00 	mov    0x160(%rsp),%rax
+   140146c54:	00 
+   140146c55:	48 85 c0             	test   %rax,%rax
+   140146c58:	74 07                	je     140146c61 <_ZN5Shell15buildFilesPanelEv+0x1601>
+   140146c5a:	8b 10                	mov    (%rax),%edx
+   140146c5c:	83 fa 01             	cmp    $0x1,%edx
+   140146c5f:	7e 18                	jle    140146c79 <_ZN5Shell15buildFilesPanelEv+0x1619>
+   140146c61:	45 31 c9             	xor    %r9d,%r9d
+   140146c64:	45 31 c0             	xor    %r8d,%r8d
+   140146c67:	31 d2                	xor    %edx,%edx
+   140146c69:	48 89 e9             	mov    %rbp,%rcx
+   140146c6c:	e8 1f 7e c7 00       	call   140dbea90 <_ZN17QArrayDataPointerIP7QActionE17reallocateAndGrowEN10QArrayData14GrowthPositionExPS2_>
+   140146c71:	48 8b 84 24 60 01 00 	mov    0x160(%rsp),%rax
+   140146c78:	00 
+   140146c79:	48 8b 94 24 68 01 00 	mov    0x168(%rsp),%rdx
+   140146c80:	00 
+   140146c81:	48 85 c0             	test   %rax,%rax
+   140146c84:	48 89 d3             	mov    %rdx,%rbx
+   140146c87:	74 07                	je     140146c90 <_ZN5Shell15buildFilesPanelEv+0x1630>
+   140146c89:	8b 00                	mov    (%rax),%eax
+   140146c8b:	83 f8 01             	cmp    $0x1,%eax
+   140146c8e:	7e 18                	jle    140146ca8 <_ZN5Shell15buildFilesPanelEv+0x1648>
+   140146c90:	45 31 c9             	xor    %r9d,%r9d
+   140146c93:	45 31 c0             	xor    %r8d,%r8d
+   140146c96:	31 d2                	xor    %edx,%edx
+   140146c98:	48 89 e9             	mov    %rbp,%rcx
+   140146c9b:	e8 f0 7d c7 00       	call   140dbea90 <_ZN17QArrayDataPointerIP7QActionE17reallocateAndGrowEN10QArrayData14GrowthPositionExPS2_>
+   140146ca0:	48 8b 94 24 68 01 00 	mov    0x168(%rsp),%rdx
+   140146ca7:	00 
+   140146ca8:	48 8b 84 24 70 01 00 	mov    0x170(%rsp),%rax
+   140146caf:	00 
+   140146cb0:	48 8b 3d 79 ea 25 01 	mov    0x125ea79(%rip),%rdi        # 1413a5730 <__imp__ZNK7QAction10menuObjectEv>
+   140146cb7:	4c 8d 2c c2          	lea    (%rdx,%rax,8),%r13
+   140146cbb:	4c 39 eb             	cmp    %r13,%rbx
+   140146cbe:	0f 84 d5 00 00 00    	je     140146d99 <_ZN5Shell15buildFilesPanelEv+0x1739>
+   140146cc4:	4c 8b 25 ad dc 25 01 	mov    0x125dcad(%rip),%r12        # 1413a4978 <__imp__ZNK11QMetaObject4castEPK7QObject>
+   140146ccb:	0f 1f 44 00 00       	nopl   0x0(%rax,%rax,1)
+   140146cd0:	48 8b 33             	mov    (%rbx),%rsi
+   140146cd3:	48 89 f1             	mov    %rsi,%rcx
+   140146cd6:	ff d7                	call   *%rdi
+   140146cd8:	48 8b 0d b9 f8 25 01 	mov    0x125f8b9(%rip),%rcx        # 1413a6598 <__imp__ZN5QMenu16staticMetaObjectE>
+   140146cdf:	48 89 c2             	mov    %rax,%rdx
+   140146ce2:	41 ff d4             	call   *%r12
+   140146ce5:	48 85 c0             	test   %rax,%rax
+   140146ce8:	0f 84 9e 00 00 00    	je     140146d8c <_ZN5Shell15buildFilesPanelEv+0x172c>
+   140146cee:	48 89 f2             	mov    %rsi,%rdx
+   140146cf1:	4c 89 f9             	mov    %r15,%rcx
+   140146cf4:	ff 15 56 ea 25 01    	call   *0x125ea56(%rip)        # 1413a5750 <__imp__ZNK7QAction4textEv>
+   140146cfa:	48 8b 8c 24 88 01 00 	mov    0x188(%rsp),%rcx
+   140146d01:	00 
+   140146d02:	c7 44 24 20 01 00 00 	movl   $0x1,0x20(%rsp)
+   140146d09:	00 
+   140146d0a:	41 b9 07 00 00 00    	mov    $0x7,%r9d
+   140146d10:	48 8b 94 24 90 01 00 	mov    0x190(%rsp),%rdx
+   140146d17:	00 
+   140146d18:	4c 8d 05 b2 f7 d9 00 	lea    0xd9f7b2(%rip),%r8        # 140ee64d1 <.rdata+0xdb1>
+   140146d1f:	48 85 c9             	test   %rcx,%rcx
+   140146d22:	48 0f 44 0d 66 d7 25 	cmove  0x125d766(%rip),%rcx        # 1413a4490 <__imp__ZN7QString6_emptyE>
+   140146d29:	01 
+   140146d2a:	ff 15 f0 d6 25 01    	call   *0x125d6f0(%rip)        # 1413a4420 <__imp__ZN7QString14compare_helperEPK5QCharxPKcxN2Qt15CaseSensitivityE>
+   140146d30:	89 c2                	mov    %eax,%edx
+   140146d32:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140146d39:	00 
+   140146d3a:	48 85 c0             	test   %rax,%rax
+   140146d3d:	74 1b                	je     140146d5a <_ZN5Shell15buildFilesPanelEv+0x16fa>
+   140146d3f:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140146d43:	75 15                	jne    140146d5a <_ZN5Shell15buildFilesPanelEv+0x16fa>
+   140146d45:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   140146d4c:	00 
+   140146d4d:	89 54 24 58          	mov    %edx,0x58(%rsp)
+   140146d51:	e8 52 6b c1 00       	call   140d5d8a8 <free>
+   140146d56:	8b 54 24 58          	mov    0x58(%rsp),%edx
+   140146d5a:	85 d2                	test   %edx,%edx
+   140146d5c:	75 2e                	jne    140146d8c <_ZN5Shell15buildFilesPanelEv+0x172c>
+   140146d5e:	48 89 f1             	mov    %rsi,%rcx
+   140146d61:	ff d7                	call   *%rdi
+   140146d63:	48 8b 0d 2e f8 25 01 	mov    0x125f82e(%rip),%rcx        # 1413a6598 <__imp__ZN5QMenu16staticMetaObjectE>
+   140146d6a:	48 89 c2             	mov    %rax,%rdx
+   140146d6d:	41 ff d4             	call   *%r12
+   140146d70:	49 8b 8e 50 17 00 00 	mov    0x1750(%r14),%rcx
+   140146d77:	48 89 c6             	mov    %rax,%rsi
+   140146d7a:	ff 15 f0 ff 25 01    	call   *0x125fff0(%rip)        # 1413a6d70 <__imp__ZNK11QDockWidget16toggleViewActionEv>
+   140146d80:	48 89 c2             	mov    %rax,%rdx
+   140146d83:	48 89 f1             	mov    %rsi,%rcx
+   140146d86:	ff 15 a4 fc 25 01    	call   *0x125fca4(%rip)        # 1413a6a30 <__imp__ZN7QWidget9addActionEP7QAction>
+   140146d8c:	48 83 c3 08          	add    $0x8,%rbx
+   140146d90:	49 39 dd             	cmp    %rbx,%r13
+   140146d93:	0f 85 37 ff ff ff    	jne    140146cd0 <_ZN5Shell15buildFilesPanelEv+0x1670>
+   140146d99:	48 8b 84 24 60 01 00 	mov    0x160(%rsp),%rax
+   140146da0:	00 
+   140146da1:	48 85 c0             	test   %rax,%rax
+   140146da4:	74 0a                	je     140146db0 <_ZN5Shell15buildFilesPanelEv+0x1750>
+   140146da6:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140146daa:	0f 84 d3 06 00 00    	je     140147483 <_ZN5Shell15buildFilesPanelEv+0x1e23>
+   140146db0:	0f 28 b4 24 a0 01 00 	movaps 0x1a0(%rsp),%xmm6
+   140146db7:	00 
+   140146db8:	4c 89 f1             	mov    %r14,%rcx
+   140146dbb:	48 81 c4 b8 01 00 00 	add    $0x1b8,%rsp
+   140146dc2:	5b                   	pop    %rbx
+   140146dc3:	5e                   	pop    %rsi
+   140146dc4:	5f                   	pop    %rdi
+   140146dc5:	5d                   	pop    %rbp
+   140146dc6:	41 5c                	pop    %r12
+   140146dc8:	41 5d                	pop    %r13
+   140146dca:	41 5e                	pop    %r14
+   140146dcc:	41 5f                	pop    %r15
+   140146dce:	e9 7d c9 ff ff       	jmp    140143750 <_ZN5Shell11renderFilesEv>
+   140146dd3:	48 8b 84 24 a8 00 00 	mov    0xa8(%rsp),%rax
+   140146dda:	00 
+   140146ddb:	4c 89 f1             	mov    %r14,%rcx
+   140146dde:	ff d0                	call   *%rax
+   140146de0:	48 89 c2             	mov    %rax,%rdx
+   140146de3:	4c 89 f9             	mov    %r15,%rcx
+   140146de6:	ff d7                	call   *%rdi
+   140146de8:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140146def:	00 
+   140146df0:	48 85 c0             	test   %rax,%rax
+   140146df3:	74 07                	je     140146dfc <_ZN5Shell15buildFilesPanelEv+0x179c>
+   140146df5:	8b 00                	mov    (%rax),%eax
+   140146df7:	83 f8 01             	cmp    $0x1,%eax
+   140146dfa:	7e 10                	jle    140146e0c <_ZN5Shell15buildFilesPanelEv+0x17ac>
+   140146dfc:	45 31 c9             	xor    %r9d,%r9d
+   140146dff:	45 31 c0             	xor    %r8d,%r8d
+   140146e02:	31 d2                	xor    %edx,%edx
+   140146e04:	4c 89 f9             	mov    %r15,%rcx
+   140146e07:	e8 84 7c c7 00       	call   140dbea90 <_ZN17QArrayDataPointerIP7QActionE17reallocateAndGrowEN10QArrayData14GrowthPositionExPS2_>
+   140146e0c:	48 8b 84 24 88 01 00 	mov    0x188(%rsp),%rax
+   140146e13:	00 
+   140146e14:	48 8b 08             	mov    (%rax),%rcx
+   140146e17:	ff 15 13 e9 25 01    	call   *0x125e913(%rip)        # 1413a5730 <__imp__ZNK7QAction10menuObjectEv>
+   140146e1d:	48 8b 0d 74 f7 25 01 	mov    0x125f774(%rip),%rcx        # 1413a6598 <__imp__ZN5QMenu16staticMetaObjectE>
+   140146e24:	48 89 c2             	mov    %rax,%rdx
+   140146e27:	ff 15 4b db 25 01    	call   *0x125db4b(%rip)        # 1413a4978 <__imp__ZNK11QMetaObject4castEPK7QObject>
+   140146e2d:	48 89 44 24 58       	mov    %rax,0x58(%rsp)
+   140146e32:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140146e39:	00 
+   140146e3a:	48 85 c0             	test   %rax,%rax
+   140146e3d:	74 0a                	je     140146e49 <_ZN5Shell15buildFilesPanelEv+0x17e9>
+   140146e3f:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140146e43:	0f 84 dc 08 00 00    	je     140147725 <_ZN5Shell15buildFilesPanelEv+0x20c5>
+   140146e49:	48 8b 84 24 60 01 00 	mov    0x160(%rsp),%rax
+   140146e50:	00 
+   140146e51:	48 85 c0             	test   %rax,%rax
+   140146e54:	74 0a                	je     140146e60 <_ZN5Shell15buildFilesPanelEv+0x1800>
+   140146e56:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140146e5a:	0f 84 d7 08 00 00    	je     140147737 <_ZN5Shell15buildFilesPanelEv+0x20d7>
+   140146e60:	48 8b 74 24 58       	mov    0x58(%rsp),%rsi
+   140146e65:	48 85 f6             	test   %rsi,%rsi
+   140146e68:	0f 84 ca fd ff ff    	je     140146c38 <_ZN5Shell15buildFilesPanelEv+0x15d8>
+   140146e6e:	48 89 f2             	mov    %rsi,%rdx
+   140146e71:	48 89 e9             	mov    %rbp,%rcx
+   140146e74:	ff d7                	call   *%rdi
+   140146e76:	48 83 bc 24 70 01 00 	cmpq   $0x0,0x170(%rsp)
+   140146e7d:	00 00 
+   140146e7f:	0f 84 1a 08 00 00    	je     14014769f <_ZN5Shell15buildFilesPanelEv+0x203f>
+   140146e85:	48 89 f2             	mov    %rsi,%rdx
+   140146e88:	4c 89 f9             	mov    %r15,%rcx
+   140146e8b:	ff d7                	call   *%rdi
+   140146e8d:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140146e94:	00 
+   140146e95:	48 85 c0             	test   %rax,%rax
+   140146e98:	74 07                	je     140146ea1 <_ZN5Shell15buildFilesPanelEv+0x1841>
+   140146e9a:	8b 10                	mov    (%rax),%edx
+   140146e9c:	83 fa 01             	cmp    $0x1,%edx
+   140146e9f:	7e 18                	jle    140146eb9 <_ZN5Shell15buildFilesPanelEv+0x1859>
+   140146ea1:	45 31 c9             	xor    %r9d,%r9d
+   140146ea4:	45 31 c0             	xor    %r8d,%r8d
+   140146ea7:	31 d2                	xor    %edx,%edx
+   140146ea9:	4c 89 f9             	mov    %r15,%rcx
+   140146eac:	e8 df 7b c7 00       	call   140dbea90 <_ZN17QArrayDataPointerIP7QActionE17reallocateAndGrowEN10QArrayData14GrowthPositionExPS2_>
+   140146eb1:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140146eb8:	00 
+   140146eb9:	48 8b 8c 24 90 01 00 	mov    0x190(%rsp),%rcx
+   140146ec0:	00 
+   140146ec1:	48 85 c0             	test   %rax,%rax
+   140146ec4:	48 8b 94 24 88 01 00 	mov    0x188(%rsp),%rdx
+   140146ecb:	00 
+   140146ecc:	48 8b 74 ca f8       	mov    -0x8(%rdx,%rcx,8),%rsi
+   140146ed1:	48 89 74 24 60       	mov    %rsi,0x60(%rsp)
+   140146ed6:	74 18                	je     140146ef0 <_ZN5Shell15buildFilesPanelEv+0x1890>
+   140146ed8:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140146edc:	75 12                	jne    140146ef0 <_ZN5Shell15buildFilesPanelEv+0x1890>
+   140146ede:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   140146ee5:	00 
+   140146ee6:	e8 bd 69 c1 00       	call   140d5d8a8 <free>
+   140146eeb:	0f 1f 44 00 00       	nopl   0x0(%rax,%rax,1)
+   140146ef0:	48 8b 84 24 60 01 00 	mov    0x160(%rsp),%rax
+   140146ef7:	00 
+   140146ef8:	48 85 c0             	test   %rax,%rax
+   140146efb:	74 0a                	je     140146f07 <_ZN5Shell15buildFilesPanelEv+0x18a7>
+   140146efd:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140146f01:	0f 84 0c 08 00 00    	je     140147713 <_ZN5Shell15buildFilesPanelEv+0x20b3>
+   140146f07:	b9 10 00 00 00       	mov    $0x10,%ecx
+   140146f0c:	e8 9f 7c c0 00       	call   140d4ebb0 <_Znwy>
+   140146f11:	4c 89 f2             	mov    %r14,%rdx
+   140146f14:	48 89 c3             	mov    %rax,%rbx
+   140146f17:	48 89 c1             	mov    %rax,%rcx
+   140146f1a:	ff 15 a0 e3 25 01    	call   *0x125e3a0(%rip)        # 1413a52c0 <__imp__ZN7QActionC1EP7QObject>
+   140146f20:	48 89 d9             	mov    %rbx,%rcx
+   140146f23:	ba 01 00 00 00       	mov    $0x1,%edx
+   140146f28:	ff 15 5a e3 25 01    	call   *0x125e35a(%rip)        # 1413a5288 <__imp__ZN7QAction12setSeparatorEb>
+   140146f2e:	48 8b 05 23 f9 25 01 	mov    0x125f923(%rip),%rax        # 1413a6858 <__imp__ZN7QWidget12insertActionEP7QActionS1_>
+   140146f35:	49 89 d8             	mov    %rbx,%r8
+   140146f38:	48 8b 54 24 60       	mov    0x60(%rsp),%rdx
+   140146f3d:	48 8b 4c 24 58       	mov    0x58(%rsp),%rcx
+   140146f42:	48 89 84 24 88 00 00 	mov    %rax,0x88(%rsp)
+   140146f49:	00 
+   140146f4a:	ff d0                	call   *%rax
+   140146f4c:	b9 10 00 00 00       	mov    $0x10,%ecx
+   140146f51:	e8 5a 7c c0 00       	call   140d4ebb0 <_Znwy>
+   140146f56:	4c 89 e2             	mov    %r12,%rdx
+   140146f59:	4c 89 f9             	mov    %r15,%rcx
+   140146f5c:	48 c7 84 24 10 01 00 	movq   $0x12,0x110(%rsp)
+   140146f63:	00 12 00 00 00 
+   140146f68:	48 89 c3             	mov    %rax,%rbx
+   140146f6b:	48 8d 05 b6 f4 d9 00 	lea    0xd9f4b6(%rip),%rax        # 140ee6428 <.rdata+0xd08>
+   140146f72:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   140146f79:	00 
+   140146f7a:	41 ff d5             	call   *%r13
+   140146f7d:	48 8b 05 44 e3 25 01 	mov    0x125e344(%rip),%rax        # 1413a52c8 <__imp__ZN7QActionC1ERK7QStringP7QObject>
+   140146f84:	4d 89 f0             	mov    %r14,%r8
+   140146f87:	4c 89 fa             	mov    %r15,%rdx
+   140146f8a:	48 89 d9             	mov    %rbx,%rcx
+   140146f8d:	48 89 84 24 a0 00 00 	mov    %rax,0xa0(%rsp)
+   140146f94:	00 
+   140146f95:	ff d0                	call   *%rax
+   140146f97:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140146f9e:	00 
+   140146f9f:	48 85 c0             	test   %rax,%rax
+   140146fa2:	74 0a                	je     140146fae <_ZN5Shell15buildFilesPanelEv+0x194e>
+   140146fa4:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140146fa8:	0f 84 53 07 00 00    	je     140147701 <_ZN5Shell15buildFilesPanelEv+0x20a1>
+   140146fae:	48 8d 05 86 f4 d9 00 	lea    0xd9f486(%rip),%rax        # 140ee643b <.rdata+0xd1b>
+   140146fb5:	48 89 d9             	mov    %rbx,%rcx
+   140146fb8:	48 8b 54 24 68       	mov    0x68(%rsp),%rdx
+   140146fbd:	48 c7 84 24 28 01 00 	movq   $0x13,0x128(%rsp)
+   140146fc4:	00 13 00 00 00 
+   140146fc9:	48 89 84 24 20 01 00 	mov    %rax,0x120(%rsp)
+   140146fd0:	00 
+   140146fd1:	48 8b 44 24 70       	mov    0x70(%rsp),%rax
+   140146fd6:	48 8d 35 c3 b8 cd 00 	lea    0xcdb8c3(%rip),%rsi        # 140e228a0 <_ZN9QtPrivate15QCallableObjectIM15QAbstractButtonFvvENS_4ListIJEEEvE4implEiPNS_15QSlotObjectBaseEP7QObjectPPvPb>
+   140146fdd:	ff d0                	call   *%rax
+   140146fdf:	48 8b 05 32 f3 25 01 	mov    0x125f332(%rip),%rax        # 1413a6318 <__imp__ZN15QAbstractButton5clickEv>
+   140146fe6:	b9 20 00 00 00       	mov    $0x20,%ecx
+   140146feb:	48 c7 84 24 68 01 00 	movq   $0x0,0x168(%rsp)
+   140146ff2:	00 00 00 00 00 
+   140146ff7:	48 c7 84 24 88 01 00 	movq   $0x0,0x188(%rsp)
+   140146ffe:	00 00 00 00 00 
+   140147003:	48 89 84 24 60 01 00 	mov    %rax,0x160(%rsp)
+   14014700a:	00 
+   14014700b:	48 8b 05 a6 e2 25 01 	mov    0x125e2a6(%rip),%rax        # 1413a52b8 <__imp__ZN7QAction9triggeredEb>
+   140147012:	48 89 84 24 80 01 00 	mov    %rax,0x180(%rsp)
+   140147019:	00 
+   14014701a:	e8 91 7b c0 00       	call   140d4ebb0 <_Znwy>
+   14014701f:	48 8b 15 6a e2 25 01 	mov    0x125e26a(%rip),%rdx        # 1413a5290 <__imp__ZN7QAction16staticMetaObjectE>
+   140147026:	48 89 b4 24 98 00 00 	mov    %rsi,0x98(%rsp)
+   14014702d:	00 
+   14014702e:	4d 89 f8             	mov    %r15,%r8
+   140147031:	66 0f 6f 94 24 60 01 	movdqa 0x160(%rsp),%xmm2
+   140147038:	00 00 
+   14014703a:	48 89 70 08          	mov    %rsi,0x8(%rax)
+   14014703e:	48 8d b4 24 38 01 00 	lea    0x138(%rsp),%rsi
+   140147045:	00 
+   140147046:	c7 00 01 00 00 00    	movl   $0x1,(%rax)
+   14014704c:	4c 8b 8c 24 c0 00 00 	mov    0xc0(%rsp),%r9
+   140147053:	00 
+   140147054:	48 89 f1             	mov    %rsi,%rcx
+   140147057:	0f 11 50 10          	movups %xmm2,0x10(%rax)
+   14014705b:	48 89 54 24 40       	mov    %rdx,0x40(%rsp)
+   140147060:	48 89 da             	mov    %rbx,%rdx
+   140147063:	48 89 44 24 28       	mov    %rax,0x28(%rsp)
+   140147068:	48 8b 84 24 80 00 00 	mov    0x80(%rsp),%rax
+   14014706f:	00 
+   140147070:	48 c7 44 24 38 00 00 	movq   $0x0,0x38(%rsp)
+   140147077:	00 00 
+   140147079:	c7 44 24 30 00 00 00 	movl   $0x0,0x30(%rsp)
+   140147080:	00 
+   140147081:	48 89 6c 24 20       	mov    %rbp,0x20(%rsp)
+   140147086:	ff d0                	call   *%rax
+   140147088:	48 8b 44 24 78       	mov    0x78(%rsp),%rax
+   14014708d:	48 89 f1             	mov    %rsi,%rcx
+   140147090:	ff d0                	call   *%rax
+   140147092:	48 8b 54 24 60       	mov    0x60(%rsp),%rdx
+   140147097:	49 89 d8             	mov    %rbx,%r8
+   14014709a:	48 8b 4c 24 58       	mov    0x58(%rsp),%rcx
+   14014709f:	48 8b 84 24 88 00 00 	mov    0x88(%rsp),%rax
+   1401470a6:	00 
+   1401470a7:	ff d0                	call   *%rax
+   1401470a9:	b9 10 00 00 00       	mov    $0x10,%ecx
+   1401470ae:	e8 fd 7a c0 00       	call   140d4ebb0 <_Znwy>
+   1401470b3:	4c 89 e2             	mov    %r12,%rdx
+   1401470b6:	4c 89 f9             	mov    %r15,%rcx
+   1401470b9:	48 c7 84 24 10 01 00 	movq   $0x12,0x110(%rsp)
+   1401470c0:	00 12 00 00 00 
+   1401470c5:	48 89 c3             	mov    %rax,%rbx
+   1401470c8:	48 8d 05 80 f3 d9 00 	lea    0xd9f380(%rip),%rax        # 140ee644f <.rdata+0xd2f>
+   1401470cf:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   1401470d6:	00 
+   1401470d7:	41 ff d5             	call   *%r13
+   1401470da:	48 8b 84 24 a0 00 00 	mov    0xa0(%rsp),%rax
+   1401470e1:	00 
+   1401470e2:	4d 89 f0             	mov    %r14,%r8
+   1401470e5:	4c 89 fa             	mov    %r15,%rdx
+   1401470e8:	48 89 d9             	mov    %rbx,%rcx
+   1401470eb:	ff d0                	call   *%rax
+   1401470ed:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   1401470f4:	00 
+   1401470f5:	48 85 c0             	test   %rax,%rax
+   1401470f8:	74 0a                	je     140147104 <_ZN5Shell15buildFilesPanelEv+0x1aa4>
+   1401470fa:	f0 83 28 01          	lock subl $0x1,(%rax)
+   1401470fe:	0f 84 eb 05 00 00    	je     1401476ef <_ZN5Shell15buildFilesPanelEv+0x208f>
+   140147104:	48 8d 05 57 f3 d9 00 	lea    0xd9f357(%rip),%rax        # 140ee6462 <.rdata+0xd42>
+   14014710b:	48 89 d9             	mov    %rbx,%rcx
+   14014710e:	48 8b 54 24 68       	mov    0x68(%rsp),%rdx
+   140147113:	48 c7 84 24 28 01 00 	movq   $0x13,0x128(%rsp)
+   14014711a:	00 13 00 00 00 
+   14014711f:	48 89 84 24 20 01 00 	mov    %rax,0x120(%rsp)
+   140147126:	00 
+   140147127:	48 8b 44 24 70       	mov    0x70(%rsp),%rax
+   14014712c:	ff d0                	call   *%rax
+   14014712e:	48 8b 05 e3 f1 25 01 	mov    0x125f1e3(%rip),%rax        # 1413a6318 <__imp__ZN15QAbstractButton5clickEv>
+   140147135:	b9 20 00 00 00       	mov    $0x20,%ecx
+   14014713a:	48 c7 84 24 68 01 00 	movq   $0x0,0x168(%rsp)
+   140147141:	00 00 00 00 00 
+   140147146:	48 c7 84 24 88 01 00 	movq   $0x0,0x188(%rsp)
+   14014714d:	00 00 00 00 00 
+   140147152:	48 89 84 24 60 01 00 	mov    %rax,0x160(%rsp)
+   140147159:	00 
+   14014715a:	48 8b 05 57 e1 25 01 	mov    0x125e157(%rip),%rax        # 1413a52b8 <__imp__ZN7QAction9triggeredEb>
+   140147161:	48 89 84 24 80 01 00 	mov    %rax,0x180(%rsp)
+   140147168:	00 
+   140147169:	e8 42 7a c0 00       	call   140d4ebb0 <_Znwy>
+   14014716e:	48 8b 94 24 98 00 00 	mov    0x98(%rsp),%rdx
+   140147175:	00 
+   140147176:	4d 89 f8             	mov    %r15,%r8
+   140147179:	48 89 f1             	mov    %rsi,%rcx
+   14014717c:	66 0f 6f 9c 24 60 01 	movdqa 0x160(%rsp),%xmm3
+   140147183:	00 00 
+   140147185:	c7 00 01 00 00 00    	movl   $0x1,(%rax)
+   14014718b:	4c 8b 8c 24 f0 00 00 	mov    0xf0(%rsp),%r9
+   140147192:	00 
+   140147193:	0f 11 58 10          	movups %xmm3,0x10(%rax)
+   140147197:	48 89 50 08          	mov    %rdx,0x8(%rax)
+   14014719b:	48 8b 15 ee e0 25 01 	mov    0x125e0ee(%rip),%rdx        # 1413a5290 <__imp__ZN7QAction16staticMetaObjectE>
+   1401471a2:	48 89 44 24 28       	mov    %rax,0x28(%rsp)
+   1401471a7:	48 8b 84 24 80 00 00 	mov    0x80(%rsp),%rax
+   1401471ae:	00 
+   1401471af:	48 c7 44 24 38 00 00 	movq   $0x0,0x38(%rsp)
+   1401471b6:	00 00 
+   1401471b8:	c7 44 24 30 00 00 00 	movl   $0x0,0x30(%rsp)
+   1401471bf:	00 
+   1401471c0:	48 89 54 24 40       	mov    %rdx,0x40(%rsp)
+   1401471c5:	48 89 da             	mov    %rbx,%rdx
+   1401471c8:	48 89 6c 24 20       	mov    %rbp,0x20(%rsp)
+   1401471cd:	ff d0                	call   *%rax
+   1401471cf:	48 8b 44 24 78       	mov    0x78(%rsp),%rax
+   1401471d4:	48 89 f1             	mov    %rsi,%rcx
+   1401471d7:	ff d0                	call   *%rax
+   1401471d9:	48 8b 54 24 60       	mov    0x60(%rsp),%rdx
+   1401471de:	49 89 d8             	mov    %rbx,%r8
+   1401471e1:	48 8b 4c 24 58       	mov    0x58(%rsp),%rcx
+   1401471e6:	48 8b 84 24 88 00 00 	mov    0x88(%rsp),%rax
+   1401471ed:	00 
+   1401471ee:	ff d0                	call   *%rax
+   1401471f0:	b9 10 00 00 00       	mov    $0x10,%ecx
+   1401471f5:	e8 b6 79 c0 00       	call   140d4ebb0 <_Znwy>
+   1401471fa:	4c 89 e2             	mov    %r12,%rdx
+   1401471fd:	4c 89 f9             	mov    %r15,%rcx
+   140147200:	48 c7 84 24 10 01 00 	movq   $0x12,0x110(%rsp)
+   140147207:	00 12 00 00 00 
+   14014720c:	48 89 c3             	mov    %rax,%rbx
+   14014720f:	48 8d 05 60 f2 d9 00 	lea    0xd9f260(%rip),%rax        # 140ee6476 <.rdata+0xd56>
+   140147216:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   14014721d:	00 
+   14014721e:	41 ff d5             	call   *%r13
+   140147221:	48 8b 84 24 a0 00 00 	mov    0xa0(%rsp),%rax
+   140147228:	00 
+   140147229:	4d 89 f0             	mov    %r14,%r8
+   14014722c:	4c 89 fa             	mov    %r15,%rdx
+   14014722f:	48 89 d9             	mov    %rbx,%rcx
+   140147232:	ff d0                	call   *%rax
+   140147234:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   14014723b:	00 
+   14014723c:	48 85 c0             	test   %rax,%rax
+   14014723f:	74 0a                	je     14014724b <_ZN5Shell15buildFilesPanelEv+0x1beb>
+   140147241:	f0 83 28 01          	lock subl $0x1,(%rax)
+   140147245:	0f 84 92 04 00 00    	je     1401476dd <_ZN5Shell15buildFilesPanelEv+0x207d>
+   14014724b:	48 8d 05 37 f2 d9 00 	lea    0xd9f237(%rip),%rax        # 140ee6489 <.rdata+0xd69>
+   140147252:	48 89 d9             	mov    %rbx,%rcx
+   140147255:	48 8b 54 24 68       	mov    0x68(%rsp),%rdx
+   14014725a:	48 c7 84 24 28 01 00 	movq   $0x13,0x128(%rsp)
+   140147261:	00 13 00 00 00 
+   140147266:	48 89 84 24 20 01 00 	mov    %rax,0x120(%rsp)
+   14014726d:	00 
+   14014726e:	48 8b 44 24 70       	mov    0x70(%rsp),%rax
+   140147273:	ff d0                	call   *%rax
+   140147275:	48 8b 05 9c f0 25 01 	mov    0x125f09c(%rip),%rax        # 1413a6318 <__imp__ZN15QAbstractButton5clickEv>
+   14014727c:	b9 20 00 00 00       	mov    $0x20,%ecx
+   140147281:	48 c7 84 24 68 01 00 	movq   $0x0,0x168(%rsp)
+   140147288:	00 00 00 00 00 
+   14014728d:	48 c7 84 24 88 01 00 	movq   $0x0,0x188(%rsp)
+   140147294:	00 00 00 00 00 
+   140147299:	48 89 84 24 60 01 00 	mov    %rax,0x160(%rsp)
+   1401472a0:	00 
+   1401472a1:	48 8b 05 10 e0 25 01 	mov    0x125e010(%rip),%rax        # 1413a52b8 <__imp__ZN7QAction9triggeredEb>
+   1401472a8:	48 89 84 24 80 01 00 	mov    %rax,0x180(%rsp)
+   1401472af:	00 
+   1401472b0:	e8 fb 78 c0 00       	call   140d4ebb0 <_Znwy>
+   1401472b5:	48 8b 94 24 98 00 00 	mov    0x98(%rsp),%rdx
+   1401472bc:	00 
+   1401472bd:	4d 89 f8             	mov    %r15,%r8
+   1401472c0:	48 89 f1             	mov    %rsi,%rcx
+   1401472c3:	66 0f 6f a4 24 60 01 	movdqa 0x160(%rsp),%xmm4
+   1401472ca:	00 00 
+   1401472cc:	c7 00 01 00 00 00    	movl   $0x1,(%rax)
+   1401472d2:	4c 8b 8c 24 f8 00 00 	mov    0xf8(%rsp),%r9
+   1401472d9:	00 
+   1401472da:	0f 11 60 10          	movups %xmm4,0x10(%rax)
+   1401472de:	48 89 50 08          	mov    %rdx,0x8(%rax)
+   1401472e2:	48 8b 15 a7 df 25 01 	mov    0x125dfa7(%rip),%rdx        # 1413a5290 <__imp__ZN7QAction16staticMetaObjectE>
+   1401472e9:	48 89 44 24 28       	mov    %rax,0x28(%rsp)
+   1401472ee:	48 8b 84 24 80 00 00 	mov    0x80(%rsp),%rax
+   1401472f5:	00 
+   1401472f6:	48 c7 44 24 38 00 00 	movq   $0x0,0x38(%rsp)
+   1401472fd:	00 00 
+   1401472ff:	c7 44 24 30 00 00 00 	movl   $0x0,0x30(%rsp)
+   140147306:	00 
+   140147307:	48 89 54 24 40       	mov    %rdx,0x40(%rsp)
+   14014730c:	48 89 da             	mov    %rbx,%rdx
+   14014730f:	48 89 6c 24 20       	mov    %rbp,0x20(%rsp)
+   140147314:	ff d0                	call   *%rax
+   140147316:	48 8b 44 24 78       	mov    0x78(%rsp),%rax
+   14014731b:	48 89 f1             	mov    %rsi,%rcx
+   14014731e:	ff d0                	call   *%rax
+   140147320:	48 8b 54 24 60       	mov    0x60(%rsp),%rdx
+   140147325:	49 89 d8             	mov    %rbx,%r8
+   140147328:	48 8b 4c 24 58       	mov    0x58(%rsp),%rcx
+   14014732d:	48 8b 84 24 88 00 00 	mov    0x88(%rsp),%rax
+   140147334:	00 
+   140147335:	ff d0                	call   *%rax
+   140147337:	b9 10 00 00 00       	mov    $0x10,%ecx
+   14014733c:	e8 6f 78 c0 00       	call   140d4ebb0 <_Znwy>
+   140147341:	4c 89 e2             	mov    %r12,%rdx
+   140147344:	4c 89 f9             	mov    %r15,%rcx
+   140147347:	48 c7 84 24 10 01 00 	movq   $0x19,0x110(%rsp)
+   14014734e:	00 19 00 00 00 
+   140147353:	48 89 c3             	mov    %rax,%rbx
+   140147356:	48 8d 05 40 f1 d9 00 	lea    0xd9f140(%rip),%rax        # 140ee649d <.rdata+0xd7d>
+   14014735d:	48 89 84 24 18 01 00 	mov    %rax,0x118(%rsp)
+   140147364:	00 
+   140147365:	41 ff d5             	call   *%r13
+   140147368:	48 8b 84 24 a0 00 00 	mov    0xa0(%rsp),%rax
+   14014736f:	00 
+   140147370:	4d 89 f0             	mov    %r14,%r8
+   140147373:	4c 89 fa             	mov    %r15,%rdx
+   140147376:	48 89 d9             	mov    %rbx,%rcx
+   140147379:	ff d0                	call   *%rax
+   14014737b:	48 8b 84 24 80 01 00 	mov    0x180(%rsp),%rax
+   140147382:	00 
+   140147383:	48 85 c0             	test   %rax,%rax
+   140147386:	74 0a                	je     140147392 <_ZN5Shell15buildFilesPanelEv+0x1d32>
+   140147388:	f0 83 28 01          	lock subl $0x1,(%rax)
+   14014738c:	0f 84 39 03 00 00    	je     1401476cb <_ZN5Shell15buildFilesPanelEv+0x206b>
+   140147392:	48 8d 05 1e f1 d9 00 	lea    0xd9f11e(%rip),%rax        # 140ee64b7 <.rdata+0xd97>
+   140147399:	48 89 d9             	mov    %rbx,%rcx
+   14014739c:	48 8b 54 24 68       	mov    0x68(%rsp),%rdx
+   1401473a1:	48 c7 84 24 28 01 00 	movq   $0x19,0x128(%rsp)
+   1401473a8:	00 19 00 00 00 
+   1401473ad:	48 89 84 24 20 01 00 	mov    %rax,0x120(%rsp)
+   1401473b4:	00 
+   1401473b5:	48 8b 44 24 70       	mov    0x70(%rsp),%rax
+   1401473ba:	ff d0                	call   *%rax
+   1401473bc:	48 8b 05 55 ef 25 01 	mov    0x125ef55(%rip),%rax        # 1413a6318 <__imp__ZN15QAbstractButton5clickEv>
+   1401473c3:	b9 20 00 00 00       	mov    $0x20,%ecx
+   1401473c8:	48 c7 84 24 68 01 00 	movq   $0x0,0x168(%rsp)
+   1401473cf:	00 00 00 00 00 
+   1401473d4:	48 c7 84 24 88 01 00 	movq   $0x0,0x188(%rsp)
+   1401473db:	00 00 00 00 00 
+   1401473e0:	48 89 84 24 60 01 00 	mov    %rax,0x160(%rsp)
+   1401473e7:	00 
+   1401473e8:	48 8b 05 c9 de 25 01 	mov    0x125dec9(%rip),%rax        # 1413a52b8 <__imp__ZN7QAction9triggeredEb>
+   1401473ef:	48 89 84 24 80 01 00 	mov    %rax,0x180(%rsp)
+   1401473f6:	00 
+   1401473f7:	e8 b4 77 c0 00       	call   140d4ebb0 <_Znwy>
+   1401473fc:	48 8b 94 24 98 00 00 	mov    0x98(%rsp),%rdx
+   140147403:	00 
+   140147404:	4d 89 f8             	mov    %r15,%r8
+   140147407:	48 89 f1             	mov    %rsi,%rcx
+   14014740a:	66 0f 6f ac 24 60 01 	movdqa 0x160(%rsp),%xmm5
+   140147411:	00 00 
+   140147413:	c7 00 01 00 00 00    	movl   $0x1,(%rax)
+   140147419:	4c 8b 8c 24 90 00 00 	mov    0x90(%rsp),%r9
+   140147420:	00 
+   140147421:	0f 11 68 10          	movups %xmm5,0x10(%rax)
+   140147425:	48 89 50 08          	mov    %rdx,0x8(%rax)
+   140147429:	48 8b 15 60 de 25 01 	mov    0x125de60(%rip),%rdx        # 1413a5290 <__imp__ZN7QAction16staticMetaObjectE>
+   140147430:	48 89 44 24 28       	mov    %rax,0x28(%rsp)
+   140147435:	48 8b 84 24 80 00 00 	mov    0x80(%rsp),%rax
+   14014743c:	00 
+   14014743d:	48 c7 44 24 38 00 00 	movq   $0x0,0x38(%rsp)
+   140147444:	00 00 
+   140147446:	c7 44 24 30 00 00 00 	movl   $0x0,0x30(%rsp)
+   14014744d:	00 
+   14014744e:	48 89 54 24 40       	mov    %rdx,0x40(%rsp)
+   140147453:	48 89 da             	mov    %rbx,%rdx
+   140147456:	48 89 6c 24 20       	mov    %rbp,0x20(%rsp)
+   14014745b:	ff d0                	call   *%rax
+   14014745d:	48 8b 44 24 78       	mov    0x78(%rsp),%rax
+   140147462:	48 89 f1             	mov    %rsi,%rcx
+   140147465:	ff d0                	call   *%rax
+   140147467:	48 8b 54 24 60       	mov    0x60(%rsp),%rdx
+   14014746c:	49 89 d8             	mov    %rbx,%r8
+   14014746f:	48 8b 4c 24 58       	mov    0x58(%rsp),%rcx
+   140147474:	48 8b 84 24 88 00 00 	mov    0x88(%rsp),%rax
+   14014747b:	00 
+   14014747c:	ff d0                	call   *%rax
+   14014747e:	e9 b5 f7 ff ff       	jmp    140146c38 <_ZN5Shell15buildFilesPanelEv+0x15d8>
+   140147483:	48 8b 8c 24 60 01 00 	mov    0x160(%rsp),%rcx
+   14014748a:	00 
+   14014748b:	e8 18 64 c1 00       	call   140d5d8a8 <free>
+   140147490:	e9 1b f9 ff ff       	jmp    140146db0 <_ZN5Shell15buildFilesPanelEv+0x1750>
+   140147495:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   14014749c:	00 
+   14014749d:	e8 06 64 c1 00       	call   140d5d8a8 <free>
+   1401474a2:	e9 bb f6 ff ff       	jmp    140146b62 <_ZN5Shell15buildFilesPanelEv+0x1502>
+   1401474a7:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   1401474ae:	00 
+   1401474af:	e8 f4 63 c1 00       	call   140d5d8a8 <free>
+   1401474b4:	e9 e5 f5 ff ff       	jmp    140146a9e <_ZN5Shell15buildFilesPanelEv+0x143e>
+   1401474b9:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   1401474c0:	00 
+   1401474c1:	e8 e2 63 c1 00       	call   140d5d8a8 <free>
+   1401474c6:	e9 0c f5 ff ff       	jmp    1401469d7 <_ZN5Shell15buildFilesPanelEv+0x1377>
+   1401474cb:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   1401474d2:	00 
+   1401474d3:	e8 d0 63 c1 00       	call   140d5d8a8 <free>
+   1401474d8:	e9 85 f4 ff ff       	jmp    140146962 <_ZN5Shell15buildFilesPanelEv+0x1302>
+   1401474dd:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   1401474e4:	00 
+   1401474e5:	e8 be 63 c1 00       	call   140d5d8a8 <free>
+   1401474ea:	e9 18 f4 ff ff       	jmp    140146907 <_ZN5Shell15buildFilesPanelEv+0x12a7>
+   1401474ef:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   1401474f6:	00 
+   1401474f7:	e8 ac 63 c1 00       	call   140d5d8a8 <free>
+   1401474fc:	e9 4b f3 ff ff       	jmp    14014684c <_ZN5Shell15buildFilesPanelEv+0x11ec>
+   140147501:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   140147508:	00 
+   140147509:	e8 9a 63 c1 00       	call   140d5d8a8 <free>
+   14014750e:	e9 5e f2 ff ff       	jmp    140146771 <_ZN5Shell15buildFilesPanelEv+0x1111>
+   140147513:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   14014751a:	00 
+   14014751b:	e8 88 63 c1 00       	call   140d5d8a8 <free>
+   140147520:	e9 cf f1 ff ff       	jmp    1401466f4 <_ZN5Shell15buildFilesPanelEv+0x1094>
+   140147525:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   14014752c:	00 
+   14014752d:	e8 76 63 c1 00       	call   140d5d8a8 <free>
+   140147532:	e9 3d f1 ff ff       	jmp    140146674 <_ZN5Shell15buildFilesPanelEv+0x1014>
+   140147537:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   14014753e:	00 
+   14014753f:	e8 64 63 c1 00       	call   140d5d8a8 <free>
+   140147544:	e9 b0 f0 ff ff       	jmp    1401465f9 <_ZN5Shell15buildFilesPanelEv+0xf99>
+   140147549:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   140147550:	00 
+   140147551:	e8 52 63 c1 00       	call   140d5d8a8 <free>
+   140147556:	e9 c6 ef ff ff       	jmp    140146521 <_ZN5Shell15buildFilesPanelEv+0xec1>
+   14014755b:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   140147562:	00 
+   140147563:	e8 40 63 c1 00       	call   140d5d8a8 <free>
+   140147568:	e9 3f ef ff ff       	jmp    1401464ac <_ZN5Shell15buildFilesPanelEv+0xe4c>
+   14014756d:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   140147574:	00 
+   140147575:	e8 2e 63 c1 00       	call   140d5d8a8 <free>
+   14014757a:	e9 d2 ee ff ff       	jmp    140146451 <_ZN5Shell15buildFilesPanelEv+0xdf1>
+   14014757f:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   140147586:	00 
+   140147587:	e8 1c 63 c1 00       	call   140d5d8a8 <free>
+   14014758c:	e9 c2 ed ff ff       	jmp    140146353 <_ZN5Shell15buildFilesPanelEv+0xcf3>
+   140147591:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   140147598:	00 
+   140147599:	e8 0a 63 c1 00       	call   140d5d8a8 <free>
+   14014759e:	e9 4d ed ff ff       	jmp    1401462f0 <_ZN5Shell15buildFilesPanelEv+0xc90>
+   1401475a3:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   1401475aa:	00 
+   1401475ab:	e8 f8 62 c1 00       	call   140d5d8a8 <free>
+   1401475b0:	e9 d7 eb ff ff       	jmp    14014618c <_ZN5Shell15buildFilesPanelEv+0xb2c>
+   1401475b5:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   1401475bc:	00 
+   1401475bd:	e8 e6 62 c1 00       	call   140d5d8a8 <free>
+   1401475c2:	e9 9d e9 ff ff       	jmp    140145f64 <_ZN5Shell15buildFilesPanelEv+0x904>
+   1401475c7:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   1401475ce:	00 
+   1401475cf:	e8 d4 62 c1 00       	call   140d5d8a8 <free>
+   1401475d4:	e9 0d e9 ff ff       	jmp    140145ee6 <_ZN5Shell15buildFilesPanelEv+0x886>
+   1401475d9:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   1401475e0:	00 
+   1401475e1:	e8 c2 62 c1 00       	call   140d5d8a8 <free>
+   1401475e6:	e9 02 e8 ff ff       	jmp    140145ded <_ZN5Shell15buildFilesPanelEv+0x78d>
+   1401475eb:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   1401475f2:	00 
+   1401475f3:	e8 b0 62 c1 00       	call   140d5d8a8 <free>
+   1401475f8:	e9 8d e7 ff ff       	jmp    140145d8a <_ZN5Shell15buildFilesPanelEv+0x72a>
+   1401475fd:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   140147604:	00 
+   140147605:	e8 9e 62 c1 00       	call   140d5d8a8 <free>
+   14014760a:	e9 a0 e6 ff ff       	jmp    140145caf <_ZN5Shell15buildFilesPanelEv+0x64f>
+   14014760f:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   140147616:	00 
+   140147617:	e8 8c 62 c1 00       	call   140d5d8a8 <free>
+   14014761c:	e9 11 e6 ff ff       	jmp    140145c32 <_ZN5Shell15buildFilesPanelEv+0x5d2>
+   140147621:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   140147628:	00 
+   140147629:	e8 7a 62 c1 00       	call   140d5d8a8 <free>
+   14014762e:	e9 9c e5 ff ff       	jmp    140145bcf <_ZN5Shell15buildFilesPanelEv+0x56f>
+   140147633:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   14014763a:	00 
+   14014763b:	e8 68 62 c1 00       	call   140d5d8a8 <free>
+   140147640:	e9 b7 e4 ff ff       	jmp    140145afc <_ZN5Shell15buildFilesPanelEv+0x49c>
+   140147645:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   14014764c:	00 
+   14014764d:	e8 56 62 c1 00       	call   140d5d8a8 <free>
+   140147652:	e9 30 e4 ff ff       	jmp    140145a87 <_ZN5Shell15buildFilesPanelEv+0x427>
+   140147657:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   14014765e:	00 
+   14014765f:	e8 44 62 c1 00       	call   140d5d8a8 <free>
+   140147664:	e9 c3 e3 ff ff       	jmp    140145a2c <_ZN5Shell15buildFilesPanelEv+0x3cc>
+   140147669:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   140147670:	00 
+   140147671:	e8 32 62 c1 00       	call   140d5d8a8 <free>
+   140147676:	e9 c1 e2 ff ff       	jmp    14014593c <_ZN5Shell15buildFilesPanelEv+0x2dc>
+   14014767b:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   140147682:	00 
+   140147683:	e8 20 62 c1 00       	call   140d5d8a8 <free>
+   140147688:	e9 33 e2 ff ff       	jmp    1401458c0 <_ZN5Shell15buildFilesPanelEv+0x260>
+   14014768d:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   140147694:	00 
+   140147695:	e8 0e 62 c1 00       	call   140d5d8a8 <free>
+   14014769a:	e9 9b e1 ff ff       	jmp    14014583a <_ZN5Shell15buildFilesPanelEv+0x1da>
+   14014769f:	48 c7 44 24 60 00 00 	movq   $0x0,0x60(%rsp)
+   1401476a6:	00 00 
+   1401476a8:	e9 43 f8 ff ff       	jmp    140146ef0 <_ZN5Shell15buildFilesPanelEv+0x1890>
+   1401476ad:	48 8d 0d 7c 4b 25 01 	lea    0x1254b7c(%rip),%rcx        # 14139c230 <_ZGVZN12_GLOBAL__N_113exportFormatsEvE7formats>
+   1401476b4:	e8 bf 74 c0 00       	call   140d4eb78 <__cxa_guard_acquire>
+   1401476b9:	85 c0                	test   %eax,%eax
+   1401476bb:	0f 84 1b e9 ff ff    	je     140145fdc <_ZN5Shell15buildFilesPanelEv+0x97c>
+   1401476c1:	e8 5a 89 ff ff       	call   140140020 <_ZN12_GLOBAL__N_113exportFormatsEv.part.0>
+   1401476c6:	e9 11 e9 ff ff       	jmp    140145fdc <_ZN5Shell15buildFilesPanelEv+0x97c>
+   1401476cb:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   1401476d2:	00 
+   1401476d3:	e8 d0 61 c1 00       	call   140d5d8a8 <free>
+   1401476d8:	e9 b5 fc ff ff       	jmp    140147392 <_ZN5Shell15buildFilesPanelEv+0x1d32>
+   1401476dd:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   1401476e4:	00 
+   1401476e5:	e8 be 61 c1 00       	call   140d5d8a8 <free>
+   1401476ea:	e9 5c fb ff ff       	jmp    14014724b <_ZN5Shell15buildFilesPanelEv+0x1beb>
+   1401476ef:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   1401476f6:	00 
+   1401476f7:	e8 ac 61 c1 00       	call   140d5d8a8 <free>
+   1401476fc:	e9 03 fa ff ff       	jmp    140147104 <_ZN5Shell15buildFilesPanelEv+0x1aa4>
+   140147701:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   140147708:	00 
+   140147709:	e8 9a 61 c1 00       	call   140d5d8a8 <free>
+   14014770e:	e9 9b f8 ff ff       	jmp    140146fae <_ZN5Shell15buildFilesPanelEv+0x194e>
+   140147713:	48 8b 8c 24 60 01 00 	mov    0x160(%rsp),%rcx
+   14014771a:	00 
+   14014771b:	e8 88 61 c1 00       	call   140d5d8a8 <free>
+   140147720:	e9 e2 f7 ff ff       	jmp    140146f07 <_ZN5Shell15buildFilesPanelEv+0x18a7>
+   140147725:	48 8b 8c 24 80 01 00 	mov    0x180(%rsp),%rcx
+   14014772c:	00 
+   14014772d:	e8 76 61 c1 00       	call   140d5d8a8 <free>
+   140147732:	e9 12 f7 ff ff       	jmp    140146e49 <_ZN5Shell15buildFilesPanelEv+0x17e9>
+   140147737:	48 8b 8c 24 60 01 00 	mov    0x160(%rsp),%rcx
+   14014773e:	00 
+   14014773f:	e8 64 61 c1 00       	call   140d5d8a8 <free>
+   140147744:	e9 17 f7 ff ff       	jmp    140146e60 <_ZN5Shell15buildFilesPanelEv+0x1800>
+   140147749:	4c 89 f9             	mov    %r15,%rcx
+   14014774c:	48 89 c6             	mov    %rax,%rsi
+   14014774f:	e8 0c 98 c4 00       	call   140d90f60 <_ZN17QArrayDataPointerIDsED1Ev>
+   140147754:	48 89 d9             	mov    %rbx,%rcx
+   140147757:	ba 10 00 00 00       	mov    $0x10,%edx
+   14014775c:	e8 5f 74 c0 00       	call   140d4ebc0 <_ZdlPvy>
+   140147761:	48 89 f1             	mov    %rsi,%rcx
+   140147764:	e8 37 75 c0 00       	call   140d4eca0 <_Unwind_Resume>
+   140147769:	48 89 c3             	mov    %rax,%rbx
+   14014776c:	4c 89 f9             	mov    %r15,%rcx
+   14014776f:	e8 ec 97 c4 00       	call   140d90f60 <_ZN17QArrayDataPointerIDsED1Ev>
+   140147774:	48 89 d9             	mov    %rbx,%rcx
+   140147777:	e8 24 75 c0 00       	call   140d4eca0 <_Unwind_Resume>
+   14014777c:	4c 89 f9             	mov    %r15,%rcx
+   14014777f:	48 89 c3             	mov    %rax,%rbx
+   140147782:	e8 d9 97 c4 00       	call   140d90f60 <_ZN17QArrayDataPointerIDsED1Ev>
+   140147787:	48 8b 8c 24 c0 00 00 	mov    0xc0(%rsp),%rcx
+   14014778e:	00 
+   14014778f:	ba 28 00 00 00       	mov    $0x28,%edx
+   140147794:	e8 27 74 c0 00       	call   140d4ebc0 <_ZdlPvy>
+   140147799:	48 89 d9             	mov    %rbx,%rcx
+   14014779c:	e8 ff 74 c0 00       	call   140d4eca0 <_Unwind_Resume>
+   1401477a1:	48 89 c3             	mov    %rax,%rbx
+   1401477a4:	e9 46 01 00 00       	jmp    1401478ef <_ZN5Shell15buildFilesPanelEv+0x228f>
+   1401477a9:	48 89 c6             	mov    %rax,%rsi
+   1401477ac:	e9 86 00 00 00       	jmp    140147837 <_ZN5Shell15buildFilesPanelEv+0x21d7>
+   1401477b1:	4c 89 f9             	mov    %r15,%rcx
+   1401477b4:	48 89 c3             	mov    %rax,%rbx
+   1401477b7:	e8 a4 97 c4 00       	call   140d90f60 <_ZN17QArrayDataPointerIDsED1Ev>
+   1401477bc:	48 8b 8c 24 f8 00 00 	mov    0xf8(%rsp),%rcx
+   1401477c3:	00 
+   1401477c4:	ba 28 00 00 00       	mov    $0x28,%edx
+   1401477c9:	e8 f2 73 c0 00       	call   140d4ebc0 <_ZdlPvy>
+   1401477ce:	48 89 d9             	mov    %rbx,%rcx
+   1401477d1:	e8 ca 74 c0 00       	call   140d4eca0 <_Unwind_Resume>
+   1401477d6:	4c 89 f9             	mov    %r15,%rcx
+   1401477d9:	48 89 c3             	mov    %rax,%rbx
+   1401477dc:	e8 7f 97 c4 00       	call   140d90f60 <_ZN17QArrayDataPointerIDsED1Ev>
+   1401477e1:	48 89 f1             	mov    %rsi,%rcx
+   1401477e4:	ba 28 00 00 00       	mov    $0x28,%edx
+   1401477e9:	e8 d2 73 c0 00       	call   140d4ebc0 <_ZdlPvy>
+   1401477ee:	48 89 d9             	mov    %rbx,%rcx
+   1401477f1:	e8 aa 74 c0 00       	call   140d4eca0 <_Unwind_Resume>
+   1401477f6:	48 89 c3             	mov    %rax,%rbx
+   1401477f9:	eb e6                	jmp    1401477e1 <_ZN5Shell15buildFilesPanelEv+0x2181>
+   1401477fb:	eb ac                	jmp    1401477a9 <_ZN5Shell15buildFilesPanelEv+0x2149>
+   1401477fd:	e9 67 ff ff ff       	jmp    140147769 <_ZN5Shell15buildFilesPanelEv+0x2109>
+   140147802:	4c 89 f9             	mov    %r15,%rcx
+   140147805:	48 89 c3             	mov    %rax,%rbx
+   140147808:	e8 53 97 c4 00       	call   140d90f60 <_ZN17QArrayDataPointerIDsED1Ev>
+   14014780d:	48 8b 8c 24 90 00 00 	mov    0x90(%rsp),%rcx
+   140147814:	00 
+   140147815:	ba 28 00 00 00       	mov    $0x28,%edx
+   14014781a:	e8 a1 73 c0 00       	call   140d4ebc0 <_ZdlPvy>
+   14014781f:	48 89 d9             	mov    %rbx,%rcx
+   140147822:	e8 79 74 c0 00       	call   140d4eca0 <_Unwind_Resume>
+   140147827:	e9 3d ff ff ff       	jmp    140147769 <_ZN5Shell15buildFilesPanelEv+0x2109>
+   14014782c:	4c 89 f9             	mov    %r15,%rcx
+   14014782f:	48 89 c6             	mov    %rax,%rsi
+   140147832:	e8 29 97 c4 00       	call   140d90f60 <_ZN17QArrayDataPointerIDsED1Ev>
+   140147837:	48 89 d9             	mov    %rbx,%rcx
+   14014783a:	ba 28 00 00 00       	mov    $0x28,%edx
+   14014783f:	e8 7c 73 c0 00       	call   140d4ebc0 <_ZdlPvy>
+   140147844:	48 89 f1             	mov    %rsi,%rcx
+   140147847:	e8 54 74 c0 00       	call   140d4eca0 <_Unwind_Resume>
+   14014784c:	e9 58 ff ff ff       	jmp    1401477a9 <_ZN5Shell15buildFilesPanelEv+0x2149>
+   140147851:	e9 13 ff ff ff       	jmp    140147769 <_ZN5Shell15buildFilesPanelEv+0x2109>
+   140147856:	e9 0e ff ff ff       	jmp    140147769 <_ZN5Shell15buildFilesPanelEv+0x2109>
+   14014785b:	e9 49 ff ff ff       	jmp    1401477a9 <_ZN5Shell15buildFilesPanelEv+0x2149>
+   140147860:	48 89 c3             	mov    %rax,%rbx
+   140147863:	eb a8                	jmp    14014780d <_ZN5Shell15buildFilesPanelEv+0x21ad>
+   140147865:	48 89 c3             	mov    %rax,%rbx
+   140147868:	48 89 f1             	mov    %rsi,%rcx
+   14014786b:	ba 20 00 00 00       	mov    $0x20,%edx
+   140147870:	e8 4b 73 c0 00       	call   140d4ebc0 <_ZdlPvy>
+   140147875:	48 89 d9             	mov    %rbx,%rcx
+   140147878:	e8 23 74 c0 00       	call   140d4eca0 <_Unwind_Resume>
+   14014787d:	48 89 c3             	mov    %rax,%rbx
+   140147880:	48 89 f1             	mov    %rsi,%rcx
+   140147883:	ff 15 27 d9 25 01    	call   *0x125d927(%rip)        # 1413a51b0 <__imp__ZN5QIconD1Ev>
+   140147889:	48 8b 4c 24 58       	mov    0x58(%rsp),%rcx
+   14014788e:	e8 cd 96 c4 00       	call   140d90f60 <_ZN17QArrayDataPointerIDsED1Ev>
+   140147893:	4c 89 f9             	mov    %r15,%rcx
+   140147896:	ff 15 24 ce 25 01    	call   *0x125ce24(%rip)        # 1413a46c0 <__imp__ZN8QVariantD1Ev>
+   14014789c:	48 89 e9             	mov    %rbp,%rcx
+   14014789f:	e8 bc 96 c4 00       	call   140d90f60 <_ZN17QArrayDataPointerIDsED1Ev>
+   1401478a4:	48 89 d9             	mov    %rbx,%rcx
+   1401478a7:	e8 f4 73 c0 00       	call   140d4eca0 <_Unwind_Resume>
+   1401478ac:	48 89 c3             	mov    %rax,%rbx
+   1401478af:	eb d8                	jmp    140147889 <_ZN5Shell15buildFilesPanelEv+0x2229>
+   1401478b1:	e9 b3 fe ff ff       	jmp    140147769 <_ZN5Shell15buildFilesPanelEv+0x2109>
+   1401478b6:	e9 ae fe ff ff       	jmp    140147769 <_ZN5Shell15buildFilesPanelEv+0x2109>
+   1401478bb:	e9 6c ff ff ff       	jmp    14014782c <_ZN5Shell15buildFilesPanelEv+0x21cc>
+   1401478c0:	e9 e4 fe ff ff       	jmp    1401477a9 <_ZN5Shell15buildFilesPanelEv+0x2149>
+   1401478c5:	e9 df fe ff ff       	jmp    1401477a9 <_ZN5Shell15buildFilesPanelEv+0x2149>
+   1401478ca:	eb 99                	jmp    140147865 <_ZN5Shell15buildFilesPanelEv+0x2205>
+   1401478cc:	48 89 c3             	mov    %rax,%rbx
+   1401478cf:	48 89 e9             	mov    %rbp,%rcx
+   1401478d2:	e8 19 76 c7 00       	call   140dbeef0 <_ZN17QArrayDataPointerIP7QActionED1Ev>
+   1401478d7:	48 89 d9             	mov    %rbx,%rcx
+   1401478da:	e8 c1 73 c0 00       	call   140d4eca0 <_Unwind_Resume>
+   1401478df:	e9 85 fe ff ff       	jmp    140147769 <_ZN5Shell15buildFilesPanelEv+0x2109>
+   1401478e4:	4c 89 f9             	mov    %r15,%rcx
+   1401478e7:	48 89 c3             	mov    %rax,%rbx
+   1401478ea:	e8 71 96 c4 00       	call   140d90f60 <_ZN17QArrayDataPointerIDsED1Ev>
+   1401478ef:	48 89 f9             	mov    %rdi,%rcx
+   1401478f2:	ba 28 00 00 00       	mov    $0x28,%edx
+   1401478f7:	e8 c4 72 c0 00       	call   140d4ebc0 <_ZdlPvy>
+   1401478fc:	48 89 d9             	mov    %rbx,%rcx
+   1401478ff:	e8 9c 73 c0 00       	call   140d4eca0 <_Unwind_Resume>
+   140147904:	e9 23 ff ff ff       	jmp    14014782c <_ZN5Shell15buildFilesPanelEv+0x21cc>
+   140147909:	48 89 c3             	mov    %rax,%rbx
+   14014790c:	e9 76 fe ff ff       	jmp    140147787 <_ZN5Shell15buildFilesPanelEv+0x2127>
+   140147911:	e9 53 fe ff ff       	jmp    140147769 <_ZN5Shell15buildFilesPanelEv+0x2109>
+   140147916:	e9 4e fe ff ff       	jmp    140147769 <_ZN5Shell15buildFilesPanelEv+0x2109>
+   14014791b:	48 8b 8c 24 00 01 00 	mov    0x100(%rsp),%rcx
+   140147922:	00 
+   140147923:	48 89 c3             	mov    %rax,%rbx
+   140147926:	ba 28 00 00 00       	mov    $0x28,%edx
+   14014792b:	e8 90 72 c0 00       	call   140d4ebc0 <_ZdlPvy>
+   140147930:	48 89 d9             	mov    %rbx,%rcx
+   140147933:	e8 68 73 c0 00       	call   140d4eca0 <_Unwind_Resume>
+   140147938:	e9 2c fe ff ff       	jmp    140147769 <_ZN5Shell15buildFilesPanelEv+0x2109>
+   14014793d:	48 8b 8c 24 b0 00 00 	mov    0xb0(%rsp),%rcx
+   140147944:	00 
+   140147945:	48 89 c3             	mov    %rax,%rbx
+   140147948:	ba 20 00 00 00       	mov    $0x20,%edx
+   14014794d:	e8 6e 72 c0 00       	call   140d4ebc0 <_ZdlPvy>
+   140147952:	48 89 d9             	mov    %rbx,%rcx
+   140147955:	e8 46 73 c0 00       	call   140d4eca0 <_Unwind_Resume>
+   14014795a:	48 89 c3             	mov    %rax,%rbx
+   14014795d:	48 8b 8c 24 c8 00 00 	mov    0xc8(%rsp),%rcx
+   140147964:	00 
+   140147965:	ba 28 00 00 00       	mov    $0x28,%edx
+   14014796a:	e8 51 72 c0 00       	call   140d4ebc0 <_ZdlPvy>
+   14014796f:	48 89 d9             	mov    %rbx,%rcx
+   140147972:	e8 29 73 c0 00       	call   140d4eca0 <_Unwind_Resume>
+   140147977:	4c 89 f9             	mov    %r15,%rcx
+   14014797a:	48 89 c3             	mov    %rax,%rbx
+   14014797d:	e8 de 95 c4 00       	call   140d90f60 <_ZN17QArrayDataPointerIDsED1Ev>
+   140147982:	48 8b 8c 24 f0 00 00 	mov    0xf0(%rsp),%rcx
+   140147989:	00 
+   14014798a:	ba 28 00 00 00       	mov    $0x28,%edx
+   14014798f:	e8 2c 72 c0 00       	call   140d4ebc0 <_ZdlPvy>
+   140147994:	48 89 d9             	mov    %rbx,%rcx
+   140147997:	e8 04 73 c0 00       	call   140d4eca0 <_Unwind_Resume>
+   14014799c:	48 89 c3             	mov    %rax,%rbx
+   14014799f:	eb e1                	jmp    140147982 <_ZN5Shell15buildFilesPanelEv+0x2322>
+   1401479a1:	e9 c3 fd ff ff       	jmp    140147769 <_ZN5Shell15buildFilesPanelEv+0x2109>
+   1401479a6:	e9 be fd ff ff       	jmp    140147769 <_ZN5Shell15buildFilesPanelEv+0x2109>
+   1401479ab:	e9 1c ff ff ff       	jmp    1401478cc <_ZN5Shell15buildFilesPanelEv+0x226c>
+   1401479b0:	48 89 c3             	mov    %rax,%rbx
+   1401479b3:	e9 db fe ff ff       	jmp    140147893 <_ZN5Shell15buildFilesPanelEv+0x2233>
+   1401479b8:	e9 ac fd ff ff       	jmp    140147769 <_ZN5Shell15buildFilesPanelEv+0x2109>
+   1401479bd:	e9 e7 fd ff ff       	jmp    1401477a9 <_ZN5Shell15buildFilesPanelEv+0x2149>
+   1401479c2:	48 89 c6             	mov    %rax,%rsi
+   1401479c5:	e9 8a fd ff ff       	jmp    140147754 <_ZN5Shell15buildFilesPanelEv+0x20f4>
+   1401479ca:	e9 7a fd ff ff       	jmp    140147749 <_ZN5Shell15buildFilesPanelEv+0x20e9>
+   1401479cf:	eb f1                	jmp    1401479c2 <_ZN5Shell15buildFilesPanelEv+0x2362>
+   1401479d1:	e9 73 fd ff ff       	jmp    140147749 <_ZN5Shell15buildFilesPanelEv+0x20e9>
+   1401479d6:	4c 89 f9             	mov    %r15,%rcx
+   1401479d9:	48 89 c3             	mov    %rax,%rbx
+   1401479dc:	e8 0f 75 c7 00       	call   140dbeef0 <_ZN17QArrayDataPointerIP7QActionED1Ev>
+   1401479e1:	e9 e9 fe ff ff       	jmp    1401478cf <_ZN5Shell15buildFilesPanelEv+0x226f>
+   1401479e6:	eb ee                	jmp    1401479d6 <_ZN5Shell15buildFilesPanelEv+0x2376>
+   1401479e8:	e9 df fe ff ff       	jmp    1401478cc <_ZN5Shell15buildFilesPanelEv+0x226c>
+   1401479ed:	e9 77 fd ff ff       	jmp    140147769 <_ZN5Shell15buildFilesPanelEv+0x2109>
+   1401479f2:	e9 35 fe ff ff       	jmp    14014782c <_ZN5Shell15buildFilesPanelEv+0x21cc>
+   1401479f7:	e9 ad fd ff ff       	jmp    1401477a9 <_ZN5Shell15buildFilesPanelEv+0x2149>
+   1401479fc:	48 89 c3             	mov    %rax,%rbx
+   1401479ff:	e9 b8 fd ff ff       	jmp    1401477bc <_ZN5Shell15buildFilesPanelEv+0x215c>
+   140147a04:	e9 60 fd ff ff       	jmp    140147769 <_ZN5Shell15buildFilesPanelEv+0x2109>
+   140147a09:	e9 93 fd ff ff       	jmp    1401477a1 <_ZN5Shell15buildFilesPanelEv+0x2141>
+   140147a0e:	48 8b 8c 24 a8 00 00 	mov    0xa8(%rsp),%rcx
+   140147a15:	00 
+   140147a16:	48 89 c3             	mov    %rax,%rbx
+   140147a19:	ba 20 00 00 00       	mov    $0x20,%edx
+   140147a1e:	e8 9d 71 c0 00       	call   140d4ebc0 <_ZdlPvy>
+   140147a23:	48 89 d9             	mov    %rbx,%rcx
+   140147a26:	e8 75 72 c0 00       	call   140d4eca0 <_Unwind_Resume>
+   140147a2b:	4c 89 f9             	mov    %r15,%rcx
+   140147a2e:	48 89 c3             	mov    %rax,%rbx
+   140147a31:	e8 2a 95 c4 00       	call   140d90f60 <_ZN17QArrayDataPointerIDsED1Ev>
+   140147a36:	e9 22 ff ff ff       	jmp    14014795d <_ZN5Shell15buildFilesPanelEv+0x22fd>
+   140147a3b:	eb 85                	jmp    1401479c2 <_ZN5Shell15buildFilesPanelEv+0x2362>
+   140147a3d:	e9 a2 fe ff ff       	jmp    1401478e4 <_ZN5Shell15buildFilesPanelEv+0x2284>
+   140147a42:	e9 5a fd ff ff       	jmp    1401477a1 <_ZN5Shell15buildFilesPanelEv+0x2141>
+   140147a47:	e9 1d fd ff ff       	jmp    140147769 <_ZN5Shell15buildFilesPanelEv+0x2109>
+   140147a4c:	e9 71 ff ff ff       	jmp    1401479c2 <_ZN5Shell15buildFilesPanelEv+0x2362>
+   140147a51:	e9 f3 fc ff ff       	jmp    140147749 <_ZN5Shell15buildFilesPanelEv+0x20e9>
+   140147a56:	e9 67 ff ff ff       	jmp    1401479c2 <_ZN5Shell15buildFilesPanelEv+0x2362>
+   140147a5b:	90                   	nop
+   140147a5c:	0f 1f 40 00          	nopl   0x0(%rax)

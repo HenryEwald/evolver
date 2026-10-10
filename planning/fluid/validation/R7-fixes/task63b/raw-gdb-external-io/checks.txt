@@ -1,0 +1,3 @@
+PASS real engine ready
+PASS real Qt window exposed off desktop
+PASS independent real engine ready for typed comparison

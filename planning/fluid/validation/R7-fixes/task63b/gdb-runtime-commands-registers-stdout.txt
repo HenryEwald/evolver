@@ -1,0 +1,92 @@
+[New Thread 38560.0x96ec]
+[New Thread 38560.0x4180]
+[New Thread 38560.0x7440]
+[New Thread 38560.0x4dd0]
+[New Thread 38560.0x49d0]
+[New Thread 38560.0x12dc]
+[New Thread 38560.0x50fc]
+[Thread 38560.0x50fc exited with code 0]
+[New Thread 38560.0x50f4]
+[New Thread 38560.0x72cc]
+[New Thread 38560.0x9840]
+[New Thread 38560.0x7064]
+[New Thread 38560.0x5250]
+[New Thread 38560.0x5ac0]
+[Thread 38560.0x7064 exited with code 0]
+[Thread 38560.0x5250 exited with code 0]
+[Thread 38560.0x5ac0 exited with code 0]
+[New Thread 38560.0x721c]
+[New Thread 38560.0x89bc]
+[New Thread 38560.0x8b30]
+[New Thread 38560.0x9484]
+[Thread 38560.0x9484 exited with code 0]
+[New Thread 38560.0x8404]
+[New Thread 38560.0x8510]
+[New Thread 38560.0x852c]
+[New Thread 38560.0x896c]
+[New Thread 38560.0x8f78]
+[New Thread 38560.0x4a48]
+[New Thread 38560.0x8e64]
+[New Thread 38560.0x9930]
+[New Thread 38560.0xc34]
+
+Thread 1 received signal SIGSEGV, Segmentation fault.
+0x00007ff8f9d660ce in QComboBox::findData(QVariant const&, int, QFlags<Qt::MatchFlag>) const () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#0  0x00007ff8f9d660ce in QComboBox::findData(QVariant const&, int, QFlags<Qt::MatchFlag>) const () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff68da94537 in verifyRuntimeCommands(Shell&, Engine&, QString const&, QString const&) ()
+#2  0x00007ff68d214d65 in QtPrivate::QCallableObject<qMain(int, char**)::{lambda()#120}, QtPrivate::List<>, void>::impl(int, QtPrivate::QSlotObjectBase*, QObject*, void**, bool*) ()
+#3  0x00007ff90476bfae in z_adler32_combine () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#4  0x00007ff904475f04 in QSignalMapper::qt_metacall(QMetaObject::Call, int, void**) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff90445f7d9 in QObject::event(QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9c56355 in QApplicationPrivate::notify_helper(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff9044229ea in QCoreApplication::notifyInternal2(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff9045d9307 in QEventDispatcherWin32Private::sendTimerEvent(int) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff9045da78b in QEventDispatcherWin32::event(QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#10 0x00007ff8f9c56355 in QApplicationPrivate::notify_helper(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#11 0x00007ff9044229ea in QCoreApplication::notifyInternal2(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#12 0x00007ff904426c2b in QCoreApplicationPrivate::sendPostedEvents(QObject*, int, QThreadData*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#13 0x00007ff8ee74a932 in QWindowsGuiEventDispatcher::sendPostedEvents() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Gui.dll
+#14 0x00007ff9045d6067 in QEventDispatcherWin32::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#15 0x00007ff8ee74a909 in QWindowsGuiEventDispatcher::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Gui.dll
+#16 0x00007ff90442d6d2 in QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#17 0x00007ff90442b6a2 in QCoreApplication::exec() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#18 0x00007ff68d220d69 in qMain(int, char**) ()
+#19 0x00007ff68df5e886 in qtEntryPoint () at C:/Users/qt/work/qt/qtbase/src/entrypoint/qtentrypoint_win.cpp:45
+#20 0x00007ff68d2112ef in __tmainCRTStartup ()
+#21 0x00007ff68d2113e6 in WinMainCRTStartup ()
+rax            0x7ff8f9d660b0      140707320193200
+rbx            0x28e8532e6e0       2811143317216
+rcx            0x0                 0
+rdx            0xdec4bf8fd0        956783628240
+rsi            0x7ff8fa2647d0      140707325429712
+rdi            0xdec4bf8910        956783626512
+rbp            0xdec4bf86b0        0xdec4bf86b0
+rsp            0xdec4bf8370        0xdec4bf8370
+r8             0x100               256
+r9             0x10                16
+r10            0x7ff68e1ac049      140696922800201
+r11            0x28eabaf200c       2811788992524
+r12            0x7ff9044ce480      140707495732352
+r13            0xdec4bf8cb0        956783627440
+r14            0xdec4bf8fd0        956783628240
+r15            0xdec4bf8bb0        956783627184
+rip            0x7ff8f9d660ce      0x7ff8f9d660ce <QComboBox::findData(QVariant const&, int, QFlags<Qt::MatchFlag>) const+30>
+eflags         0x10202             [ IF RF ]
+cs             0x33                51
+ss             0x2b                43
+ds             0x2b                43
+es             0x2b                43
+fs             0x53                83
+gs             0x2b                43
+   0x7ff8f9d660be <_ZNK9QComboBox8findDataERK8QVarianti6QFlagsIN2Qt9MatchFlagEE+14>:	push   %rsi
+   0x7ff8f9d660bf <_ZNK9QComboBox8findDataERK8QVarianti6QFlagsIN2Qt9MatchFlagEE+15>:	push   %rbx
+   0x7ff8f9d660c0 <_ZNK9QComboBox8findDataERK8QVarianti6QFlagsIN2Qt9MatchFlagEE+16>:	sub    $0x88,%rsp
+   0x7ff8f9d660c7 <_ZNK9QComboBox8findDataERK8QVarianti6QFlagsIN2Qt9MatchFlagEE+23>:	mov    0x464d82(%rip),%rsi        # 0x7ff8fa1cae50 <_ZN9QUndoView16staticMetaObjectE+5584>
+=> 0x7ff8f9d660ce <_ZNK9QComboBox8findDataERK8QVarianti6QFlagsIN2Qt9MatchFlagEE+30>:	mov    0x8(%rcx),%rbx
+   0x7ff8f9d660d2 <_ZNK9QComboBox8findDataERK8QVarianti6QFlagsIN2Qt9MatchFlagEE+34>:	mov    0x280(%rbx),%r15
+   0x7ff8f9d660d9 <_ZNK9QComboBox8findDataERK8QVarianti6QFlagsIN2Qt9MatchFlagEE+41>:	mov    %r8d,%edi
+   0x7ff8f9d660dc <_ZNK9QComboBox8findDataERK8QVarianti6QFlagsIN2Qt9MatchFlagEE+44>:	mov    %r9d,%r12d
+   0x7ff8f9d660df <_ZNK9QComboBox8findDataERK8QVarianti6QFlagsIN2Qt9MatchFlagEE+47>:	mov    %rdx,%rbp
+   0x7ff8f9d660e2 <_ZNK9QComboBox8findDataERK8QVarianti6QFlagsIN2Qt9MatchFlagEE+50>:	mov    (%rsi),%rax
+   0x7ff8f9d660e5 <_ZNK9QComboBox8findDataERK8QVarianti6QFlagsIN2Qt9MatchFlagEE+53>:	mov    %rax,0x78(%rsp)
+   0x7ff8f9d660ea <_ZNK9QComboBox8findDataERK8QVarianti6QFlagsIN2Qt9MatchFlagEE+58>:	xor    %eax,%eax

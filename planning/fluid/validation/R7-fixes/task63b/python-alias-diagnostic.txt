@@ -1,0 +1,1 @@
+python alias invocation failed: Python was not found (Windows Store alias); audit uses existing explicit Python 3.14 executable

@@ -1,0 +1,3043 @@
+{
+    "ProductDiffCheckExit":  0,
+    "ScopedStagedDiffCheckExit":  0,
+    "RawEvidenceDiffCheckExit":  2,
+    "RawEvidenceIssues":  96569,
+    "Files":  [
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/binaries-before.json",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/binaries-clean.json",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/binaries-final.json",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/build-files-disassembly.txt",
+                      "Count":  5,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/clean-external-disassembly.txt",
+                      "Count":  11617,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/clean-files-disassembly.txt",
+                      "Count":  2242,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/clean-parallel4-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/clean-parallel4-summary.txt",
+                      "Count":  6,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/clean-program-disassembly.txt",
+                      "Count":  1713,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/clean-runtime-disassembly.txt",
+                      "Count":  11939,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/clean-serial-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/clean-serial-summary.txt",
+                      "Count":  5,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/cli-smoke-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-clean-parallel4-integrity.json",
+                      "Count":  681,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-clean-parallel4-summary.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-clean-serial-integrity.json",
+                      "Count":  681,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-clean-serial-summary.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-final-affected-integrity.json",
+                      "Count":  884,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-final-affected-summary.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-final-parallel4-integrity.json",
+                      "Count":  681,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-final-parallel4-summary.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-final-serial-integrity.json",
+                      "Count":  681,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-final-serial-summary.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-gdb-display-entry-integrity.json",
+                      "Count":  233,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-gdb-display-entry-summary.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-gdb-external-io-integrity.json",
+                      "Count":  7,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-gdb-external-io-registers-integrity.json",
+                      "Count":  7,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-gdb-external-io-registers-summary.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-gdb-external-io-summary.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-gdb-runtime-commands-integrity.json",
+                      "Count":  30,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-gdb-runtime-commands-registers-integrity.json",
+                      "Count":  30,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-gdb-runtime-commands-registers-summary.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-gdb-runtime-commands-summary.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-parallel4-integrity.json",
+                      "Count":  625,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-parallel4-summary.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-serial-integrity.json",
+                      "Count":  625,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/copy-serial-summary.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/external-disassembly-raw.txt",
+                      "Count":  11617,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/files-disassembly-raw.txt",
+                      "Count":  2242,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/final-affected-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/final-affected-summary.txt",
+                      "Count":  5,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/final-parallel4-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/final-parallel4-summary.txt",
+                      "Count":  5,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/final-serial-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/final-serial-summary.txt",
+                      "Count":  5,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/gdb-display-entry-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/gdb-display-entry-stderr.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/gdb-display-entry-stdout.txt",
+                      "Count":  7,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/gdb-external-io-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/gdb-external-io-registers-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/gdb-external-io-registers-stdout.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/gdb-runtime-commands-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/gdb-runtime-commands-registers-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/gui-clean-build-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/gui-final-build-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/gui-unit-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/head-before.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/native-build-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/native-final-build-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/object-timestamps.json",
+                      "Count":  27,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/objects-before.json",
+                      "Count":  37,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/parallel4-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/parallel4-summary.txt",
+                      "Count":  5,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/program-disassembly-raw.txt",
+                      "Count":  1713,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/checks.txt",
+                      "Count":  99,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/cli-shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/cli-shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/cli-shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/cli-shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/cli-shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/cli-shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/cli-stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/typed-shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/typed-shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/typed-shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/typed-shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/typed-shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/typed-shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/display-entry/typed-stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/external-io/checks.txt",
+                      "Count":  51,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/external-io/stderr.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/external-io/stdout.txt",
+                      "Count":  40,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/external-io/typed-stderr.txt",
+                      "Count":  8,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/external-io/typed-stdout.txt",
+                      "Count":  56,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/fluid-results/before-bridge-console.txt",
+                      "Count":  33,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/fluid-results/before-bridge-engine-stdout.txt",
+                      "Count":  496,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/fluid-results/before-inclined-console.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/fluid-results/before-inclined-engine-stdout.txt",
+                      "Count":  462,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/fluid-results/before-pendant-console.txt",
+                      "Count":  11,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/fluid-results/before-pendant-engine-stdout.txt",
+                      "Count":  493,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/fluid-results/before-unstable-console.txt",
+                      "Count":  38,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/fluid-results/before-unstable-engine-stdout.txt",
+                      "Count":  542,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/fluid-results/checks.txt",
+                      "Count":  131,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/fluid-results/cli-stdout.txt",
+                      "Count":  393,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/fluid-results/console.txt",
+                      "Count":  41,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/fluid-results/engine-stdout.txt",
+                      "Count":  317,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/fluid-results/sessile-cli-report.txt",
+                      "Count":  230,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/fluid-results/sessile-typed-report.txt",
+                      "Count":  230,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/runtime-commands/checks.txt",
+                      "Count":  48,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/runtime-commands/corpus-runtime.csv",
+                      "Count":  17,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/runtime-commands/generated.cmd",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/runtime-commands/generated.cmd-cli.txt",
+                      "Count":  140,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/runtime-commands/handwritten.cmd-cli.txt",
+                      "Count":  95,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-parallel4/runtime-commands/visual.cmd",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/checks.txt",
+                      "Count":  99,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/cli-shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/cli-shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/cli-shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/cli-shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/cli-shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/cli-shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/cli-stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/typed-shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/typed-shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/typed-shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/typed-shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/typed-shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/typed-shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/display-entry/typed-stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/external-io/checks.txt",
+                      "Count":  51,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/external-io/stderr.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/external-io/stdout.txt",
+                      "Count":  40,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/external-io/typed-stderr.txt",
+                      "Count":  8,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/external-io/typed-stdout.txt",
+                      "Count":  56,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/fluid-results/before-bridge-console.txt",
+                      "Count":  33,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/fluid-results/before-bridge-engine-stdout.txt",
+                      "Count":  496,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/fluid-results/before-inclined-console.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/fluid-results/before-inclined-engine-stdout.txt",
+                      "Count":  462,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/fluid-results/before-pendant-console.txt",
+                      "Count":  11,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/fluid-results/before-pendant-engine-stdout.txt",
+                      "Count":  493,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/fluid-results/before-unstable-console.txt",
+                      "Count":  38,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/fluid-results/before-unstable-engine-stdout.txt",
+                      "Count":  542,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/fluid-results/checks.txt",
+                      "Count":  131,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/fluid-results/cli-stdout.txt",
+                      "Count":  393,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/fluid-results/console.txt",
+                      "Count":  41,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/fluid-results/engine-stdout.txt",
+                      "Count":  317,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/fluid-results/sessile-cli-report.txt",
+                      "Count":  230,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/fluid-results/sessile-typed-report.txt",
+                      "Count":  230,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/runtime-commands/checks.txt",
+                      "Count":  48,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/runtime-commands/corpus-runtime.csv",
+                      "Count":  17,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/runtime-commands/generated.cmd",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/runtime-commands/generated.cmd-cli.txt",
+                      "Count":  140,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/runtime-commands/handwritten.cmd-cli.txt",
+                      "Count":  95,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-clean-serial/runtime-commands/visual.cmd",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/design-datafile/checks.txt",
+                      "Count":  73,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/design-datafile/cli-stdout.txt",
+                      "Count":  236,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/design-datafile/cube-baseline-stdout.txt",
+                      "Count":  19,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/design-datafile/cube-design.fe",
+                      "Count":  55,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/design-datafile/cube.fe",
+                      "Count":  55,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/design-datafile/engine-stdout.txt",
+                      "Count":  248,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/design-datafile/generated-baseline-stdout.txt",
+                      "Count":  81,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/design-datafile/generated-only.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/design-datafile/mound.fe",
+                      "Count":  80,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/design-datafile/tankex.fe",
+                      "Count":  102,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/design-datafile/unlinked-editor-expected.fe",
+                      "Count":  1304,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/design-datafile/unlinked-engine.fe",
+                      "Count":  56,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/design-datafile/unlinked-expected.fe",
+                      "Count":  56,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/design-datafile/unlinked.fe",
+                      "Count":  1304,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/checks.txt",
+                      "Count":  93,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/cli-replay/cli.txt",
+                      "Count":  102,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/cli-replay/tail.cmd",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/files work/edited.cmd",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/files work/mesh.off",
+                      "Count":  40,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/files work/oogl base.quad",
+                      "Count":  50,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/files work/replay.cmd",
+                      "Count":  29,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/files work/s.def",
+                      "Count":  48,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/files work/s.mdl",
+                      "Count":  11,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/files work/session.cmd",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/files work/surface.dmp",
+                      "Count":  158,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/files work/tri file.tri",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/files work/view A restored.eps",
+                      "Count":  63,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/files work/view A.eps",
+                      "Count":  63,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/files work/view B.eps",
+                      "Count":  63,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/x O ?/mesh O ?.off",
+                      "Count":  40,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/x O ?/surface O ?.dmp",
+                      "Count":  156,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/files/x O ?/view O ?.eps",
+                      "Count":  63,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/bridge.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/checks.txt",
+                      "Count":  222,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/column.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/curved-0-0-closed.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/curved-0-0-open.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/curved-0-1-closed.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/curved-0-1-open.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/curved-1-0-closed.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/curved-1-0-open.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/curved-1-1-closed.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/curved-1-1-open.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/curved-2-0-closed.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/curved-2-0-open.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/curved-2-1-closed.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/curved-2-1-open.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/engine-stdout.txt",
+                      "Count":  4434,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/pinned-lines.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/sphere.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/tilt-0.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/fluid-physics/tilt-1.fe",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/programs/check-datafile.fe",
+                      "Count":  56,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/programs/check-stdout.txt",
+                      "Count":  62,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/programs/checks.txt",
+                      "Count":  60,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/programs/gui-run-stdout.txt",
+                      "Count":  46,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/programs/handwritten-run-stdout.txt",
+                      "Count":  36,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/programs/output-compare.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/programs/sourcemap.txt",
+                      "Count":  72,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/programs/v09-cube-program.fe",
+                      "Count":  56,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/programs/v09-program-error.cmd",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-affected/programs/v09-program-generated.cmd",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/checks.txt",
+                      "Count":  99,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/cli-shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/cli-shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/cli-shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/cli-shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/cli-shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/cli-shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/cli-stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/typed-shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/typed-shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/typed-shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/typed-shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/typed-shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/typed-shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/display-entry/typed-stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/external-io/checks.txt",
+                      "Count":  51,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/external-io/stderr.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/external-io/stdout.txt",
+                      "Count":  40,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/external-io/typed-stderr.txt",
+                      "Count":  8,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/external-io/typed-stdout.txt",
+                      "Count":  56,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/fluid-results/before-bridge-console.txt",
+                      "Count":  33,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/fluid-results/before-bridge-engine-stdout.txt",
+                      "Count":  497,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/fluid-results/before-inclined-console.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/fluid-results/before-inclined-engine-stdout.txt",
+                      "Count":  462,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/fluid-results/before-pendant-console.txt",
+                      "Count":  11,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/fluid-results/before-pendant-engine-stdout.txt",
+                      "Count":  493,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/fluid-results/before-unstable-console.txt",
+                      "Count":  38,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/fluid-results/before-unstable-engine-stdout.txt",
+                      "Count":  542,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/fluid-results/checks.txt",
+                      "Count":  132,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/fluid-results/cli-stdout.txt",
+                      "Count":  393,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/fluid-results/console.txt",
+                      "Count":  41,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/fluid-results/engine-stdout.txt",
+                      "Count":  317,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/fluid-results/sessile-cli-report.txt",
+                      "Count":  230,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/fluid-results/sessile-typed-report.txt",
+                      "Count":  230,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/runtime-commands/checks.txt",
+                      "Count":  48,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/runtime-commands/corpus-runtime.csv",
+                      "Count":  17,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/runtime-commands/generated.cmd",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/runtime-commands/generated.cmd-cli.txt",
+                      "Count":  140,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/runtime-commands/handwritten.cmd-cli.txt",
+                      "Count":  95,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-parallel4/runtime-commands/visual.cmd",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/checks.txt",
+                      "Count":  99,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/cli-shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/cli-shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/cli-shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/cli-shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/cli-shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/cli-shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/cli-stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/typed-shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/typed-shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/typed-shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/typed-shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/typed-shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/typed-shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/display-entry/typed-stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/external-io/checks.txt",
+                      "Count":  51,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/external-io/stderr.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/external-io/stdout.txt",
+                      "Count":  40,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/external-io/typed-stderr.txt",
+                      "Count":  8,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/external-io/typed-stdout.txt",
+                      "Count":  56,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/fluid-results/before-bridge-console.txt",
+                      "Count":  33,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/fluid-results/before-bridge-engine-stdout.txt",
+                      "Count":  497,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/fluid-results/before-inclined-console.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/fluid-results/before-inclined-engine-stdout.txt",
+                      "Count":  462,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/fluid-results/before-pendant-console.txt",
+                      "Count":  11,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/fluid-results/before-pendant-engine-stdout.txt",
+                      "Count":  493,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/fluid-results/before-unstable-console.txt",
+                      "Count":  38,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/fluid-results/before-unstable-engine-stdout.txt",
+                      "Count":  542,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/fluid-results/checks.txt",
+                      "Count":  132,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/fluid-results/cli-stdout.txt",
+                      "Count":  393,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/fluid-results/console.txt",
+                      "Count":  41,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/fluid-results/engine-stdout.txt",
+                      "Count":  317,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/fluid-results/sessile-cli-report.txt",
+                      "Count":  230,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/fluid-results/sessile-typed-report.txt",
+                      "Count":  230,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/runtime-commands/checks.txt",
+                      "Count":  48,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/runtime-commands/corpus-runtime.csv",
+                      "Count":  17,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/runtime-commands/generated.cmd",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/runtime-commands/generated.cmd-cli.txt",
+                      "Count":  140,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/runtime-commands/handwritten.cmd-cli.txt",
+                      "Count":  95,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-final-serial/runtime-commands/visual.cmd",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/checks.txt",
+                      "Count":  99,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/cli-shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/cli-shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/cli-shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/cli-shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/cli-shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/cli-shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/cli-stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/typed-shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/typed-shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/typed-shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/typed-shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/typed-shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/typed-shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-display-entry/typed-stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-external-io-registers/checks.txt",
+                      "Count":  3,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-external-io/checks.txt",
+                      "Count":  3,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-runtime-commands-registers/checks.txt",
+                      "Count":  31,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-runtime-commands-registers/corpus-runtime.csv",
+                      "Count":  17,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-runtime-commands-registers/generated.cmd",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-runtime-commands/checks.txt",
+                      "Count":  31,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-runtime-commands/corpus-runtime.csv",
+                      "Count":  17,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-gdb-runtime-commands/generated.cmd",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/checks.txt",
+                      "Count":  99,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/cli-shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/cli-shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/cli-shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/cli-shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/cli-shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/cli-shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/cli-stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/typed-shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/typed-shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/typed-shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/typed-shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/typed-shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/typed-shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/display-entry/typed-stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/external-io/checks.txt",
+                      "Count":  3,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/fluid-results/before-bridge-console.txt",
+                      "Count":  33,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/fluid-results/before-bridge-engine-stdout.txt",
+                      "Count":  496,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/fluid-results/before-inclined-console.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/fluid-results/before-inclined-engine-stdout.txt",
+                      "Count":  462,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/fluid-results/before-pendant-console.txt",
+                      "Count":  11,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/fluid-results/before-pendant-engine-stdout.txt",
+                      "Count":  493,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/fluid-results/before-unstable-console.txt",
+                      "Count":  38,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/fluid-results/before-unstable-engine-stdout.txt",
+                      "Count":  542,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/fluid-results/checks.txt",
+                      "Count":  131,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/fluid-results/cli-stdout.txt",
+                      "Count":  393,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/fluid-results/console.txt",
+                      "Count":  41,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/fluid-results/engine-stdout.txt",
+                      "Count":  317,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/fluid-results/sessile-cli-report.txt",
+                      "Count":  230,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/fluid-results/sessile-typed-report.txt",
+                      "Count":  230,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/runtime-commands/checks.txt",
+                      "Count":  31,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/runtime-commands/corpus-runtime.csv",
+                      "Count":  17,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-parallel4/runtime-commands/generated.cmd",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/checks.txt",
+                      "Count":  99,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/cli-shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/cli-shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/cli-shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/cli-shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/cli-shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/cli-shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/cli-stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/typed-shown-0.txt",
+                      "Count":  2,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/typed-shown-1.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/typed-shown-2.txt",
+                      "Count":  25,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/typed-shown-3.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/typed-shown-4.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/typed-shown-5.txt",
+                      "Count":  24,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/display-entry/typed-stdout.txt",
+                      "Count":  21,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/external-io/checks.txt",
+                      "Count":  3,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/fluid-results/before-bridge-console.txt",
+                      "Count":  33,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/fluid-results/before-bridge-engine-stdout.txt",
+                      "Count":  496,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/fluid-results/before-inclined-console.txt",
+                      "Count":  22,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/fluid-results/before-inclined-engine-stdout.txt",
+                      "Count":  462,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/fluid-results/before-pendant-console.txt",
+                      "Count":  11,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/fluid-results/before-pendant-engine-stdout.txt",
+                      "Count":  493,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/fluid-results/before-unstable-console.txt",
+                      "Count":  38,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/fluid-results/before-unstable-engine-stdout.txt",
+                      "Count":  542,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/fluid-results/checks.txt",
+                      "Count":  131,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/fluid-results/cli-stdout.txt",
+                      "Count":  393,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/fluid-results/console.txt",
+                      "Count":  41,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/fluid-results/engine-stdout.txt",
+                      "Count":  317,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/fluid-results/sessile-cli-report.txt",
+                      "Count":  230,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/fluid-results/sessile-typed-report.txt",
+                      "Count":  230,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/runtime-commands/checks.txt",
+                      "Count":  31,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/runtime-commands/corpus-runtime.csv",
+                      "Count":  17,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/raw-serial/runtime-commands/generated.cmd",
+                      "Count":  1,
+                      "Issues":  [
+                                     "new blank line at EOF."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/runtime-disassembly-raw.txt",
+                      "Count":  11939,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/runtime-disassembly.txt",
+                      "Count":  5,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/serial-exit.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/serial-summary.txt",
+                      "Count":  5,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/status-before.txt",
+                      "Count":  1,
+                      "Issues":  [
+                                     "trailing whitespace."
+                                 ]
+                  },
+                  {
+                      "File":  "planning/fluid/validation/R7-fixes/task63b/windows-crash-events.txt",
+                      "Count":  106,
+                      "Issues":  [
+                                     "new blank line at EOF.",
+                                     "trailing whitespace."
+                                 ]
+                  }
+              ]
+}

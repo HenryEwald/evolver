@@ -1,0 +1,126 @@
+[New Thread 34092.0x7060]
+[New Thread 34092.0x5028]
+[New Thread 34092.0x7fa4]
+[New Thread 34092.0x8e40]
+[New Thread 34092.0x86a4]
+[New Thread 34092.0x8fb4]
+[New Thread 34092.0x1164]
+[Thread 34092.0x1164 exited with code 0]
+[New Thread 34092.0x8c54]
+[New Thread 34092.0x895c]
+[New Thread 34092.0x6ad8]
+[New Thread 34092.0x2468]
+[New Thread 34092.0x893c]
+[New Thread 34092.0x7368]
+[Thread 34092.0x2468 exited with code 0]
+[Thread 34092.0x893c exited with code 0]
+[Thread 34092.0x7368 exited with code 0]
+[New Thread 34092.0x9838]
+[New Thread 34092.0x773c]
+[New Thread 34092.0x9784]
+[New Thread 34092.0x7ec0]
+[Thread 34092.0x7ec0 exited with code 0]
+[New Thread 34092.0x922c]
+[New Thread 34092.0x7e04]
+[New Thread 34092.0x92a0]
+[New Thread 34092.0x89ec]
+[New Thread 34092.0x9afc]
+[New Thread 34092.0x8a34]
+[New Thread 34092.0x9328]
+[New Thread 34092.0x8c4c]
+[New Thread 34092.0x9ad0]
+
+Thread 1 received signal SIGSEGV, Segmentation fault.
+0x00007ff8f9d660ce in QComboBox::findData(QVariant const&, int, QFlags<Qt::MatchFlag>) const () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#0  0x00007ff8f9d660ce in QComboBox::findData(QVariant const&, int, QFlags<Qt::MatchFlag>) const () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#1  0x00007ff68da94537 in verifyRuntimeCommands(Shell&, Engine&, QString const&, QString const&) ()
+#2  0x00007ff68d214d65 in QtPrivate::QCallableObject<qMain(int, char**)::{lambda()#120}, QtPrivate::List<>, void>::impl(int, QtPrivate::QSlotObjectBase*, QObject*, void**, bool*) ()
+#3  0x00007ff90476bfae in z_adler32_combine () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#4  0x00007ff904475f04 in QSignalMapper::qt_metacall(QMetaObject::Call, int, void**) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#5  0x00007ff90445f7d9 in QObject::event(QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#6  0x00007ff8f9c56355 in QApplicationPrivate::notify_helper(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#7  0x00007ff9044229ea in QCoreApplication::notifyInternal2(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#8  0x00007ff9045d9307 in QEventDispatcherWin32Private::sendTimerEvent(int) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#9  0x00007ff9045da78b in QEventDispatcherWin32::event(QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#10 0x00007ff8f9c56355 in QApplicationPrivate::notify_helper(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Widgets.dll
+#11 0x00007ff9044229ea in QCoreApplication::notifyInternal2(QObject*, QEvent*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#12 0x00007ff904426c2b in QCoreApplicationPrivate::sendPostedEvents(QObject*, int, QThreadData*) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#13 0x00007ff8ee74a932 in QWindowsGuiEventDispatcher::sendPostedEvents() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Gui.dll
+#14 0x00007ff9045d6067 in QEventDispatcherWin32::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#15 0x00007ff8ee74a909 in QWindowsGuiEventDispatcher::processEvents(QFlags<QEventLoop::ProcessEventsFlag>) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Gui.dll
+#16 0x00007ff90442d6d2 in QEventLoop::exec(QFlags<QEventLoop::ProcessEventsFlag>) () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#17 0x00007ff90442b6a2 in QCoreApplication::exec() () from C:\Users\Henry\Documents\evolver\build-21-gui\gui\bin\Qt6Core.dll
+#18 0x00007ff68d220d69 in qMain(int, char**) ()
+#19 0x00007ff68df5e886 in qtEntryPoint () at C:/Users/qt/work/qt/qtbase/src/entrypoint/qtentrypoint_win.cpp:45
+#20 0x00007ff68d2112ef in __tmainCRTStartup ()
+#21 0x00007ff68d2113e6 in WinMainCRTStartup ()
+List of info subcommands:
+
+info address -- Describe where symbol SYM is stored.
+info all-registers -- List of all registers and their contents, for selected stack frame.
+info args -- All argument variables of current stack frame or those matching REGEXPs.
+info auto-load -- Print current status of auto-loaded files.
+info auxv -- Display the inferior's auxiliary vector.
+info bookmarks -- Status of user-settable bookmarks.
+info breakpoints, info b -- Status of specified breakpoints (all user-settable breakpoints if no argument).
+info classes -- All Objective-C classes, or those matching REGEXP.
+info common -- Print out the values contained in a Fortran COMMON block.
+info connections -- Target connections in use.
+info copying -- Conditions for redistributing copies of GDB.
+info dcache -- Print information on the dcache performance.
+info display -- Expressions to display when program stops, with code numbers.
+info exceptions -- List all Ada exception names.
+info extensions -- All filename extensions associated with a source language.
+info files -- Names of targets and files being debugged.
+info float -- Print the status of the floating point unit.
+info frame, info f -- All about the selected stack frame.
+info frame-filter -- List all registered Python frame-filters.
+info functions -- All function names or those matching REGEXPs.
+info guile, info gu -- Prefix command for Guile info displays.
+info inferiors -- Print a list of inferiors being managed.
+info line -- Core addresses of the code for a source line.
+info locals -- All local variables of current stack frame or those matching REGEXPs.
+info macro -- Show the definition of MACRO, and it's source location.
+info macros -- Show the definitions of all macros at LINESPEC, or the current source location.
+info mem -- Memory region attributes.
+info module -- Print information about modules.
+info modules -- All module names, or those matching REGEXP.
+info os -- Show OS data ARG.
+info pretty-printer -- GDB command to list all registered pretty-printers.
+info probes -- Show available static probes.
+info proc -- Show additional information about a process.
+info program -- Execution status of the program.
+info record, info rec -- Info record options.
+info registers, info r -- List of integer registers and their contents, for selected stack frame.
+info scope -- List the variables local to a scope.
+info selectors -- All Objective-C selectors, or those matching REGEXP.
+info sharedlibrary, info dll -- Status of loaded shared object libraries.
+info signals, info handle -- What debugger does when program gets various signals.
+info skip -- Display the status of skips.
+info source -- Information about the current source file.
+info sources -- All source files in the program or those matching REGEXP.
+info stack, info s -- Backtrace of the stack, or innermost COUNT frames.
+info static-tracepoint-markers -- List target static tracepoints markers.
+info symbol -- Describe what symbol is at location ADDR.
+info target -- Names of targets and files being debugged.
+info tasks -- Provide information about all known Ada tasks.
+info terminal -- Print inferior's saved terminal status.
+info threads -- Display currently known threads.
+info tracepoints, info tp -- Status of specified tracepoints (all tracepoints if no argument).
+info tvariables -- Status of trace state variables and their values.
+info type-printers -- GDB command to list all registered type-printers.
+info types -- All type names, or those matching REGEXP.
+info unwinder -- GDB command to list unwinders.
+info variables -- All global and static variable names or those matching REGEXPs.
+info vector -- Print the status of the vector unit.
+info vtbl -- Show the virtual function table for a C++ object.
+info w32 -- Print information specific to Win32 debugging.
+info warranty -- Various kinds of warranty you do not have.
+info watchpoints -- Status of specified watchpoints (all watchpoints if no argument).
+info win -- List of all displayed windows.
+info xmethod -- GDB command to list registered xmethod matchers.
+
+Type "help info" followed by info subcommand name for full documentation.
+Type "apropos word" to search for commands related to "word".
+Type "apropos -v word" for full documentation of commands related to "word".
+Command name abbreviations are allowed if unambiguous.

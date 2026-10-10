@@ -8,6 +8,7 @@
 #include "fluid/oracles.h"
 #include "fluid/vecmath.h"
 #include "tests/fluidfixture.h"
+#include "verify_sync.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QTabBar>
@@ -79,6 +80,9 @@ int verifyFluidResults(Shell &shell,Engine &initialEngine,const QString &directo
         if(name=="inclined") {
             const auto applied=read(name+".generated.fe");
             check(applied.contains("constraint inclined_rim formula:")&&applied.contains("set vertex constraint inclined_rim where on_constraint"),"inclined rim constraint and attachment in the applied datafile");
+            // READY and stdout use separate channels; acknowledge startup output
+            // before measuring the fixture's fresh attachment counts.
+            check(verifyOutputBarrier(*engine),"inclined startup stdout reaches acknowledged boundary");
             const auto attached=QRegularExpression("inclined_rim vertices (\\d+) edges (\\d+)").match(QString::fromUtf8(engine->stdoutBytes.mid(stdoutBefore)));
             log<<"inclined rim attached in the engine: "<<attached.captured(0)<<'\n';
             check(attached.hasMatch()&&attached.captured(1).toInt()>0&&attached.captured(1)==attached.captured(2),"inclined rim attached to every contact vertex and edge in the real engine");

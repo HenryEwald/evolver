@@ -1,0 +1,62 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: go 5  // @author a571a0c7-96c3-4ea6-ad5d-b94730127343
+  5. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675
+  4. area:  5.11245608431459 energy:  5.11245608431459  scale: 0.219672
+  3. area:  5.11249312554369 energy:  5.11249312554369  scale: 0.204230
+  2. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.204099
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.0104141
+Enter command: 
+Enter command: e_first := total_energy  // @author 7736004a-fb69-4c91-911e-aebb137eb95d
+Enter command: 
+Enter command: 'r'  // @author b21fb0e3-2bae-4b23-a836-7f5547ea9d08
+Vertices: 50  Edges: 144  Facets: 96  Bodies: 1  Facetedges: 288
+Element memory: 47264
+Total data memory: 341439 bytes.
+Enter command: 
+Enter command: go 10  // @author b123c9cd-911c-4029-82df-fb44f52e17a5
+ 10. area:  4.92221108976211 energy:  4.92221108976211  scale: 0.249909
+  9. area:  4.91072281416657 energy:  4.91072281416657  scale: 0.209412
+  8. area:  4.90935398238164 energy:  4.90935398238164  scale: 0.264455
+  7. area:  4.90835977000001 energy:  4.90835977000001  scale: 0.400919
+  6. area:  4.90749027778484 energy:  4.90749027778484  scale: 0.263380
+  5. area:  4.90674081939812 energy:  4.90674081939812  scale: 0.411797
+  4. area:  4.90608764005502 energy:  4.90608764005502  scale: 0.263317
+  3. area:  4.90552541814521 energy:  4.90552541814521  scale: 0.421626
+  2. area:  4.90503663748149 energy:  4.90503663748149  scale: 0.263115
+  1. area:  4.90461619343293 energy:  4.90461619343293  scale: 0.430527
+Enter command: 
+Enter command: e_drop := e_first - total_energy  // @author d57663dd-21b8-49d5-bff3-ad579bf5c367
+Enter command: 
+Enter command: printf "V09 energy %.17g drop %.17g\n", total_energy, e_drop  // @author 24e96649-c678-499c-bcbc-e636482f867b
+V09 energy 4.9046161934329264 drop 0.20787693429447085
+Enter command: 
+Enter command: printf "V09 counts %d %d %d\n", vertex_count, edge_count, facet_count  // @author 52ae3f25-eafb-4a2e-9790-0dd0a0ace9fe
+V09 counts 50 144 96
+Enter command: 
+Enter command: show_vol  // @author 9fd1c020-885e-4d48-9625-88ec3e163e4c
+Body             target volume        actual volume        pressure
+  1                         1       1.00000000475006     3.27074730671155
+Enter command: 
+Enter command: e_drop *= 2  // @author 0153dafe-26f5-463e-95b1-54176f9f6a6b
+Enter command: 
+Enter command: print e_drop / e_first  // @author 7bb69d13-0ea8-4666-b2cb-53d859ce5598
+   0.081321159403446
+Enter command: 

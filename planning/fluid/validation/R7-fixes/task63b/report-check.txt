@@ -1,0 +1,1 @@
+local report trailing whitespace lines=0; report retained and excluded from index

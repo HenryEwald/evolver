@@ -1,0 +1,317 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Autodisplay ON. (was off)
+Enter command: fluid_solve := {  // @author 6d9c894e-85fb-49ab-a0fa-3e616837a0d8
+more>   refine edge where on_constraint 1;  // @author e3a33981-d822-47d2-87e4-225bd6f2195f
+more>   refine edge where on_constraint 3;  // @author 330a3968-58a7-4ac6-8e7e-63db5fb1b0bb
+more>   go 20;  // @author 0135e8b8-28a6-495e-b0a8-e2a4a2fff78f
+more>   'u';  // @author 623af73b-54e7-41bd-95d8-15705c68a927
+more>   'V';  // @author 0b4b813b-e181-42aa-8e11-66f0bfcf9d71
+more>   go 20;  // @author 91409711-a4a5-4dcd-bbf3-4593314a70a4
+more>   'r';  // @author cc958bd1-3aa5-408e-bdb5-5ac012f840f4
+more>   go 40;  // @author cc54c600-8678-4f77-ba11-ea768d4690d9
+more>   { gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < 2000 and abs(gui_converge_previous - total_energy) > 1e-7 and breakflag == 0) };  // @author 7b456e2f-ba8a-4867-b0cf-cf9a7293e200
+more> }  // @author 6d9c894e-85fb-49ab-a0fa-3e616837a0d8
+Enter command: 
+Enter command: procedure fluid_report ( ) {  // @author 370c5f65-4334-46a4-b030-9ba86e9cbfa5
+more>   local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine;  // @author 74201510-ddc9-4e95-a816-96a44b0a0af5
+more>   contacttotal := 0;  // @author 0ca34ec9-a67a-4e7f-9dc0-94406f40609e
+more>   weighted := 0;  // @author bd1f6a77-13c8-427b-956a-1f549f9147d4
+more>   sinsum := 0;  // @author 84155f61-cc11-4d04-966f-524fba22880c
+more>   amin := 180;  // @author b5f2a3c1-701c-4be7-a3af-53397e172144
+more>   amax := 0;  // @author 140964cb-60e1-4ef0-a209-f9869156e98f
+more>   foreach edge ee where on_constraint 1 do {  // @author 8872a2c1-ecaf-4390-9293-21158cc5e0fd
+more>     foreach ee.facet ff where ff.frontbody == 1 or ff.backbody == 1 do {  // @author 31656652-000c-4645-91f6-e916794b3810
+more>       nn := sqrt(ff.x^2 + ff.y^2 + ff.z^2);  // @author c6595464-4dd2-414b-8a47-d60cc296d648
+more>       if nn > 0 then {  // @author aaca4bb4-3684-425a-8ce1-30586cc01db3
+more>         cosine := (ff.frontbody == 1 ? 1 : -1)*(ff.x*(0) + ff.y*(0) + ff.z*(1))/nn;  // @author b4afd292-937b-4f3d-9677-febf02453073
+more>         if cosine > 1 then {  // @author bca1b5cd-4ab3-4916-9c27-96ce6c175cdc
+more>           cosine := 1;  // @author 591a6c85-b008-451f-91a0-7fb5ea7925cc
+more>         };  // @author bca1b5cd-4ab3-4916-9c27-96ce6c175cdc
+more>         if cosine < -1 then {  // @author c5cf3d78-e31e-453b-8f6e-58192374d3cd
+more>           cosine := -1;  // @author 33c07b0e-4eaa-4de5-8047-23f8da281ae9
+more>         };  // @author c5cf3d78-e31e-453b-8f6e-58192374d3cd
+more>         ang := acos(cosine)*180/pi;  // @author 62148ce2-ffd3-4543-b6b3-00f5d1c5bcc9
+more>         weighted += ang*ee.length;  // @author a0b8e8d8-72c9-4e65-a526-2943c49f4980
+more>         contacttotal += ee.length;  // @author 0507f25d-ada9-4ac7-83c5-f05481078c54
+more>         sinsum += sin(ang*pi/180)*ee.length;  // @author 1b3ea316-9811-4f97-a7fb-bc5a6c6051ca
+more>         if ang < amin then {  // @author 3e65dfe8-30e5-41f3-a228-8f1f03213e56
+more>           amin := ang;  // @author b4296e93-8a8d-4372-befd-ada5f4a6b8c1
+more>         };  // @author 3e65dfe8-30e5-41f3-a228-8f1f03213e56
+more>         if ang > amax then {  // @author b9c6849e-55f7-4ace-91bd-9f99902f6b05
+more>           amax := ang;  // @author 58396023-cc22-4d2d-beab-836a92fb5c91
+more>         };  // @author b9c6849e-55f7-4ace-91bd-9f99902f6b05
+more>       };  // @author aaca4bb4-3684-425a-8ce1-30586cc01db3
+more>     };  // @author 31656652-000c-4645-91f6-e916794b3810
+more>   };  // @author 8872a2c1-ecaf-4390-9293-21158cc5e0fd
+more>   if contacttotal > 0 then {  // @author 22134b87-2de8-4b3b-b8d2-20bb9725515a
+more>     printf "fluid_report wall 1 body 1 mean %.17g min %.17g max %.17g length %.17g sinlength %.17g\n", weighted/contacttotal, amin, amax, contacttotal, sinsum;  // @author d0ff15c4-a627-480c-8d55-e5c014dec35c
+more>   };  // @author 22134b87-2de8-4b3b-b8d2-20bb9725515a
+more>   foreach vertex vv where on_constraint 1 do {  // @author f9d430ab-203b-457c-8bc1-7f3324c36dbe
+more>     printf "fluid_report vertex 1 body 1 %.17g %.17g %.17g\n", vv.x, vv.y, vv.z;  // @author 29816d03-9c81-41d5-bbd4-10b63b25c4f0
+more>   };  // @author f9d430ab-203b-457c-8bc1-7f3324c36dbe
+more>   printf "fluid_report guard 1 count %d\n", count(vertex where hit_constraint 2,1);  // @author 77ab0a7c-a498-4323-ab3f-a9107688d058
+more>   printf "fluid_report quantity wetted_area_Water_Bottom_1 %.17g\n", wetted_area_Water_Bottom_1.value;  // @author 9345b898-4e10-4692-9bc0-48bcfe54026f
+more>   printf "fluid_report quantity contact_length_Water_Bottom_1 %.17g\n", contact_length_Water_Bottom_1.value;  // @author 5359e51c-43d3-4803-8c12-6cd70ca8c4e2
+more>   printf "fluid_report quantity pressure_height_Water_Bottom_1 %.17g\n", pressure_height_Water_Bottom_1.value;  // @author 28fbf4f3-156d-41e2-a9d7-9c236c1136fb
+more>   contacttotal := 0;  // @author e231cce7-7ccb-4682-bd0b-59752e14cc4e
+more>   weighted := 0;  // @author 6aed3baa-c249-4913-9635-311ed70c38bc
+more>   sinsum := 0;  // @author a009a82c-3bcf-4cac-9652-dca0c31c4e45
+more>   amin := 180;  // @author 4b8f3078-dbff-4b0e-952d-e7d2a25ce4bf
+more>   amax := 0;  // @author 6a85f7af-701d-4584-b708-40e0a329f446
+more>   foreach edge ee where on_constraint 3 do {  // @author c09f7874-118c-4c8e-a3c7-5bf5235b9532
+more>     foreach ee.facet ff where ff.frontbody == 1 or ff.backbody == 1 do {  // @author f46e1857-f100-42c6-9c81-e566d67f8dae
+more>       nn := sqrt(ff.x^2 + ff.y^2 + ff.z^2);  // @author 5229983d-ad2e-4db4-9315-5b62b337dbbc
+more>       if nn > 0 then {  // @author c4f7dc7a-b4bf-4e94-958e-2f55a0a5f4cd
+more>         cosine := (ff.frontbody == 1 ? 1 : -1)*(ff.x*(0) + ff.y*(0) + ff.z*(-1))/nn;  // @author 4346276c-4b87-4947-9785-cf5f6fde0bd3
+more>         if cosine > 1 then {  // @author 91821818-d07f-4bcf-b1a3-aa886784e0ee
+more>           cosine := 1;  // @author f0aca7db-91bf-41bc-9015-3e5b93598f15
+more>         };  // @author 91821818-d07f-4bcf-b1a3-aa886784e0ee
+more>         if cosine < -1 then {  // @author f2aa2a12-3dd7-475a-a562-50747d9daee6
+more>           cosine := -1;  // @author 645573dc-8d54-4d46-9ba4-5896119f3772
+more>         };  // @author f2aa2a12-3dd7-475a-a562-50747d9daee6
+more>         ang := acos(cosine)*180/pi;  // @author cac15e35-c6bc-42cf-b9d8-77e1ca041367
+more>         weighted += ang*ee.length;  // @author 35ba03be-3b51-406b-bd96-cdfb12861b36
+more>         contacttotal += ee.length;  // @author cbc6ccea-97ab-4330-b95f-1d3dcc83f36e
+more>         sinsum += sin(ang*pi/180)*ee.length;  // @author 946f2c5b-1708-4777-9211-7153d0305b25
+more>         if ang < amin then {  // @author e8289033-89cf-4d00-b0e0-a48b163988a3
+more>           amin := ang;  // @author bc7559eb-d937-4f7f-8db9-cf755b42be97
+more>         };  // @author e8289033-89cf-4d00-b0e0-a48b163988a3
+more>         if ang > amax then {  // @author 6f0a5db4-7a74-4e02-9c2b-f9129361c543
+more>           amax := ang;  // @author b22a77d9-cf54-4a6d-8e27-3cc09c04a2a9
+more>         };  // @author 6f0a5db4-7a74-4e02-9c2b-f9129361c543
+more>       };  // @author c4f7dc7a-b4bf-4e94-958e-2f55a0a5f4cd
+more>     };  // @author f46e1857-f100-42c6-9c81-e566d67f8dae
+more>   };  // @author c09f7874-118c-4c8e-a3c7-5bf5235b9532
+more>   if contacttotal > 0 then {  // @author 4019f53d-b5f0-426b-b401-c4246ce35f5d
+more>     printf "fluid_report wall 3 body 1 mean %.17g min %.17g max %.17g length %.17g sinlength %.17g\n", weighted/contacttotal, amin, amax, contacttotal, sinsum;  // @author 0f6aca2f-cb7e-469c-acab-bcef4edeedd2
+more>   };  // @author 4019f53d-b5f0-426b-b401-c4246ce35f5d
+more>   foreach vertex vv where on_constraint 3 do {  // @author 7d4da0ed-5ecb-4555-8763-aa018d5c9836
+more>     printf "fluid_report vertex 3 body 1 %.17g %.17g %.17g\n", vv.x, vv.y, vv.z;  // @author e1258500-3bc7-4bb2-906d-d7b9a8cfa26e
+more>   };  // @author 7d4da0ed-5ecb-4555-8763-aa018d5c9836
+more>   printf "fluid_report guard 3 count %d\n", count(vertex where hit_constraint 4,1);  // @author f30312a2-5927-40fe-9a29-eaa9ad36fc5f
+more>   printf "fluid_report quantity wetted_area_Water_Top_1 %.17g\n", wetted_area_Water_Top_1.value;  // @author 269760ae-293d-4735-9cae-51a45400dc72
+more>   printf "fluid_report quantity contact_length_Water_Top_1 %.17g\n", contact_length_Water_Top_1.value;  // @author 86cfeba2-96be-4a0d-8035-e29b074f0eb0
+more>   printf "fluid_report quantity pressure_height_Water_Top_1 %.17g\n", pressure_height_Water_Top_1.value;  // @author e4a3118a-d05b-417c-a0b1-295030ca653d
+more>   hmax := -1e300;  // @author 2300b34a-1130-42c2-98cd-e19a2b841b04
+more>   hmin := 1e300;  // @author 570e090e-95d2-4cbe-b876-c41a8706b667
+more>   foreach body[1].facet ff do {  // @author d5f64a9c-a9bc-4558-8ce3-1a7fedad0a7a
+more>     foreach ff.vertex vv do {  // @author a15b52dc-3e3c-4f6f-bab0-460a679e8f6e
+more>       ht := -(gx*vv.x + gy*vv.y + gz*vv.z);  // @author c941faf1-2053-4436-a5b0-88095521183f
+more>       if ht > hmax then {  // @author e9b35224-86ed-4067-b8bf-e35e68942a2e
+more>         hmax := ht;  // @author 01233ed3-d9b6-43df-a6ff-5bea47a8e314
+more>       };  // @author e9b35224-86ed-4067-b8bf-e35e68942a2e
+more>       if ht < hmin then {  // @author b937876b-4f69-4edd-b85d-64c2449c3563
+more>         hmin := ht;  // @author 3511a3b1-20e3-4607-b30b-06e7125b29c0
+more>       };  // @author b937876b-4f69-4edd-b85d-64c2449c3563
+more>     };  // @author a15b52dc-3e3c-4f6f-bab0-460a679e8f6e
+more>   };  // @author d5f64a9c-a9bc-4558-8ce3-1a7fedad0a7a
+more>   printf "fluid_report body 1 height %.17g\n", hmax-hmin;  // @author 4ed3c3dd-475b-4357-9f7f-1f11d88dbba2
+more> }  // @author 370c5f65-4334-46a4-b030-9ba86e9cbfa5
+Enter command: 
+Enter command: // <<< design read
+Enter command: /* evolver-design 1
+more> {
+more>     "angles": [
+more>     ],
+more>     "features": [
+more>         {
+more>             "axis_entity": -1,
+more>             "convex": false,
+more>             "dims": {
+more>                 "depth": "10",
+more>                 "thickness": "1",
+more>                 "width": "10"
+more>             },
+more>             "distance": "",
+more>             "fluid": "",
+more>             "gas_model": "fixed_volume",
+more>             "id": "a580e77c-ec58-4503-89b6-af4e3f776b5d",
+more>             "kind": "plate",
+more>             "mesh_length": "",
+more>             "name": "Bottom",
+more>             "origin": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "0"
+more>             },
+more>             "revolve_degrees": "360",
+more>             "role": "wall",
+more>             "rotation_axis": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "1"
+more>             },
+more>             "rotation_degrees": "0",
+more>             "sketch": "",
+more>             "suppressed": false,
+more>             "symmetric": false,
+more>             "variable_offset": ""
+more>         },
+more>         {
+more>             "axis_entity": -1,
+more>             "convex": false,
+more>             "dims": {
+more>                 "depth": "10",
+more>                 "thickness": "1",
+more>                 "width": "10"
+more>             },
+more>             "distance": "",
+more>             "fluid": "",
+more>             "gas_model": "fixed_volume",
+more>             "id": "bc33ec82-42a5-43df-8a35-35dec7010099",
+more>             "kind": "plate",
+more>             "mesh_length": "",
+more>             "name": "Top",
+more>             "origin": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "3.7699111843077517"
+more>             },
+more>             "revolve_degrees": "360",
+more>             "role": "wall",
+more>             "rotation_axis": {
+more>                 "x": "1",
+more>                 "y": "0",
+more>                 "z": "0"
+more>             },
+more>             "rotation_degrees": "180",
+more>             "sketch": "",
+more>             "suppressed": false,
+more>             "symmetric": false,
+more>             "variable_offset": "enabled"
+more>         },
+more>         {
+more>             "axis_entity": -1,
+more>             "convex": false,
+more>             "dims": {
+more>                 "height": "3.7699111843077517",
+more>                 "radius": "1"
+more>             },
+more>             "distance": "",
+more>             "fluid": "e3cc0446-f287-45df-991d-ce0d381f95ca",
+more>             "gas_model": "fixed_volume",
+more>             "id": "45cf97ec-c9e5-41ee-b1fa-41b15e12dd51",
+more>             "kind": "cylinder",
+more>             "mesh_length": "",
+more>             "name": "Bridge",
+more>             "origin": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "0"
+more>             },
+more>             "revolve_degrees": "360",
+more>             "role": "liquid",
+more>             "rotation_axis": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "1"
+more>             },
+more>             "rotation_degrees": "0",
+more>             "sketch": "",
+more>             "suppressed": false,
+more>             "symmetric": false,
+more>             "variable_offset": ""
+more>         }
+more>     ],
+more>     "fluids": [
+more>         {
+more>             "ambient": true,
+more>             "density": "1.204",
+more>             "id": "e530bfdf-6d80-4506-92d6-553f575b2d68",
+more>             "name": "Air",
+more>             "source": "CRC Handbook of Chemistry and Physics",
+more>             "tension": "0"
+more>         },
+more>         {
+more>             "ambient": false,
+more>             "density": "998.21",
+more>             "id": "e3cc0446-f287-45df-991d-ce0d381f95ca",
+more>             "name": "Water",
+more>             "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+more>             "tension": "72.75"
+more>         }
+more>     ],
+more>     "format_version": 1,
+more>     "gravity": {
+more>         "direction": {
+more>             "x": "0",
+more>             "y": "0",
+more>             "z": "-1"
+more>         },
+more>         "enabled": false,
+more>         "magnitude": "9.80665"
+more>     },
+more>     "id": "143b01cb-941b-4c16-9370-fa1554628bde",
+more>     "kind": "evolver-fluid-design",
+more>     "mesh": {
+more>         "order": "linear",
+more>         "target_length": "0.3"
+more>     },
+more>     "name": "Untitled design",
+more>     "parameters": [
+more>     ],
+more>     "sketches": [
+more>     ],
+more>     "study": {
+more>         "iterations": 20,
+more>         "refinements": 1,
+more>         "tolerance": "1e-7"
+more>     },
+more>     "tensions": [
+more>     ],
+more>     "units": {
+more>         "density": "kg/m^3",
+more>         "force": "uN",
+more>         "length": "mm",
+more>         "pressure": "Pa",
+more>         "tension": "mN/m"
+more>     }
+more> }
+more> */
+ 30. area:  4.57051013403422 energy:  4.57051013403422  scale: 0.0649936
+ 29. area:  4.57044053381728 energy:  4.57044053381728  scale: 0.204900
+ 28. area:  4.57043478840758 energy:  4.57043478840758  scale: 0.230624
+ 27. area:  4.57043284551528 energy:  4.57043284551528  scale: 0.224077
+ 26. area:  4.57043193225348 energy:  4.57043193225348  scale: 0.243776
+ 25. area:  4.57043142650619 energy:  4.57043142650619  scale: 0.231977
+ 24. area:  4.57043111405824 energy:  4.57043111405824  scale: 0.250151
+ 23. area:  4.57043090674398 energy:  4.57043090674398  scale: 0.236094
+ 22. area:  4.57043076140571 energy:  4.57043076140571  scale: 0.253690
+ 21. area:  4.57043065536714 energy:  4.57043065536714  scale: 0.238492
+ 20. area:  4.57043057540985 energy:  4.57043057540985  scale: 0.255848
+ 19. area:  4.57043051357283 energy:  4.57043051357283  scale: 0.240017
+ 18. area:  4.57043046469872 energy:  4.57043046469872  scale: 0.257281
+ 17. area:  4.57043042539496 energy:  4.57043042539496  scale: 0.241077
+ 16. area:  4.57043039329838 energy:  4.57043039329838  scale: 0.258333
+ 15. area:  4.57043036675237 energy:  4.57043036675237  scale: 0.241908
+ 14. area:  4.57043034453729 energy:  4.57043034453729  scale: 0.259221
+ 13. area:  4.57043032575643 energy:  4.57043032575643  scale: 0.242663
+ 12. area:  4.57043030972057 energy:  4.57043030972057  scale: 0.260079
+ 11. area:  4.57043029590581 energy:  4.57043029590581  scale: 0.243423
+ 10. area:  4.57043028389638 energy:  4.57043028389638  scale: 0.260962
+  9. area:  4.57043027336961 energy:  4.57043027336961  scale: 0.244209
+  8. area:  4.57043026406346 energy:  4.57043026406346  scale: 0.261870
+  7. area:  4.57043025577225 energy:  4.57043025577225  scale: 0.245003
+  6. area:  4.57043024832616 energy:  4.57043024832616  scale: 0.262767
+  5. area:  4.57043024159114 energy:  4.57043024159114  scale: 0.245768
+  4. area:  4.57043023545516 energy:  4.57043023545516  scale: 0.263608
+  3. area:  4.57043022982951 energy:  4.57043022982951  scale: 0.246463
+  2. area:  4.57043022463935 energy:  4.57043022463935  scale: 0.264352
+  1. area:  4.57043021982525 energy:  4.57043021982525  scale: 0.247063

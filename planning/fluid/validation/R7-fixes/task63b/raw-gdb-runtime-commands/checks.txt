@@ -1,0 +1,31 @@
+PASS active real engine reaches a ready boundary
+PASS the 21ac audit lists 40 runtime-command occurrences (40 expected)
+fe/bonnet_movie.cmd: valid 1 lossless 1 audit 5 runtime blocks 5 left 0 forms quiet on | quiet off | recalc | quiet on | quiet off
+fe/cmccousin.cmd: valid 1 lossless 1 audit 2 runtime blocks 2 left 0 forms autodisplay | autodisplay
+fe/reorder.cmd: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms reorder_storage
+fe/rewrap.cmd: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms recalc
+fe/rewrap2.cmd: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms recalc
+fe/unshear.cmd: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms recalc
+fe/100grain.fe#read: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms clipped
+fe/cat.fe#read: valid 1 lossless 1 audit 6 runtime blocks 6 left 0 forms recalc | g | recalc | g | U | recalc
+fe/catman.fe#read: valid 1 lossless 1 audit 4 runtime blocks 4 left 0 forms g | g | U | recalc
+fe/column.fe#read: valid 1 lossless 1 audit 6 runtime blocks 6 left 0 forms recalc | recalc | recalc | recalc | recalc | recalc
+fe/knotty.fe#read: valid 1 lossless 1 audit 2 runtime blocks 2 left 0 forms r 2 | U
+fe/mylarcube.fe#read: valid 1 lossless 1 audit 6 runtime blocks 6 left 0 forms recalc | conj_grad | hessian_seek | hessian_seek | hessian_seek | hessian_seek
+fe/octa.fe#read: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms U
+fe/quadm.fe#read: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms U
+fe/simplex3.fe#read: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms U
+fe/sphere.fe#read: valid 1 lossless 1 audit 1 runtime blocks 1 left 0 forms conj_grad
+PASS all 16 audited sources import valid and keep their exact bytes
+PASS none of the 40 runtime-command occurrences stays source-only; 40 Runtime blocks
+PASS handwritten fixture saved
+handwritten runtime blocks: g | recalc | U | g | U | U 2 | conj_grad | autodisplay | r 2 | quiet on | quiet off | recalc | hessian_seek | reorder_storage | recalc | clipped
+PASS the fixture imports with no source-only block; its 16 runtime forms are typed in execution order (three inside a command) and the text keeps its bytes
+PASS the registry forms beside them (conj_grad off, autodisplay off, g 2) stay operation blocks
+PASS the fixture validates without errors
+PASS canonical source generated
+PASS the generated text reimports as the same runtime blocks in the same order
+PASS a dock edit of an imported repeat count changes only those bytes 
+PASS an r block without its count is refused (a bare r is Refine whole mesh)
+PASS a letter the program redefines stays a call of its definition
+PASS recalc and reorder_storage with an argument are not typed (the engine reads no argument)
