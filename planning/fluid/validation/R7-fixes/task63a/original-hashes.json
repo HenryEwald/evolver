@@ -1,0 +1,54 @@
+﻿[
+    {
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\planning\\fluid\\validation\\R7-fixes\\task63a\\original-a3ee029\\binaries.json",
+        "Hash":  "79ADACF57C62F016EA6A06E52F00630AEEA8120E1A1269B2D9F5DD2F435244CE"
+    },
+    {
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\planning\\fluid\\validation\\R7-fixes\\task63a\\original-a3ee029\\focus-run.txt",
+        "Hash":  "89D5117AC293B56BB4DFA1AC738ABF6825517FC48874F764C4425C54650EF751"
+    },
+    {
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\planning\\fluid\\validation\\R7-fixes\\task63a\\original-a3ee029\\focus-summary.txt",
+        "Hash":  "15B9A8BAFA6E481A6C8F05FD795128B77962969BE8CF4C406812F9A0BB6D0641"
+    },
+    {
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\planning\\fluid\\validation\\R7-fixes\\task63a\\original-a3ee029\\platform.txt",
+        "Hash":  "43C3387E744E108BE888D2B61D75975E51D63179306AE7EDA6DB5720C1B49E4B"
+    },
+    {
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\planning\\fluid\\validation\\R7-fixes\\task63a\\original-a3ee029\\toolchain.txt",
+        "Hash":  "24F886CF9AE99F63DF04D1DF3F8EFC62A85798E6F653E20B8D0CB86897528A1D"
+    },
+    {
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\planning\\fluid\\validation\\R7-fixes\\task63a\\original-a3ee029\\design-workspace\\actual.json",
+        "Hash":  "3E05296456F9C4F3C0217C8B2D6CF97BCCCB5BF14BEB00B1A0C95756CA2E3B2D"
+    },
+    {
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\planning\\fluid\\validation\\R7-fixes\\task63a\\original-a3ee029\\design-workspace\\checks.txt",
+        "Hash":  "BCBBCB6EE4A15623F3EF95857DD6ACC40A067A7895F1D57D4F65A246289AC1D5"
+    },
+    {
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\planning\\fluid\\validation\\R7-fixes\\task63a\\original-a3ee029\\design-workspace\\design.png",
+        "Hash":  "9E6E97170FAFEA69851EE8756B31A8DD7A64A92A6AEA71C6616654B9820A7554"
+    },
+    {
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\planning\\fluid\\validation\\R7-fixes\\task63a\\original-a3ee029\\design-workspace\\expected.json",
+        "Hash":  "3E05296456F9C4F3C0217C8B2D6CF97BCCCB5BF14BEB00B1A0C95756CA2E3B2D"
+    },
+    {
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\planning\\fluid\\validation\\R7-fixes\\task63a\\original-a3ee029\\design-workspace\\protected.evw",
+        "Hash":  "D58734872E5BEC437695CC138AE0895FE7BDD0A792611D3FBC0AF2E65ACF9B62"
+    },
+    {
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\planning\\fluid\\validation\\R7-fixes\\task63a\\original-a3ee029\\design-workspace\\roundtrip.evfd",
+        "Hash":  "5D73443E8214E1B8FC0F601E0342A2D966DE69E797450D06E44ACBC67CE01BE0"
+    },
+    {
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\planning\\fluid\\validation\\R7-fixes\\task63a\\original-a3ee029\\design-workspace\\stderr.txt",
+        "Hash":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\planning\\fluid\\validation\\R7-fixes\\task63a\\original-a3ee029\\design-workspace\\stdout.txt",
+        "Hash":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    }
+]

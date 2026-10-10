@@ -1,0 +1,1 @@
+Staged evidence checked=312; raw worktree/staged blob equality=True

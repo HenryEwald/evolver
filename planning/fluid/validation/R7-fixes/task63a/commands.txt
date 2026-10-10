@@ -1,0 +1,19 @@
+Base product HEAD: a3ee02996c999feba46fa41a8ea997f98328192f
+Shell: Windows PowerShell 5.1; repository C:/Users/Henry/Documents/evolver
+GUI PATH: C:/Qt/Tools/mingw1310_64/bin;C:/Qt/6.8.3/mingw_64/bin; existing system PATH
+Native PATH: C:/Users/Henry/TDM-GCC-64/bin; base system PATH with Qt/TDM entries removed
+cmake --build build-21-gui --parallel 2
+cmake --build build-native --parallel 2
+planning/gui/validation/regressions.ps1 -Build build-21-gui -Engine build-native/bin/evolver-engine.exe -Routes design-workspace -Parallel 1 -Retry 0 -Out build-21-gui/r7-task63a-attempt1 -Summary planning/fluid/validation/R7-fixes/task63a/attempt1-summary.txt
+planning/gui/validation/regressions.ps1 -Build build-21-gui -Engine build-native/bin/evolver-engine.exe -Routes design-workspace -Parallel 1 -Retry 0 -Out build-21-gui/r7-task63a-attempt2 -Summary planning/fluid/validation/R7-fixes/task63a/attempt2-summary.txt
+planning/gui/validation/regressions.ps1 -Build build-21-gui -Engine build-native/bin/evolver-engine.exe -Routes design-workspace -Parallel 1 -Retry 0 -Out build-21-gui/r7-task63a-attempt3 -Summary planning/fluid/validation/R7-fixes/task63a/attempt3-summary.txt
+planning/gui/validation/regressions.ps1 -Build build-21-gui -Engine build-native/bin/evolver-engine.exe -Routes design-workspace,design-commands,design-layout,design-datafile -Parallel 1 -Retry 0 -Out build-21-gui/r7-task63a-final -Summary planning/fluid/validation/R7-fixes/task63a/final-summary.txt
+ctest --test-dir build-21-gui -R gui-unit -V --output-on-failure
+cmake --build build-21-gui --parallel 2
+planning/gui/validation/regressions.ps1 -Build build-21-gui -Engine build-native/bin/evolver-engine.exe -Routes design-workspace,design-commands,design-layout,design-datafile -Parallel 1 -Retry 0 -Out build-21-gui/r7-task63a-final/with-metadata -Summary planning/fluid/validation/R7-fixes/task63a/final-with-metadata-summary.txt
+cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake
+git diff --check
+Default final Design workspace actual platform windows; window DPR 1.5; viewport DPR 1.5
+Renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86
+Runner window argument: -qwindowgeometry 1600x960+-4000+-4000
+Affected routes' nested scale captures and labels are preserved in final/.

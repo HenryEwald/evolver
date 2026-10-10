@@ -1,0 +1,8 @@
+﻿design-workspace FAIL 121/127 7s exit=1 exit 1
+    FAIL independent contact baseline clean before Rotate
+    FAIL Rotate release changes preview geometry
+    FAIL view-normal Z ring independently previews positive quarter turn within original 2 degree tolerance
+    FAIL Rotate release changes preview geometry
+    FAIL view-normal Z ring independently previews positive quarter turn within original 2 degree tolerance
+    FAIL Rotate OK commits one Undo and independent positive Z quarter turn
+TOTAL 1 routes, 1 FAIL, 7s, parallel 1, evidence build-21-gui/r7-task63a-attempt2 (not committed)
