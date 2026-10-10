@@ -1,0 +1,2795 @@
+﻿Start testing: Oct 10 00:02 Eastern Daylight Time
+----------------------------------------------------------
+1/1 Testing: gui-unit
+1/1 Test: gui-unit
+Command: "C:/Users/Henry/Documents/evolver/build-21-gui/gui/bin/evolver-gui-unit.exe"
+Directory: C:/Users/Henry/Documents/evolver/build-21-gui/gui
+"gui-unit" start time: Oct 10 00:02 Eastern Daylight Time
+Output:
+----------------------------------------------------------
+PASS constraintRoleDocument: Constraint role is stored as constraint
+PASS constraintRoleDocument: Constraint role round trips:
+PASS constraintRoleDocument: user integrands and applies_to round trip through dims
+PASS constraintRoleDocument: Constraint design is the same document after a round trip
+PASS constraintRoleDocument: designs without a Constraint serialize without new keys
+PASS constraintRoleDocument: an open profile makes a Constraint surface
+PASS constraintRoleDocument: applies_to lists feature ids
+PASS constraintRoleDocument: empty applies_to means every target
+PASS constraintRoleDocument: missing components default to zero
+PASS constraintRoleDocument: a given c3 completes the content triple
+PASS constraintRoleDocument: no integrand text means no integrand
+PASS constraintRoleOpenProfile: open Extrude profile gives a Constraint surface:
+PASS constraintRoleOpenProfile: open profile refusal names Constraint
+PASS constraintRoleLiquid: wall drop generates:
+PASS constraintRoleLiquid: constraint drop generates:
+PASS constraintRoleLiquid: a plain Constraint has no half-space guard
+PASS constraintRoleLiquid: the constraint is an equality
+PASS constraintRoleLiquid: user energy is the constraint energy integrand
+PASS constraintRoleLiquid: the Constraint level set is the Wall's contact level set
+PASS constraintRoleLiquid: Constraint and Wall drops share one mesh
+PASS constraintRoleLiquid: every contact-line vertex lies on the constraint
+PASS constraintRoleLiquid: every edge with both ends on the surface carries it
+PASS constraintRoleLiquid: a Constraint adds no wetting report wall
+PASS constraintRoleLiquid: no wall wetting or gravity-correction instance is emitted
+PASS constraintRoleLiquid: a Constraint carries no contact-angle parameter
+PASS constraintRoleLiquid: the runtime design parameter reaches the model
+PASS constraintRoleLiquid: user content is the constraint content integrand:
+PASS constraintRoleLiquid: an unresolved applies_to target is a generation error: Constraint Plate applies to "not-the-drop", which is not a liquid, gas or film feature
+PASS constraintRoleLiquid: an unresolved applies_to target writes no datafile
+PASS constraintRoleLiquid: applies_to naming a non-liquid feature is refused
+PASS constraintRoleLiquid: a Constraint that applies to another liquid is skipped:
+PASS constraintRoleLiquid: a Constraint that meets no liquid face is reported
+PASS constraintRoleLiquid: applies_to selects the liquid by feature id
+PASS constraintRoleLiquid: one unresolved token among resolved ones is still an error
+PASS constraintRoleLiquid: variable offset is a Wall feature
+PASS constraintRoleLiquid: two Constraints on one face are refused
+PASS constraintRoleRepresentations: tube auto:
+PASS constraintRoleRepresentations: Constraint choice emits one CONSTRAINT
+PASS constraintRoleRepresentations: Constraint auto level set equals the Wall's: 1*y^2+1*x^2=0.46619407703541155
+PASS constraintRoleRepresentations: user integrands attach to the CONSTRAINT
+PASS constraintRoleRepresentations: tube levelset:
+PASS constraintRoleRepresentations: Constraint choice emits one CONSTRAINT
+PASS constraintRoleRepresentations: Constraint levelset level set equals the Wall's: sqrt((((x-(0))^2+(y-(0))^2+(z-(0))^2-((0*(x-(0))+0*(y-(0))+1*(z-(0))))^2)<0)?0:((x-(0))^2+(y-(0))^2+(z-(0))^2-((0*(x-(0))+0*(y-(0))+1*(z-(0))))^2))-(0.68278406325529561)=0
+PASS constraintRoleRepresentations: user integrands attach to the CONSTRAINT
+PASS constraintRoleRepresentations: tube boundary:
+PASS constraintRoleRepresentations: Boundary choice emits the wall's two seam charts
+PASS constraintRoleRepresentations: Boundary components are the Wall's boundary components
+PASS constraintRoleRepresentations: Boundary carries the energy and the negated content of the user text
+PASS constraintRoleRepresentations: Boundary contact has no wall guard or constraint
+PASS constraintRoleRepresentations: sphere Constraint level set equals the Wall's:
+PASS constraintRoleRepresentations: a multi-statement integrand is refused
+PASS constraintRoleRepresentations: adjacent Constraint contact faces are refused
+PASS constraintRoleFilm: film on a Constraint plane generates:
+PASS constraintRoleFilm: only the touched constraint face is declared
+PASS constraintRoleFilm: film constraint carries user energy
+PASS constraintRoleFilm: every film vertex on the plane carries the constraint, and no other
+PASS constraintRoleFilm: the edges between constrained film vertices carry it
+PASS constraintRoleFilm: applies_to restricts which films are constrained
+PASS constraintRoleFilm: applies_to names a film by feature id
+PASS constraintRoleFilm: a film refuses the Boundary representation
+PASS constraintAppliesTo: Properties resolves names to feature ids: the-drop,second-drop
+PASS constraintAppliesTo: empty text applies to every liquid
+PASS constraintAppliesTo: an unknown name is refused:
+PASS constraintAppliesTo: the name of a non-liquid feature is refused:
+PASS constraintAppliesTo: History Delete strips the deleted id and keeps the other target
+PASS constraintAppliesTo: no applies_to token dangles after Delete
+PASS constraintAppliesTo: deleting the last target suppresses the Constraint instead of widening it to every liquid
+PASS constraintAppliesTo: the Browser Delete helper strips the deleted id
+PASS filmReviewRegressions: unsampled collinear joint generates:
+PASS filmReviewRegressions: unsampled finite-chord joint is present and fixed
+PASS filmReviewRegressions: every exterior edge has finite-chord membership and optional fixed
+PASS filmReviewRegressions: unsampled collinear joint generates:
+PASS filmReviewRegressions: unsampled finite-chord joint is present and fixed
+PASS filmReviewRegressions: every exterior edge has finite-chord membership and optional fixed
+PASS filmReviewRegressions: Film sketch resolves Ghost face dependency:
+PASS filmReviewRegressions: Ghost contributes neither facets nor a volume body
+PASS filmReviewRegressions: named runtime tolerance is declared with validated initial value
+PASS filmReviewRegressions: runtime tolerance keeps its declared name and inlines static dependencies
+PASS filmReviewRegressions: static named tolerance emits the validated numeric value
+PASS fluidFilms: Film role reads in format 1:
+PASS fluidFilms: film-only study generates:
+PASS fluidFilms: film meshes faces with no volume body
+PASS fluidFilms: Film accepts the Task42 open-profile handoff
+PASS fluidFilms: default fixed adds no JSON key
+PASS fluidFilms: legacy default JSON is byte-identical after round trip
+PASS fluidFilms: open revolve catenoid generates:
+PASS fluidFilms: catenoid has two boundaries and no body/constraint
+PASS fluidFilms: boundary contacts have angle tuples, exact positions and optional fixed
+PASS fluidFilms: film tension defaults to 1 on every facet
+PASS fluidFilms: explicit default film tension emits no new JSON key
+PASS fluidFilms: film emits the shared solve command
+PASS fluidFilms: Film and BoundaryCurve fixed round trip:
+PASS fluidFilms: non-boolean fixed JSON is refused
+PASS fluidFilms: default ring contacts slide on a 1-parameter boundary
+PASS fluidFilms: custom film tension is applied to every face
+PASS fluidFilms: negative film tension refuses emission
+PASS fluidFilms: closed sweep is refused for Film
+PASS fluidFilms: mixed film/volume refuses a misleading partial study
+PASS fluidFilms: BoundaryCurve with a volume refuses silent omission
+PASS fluidFilms: coincident duplicate boundary rings are refused
+PASS fluidFilms: rotated and translated ring/film frames preserve every contact
+PASS fluidFilms: primitive face set meshes without a volume body
+PASS fluidFilms: closed primitive rim edges are interior and do not acquire boundary contacts
+PASS filmLineChains: open extrude film with line-chain boundary:
+PASS filmLineChains: one boundary per chord
+PASS filmLineChains: four joints stay fixed while chord interior vertices slide
+PASS filmLineChains: open line chains are accepted
+PASS filmLineChains: branched line chains are refused
+PASS filmLineChains: unsupported arc boundary is diagnosed
+PASS filmLineChains: sketch circle supplies an exact circular boundary
+PASS straightSplineWall: auto spline warning fixture generates:
+PASS straightSplineWall: auto discloses the failed spline gate: Wall is a spline wall, which is experimental: the Level-set spline wall failed its reference gate against the analytic cylinder (energy 7.8e-3 relative without gravity and 1.9e-1 with gravity, gate 1e-6; the cause is not known), and the Boundary form failed its gates too, so its results are not validated.
+PASS straightSplineWall: auto retains spline failure results and fixed tolerance: Wall is a spline wall, which is experimental: the Level-set spline wall failed its reference gate against the analytic cylinder (energy 7.8e-3 relative without gravity and 1.9e-1 with gravity, gate 1e-6; the cause is not known), and the Boundary form failed its gates too, so its results are not validated.
+PASS straightSplineWall: auto does not recommend an unavailable or unvalidated spline alternative: Wall is a spline wall, which is experimental: the Level-set spline wall failed its reference gate against the analytic cylinder (energy 7.8e-3 relative without gravity and 1.9e-1 with gravity, gate 1e-6; the cause is not known), and the Boundary form failed its gates too, so its results are not validated.
+PASS straightSplineWall: levelset spline warning fixture generates:
+PASS straightSplineWall: levelset discloses the failed spline gate: Wall is a spline wall, which is experimental: the Level-set spline wall failed its reference gate against the analytic cylinder (energy 7.8e-3 relative without gravity and 1.9e-1 with gravity, gate 1e-6; the cause is not known), and the Boundary form failed its gates too, so its results are not validated.
+PASS straightSplineWall: levelset retains spline failure results and fixed tolerance: Wall is a spline wall, which is experimental: the Level-set spline wall failed its reference gate against the analytic cylinder (energy 7.8e-3 relative without gravity and 1.9e-1 with gravity, gate 1e-6; the cause is not known), and the Boundary form failed its gates too, so its results are not validated.
+PASS straightSplineWall: levelset does not recommend an unavailable or unvalidated spline alternative: Wall is a spline wall, which is experimental: the Level-set spline wall failed its reference gate against the analytic cylinder (energy 7.8e-3 relative without gravity and 1.9e-1 with gravity, gate 1e-6; the cause is not known), and the Boundary form failed its gates too, so its results are not validated.
+PASS straightSplineWall: boundary spline warning fixture generates:
+PASS straightSplineWall: boundary discloses the failed spline gate: Wall uses the Boundary wall representation, which is experimental: it failed its physics reference gates (cylinder energy 3.3e-2 relative from Exact; the cause is not known).;Wall is a spline wall, which is experimental: the Level-set spline wall failed its reference gate against the analytic cylinder (energy 7.8e-3 relative without gravity and 1.9e-1 with gravity, gate 1e-6; the cause is not known), and the Boundary form failed its gates too, so its results are not validated.
+PASS straightSplineWall: boundary retains spline failure results and fixed tolerance: Wall uses the Boundary wall representation, which is experimental: it failed its physics reference gates (cylinder energy 3.3e-2 relative from Exact; the cause is not known).;Wall is a spline wall, which is experimental: the Level-set spline wall failed its reference gate against the analytic cylinder (energy 7.8e-3 relative without gravity and 1.9e-1 with gravity, gate 1e-6; the cause is not known), and the Boundary form failed its gates too, so its results are not validated.
+PASS straightSplineWall: boundary does not recommend an unavailable or unvalidated spline alternative: Wall uses the Boundary wall representation, which is experimental: it failed its physics reference gates (cylinder energy 3.3e-2 relative from Exact; the cause is not known).;Wall is a spline wall, which is experimental: the Level-set spline wall failed its reference gate against the analytic cylinder (energy 7.8e-3 relative without gravity and 1.9e-1 with gravity, gate 1e-6; the cause is not known), and the Boundary form failed its gates too, so its results are not validated.
+PASS straightSplineWall: Boundary spline also discloses the experimental Boundary representation: Wall uses the Boundary wall representation, which is experimental: it failed its physics reference gates (cylinder energy 3.3e-2 relative from Exact; the cause is not known).;Wall is a spline wall, which is experimental: the Level-set spline wall failed its reference gate against the analytic cylinder (energy 7.8e-3 relative without gravity and 1.9e-1 with gravity, gate 1e-6; the cause is not known), and the Boundary form failed its gates too, so its results are not validated.
+PASS straightSplineWall: analytic Boundary advice keeps its validated alternatives: Tank uses the Boundary wall representation, which is experimental: it failed its physics reference gates (cylinder energy 3.3e-2 relative from Exact; the cause is not known). Use Exact or Level-set for validated results.
+PASS straightSplineWall: line-exact-zero-g wall surface type
+PASS straightSplineWall: line-exact-zero-g generates:
+PASS straightSplineWall: line-exact-zero-g wall constraint form
+PASS straightSplineWall: spline-levelset-zero-g wall surface type
+PASS straightSplineWall: spline-levelset-zero-g generates:
+PASS straightSplineWall: spline-levelset-zero-g wall constraint form
+PASS straightSplineWall: line-exact-gravity wall surface type
+PASS straightSplineWall: line-exact-gravity generates:
+PASS straightSplineWall: line-exact-gravity wall constraint form
+PASS straightSplineWall: spline-levelset-gravity wall surface type
+PASS straightSplineWall: spline-levelset-gravity generates:
+PASS straightSplineWall: spline-levelset-gravity wall constraint form
+PASS splineFieldNearAxis: original spline fixture generates:
+PASS splineFieldNearAxis: the spline wall constraint carries a content field
+PASS splineFieldNearAxis: the far point cancels |y|^2 - s^2 to zero in double
+PASS splineFieldNearAxis: content component 1 reads back
+PASS splineFieldNearAxis: content component 1 is finite on and near the axis
+PASS splineFieldNearAxis: content component 2 reads back
+PASS splineFieldNearAxis: content component 2 is finite on and near the axis
+PASS splineFieldNearAxis: content component 3 reads back
+PASS splineFieldNearAxis: content component 3 is finite on and near the axis
+PASS wallRepresentations: wall representation round trips exact
+PASS wallRepresentations: cylinder exact:
+PASS wallRepresentations: wall representation round trips levelset
+PASS wallRepresentations: cylinder levelset:
+PASS wallRepresentations: wall representation round trips boundary
+PASS wallRepresentations: cylinder boundary:
+PASS wallRepresentations: contact loop uses two seam charts
+PASS wallRepresentations: boundary parameters interpolate within each chart
+PASS wallRepresentations: boundary contact vertices carry only two parameters
+PASS wallRepresentations: two chart transitions use endpoint extrapolation; same-chart edges never wrap
+PASS wallRepresentations: boundary content negates the constraint form and energy attaches to boundary
+PASS wallRepresentations: report identities distinguish boundary and constraint walls
+PASS wallRepresentations: Boundary is labelled experimental; Level-set on an analytic wall is not
+PASS wallRepresentations: Level-set and Auto are labelled experimental on a spline wall
+PASS wallRepresentations: labels map back to the persisted keys
+PASS wallRepresentations: a Boundary wall warns on Generate: Tank uses the Boundary wall representation, which is experimental: it failed its physics reference gates (cylinder energy 3.3e-2 relative from Exact; the cause is not known). Use Exact or Level-set for validated results.
+PASS wallRepresentations: an analytic Level-set wall does not warn
+PASS wallRepresentations: a spline wall warns on Generate (auto): Spline wall is a spline wall, which is experimental: the Level-set spline wall failed its reference gate against the analytic cylinder (energy 7.8e-3 relative without gravity and 1.9e-1 with gravity, gate 1e-6; the cause is not known), and the Boundary form failed its gates too, so its results are not validated.
+PASS wallRepresentations: a spline wall warns on Generate (levelset): Spline wall is a spline wall, which is experimental: the Level-set spline wall failed its reference gate against the analytic cylinder (energy 7.8e-3 relative without gravity and 1.9e-1 with gravity, gate 1e-6; the cause is not known), and the Boundary form failed its gates too, so its results are not validated.
+PASS wallRepresentations: a spline wall warns on Generate (boundary): Spline wall uses the Boundary wall representation, which is experimental: it failed its physics reference gates (cylinder energy 3.3e-2 relative from Exact; the cause is not known).;Spline wall is a spline wall, which is experimental: the Level-set spline wall failed its reference gate against the analytic cylinder (energy 7.8e-3 relative without gravity and 1.9e-1 with gravity, gate 1e-6; the cause is not known), and the Boundary form failed its gates too, so its results are not validated.
+PASS wallRepresentations: Auto keeps legacy serialization
+PASS wallRepresentations: unknown wall representation is refused
+PASS wallRepresentations: programmatic unknown representation is refused by generation
+PASS wallRepresentations: spline auto:
+PASS wallRepresentations: Auto uses Level-set after the Task50 gate failure
+PASS wallRepresentations: spline levelset:
+PASS wallRepresentations: spline boundary:
+PASS wallRepresentations: Exact refuses a nonanalytic spline wall
+PASS wallRepresentations: tilted and translated spline fields generate:
+PASS wallRepresentations: revolved spline surfaces retain only their own wall-face profile
+PASS wallRepresentations: opposite radial normals are independent of the patch grid orientation
+PASS wallRepresentations: spline offset refuses incomplete runtime fields boundary
+PASS wallRepresentations: spline offset refuses incomplete runtime fields levelset
+PASS wallRepresentations: Boundary cylinder offset is refused explicitly
+PASS wallRepresentations: body composition welds parameter vertices by their physical position:
+PASS wallRepresentations: body composition remaps both boundary refinement selectors
+PASS wallFrameAndSharedRing: levelset shifted coincident wall generates:
+PASS wallFrameAndSharedRing: levelset shifted preserves every contact vertex despite a different wall frame
+PASS wallFrameAndSharedRing: levelset reversed coincident wall generates:
+PASS wallFrameAndSharedRing: levelset reversed preserves every contact vertex despite a different wall frame
+PASS wallFrameAndSharedRing: levelset shifted-reversed coincident wall generates:
+PASS wallFrameAndSharedRing: levelset shifted-reversed preserves every contact vertex despite a different wall frame
+PASS wallFrameAndSharedRing: boundary shifted coincident wall generates:
+PASS wallFrameAndSharedRing: boundary shifted preserves every contact vertex despite a different wall frame
+PASS wallFrameAndSharedRing: boundary reversed coincident wall generates:
+PASS wallFrameAndSharedRing: boundary reversed preserves every contact vertex despite a different wall frame
+PASS wallFrameAndSharedRing: boundary shifted-reversed coincident wall generates:
+PASS wallFrameAndSharedRing: boundary shifted-reversed preserves every contact vertex despite a different wall frame
+PASS wallFrameAndSharedRing: stacked cylinders have an actual shared contact-ring interface in Exact:
+PASS wallFrameAndSharedRing: Boundary composition explicitly refuses the shared contact ring before losing oriented integrands
+PASS wallFrameAndSharedRing: refused shared Boundary contact produces no datafile
+PASS splineWallSelfCheck: spline wall profile has two pieces
+PASS splineWallSelfCheck: outside 1 density 0 field is built
+PASS splineWallSelfCheck: outside 1 density 0 exact-profile circulation equals the surface integral (2.9805177807926402 vs 2.9805177807926557)
+PASS splineWallSelfCheck: outside 1 density 0 field text reads back
+PASS splineWallSelfCheck: outside 1 density 0 fitted text circulation equals the surface integral (2.9805177808235346 vs 2.9805177807926557)
+PASS splineWallSelfCheck: outside 1 density 0 text selects the piece with ?:
+PASS splineWallSelfCheck: outside 1 density 0 emitted coefficients clamp outside the profile range
+PASS splineWallSelfCheck: outside 1 density 0 emitted coefficients clamp outside the profile range
+PASS splineWallSelfCheck: outside 1 density 1 field is built
+PASS splineWallSelfCheck: outside 1 density 1 exact-profile circulation equals the surface integral (-1.1575096636000923 vs -1.1575096636001008)
+PASS splineWallSelfCheck: outside 1 density 1 field text reads back
+PASS splineWallSelfCheck: outside 1 density 1 fitted text circulation equals the surface integral (-1.1575096636000923 vs -1.1575096636001008)
+PASS splineWallSelfCheck: outside 1 density 1 text selects the piece with ?:
+PASS splineWallSelfCheck: outside 1 density 1 emitted coefficients clamp outside the profile range
+PASS splineWallSelfCheck: outside 1 density 1 emitted coefficients clamp outside the profile range
+PASS splineWallSelfCheck: outside 1 density 2 field is built
+PASS splineWallSelfCheck: outside 1 density 2 exact-profile circulation equals the surface integral (-0.44261751654969839 vs -0.44261751654969789)
+PASS splineWallSelfCheck: outside 1 density 2 field text reads back
+PASS splineWallSelfCheck: outside 1 density 2 fitted text circulation equals the surface integral (-0.4426175165496985 vs -0.44261751654969789)
+PASS splineWallSelfCheck: outside 1 density 2 text selects the piece with ?:
+PASS splineWallSelfCheck: outside 1 density 2 emitted coefficients clamp outside the profile range
+PASS splineWallSelfCheck: outside 1 density 2 emitted coefficients clamp outside the profile range
+PASS splineWallSelfCheck: outside 1 density 2 runtime gravity stays symbolic
+PASS splineWallSelfCheck: outside 0 density 0 field is built
+PASS splineWallSelfCheck: outside 0 density 0 exact-profile circulation equals the surface integral (2.9805177807926402 vs 2.9805177807926557)
+PASS splineWallSelfCheck: outside 0 density 0 field text reads back
+PASS splineWallSelfCheck: outside 0 density 0 fitted text circulation equals the surface integral (2.9805177808235346 vs 2.9805177807926557)
+PASS splineWallSelfCheck: outside 0 density 0 text selects the piece with ?:
+PASS splineWallSelfCheck: outside 0 density 0 emitted coefficients clamp outside the profile range
+PASS splineWallSelfCheck: outside 0 density 0 emitted coefficients clamp outside the profile range
+PASS splineWallSelfCheck: outside 0 density 1 field is built
+PASS splineWallSelfCheck: outside 0 density 1 exact-profile circulation equals the surface integral (1.1575096636000923 vs 1.1575096636001008)
+PASS splineWallSelfCheck: outside 0 density 1 field text reads back
+PASS splineWallSelfCheck: outside 0 density 1 fitted text circulation equals the surface integral (1.1575096636000923 vs 1.1575096636001008)
+PASS splineWallSelfCheck: outside 0 density 1 text selects the piece with ?:
+PASS splineWallSelfCheck: outside 0 density 1 emitted coefficients clamp outside the profile range
+PASS splineWallSelfCheck: outside 0 density 1 emitted coefficients clamp outside the profile range
+PASS splineWallSelfCheck: outside 0 density 2 field is built
+PASS splineWallSelfCheck: outside 0 density 2 exact-profile circulation equals the surface integral (0.44261751654969839 vs 0.44261751654969789)
+PASS splineWallSelfCheck: outside 0 density 2 field text reads back
+PASS splineWallSelfCheck: outside 0 density 2 fitted text circulation equals the surface integral (0.4426175165496985 vs 0.44261751654969789)
+PASS splineWallSelfCheck: outside 0 density 2 text selects the piece with ?:
+PASS splineWallSelfCheck: outside 0 density 2 emitted coefficients clamp outside the profile range
+PASS splineWallSelfCheck: outside 0 density 2 emitted coefficients clamp outside the profile range
+PASS splineWallSelfCheck: outside 0 density 2 runtime gravity stays symbolic
+PASS splineWallSelfCheck: numeric gravity writes no gx
+PASS splineWallRefusals: a profile that turns back in s is refused
+PASS splineWallRefusals: the refusal says the profile turns back: spline wall: the profile turns back in s over the wetted range, so its radius is not a function of s
+PASS splineWallRefusals: a piece perpendicular to the axis is refused
+PASS splineWallRefusals: the refusal names the perpendicular piece: spline wall: profile piece 2 is perpendicular to the axis at s = 0.5, so its radius is not a function of s
+PASS splineWallRefusals: an unfittable coefficient is refused, never degraded
+PASS splineWallRefusals: the refusal says which coefficient does not fit: spline wall: the wetting field's A coefficient on s in [0, 0.03125] (profile piece 1) does not fit a polynomial of degree <= 16 to 1e-10 relative, even with the piece split into 32 parts
+PASS chebyshevFits: Gauss-Legendre weights sum to 2 (2.0000000000000004 vs 2)
+PASS chebyshevFits: Gauss-Legendre integrates x^2 (0.66666666666666663 vs 0.66666666666666663)
+PASS chebyshevFits: sqrt(1+s) on [0,2] fits
+PASS chebyshevFits: degree <= 16
+PASS chebyshevFits: recorded error within 1e-10
+PASS chebyshevFits: sqrt(1+s) fit matches off the check points
+PASS chebyshevFits: Horner text uses u
+PASS chebyshevFits: cubic Hermite piece fits
+PASS chebyshevFits: a cubic is found at degree 3
+PASS chebyshevFits: cubic fit value (1.7609953703703705 vs 1.7609953703703705)
+PASS chebyshevFits: a step function is refused
+PASS chebyshevFits: a non-finite function is refused
+PASS chebyshevFits: an empty interval is refused
+PASS chebyshevText: quadratic fits on [-3, -1]
+PASS chebyshevText: substitution well formed on [-3, -1]: (2*s+4)/(2)
+PASS chebyshevText: horner well formed on [-3, -1]: -0.99999999999999989+u*(1.5000000000000002+u*(-0.25000000000000028))
+PASS chebyshevText: quadratic fits on [-2, 2]
+PASS chebyshevText: substitution well formed on [-2, 2]: (2*s-0)/(4)
+PASS chebyshevText: horner well formed on [-2, 2]: 1+u*(1.0000000000000002+u*(-1))
+PASS chebyshevText: quadratic fits on [0, 4]
+PASS chebyshevText: substitution well formed on [0, 4]: (2*s-4)/(4)
+PASS chebyshevText: horner well formed on [0, 4]: 0.99999999999999989+u*(-1.0000000000000002+u*(-1.0000000000000002))
+PASS chebyshevText: quadratic fits on [-1, 3]
+PASS chebyshevText: substitution well formed on [-1, 3]: (2*s-2)/(4)
+PASS chebyshevText: horner well formed on [-1, 3]: 1.25+u*(0+u*(-1))
+PASS chebyshevText: quadratic fits on [2, 5]
+PASS chebyshevText: substitution well formed on [2, 5]: (2*s-7)/(3)
+PASS chebyshevText: horner well formed on [2, 5]: -0.31249999999999994+u*(-1.8750000000000002+u*(-0.56250000000000011))
+PASS chebyshevText: negative interval text is (2*s+4)/(2)
+PASS chebyshevText: zero-sum interval text is (2*s-0)/(4)
+PASS chebyshevText: zero start text is (2*s-4)/(4)
+PASS chebyshevText: horner with negative coefficients: -1.5+u*(2+u*(-0.25))
+PASS chebyshevText: single coefficient horner
+PASS revolvedProfiles: profile builds
+PASS revolvedProfiles: monotone in s
+PASS revolvedProfiles: wetted range start (0 vs 0)
+PASS revolvedProfiles: wetted range end (5 vs 5)
+PASS revolvedProfiles: rho(s) of the spline piece inverts to 1e-12 (8.88178e-16)
+PASS revolvedProfiles: line piece rho (2.5 vs 2.5)
+PASS revolvedProfiles: line piece slope (0 vs 0)
+PASS revolvedProfiles: outside the wetted range is refused
+PASS revolvedProfiles: slope matches a difference (0.72499999999999998 vs 0.72499999970165874)
+PASS revolvedProfiles: turning back is not monotone
+PASS revolvedProfiles: no rho(s) for a non-monotone chain
+PASS revolvedProfiles: decreasing s is monotone
+PASS revolvedProfiles: decreasing chain rho (1.75 vs 1.75)
+PASS revolvedProfiles: a gap is refused
+PASS revolvedProfiles: crossing the axis is refused
+PASS revolvedProfiles: empty chain refused
+PASS revolvedProfiles: a brief reversal between samples is not monotone
+PASS revolvedProfiles: no rho(s) for the brief reversal
+PASS revolvedProfiles: uniform spline is monotone
+PASS revolvedProfiles: arc through angle 0 and pi/2 turns back in s
+PASS revolvedProfiles: arc over the top is monotone
+PASS revolvedProfiles: a reversal at a knot of a 3-piece spline is not monotone
+PASS revolvedProfiles: a stationary knot without reversal stays monotone
+PASS historyModel: one item per sketch and feature
+PASS historyModel: sketches come first
+PASS historyModel: features follow in document order with their indices
+PASS historyModel: a feature's icon follows its role
+PASS historyModel: only the sweeps without a sketch are in error
+PASS historyModel: move puts the feature at the target index
+PASS historyModel: move keeps every feature
+PASS historyModel: move keeps every angle
+PASS historyModel: a move to the same or an invalid place changes nothing
+PASS historyModel: suppress flips only that feature
+PASS historyModel: the item shows the suppressed state
+PASS historyModel: suppress twice restores the document
+PASS historyModel: delete removes the feature
+PASS historyModel: delete removes the angles that name it as wall
+PASS designSection: centred section is on, on the chosen axis
+PASS designSection: centred through the middle of the bounds (6 vs 6)
+PASS designSection: Z normal (1 vs 1)
+PASS designSection: no X component (0 vs 0)
+PASS designSection: plane offset is the position (6 vs 6)
+PASS designSection: below the plane is kept
+PASS designSection: above the plane is discarded
+PASS designSection: a point on the plane is kept
+PASS designSection: flip discards the other side
+PASS designSection: flip keeps the upper side
+PASS designSection: flip keeps points on the plane
+PASS designSection: flipped normal (-1 vs -1)
+PASS designSection: flipped offset keeps the position (-6 vs -6)
+PASS designSection: X axis tests the first coordinate only
+PASS designSection: Y centre (2 vs 2)
+PASS designSection: Y normal (1 vs 1)
+PASS designSection: span low carries a 5 percent margin (1.6000000000000001 vs 1.6000000000000001)
+PASS designSection: span high carries a 5 percent margin (10.4 vs 10.4)
+PASS designSection: offset clamps high (10.4 vs 10.4)
+PASS designSection: offset clamps low (1.6000000000000001 vs 1.6000000000000001)
+PASS designSection: offset inside is kept (5 vs 5)
+PASS designSection: a non-finite offset falls back to the middle (6 vs 6)
+PASS designSection: a flat scene still has slider travel
+PASS designSection: an axis out of range is clamped
+PASS commandWiring: design.create_0 opens its command
+PASS commandWiring: design.create_3 opens its command
+PASS commandWiring: design.create_8 opens its command
+PASS commandWiring: design.create_9 opens its command
+PASS commandWiring: design.create_10 opens its command
+PASS commandWiring: design.move opens its command
+PASS commandWiring: design.rotate opens its command
+PASS commandWiring: design.place opens its command
+PASS commandWiring: design.fill_tank opens its command
+PASS commandWiring: design.offset_plane opens its command
+PASS commandWiring: design.axis opens its command
+PASS commandWiring: design.measure opens its command
+PASS commandWiring: design.duplicate is not a command dialog
+PASS commandWiring: design.delete is not a command dialog
+PASS commandWiring: design.suppress is not a command dialog
+PASS commandWiring: design.sketch_new is not a command dialog
+PASS commandWiring: design.preview_mesh is not a command dialog
+PASS commandWiring: design.create_11 is not a command dialog
+PASS commandWiring: Move starts on the selected feature
+PASS commandWiring: Place starts on the selected feature
+PASS commandWiring: no selection, no target
+PASS commandWiring: a new primitive needs no context
+PASS commandWiring: pick fills the moving face
+PASS commandWiring: moving face of another feature refused
+PASS commandWiring: target before moving refused
+PASS commandWiring: second pick fills the target face
+PASS commandWiring: target on the moving feature refused
+PASS commandWiring: the routed context proposes a placement: The target face must belong to another feature
+PASS commandWiring: a pick without a face is refused
+PASS commandWiring: second box fills before the first
+PASS commandWiring: one face is not enough to measure
+PASS commandWiring: two picked faces measure
+PASS commandWiring: the measurement is described
+PASS commandWiring: Measure shows both picked faces
+PASS commandWiring: tank fixture
+PASS commandWiring: Fill tank falls back to the tank
+PASS commandWiring: Fill tank starts on the selected tank
+PASS commandWiring: a tank face pick selects the tank
+PASS commandWiring: a non-tank face is refused
+PASS commandWiring: the tank is highlighted whole
+PASS commandWiring: Extrude takes the Browser sketch
+PASS commandWiring: Revolve about the sketch's construction line by default
+PASS commandWiring: the Browser selects no axis
+PASS commandWiring: Revolve lists the sketch line and each construction axis
+PASS commandWiring: Sketch line maps to the construction line
+PASS commandWiring: an axis name maps to axisRef
+PASS commandWiring: Sketch line without a construction line is refused
+PASS commandWiring: a selected sketch starts Extrude
+PASS commandWiring: the current sketch profile choice seeds Extrude
+PASS commandWiring: the profile choice seeds a Browser sketch
+PASS commandWiring: a primitive takes no Browser selection
+PASS commandWiring: Revolve lists the wall representation row
+PASS commandWiring: the wall representation row changes the proposal
+PASS commandWiring: an edit context names the feature and its sketch
+PASS commandWiring: a feature kind edits with its own command
+PASS commandWiring: an unknown feature gives no edit context
+PASS commandSession: title and icon of a new box
+PASS commandSession: values hold exactly the box fields
+PASS commandSession: untyped fields take their defaults
+PASS commandSession: typed text replaces the default
+PASS commandSession: the proposal uses the typed value
+PASS commandSession: a created feature takes the session's fixed id
+PASS commandSession: every proposal of the same values is the same document
+PASS commandSession: an invalid value proposes nothing and gives a reason
+PASS commandSession: selection fields are not passed as values
+PASS commandSession: the sketch box shows the picked sketch
+PASS commandSession: a new pick keeps typed values
+PASS commandSession: a new pick keeps the created id
+PASS commandSession: x clears the sketch box
+PASS commandSession: new extrude title
+PASS commandSession: x on the target keeps the moving face
+PASS commandSession: x on the moving face clears both faces
+PASS commandSession: editing keeps the record's id
+PASS commandSession: an edit opens with its sketch and a valid proposal:
+PASS commandSession: x in edit mode empties the sketch and profile boxes
+PASS commandSession: an emptied sketch box proposes nothing until it is picked again
+PASS commandSession: a re-pick fills the box
+PASS commandSession: the re-pick replaces the sketch of the edited feature
+PASS commandSession: x on the profile box also needs a re-pick
+PASS commandSession: proposals leave the session's opened document byte for byte
+PASS designCommandModel: primitive kind 2 builds its feature ()
+PASS designCommandModel: kind 2 takes the first liquid
+PASS designCommandModel: primitive kind 3 builds its feature ()
+PASS designCommandModel: kind 3 takes the first liquid
+PASS designCommandModel: primitive kind 4 builds its feature ()
+PASS designCommandModel: kind 4 takes the first liquid
+PASS designCommandModel: primitive kind 5 builds its feature ()
+PASS designCommandModel: kind 5 takes the first liquid
+PASS designCommandModel: primitive kind 6 builds its feature ()
+PASS designCommandModel: primitive kind 7 builds its feature ()
+PASS designCommandModel: kind 7 takes the first liquid
+PASS designCommandModel: primitive kind 8 builds its feature ()
+PASS designCommandModel: primitive kind 9 builds its feature ()
+PASS designCommandModel: primitive kind 10 builds its feature ()
+PASS designCommandModel: box takes typed dimensions, origin and name
+PASS designCommandModel: negative width refused with a reason
+PASS designCommandModel: unparseable expression refused with a reason
+PASS designCommandModel: cap contact angle out of range refused
+PASS designCommandModel: a wall ignores the fluid choice
+PASS designCommandModel: unknown fluid refused
+PASS designCommandModel: Measure never returns a design
+PASS designCommandModel: edit fields start from the feature
+PASS designCommandModel: edit keeps id, position and untouched dims
+PASS designCommandModel: edit keeps attributes the dialog does not show
+PASS designCommandModel: edit of a deleted feature refused
+PASS designCommandModel: same values twice give the same document
+PASS designCommandModel: re-applying as an edit is a no-op
+PASS designCommandModel: plane twice is the same document
+PASS designCommandModel: move adds to origin x, y, z
+PASS designCommandModel: move into a zero origin keeps the typed text
+PASS designCommandModel: a zero move changes nothing
+PASS designCommandModel: bad move refused
+PASS designCommandModel: move with no feature refused
+PASS designCommandModel: first rotation is stored as typed
+PASS designCommandModel: two turns about z compose to 90 degrees (90 vs 90)
+PASS designCommandModel: zero axis refused
+PASS designCommandModel: fill tank builds exactly what tankFill builds
+PASS designCommandModel: fill to the rim refused
+PASS designCommandModel: filling with the ambient fluid refused
+PASS designCommandModel: offset plane adds a plane record
+PASS designCommandModel: plane base refused
+PASS designCommandModel: plane offset expression refused
+PASS designCommandModel: plane edit keeps its id and name
+PASS designCommandModel: axis adds an axis record
+PASS designCommandModel: zero direction refused
+PASS designCommandModel: extrude builds the feature ()
+PASS designCommandModel: zero distance refused
+PASS designCommandModel: extrude with no sketch refused
+PASS designCommandModel: an open profile cannot be a liquid
+PASS designCommandModel: revolve without an axis refused
+PASS designCommandModel: revolve about a sketch line (Choose a revolve axis)
+PASS designCommandModel: Revolve maps Boundary to the persisted wall representation
+PASS designCommandModel: editing Revolve restores its representation and exposes four choices
+PASS designCommandModel: unknown Revolve representation is refused
+PASS designCommandModel: revolve angle limit
+PASS designCommandModel: revolve about a construction axis (Angle must be greater than 0 and at most 360 degrees)
+PASS designCommandModel: extrude edit keeps its sketch
+PASS designCommandModel: place on face applies ()
+PASS designCommandModel: placed solids evaluate
+PASS designCommandModel: placed face touches its target (0 vs 0)
+PASS designCommandModel: placed face opposes its target (180 vs 180)
+PASS designCommandModel: placing a feature on itself refused
+PASS designCommandModel: place without faces refused
+PASS designCommandModel: box faces found
+PASS designCommandModel: centroid distance is the separation (0.0019999999999999992 vs 0.002)
+PASS designCommandModel: closest distance is the separation (0.002 vs 0.002)
+PASS designCommandModel: opposed outward normals (180 vs 180)
+PASS designCommandModel: area A (3.9999999999999998e-06 vs 3.9999999999999998e-06)
+PASS designCommandModel: area B (3.9999999999999998e-06 vs 3.9999999999999998e-06)
+PASS designCommandModel: a face is at distance zero from itself (0 vs 0)
+PASS designCommandModel: a face is parallel to itself (0 vs 0)
+PASS sketchControllerEdit: one corner click opens Radius
+PASS sketchControllerEdit: Fillet one click, type 4, Enter commits once
+PASS sketchControllerEdit: fillet radius 4 (4 vs 4)
+PASS sketchControllerEdit: Fillet leaves no dangling references
+PASS sketchControllerEdit: T selects Trim
+PASS sketchControllerEdit: one click removes the crossing piece
+PASS sketchControllerEdit: Trim leaves no dangling references
+PASS sketchControllerEdit: Undo restores document byte for byte
+PASS sketchControllerEdit: edit gesture starts before cancellation 19
+PASS sketchControllerEdit: Esc cancels edit gesture 19
+PASS sketchControllerEdit: tool switch cancels edit gesture 19
+PASS sketchControllerEdit: edit gesture starts before cancellation 18
+PASS sketchControllerEdit: Esc cancels edit gesture 18
+PASS sketchControllerEdit: tool switch cancels edit gesture 18
+PASS sketchControllerEdit: edit gesture starts before cancellation 22
+PASS sketchControllerEdit: Esc cancels edit gesture 22
+PASS sketchControllerEdit: tool switch cancels edit gesture 22
+PASS sketchControllerEdit: one click Break splits at the crossing and commits once
+PASS sketchControllerEdit: one click Extend commits once without dangling references
+PASS sketchControllerEdit: Extend reaches crossing boundary (0 vs 0)
+PASS sketchControllerEdit: O selects Offset
+PASS sketchControllerEdit: Offset click, Distance, Enter commits once
+PASS sketchControllerEdit: Offset includes the connected chain without dangling references
+PASS sketchControllerEdit: Offset follows cursor side (-2 vs -2)
+PASS sketchControllerEdit: O selects Offset
+PASS sketchControllerEdit: Offset click, Distance, Enter commits once
+PASS sketchControllerEdit: Offset includes the connected chain without dangling references
+PASS sketchControllerEdit: Offset follows cursor side (2 vs 2)
+PASS sketchControllerEdit: Offset from the middle edge of an open chain commits once
+PASS sketchControllerEdit: middle-edge Offset copies the entire chain on the cursor side
+PASS sketchControllerEdit: middle-edge Offset leaves no dangling references
+PASS sketchControllerEdit: Offset from the middle edge of an open chain commits once
+PASS sketchControllerEdit: middle-edge Offset copies the entire chain on the cursor side
+PASS sketchControllerEdit: middle-edge Offset leaves no dangling references
+PASS sketchControllerEdit: Offset of a reversed stored edge commits once
+PASS sketchControllerEdit: reversed-edge Offset start follows cursor side (-3 vs -3)
+PASS sketchControllerEdit: reversed-edge Offset end follows cursor side (-3 vs -3)
+PASS sketchControllerEdit: reversed-edge Offset leaves no dangling references
+PASS sketchControllerEdit: Offset of a reversed stored edge commits once
+PASS sketchControllerEdit: reversed-edge Offset start follows cursor side (-2 vs -2)
+PASS sketchControllerEdit: reversed-edge Offset end follows cursor side (-2 vs -2)
+PASS sketchControllerEdit: reversed-edge Offset leaves no dangling references
+PASS sketchControllerEdit: Offset of a reversed stored edge commits once
+PASS sketchControllerEdit: reversed-edge Offset start follows cursor side (3 vs 3)
+PASS sketchControllerEdit: reversed-edge Offset end follows cursor side (3 vs 3)
+PASS sketchControllerEdit: reversed-edge Offset leaves no dangling references
+PASS sketchControllerEdit: Offset of a reversed stored edge commits once
+PASS sketchControllerEdit: reversed-edge Offset start follows cursor side (2 vs 2)
+PASS sketchControllerEdit: reversed-edge Offset end follows cursor side (2 vs 2)
+PASS sketchControllerEdit: reversed-edge Offset leaves no dangling references
+PASS sketchControllerEdit: fillet for arc-side offset
+PASS sketchControllerEdit: Offset picked on a fillet arc commits once
+PASS sketchControllerEdit: arc-picked Offset follows the cursor side (44 vs 44)
+PASS sketchControllerEdit: arc-picked Offset leaves no dangling references
+PASS sketchControllerEdit: Offset picked on a fillet arc commits once
+PASS sketchControllerEdit: arc-picked Offset follows the cursor side (36 vs 36)
+PASS sketchControllerEdit: arc-picked Offset leaves no dangling references
+PASS sketchControllerEdit: selected geometry and one axis click Mirror commit once
+PASS sketchControllerEdit: Mirror reflects source endpoint (-20 vs -20)
+PASS sketchControllerEdit: Pattern exposes both Count and Spacing directions without extra clicks
+PASS sketchControllerEdit: two-direction Pattern counts include source and commits once
+PASS sketchControllerEdit: Pattern leaves no dangling references
+PASS sketchControllerEdit: Circular pattern centre click, Count, Angle, Enter commits once
+PASS sketchControllerEdit: Circular pattern leaves no dangling references
+PASS sketchControllerEdit: P selects Project for Shell face picking
+PASS sketchControllerEdit: Project canvas click waits for Shell loop data
+PASS sketchControllerEdit: Shell projectLoops commits once
+PASS sketchControllerEdit: Project leaves no dangling references
+PASS sketchControllerEdit: invalid Radius cannot fall back to measured value
+PASS sketchControllerEdit: oversized Fillet is refused with a message
+PASS sketchControllerEdit: refused edits preserve document and Undo sink
+PASS sketchControllerEdit: Esc cancels typed Pattern values without committing
+PASS sketchControllerEdit: tool switch cancels typed Pattern without committing
+PASS sketchControllerEdit: Fillet evaluates and commits the typed parameter with the edit
+PASS sketchControllerEdit: edit callback requests one independent Undo entry
+PASS sketchControllerEdit: committed parameterized Fillet re-solves through the existing evaluator
+PASS sketchControllerEdit: missing edit target refuses without a commit 15
+PASS sketchControllerEdit: missing edit target refuses without a commit 16
+PASS sketchControllerEdit: missing edit target refuses without a commit 17
+PASS sketchControllerEdit: missing edit target refuses without a commit 20
+PASS sketchShapes: every tool has a ribbon name
+PASS sketchShapes: centre rectangle previews with width and height boxes
+PASS sketchShapes: typed width and height accepted
+PASS sketchShapes: Enter commits the typed centre rectangle
+PASS sketchShapes: four sides and two construction diagonals
+PASS sketchShapes: centre rectangle on the origin with typed sizes is fully constrained
+PASS sketchShapes: centre rectangle width (40 vs 40)
+PASS sketchShapes: centre rectangle height (20 vs 20)
+PASS sketchShapes: centre rectangle centred in x (0 vs 0)
+PASS sketchShapes: centre rectangle leaves no dangling refs
+PASS sketchShapes: two-point circle drawn
+PASS sketchShapes: two-point circle radius is half the chord (4 vs 4)
+PASS sketchShapes: two-point circle centre at the midpoint
+PASS sketchShapes: two-point circle is consistent
+PASS sketchShapes: three-point circle drawn
+PASS sketchShapes: three-point circle radius (5 vs 5)
+PASS sketchShapes: three-point circle centre
+PASS sketchShapes: three-point circle is consistent
+PASS sketchShapes: collinear points refused with a message
+PASS sketchShapes: three-point arc drawn
+PASS sketchShapes: arc through the lower point runs counterclockwise from the left end
+PASS sketchShapes: three-point arc sweep (3.1415926535897931 vs 3.1415926535897931)
+PASS sketchShapes: three-point arc is consistent
+PASS sketchShapes: tangent arc drawn from the end of a line
+PASS sketchShapes: tangent arc centre and radius
+PASS sketchShapes: tangent arc carries a tangent constraint
+PASS sketchShapes: a tangent arc is not Redundant
+PASS sketchShapes: a tangent arc must start on a curve end
+PASS sketchShapes: point tool adds one point
+PASS sketchShapes: a point on a midpoint snap infers Midpoint and is consistent
+PASS sketchShapes: no point on top of an existing point
+PASS sketchShapes: polygon previews six sides by default
+PASS sketchShapes: hexagon with a construction circumcircle
+PASS sketchShapes: hexagon vertices on the circle
+PASS sketchShapes: hexagon keeps centre, radius and rotation free (4)
+PASS sketchShapes: typed side count commits
+PASS sketchShapes: pentagon from the typed count
+PASS sketchShapes: slot: two lines, two arcs, a construction centre line
+PASS sketchShapes: slot solves
+PASS sketchShapes: slot arc radius is half the width (3 vs 3)
+PASS sketchShapes: slot arc radius is half the width (3 vs 3)
+PASS sketchShapes: slot centre-to-centre length is exact (20 vs 20)
+PASS sketchShapes: slot keeps four Tangent constraints and Equal arcs
+PASS sketchShapes: slot overall length is exact (26 vs 26)
+PASS sketchShapes: slot width is exact (6 vs 6)
+PASS sketchShapes: a slot is one closed profile
+PASS sketchShapes: slot from a fixed origin keeps far centre and radius free (3)
+PASS sketchShapes: a fresh slot is neither Redundant nor Conflicting (Under-constrained)
+PASS sketchShapes: slot freedoms are centres plus radius (5)
+PASS sketchShapes: slot residual and references are clean
+PASS sketchShapes: far arc found
+PASS sketchShapes: slot drag solves cleanly
+PASS sketchShapes: equal radii hold after a drag (4.1713141427146008 vs 4.1713141427146008)
+PASS sketchShapes: equal radii hold after a drag (4.1713141427145777 vs 4.1713141427146008)
+PASS sketchShapes: line stays tangent after a drag (4.1713141427146434 vs 4.1713141427146008)
+PASS sketchShapes: line stays tangent after a drag (4.1713141427145741 vs 4.1713141427145777)
+PASS sketchShapes: line stays tangent after a drag (4.1713141427145981 vs 4.1713141427146008)
+PASS sketchShapes: line stays tangent after a drag (4.1713141427145741 vs 4.1713141427145777)
+PASS sketchShapes: slot offers a Width box
+PASS sketchShapes: Width box anchor clear of the cursor path (7.47105)
+PASS sketchShapes: slot offers a Width box
+PASS sketchShapes: Width box anchor clear of the cursor path (7.47105)
+PASS sketchShapes: slot offers a Width box
+PASS sketchShapes: Width box anchor clear of the cursor path (10.6977)
+PASS sketchShapes: slot offers a Width box
+PASS sketchShapes: Width box anchor clear of the cursor path (9.58593)
+PASS sketchShapes: slot offers a Width box
+PASS sketchShapes: Width box anchor clear of the cursor path (10.3846)
+PASS sketchShapes: spline previews while picking fit points
+PASS sketchShapes: Enter finishes an open spline
+PASS sketchShapes: open spline committed
+PASS sketchShapes: open spline starts on the origin point
+PASS sketchShapes: a click on the first fit point closes the spline
+PASS sketchShapes: a closed spline is a profile
+PASS sketchShapes: Esc with one fit point commits nothing
+PASS sketchShapes: Esc with two fit points finishes the spline
+PASS sketchShapes: circle snapped existing points have incidence constraints and solve consistently
+PASS sketchShapes: circle snapped existing points have incidence constraints and solve consistently
+PASS sketchShapes: Point on-curve snap infers incidence and solves consistently
+PASS sketchShapes: on-curve Point exact geometry
+PASS sketchShapes: Esc cancels create gesture without an edit: 6
+PASS sketchShapes: Esc cancels create gesture without an edit: 7
+PASS sketchShapes: Esc cancels create gesture without an edit: 8
+PASS sketchShapes: Esc cancels create gesture without an edit: 9
+PASS sketchShapes: Esc cancels create gesture without an edit: 10
+PASS sketchShapes: Esc cancels create gesture without an edit: 11
+PASS sketchShapes: Esc cancels create gesture without an edit: 12
+PASS sketchShapes: Esc cancels create gesture without an edit: 13
+PASS sketchShapes: clicking the last fit point finishes an open spline
+PASS sketchShapes: revisited interior fit id is discarded and the document reloads:
+PASS sketchShapes: repeated non-closing fit id is diagnosed before committing
+PASS sketchShapes: intersection spline fit point attaches to both intersecting curves
+PASS sketchShapes: tool switch and Esc mid-gesture commit nothing
+PASS splineSketch: closed solver end derivatives agree with sampled geometry for separate endpoint handles
+PASS splineSketch: sampled closed end curvature satisfies solved circle constraint (1.7677669529663684 vs 1.7677669529663684)
+PASS splineSketch: closed solver end derivatives agree with sampled geometry for separate endpoint handles
+PASS splineSketch: sampled closed end curvature satisfies solved circle constraint (0.78567420131838639 vs 0.7856742013183865)
+PASS splineSketch: closed solver end derivatives agree with sampled geometry for separate endpoint handles
+PASS splineSketch: sampled closed end curvature satisfies solved circle constraint (0.78567420131838639 vs 0.7856742013183865)
+PASS splineSketch: window select picks a spline fully inside
+PASS splineSketch: tangent between a spline and a line names the shared ends: start,end,+
+PASS splineSketch: spline end tangent to a line solves
+PASS splineSketch: the spline leaves the shared point along the line
+PASS splineSketch: no dangling references after the tangent
+PASS splineSketch: curvature between a spline and an arc is offered:
+PASS splineSketch: curvature continuity with an arc solves
+PASS splineSketch: spline start curvature equals 1/r (0.2499999999998154 vs 0.25)
+PASS splineSketch: spline start is tangent to the arc
+PASS splineSketch: splines refuse constraints other than tangent and curvature
+PASS splineSketch: the selection refusal tells the user to constrain a fit point: Splines take only tangent and curvature constraints. Constrain a fit point instead
+PASS splineSketch: the solver refuses a point on a spline
+PASS splineSketch: a curvature constraint without a spline is refused, not read out of bounds
+PASS splineSketch: a point cannot be put on a spline
+PASS splineSketch: an interior fit point snaps as an endpoint
+PASS splineSketch: a spline offers on-curve snaps
+PASS splineSketch: an on-curve snap to a spline infers no point-on-entity
+PASS splineSketch: deleting a handle makes the tangent automatic
+PASS splineSketch: the handle point is removed
+PASS splineSketch: deleting a fit point deletes the spline and its orphan points
+PASS splineSketch: 64-per-piece crossing samples refuse an excursion missed by 32 intervals
+PASS splineSketch: a closed spline is a profile:
+PASS splineSketch: closed spline area matches a fine polygon (16.3999985 vs 16.4)
+PASS splineSketch: extruded closed spline evaluates:
+PASS splineSketch: extruded spline volume is area x distance (32.799999999999997 vs 32.800000000000004)
+PASS splineSketch: a closed spline makes one freeform side face and two caps (1 freeform of 3)
+PASS splineSketch: Freeform wetted walls are explicitly refused before generation
+PASS splineSketch: revolved spline profile evaluates:
+PASS splineSketch: revolved spline volume matches Simpson (67.14266049125294 vs 67.14266049125402)
+PASS spline: collinear equally spaced tangents equal the chord step (2 points)
+PASS spline: collinear equally spaced tangents equal the chord step (3 points)
+PASS spline: collinear equally spaced tangents equal the chord step (5 points)
+PASS spline: a handle sets T = 3 (H - P)
+PASS spline: the handle is the outgoing Bezier control point
+PASS spline: Bezier form reproduces the Hermite curve
+PASS spline: cubic derivative matches a central difference
+PASS spline: cubic second derivative matches a central difference
+PASS spline: closed tangents wrap at the start
+PASS spline: closed tangents repeat at the closing point
+PASS spline: first handle overrides only the start tangent
+PASS spline: distinct first and closing handles each set their tangent
+PASS spline: closing handle overrides only the end tangent
+PASS spline: exact Bezier area matches a fine polygon
+PASS spline: open spline with a handle parses:
+PASS spline: spline JSON round trip is byte identical
+PASS spline: closed spline round trip:
+PASS spline: non-spline entities add no new JSON keys
+PASS spline: fit size below two refused
+PASS spline: missing handle point refused
+PASS spline: missing spline array refused: fit
+PASS spline: missing spline array refused: handles
+PASS spline: handle count refused
+PASS spline: missing fit point refused
+PASS spline: spline ends must match the fit points
+PASS spline: a closed spline needs three distinct points
+PASS spline: a repeated fit point is refused
+PASS spline: projected flag round trips
+PASS spline: spline samples: one shared point between pieces
+PASS spline: spline samples start and end at the fit ends
+PASS spline: entity point ids include fit and handle points once
+PASS spline: a consistent spline sketch has no dangling references
+PASS spline: a missing fit point is a dangling reference
+PASS spline: a curvature constraint with one ref is reported
+PASS spline: constraints on the wrong entity kind are reported
+PASS spline: mixed line/circle Equal is incompatible
+PASS spline: line/line Tangent is incompatible
+PASS spline: line Equal and line/circle Tangent remain valid
+PASS spline: circle samples are closed
+PASS sketchedit: line has two intersections
+PASS sketchedit: first parameter (0.29999999999999999 vs 0.29999999999999999)
+PASS sketchedit: second parameter (0.69999999999999996 vs 0.69999999999999996)
+PASS sketchedit: trim middle succeeds:
+PASS sketchedit: trim middle has no dangling refs
+PASS sketchedit: trim middle solves
+PASS sketchedit: two remaining line pieces
+PASS sketchedit: first piece ends exactly at cutter (3 vs 3)
+PASS sketchedit: second piece starts exactly at cutter (7 vs 7)
+PASS sketchedit: collinear and two incidence constraints
+PASS sketchedit: trim free side succeeds:
+PASS sketchedit: trim free side has no dangling refs
+PASS sketchedit: trim free side solves
+PASS sketchedit: free side shortened (3 vs 3)
+PASS sketchedit: isolated trim succeeds:
+PASS sketchedit: isolated trim has no dangling refs
+PASS sketchedit: isolated trim solves
+PASS sketchedit: isolated entity and orphan points deleted
+PASS sketchedit: break middle succeeds:
+PASS sketchedit: break middle has no dangling refs
+PASS sketchedit: break middle solves
+PASS sketchedit: break retains three pieces
+PASS sketchedit: break retains all exact intervals
+PASS sketchedit: extend line succeeds:
+PASS sketchedit: extend line has no dangling refs
+PASS sketchedit: extend line solves
+PASS sketchedit: extension reaches far line exactly (5 vs 5)
+PASS sketchedit: trim circle succeeds:
+PASS sketchedit: trim circle has no dangling refs
+PASS sketchedit: trim circle solves
+PASS sketchedit: circle becomes remaining arc
+PASS sketchedit: remaining semicircle (3.1415926535897931 vs 3.1415926535897931)
+PASS sketchedit: remaining arc starts at top (2 vs 2)
+PASS sketchedit: trim spline refused
+PASS sketchedit: extend spline refused
+PASS sketchedit: break spline refused
+PASS sketchedit: sampled spline intersections queryable
+PASS sketchedit: spline cutter hits queryable
+PASS sketchedit: spline trim cut refused
+PASS sketchedit: spline break cut refused
+PASS sketchedit: refused edits leave input bytes unchanged
+PASS sketchedit: shared endpoint extension refused
+PASS sketchedit: coincident point chain endpoint extension refused
+PASS sketchedit: coincident refusal preserves input bytes
+PASS sketchedit: equal coordinates without identity may extend succeeds:
+PASS sketchedit: equal coordinates without identity may extend has no dangling refs
+PASS sketchedit: equal coordinates without identity may extend solves
+PASS sketchedit: unlinked neighbor stays in place (2 vs 2)
+PASS sketchedit: coincident cutter hits unique
+PASS sketchedit: target endpoints excluded
+PASS sketchedit: constraint mapping succeeds:
+PASS sketchedit: constraint mapping has no dangling refs
+PASS sketchedit: constraint mapping solves
+PASS sketchedit: changed length distance equal midpoint dropped
+PASS sketchedit: other constraint retained on first piece
+PASS sketchedit: endpoint incidence rehomed to surviving piece
+PASS sketchedit: tangent shared-end fixture solves
+PASS sketchedit: trim tangent at spline end succeeds:
+PASS sketchedit: trim tangent at spline end has no dangling refs
+PASS sketchedit: trim tangent at spline end solves
+PASS sketchedit: trim tangent at spline end follows retained shared point identity
+PASS sketchedit: break tangent at spline end succeeds:
+PASS sketchedit: break tangent at spline end has no dangling refs
+PASS sketchedit: break tangent at spline end solves
+PASS sketchedit: break tangent at spline end follows retained shared point identity
+PASS sketchedit: trim away tangent join succeeds:
+PASS sketchedit: trim away tangent join has no dangling refs
+PASS sketchedit: trim away tangent join solves
+PASS sketchedit: removed implicit join dropped while spline endpoint remains
+PASS sketchedit: trim reversed tangent join succeeds:
+PASS sketchedit: trim reversed tangent join has no dangling refs
+PASS sketchedit: trim reversed tangent join solves
+PASS sketchedit: reversed relation follows spline end identity
+PASS sketchedit: trim explicitly selected tangent end succeeds:
+PASS sketchedit: trim explicitly selected tangent end has no dangling refs
+PASS sketchedit: trim explicitly selected tangent end solves
+PASS sketchedit: explicit end selection remains on first piece
+PASS sketchedit: curvature shared-end fixture solves
+PASS sketchedit: trim curvature at spline end succeeds:
+PASS sketchedit: trim curvature at spline end has no dangling refs
+PASS sketchedit: trim curvature at spline end solves
+PASS sketchedit: trim curvature at spline end follows retained shared point identity
+PASS sketchedit: break curvature at spline end succeeds:
+PASS sketchedit: break curvature at spline end has no dangling refs
+PASS sketchedit: break curvature at spline end solves
+PASS sketchedit: break curvature at spline end follows retained shared point identity
+PASS sketchedit: trim away curvature join succeeds:
+PASS sketchedit: trim away curvature join has no dangling refs
+PASS sketchedit: trim away curvature join solves
+PASS sketchedit: removed implicit join dropped while spline endpoint remains
+PASS sketchedit: trim reversed curvature join succeeds:
+PASS sketchedit: trim reversed curvature join has no dangling refs
+PASS sketchedit: trim reversed curvature join solves
+PASS sketchedit: reversed relation follows spline end identity
+PASS sketchedit: trim explicitly selected curvature end succeeds:
+PASS sketchedit: trim explicitly selected curvature end has no dangling refs
+PASS sketchedit: trim explicitly selected curvature end solves
+PASS sketchedit: explicit end selection remains on first piece
+PASS sketchedit: remove constrained endpoint succeeds:
+PASS sketchedit: remove constrained endpoint has no dangling refs
+PASS sketchedit: remove constrained endpoint solves
+PASS sketchedit: constraint on removed point dropped with orphan
+PASS sketchedit: break circle succeeds:
+PASS sketchedit: break circle has no dangling refs
+PASS sketchedit: break circle solves
+PASS sketchedit: circle break keeps both arcs
+PASS sketchedit: circle pieces concentric and equal
+PASS sketchedit: isolated circle trim succeeds:
+PASS sketchedit: isolated circle trim has no dangling refs
+PASS sketchedit: isolated circle trim solves
+PASS sketchedit: isolated circle and orphan centre deleted
+PASS sketchedit: circle tangent gives one unique intersection
+PASS sketchedit: one circle hit refused
+PASS sketchedit: break dimensioned circle succeeds:
+PASS sketchedit: break dimensioned circle has no dangling refs
+PASS sketchedit: break dimensioned circle solves
+PASS sketchedit: radius diameter kept only on first piece
+PASS sketchedit: break equal radius circle succeeds:
+PASS sketchedit: break equal radius circle has no dangling refs
+PASS sketchedit: break equal radius circle solves
+PASS sketchedit: unchanged radius equality retained on first piece
+PASS sketchedit: extend arc end succeeds:
+PASS sketchedit: extend arc end has no dangling refs
+PASS sketchedit: extend arc end solves
+PASS sketchedit: arc extension reaches cutter exactly (-1.0000000000000004 vs -1)
+PASS sketchedit: arc extension chooses nearest beyond end (1.732050807568877 vs 1.7320508075688772)
+PASS sketchedit: extend arc start succeeds:
+PASS sketchedit: extend arc start has no dangling refs
+PASS sketchedit: extend arc start solves
+PASS sketchedit: arc start extends clockwise (-1.7320508075688779 vs -1.7320508075688772)
+PASS sketchedit: extend line start succeeds:
+PASS sketchedit: extend line start has no dangling refs
+PASS sketchedit: extend line start solves
+PASS sketchedit: line extends along backward ray (-5 vs -5)
+PASS sketchedit: analytic circle circle intersections
+PASS sketchedit: first circle circle angle (1.0471975511965976 vs 1.0471975511965976)
+PASS sketchedit: second circle circle angle (5.2359877559829888 vs 5.2359877559829888)
+PASS sketchedit: trim arc free side succeeds:
+PASS sketchedit: trim arc free side has no dangling refs
+PASS sketchedit: trim arc free side solves
+PASS sketchedit: arc shortened with correct orientation (0.52359877559829893 vs 0.52359877559829882)
+PASS sketchedit: break arc succeeds:
+PASS sketchedit: break arc has no dangling refs
+PASS sketchedit: break arc solves
+PASS sketchedit: arc break preserves both pieces
+PASS sketchedit: circle angle zero is a valid cut
+PASS sketchedit: circle seam trim succeeds:
+PASS sketchedit: circle seam trim has no dangling refs
+PASS sketchedit: circle seam trim solves
+PASS sketchedit: circle seam keeps CCW upper half (2 vs 2)
+PASS sketchedit: arc cutter excludes intersections beyond its sweep
+PASS sketchedit: extend refuses cutters within current span
+PASS sketchedit: spline extension cut refused
+PASS sketchedit: fillet rectangle succeeds:
+PASS sketchedit: fillet rectangle has no dangling refs
+PASS sketchedit: fillet rectangle solves
+PASS sketchedit: corner replaced by tangent points and arc
+PASS sketchedit: fillet centre x (36 vs 36)
+PASS sketchedit: fillet centre y (16 vs 16)
+PASS sketchedit: fillet uses minor CCW arc (1.5707963267948966 vs 1.5707963267948966)
+PASS sketchedit: fillet line length (36 vs 36)
+PASS sketchedit: fillet tangency residual (0 vs 0)
+PASS sketchedit: fillet line length (16 vs 16)
+PASS sketchedit: fillet tangency residual (0 vs 0)
+PASS sketchedit: fillet tangency radius expression and corner cleanup
+PASS sketchedit: a fillet is not Redundant
+PASS sketchedit: fillet equal to short line refused
+PASS sketchedit: oversized fillet refused
+PASS sketchedit: negative fillet refused
+PASS sketchedit: fillet input unchanged
+PASS sketchedit: offset clockwise rectangle succeeds:
+PASS sketchedit: offset clockwise rectangle has no dangling refs
+PASS sketchedit: offset clockwise rectangle solves
+PASS sketchedit: offset adds copied chain
+PASS sketchedit: offset rectangle shared corners
+PASS sketchedit: offset rectangle shared corners
+PASS sketchedit: offset rectangle shared corners
+PASS sketchedit: offset rectangle shared corners
+PASS sketchedit: offset rectangle width (44 vs 44)
+PASS sketchedit: offset rectangle height (24 vs 24)
+PASS sketchedit: offset lines parallel to originals
+PASS sketchedit: offset retains original geometry and constraints byte for byte
+PASS sketchedit: fillet winding rectangle succeeds:
+PASS sketchedit: fillet winding rectangle has no dangling refs
+PASS sketchedit: fillet winding rectangle solves
+PASS sketchedit: offset filleted rectangle clockwise outward succeeds:
+PASS sketchedit: offset filleted rectangle clockwise outward has no dangling refs
+PASS sketchedit: offset filleted rectangle clockwise outward solves
+PASS sketchedit: filleted offset has no dangling refs clockwise outward
+PASS sketchedit: filleted offset arc radius clockwise outward (6 vs 6)
+PASS sketchedit: filleted offset arc end on circle clockwise outward (6 vs 6)
+PASS sketchedit: filleted offset arc sweep clockwise outward (1.5707963267948966 vs 1.5707963267948966)
+PASS sketchedit: filleted offset ring shares every end clockwise outward
+PASS sketchedit: filleted offset width clockwise outward (44 vs 44)
+PASS sketchedit: filleted offset height clockwise outward (24 vs 24)
+PASS sketchedit: offset filleted rectangle clockwise inward succeeds:
+PASS sketchedit: offset filleted rectangle clockwise inward has no dangling refs
+PASS sketchedit: offset filleted rectangle clockwise inward solves
+PASS sketchedit: filleted offset has no dangling refs clockwise inward
+PASS sketchedit: filleted offset arc radius clockwise inward (2 vs 2)
+PASS sketchedit: filleted offset arc end on circle clockwise inward (2 vs 2)
+PASS sketchedit: filleted offset arc sweep clockwise inward (1.5707963267948966 vs 1.5707963267948966)
+PASS sketchedit: filleted offset ring shares every end clockwise inward
+PASS sketchedit: filleted offset width clockwise inward (36 vs 36)
+PASS sketchedit: filleted offset height clockwise inward (16 vs 16)
+PASS sketchedit: filleted offset input unchanged
+PASS sketchedit: fillet winding rectangle succeeds:
+PASS sketchedit: fillet winding rectangle has no dangling refs
+PASS sketchedit: fillet winding rectangle solves
+PASS sketchedit: offset filleted rectangle counter-clockwise outward succeeds:
+PASS sketchedit: offset filleted rectangle counter-clockwise outward has no dangling refs
+PASS sketchedit: offset filleted rectangle counter-clockwise outward solves
+PASS sketchedit: filleted offset has no dangling refs counter-clockwise outward
+PASS sketchedit: filleted offset arc radius counter-clockwise outward (6 vs 6)
+PASS sketchedit: filleted offset arc end on circle counter-clockwise outward (6 vs 6)
+PASS sketchedit: filleted offset arc sweep counter-clockwise outward (1.5707963267948966 vs 1.5707963267948966)
+PASS sketchedit: filleted offset ring shares every end counter-clockwise outward
+PASS sketchedit: filleted offset width counter-clockwise outward (44 vs 44)
+PASS sketchedit: filleted offset height counter-clockwise outward (24 vs 24)
+PASS sketchedit: offset filleted rectangle counter-clockwise inward succeeds:
+PASS sketchedit: offset filleted rectangle counter-clockwise inward has no dangling refs
+PASS sketchedit: offset filleted rectangle counter-clockwise inward solves
+PASS sketchedit: filleted offset has no dangling refs counter-clockwise inward
+PASS sketchedit: filleted offset arc radius counter-clockwise inward (2 vs 2)
+PASS sketchedit: filleted offset arc end on circle counter-clockwise inward (2 vs 2)
+PASS sketchedit: filleted offset arc sweep counter-clockwise inward (1.5707963267948966 vs 1.5707963267948966)
+PASS sketchedit: filleted offset ring shares every end counter-clockwise inward
+PASS sketchedit: filleted offset width counter-clockwise inward (36 vs 36)
+PASS sketchedit: filleted offset height counter-clockwise inward (16 vs 16)
+PASS sketchedit: filleted offset input unchanged
+PASS sketchedit: large inward offset that would flip the short sides refused
+PASS sketchedit: reversed offset leaves input unchanged
+PASS sketchedit: inward offset that stays valid is accepted
+PASS sketchedit: offset circle succeeds:
+PASS sketchedit: offset circle has no dangling refs
+PASS sketchedit: offset circle solves
+PASS sketchedit: circle offset signed radius (5 vs 5)
+PASS sketchedit: offset circle centre unchanged
+PASS sketchedit: circle offset concentric constraint
+PASS sketchedit: collapsed circle offset refused
+PASS sketchedit: disconnected offset refused
+PASS sketchedit: duplicate offset refused
+PASS sketchedit: spline offset refused
+PASS sketchedit: offset input unchanged
+PASS sketchedit: offset line arc chain succeeds:
+PASS sketchedit: offset line arc chain has no dangling refs
+PASS sketchedit: offset line arc chain solves
+PASS sketchedit: offset line arc has shared end
+PASS sketchedit: offset open line moves along the left normal (-1 vs -1)
+PASS sketchedit: offset line arc nearest intersection (2.8284271247461903 vs 2.8284271247461903)
+PASS sketchedit: offset arc shared end remains on circle (3.0000000000000004 vs 3)
+PASS sketchedit: offset arc moved to the left of a counter-clockwise traversal changes radius by -d (3 vs 3)
+PASS sketchedit: offset mixed constraints
+PASS sketchedit: impossible line arc offset join refused
+PASS sketchedit: impossible mixed offset leaves input unchanged
+PASS sketchedit: offset reversed arc chain succeeds:
+PASS sketchedit: offset reversed arc chain has no dangling refs
+PASS sketchedit: offset reversed arc chain solves
+PASS sketchedit: reversed offset arc retains orientation and shared end
+PASS sketchedit: counter-clockwise arc shrinks by d (1 vs 1)
+PASS sketchedit: clockwise (reversed) arc grows by d (3 vs 3)
+PASS sketchedit: offset concentric arcs shared end (1 vs 1)
+PASS sketchedit: offset preserves reversed arc CCW sweep (1.5707963267948966 vs 1.5707963267948966)
+PASS sketchedit: offset traverses reversed first line succeeds:
+PASS sketchedit: offset traverses reversed first line has no dangling refs
+PASS sketchedit: offset traverses reversed first line solves
+PASS sketchedit: collinear reversed lines share offset endpoint
+PASS sketchedit: left normal follows chain traversal (2 vs 2)
+PASS sketchedit: offset counterclockwise rectangle succeeds:
+PASS sketchedit: offset counterclockwise rectangle has no dangling refs
+PASS sketchedit: offset counterclockwise rectangle solves
+PASS sketchedit: counterclockwise positive offset width (36 vs 36)
+PASS sketchedit: counterclockwise positive offset height (16 vs 16)
+PASS sketchedit: fillet refuses three incident lines
+PASS sketchedit: offset refuses branched chain
+PASS sketchedit: fillet refuses collinear lines
+PASS sketchedit: fillet refuses dangling input
+PASS sketchedit: offset refuses dangling input
+PASS sketchedit: offset short middle support succeeds:
+PASS sketchedit: offset short middle support has no dangling refs
+PASS sketchedit: offset short middle support solves
+PASS sketchedit: short middle offset shares both joined ends
+PASS sketchedit: short middle offset first join is (1,1)
+PASS sketchedit: short middle offset second join is (1,2)
+PASS sketchcopies: mirror line succeeds:
+PASS sketchcopies: mirror line has no dangling refs
+PASS sketchcopies: mirror first end exact
+PASS sketchcopies: mirror second end exact
+PASS sketchcopies: two mirror constraints
+PASS sketchcopies: mirror paired with axis
+PASS sketchcopies: mirror paired with axis
+PASS sketchcopies: mirror solves
+PASS sketchcopies: mirror arc succeeds:
+PASS sketchcopies: mirror arc has no dangling refs
+PASS sketchcopies: mirror arc swaps start
+PASS sketchcopies: mirror arc swaps end
+PASS sketchcopies: mirror preserves arc sweep (1.5707963267948966 vs 1.5707963267948966)
+PASS sketchcopies: mirror shares axis point succeeds:
+PASS sketchcopies: mirror shares axis point has no dangling refs
+PASS sketchcopies: axis point identity shared
+PASS sketchcopies: mirror tolerance shares near-axis point succeeds:
+PASS sketchcopies: mirror tolerance shares near-axis point has no dangling refs
+PASS sketchcopies: near-axis identity shared within scale tolerance
+PASS sketchcopies: mirror circle succeeds:
+PASS sketchcopies: mirror circle has no dangling refs
+PASS sketchcopies: mirror circle exact geometry
+PASS sketchcopies: mirror circle Equal source
+PASS sketchcopies: rectangular circles succeeds:
+PASS sketchcopies: rectangular circles has no dangling refs
+PASS sketchcopies: counts include source
+PASS sketchcopies: rectangular exact step
+PASS sketchcopies: rectangular exact step
+PASS sketchcopies: rectangular exact step
+PASS sketchcopies: rectangular exact step
+PASS sketchcopies: rectangular exact step
+PASS sketchcopies: rectangular exact step
+PASS sketchcopies: rectangular circle freedoms unchanged
+PASS sketchcopies: each rectangular radius tied to source
+PASS sketchcopies: step expressions retained
+PASS sketchcopies: no 0* tie expression
+PASS sketchcopies: zero tie is a glyph, nonzero a label
+PASS sketchcopies: no 0* tie expression
+PASS sketchcopies: zero tie is a glyph, nonzero a label
+PASS sketchcopies: no 0* tie expression
+PASS sketchcopies: zero tie is a glyph, nonzero a label
+PASS sketchcopies: no 0* tie expression
+PASS sketchcopies: zero tie is a glyph, nonzero a label
+PASS sketchcopies: no 0* tie expression
+PASS sketchcopies: zero tie is a glyph, nonzero a label
+PASS sketchcopies: no 0* tie expression
+PASS sketchcopies: zero tie is a glyph, nonzero a label
+PASS sketchcopies: no 0* tie expression
+PASS sketchcopies: zero tie is a glyph, nonzero a label
+PASS sketchcopies: no 0* tie expression
+PASS sketchcopies: zero tie is a glyph, nonzero a label
+PASS sketchcopies: no 0* tie expression
+PASS sketchcopies: zero tie is a glyph, nonzero a label
+PASS sketchcopies: no 0* tie expression
+PASS sketchcopies: zero tie is a glyph, nonzero a label
+PASS sketchcopies: zero ties for 3x2 grid
+PASS sketchcopies: successful pattern preserves source bytes
+PASS sketchcopies: one direction pattern succeeds:
+PASS sketchcopies: one direction pattern has no dangling refs
+PASS sketchcopies: one-direction pattern has no nonzero vertical dimension
+PASS sketchcopies: one-direction pattern has no nonzero vertical dimension
+PASS sketchcopies: evaluated-zero distance is a glyph
+PASS sketchcopies: driven zero distance stays a reference dimension
+PASS sketchcopies: nonzero distance is a label
+PASS sketchcopies: singleton rectangular pattern succeeds:
+PASS sketchcopies: singleton rectangular pattern has no dangling refs
+PASS sketchcopies: singleton keeps bytes
+PASS sketchcopies: circular full turn succeeds:
+PASS sketchcopies: circular full turn has no dangling refs
+PASS sketchcopies: full turn has no duplicate endpoint
+PASS sketchcopies: circular x (2 vs 2)
+PASS sketchcopies: circular y (0 vs 0)
+PASS sketchcopies: circular x (1.2246063538223773e-16 vs 0)
+PASS sketchcopies: circular y (2 vs 2)
+PASS sketchcopies: circular x (-2 vs -2)
+PASS sketchcopies: circular y (2.4492127076447545e-16 vs 0)
+PASS sketchcopies: circular x (1.2246063538223773e-16 vs 0)
+PASS sketchcopies: circular y (-2 vs -2)
+PASS sketchcopies: circular equal per copy
+PASS sketchcopies: circular solves
+PASS sketchcopies: circular solve leaves initially satisfied geometry
+PASS sketchcopies: circular partial turn succeeds:
+PASS sketchcopies: circular partial turn has no dangling refs
+PASS sketchcopies: partial turn includes endpoint (-2 vs -2)
+PASS sketchcopies: project square and circle succeeds:
+PASS sketchcopies: project square and circle has no dangling refs
+PASS sketchcopies: project square and detected circle
+PASS sketchcopies: projected entity marked
+PASS sketchcopies: projected entity marked
+PASS sketchcopies: projected entity marked
+PASS sketchcopies: projected entity marked
+PASS sketchcopies: projected entity marked
+PASS sketchcopies: circular samples detected
+PASS sketchcopies: project circle radius (3 vs 3)
+PASS sketchcopies: project circle exact centre
+PASS sketchcopies: project square exact point
+PASS sketchcopies: project square exact point
+PASS sketchcopies: project square exact point
+PASS sketchcopies: project square exact point
+PASS sketchcopies: project fixes every point and drives circle radius
+PASS sketchcopies: projected part fully constrained: Fully constrained, freedoms 0, residual 0
+PASS sketchcopies: project noncircular loop succeeds:
+PASS sketchcopies: project noncircular loop has no dangling refs
+PASS sketchcopies: noncircular samples remain lines
+PASS sketchcopies: project tiny circle succeeds:
+PASS sketchcopies: project tiny circle has no dangling refs
+PASS sketchcopies: eight samples detect scaled circle
+PASS sketchcopies: project tiny noncircular loop succeeds:
+PASS sketchcopies: project tiny noncircular loop has no dangling refs
+PASS sketchcopies: circle tolerance proportional to scale
+PASS sketchcopies: mirror spline succeeds:
+PASS sketchcopies: mirror spline has no dangling refs
+PASS sketchcopies: mirror spline remaps fit and shares axis handle
+PASS sketchcopies: rectangular spline succeeds:
+PASS sketchcopies: rectangular spline has no dangling refs
+PASS sketchcopies: pattern line and spline share copied fit points
+PASS sketchcopies: pattern handle transformed and automatic handle retained
+PASS sketchcopies: shared spline points copied only once
+PASS sketchcopies: circular spline refused
+PASS sketchcopies: duplicate selection refused
+PASS sketchcopies: missing entity refused
+PASS sketchcopies: nonline axis refused
+PASS sketchcopies: invalid count refused
+PASS sketchcopies: missing centre refused
+PASS sketchcopies: short loop refused
+PASS sketchcopies: refusals preserve input bytes
+PASS sketchcopies: copy internal constraints succeeds:
+PASS sketchcopies: copy internal constraints has no dangling refs
+PASS sketchcopies: only internal constraint remapped
+PASS sketchcopies: copy typed constraint refs succeeds:
+PASS sketchcopies: copy typed constraint refs has no dangling refs
+PASS sketchcopies: point and entity refs mapped by type
+PASS sketchcopies: driven flag retained and label translated
+PASS sketchcopies: circular internal constraints succeeds:
+PASS sketchcopies: circular internal constraints has no dangling refs
+PASS sketchcopies: circular typed refs remapped
+PASS sketchcopies: circular dimension label rotates x (-9 vs -9)
+PASS sketchcopies: circular dimension label rotates y (-1.9999999999999996 vs -2)
+PASS sketchcopies: mirror dangling input refused
+PASS sketchcopies: rectangular dangling input refused
+PASS sketchcopies: circular dangling input refused
+PASS sketchcopies: project dangling input refused
+PASS sketchcopies: rectangular fixed circle succeeds:
+PASS sketchcopies: rectangular fixed circle has no dangling refs
+PASS sketchcopies: fixed circle translated before solve
+PASS sketchcopies: copied Fixed retains live pitch expression
+PASS sketchcopies: copied Fixed solves at initial pitch
+PASS sketchcopies: copied Fixed solves after pitch change
+PASS sketchcopies: copied Fixed moves with pitch (22 vs 22)
+PASS sketchcopies: copied Fixed retains y after pitch change (3 vs 3)
+PASS sketchcopies: circular fixed circle succeeds:
+PASS sketchcopies: circular fixed circle has no dangling refs
+PASS sketchcopies: fixed circle rotated before solve x (-3 vs -3)
+PASS sketchcopies: fixed circle rotated before solve y (2 vs 2)
+PASS sketchcopies: rotated Fixed expressions solve
+PASS sketchcopies: rotated Fixed retains x (-3 vs -3)
+PASS sketchcopies: rotated Fixed retains y (2 vs 2)
+PASS datafileScene: imports without problems
+PASS datafileScene: one facet and three edges
+PASS datafileScene: triangle owner
+PASS datafileScene: facet 1 is on line 9
+PASS datafileScene: line 5 belongs to edge 1
+PASS datafileScene: summary counts
+PASS datafileScene: an import failure reports problems and draws nothing
+PASS datafileScene: counts follow the text
+PASS datafileScene: metre scale (1 vs 1)
+PASS datafileScene: millimetre scale (0.001 vs 0.001)
+PASS datafileScene: unknown unit scale is 1 (1 vs 1)
+PASS datafileScene: line coordinates scale (0.0010000000474974513 vs 0.001)
+PASS datafileScene: triangle coordinates scale (0.0010000000474974513 vs 0.001)
+PASS datafileScene: bounds scale (0.001 vs 0.001)
+PASS generatedCache: an empty cache has nothing
+PASS generatedCache: one generator run for the same design hash
+PASS generatedCache: a new design hash generates again
+PASS generatedCache: a stored worker result is reused without a run
+PASS generatedCache: the cache holds the current design only
+PASS datafileDoc: six sections in order
+PASS datafileDoc: vertices keyword offset
+PASS datafileDoc: CRLF and upper-case FACETS are sections
+PASS datafileDoc: nothing after read is a keyword
+PASS datafileDoc: cube-style section comments and mixed comments keep six sections
+PASS datafileDoc: commented vertices splices before the next existing section
+PASS datafileDoc: commented edges splices before the next existing section
+PASS datafileDoc: commented faces splices before the next existing section
+PASS datafileDoc: commented bodies splices before the next existing section
+PASS datafileDoc: commented section splicing preserves original user bytes on read roundtrip
+PASS datafileDoc: offsets above the user's ids; 0 when none
+PASS datafileDoc: constraint declaration shifted
+PASS datafileDoc: vertex id and its constraint shifted; coordinates untouched
+PASS datafileDoc: edge id, vertex refs and constraint shifted
+PASS datafileDoc: face edge refs shifted with signs kept; face id offset 0
+PASS datafileDoc: body line unchanged with zero offsets
+PASS datafileDoc: read section unchanged
+PASS datafileDoc: CRLF kept
+PASS datafileDoc: colliding parameter renamed and reported
+PASS datafileDoc: vertex block marked
+PASS datafileDoc: the generator's provenance line is not spliced
+PASS datafileDoc: user text survives byte for byte
+PASS datafileDoc: the generated blocks were actually written
+PASS datafileDoc: the vertex block sits at the end of the user's vertices section
+PASS datafileDoc: embedded design round-trips, including */
+PASS datafileDoc: write is idempotent
+PASS datafileDoc: a plain datafile is all user text
+PASS datafileDoc: generated text is added to a plain datafile
+PASS datafileDoc: a missing section is created inside its block
+PASS datafileDoc: created sections leave no trace in the user text
+PASS datafileDoc: a file without a final newline round-trips
+PASS datafileDoc: the section block carries joined when it follows a missing newline
+PASS datafileDoc: the design block after a section block is not joined
+PASS datafileDoc: the design block joins on its own
+PASS datafileDoc: a lone joined design block is removed byte for byte
+PASS datafileDoc: CRLF user text survives
+PASS datafileDoc: no second faces keyword is created
+PASS datafileDoc: the faces block lands inside the FACETS section
+PASS datafileDoc: locked ranges are exactly the blocks and the design block
+PASS datafileDoc: an empty Untitled.fe writes nothing
+PASS datafileDoc: an empty Untitled.fe receives the generated sections
+PASS datafileDoc: an unreadable design block stays in the user text and is reported
+PASS datafileDoc: no second design block is written over an unreadable one
+PASS datafileDoc: the refused design block is reported
+PASS datafileDoc: section blocks go before an unreadable design block, which stays last
+PASS datafileDoc: the generated read block was written
+PASS datafileDoc: user text with an unreadable block survives byte for byte
+PASS datafileDoc: every generated section block is locked beside an unreadable design block
+PASS datafileDoc: unlinking keeps the generated content and drops the markers and the design block
+PASS datafileDoc: an unclosed design block keeps all the text after it
+PASS datafileDoc: an edit in the user text keeps the blocks
+PASS datafileDoc: a blank line before a block keeps it
+PASS datafileDoc: joining the line above onto a block marker changes the blocks
+PASS datafileDoc: an edit inside a block changes the blocks
+PASS datafileDoc: text typed before the design block opener changes the blocks
+PASS ribbonModel: tab order
+PASS ribbonModel: each action appears once on the ribbon
+PASS ribbonModel: every ribbon action is registered
+PASS ribbonModel: every ribbon action names an Evolver icon
+PASS ribbonModel: DESIGN groups in order
+PASS ribbonModel: Create sketch leads CREATE
+PASS ribbonModel: only SKETCH is contextual
+PASS ribbonModel: STUDY RUN holds Run and Stop
+PASS ribbonModel: sketch tool select is a design.sketch action
+PASS ribbonModel: sketch tool select sits in SKETCH CREATE
+PASS ribbonModel: sketch tool select icon resource exists
+PASS ribbonModel: sketch tool line is a design.sketch action
+PASS ribbonModel: sketch tool line sits in SKETCH CREATE
+PASS ribbonModel: sketch tool line icon resource exists
+PASS ribbonModel: sketch tool rectangle is a design.sketch action
+PASS ribbonModel: sketch tool rectangle sits in SKETCH CREATE
+PASS ribbonModel: sketch tool rectangle icon resource exists
+PASS ribbonModel: sketch tool circle is a design.sketch action
+PASS ribbonModel: sketch tool circle sits in SKETCH CREATE
+PASS ribbonModel: sketch tool circle icon resource exists
+PASS ribbonModel: sketch tool arc is a design.sketch action
+PASS ribbonModel: sketch tool arc sits in SKETCH CREATE
+PASS ribbonModel: sketch tool arc icon resource exists
+PASS ribbonModel: sketch tool dimension is a design.sketch action
+PASS ribbonModel: sketch tool dimension sits in SKETCH DIMENSION
+PASS ribbonModel: sketch tool dimension icon resource exists
+PASS ribbonModel: sketch tool centre_rectangle is a design.sketch action
+PASS ribbonModel: sketch tool centre_rectangle sits in SKETCH CREATE
+PASS ribbonModel: sketch tool centre_rectangle icon resource exists
+PASS ribbonModel: sketch tool circle_2point is a design.sketch action
+PASS ribbonModel: sketch tool circle_2point sits in SKETCH CREATE
+PASS ribbonModel: sketch tool circle_2point icon resource exists
+PASS ribbonModel: sketch tool circle_3point is a design.sketch action
+PASS ribbonModel: sketch tool circle_3point sits in SKETCH CREATE
+PASS ribbonModel: sketch tool circle_3point icon resource exists
+PASS ribbonModel: sketch tool arc_3point is a design.sketch action
+PASS ribbonModel: sketch tool arc_3point sits in SKETCH CREATE
+PASS ribbonModel: sketch tool arc_3point icon resource exists
+PASS ribbonModel: sketch tool arc_tangent is a design.sketch action
+PASS ribbonModel: sketch tool arc_tangent sits in SKETCH CREATE
+PASS ribbonModel: sketch tool arc_tangent icon resource exists
+PASS ribbonModel: sketch tool point is a design.sketch action
+PASS ribbonModel: sketch tool point sits in SKETCH CREATE
+PASS ribbonModel: sketch tool point icon resource exists
+PASS ribbonModel: sketch tool polygon is a design.sketch action
+PASS ribbonModel: sketch tool polygon sits in SKETCH CREATE
+PASS ribbonModel: sketch tool polygon icon resource exists
+PASS ribbonModel: sketch tool slot is a design.sketch action
+PASS ribbonModel: sketch tool slot sits in SKETCH CREATE
+PASS ribbonModel: sketch tool slot icon resource exists
+PASS ribbonModel: sketch tool spline is a design.sketch action
+PASS ribbonModel: sketch tool spline sits in SKETCH CREATE
+PASS ribbonModel: sketch tool spline icon resource exists
+PASS ribbonModel: sketch tool trim is a design.sketch action
+PASS ribbonModel: sketch tool trim sits in SKETCH MODIFY
+PASS ribbonModel: sketch tool trim icon resource exists
+PASS ribbonModel: sketch tool extend is a design.sketch action
+PASS ribbonModel: sketch tool extend sits in SKETCH MODIFY
+PASS ribbonModel: sketch tool extend icon resource exists
+PASS ribbonModel: sketch tool break is a design.sketch action
+PASS ribbonModel: sketch tool break sits in SKETCH MODIFY
+PASS ribbonModel: sketch tool break icon resource exists
+PASS ribbonModel: sketch tool offset is a design.sketch action
+PASS ribbonModel: sketch tool offset sits in SKETCH MODIFY
+PASS ribbonModel: sketch tool offset icon resource exists
+PASS ribbonModel: sketch tool fillet is a design.sketch action
+PASS ribbonModel: sketch tool fillet sits in SKETCH MODIFY
+PASS ribbonModel: sketch tool fillet icon resource exists
+PASS ribbonModel: sketch tool mirror is a design.sketch action
+PASS ribbonModel: sketch tool mirror sits in SKETCH MODIFY
+PASS ribbonModel: sketch tool mirror icon resource exists
+PASS ribbonModel: sketch tool pattern is a design.sketch action
+PASS ribbonModel: sketch tool pattern sits in SKETCH MODIFY
+PASS ribbonModel: sketch tool pattern icon resource exists
+PASS ribbonModel: sketch tool circular_pattern is a design.sketch action
+PASS ribbonModel: sketch tool circular_pattern sits in SKETCH MODIFY
+PASS ribbonModel: sketch tool circular_pattern icon resource exists
+PASS ribbonModel: sketch tool project is a design.sketch action
+PASS ribbonModel: sketch tool project sits in SKETCH MODIFY
+PASS ribbonModel: sketch tool project icon resource exists
+PASS ribbonModel: curvature constraint is a design.sketch action
+PASS ribbonModel: curvature constraint sits in SKETCH CONSTRAINTS
+PASS ribbonModel: curvature constraint icon resource exists
+PASS ribbonModel: fits: nothing collapses
+PASS ribbonModel: rightmost group collapses first
+PASS ribbonModel: then the next one left
+PASS ribbonModel: everything collapses when nothing fits
+PASS fluidTemplates: fourteen templates (twelve of design section 12, spline tank, catenoid film)
+PASS fluidTemplates: Sessile drop on a plate design name matches the library title
+PASS fluidTemplates: Sessile drop on a plate dimensions are design parameters
+PASS fluidTemplates: Sessile drop on a plate gets a fresh design ID
+PASS fluidTemplates: Sessile drop on a plate generates:
+PASS fluidTemplates: Sessile drop on a plate model validates:
+PASS fluidTemplates: Sessile drop on a plate thumbnail draws the features (2120 pixels)
+PASS fluidTemplates: Pendant drop under a plate design name matches the library title
+PASS fluidTemplates: Pendant drop under a plate dimensions are design parameters
+PASS fluidTemplates: Pendant drop under a plate gets a fresh design ID
+PASS fluidTemplates: Pendant drop under a plate generates:
+PASS fluidTemplates: Pendant drop under a plate model validates:
+PASS fluidTemplates: Pendant drop under a plate thumbnail draws the features (2120 pixels)
+PASS fluidTemplates: Drop on an inclined plate design name matches the library title
+PASS fluidTemplates: Drop on an inclined plate dimensions are design parameters
+PASS fluidTemplates: Drop on an inclined plate gets a fresh design ID
+PASS fluidTemplates: Drop on an inclined plate generates:
+PASS fluidTemplates: Drop on an inclined plate model validates:
+PASS fluidTemplates: Drop on an inclined plate thumbnail draws the features (2721 pixels)
+PASS fluidTemplates: Drop on a sphere design name matches the library title
+PASS fluidTemplates: Drop on a sphere dimensions are design parameters
+PASS fluidTemplates: Drop on a sphere gets a fresh design ID
+PASS fluidTemplates: Drop on a sphere generates:
+PASS fluidTemplates: Drop on a sphere model validates:
+PASS fluidTemplates: Drop on a sphere thumbnail draws the features (4814 pixels)
+PASS fluidTemplates: Liquid bridge between parallel plates design name matches the library title
+PASS fluidTemplates: Liquid bridge between parallel plates dimensions are design parameters
+PASS fluidTemplates: Liquid bridge between parallel plates gets a fresh design ID
+PASS fluidTemplates: Liquid bridge between parallel plates generates:
+PASS fluidTemplates: Liquid bridge between parallel plates model validates:
+PASS fluidTemplates: Liquid bridge between parallel plates thumbnail draws the features (3916 pixels)
+PASS fluidTemplates: Liquid bridge between a rod end and a plate design name matches the library title
+PASS fluidTemplates: Liquid bridge between a rod end and a plate dimensions are design parameters
+PASS fluidTemplates: Liquid bridge between a rod end and a plate gets a fresh design ID
+PASS fluidTemplates: Liquid bridge between a rod end and a plate generates:
+PASS fluidTemplates: Liquid bridge between a rod end and a plate model validates:
+PASS fluidTemplates: Liquid bridge between a rod end and a plate thumbnail draws the features (2866 pixels)
+PASS fluidTemplates: Liquid bridge between two spheres design name matches the library title
+PASS fluidTemplates: Liquid bridge between two spheres dimensions are design parameters
+PASS fluidTemplates: Liquid bridge between two spheres gets a fresh design ID
+PASS fluidTemplates: Liquid bridge between two spheres generates:
+PASS fluidTemplates: Liquid bridge between two spheres model validates:
+PASS fluidTemplates: Liquid bridge between two spheres thumbnail draws the features (3069 pixels)
+PASS fluidTemplates: Solder column between pinned rings design name matches the library title
+PASS fluidTemplates: Solder column between pinned rings dimensions are design parameters
+PASS fluidTemplates: Solder column between pinned rings gets a fresh design ID
+PASS fluidTemplates: Solder column between pinned rings generates:
+PASS fluidTemplates: Solder column between pinned rings model validates:
+PASS fluidTemplates: Solder column between pinned rings thumbnail draws the features (5620 pixels)
+PASS fluidTemplates: Liquid ring in a cylindrical tank design name matches the library title
+PASS fluidTemplates: Liquid ring in a cylindrical tank dimensions are design parameters
+PASS fluidTemplates: Liquid ring in a cylindrical tank gets a fresh design ID
+PASS fluidTemplates: Liquid ring in a cylindrical tank generates:
+PASS fluidTemplates: Liquid ring in a cylindrical tank model validates:
+PASS fluidTemplates: Liquid ring in a cylindrical tank thumbnail draws the features (4884 pixels)
+PASS fluidTemplates: Two-layer liquid in a box tank design name matches the library title
+PASS fluidTemplates: Two-layer liquid in a box tank dimensions are design parameters
+PASS fluidTemplates: Two-layer liquid in a box tank gets a fresh design ID
+PASS fluidTemplates: Two-layer liquid in a box tank generates:
+PASS fluidTemplates: Two-layer liquid in a box tank model validates:
+PASS fluidTemplates: Two-layer liquid in a box tank thumbnail draws the features (4090 pixels)
+PASS fluidTemplates: Gas bubble in a liquid drop design name matches the library title
+PASS fluidTemplates: Gas bubble in a liquid drop dimensions are design parameters
+PASS fluidTemplates: Gas bubble in a liquid drop gets a fresh design ID
+PASS fluidTemplates: Gas bubble in a liquid drop generates:
+PASS fluidTemplates: Gas bubble in a liquid drop model validates:
+PASS fluidTemplates: Gas bubble in a liquid drop thumbnail draws the features (5831 pixels)
+PASS fluidTemplates: Double bubble design name matches the library title
+PASS fluidTemplates: Double bubble dimensions are design parameters
+PASS fluidTemplates: Double bubble gets a fresh design ID
+PASS fluidTemplates: Double bubble generates:
+PASS fluidTemplates: Double bubble model validates:
+PASS fluidTemplates: Double bubble thumbnail draws the features (4703 pixels)
+PASS fluidTemplates: Spline tank design name matches the library title
+PASS fluidTemplates: Spline tank dimensions are design parameters
+PASS fluidTemplates: Spline tank gets a fresh design ID
+PASS fluidTemplates: Spline tank generates:
+PASS fluidTemplates: Spline tank model validates:
+PASS fluidTemplates: Spline tank thumbnail draws the features (2710 pixels)
+PASS fluidTemplates: Catenoid film design name matches the library title
+PASS fluidTemplates: Catenoid film dimensions are design parameters
+PASS fluidTemplates: Catenoid film gets a fresh design ID
+PASS fluidTemplates: Catenoid film generates:
+PASS fluidTemplates: Catenoid film model validates:
+PASS fluidTemplates: Catenoid film thumbnail draws the features (6181 pixels)
+PASS fluidTemplates: each loaded template has its own ID
+PASS fluidTemplates: Sessile drop on a plate is a .fe document
+PASS fluidTemplates: 01-sessile-drop .fe yields the design of the old .evfd
+PASS fluidTemplates: 01-sessile-drop generates from both
+PASS fluidTemplates: 01-sessile-drop generated datafile equals the old one
+PASS fluidTemplates: Pendant drop under a plate is a .fe document
+PASS fluidTemplates: 02-pendant-drop .fe yields the design of the old .evfd
+PASS fluidTemplates: 02-pendant-drop generates from both
+PASS fluidTemplates: 02-pendant-drop generated datafile equals the old one
+PASS fluidTemplates: Drop on an inclined plate is a .fe document
+PASS fluidTemplates: 03-inclined-drop .fe yields the design of the old .evfd
+PASS fluidTemplates: 03-inclined-drop generates from both
+PASS fluidTemplates: 03-inclined-drop generated datafile equals the old one
+PASS fluidTemplates: Drop on a sphere is a .fe document
+PASS fluidTemplates: 04-sphere-drop .fe yields the design of the old .evfd
+PASS fluidTemplates: 04-sphere-drop generates from both
+PASS fluidTemplates: 04-sphere-drop generated datafile equals the old one
+PASS fluidTemplates: Liquid bridge between parallel plates is a .fe document
+PASS fluidTemplates: 05-plate-bridge .fe yields the design of the old .evfd
+PASS fluidTemplates: 05-plate-bridge generates from both
+PASS fluidTemplates: 05-plate-bridge generated datafile equals the old one
+PASS fluidTemplates: Liquid bridge between a rod end and a plate is a .fe document
+PASS fluidTemplates: 06-rod-bridge .fe yields the design of the old .evfd
+PASS fluidTemplates: 06-rod-bridge generates from both
+PASS fluidTemplates: 06-rod-bridge generated datafile equals the old one
+PASS fluidTemplates: Liquid bridge between two spheres is a .fe document
+PASS fluidTemplates: 07-sphere-bridge .fe yields the design of the old .evfd
+PASS fluidTemplates: 07-sphere-bridge has one profile sketch
+PASS fluidTemplates: 07-sphere-bridge sketch geometry matches to 1e-9: arc 0 0.000000000 0.100000000 0.600000000 0.300000000|arc 0 0.600000000 -0.300000000 0.000000000 -0.100000000|line 0 0.000000000 -0.100000000 0.000000000 0.100000000|line 0 0.600000000 0.300000000 0.600000000 -0.300000000|line 1 0.000000000 -1.100000000 0.000000000 1.100000000 vs arc 0 0.000000000 0.100000000 0.600000000 0.300000000|arc 0 0.600000000 -0.300000000 0.000000000 -0.100000000|line 0 0.000000000 -0.100000000 0.000000000 0.100000000|line 0 0.600000000 0.300000000 0.600000000 -0.300000000|line 1 0.000000000 -1.100000000 0.000000000 1.100000000
+PASS fluidTemplates: 07-sphere-bridge generates from both
+PASS fluidTemplates: Solder column between pinned rings is a .fe document
+PASS fluidTemplates: 08-solder-column .fe yields the design of the old .evfd
+PASS fluidTemplates: 08-solder-column generates from both
+PASS fluidTemplates: 08-solder-column generated datafile equals the old one
+PASS fluidTemplates: Liquid ring in a cylindrical tank is a .fe document
+PASS fluidTemplates: 09-tank-ring .fe yields the design of the old .evfd
+PASS fluidTemplates: 09-tank-ring has one profile sketch
+PASS fluidTemplates: 09-tank-ring sketch geometry matches to 1e-9: line 0 1.928822561 0.000000000 2.727767025 0.000000000|line 0 2.727767025 0.000000000 2.727767025 1.363883513|line 0 2.727767025 1.363883513 1.928822561 0.000000000|line 1 0.000000000 0.000000000 0.000000000 2.727767025 vs line 0 1.928822561 0.000000000 2.727767025 0.000000000|line 0 2.727767025 0.000000000 2.727767025 1.363883513|line 0 2.727767025 1.363883513 1.928822561 0.000000000|line 1 0.000000000 0.000000000 0.000000000 2.727767025
+PASS fluidTemplates: 09-tank-ring generates from both
+PASS fluidTemplates: Two-layer liquid in a box tank is a .fe document
+PASS fluidTemplates: 10-two-layer .fe yields the design of the old .evfd
+PASS fluidTemplates: 10-two-layer generates from both
+PASS fluidTemplates: 10-two-layer generated datafile equals the old one
+PASS fluidTemplates: Gas bubble in a liquid drop is a .fe document
+PASS fluidTemplates: 11-bubble-in-drop .fe yields the design of the old .evfd
+PASS fluidTemplates: 11-bubble-in-drop generates from both
+PASS fluidTemplates: 11-bubble-in-drop generated datafile equals the old one
+PASS fluidTemplates: Double bubble is a .fe document
+PASS fluidTemplates: 12-double-bubble .fe yields the design of the old .evfd
+PASS fluidTemplates: 12-double-bubble generates from both
+PASS fluidTemplates: 12-double-bubble generated datafile equals the old one
+PASS fluidTemplates: a .evfd template still loads:
+PASS fluidTemplates: long fluid names give distinct parameter names of at most 31 characters
+PASS fluidTemplates: tank ring loads
+PASS fluidTemplates: tank ring L0 equals the tank radius (0.0027277670252366989 vs 0.0027277670252366989)
+PASS fluidTemplates: tank ring dimensionless volume 0.6
+PASS fluidTemplates: tank ring floor y = 0, cylinder about +Y, CONVEX
+PASS fluidTemplates: tank ring gravity -Z and contact angle 45
+PASS fluidResults: planar normal force SI (-0.00087964594300514226 vs -0.00087964594300514226)
+PASS fluidResults: height SI (0.0040000000000000001 vs 0.0040000000000000001)
+PASS fluidResults: CSV header and selected units
+PASS fluidResults: CSV contains every displayed row
+PASS fluidResults: missing values remain unavailable
+PASS fluidResults: explicit vertex and guard warnings
+PASS fluidResults: published hydrostatic pressure moment on inclined or translated wall (-3.9645943005142076e-05 vs -3.9645943005142076e-05)
+PASS fluidResultsActions: variable wall offset in parameter, formula and content field
+PASS fluidResultsActions: virtual work explicit plus minus restore command
+PASS fluidResultsActions: stability inertia and Ritz parse
+PASS fluidResultsActions: missing inertia not Stable
+PASS fluidReport: parse report records
+PASS fluidReport: mean exact (60 vs 60)
+PASS fluidReport: sinlength exact (3.5 vs 3.5)
+PASS fluidReport: height exact (2 vs 2)
+PASS fluidReport: malformed report refused
+PASS fluidReport: explicit info quantity reading (3.125 vs 3.125)
+PASS fluidReport: report generates:
+PASS fluidReport: sessile plate liquid-side normal
+PASS fluidReport: report imported into Program blocks
+PASS modelTree: model node names the datafile
+PASS modelTree: model node shows representation and order
+PASS modelTree: parameter value verbatim
+PASS modelTree: string parameter text verbatim
+PASS modelTree: body shows published pressure
+PASS modelTree: fixed body shows its target
+PASS modelTree: constraint formula verbatim
+PASS modelTree: published empty boundary list is none
+PASS modelTree: quantity value
+PASS modelTree: method instance from symbols
+PASS modelTree: published method instance under its quantity
+PASS modelTree: procedure from symbols
+PASS modelTree: function from symbols
+PASS modelTree: variables are not procedures
+PASS modelTree: facet count
+PASS modelTree: vertex count
+PASS modelTree: views listed
+PASS modelTree: nothing invented
+PASS modelTree: absent constraint list is unknown
+PASS modelTree: absent symbol list is unknown
+PASS modelTree: no datafile, no invented name
+PASS modelTree: truncated parameter list
+PASS modelTree: no model
+PASS modelTree: no model keeps only views
+PASS modelTree: no state: model and views only
+PASS originPlanes: ray down -z hits XY
+PASS originPlanes: ray along -y hits XZ
+PASS originPlanes: ray along -x hits YZ
+PASS originPlanes: ray parallel to XY at z = 1 misses XY
+PASS originPlanes: hit outside the half-size misses
+PASS originPlanes: oblique ray through two planes returns the nearer
+PASS originPlanes: oblique ray, other order, returns the nearer
+PASS originPlanes: ray pointing away misses
+PASS originPlanes: ray parameter of the hit (2.5 vs 2.5)
+PASS originPlanes: pixel through the default view picks XY
+PASS originPlanes: pixel beyond the squares picks nothing
+PASS valueBoxPlacement: preferred position is right of and above the circle
+PASS valueBoxPlacement: preferred box clears the circle on the right
+PASS valueBoxPlacement: preferred box clears the circle above
+PASS valueBoxPlacement: without bounds the box sits above the anchor
+PASS valueBoxPlacement: far anchor is clamped into the window
+PASS valueBoxPlacement: negative anchor is clamped to the window corner
+PASS valueBoxPlacement: box larger than the window pins to its top left
+PASS valueBoxPlacement: fallback puts the box left of a circle at the right edge
+PASS valueBoxPlacement: left fallback stays inside the window
+PASS valueBoxPlacement: fallback puts the box below a circle at the top edge
+PASS valueBoxPlacement: Tab advances to the next box
+PASS valueBoxPlacement: Tab wraps from the last box
+PASS valueBoxPlacement: Shift-Tab wraps from the first box
+PASS valueBoxPlacement: Tab refuses to leave an invalid box
+PASS valueBoxPlacement: Shift-Tab refuses to leave an invalid box
+PASS sketchController: negative diameter input is refused
+PASS sketchController: invalid diameter cannot fall back to measured value
+PASS sketchController: invalid diameter commits nothing
+PASS sketchController: corrected diameter commits
+PASS sketchController: Dimension picks an existing canvas value for editing
+PASS sketchController: canvas diameter edit commits
+PASS sketchController: editing replaces the existing dimension identity
+PASS sketchController: edited diameter drives circle radius within absolute 1e-12 (10 vs 10)
+PASS sketchController: usability diameter expression commits
+PASS sketchController: usability diameter drives circle radius within absolute 1e-12 (8 vs 8)
+PASS sketchController: refused diameter accepts pending parameter before new dimension: unknown+
+PASS sketchController: conflicting diameter offers driven before new dimension: unknown+
+PASS sketchController: infeasible driving dimension leaves commit and parameters untouched
+PASS sketchController: invalid diameter is rejected after refused value: new dimension: unknown+
+PASS sketchController: invalid replacement withdraws stale driven offer: new dimension: unknown+
+PASS sketchController: invalid diameter cannot commit on Enter: new dimension: unknown+
+PASS sketchController: invalid diameter cannot commit stale Make driven: new dimension: unknown+
+PASS sketchController: invalid alternate completion preserves document, Undo sink and parameters: new dimension: unknown+
+PASS sketchController: valid value restores refused offer for unsubmitted input: new dimension: unknown+
+PASS sketchController: current invalid canvas text cannot commit before Enter: new dimension: unknown+
+PASS sketchController: unsubmitted invalid input preserves document, Undo sink and parameters: new dimension: unknown+
+PASS sketchController: refused diameter accepts pending parameter before new dimension: 0
+PASS sketchController: conflicting diameter offers driven before new dimension: 0
+PASS sketchController: infeasible driving dimension leaves commit and parameters untouched
+PASS sketchController: invalid diameter is rejected after refused value: new dimension: 0
+PASS sketchController: invalid replacement withdraws stale driven offer: new dimension: 0
+PASS sketchController: invalid diameter cannot commit on Enter: new dimension: 0
+PASS sketchController: invalid diameter cannot commit stale Make driven: new dimension: 0
+PASS sketchController: invalid alternate completion preserves document, Undo sink and parameters: new dimension: 0
+PASS sketchController: valid value restores refused offer for unsubmitted input: new dimension: 0
+PASS sketchController: current invalid canvas text cannot commit before Enter: new dimension: 0
+PASS sketchController: unsubmitted invalid input preserves document, Undo sink and parameters: new dimension: 0
+PASS sketchController: refused diameter accepts pending parameter before new dimension: -4
+PASS sketchController: conflicting diameter offers driven before new dimension: -4
+PASS sketchController: infeasible driving dimension leaves commit and parameters untouched
+PASS sketchController: invalid diameter is rejected after refused value: new dimension: -4
+PASS sketchController: invalid replacement withdraws stale driven offer: new dimension: -4
+PASS sketchController: invalid diameter cannot commit on Enter: new dimension: -4
+PASS sketchController: invalid diameter cannot commit stale Make driven: new dimension: -4
+PASS sketchController: invalid alternate completion preserves document, Undo sink and parameters: new dimension: -4
+PASS sketchController: valid value restores refused offer for unsubmitted input: new dimension: -4
+PASS sketchController: current invalid canvas text cannot commit before Enter: new dimension: -4
+PASS sketchController: unsubmitted invalid input preserves document, Undo sink and parameters: new dimension: -4
+PASS sketchController: driven conversion starts from a refused driving attempt
+PASS sketchController: changed valid canvas text converts directly to driven
+PASS sketchController: reference conversion uses current expression and parameters without stale additions
+PASS sketchController: explicit reference conversion commits exactly once
+PASS sketchController: reference conversion preserves edited identity or adds one new dimension
+PASS sketchController: reference conversion preserves solved geometry (10 vs 10)
+PASS sketchController: refused diameter accepts pending parameter before edited dimension: unknown+
+PASS sketchController: conflicting diameter offers driven before edited dimension: unknown+
+PASS sketchController: infeasible driving dimension leaves commit and parameters untouched
+PASS sketchController: invalid diameter is rejected after refused value: edited dimension: unknown+
+PASS sketchController: invalid replacement withdraws stale driven offer: edited dimension: unknown+
+PASS sketchController: invalid diameter cannot commit on Enter: edited dimension: unknown+
+PASS sketchController: invalid diameter cannot commit stale Make driven: edited dimension: unknown+
+PASS sketchController: invalid alternate completion preserves document, Undo sink and parameters: edited dimension: unknown+
+PASS sketchController: valid value restores refused offer for unsubmitted input: edited dimension: unknown+
+PASS sketchController: current invalid canvas text cannot commit before Enter: edited dimension: unknown+
+PASS sketchController: unsubmitted invalid input preserves document, Undo sink and parameters: edited dimension: unknown+
+PASS sketchController: refused diameter accepts pending parameter before edited dimension: 0
+PASS sketchController: conflicting diameter offers driven before edited dimension: 0
+PASS sketchController: infeasible driving dimension leaves commit and parameters untouched
+PASS sketchController: invalid diameter is rejected after refused value: edited dimension: 0
+PASS sketchController: invalid replacement withdraws stale driven offer: edited dimension: 0
+PASS sketchController: invalid diameter cannot commit on Enter: edited dimension: 0
+PASS sketchController: invalid diameter cannot commit stale Make driven: edited dimension: 0
+PASS sketchController: invalid alternate completion preserves document, Undo sink and parameters: edited dimension: 0
+PASS sketchController: valid value restores refused offer for unsubmitted input: edited dimension: 0
+PASS sketchController: current invalid canvas text cannot commit before Enter: edited dimension: 0
+PASS sketchController: unsubmitted invalid input preserves document, Undo sink and parameters: edited dimension: 0
+PASS sketchController: refused diameter accepts pending parameter before edited dimension: -4
+PASS sketchController: conflicting diameter offers driven before edited dimension: -4
+PASS sketchController: infeasible driving dimension leaves commit and parameters untouched
+PASS sketchController: invalid diameter is rejected after refused value: edited dimension: -4
+PASS sketchController: invalid replacement withdraws stale driven offer: edited dimension: -4
+PASS sketchController: invalid diameter cannot commit on Enter: edited dimension: -4
+PASS sketchController: invalid diameter cannot commit stale Make driven: edited dimension: -4
+PASS sketchController: invalid alternate completion preserves document, Undo sink and parameters: edited dimension: -4
+PASS sketchController: valid value restores refused offer for unsubmitted input: edited dimension: -4
+PASS sketchController: current invalid canvas text cannot commit before Enter: edited dimension: -4
+PASS sketchController: unsubmitted invalid input preserves document, Undo sink and parameters: edited dimension: -4
+PASS sketchController: driven conversion starts from a refused driving attempt
+PASS sketchController: changed valid canvas text converts directly to driven
+PASS sketchController: reference conversion uses current expression and parameters without stale additions
+PASS sketchController: explicit reference conversion commits exactly once
+PASS sketchController: reference conversion preserves edited identity or adds one new dimension
+PASS sketchController: reference conversion preserves solved geometry (10 vs 10)
+PASS sketchController: closed chain shares its four corners
+PASS sketchController: closing on the start ends the chain
+PASS sketchController: one chain merges into one Undo entry
+PASS sketchController: a new chain gets a new merge key
+PASS sketchController: Esc drops the pending segment only
+PASS sketchController: first Esc keeps the tool
+PASS sketchController: second Esc returns to Select
+PASS sketchController: switching tools mid-draw leaves nothing behind
+PASS sketchController: an invalid value does not lock
+PASS sketchController: the box stays unlocked and says why
+PASS sketchController: length accepts a parameter
+PASS sketchController: typed length becomes a driving dimension
+PASS sketchController: the line is 12 long and horizontal
+PASS sketchController: at 10 px per unit, 0.67 units from the origin snaps
+PASS sketchController: at 20 px per unit the 10 px radius is 0.5 units, so it does not
+PASS sketchController: rectangle offers width and height boxes
+PASS sketchController: typed values lock
+PASS sketchController: Enter commits
+PASS sketchController: rectangle at the origin is fully constrained
+PASS sketchController: far corner at (40, 20)
+PASS sketchController: one Undo entry
+PASS sketchController: circle offers a diameter box
+PASS sketchController: circle radius 5 from two clicks
+PASS sketchController: arc from three clicks
+PASS sketchController: arc radius from centre to start (5 vs 5)
+PASS sketchController: arc end projected onto the circle (5 vs 5)
+PASS sketchController: dimension opens one value box
+PASS sketchController: name = value creates the parameter and the dimension
+PASS sketchController: an over-constraining dimension is refused and offers driven
+PASS sketchController: nothing was added
+PASS sketchController: make it driven
+PASS sketchController: the driven dimension is stored
+PASS sketchController: label above two points gives a horizontal dimension
+PASS sketchController: the free end moved to x = 8
+PASS sketchController: label right of two points opens the box
+PASS sketchController: Shift-click adds to the selection
+PASS sketchController: constraint from the selection
+PASS sketchController: lines are perpendicular after solving (-1.0548006912358687e-11 vs 0)
+PASS sketchController: Delete removes the selected lines
+PASS sketchController: their constraints and points go too; the origin stays
+PASS sketchController: a left-to-right window selects what is fully inside
+PASS sketchController: a right-to-left window selects what it crosses
+PASS sketchController: dragging a free corner changes the free height
+PASS sketchController: one drag is one Undo entry
+PASS sketchController: dragging the fixed origin commits nothing
+PASS sketchController: a left-to-right window around one end of a line selects nothing on it
+PASS sketchController: Delete then leaves the line in place
+PASS sketchController: rectangle width parameter evaluates:
+PASS sketchController: rectangle width locks:
+PASS sketchController: rectangle height locks:
+PASS sketchController: rectangle commits:
+PASS sketchController: four H/V glyphs and the origin's Fixed glyph
+PASS sketchController: two dimension views
+PASS sketchController: dimension text shows parameter values
+PASS sketchController: the bottom line's glyph sits 14 px above its midpoint
+PASS sketchController: clicking a glyph selects its constraint
+PASS sketchController: Delete removes the selected constraint
+PASS sketchController: Line hint names Esc
+PASS sketchController: reference diameter accepts the attempted value
+PASS sketchController: conflicting diameter is refused
+PASS sketchController: refused diameter converts to a reference dimension
+PASS sketchController: reference diameter shows geometry rather than rejected expression
+PASS sketchController: reference diameter refreshes when geometry changes
+PASS sketchController: reference point dimensions measure current coordinates
+PASS sketchController: reference radius and signed angle measure current entities
+PASS sketchController: default Angle label sits 24 pixels along the segment normal (0 vs 0)
+PASS sketchController: reference point dimensions refresh with signed coordinate differences
+PASS sketchController: reference entity dimensions refresh with signed angle convention
+PASS sketchController: saved Angle label position is preserved
+PASS sketchInfer: nearly horizontal infers Horizontal with the next id
+PASS sketchInfer: nearly vertical infers Vertical
+PASS sketchInfer: a diagonal infers nothing
+PASS sketchInfer: negative tolerance disables alignment inference
+PASS sketchInfer: on-curve start infers point-on-entity
+PASS sketchInfer: perpendicular to the previous line
+PASS sketchInfer: tangent end infers tangent, on-circle and horizontal
+PASS sketchInfer: inferred constraints agree with the drawn geometry
+PASS sketchInfer: two lines: perpendicular
+PASS sketchInfer: Horizontal applies to each selected line
+PASS sketchInfer: two points: horizontal alignment
+PASS sketchInfer: point and line: midpoint
+PASS sketchInfer: refusal says why
+PASS sketchInfer: button disabled when the selection does not fit
+PASS sketchInfer: Fixed stores the current position
+PASS sketchInfer: next ids
+PASS sketchSnap: endpoint within 10 px
+PASS sketchSnap: line midpoint
+PASS sketchSnap: midpoint x (5 vs 5)
+PASS sketchSnap: circle centre
+PASS sketchSnap: line-circle intersection
+PASS sketchSnap: intersection x (17 vs 17)
+PASS sketchSnap: intersection y (4 vs 4)
+PASS sketchSnap: on-curve beats the grid
+PASS sketchSnap: on-curve projects onto the line (0 vs 0)
+PASS sketchSnap: grid when nothing is near
+PASS sketchSnap: grid x (30 vs 30)
+PASS sketchSnap: grid y (8 vs 8)
+PASS sketchSnap: nearest point snap wins at a 10-unit radius
+PASS sketchSnap: the radius shrinks as zoom grows
+PASS sketchSnap: Shift suspends snapping
+PASS sketchSnap: a dragged point does not snap to itself
+PASS sketchSnap: tangent from the pending start
+PASS sketchSnap: tangent x (17.5 vs 17.5)
+PASS sketchSnap: tangent y (4.3301270189221936 vs 4.3301270189221928)
+PASS sketchSnap: 10 px per unit: step 1 (1 vs 1)
+PASS sketchSnap: 4 px per unit: step 2 (2 vs 2)
+PASS sketchSnap: 3 px per unit: step 5 (5 vs 5)
+PASS sketchSnap: 1000 px per unit: step 0.01 (0.01 vs 0.01)
+PASS sketchSnap: 0.001 px per unit: step 10000 (10000 vs 10000)
+PASS sketchSnap: degenerate zoom falls back to 1
+PASS sketchSnap: distance to a circle (3 vs 3)
+PASS sketchSweepMeshes: partial ring geometry:
+PASS sketchSweepMeshes: partial ring mesh:
+PASS sketchSweepMeshes: partial ring watertight (0 leaks)
+PASS sketchSweepMeshes: partial ring signed volume (4.7114104314309129e-09 vs 4.7123889803846933e-09)
+PASS sketchSweepMeshes: extrude hole geometry:
+PASS sketchSweepMeshes: extrude hole mesh:
+PASS sketchSweepMeshes: extrude hole watertight (0 leaks)
+PASS sketchSweepMeshes: extrude hole signed volume (7.4396034340959101e-09 vs 7.4345133223538377e-09)
+PASS sketchSweepMeshes: sphere fan geometry:
+PASS sketchSweepMeshes: sphere fan mesh:
+PASS sketchSweepMeshes: sphere fan watertight (0 leaks)
+PASS sketchSweepMeshes: sphere fan signed volume (2.0902165531021179e-09 vs 2.0943951023931954e-09)
+PASS sketchSweepMeshes: torus geometry:
+PASS sketchSweepMeshes: torus mesh:
+PASS sketchSweepMeshes: torus watertight (0 leaks)
+PASS sketchSweepMeshes: torus signed volume (9.8362652348986852e-09 vs 9.8696044010893651e-09)
+PASS sketchSweepMeshes: cone geometry:
+PASS sketchSweepMeshes: cone mesh:
+PASS sketchSweepMeshes: cone watertight (0 leaks)
+PASS sketchSweepMeshes: cone signed volume (7.3288606711148597e-09 vs 7.3303828583761845e-09)
+PASS sketchPlacementProfiles: choose a separate closed profile
+PASS sketchPlacementProfiles: selected profile volume (6.2831853071795872e-09 vs 6.2831853071795863e-09)
+PASS sketchPlacementProfiles: tiny sweep mesh refused before grid allocation
+PASS sketchPlacementProfiles: sketch on an extruded planar face evaluates
+PASS sketchPlacementProfiles: attached sketch follows support plane (0.002 vs 0.002)
+PASS sketchPlacementProfiles: cyclic sketch face dependencies refused
+PASS sketchProfiles: rectangle with circular hole
+PASS sketchProfiles: figure eight refused
+PASS sketchProfiles: extrude evaluates:
+PASS sketchProfiles: extrude volume six (6e-09 vs 6e-09)
+PASS sketchProfiles: six planes
+PASS sketchProfiles: ring evaluates:
+PASS sketchProfiles: ring volume (9.4247779607693865e-09 vs 9.4247779607693799e-09)
+PASS sketchProfiles: ring two cylinders two planes
+PASS sketchProfiles: ring mesh
+PASS sketchProfiles: ring mesh signed volume (9.424444303571104e-09 vs 9.4247779607693865e-09)
+PASS sketchProfiles: partial revolve adds caps
+PASS sketchProfiles: partial ring volume (4.7123889803846933e-09 vs 4.71238898038469e-09)
+PASS sketchProfiles: quarter arc revolves into sphere
+PASS sketchProfiles: hemisphere revolve volume (2.0943951023931954e-09 vs 2.0943951023931954e-09)
+PASS constructionPlanesAndAxes: construction plane frame resolves:
+PASS constructionPlanesAndAxes: plane offset plus sketch offset (0.0030000000000000001 vs 0.0030000000000000001)
+PASS constructionPlanesAndAxes: xz base normal (-1 vs -1)
+PASS constructionPlanesAndAxes: missing plane refused
+PASS constructionPlanesAndAxes: sketch without a reference keeps its own xy frame (0.001 vs 0.001)
+PASS constructionPlanesAndAxes: revolve about a sketch line:
+PASS constructionPlanesAndAxes: revolve about a construction axis:
+PASS constructionPlanesAndAxes: construction axis volume equals sketch line volume (9.4247779607693865e-09 vs 9.4247779607693865e-09)
+PASS constructionPlanesAndAxes: same face count
+PASS constructionPlanesAndAxes: axis tilted out of the sketch plane refused
+PASS constructionPlanesAndAxes: axis offset from the sketch plane refused
+PASS openProfileSurfaces: two open chains found
+PASS openProfileSurfaces: open extrude evaluates:
+PASS openProfileSurfaces: side faces only, no caps
+PASS openProfileSurfaces: open extrude has zero volume (0 vs 0)
+PASS openProfileSurfaces: the profile index selects the second chain
+PASS openProfileSurfaces: chain index out of range refused
+PASS openProfileSurfaces: liquid open profile refused
+PASS openProfileSurfaces: a closed loop is not an open chain
+PASS openChainBranching: the clean chain is still found beside a tee
+PASS openChainBranching: branching reported once
+PASS openChainBranching: an open feature on the clean chain evaluates:
+PASS openRevolveSurface: open revolve evaluates:
+PASS openRevolveSurface: surface face only, no caps
+PASS openRevolveSurface: open revolve has zero volume (0 vs 0)
+PASS sketchSolver: default call retains historical scaled precision
+PASS sketchSolver: default options preserve existing call result
+PASS sketchSolver: default warm start alone cannot refine accepted residual
+PASS sketchSolver: explicit precision refines historical warm start
+PASS sketchSolver: precise warm start meets absolute radius bound (7.9999999999999973 vs 8)
+PASS sketchSolver: precise fresh solve respects residual ceiling
+PASS sketchSolver: precise fresh solve meets absolute radius bound (8 vs 8)
+PASS sketchSolver: precision request still refuses incompatible driving constraints
+PASS sketchSolver: rectangle fully constrained
+PASS sketchSolver: upper right x (3.0000000000000271 vs 3)
+PASS sketchSolver: upper right y (2.0000000000000879 vs 2)
+PASS sketchSolver: missing height leaves one freedom with free points
+PASS sketchSolver: conflicting width named
+PASS sketchSolver: redundant dimensions named
+PASS sketchSolver: undefined dimension refuses and names constraint
+PASS sketchSolver: arc endpoint incidence and equal radius solve
+PASS sketchSolver: arc radius updated (2.9999999999999996 vs 3)
+PASS sketchSolver: invalid references safely refused
+PASS sketchSolver: empty Jacobian has full null space
+PASS sketchSolver: midpoint x (2 vs 2)
+PASS sketchSolver: midpoint y (1.2960937637385201e-17 vs 0)
+PASS sketchSolver: concentric centres coincide
+PASS sketchSolver: collinear lines share the line
+PASS sketchSolver: a driven dimension is not solved
+PASS sketchSolver: drag keeps every constraint
+PASS sketchSolver: dragged corner reaches the cursor (3 vs 3)
+PASS sketchSolver: its horizontal partner follows (3 vs 3)
+PASS sketchSolver: a fixed point returns to its place (-1.3592108060722867e-12 vs 0)
+PASS sketchSolver: midpoint refs: point, line
+PASS sketchConstraints: constraint coincident
+PASS sketchConstraints: constraint parallel
+PASS sketchConstraints: constraint perpendicular
+PASS sketchConstraints: constraint tangent
+PASS sketchConstraints: constraint tangent
+PASS sketchConstraints: constraint equal
+PASS sketchConstraints: constraint symmetric
+PASS sketchConstraints: constraint point_on_entity
+PASS sketchConstraints: constraint point_on_entity
+PASS sketchConstraints: constraint horizontal_distance
+PASS sketchConstraints: horizontal distance sets x (3 vs 3)
+PASS sketchConstraints: constraint vertical_distance
+PASS sketchConstraints: vertical distance sets y (4 vs 4)
+PASS sketchConstraints: constraint diameter
+PASS sketchConstraints: diameter changes radius (3 vs 3)
+PASS sketchConstraints: constraint angle
+PASS sketchSharedTangent: line and arc sharing an end point solve and are not Redundant
+PASS sketchSharedTangent: shared-point tangency is exact (1.0529950048709251e-15 vs 0)
+PASS sketchJson: round trip parses
+PASS sketchJson: byte identical sketch round trip
+PASS sketchJson: design preserves typed sketches
+PASS sketchJson: missing point refused
+PASS sketchJson: missing constraint entity refused
+PASS sketchJson: duplicate identity refused
+PASS sketchJson: unset driven and label add no JSON keys
+PASS sketchJson: driven and label round-trip
+PASS sketchLegacyJson: FM3 declared line sketch still loads:
+PASS sketchLegacyJson: legacy declared points remain fixed
+PASS sketchLegacyJson: legacy coordinate expression evaluated with FM1 evaluator (2 vs 2)
+PASS sketchLegacyJson: legacy coordinate parameter dependency retained (2.9999999999990012 vs 3)
+PASS sketchLegacyJson: migration writes stable typed JSON
+PASS sketchLegacyJson: bad legacy expression refused
+PASS sectionTool: first all-zero plane is chosen
+PASS sectionTool: no published planes -> plane 1
+PASS sectionTool: all ten occupied refused
+PASS sectionTool: numeric coefficients accepted
+PASS sectionTool: malformed row is never overwritten
+PASS sectionTool: Z plane normal (1 vs 1)
+PASS sectionTool: Z plane through centre (3 vs 3)
+PASS sectionTool: exact commit commands
+PASS sectionTool: off command
+PASS sectionTool: kept side includes boundary
+PASS sectionTool: flip swaps sides
+PASS sectionTool: aligned plane through centre (2 vs 2)
+PASS sectionTool: aligned normal toward viewer (1 vs 1)
+PASS sectionTool: invalid plane cannot commit
+PASS consoleNewlines: all chunk splits preserve example 0
+PASS consoleNewlines: all chunk splits preserve example 1
+PASS consoleNewlines: all chunk splits preserve example 2
+PASS consoleNewlines: all chunk splits preserve example 3
+PASS renderRules: Engine follows hidden-surface flag
+PASS renderRules: Engine keeps engine edge rules
+PASS renderRules: Shaded: fills only
+PASS renderRules: Shaded with edges
+PASS renderRules: Wireframe
+PASS renderRules: Hidden line
+PASS renderRules: BARE wins over FIXED
+PASS renderRules: FIXED wins over CONSTRAINT
+PASS renderRules: CONSTRAINT wins over BOUNDARY
+PASS renderRules: BOUNDARY wins over SINGLE
+PASS renderRules: SINGLE wins over TRIPLE
+PASS renderRules: TRIPLE, REGULAR
+PASS renderRules: label bits ignored
+PASS renderRules: grid 1 -> 0.1 (0.10000000000000001 vs 0.10000000000000001)
+PASS renderRules: grid 3 -> 0.2 (0.20000000000000001 vs 0.20000000000000001)
+PASS renderRules: grid 7 -> 0.5 (0.5 vs 0.5)
+PASS renderRules: grid 0.03 -> 0.002 (0.002 vs 0.002)
+PASS renderRules: grid 0 -> 0 (0 vs 0)
+PASS renderRules: negative extent (0 vs 0)
+PASS renderRules: infinite extent (0 vs 0)
+PASS renderRules: NaN extent (0 vs 0)
+PASS renderRules: class has a name
+PASS renderRules: class has a colour
+PASS renderRules: class has a name
+PASS renderRules: class has a colour
+PASS renderRules: class has a name
+PASS renderRules: class has a colour
+PASS renderRules: class has a name
+PASS renderRules: class has a colour
+PASS renderRules: class has a name
+PASS renderRules: class has a colour
+PASS renderRules: class has a name
+PASS renderRules: class has a colour
+PASS renderRules: class has a name
+PASS renderRules: class has a colour
+PASS renderRules: constraint label is explicit
+PASS renderRules: constraint uses its theme token
+PASS renderRules: constraint uses its theme token
+PASS renderRules: shrink by 0.2 (0.80000000000000004 vs 0.80000000000000004)
+PASS designUndo: consecutive same field edits merge
+PASS designUndo: merged Undo byte-identical
+PASS designUndo: merged Redo byte-identical
+PASS designUndo: saved boundary prevents merging across clean mark
+PASS designUndo: different fields do not merge
+PASS designUndo: all Undo byte-identical
+PASS designUndo: redo invokes document refresh only
+PASS designUndo: different document histories cannot merge
+PASS designUndo: redo applies a text edit
+PASS designUndo: undo restores the text
+PASS designUndo: sameDocument compares the text too
+PASS designUndo: user text is not part of the design JSON
+PASS designGizmo: box bottom on plate top (0.002 vs 0.002)
+PASS designGizmo: opposite normals need no rotation (0 vs 0)
+PASS designGizmo: tilted plate rotation (20 vs 20)
+PASS designGizmo: 100 pixel X drag is one model unit (1 vs 1)
+PASS designGizmo: view-normal axis does not divide by zero (0 vs 0)
+PASS designGizmo: nearest design face picked
+PASS designGizmo: pick miss
+PASS designScene: box twelve triangles
+PASS designScene: box low x (-0.001 vs -0.001)
+PASS designScene: box high z (0.0040000000000000001 vs 0.0040000000000000001)
+PASS designScene: liquid alpha (0.55000001192092896 vs 0.55000000000000004)
+PASS designScene: hidden box omitted
+PASS designScene: wall opaque (1 vs 1)
+PASS designScene: ghost alpha (0.20000000298023224 vs 0.20000000000000001)
+PASS designScene: cylinder two 64 triangle caps and 128 side triangles
+PASS designScene: cylinder bound (0.001 vs 0.001)
+PASS designScene: sphere visible
+PASS designScene: sphere pole bound (0.001 vs 0.001)
+PASS navigationRegistry: window navigation cannot emit unresolved camera placeholders into an engine program
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000004 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000004 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000004 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.6653345369377348e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000004 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.6653345369377348e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000004 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.6653345369377348e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000004 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.6653345369377348e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999978 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.1102230246251565e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.1102230246251565e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999978 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999989 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999978 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.1102230246251565e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.1102230246251565e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999978 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999989 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.0816681711721685e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.0816681711721685e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.3877787807814457e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.3877787807814457e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999989 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.0816681711721685e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.0816681711721685e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.3877787807814457e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.3877787807814457e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999989 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999989 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.1102230246251565e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-1.1102230246251565e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999989 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (2.7755575615628914e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.1102230246251565e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.1102230246251565e-16 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.8980598183211441e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.8980598183211441e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-4.5102810375396984e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-4.5102810375396984e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1.0000000000000002 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.8980598183211441e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.8980598183211441e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (4.5102810375396984e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (4.5102810375396984e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-6.9388939039072284e-18 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (3.1225022567582528e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (3.1225022567582528e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999989 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (3.1225022567582528e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (3.1225022567582528e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (1 vs 1)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (-5.5511151231257827e-17 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0 vs 0)
+PASS navigationTransitions: all target midpoints remain orthonormal (0.99999999999999989 vs 1)
+PASS navigationTransitions: all transition endpoints exact, no float quaternion roundoff
+PASS navigationTransitions: scale interpolates geometrically (2.6000000000000001 vs 2.6000000000000001)
+PASS navigationTransitions: translation interpolates linearly (2.1000000000000001 vs 2.1000000000000001)
+PASS navigationTransitions: sheared target uses cube root determinant scale (2 vs 2)
+PASS navigationTransitions: sheared target discloses scale in note
+PASS navigationTransitions: unspecified combined gestures are inert
+PASS navigationTransitions: unspecified combined gestures are inert
+PASS navigationTransitions: unspecified combined gestures are inert
+PASS navigationMath: pivot fixed in view space 0 (0.40983817216124979 vs 0.40983817216124979)
+PASS navigationMath: pivot fixed in view space 1 (0.23213522427999866 vs 0.23213522427999866)
+PASS navigationMath: pivot fixed in view space 2 (0.32500000000000001 vs 0.32500000000000001)
+PASS navigationMath: zoom point fixed 0 (0.40983817216124979 vs 0.40983817216124979)
+PASS navigationMath: zoom point fixed 1 (0.23213522427999864 vs 0.23213522427999866)
+PASS navigationMath: zoom point fixed 2 (0.32500000000000001 vs 0.32500000000000001)
+PASS navigationMath: zoom multiplies scale (1.8720000000000001 vs 1.8719999999999999)
+PASS navigationMath: standard view keeps scale (1.3 vs 1.3)
+PASS navigationMath: standard view TOP rotation (-1 vs -1)
+PASS navigationMath: centre stays put 0 (0.34556772360125249 vs 0.34556772360125249)
+PASS navigationMath: centre stays put 1 (1.0518115686024982 vs 1.0518115686024982)
+PASS navigationMath: centre stays put 2 (0.65000000000000002 vs 0.65000000000000002)
+PASS navigationMath: no note for a similarity
+PASS navigationMath: interpolate(0) is the start (-0.38941834230865058 vs -0.38941834230865058)
+PASS navigationMath: interpolate(1) is the end (-1 vs -1)
+PASS navigationMath: ease out at half time (0.875 vs 0.875)
+PASS navigationMath: Evolver left orbits
+PASS navigationMath: Evolver shift-left pans
+PASS navigationMath: Evolver middle pans
+PASS navigationMath: Fusion middle pans
+PASS navigationMath: Fusion shift-middle orbits
+PASS navigationMath: Fusion left drag does nothing
+PASS navigationMath: ANSYS middle orbits
+PASS navigationMath: ANSYS ctrl-middle pans
+PASS navigationMath: ANSYS shift-middle zooms
+PASS navigationMath: ANSYS right drag box-zooms
+PASS navigationMath: left click selects
+PASS navigationMath: right click opens the context menu
+PASS navigationMath: left click selects
+PASS navigationMath: right click opens the context menu
+PASS navigationMath: left click selects
+PASS navigationMath: right click opens the context menu
+PASS viewCube: FRONT is identity [0][0] (1 vs 1)
+PASS viewCube: FRONT is identity [0][1] (0 vs 0)
+PASS viewCube: FRONT is identity [0][2] (0 vs 0)
+PASS viewCube: FRONT is identity [1][0] (0 vs 0)
+PASS viewCube: FRONT is identity [1][1] (1 vs 1)
+PASS viewCube: FRONT is identity [1][2] (0 vs 0)
+PASS viewCube: FRONT is identity [2][0] (0 vs 0)
+PASS viewCube: FRONT is identity [2][1] (0 vs 0)
+PASS viewCube: FRONT is identity [2][2] (1 vs 1)
+PASS viewCube: TOP up is -X (-1 vs -1)
+PASS viewCube: TOP right is +Y (1 vs 1)
+PASS viewCube: BOTTOM up is +X (1 vs 1)
+PASS viewCube: BOTTOM right is +Y (1 vs 1)
+PASS viewCube: RIGHT: screen right is -X (-1 vs -1)
+PASS viewCube: 26 targets
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: target basis is right-handed (0 vs 0)
+PASS viewCube: cube has the specified top margin (16 vs 16)
+PASS viewCube: cube has the specified right margin (16 vs 16)
+PASS viewCube: centre click is FRONT
+PASS viewCube: upper band is FRONT/TOP edge (x) (0.70710678118654746 vs 0.70710678118654757)
+PASS viewCube: upper band is FRONT/TOP edge (z) (0.70710678118654746 vs 0.70710678118654757)
+PASS viewCube: home button
+PASS fluidGas: fixed-volume bubble generates and validates
+PASS fluidGas: ideal gas generates:
+PASS fluidGas: ideal gas prescribed ambient pressure, no target
+PASS fluidGas: ideal gas PRESSURE header emitted
+PASS fluidGas: ideal gas parameter avoids reserved ambient_pressure token
+PASS fluidGas: unknown gas model refused
+PASS fluidGas: nested gas supported by filled tank:
+PASS fluidGas: gas owns negative Bond parameter for buoyancy
+PASS fluidMultiphase: coincident boxes:
+PASS fluidMultiphase: two bodies
+PASS fluidMultiphase: one shared interface with opposite body orientation and pair tension
+PASS fluidMultiphase: opposite body gravity uses a negated twin
+PASS fluidMultiphase: nested spheres:
+PASS fluidMultiphase: whole inner sphere bounds both bodies
+PASS fluidMultiphase: nested targets partition outer volume (1 vs 0.99999999999999978)
+PASS fluidMultiphase: intersecting spheres refused naming both features
+PASS fluidMultiphase: solve refines contact lines of later bodies too
+PASS fluidMultiphase: sphere inside cap is nested, not spuriously separated
+PASS fluidMultiphase: upper liquid supported through shared interface:
+PASS fluidMultiphase: unsupported connected liquids refused
+PASS fluidMultiphase: unequal double-bubble boxes:
+PASS fluidMultiphase: rotated coincident disks share the complete interface:
+PASS fluidMultiphase: wall twins fit legacy read_method_instance 40-byte buffer
+PASS fluidMultiphase: coincident annulus/core cylinder interface:
+PASS fluidMultiphase: sphere nested outside annulus inner wall:
+PASS fluidContainers: fill fraction preserves tank interior and placement
+PASS fluidContainers: rim fill refused
+PASS fluidContainers: fill height accepted
+PASS fluidContainers: tank generation:
+PASS fluidContainers: container solve explicitly resets inherited conjugate gradients
+PASS fluidContainers: fully wetted floor, one side contact loop
+PASS fluidContainers: floor corner content independently zero at z=0 (0 vs 0)
+PASS fluidContainers: floor wetting constant (-0.7322959437807619 vs -0.73229594378076146)
+PASS fluidContainers: translated tank generates
+PASS fluidContainers: translated corner: floor -2pi/3 plus side +2pi/3 cancel (-2.7408630920433552e-16 vs 0)
+PASS fluidContainers: translated floor gravity corner independently -area*z^2/2 (-1.3655681265105912 vs -1.3655681265105908)
+PASS fluidContainers: free contact line meeting perpendicular walls refused
+PASS fluidGenerator: sessile generation:
+PASS fluidGenerator: author model validates:
+PASS fluidGenerator: contact and guard constraints
+PASS fluidGenerator: two-sided contact has content
+PASS fluidGenerator: guard one-sided without content
+PASS fluidGenerator: wetted facets omitted
+PASS fluidGenerator: contact edges carry wetting, gravity, area, length and pressure-height instances
+PASS fluidGenerator: target volume scaled (0.049269502244549859 vs 0.049269502244549859)
+PASS fluidGenerator: closed variant has wet facets
+PASS fluidGenerator: closed variant has no wetting instance
+PASS fluidGenerator: unsupported liquid refused
+PASS fluidGenerator: contact angle limits
+PASS fluidGenerator: contact angle limits
+PASS fluidGenerator: near-limit contact angle warning
+PASS fluidGenerator: near-limit contact angle warning
+PASS fluidGenerator: unsupported floating drop still refused
+PASS fluidCurvedGenerator: sphere drop:
+PASS fluidCurvedGenerator: sphere constraint generated
+PASS fluidCurvedGenerator: initial sphere contact residual (-8.8817841970012523e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-8.8817841970012523e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (0 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: initial sphere contact residual (-4.4408920985006262e-16 vs 0)
+PASS fluidCurvedGenerator: hemisphere-wide wetted support refused
+PASS fluidCurvedGenerator: convex on contact only
+PASS fluidCurvedGenerator: higher order quadratic:
+PASS fluidCurvedGenerator: higher order lagrange:
+PASS fluidCurvedGenerator: bridge:
+PASS fluidCurvedGenerator: two bridge contact loops
+PASS fluidCurvedGenerator: contact reaching another face of the same wall refused
+PASS fluidCurvedGenerator: pinned column:
+PASS fluidCurvedGenerator: two boundaries, no constraints
+PASS fluidCurvedGenerator: top disk symmetric content constant (0.33333333333333348 vs 0.33333333333333343)
+PASS fluidCurvedGenerator: top disk gravity constant independently integrated (0.17921340693530574 vs 0.17921340693530577)
+PASS fluidCurvedGenerator: pinned contact has exclusive boundary membership and no duplicate wall integrals
+PASS fluidCurvedGenerator: pinned sketch lines generate:
+PASS fluidCurvedGenerator: eight straight boundaries, no wall constraints
+PASS fluidCurvedGenerator: polygon corners fixed and line interiors slide
+PASS fluidCurvedGenerator: pinned polygon content constant (0.016423167414849952 vs 0.016423167414849952)
+PASS fluidCurvedGenerator: pinned polygon gravity constant (0.0090311052572890748 vs 0.0090311052572890731)
+PASS fluidCurvedGenerator: invalid sketch constraints refused
+PASS fluidCurvedGenerator: pinned line design JSON round trip generates
+PASS fluidMesher: valid mesh settings
+PASS fluidMesher: every closed edge belongs to two triangles
+PASS fluidMesher: every edge respects target length
+PASS fluidMesher: Euler characteristic 2
+PASS fluidMesher: cube boundaries share vertex indices
+PASS fluidMesher: rectangular faces avoid sliver triangles
+PASS fluidMesher: valid mesh settings
+PASS fluidMesher: every closed edge belongs to two triangles
+PASS fluidMesher: every edge respects target length
+PASS fluidMesher: Euler characteristic 2
+PASS fluidMesher: sphere vertices exactly on sphere
+PASS fluidMesher: valid mesh settings
+PASS fluidMesher: every closed edge belongs to two triangles
+PASS fluidMesher: every edge respects target length
+PASS fluidMesher: Euler characteristic 2
+PASS fluidMesher: cap and disk share base circle
+PASS fluidMesher: valid mesh settings
+PASS fluidMesher: every closed edge belongs to two triangles
+PASS fluidMesher: every edge respects target length
+PASS fluidMesher: Euler characteristic 2
+PASS fluidMesher: mesh size diagnostics
+PASS fluidMesher: facet estimate limit
+PASS coneMesher: cone mesh:
+PASS coneMesher: cone and planar caps share all boundary identities
+PASS coneMesher: cone points satisfy exact surface
+PASS fluidGeometry: primitive evaluates
+PASS fluidGeometry: box has six faces
+PASS fluidGeometry: box SI volume (2.4e-08 vs 2.4e-08)
+PASS fluidGeometry: box unit outward normal (1 vs 1)
+PASS fluidGeometry: box unit outward normal (1 vs 1)
+PASS fluidGeometry: box unit outward normal (1 vs 1)
+PASS fluidGeometry: box unit outward normal (1 vs 1)
+PASS fluidGeometry: box unit outward normal (1 vs 1)
+PASS fluidGeometry: box unit outward normal (1 vs 1)
+PASS fluidGeometry: primitive evaluates
+PASS fluidGeometry: cylinder side and caps
+PASS fluidGeometry: cylinder exact radius (0.001 vs 0.001)
+PASS fluidGeometry: primitive evaluates
+PASS fluidGeometry: rotation sends +Z to -Y (-1 vs -1)
+PASS fluidGeometry: primitive evaluates
+PASS fluidGeometry: hemisphere volume (2.0943951023931954e-09 vs 2.0943951023931954e-09)
+PASS fluidGeometry: hemisphere radius (0.001 vs 0.001)
+PASS fluidGeometry: cap disk outward down (-1 vs -1)
+PASS fluidGeometry: primitive evaluates
+PASS fluidGeometry: plate top at origin (0 vs 0)
+PASS fluidGeometry: plate top outward up (1 vs 1)
+PASS fluidGeometry: primitive evaluates
+PASS fluidGeometry: tank floor into cavity (1 vs 1)
+PASS fluidGeometry: tank side points to axis
+PASS planeFields: Stokes exact on a tilted plane, density 0 (0.56000000000000005 vs 0.55999999999999606)
+PASS planeFields: Stokes exact on a tilted plane, density 1 (0.026398653164297785 vs 0.026398653164297334)
+PASS planeFields: Stokes exact on a tilted plane, density 2 (0.14080753788778438 vs 0.14080753788778444)
+PASS revolutionFields: surface 1 outside 0 density 0 second order
+PASS revolutionFields: surface 1 outside 0 density 0 relative below 1e-4
+PASS revolutionFields: surface 1 outside 0 density 1 second order
+PASS revolutionFields: surface 1 outside 0 density 1 relative below 1e-4
+PASS revolutionFields: surface 1 outside 0 density 2 second order
+PASS revolutionFields: surface 1 outside 0 density 2 relative below 1e-4
+PASS revolutionFields: surface 1 outside 1 density 0 second order
+PASS revolutionFields: surface 1 outside 1 density 0 relative below 1e-4
+PASS revolutionFields: surface 1 outside 1 density 1 second order
+PASS revolutionFields: surface 1 outside 1 density 1 relative below 1e-4
+PASS revolutionFields: surface 1 outside 1 density 2 second order
+PASS revolutionFields: surface 1 outside 1 density 2 relative below 1e-4
+PASS revolutionFields: surface 2 outside 1 density 0 second order
+PASS revolutionFields: surface 2 outside 1 density 0 relative below 1e-4
+PASS revolutionFields: surface 2 outside 1 density 1 second order
+PASS revolutionFields: surface 2 outside 1 density 1 relative below 1e-4
+PASS revolutionFields: surface 2 outside 1 density 2 second order
+PASS revolutionFields: surface 2 outside 1 density 2 relative below 1e-4
+PASS revolutionFields: surface 3 outside 1 density 0 second order
+PASS revolutionFields: surface 3 outside 1 density 0 relative below 1e-4
+PASS revolutionFields: surface 3 outside 1 density 1 second order
+PASS revolutionFields: surface 3 outside 1 density 1 relative below 1e-4
+PASS revolutionFields: surface 3 outside 1 density 2 second order
+PASS revolutionFields: surface 3 outside 1 density 2 relative below 1e-4
+PASS revolutionFields: sphere poles avoid wetted mean normal (0 vs 0)
+PASS wallExampleEquivalence: tankex cylinder wetting equivalence (-6.5052130349130266e-18 vs 0)
+PASS wallExampleEquivalence: tankex cylinder wetting equivalence (6.5052130349130266e-18 vs 0)
+PASS wallExampleEquivalence: tankex cylinder wetting equivalence (3.2959746043559335e-17 vs 0)
+PASS wallExampleEquivalence: mound plane field equivalence in the example orientation (0 vs 0)
+PASS fluidPoly: multiply and evaluate (66 vs 66)
+PASS fluidPoly: integrate x: 3x^3+3x^2 from 0 to 1 at y=0 (1.75 vs 1.75)
+PASS fluidPoly: compose (x+y)(x-y) (8 vs 8)
+PASS fluidPoly: F^3 with F^2 = 4 - s^2 (5.196152422706632 vs 5.196152422706632)
+PASS fluidPoly: mean of cos^2 is 1/2 (0.5 vs 0.5)
+PASS fluidPoly: integral of cos*sin (-0.25 vs -0.25)
+PASS fluidPoly: text spelling
+PASS fluidEvaluator: parameter defined from another parameter (7 vs 7)
+PASS fluidEvaluator: functions and powers (5 vs 5)
+PASS fluidEvaluator: length in metres (mm design) (0.0070000000000000001 vs 0.0070000000000000001)
+PASS fluidEvaluator: undefined name refused and named
+PASS fluidEvaluator: advisory parameter names are case insensitive (7 vs 7)
+PASS fluidEvaluator: advisory math function names (9 vs 9)
+PASS fluidEvaluator: scientific exponent is not a parameter (9.9999999999999995e-08 vs 9.9999999999999995e-08)
+PASS fluidEvaluator: circular parameter
+PASS fluidUnits: mm to m (0.0025000000000000001 vs 0.0025000000000000001)
+PASS fluidUnits: Pa to kPa (1.5 vs 1.5)
+PASS fluidUnits: dyn/cm to N/m (0.072800000000000004 vs 0.072800000000000004)
+PASS fluidUnits: mm^3 to m^3 (1.0000000000000001e-09 vs 1.0000000000000001e-09)
+PASS fluidUnits: unknown unit is NaN
+PASS fluidUnits: library has cited water
+PASS fluidUnits: capillary length (0.0027287179258108224 vs 0.0027287179258108224)
+PASS fluidUnits: Bond number is 1 at the capillary length (1 vs 1)
+PASS fluidUnits: no gravity: cube root of volume (0.002 vs 0.002)
+PASS fluidUnits: bond warnings
+PASS fluidOracles: hemisphere radius (0.78159264179677213 vs 0.78159264179677201)
+PASS fluidOracles: hemisphere height (0.78159264179677201 vs 0.78159264179677213)
+PASS fluidOracles: hemisphere footprint (0.78159264179677213 vs 0.78159264179677213)
+PASS fluidOracles: hemisphere energy (3.8383165853550265 vs 3.838316585355027)
+PASS fluidOracles: hemisphere pressure (2.5588777235700171 vs 2.5588777235700171)
+PASS fluidOracles: 60 degree cap volume (1.0000000000000007 vs 1)
+PASS fluidOracles: meniscus radius a/cos(theta) (1.9999999999999996 vs 2)
+PASS fluidOracles: meniscus pressure (-1.0000000000000002 vs -1)
+PASS fluidDesignJson: empty design has an Air ambient
+PASS fluidDesignJson: round trip parses
+PASS fluidDesignJson: round trip is byte-identical
+PASS fluidDesignJson: kind key
+PASS fluidDesignJson: format version 1
+PASS fluidDesignJson: future format refused
+PASS fluidDesignJson: other kinds refused
+PASS fluidDesignJson: sha256 hex
+PASS fluidDesignJson: malformed array item names parameters
+PASS fluidDesignJson: malformed array item names fluids
+PASS fluidDesignJson: malformed array item names tensions
+PASS fluidDesignJson: malformed array item names features
+PASS fluidDesignJson: malformed array item names sketches
+PASS fluidDesignJson: malformed array item names angles
+PASS constructionJson: no planes or axes keys when empty
+PASS constructionJson: no plane_ref when unset
+PASS constructionJson: no axis_ref or profile_open by default
+PASS constructionJson: document without the new keys reads and writes the same bytes
+PASS constructionJson: construction document round trip is byte-identical
+PASS constructionJson: plane fields read back
+PASS constructionJson: axis fields read back
+PASS constructionJson: references read back
+PASS constructionJson: unknown plane base refused
+PASS themeContrast: black on white is 21:1 (21 vs 21)
+PASS themeContrast: dark text on panel >= 4.5
+PASS themeContrast: dark muted text on panel >= 4.5
+PASS themeContrast: dark text on window >= 4.5
+PASS themeContrast: light text on panel >= 4.5
+PASS themeContrast: light muted text on panel >= 4.5
+PASS themeContrast: light text on window >= 4.5
+PASS themeContrast: icon file ev-sketch
+PASS themeContrast: icon renders ev-sketch
+PASS themeContrast: icon file ev-extrude
+PASS themeContrast: icon renders ev-extrude
+PASS themeContrast: icon file ev-revolve
+PASS themeContrast: icon renders ev-revolve
+PASS themeContrast: icon file ev-box
+PASS themeContrast: icon renders ev-box
+PASS themeContrast: icon file ev-cylinder
+PASS themeContrast: icon renders ev-cylinder
+PASS themeContrast: icon file ev-sphere
+PASS themeContrast: icon renders ev-sphere
+PASS themeContrast: icon file ev-plate
+PASS themeContrast: icon renders ev-plate
+PASS themeContrast: icon file ev-tank
+PASS themeContrast: icon renders ev-tank
+PASS themeContrast: icon file ev-move
+PASS themeContrast: icon renders ev-move
+PASS themeContrast: icon file ev-rotate
+PASS themeContrast: icon renders ev-rotate
+PASS themeContrast: icon file ev-place
+PASS themeContrast: icon renders ev-place
+PASS themeContrast: icon file ev-duplicate
+PASS themeContrast: icon renders ev-duplicate
+PASS themeContrast: icon file ev-delete
+PASS themeContrast: icon renders ev-delete
+PASS themeContrast: icon file ev-parameter
+PASS themeContrast: icon renders ev-parameter
+PASS themeContrast: icon file ev-liquid
+PASS themeContrast: icon renders ev-liquid
+PASS themeContrast: icon file ev-bubble
+PASS themeContrast: icon renders ev-bubble
+PASS themeContrast: icon file ev-wall
+PASS themeContrast: icon renders ev-wall
+PASS themeContrast: icon file ev-pinned
+PASS themeContrast: icon renders ev-pinned
+PASS themeContrast: icon file ev-constraint
+PASS themeContrast: icon renders ev-constraint
+PASS themeContrast: icon file ev-film
+PASS themeContrast: icon renders ev-film
+PASS themeContrast: icon file ev-boundary-curve
+PASS themeContrast: icon renders ev-boundary-curve
+PASS themeContrast: icon file ev-plane
+PASS themeContrast: icon renders ev-plane
+PASS themeContrast: icon file ev-axis
+PASS themeContrast: icon renders ev-axis
+PASS themeContrast: icon file ev-measure
+PASS themeContrast: icon renders ev-measure
+PASS themeContrast: icon file ev-section
+PASS themeContrast: icon renders ev-section
+PASS themeContrast: icon file ev-mesh
+PASS themeContrast: icon renders ev-mesh
+PASS themeContrast: icon file ev-generate
+PASS themeContrast: icon renders ev-generate
+PASS themeContrast: icon file ev-fluids
+PASS themeContrast: icon renders ev-fluids
+PASS themeContrast: icon file ev-contact
+PASS themeContrast: icon renders ev-contact
+PASS themeContrast: icon file ev-gravity
+PASS themeContrast: icon renders ev-gravity
+PASS themeContrast: icon file ev-fill
+PASS themeContrast: icon renders ev-fill
+PASS themeContrast: icon file ev-sizing
+PASS themeContrast: icon renders ev-sizing
+PASS themeContrast: icon file ev-settings
+PASS themeContrast: icon renders ev-settings
+PASS themeContrast: icon file ev-preview
+PASS themeContrast: icon renders ev-preview
+PASS themeContrast: icon file ev-show-datafile
+PASS themeContrast: icon renders ev-show-datafile
+PASS themeContrast: icon file ev-apply
+PASS themeContrast: icon renders ev-apply
+PASS themeContrast: icon file ev-solve
+PASS themeContrast: icon renders ev-solve
+PASS themeContrast: icon file ev-run
+PASS themeContrast: icon renders ev-run
+PASS themeContrast: icon file ev-stop
+PASS themeContrast: icon renders ev-stop
+PASS themeContrast: icon file ev-detach
+PASS themeContrast: icon renders ev-detach
+PASS themeContrast: icon file ev-results
+PASS themeContrast: icon renders ev-results
+PASS themeContrast: icon file ev-select
+PASS themeContrast: icon renders ev-select
+PASS themeContrast: icon file ev-line
+PASS themeContrast: icon renders ev-line
+PASS themeContrast: icon file ev-rectangle
+PASS themeContrast: icon renders ev-rectangle
+PASS themeContrast: icon file ev-circle
+PASS themeContrast: icon renders ev-circle
+PASS themeContrast: icon file ev-arc
+PASS themeContrast: icon renders ev-arc
+PASS themeContrast: icon file ev-centre-rectangle
+PASS themeContrast: icon renders ev-centre-rectangle
+PASS themeContrast: icon file ev-circle-2point
+PASS themeContrast: icon renders ev-circle-2point
+PASS themeContrast: icon file ev-circle-3point
+PASS themeContrast: icon renders ev-circle-3point
+PASS themeContrast: icon file ev-arc-3point
+PASS themeContrast: icon renders ev-arc-3point
+PASS themeContrast: icon file ev-arc-tangent
+PASS themeContrast: icon renders ev-arc-tangent
+PASS themeContrast: icon file ev-point
+PASS themeContrast: icon renders ev-point
+PASS themeContrast: icon file ev-polygon
+PASS themeContrast: icon renders ev-polygon
+PASS themeContrast: icon file ev-slot
+PASS themeContrast: icon renders ev-slot
+PASS themeContrast: icon file ev-spline
+PASS themeContrast: icon renders ev-spline
+PASS themeContrast: icon file ev-construction
+PASS themeContrast: icon renders ev-construction
+PASS themeContrast: icon file ev-trim
+PASS themeContrast: icon renders ev-trim
+PASS themeContrast: icon file ev-extend
+PASS themeContrast: icon renders ev-extend
+PASS themeContrast: icon file ev-break
+PASS themeContrast: icon renders ev-break
+PASS themeContrast: icon file ev-offset
+PASS themeContrast: icon renders ev-offset
+PASS themeContrast: icon file ev-fillet
+PASS themeContrast: icon renders ev-fillet
+PASS themeContrast: icon file ev-mirror
+PASS themeContrast: icon renders ev-mirror
+PASS themeContrast: icon file ev-pattern
+PASS themeContrast: icon renders ev-pattern
+PASS themeContrast: icon file ev-circular-pattern
+PASS themeContrast: icon renders ev-circular-pattern
+PASS themeContrast: icon file ev-project
+PASS themeContrast: icon renders ev-project
+PASS themeContrast: icon file ev-c-horizontal
+PASS themeContrast: icon renders ev-c-horizontal
+PASS themeContrast: icon file ev-c-coincident
+PASS themeContrast: icon renders ev-c-coincident
+PASS themeContrast: icon file ev-c-tangent
+PASS themeContrast: icon renders ev-c-tangent
+PASS themeContrast: icon file ev-c-equal
+PASS themeContrast: icon renders ev-c-equal
+PASS themeContrast: icon file ev-c-parallel
+PASS themeContrast: icon renders ev-c-parallel
+PASS themeContrast: icon file ev-c-perpendicular
+PASS themeContrast: icon renders ev-c-perpendicular
+PASS themeContrast: icon file ev-c-fix
+PASS themeContrast: icon renders ev-c-fix
+PASS themeContrast: icon file ev-c-midpoint
+PASS themeContrast: icon renders ev-c-midpoint
+PASS themeContrast: icon file ev-c-concentric
+PASS themeContrast: icon renders ev-c-concentric
+PASS themeContrast: icon file ev-c-collinear
+PASS themeContrast: icon renders ev-c-collinear
+PASS themeContrast: icon file ev-c-symmetric
+PASS themeContrast: icon renders ev-c-symmetric
+PASS themeContrast: icon file ev-c-on-curve
+PASS themeContrast: icon renders ev-c-on-curve
+PASS themeContrast: icon file ev-c-curvature
+PASS themeContrast: icon renders ev-c-curvature
+PASS themeContrast: icon file ev-dimension
+PASS themeContrast: icon renders ev-dimension
+PASS themeContrast: icon file ev-finish
+PASS themeContrast: icon renders ev-finish
+PASS themeContrast: icon file ev-save
+PASS themeContrast: icon file ev-undo
+PASS themeContrast: icon file ev-redo
+PASS themeContrast: icon file ev-search
+PASS themeContrast: icon file ev-document
+PASS themeContrast: icon file ev-origin
+PASS themeContrast: icon file ev-c-fix
+PASS themeContrast: icon file ev-dimension
+PASS themeContrast: liquid accent is a fixed colour
+PASS navigationPresentation: Legacy keeps the pre-overlay pixel baseline
+PASS navigationPresentation: navigation preferences and named views round trip exactly
+PASS presentationJson: round trip is exact
+PASS presentationJson: no warnings on a clean round trip
+PASS presentationJson: views keep 17 significant digits
+PASS presentationJson: fromJson tolerates a missing object: defaults
+PASS presentationJson: fromJson tolerates unknown values and keys with warnings
+PASS presentationJson: legacy preset
+PASS presentationJson: shrink clamps to 0.3
+PASS startChoice: plain launch opens Design
+PASS startChoice: preference Explore is honoured
+PASS startChoice: --model keeps Explore
+PASS startChoice: verification routes keep Explore
+PASS cameraBasics: spin cos (6.1230317691118863e-17 vs 0)
+PASS cameraBasics: spin sin in row 1 (1 vs 1)
+PASS cameraBasics: zoom scales x (2 vs 2)
+PASS cameraBasics: zoom keeps the homogeneous entry (1 vs 1)
+PASS cameraBasics: translation in the last column (0.5 vs 0.5)
+PASS cameraBasics: commands spelling
+PASS cameraParts: spin/tip/zoom/translate is a similarity
+PASS cameraParts: scale is the zoom (1.6999999999999997 vs 1.7)
+PASS cameraParts: compose(decompose()) reproduces the matrix (0 vs 0)
+PASS cameraParts: decompose sheared: not a similarity
+PASS cameraParts: decompose sheared: finite positive scale
+PASS cameraParts: apply(translation) adds to the last column (0.049999999999999989 vs 0.049999999999999989)
+PASS cameraParts: pixel x round trip (600 vs 600)
+PASS cameraParts: pixel y round trip (150 vs 150)
+PASS cameraParts: unprojected at view depth 0 (0 vs 0)
+PASS cameraParts: perspective x matches ortho at depth 0 (0.53571426868438721 vs 0.53571426868438721)
+PASS cameraParts: perspective y matches ortho at depth 0 (0.35714283585548401 vs 0.3571428656578064)
+PASS cameraParts: perspective x matches ortho at depth 0 (-0.37499997019767761 vs -0.37499997019767761)
+PASS cameraParts: perspective y matches ortho at depth 0 (-0.71428567171096802 vs -0.71428573131561279)
+90 suites, 2776 passed, 0 failed
+<end of output>
+Test time =  28.48 sec
+----------------------------------------------------------
+Test Passed.
+"gui-unit" end time: Oct 10 00:02 Eastern Daylight Time
+"gui-unit" time elapsed: 00:00:28
+----------------------------------------------------------
+
+End testing: Oct 10 00:02 Eastern Daylight Time

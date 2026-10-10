@@ -18,5 +18,5 @@ QStringList wallRepresentationLabels(bool splineWall);
 QString wallRepresentationKey(const QString &label);   // either label set; empty when unknown
 bool isSplineWall(const FluidDesign &, const Feature &);   // a Revolve whose sketch has a spline
 bool isSplineSketch(const FluidDesign &, const Id &sketch);
-QStringList experimentalWallWarnings(const FluidDesign &);   // one per unsuppressed experimental wall
+QStringList experimentalWallWarnings(const FluidDesign &);   // warnings for unsuppressed experimental walls
 }

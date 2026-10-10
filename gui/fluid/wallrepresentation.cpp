@@ -262,11 +262,15 @@ QStringList experimentalWallWarnings(const FluidDesign &d)
     for (const auto &f : d.features) {
         if (f.suppressed || (f.role != Role::Wall && f.role != Role::Constraint))
             continue;
+        const bool splineWall = isSplineWall(d, f);
         if (f.wallSurface == "boundary") {
-            out.append(f.name + " uses the Boundary wall representation, which is experimental: it failed its physics "
-                "reference gates (cylinder energy 3.3e-2 relative from Exact; the cause is not known). Use Exact or "
-                "Level-set for validated results.");
-        } else if (isSplineWall(d, f)) {
+            QString warning = f.name + " uses the Boundary wall representation, which is experimental: it failed its physics "
+                "reference gates (cylinder energy 3.3e-2 relative from Exact; the cause is not known).";
+            if (!splineWall)
+                warning += " Use Exact or Level-set for validated results.";
+            out.append(warning);
+        }
+        if (splineWall) {
             out.append(f.name + " is a spline wall, which is experimental: the Level-set spline wall failed its "
                 "reference gate against the analytic cylinder (energy 7.8e-3 relative without gravity and 1.9e-1 with "
                 "gravity, gate 1e-6; the cause is not known), and the Boundary form failed its gates too, so its results "

@@ -277,6 +277,25 @@ UNIT_SUITE(confinedSplinePhysicsFixtures)
 // planning/fluid/validation/R7-fixes/.
 UNIT_SUITE(straightSplineWall)
 {
+    for (const QString representation : {"auto", "levelset", "boundary"}) {
+        auto design = straightWallDesign(true, false);
+        design.features[1].wallSurface = representation;
+        const auto study = generate(design);
+        const QString warning = study.warnings.join(';');
+        u.check(study.errors.isEmpty(), representation + " spline warning fixture generates: " + study.errors.join(';'));
+        u.check(warning.contains("Level-set spline wall failed its reference gate"),
+            representation + " discloses the failed spline gate: " + warning);
+        u.check(warning.contains("7.8e-3") && warning.contains("1.9e-1") && warning.contains("gate 1e-6") && warning.contains("not validated"),
+            representation + " retains spline failure results and fixed tolerance: " + warning);
+        u.check(!warning.contains("Use Exact") && !warning.contains("Level-set for validated results"),
+            representation + " does not recommend an unavailable or unvalidated spline alternative: " + warning);
+        if (representation == "boundary")
+            u.check(warning.contains("Boundary wall representation, which is experimental"),
+                "Boundary spline also discloses the experimental Boundary representation: " + warning);
+    }
+    const QString analyticWarning = generate(cylinderDesign("boundary")).warnings.join(';');
+    u.check(analyticWarning.contains("Use Exact or Level-set for validated results."),
+        "analytic Boundary advice keeps its validated alternatives: " + analyticWarning);
     const QString directory = qEnvironmentVariable("EVOLVER_R7_SPLINE_GATE");
     if (!directory.isEmpty())
         u.check(QDir().mkpath(directory), "create spline gate directory");

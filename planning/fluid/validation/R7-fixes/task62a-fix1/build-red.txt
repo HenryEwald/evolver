@@ -1,0 +1,62 @@
+﻿[  0%] Building CXX object gui/CMakeFiles/evolver-gui-unit.dir/tests/test_wallrepresentation.cpp.obj
+[ 64%] Built target evolver-gui
+cmake : C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp: In function 'Fluid::FluidDesign
+{anonymous}::splineDesign(const QString&)':
+At line:2 char:175
++ ... bin;'+$env:PATH; cmake --build build-21-gui --parallel 2 2>&1 | Tee-O ...
++                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\Users\Henry\...nst QString&)'::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:57:51: warning: missing initializer for member
+'Fluid::SketchEntity::fit' [-Wmissing-field-initializers]
+   57 |     SketchEntity curve{1, EntityKind::Spline, 1, 2};
+      |                                                   ^
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:57:51: warning: missing initializer for member
+'Fluid::SketchEntity::handles' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:61:65: warning: missing initializer for member
+'Fluid::SketchEntity::fit' [-Wmissing-field-initializers]
+   61 |         {2, EntityKind::Line, 2, 3}, {3, EntityKind::Line, 3, 0}};
+      |                                                                 ^
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:61:65: warning: missing initializer for member
+'Fluid::SketchEntity::handles' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:61:65: warning: missing initializer for member
+'Fluid::SketchEntity::fit' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:61:65: warning: missing initializer for member
+'Fluid::SketchEntity::handles' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:61:65: warning: missing initializer for member
+'Fluid::SketchEntity::fit' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:61:65: warning: missing initializer for member
+'Fluid::SketchEntity::handles' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp: In function 'Fluid::FluidDesign
+{anonymous}::straightWallDesign(bool, bool)':
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:120:48: warning: missing initializer for member
+'Fluid::SketchEntity::fit' [-Wmissing-field-initializers]
+  120 |     SketchEntity side{1, EntityKind::Line, 1, 2};
+      |                                                ^
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:120:48: warning: missing initializer for member
+'Fluid::SketchEntity::handles' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:128:115: warning: missing initializer for
+member 'Fluid::SketchEntity::fit' [-Wmissing-field-initializers]
+  128 |     liquid.entities = {{0, EntityKind::Line, 0, 1}, side, {2, EntityKind::Line, 2, 3}, {3, EntityKind::Line,
+3, 0}};
+      |
+   ^
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:128:115: warning: missing initializer for
+member 'Fluid::SketchEntity::handles' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:128:115: warning: missing initializer for
+member 'Fluid::SketchEntity::fit' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:128:115: warning: missing initializer for
+member 'Fluid::SketchEntity::handles' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:128:115: warning: missing initializer for
+member 'Fluid::SketchEntity::fit' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:128:115: warning: missing initializer for
+member 'Fluid::SketchEntity::handles' [-Wmissing-field-initializers]
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:133:51: warning: missing initializer for member
+'Fluid::SketchEntity::fit' [-Wmissing-field-initializers]
+  133 |     SketchEntity profile{0, EntityKind::Line, 0, 1};
+      |                                                   ^
+C:\Users\Henry\Documents\evolver\gui\tests\test_wallrepresentation.cpp:133:51: warning: missing initializer for member
+'Fluid::SketchEntity::handles' [-Wmissing-field-initializers]
+[ 65%] Linking CXX executable bin\evolver-gui-unit.exe
+[100%] Built target evolver-gui-unit
