@@ -1,0 +1,94 @@
+PASS prerequisite: the 21b gate evidence records RESULT PASS
+PASS active simulation reaches a ready boundary
+PASS the Author, Declarations and Expression docks have every control this gate uses, including Component to builder and the Syntax manual button
+PASS help: the Author dock's Syntax manual button opens the local doc/syntax.htm (file:///C:/Users/Henry/Documents/evolver/doc/syntax.htm#lexical format), which has the comments and line splicing sections of lex.comments and lex.lines
+lexical: valid 1, Hh = '1 +
+  1', vertex 1 0.0 | 0.0 | hH/4 fixed 1, vertex 2 1.0 | 0.0 | 0.0 fixed 1, vertex 3 1.0 | 1.0 | 0.25, vertex 4 0.0 | 1.0 | 0.0, edge 9 fixed 1
+lexical CLI: 21c Hh 2 | 21c v1 0 0 0.5 1 | 21c v2 1 0 0 1 | 21c v3 1 1 0.25 0 | 21c v4 0 1 0 0 | 21c e9 1 14
+PASS lexical: backslash splices (bare and with trailing spaces; none inside a // comment), a header expression continued on the next line, commas as whitespace, `fixed` alone on a later line (after a comment line) and mixed-case keywords and names import as the engine reads them (CLI: 21c Hh 2 | 21c v1 0 0 0.5 1 | 21c v2 1 0 0 1 | 21c v3 1 1 0.25 0 | 21c v4 0 1 0 0 | 21c e9 1 14)
+PASS lexical: a backslash inside a line is refused at line 5, as the engine refuses it (ERROR 3659: Illegal backslash)
+semicolon: importer Vertex 2 coordinate 1 '1.0;' does not parse: Unrecognized text ';'; CLI 21c v2 1 0 0
+PASS lexical: `2  1.0; 0.0; 0.25` is not imported as three coordinates: the engine reads vertex 2 as (1, 0, 0), not the (1, 0, 0.25) the manual's `semicolons are whitespace` suggests, so the importer refuses it rather than guess
+corpus: 25/25 valid; not valid: 
+PASS corpus: 25 of 25 sample datafiles import as valid text (V14: 18 of 25); fe/mound.fe, an open body on the plane z = 0, now imports with an open_body warning; still not valid: 
+PASS cube: Open .fe keeps the exact bytes, with 0 source-only region(s) (unconverted syntax) and kept the read section (a program) 
+cube: step 1 (43 ms) status: Valid author topology - ready to preview V/E/F/B 9/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS cube: Place vertex (2, 2, 2) inserts vertex 9 after vertex 8: the kept text equals the previous text with exactly that change (16 -> 28 bytes), one Author entry
+cube: step 2 (104 ms) status: Valid author topology - ready to preview V/E/F/B 9/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS cube: Fix on edge 1 adds one word to its line: the kept text equals the previous text with exactly that change (12 -> 18 bytes), one Author entry
+cube: step 3 (123 ms) status: Valid author topology - ready to preview V/E/F/B 9/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS cube: Fix on facet 1 adds one word to its line: the kept text equals the previous text with exactly that change (17 -> 23 bytes), one Author entry
+cube: step 4 (109 ms) status: Valid author topology - ready to preview V/E/F/B 9/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS cube: body 1 volume 1.25 rewrites its value: the kept text equals the previous text with exactly that change (12 -> 15 bytes), one Author entry
+cube: step 5 (109 ms) status: Valid author topology - ready to preview V/E/F/B 8/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS cube: Delete selection of vertex 9 removes its line: the kept text equals the previous text with exactly that change (12 -> 0 bytes), one Author entry
+cube: step 6 (49 ms) status: Valid author topology - ready to preview V/E/F/B 9/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS cube: Author Undo restores vertex 9: the kept text equals the previous text with exactly that change (16 -> 28 bytes), one Author entry
+PASS cube: Save model .fe writes the patched text; 28 of 28 opened AuthorIds are still in the model (the rest were deleted)
+PASS cube: the patched text imports as exactly the edited model
+cube: CLI original: 21c energy 6 | 21c changed 0.5 0 0 1
+cube: CLI patched: 21c energy 6 | 21c changed 2 1 1 1.25
+PASS cube: the plain CLI (-p1) loads the patched file with the expected changed values (21c changed 2 1 1 1.25; original 21c changed 0.5 0 0 1) and the same energy at load (21c energy 6)
+PASS cube: Author Undo back to Open restores the opened bytes and every AuthorId
+PASS mound: Open .fe keeps the exact bytes, with 0 source-only region(s) (unconverted syntax) and kept 1 macro definition(s), the read section (a program) 
+mound: step 1 (53 ms) status: Valid author topology - ready to preview (2 warning(s); the engine decides) V/E/F/B 12/16/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS mound: Declarations: parameter tilt = 0 is a new line after parameter angle: the kept text equals the previous text with exactly that change (78 -> 98 bytes), one Author entry
+mound: step 2 (78 ms) status: Valid author topology - ready to preview (2 warning(s); the engine decides) V/E/F/B 12/16/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS mound: Declarations: constraint 1 nonnegative adds one word before its comment: the kept text equals the previous text with exactly that change (36 -> 48 bytes), one Author entry
+mound: step 3 (92 ms) status: Valid author topology - ready to preview (2 warning(s); the engine decides) V/E/F/B 12/16/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS mound: Unfix vertex 9 removes one word; its comment stays: the kept text equals the previous text with exactly that change (47 -> 40 bytes), one Author entry
+mound: step 4 (92 ms) status: Valid author topology - ready to preview (2 warning(s); the engine decides) V/E/F/B 12/16/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS mound: Fix on edge 5 adds one word: the kept text equals the previous text with exactly that change (9 -> 15 bytes), one Author entry
+mound: step 5 (93 ms) status: Valid author topology - ready to preview (2 warning(s); the engine decides) V/E/F/B 12/16/5/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS mound: Delete selection of facet 7 removes its line with its unconverted properties and comment: the kept text equals the previous text with exactly that change (72 -> 0 bytes), one Author entry
+mound: step 6 (110 ms) status: Valid author topology - ready to preview (2 warning(s); the engine decides) V/E/F/B 12/16/5/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS mound: body 1 volume 2 rewrites its value; its density stays: the kept text equals the previous text with exactly that change (21 -> 21 bytes), one Author entry
+PASS mound: Save model .fe writes the patched text; 37 of 38 opened AuthorIds are still in the model (the rest were deleted)
+PASS mound: the patched text imports as exactly the edited model
+mound: CLI original: 21c energy 5 | 21c changed 0 1 0 4 1
+mound: CLI patched: 21c energy 5 | 21c changed 0 0 1 0 2
+PASS mound: the plain CLI (-p1) loads the patched file with the expected changed values (21c changed 0 0 1 0 2; original 21c changed 0 1 0 4 1) and the same energy at load (21c energy 5)
+PASS mound: Author Undo back to Open restores the opened bytes and every AuthorId
+PASS cat: Open .fe keeps the exact bytes, with 0 source-only region(s) (unconverted syntax) and kept the read section (a program) 
+cat: step 1 (53 ms) status: Valid author topology - ready to preview V/E/F/B 12/18/6/0 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS cat: Declarations: parameter HEIGHT = 2 is a new line after ZMAX: the kept text equals the previous text with exactly that change (23 -> 45 bytes), one Author entry
+cat: step 2 (154 ms) status: Valid author topology - ready to preview V/E/F/B 12/18/6/0 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS cat: Expression builder: x1 of boundary 1 becomes RMAX * 1 * cos(p1); only `1 * ` is new: the kept text equals the previous text with exactly that change (53 -> 57 bytes), one Author entry
+cat: step 3 (92 ms) status: Valid author topology - ready to preview V/E/F/B 12/18/6/0 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS cat: Unfix vertex 1 removes one word: the kept text equals the previous text with exactly that change (31 -> 23 bytes), one Author entry
+cat: step 4 (110 ms) status: Valid author topology - ready to preview V/E/F/B 12/18/6/0 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS cat: Fix on edge 13 adds one word: the kept text equals the previous text with exactly that change (11 -> 17 bytes), one Author entry
+cat: step 5 (124 ms) status: Valid author topology - ready to preview V/E/F/B 12/18/6/0 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS cat: Reverse facet 1 rewrites its edge loop only: the kept text equals the previous text with exactly that change (17 -> 15 bytes), one Author entry
+PASS cat: Save model .fe writes the patched text; 41 of 41 opened AuthorIds are still in the model (the rest were deleted)
+PASS cat: the patched text imports as exactly the edited model
+cat: CLI original: 21c energy 18.106554 | 21c changed 0 1 0 -0.653364
+cat: CLI patched: 21c energy 18.106554 | 21c changed 2 0 1 0.653364
+PASS cat: the plain CLI (-p1) loads the patched file with the expected changed values (21c changed 2 0 1 0.653364; original 21c changed 0 1 0 -0.653364) and the same energy at load (21c energy 18.106554)
+PASS cat: Author Undo back to Open restores the opened bytes and every AuthorId
+PASS quad: Open .fe keeps the exact bytes, with 0 source-only region(s) (unconverted syntax) and kept the read section (a program) 
+quad: step 1 (40 ms) status: Valid author topology - ready to preview V/E/F/B 4/4/1/0 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS quad: Model settings: integral_order_2d 8 is a new header line before the vertices: the kept text equals the previous text with exactly that change (42 -> 63 bytes), one Author entry
+quad: step 2 (46 ms) status: Valid author topology - ready to preview V/E/F/B 4/4/1/0 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS quad: Declarations: constraint 1 (x3 = 2) is the first declaration, before the vertices: the kept text equals the previous text with exactly that change (31 -> 63 bytes), one Author entry
+quad: step 3 (108 ms) status: Valid author topology - ready to preview V/E/F/B 4/4/1/0 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS quad: Unfix vertex 1 removes one word: the kept text equals the previous text with exactly that change (21 -> 13 bytes), one Author entry
+quad: step 4 (123 ms) status: Valid author topology - ready to preview V/E/F/B 4/4/1/0 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS quad: Unfix edge 1 removes one word: the kept text equals the previous text with exactly that change (16 -> 10 bytes), one Author entry
+quad: step 5 (93 ms) status: Valid author topology - ready to preview V/E/F/B 4/4/1/0 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS quad: Reverse facet 1 rewrites its edge loop only; the trailing space stays: the kept text equals the previous text with exactly that change (14 -> 16 bytes), one Author entry
+PASS quad: Save model .fe writes the patched text; 10 of 10 opened AuthorIds are still in the model (the rest were deleted)
+PASS quad: the patched text imports as exactly the edited model
+quad: CLI original: 21c energy 4.47213595499958 | 21c changed 6 1 1 1.000000
+quad: CLI patched: 21c energy 4.47213595499958 | 21c changed 8 0 0 -1.000000
+PASS quad: the plain CLI (-p1) loads the patched file with the expected changed values (21c changed 8 0 0 -1.000000; original 21c changed 6 1 1 1.000000) and the same energy at load (21c energy 4.47213595499958)
+PASS quad: Author Undo back to Open restores the opened bytes and every AuthorId
+quadratic in kept text: Model settings applied as one Author entry
+PASS settings: switching fe/quad.fe to quadratic inserts midpoint vertices and keeps its read section
+PASS comments: deleting vertex 9 removes its line, its trailing comment and the comment line directly above it; the text is fe/cube.fe byte for byte
+PASS comments: a comment line between a section header and its first element stays in place when the element's line changes
+PASS sections: a body made in a file with no bodies section inserts `bodies` and its line before the read section; every other byte is kept
+sections: CLI made 21c energy 6 | 21c energy 5.1124931277274; cube.fe 21c energy 6 | 21c energy 5.1124931277274
+PASS sections: the plain CLI prints the same energies for the made body as for fe/cube.fe, at load and after g 10: 21c energy 6 | 21c energy 5.1124931277274
+checks 55
+RESULT PASS

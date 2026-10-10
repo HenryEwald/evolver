@@ -1,0 +1,157 @@
+{
+    "angles": [
+    ],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "depth": "10",
+                "thickness": "1",
+                "width": "10"
+            },
+            "distance": "",
+            "fluid": "",
+            "gas_model": "fixed_volume",
+            "id": "73683d6b-31f8-41a2-8189-963911a5617b",
+            "kind": "plate",
+            "mesh_length": "",
+            "name": "Bottom",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "depth": "10",
+                "thickness": "1",
+                "width": "10"
+            },
+            "distance": "",
+            "fluid": "",
+            "gas_model": "fixed_volume",
+            "id": "75a1459c-2d24-454e-b345-9939907a2b21",
+            "kind": "plate",
+            "mesh_length": "",
+            "name": "Top",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "3.7699111843077517"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "1",
+                "y": "0",
+                "z": "0"
+            },
+            "rotation_degrees": "180",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": "enabled"
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "height": "3.7699111843077517",
+                "radius": "1"
+            },
+            "distance": "",
+            "fluid": "81b159a9-d714-43ae-9961-9e78a4e47cb7",
+            "gas_model": "fixed_volume",
+            "id": "4e6565ec-3c29-4dd2-9c33-20dd0e0864d9",
+            "kind": "cylinder",
+            "mesh_length": "",
+            "name": "Bridge",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "1.204",
+            "id": "e45d9fa4-32ca-4f82-b117-b125c4117b63",
+            "name": "Air",
+            "source": "CRC Handbook of Chemistry and Physics",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "998.21",
+            "id": "81b159a9-d714-43ae-9961-9e78a4e47cb7",
+            "name": "Water",
+            "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+            "tension": "72.75"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": false,
+        "magnitude": "9.80665"
+    },
+    "id": "f0071fcb-3725-4010-b1a0-2960a8f76a1d",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.3"
+    },
+    "name": "Untitled design",
+    "parameters": [
+    ],
+    "sketches": [
+    ],
+    "study": {
+        "iterations": 20,
+        "refinements": 1,
+        "tolerance": "1e-7"
+    },
+    "tensions": [
+    ],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m"
+    }
+}

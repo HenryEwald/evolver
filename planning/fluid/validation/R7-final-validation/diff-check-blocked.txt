@@ -1,0 +1,2 @@
+tracked_product_document_diff_exit=0
+raw trailing-whitespace findings=0 (preserved, no cleanup)

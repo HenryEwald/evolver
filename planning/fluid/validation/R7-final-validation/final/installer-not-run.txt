@@ -1,0 +1,2 @@
+Existing per-user uninstall key: True
+NOT RUN: selftest.ps1 and installer invocation; existing user installation preserved. Staged pre-check cannot close install/uninstall or clean-machine coverage.

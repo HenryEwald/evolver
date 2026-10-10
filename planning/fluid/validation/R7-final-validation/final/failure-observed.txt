@@ -1,0 +1,1 @@
+Failure first observed: fluid-results checks.txt line76; FAIL inclined rim attached to every contact vertex and edge in the real engine; RESULT FAIL. No retry or product edit. Runner continuing to capture its actual exit/summary.
