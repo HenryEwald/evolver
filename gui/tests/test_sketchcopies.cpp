@@ -19,6 +19,23 @@ UNIT_SUITE(sketchcopies)
     Sketch line;
     line.points = {{0, 0, -5}, {1, 0, 5}, {2, 2, 1}, {3, 4, 3}};
     line.entities = {{0, EntityKind::Line, 0, 1, -1, 0, false, {}, {}, false}, {1, EntityKind::Line, 2, 3, -1, 0, false, {}, {}, false}};
+    {
+        auto mixed = line;
+        mixed.points.append({4, 0, -2});
+        mixed.points.append({5, 0, 2});
+        mixed.entities.append({2, EntityKind::Line, 4, 5});
+        mixed.constraints.append({0, ConstraintKind::Vertical, {2}, ""});
+        const auto bytes = QJsonDocument(mixed.toJson()).toJson();
+        auto onlyAxis = valid(mirrorEntities(mixed, {0, 2}, 0, &why), "mirror only axis geometry");
+        u.check(onlyAxis && QJsonDocument(onlyAxis->toJson()).toJson() == bytes, "axis and on-axis line are unchanged byte for byte");
+        auto copied = valid(mirrorEntities(mixed, {0, 1, 2}, 0, &why), "axis-selected mixed mirror");
+        u.check(copied && copied->entities.size() == 4 && copied->points.size() == 8, "mixed mirror copies only off-axis line and its points");
+        u.check(copied && copied->constraints.size() == 3 && copied->constraints.first().refs == QVector<int>{2}, "mixed mirror preserves original constraint and adds only two symmetry constraints");
+        auto centred = mixed;
+        centred.entities.append({3, EntityKind::Circle, -1, -1, 4, 1});
+        auto circleCopy = valid(mirrorEntities(centred, {3}, 0, &why), "circle centred on mirror axis");
+        u.check(circleCopy && circleCopy->entities.size() == centred.entities.size() + 1, "a circle centre on the axis does not mean its full geometry lies on the axis");
+    }
     auto mirrored = valid(mirrorEntities(line, {1}, 0, &why), "mirror line");
     if (mirrored) {
         const auto &copy = mirrored->entities.last();

@@ -65,6 +65,11 @@ Fluid::FluidDesign commandFixture()
     SketchEntity axis{ 4, EntityKind::Line, 4, 5 };
     axis.construction = true;
     s.entities.append(axis);
+    s.points.append({6, -4, -1});
+    s.points.append({7, -4, 2});
+    SketchEntity secondAxis{5, EntityKind::Line, 6, 7};
+    secondAxis.construction = true;
+    s.entities.append(secondAxis);
     d.sketches.append(s);
     Feature tank;
     tank.id = Authoring::newAuthorId();
@@ -208,7 +213,14 @@ int verifyDesignCommands(Shell &shell, Engine &engine, const QString &directory)
     };
     // Real keys go to the window; Qt delivers them to whatever has focus, so nothing clicks into the dialog first.
     auto windowKey = [&](Qt::Key key) {
+        shell.raise();
+        shell.activateWindow();
+        shell.windowHandle()->requestActivate();
+        const bool active = wait([&] { return shell.isActiveWindow(); }, 3000);
+        shell.viewport->setFocus(Qt::OtherFocusReason);
+        QTest::qWait(50);
         auto focus = QApplication::focusWidget();
+        check(active && focus == shell.viewport, "keyboard input has active viewport focus");
         log << "key " << key << " focus " << (focus ? focus->metaObject()->className() + QString(" ") + focus->objectName() : QString("none")) << '\n';
         QTest::keyClick(shell.windowHandle(), key);
         QTest::qWait(80);
@@ -337,6 +349,32 @@ int verifyDesignCommands(Shell &shell, Engine &engine, const QString &directory)
 
     // Extrude and Revolve take the sketch selected in the Browser.
     browserClick(sketch);
+    {
+        const auto b = baseline();
+        if (open("design.create_10", "Revolve")) {
+            frame();
+            dialogButton("commandField_axis");
+            const double unit = toSI(Quantity::Length, shell.design.units.length, 1);
+            const double point[3] = {-4 * unit, 1.5 * unit, 0};
+            QPointF pixel;
+            check(v.projectPoint(point, &pixel), "non-first construction line projects into viewport");
+            check(v.rect().contains(pixel.toPoint()) && shell.childAt(v.mapTo(&shell, pixel.toPoint())) == &v, "non-first construction line is exposed for a viewport pick");
+            windowClick(&v, pixel.toPoint());
+            check(shell.commandDialog && shell.commandDialog->session().context().axisEntity == 5, "actual viewport pick selects the non-first construction line");
+            check(v.designAxisHighlights.size() == 1, "chosen Revolve line is highlighted");
+            capture("revolve-axis-pick");
+            previewPure(b, "Revolve axis selection");
+            auto clear = shell.commandDialog ? shell.commandDialog->findChild<QToolButton *>("commandField_axis_clear") : nullptr;
+            check(clear != nullptr, "axis selection can be cleared");
+            if (clear)
+                windowClick(clear, clear->rect().center());
+            check(shell.commandDialog && shell.commandDialog->session().value("axis").isEmpty() && !shell.commandDialog->session().proposed(nullptr), "cleared axis requires a new viewport pick");
+            check(unchanged(b), "clearing the Revolve axis leaves document and Undo unchanged");
+            dialogButton("commandDialogCancel");
+            restored(b, "Revolve axis Cancel");
+        }
+    }
+    browserClick(sketch);
     const Id extrude = exercise("design.create_9", "Extrude", "distance", "3", "extrude-preview");
     check(shell.design.feature(extrude) && shell.design.feature(extrude)->sketch == sketch && shell.design.feature(extrude)->distance == "1", "Extrude made from the selected sketch with the default distance");
     browserClick(sketch);
@@ -354,6 +392,50 @@ int verifyDesignCommands(Shell &shell, Engine &engine, const QString &directory)
     view("isometric");
 
     // Section on (Task 46): the scene's far half is discarded by the fragment shader.
+    browserClick(box);
+    for (const QString &operation : {QString("move"), QString("rotate")}) {
+        const auto b = baseline();
+        for (bool accept : {false, true}) {
+            if (!open("design." + operation, operation == "move" ? "Move" : "Rotate"))
+                continue;
+            const QString key = operation == "move" ? "dx" : "degrees";
+            const QString original = shell.commandDialog->session().value(key);
+            const auto from = v.designAxisPixel(0).toPoint();
+            const auto to = from + QPoint(35, -25);
+            QTest::mousePress(shell.windowHandle(), Qt::LeftButton, Qt::NoModifier, v.mapTo(&shell, from));
+            QTest::mouseMove(shell.windowHandle(), v.mapTo(&shell, to), 80);
+            QTest::mouseRelease(shell.windowHandle(), Qt::LeftButton, Qt::NoModifier, v.mapTo(&shell, to));
+            QTest::qWait(100);
+            previewPure(b, operation + " gizmo drag");
+            auto dialog = shell.commandDialog;
+            auto field = dialog ? dialog->findChild<QLineEdit *>("commandField_" + key) : nullptr;
+            check(field && field->text() != original && std::fabs(field->text().toDouble()) > 1e-9, operation + " gizmo changes dialog fields");
+            if (!accept)
+                capture(operation + "-gizmo-preview");
+            const auto proposal = dialog ? dialog->session().proposed(nullptr) : std::optional<FluidDesign>();
+            if (accept) {
+                dialogButton("commandDialogOk");
+                check(!shell.commandDialog && proposal && shell.design.sameDocument(*proposal) && shell.designUndo.index() == b.index + 1, operation + " gizmo OK commits one Undo entry");
+                shell.designUndo.undo();
+                check(shell.design.serialize() == b.bytes, operation + " gizmo Undo restores bytes");
+            } else {
+                dialogButton("commandDialogCancel");
+                restored(b, operation + " gizmo Cancel");
+            }
+        }
+    }
+    {
+        const auto b = baseline();
+        if (open("design.create_0", "Box")) {
+            check(!v.designDragStarted(0), "unrelated command dialog blocks gizmo drag");
+            previewPure(b, "blocked gizmo drag");
+            dialogButton("commandDialogCancel");
+            restored(b, "blocked gizmo Cancel");
+        }
+    }
+    // The gizmo commits were undone; the following fixture has no redo branch.
+    shell.designUndo.clear();
+
     {
         const auto b = baseline();
         ribbonClick("viewport.section");
@@ -516,6 +598,8 @@ int verifyDesignCommands(Shell &shell, Engine &engine, const QString &directory)
             environment.insert(childVariable, "1");
             child.setProcessEnvironment(environment);
             child.setWorkingDirectory(QDir::currentPath());
+            child.setStandardOutputFile(out.filePath("scale-" + factor + "-stdout.txt"));
+            child.setStandardErrorFile(out.filePath("scale-" + factor + "-stderr.txt"));
             child.start(QCoreApplication::applicationFilePath(), { "--engine", engine.executablePath(), "--model", "fe/cube.fe", "--directory", ".", "--verify-design-commands", out.filePath("scale-" + factor), "-qwindowgeometry", "1600x960+-4000+-4000" });
             const bool done = child.waitForStarted(10000) && child.waitForFinished(300000);
             if (!done) {

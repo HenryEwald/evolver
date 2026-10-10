@@ -30,6 +30,8 @@ public:
     // The selection box's x: forgets what that box holds. In edit mode the record's own sketch
     // would otherwise show through, so the box stays empty and proposed() refuses until a re-pick.
     void clearSelection(const QString &key);
+    bool beginGizmo();
+    void dragGizmo(int axis, double distanceSI, double degrees);
     // The design after the command, or nothing with the reason in `why`.
     // Never changes before().
     std::optional<FluidDesign> proposed(QString *why) const;
@@ -39,6 +41,7 @@ private:
     CommandContext commandContext;
     QMap<QString, QString> typed;
     QSet<QString> cleared;      // selection keys emptied with x in edit mode, until picked again
+    QMap<QString, double> gizmoStart;
 };
 QString commandIconName(CommandKind);
 }

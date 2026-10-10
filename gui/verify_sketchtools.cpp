@@ -22,6 +22,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QPainter>
+#include <QProcess>
 #include <QTextStream>
 #include <QTimer>
 #include <QToolButton>
@@ -78,11 +79,11 @@ int verifySketchTools(Shell &shell, Engine &engine, const QString &directory)
     check(shell.viewport->isValid(), "real graphics context");
     const QString renderer = shell.viewport->renderer.toLower();
     check(!renderer.isEmpty() && !renderer.contains("software") && !renderer.contains("llvmpipe") && !renderer.contains("gdi generic"), "real hardware OpenGL");
-    // Captures are at Qt scale 1: no QT_SCALE_FACTOR, so the device pixel
-    // ratio is exactly the display scale Windows reports for the window.
+    // The device pixel ratio includes the Windows display scale and requested Qt factor.
     const double displayScale = Verify::systemScale(&shell);
     log << "scale " << qEnvironmentVariable("QT_SCALE_FACTOR", "1") << " display scale " << displayScale << " device pixel ratio " << shell.devicePixelRatioF() << '\n';
-    check(qEnvironmentVariable("QT_SCALE_FACTOR", "1") == "1" && shell.devicePixelRatioF() == displayScale, "captures at scale 1");
+    const QString scale = qEnvironmentVariable("QT_SCALE_FACTOR", "1");
+    check(std::fabs(shell.devicePixelRatioF() - scale.toDouble() * displayScale) < 1e-9, "device pixel ratio matches QT_SCALE_FACTOR " + scale + " times the display scale");
     if (auto autosave = shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))
         autosave->setChecked(false);
     shell.viewport->setPresentation(ViewPresentation::legacy());
@@ -489,6 +490,25 @@ int verifySketchTools(Shell &shell, Engine &engine, const QString &directory)
 
     shell.finishSketch();
     save("sketch-tools.evfd", shell.design.serialize());
+    if (!qEnvironmentVariableIsSet("EVOLVER_SKETCH_TOOLS_CHILD")) {
+        for (const QString &factor : {QString("1.5"), QString("2")}) {
+            QProcess child;
+            auto environment = QProcessEnvironment::systemEnvironment();
+            environment.insert("QT_SCALE_FACTOR", factor);
+            environment.insert("EVOLVER_SKETCH_TOOLS_CHILD", "1");
+            child.setProcessEnvironment(environment);
+            child.setWorkingDirectory(QDir::currentPath());
+            child.setStandardOutputFile(out.filePath("scale-" + factor + "-stdout.txt"));
+            child.setStandardErrorFile(out.filePath("scale-" + factor + "-stderr.txt"));
+            child.start(QCoreApplication::applicationFilePath(), {"--engine", engine.executablePath(), "--model", "fe/cube.fe", "--directory", ".", "--verify-sketch-tools", out.filePath("scale-" + factor), "-qwindowgeometry", "1600x960+-4000+-4000"});
+            const bool done = child.waitForStarted(10000) && child.waitForFinished(300000);
+            if (!done) {
+                child.kill();
+                child.waitForFinished(5000);
+            }
+            check(done && child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0, "sketch tools at QT_SCALE_FACTOR " + factor);
+        }
+    }
     log << "RESULT " << (passed ? "PASS" : "FAIL") << '\n';
     return passed ? 0 : 1;
 }

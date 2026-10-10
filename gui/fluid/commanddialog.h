@@ -24,6 +24,8 @@ public:
     QString activeSelection() const { return selecting; }
     // Draws the proposal again after the Shell rendered the current document.
     void refreshPreview();
+    bool beginGizmo();
+    void dragGizmo(int axis, double distanceSI, double degrees);
     void accept();
     void reject();
     // Called once, after OK (true) or Cancel (false), before the frame goes.

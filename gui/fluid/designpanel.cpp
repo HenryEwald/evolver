@@ -11,6 +11,8 @@
 #include "vecmath.h"
 #include "units.h"
 #include "sketchsolver.h"
+#include "sketchgeom.h"
+#include "profiles.h"
 #include <QQuaternion>
 #include "../theme.h"
 #include "../docktitle.h"
@@ -342,7 +344,31 @@ void Shell::renderDesign()
         text("Name","name",f->name,[selected](auto &d,const auto &v){for(auto &x:d.features) if(x.id==selected)x.name=v;},false);
         form->addRow("Kind",new QLabel(kinds[int(f->kind)]));
         if(f->kind==Fluid::FeatureKind::Extrude){text("Distance","distance",f->distance,[selected](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected)x.distance=v;});auto symmetric=new QCheckBox("Symmetric extrusion");symmetric->setObjectName("designExtrudeSymmetric");symmetric->setChecked(f->symmetric);form->addRow(symmetric);connect(symmetric,&QCheckBox::toggled,this,[this,selected](bool on){auto after=design;for(auto &x:after.features)if(x.id==selected)x.symmetric=on;applyDesignEdit(after,"Symmetric extrusion");});}
-        if(f->kind==Fluid::FeatureKind::Revolve){text("Angle (degrees)","revolve_degrees",f->revolveDegrees,[selected](auto &d,const auto &v){for(auto &x:d.features)if(x.id==selected)x.revolveDegrees=v;});auto axis=new QComboBox;axis->setObjectName("designRevolveAxis");for(auto s:design.sketches)if(s.id==f->sketch)for(auto en:s.entities)if(en.kind==Fluid::EntityKind::Line)axis->addItem(QString("Line %1").arg(en.id),en.id);axis->setCurrentIndex(axis->findData(f->axisEntity));form->addRow("Axis",axis);connect(axis,&QComboBox::activated,this,[this,axis,selected](int i){auto after=design;for(auto &x:after.features)if(x.id==selected)x.axisEntity=axis->itemData(i).toInt();applyDesignEdit(after,"Revolve axis");});}
+        if (f->kind == Fluid::FeatureKind::Revolve) {
+            text("Angle (degrees)", "revolve_degrees", f->revolveDegrees, [selected](auto &d, const auto &v) {
+                for (auto &x : d.features)
+                    if (x.id == selected)
+                        x.revolveDegrees = v;
+            });
+            auto axis = new QComboBox;
+            axis->setObjectName("designRevolveAxis");
+            for (const auto &sketch : design.sketches)
+                if (sketch.id == f->sketch)
+                    for (const auto &entity : sketch.entities)
+                        if (entity.kind == Fluid::EntityKind::Line)
+                            axis->addItem(Fluid::sketchLineDescription(sketch, entity.id), entity.id);
+            axis->setCurrentIndex(axis->findData(f->axisEntity));
+            form->addRow("Axis", axis);
+            connect(axis, &QComboBox::activated, this, [this, axis, selected](int i) {
+                auto after = design;
+                for (auto &x : after.features)
+                    if (x.id == selected) {
+                        x.axisEntity = axis->itemData(i).toInt();
+                        x.axisRef.clear();
+                    }
+                applyDesignEdit(after, "Revolve axis");
+            });
+        }
 
         const QStringList roleKeys=Shell::constraintDimKeys();
         for(auto it=f->dims.cbegin();it!=f->dims.cend();++it) {
@@ -421,6 +447,36 @@ void Shell::renderDesign()
 Fluid::DesignScene Shell::designViewScene(const Fluid::FluidDesign &shown,QStringList *errors)
 {
     auto scene=Fluid::tessellate(Fluid::evaluate(shown,errors),Theme::tokens(Theme::current()),designHidden,designSelection);
+    viewport->designAxisHighlights.clear();
+    if (commandDialog && commandDialog->session().kind() == Fluid::CommandKind::Revolve) {
+        const auto &context = commandDialog->session().context();
+        for (const auto &sketch : shown.sketches) {
+            if (sketch.id != context.sketch)
+                continue;
+            QString why;
+            const auto frame = Fluid::sketchPlaneFrame(shown, sketch, &why);
+            if (!frame)
+                continue;
+            const double scale = Fluid::toSI(Fluid::Quantity::Length, shown.units.length, 1);
+            for (const auto &entity : sketch.entities) {
+                if (entity.kind != Fluid::EntityKind::Line)
+                    continue;
+                const auto a = Fluid::pointAt(sketch, entity.a);
+                const auto b = Fluid::pointAt(sketch, entity.b);
+                const auto from = frame->origin + frame->eu * (a.x() * scale) + frame->ev * (a.y() * scale);
+                const auto to = frame->origin + frame->eu * (b.x() * scale) + frame->ev * (b.y() * scale);
+                const std::array<float, 6> line = {float(from.x), float(from.y), float(from.z), float(to.x), float(to.y), float(to.z)};
+                scene.lines.append(line);
+                scene.pickEdges.append({line, sketch.id, entity.id});
+                for (int k = 0; k < 3; ++k) {
+                    scene.low[k] = qMin(scene.low[k], qMin(double(line[k]), double(line[k + 3])));
+                    scene.high[k] = qMax(scene.high[k], qMax(double(line[k]), double(line[k + 3])));
+                }
+                if (context.axisEntity == entity.id && context.axisRef.isEmpty())
+                    viewport->designAxisHighlights.append(line);
+            }
+        }
+    }
     // Stable palette per fluid, so changing feature order does not change its material colour.
     for(auto &t:scene.triangles) {
         const auto f=shown.feature(t.feature);
@@ -905,4 +961,5 @@ void Shell::showCommandDialog(Fluid::CommandKind kind,const Fluid::CommandContex
         if(accepted&&design.features.size()==1)
             viewport->fit();
     };
+    commandDialog->refreshPreview();
 }

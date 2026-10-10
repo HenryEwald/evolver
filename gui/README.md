@@ -1379,7 +1379,13 @@ status appear in Properties. Select a constraint in the list to delete it.
 
 Finish sketch, select a closed profile, then Create > Extrude or Revolve.
 Extrude has a distance expression and a symmetric option. Revolve has an axis
-line and an angle in (0,360], with planar end caps for partial angles. Inner
+line and an angle in (0,360], with planar end caps for partial angles. Click its
+Axis selection box and pick a source-sketch line in the viewport; the line is
+highlighted and the box can be cleared. Properties describes lines by geometry.
+With Move or Rotate open, gizmo drags update the dialog fields and preview;
+OK commits once, Cancel discards them. Other command dialogs block gizmo drags.
+Mirror skips the axis and geometry lying entirely on it. Escape cancels a spline
+gesture whose commit fails. Inner
 loops become holes. Open, branching and intersecting profiles are refused.
 Planar, cylindrical, conical and spherical faces retain exact surface parameters;
 other revolved arcs form torus faces, which cannot be wetted. Place on face and

@@ -64,14 +64,19 @@ function Start-Route($route){
     if(-not $routePath.StartsWith($outputPath+[IO.Path]::DirectorySeparatorChar,
         [StringComparison]::OrdinalIgnoreCase)){ throw "Route directory must be inside Out" }
     if(Test-Path $routePath){ Remove-Item -Recurse -Force -LiteralPath $routePath }
+    New-Item -ItemType Directory -Force -Path $routePath | Out-Null
     $argv=switch($route){
         'workflow' { @('--engine',$engine,'--directory','.','--verify-workflow',$dir) }
         'design-start' { @('--engine',$engine,'--directory','.','--verify-design-start',$dir) }
         'shell'    { @('--verify',$dir) }
         default    { @('--engine',$engine,'--model','fe/cube.fe','--directory','.',"--verify-$route",$dir) }
     }
-    [pscustomobject]@{ Route=$route; Dir=$dir; Clock=[Diagnostics.Stopwatch]::StartNew()
-        Process=Start-Process -PassThru -WindowStyle $style -FilePath $gui -ArgumentList ($place+$argv) }
+    $clock=[Diagnostics.Stopwatch]::StartNew()
+    $process=Start-Process -PassThru -WindowStyle $style -FilePath $gui -ArgumentList ($place+$argv) `
+        -RedirectStandardOutput "$routePath/stdout.txt" -RedirectStandardError "$routePath/stderr.txt"
+    # PowerShell 5.1 needs the handle retained for redirected-process ExitCode.
+    $handle=$process.Handle
+    [pscustomobject]@{ Route=$route; Dir=$dir; Clock=$clock; Process=$process }
 }
 
 function Get-Result($job){
@@ -87,7 +92,8 @@ function Get-Result($job){
             elseif($fails.Count){'KNOWN'}elseif($job.Process.ExitCode -ne 0){'FAIL'}else{'PASS'}
     $note=if(-not $lines){'no checks.txt'}elseif($status -eq 'KNOWN'){"$($fails.Count) known"}
           elseif($status -eq 'FAIL'){"exit $($job.Process.ExitCode)"}else{''}
-    $text="$($job.Route) $status $pass/$($pass+$fails.Count) ${secs}s $note".TrimEnd()
+    $exit=if($null -eq $job.Process.ExitCode){'null'}else{[string]$job.Process.ExitCode}
+    $text="$($job.Route) $status $pass/$($pass+$fails.Count) ${secs}s exit=$exit $note".TrimEnd()
     [pscustomobject]@{ Status=$status; Lines=@($text)+($unexpected | ForEach-Object { "    $_" }) }
 }
 

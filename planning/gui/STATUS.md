@@ -1,31 +1,23 @@
 # Integrated GUI implementation status
 
-Updated: 2026-10-07
+Updated: 2026-10-10
 
 ## Current state
 
-**Redesign: R6 complete through Task 57; Checkpoint R6 approved 2026-10-09; next Task 59.**
-See the [R4-R7 handoff](../fluid/validation/R4-R7-handoff.md) for the state,
-open rulings and environment. R5 Tasks 42-48 (construction planes and axes, open-profile surface features,
-command dialogs with live preview, local section plane, History bar and the
-design-commands route) are implemented and reviewed clean on a Linux
-development build: 70 unit suites, 2402 checks pass. `--verify-design-commands`
-ran only as a development check (Linux Xvfb, llvmpipe; 201 PASS at scales 1,
-1.5 and 2, environmental FAILs only). The pinned Windows real-window run and
-the regression batch are still to run. Evidence:
-[R5 evidence](../fluid/validation/R5.txt) and
-`planning/fluid/validation/R5-captures/` (approved 2026-10-09). R6 Tasks 50-57
-(revolved walls, wall representations, Film, Boundary curve and Constraint
-roles, role UI and the `--verify-fluid-walls` route) have physics gates
-recorded (Task 50 spike and Boundary gates FAIL, so Level-set stays the
-spline-wall default; catenoid and Constraint drop PASS) and 87 unit suites,
-2658 checks pass on the Linux development build. The route ran only as a
-development check (Linux Xvfb, llvmpipe; 149 PASS). See
-[R6 evidence](../fluid/validation/R6.txt) and
-`planning/fluid/validation/R6-captures/` (approved 2026-10-09). The
-[R4-R7 plan](../fluid/2026-10-08-design-workspace-r4-r7-plan.md) and
-[prompts](../../DESIGN_REDESIGN_PROMPTS.md) section 11 hold the task state.
-R4 was approved 2026-10-08 (Task 41a done); see [R4 evidence](../fluid/validation/R4.txt).
+**Redesign: Task 62b UI fixes implemented; native validation in progress; next Task 63.**
+The fixes cover command-dialog gizmo previews, source-sketch Revolve axis picking,
+failed spline Escape cleanup and Mirror axis exclusions. The pinned Windows kit
+passes 90 unit suites, 2805 checks. Native R4-R6 capture evidence and route results
+are retained under [Task 62b evidence](../fluid/validation/R7-fixes/task62b/).
+Task 63 presents captures and runs the full release regression, numerical batch
+and package restage.
+
+R4's 2026-10-08 approval used development captures. Native R4-R6 captures at
+requested scales 1, 1.5 and 2 still require Task 63 presentation and approval.
+D-178's labels remain authoritative: Boundary is experimental, Auto and Level-set
+are experimental for spline walls, and Generate warns. Task 62b does not tune
+physics or grant new family acceptance. See the
+[R4-R7 handoff](../fluid/validation/R4-R7-handoff.md) for the remaining rulings.
 
 **Redesign history: R3 completed and approved.**
 The Design workspace redesign (D-174,

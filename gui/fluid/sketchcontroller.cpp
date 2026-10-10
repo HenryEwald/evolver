@@ -220,7 +220,8 @@ bool SketchController::key(int qtKey, Qt::KeyboardModifiers m)
     if (qtKey == Qt::Key_Escape) {
         // R4: Esc finishes an open spline of two or more fit points.
         if (active == SketchTool::Spline && clicks.size() >= 2) {
-            commitSpline(false);
+            if (!commitSpline(false))
+                endGesture();
             rebuildView();
             return true;
         }

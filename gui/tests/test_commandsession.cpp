@@ -1,11 +1,35 @@
 #include "unit.h"
 #include "fluid/commandsession.h"
+#include "fluid/units.h"
 #include "fluidfixture.h"
 using namespace Fluid;
 
 UNIT_SUITE(commandSession) {
     const auto base = sessileDesign();
     const QByteArray baseBytes = base.serialize();
+    {
+        CommandContext context;
+        context.feature = base.features[0].id;
+        CommandSession move(CommandKind::Move, base, context);
+        move.setValue("dx", "2");
+        u.check(move.beginGizmo(), "Move session accepts gizmo input");
+        move.dragGizmo(0, toSI(Quantity::Length, base.units.length, 3), 0);
+        u.check(move.value("dx") == "5" && move.value("dy") == "0", "gizmo adds distance in document units to the current Move fields");
+        move.dragGizmo(0, toSI(Quantity::Length, base.units.length, 6), 0);
+        u.check(move.value("dx") == "8", "gizmo distance is measured from the drag start, without accumulating events");
+        u.check(move.proposed(nullptr) && move.before().serialize() == baseBytes, "Move gizmo proposes a change without changing the opened document");
+        CommandSession rotate(CommandKind::Rotate, base, context);
+        rotate.setValue("degrees", "0");
+        u.check(rotate.beginGizmo(), "Rotate session accepts gizmo input");
+        rotate.dragGizmo(1, 0, 45);
+        u.near(rotate.value("axis_y").toDouble(), 1, 1e-6, "Rotate gizmo sets the dragged axis");
+        u.near(rotate.value("degrees").toDouble(), 45, 1e-5, "Rotate gizmo sets the angle");
+        rotate.dragGizmo(1, 0, 90);
+        u.near(rotate.value("degrees").toDouble(), 90, 1e-5, "Rotate events use the drag start");
+        u.check(rotate.proposed(nullptr) && rotate.before().serialize() == baseBytes, "Rotate gizmo preview preserves the opened document");
+        CommandSession box(CommandKind::Box, base, {});
+        u.check(!box.beginGizmo(), "an unrelated command session refuses gizmo input");
+    }
     // Field-to-values mapping: every non-selection field, typed text over defaults.
     {
         CommandSession s(CommandKind::Box, base, {});

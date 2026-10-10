@@ -133,6 +133,13 @@ void CommandDialog::addRow(const Fluid::CommandField &field)
         box->setCurrentIndex(field.choices.indexOf(field.value));
         connect(box, &QComboBox::activated, this, [this, box, field](int) {
             state.setValue(field.key, box->currentText());
+            if (field.key == "axis_source") {
+                QMetaObject::invokeMethod(this, [this] {
+                    buildRows();
+                    refresh();
+                }, Qt::QueuedConnection);
+                return;
+            }
             refresh();
         });
         rows->addRow(field.label, box);
@@ -226,6 +233,23 @@ void CommandDialog::setContext(const Fluid::CommandContext &context)
     // A fill moves the next pick to the first box still empty.
     selecting.clear();
     buildRows();
+    refresh();
+}
+
+bool CommandDialog::beginGizmo()
+{
+    return state.beginGizmo();
+}
+
+void CommandDialog::dragGizmo(int axis, double distanceSI, double degrees)
+{
+    state.dragGizmo(axis, distanceSI, degrees);
+    const auto fields = state.fields();
+    for (const auto &field : fields) {
+        auto input = findChild<QLineEdit *>("commandField_" + field.key);
+        if (input)
+            input->setText(field.value);
+    }
     refresh();
 }
 

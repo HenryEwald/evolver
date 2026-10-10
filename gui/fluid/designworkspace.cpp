@@ -637,6 +637,10 @@ void Shell::buildDesignWorkspace()
         projectDesignFace(pick);
     };
     viewport->designDragStarted=[this](int axis) {
+        designDragInDialog = !commandDialog.isNull();
+        designDragDialog = commandDialog;
+        if (designDragInDialog)
+            return designDragDialog->beginGizmo();
         const auto f=design.feature(designSelection);
         if(!f)return false;
         bool ok=true;
@@ -656,6 +660,15 @@ void Shell::buildDesignWorkspace()
         return true;
     };
     viewport->designDragged=[this](int axis,double distance,double degrees,bool finished) {
+        if (designDragInDialog) {
+            if (designDragDialog && designDragDialog == commandDialog)
+                designDragDialog->dragGizmo(axis, distance, degrees);
+            if (finished) {
+                designDragInDialog = false;
+                designDragDialog = nullptr;
+            }
+            return;
+        }
         auto after=designDragBefore;
         for(auto &f:after.features)if(f.id==designSelection) {
             if(!viewport->designRotate) {

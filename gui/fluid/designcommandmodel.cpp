@@ -1,4 +1,5 @@
 #include "designcommandinternal.h"
+#include "commandwiring.h"
 #include "gizmo.h"
 #include "profiles.h"
 #include "units.h"
@@ -177,15 +178,22 @@ QVector<CommandField> commandFields(CommandKind kind, const FluidDesign &d, cons
             out.append(field("symmetric", "Symmetric", e && e->symmetric ? "true" : "false", Field::Check));
         } else {
             out.append(field("angle", "Angle (degrees)", e ? e->revolveDegrees : "360"));
-            const bool refAxis = e ? e->axisEntity < 0 && !e->axisRef.isEmpty() : !c.axisRef.isEmpty() && c.axisEntity < 0;
-            const Id ref = e ? e->axisRef : c.axisRef;
+            const bool pickedAxis = c.axisEntity >= 0 || !c.axisRef.isEmpty();
+            const int axisEntity = pickedAxis || !e ? c.axisEntity : e->axisEntity;
+            const Id ref = pickedAxis || !e ? c.axisRef : e->axisRef;
+            const bool refAxis = axisEntity < 0 && !ref.isEmpty();
             const auto *axis = byId(d.axes, ref);
             // The sketch's construction line, or any construction axis of the design by name.
             QStringList axisChoices = { sketchLineChoice };
             for (const auto &a : d.axes) {
                 axisChoices.append(a.name);
             }
-            out.append(field("axis", "Axis", refAxis && axis ? axis->name : sketchLineChoice, Field::Choice, axisChoices));
+            QString axisLabel = refAxis && axis ? axis->name : QString();
+            const auto *source = byId(d.sketches, sketch);
+            if (!refAxis && source)
+                axisLabel = sketchLineDescription(*source, axisEntity).section(", ", 1);
+            out.append(field("axis", "Axis", axisLabel, Field::Selection));
+            out.append(field("axis_source", "Construction axis", refAxis && axis ? axis->name : sketchLineChoice, Field::Choice, axisChoices));
             const QStringList representations = wallRepresentationKeys();
             const QStringList choices = wallRepresentationLabels(isSplineSketch(d, sketch));
             const int selected = representations.indexOf(e ? e->wallSurface : QString("auto"));
@@ -360,7 +368,7 @@ std::optional<FluidDesign> applySweep(const FluidDesign &d, CommandKind kind, co
             return refuse(why, "Unknown wall representation");
         f.wallSurface = representation;
         // The Axis choice: a construction axis by name, or the sketch's construction line.
-        const QString choice = v.get("axis");
+        const QString choice = v.get("axis_source");
         f.axisRef = Id();
         for (const auto &a : d.axes) {
             if (a.name == choice) {

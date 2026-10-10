@@ -1,21 +1,27 @@
 #include "shell.h"
 #include "engine.h"
 #include "viewport.h"
+#include "verifycapture.h"
 #include "actions.h"
 #include "programs.h"
 #include "authoring/validation.h"
 #include "fluid/generator.h"
 #include <QAbstractButton>
+#include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QGuiApplication>
 #include <QDir>
+#include <QDockWidget>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QLineEdit>
+#include <QPainter>
 #include <QProcess>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScrollArea>
 #include <QTextStream>
 #include <QTreeWidget>
 #include <QWindow>
@@ -57,6 +63,37 @@ int verifyFluidWalls(Shell &shell, Engine &active, const QString &directory)
     auto save = [&](const QString &name, const QByteArray &data) {
         QFile f(out.filePath(name));
         return f.open(QIODevice::WriteOnly) && f.write(data) == data.size();
+    };
+    auto capture = [&](const QString &name) {
+        shell.propertiesDock->raise();
+        shell.resize(1600, qMax(shell.height(), 960));
+        shell.resizeDocks({shell.propertiesDock}, {700}, Qt::Horizontal);
+        QTest::qWait(80);
+        auto role = shell.findChild<QComboBox *>("designProperty_role");
+        auto scroll = shell.propertiesDock->findChild<QScrollArea *>();
+        if (role && scroll)
+            scroll->ensureWidgetVisible(role);
+        QTest::qWait(80);
+        log << "capture " << name << " logical window " << shell.width() << 'x' << shell.height() << " DPR " << shell.devicePixelRatioF() << '\n';
+        check(role && role->isVisible() && shell.childAt(role->mapTo(&shell, role->rect().center())) == role, "Properties role control exposed for capture");
+        shell.viewport->navigation.cancelAnimation();
+        if (auto view = shell.viewport->findChild<QAction *>("viewport.isometric"))
+            view->trigger();
+        QElapsedTimer clock;
+        clock.start();
+        while (shell.viewport->navigation.animating() && clock.elapsed() < 3000)
+            QTest::qWait(20);
+        shell.viewport->fit();
+        QTest::qWait(150);
+        const bool window = Verify::captureWindow(&shell, out, name);
+        auto picture = shell.grab();
+        QPainter painter(&picture);
+        painter.drawImage(QRect(shell.viewport->mapTo(&shell, QPoint()), shell.viewport->size()), shell.viewport->grabFramebuffer());
+        for (auto overlay : shell.viewport->parentWidget()->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly))
+            if (overlay != shell.viewport && overlay->isVisible())
+                overlay->render(&painter, overlay->mapTo(&shell, QPoint()));
+        painter.end();
+        check(window && picture.save(out.filePath(name + "-composited.png")), "whole-window capture " + name);
     };
     auto wait = [&](auto condition, int limit = 30000) {
         QElapsedTimer t;
@@ -112,6 +149,12 @@ int verifyFluidWalls(Shell &shell, Engine &active, const QString &directory)
           "real window exposed off desktop");
     check(shell.viewport->isValid(), "real hardware OpenGL");
     log << "renderer " << shell.viewport->renderer << "\nGL " << shell.viewport->version << '\n';
+    const auto renderer = shell.viewport->renderer.toLower();
+    check(QGuiApplication::platformName() == "windows" && !renderer.isEmpty() && !renderer.contains("software") && !renderer.contains("llvmpipe") && !renderer.contains("gdi generic"), "pinned native hardware graphics");
+    const QString scale = qEnvironmentVariable("QT_SCALE_FACTOR", "1");
+    const double displayScale = Verify::systemScale(&shell);
+    log << "scale " << scale << " display scale " << displayScale << " device pixel ratio " << shell.devicePixelRatioF() << '\n';
+    check(std::fabs(shell.devicePixelRatioF() - scale.toDouble() * displayScale) < 1e-9, "device pixel ratio matches requested scale times display scale");
     if (auto autosave = shell.findChild<QCheckBox *>("checkpointAutosaveEnabled"))
         autosave->setChecked(false);
 
@@ -141,6 +184,7 @@ int verifyFluidWalls(Shell &shell, Engine &active, const QString &directory)
         check(feature->role == c.role, c.name + " role shown by the fixture");
         auto roleCombo = shell.findChild<QComboBox *>("designProperty_role");
         check(roleCombo && roleCombo->currentIndex() == int(c.role), c.name + " role combo shows " + roleCombo->currentText());
+        capture(c.name + "-properties");
         // Round-trip a Properties control through Design Undo entries.
         const int entries = shell.designUndo.count();
         if (c.role == Role::Wall || c.role == Role::Constraint) {

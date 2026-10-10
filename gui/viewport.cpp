@@ -284,6 +284,19 @@ void Viewport::paintGL()
     QPainter painter(this);
     if(cameraMode==CameraMode::Local){paintDesignOrigin(painter);paintDesignGizmo(painter);paintSketch(painter);}
     else if(sectionEnabled)paintSection(painter);
+    if (cameraMode == CameraMode::Local && !designAxisHighlights.isEmpty()) {
+        painter.save();
+        painter.setPen(QPen(Theme::tokens(Theme::current()).selection, 3));
+        for (const auto &line : designAxisHighlights) {
+            const double a[3] = {line[0], line[1], line[2]};
+            const double b[3] = {line[3], line[4], line[5]};
+            QPointF from;
+            QPointF to;
+            if (projectPoint(a, &from) && projectPoint(b, &to))
+                painter.drawLine(from, to);
+        }
+        painter.restore();
+    }
     setProperty("cubePainted",false);setProperty("triadPainted",false);setProperty("planarTriad",false);
     if(live && !authorMode) {
         const auto parts=camera.decompose();const auto &tokens=Theme::tokens(Theme::current());

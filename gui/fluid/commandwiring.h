@@ -27,4 +27,5 @@ QVector<PickedFace> highlightedFaces(CommandKind, const CommandContext &);
 // Measure over the two picked faces, in the design's length unit; nothing with the reason in `why`.
 std::optional<Measurement> measureSelected(const FluidDesign &, const CommandContext &, QString *why);
 QString describeMeasurement(const Measurement &, const FluidDesign &);
+QString sketchLineDescription(const Sketch &, int entity);
 }

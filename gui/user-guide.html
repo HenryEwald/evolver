@@ -472,6 +472,11 @@ parallel to XY, XZ or YZ at an offset; Axis adds a construction axis; Measure
 reports distances and angles between picked entities and does not edit the
 document. Clicking an item in the <a href="#fluid-history">History bar</a>
 reopens its dialog in edit mode.</p>
+<p>With Move or Rotate open, dragging the gizmo updates the dialog fields and
+preview; OK commits once and Cancel discards the drag. Other command dialogs
+block gizmo drags. In Revolve, click the Axis selection box and pick any source-sketch
+line in the viewport. The chosen line is highlighted; use the box's clear button
+to choose again. Named construction axes remain available in the Construction axis choice.</p>
 <h2 id="fluid-history">History bar and Section</h2>
 <p>A 40 pixel strip at the bottom of the Design viewport lists the sketches and
 features in document order. Click an item to open its command dialog in edit mode.
@@ -501,6 +506,8 @@ Rectangular pattern, Circular pattern and Project (the edges of a design face in
 the sketch). Each is one ribbon button with its own icon and tooltip, and each
 edit is one Design Undo. An edit never leaves a constraint or dimension pointing at
 an entity that no longer exists.</p>
+<p>Mirror keeps the axis and geometry lying entirely on it without making
+overlapping copies. Escape cancels a spline gesture if its commit fails.</p>
 <p><b>Snaps.</b> The cursor snaps within 10 logical pixels to endpoints, centres,
 midpoints, intersections, tangent points, points on a curve and an adaptive grid. The
 active snap is drawn and named at the cursor.</p>

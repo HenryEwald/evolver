@@ -1,0 +1,8 @@
+﻿sketch-tools PASS 179/179 52s exit=0
+design-commands PASS 285/285 76s exit=0
+fluid-walls FAIL 110/111 131s exit=1 exit 1
+    FAIL Properties role control exposed for capture
+design-layout PASS 163/163 42s exit=0
+design-start PASS 10/10 2s exit=0
+sketch PASS 459/459 97s exit=0
+TOTAL 6 routes, 1 FAIL, 529s, parallel 1, evidence build-21-gui/task62b-regressions (not committed)

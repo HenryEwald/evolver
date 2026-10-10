@@ -58,6 +58,7 @@ public:
     std::function<void(const Fluid::DesignPick &)> designPicked;
     std::function<bool(int)> designDragStarted;
     std::function<void(int,double,double,bool)> designDragged;
+    QVector<std::array<float, 6>> designAxisHighlights;
     QPointF designAxisPixel(int axis) const;
     // Display-only Design guides (Task 23a). The ground grid on z = 0 follows
     // presentation.grid, which is on by default in Design; the origin axes

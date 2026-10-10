@@ -47,6 +47,39 @@ UNIT_SUITE(commandWiring) {
     auto d = sessileDesign();
     const Id plate = d.features[0].id;
     const Id drop = d.features[1].id;
+    {
+        auto axisDesign = FluidDesign::empty();
+        const auto sketchId = addSquareSketch(axisDesign, true);
+        auto &sketch = axisDesign.sketches[0];
+        sketch.points.append({6, -1, 0});
+        sketch.points.append({7, -1, 1});
+        SketchEntity secondAxis{5, EntityKind::Line, 6, 7};
+        secondAxis.construction = true;
+        sketch.entities.append(secondAxis);
+        auto context = initialContext(CommandKind::Revolve, axisDesign, sketchId);
+        QString why;
+        const auto picked = routePick(CommandKind::Revolve, "axis", axisDesign, context, {sketchId, 5}, &why);
+        u.check(picked && picked->axisEntity == 5 && picked->axisRef.isEmpty(), "viewport pick selects a non-first source-sketch axis line");
+        u.check(!routePick(CommandKind::Revolve, "axis", axisDesign, context, {"other-sketch", 5}, &why), "axis pick refuses geometry from another sketch");
+        CommandSession session(CommandKind::Revolve, axisDesign, picked.value_or(context));
+        bool selectionBox = false;
+        for (const auto &field : session.fields())
+            selectionBox |= field.key == "axis" && field.type == CommandField::Selection;
+        u.check(selectionBox, "Revolve axis is a selection box");
+        const auto proposed = session.proposed(&why);
+        u.check(proposed && proposed->features.last().axisEntity == 5, "the preview uses the picked non-first line");
+        session.clearSelection("axis");
+        u.check(session.value("axis").isEmpty() && !session.proposed(&why), "clearing the axis empties the box and refuses a revolve until re-picked");
+        if (proposed) {
+            CommandSession edit(CommandKind::Revolve, *proposed, editContext(*proposed, proposed->features.last().id));
+            edit.clearSelection("axis");
+            u.check(!edit.proposed(&why), "cleared edit-mode axis cannot fall back to the saved line");
+            auto repicked = edit.context();
+            repicked.axisEntity = 5;
+            edit.setContext(repicked);
+            u.check(edit.proposed(&why).has_value(), "re-picking the axis restores a valid edit proposal");
+        }
+    }
     // Initial context: the selected feature is the target of Move, Rotate and Place on face.
     {
         u.check(initialContext(CommandKind::Move, d, drop).feature == drop, "Move starts on the selected feature");
@@ -122,13 +155,13 @@ UNIT_SUITE(commandWiring) {
         QString why;
         bool listed = false;
         for (const auto &f : commandFields(CommandKind::Revolve, d, *r)) {
-            if (f.key == "axis")
+            if (f.key == "axis_source")
                 listed = f.type == CommandField::Choice && f.choices == QStringList({ "Sketch line", "Spin" }) && f.value == "Sketch line";
         }
         u.check(listed, "Revolve lists the sketch line and each construction axis");
         auto byLine = applyCommand(d, CommandKind::Revolve, {}, *r, &why);
         u.check(byLine && byLine->features.last().axisEntity == 4 && byLine->features.last().axisRef.isEmpty(), "Sketch line maps to the construction line");
-        auto byAxis = applyCommand(d, CommandKind::Revolve, { { "axis", "Spin" } }, *r, &why);
+        auto byAxis = applyCommand(d, CommandKind::Revolve, { { "axis_source", "Spin" } }, *r, &why);
         u.check(byAxis && byAxis->features.last().axisRef == axis.id && byAxis->features.last().axisEntity < 0, "an axis name maps to axisRef");
         auto bare = d;
         bare.sketches.last().entities.removeLast();

@@ -56,6 +56,20 @@ UNIT_SUITE(sketchController)
 {
     {
         Harness h;
+        auto conflicting = Harness::origin();
+        conflicting.constraints.append({1, ConstraintKind::Fixed, {0}, "1,0"});
+        h.controller.reset(conflicting);
+        const auto before = h.controller.sketch().toJson();
+        h.controller.setTool(SketchTool::Spline);
+        h.click({20, 0});
+        h.click({40, 10});
+        h.controller.key(Qt::Key_Escape, Qt::NoModifier);
+        u.check(h.keys.isEmpty() && h.controller.sketch().toJson() == before, "failed spline Escape preserves sketch and creates no edit");
+        h.controller.key(Qt::Key_Escape, Qt::NoModifier);
+        u.check(h.controller.tool() == SketchTool::Select, "a second Escape can leave the spline tool");
+    }
+    {
+        Harness h;
         h.controller.setTool(SketchTool::Circle);
         h.click({20, 0});
         h.click({25, 0});

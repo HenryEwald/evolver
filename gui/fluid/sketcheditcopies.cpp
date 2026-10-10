@@ -196,9 +196,24 @@ std::optional<Sketch> mirrorEntities(const Sketch &source, const QVector<int> &e
     double scale = axisLength;
     for (int id : selectedPoints)
         scale = std::max(scale, length(pointAt(source, id) - origin));
+    QVector<int> copiedEntities;
+    selectedPoints.clear();
+    for (int id : entities) {
+        const auto &entity = *findEntity(source, id);
+        bool onAxis = entity.kind == EntityKind::Line || entity.kind == EntityKind::Spline;
+        const auto pointIds = entityPointIds(entity);
+        for (int point : pointIds)
+            onAxis &= std::abs(cross(unit, pointAt(source, point) - origin)) <= scale * 1e-9;
+        if (id == axis || onAxis)
+            continue;
+        copiedEntities.append(id);
+        for (int point : pointIds)
+            if (!selectedPoints.contains(point))
+                selectedPoints.append(point);
+    }
     Sketch out = source;
     CopyIds ids(out);
-    if (!ids.room(selectedPoints.size(), entities.size(), selectedPoints.size() + entities.size()))
+    if (!ids.room(selectedPoints.size(), copiedEntities.size(), selectedPoints.size() + copiedEntities.size()))
         return refused(why, "Sketch identity range exhausted");
     QHash<int, int> points;
     for (int id : selectedPoints) {
@@ -214,7 +229,7 @@ std::optional<Sketch> mirrorEntities(const Sketch &source, const QVector<int> &e
         points.insert(id, copy);
         addConstraint(out, ids, ConstraintKind::Symmetric, {id, copy, axis});
     }
-    for (int id : entities) {
+    for (int id : copiedEntities) {
         const auto &original = *findEntity(source, id);
         SketchEntity copy = remapped(original, points, int(ids.entity++));
         if (copy.kind == EntityKind::Arc)

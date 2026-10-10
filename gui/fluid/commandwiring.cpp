@@ -1,6 +1,9 @@
 #include "commandwiring.h"
 #include "profiles.h"
 #include "units.h"
+#include "sketchgeom.h"
+#include <QLineF>
+#include <cmath>
 #include <QHash>
 namespace Fluid {
 namespace {
@@ -121,9 +124,18 @@ std::optional<CommandContext> routePick(CommandKind kind, const QString &key, co
             *why = text;
         return std::optional<CommandContext>();
     };
+    CommandContext c = context;
+    if (kind == CommandKind::Revolve && key == "axis") {
+        const auto *sketch = sketchById(d, c.sketch);
+        const auto *line = sketch ? findEntity(*sketch, pick.index) : nullptr;
+        if (!sketch || pick.feature != sketch->id || !line || line->kind != EntityKind::Line)
+            return refuse("Pick a line of the source sketch");
+        c.axisEntity = line->id;
+        c.axisRef.clear();
+        return c;
+    }
     if (pick.index < 0 || !d.feature(pick.feature))
         return refuse("Pick a face of a design feature");
-    CommandContext c = context;
     if (kind == CommandKind::PlaceOnFace && key == "moving") {
         if (!c.feature.isEmpty() && pick.feature != c.feature)
             return refuse("The moving face must belong to the selected feature");
@@ -226,5 +238,19 @@ QString describeMeasurement(const Measurement &m, const FluidDesign &d)
     auto area = [&](double v) { return QString::number(fromSI(Quantity::Area, length, v), 'g', 6) + " " + length + "^2"; };
     return "Centroid distance " + distance(m.centroidDistance) + "\nClosest distance " + distance(m.closestDistance)
         + "\nAngle between normals " + QString::number(m.angleDegrees, 'g', 6) + " deg\nArea A " + area(m.areaA) + "\nArea B " + area(m.areaB);
+}
+
+QString sketchLineDescription(const Sketch &sketch, int entity)
+{
+    const auto *line = findEntity(sketch, entity);
+    if (!line || line->kind != EntityKind::Line)
+        return {};
+    const auto a = pointAt(sketch, line->a);
+    const auto b = pointAt(sketch, line->b);
+    const auto delta = b - a;
+    const double length = QLineF(a, b).length();
+    const double tolerance = length * 1e-9;
+    const QString direction = std::fabs(delta.x()) <= tolerance ? "vertical" : std::fabs(delta.y()) <= tolerance ? "horizontal" : QString::number(std::atan2(delta.y(), delta.x()) * 180 / M_PI, 'g', 6) + " deg";
+    return (line->construction ? QString("Construction line") : QString("Line")) + ", " + QString::number(length, 'g', 6) + " long, " + direction;
 }
 }

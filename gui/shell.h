@@ -182,6 +182,8 @@ public:
     Fluid::DesignScene designViewScene(const Fluid::FluidDesign &shown, QStringList *errors);
     Fluid::DesignPick designMovingFace;
     Fluid::FluidDesign designDragBefore;
+    QPointer<CommandDialog> designDragDialog;
+    bool designDragInDialog = false;
     void pickDesignFace(const Fluid::DesignPick &);
     QDockWidget *designPanelDock(const QString &title, const QString &objectName);
     void renderDesignPanels();
