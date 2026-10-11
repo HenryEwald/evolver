@@ -1,0 +1,29 @@
+PT1 foundations, Tasks 1-6, 2026-10-11
+Source: c1c00760, f48be694, a9447779, b4b5c1f0, 1c8f1aff, 51cbb5ac.
+Independent implementation/spec/numerical reviews: 6 PASS, 0 unresolved code blockers.
+Kit: Qt 6.8.3 / MinGW-w64 GCC 13.1.0, build-21-gui.
+Per-task evolver-gui-unit builds: PASS, exit 0.
+Combined evolver-gui build: PASS, exit 0.
+Task 2: 5 suites, 345 checks PASS; 14 current template metadata blocks, 12 historical JSON templates, fixed prechange empty bytes.
+Task 3: 1 suite, 751 checks PASS; 729-point tankf comparison, tolerance 1e-13; point checks 1e-14.
+Task 4: 7 suites, 363 checks PASS; moments, inward geometry/meshes, fill fit, symbolic parameter edits, existing geometry/command/mesh/scene checks.
+Task 5: 1 suite, 148 checks PASS; convexity, CCW, original-case area tolerance 1e-12, malformed/translated/scaled outlines.
+Task 6: 1 suite, 234 checks PASS including optional evidence export; normal suite is engine-independent.
+Task 6 real CLI: 1216/1216 probes PASS, exit 0, diagnostics 0; fixed absolute tolerance 1e-12, maximum error 4.4408920985006262e-16.
+CLI reference: 200 seeded tank-interior points, four copies of the exact vanef region, independent closed form; 16 additional corner/seam/rotation/depth/guard probes.
+CLI smoke: PASS, exit 0; cube energy 6 -> 4.90465376266204.
+Native engine build: PASS (TDM-GCC 10.3, build-native).
+Native CLI rebuild: FAIL, exit 2; linker Permission denied for evolver.exe held by four pre-existing vanetank processes. Processes preserved; CLI numerical/smoke checks use unchanged existing binary.
+Unit SHA256: 2ad3e2707f9ff399d1b3e27a45c47ec577ffa8865bab0345b1c5e545c2a0d1e5.
+GUI SHA256: e14feb006c975988947aa8f004e2c4e2df559f2551c78aa9a012cbe0dd9c0bd7.
+CLI SHA256: d1f94ffe25383b47891d5894b43edb96521ae5db01fd1656f654c4d4a91a44ca.
+Engine SHA256: b605c8dab33f754bb2dfa94357a8ac7e93377f477ca1845dbe46ddd1850a94f6.
+Raw logs, first attempts and task ledger: ignored .sdd/tank/; no raw output committed.
+D-189: supplied half-plane distance and internal-seam depth corrected; no tolerance widening.
+D-189: planned eight-corner vane strip ends at z=.95; vanef strip ends at z=.6. Initial comparison failed 16/200; matching reference geometry is tested separately. Tasks 11/15 must reconcile geometry before physics PASS.
+D-189: hand vane_depth has seam underestimates; reference crossings require an independent corrected audit.
+D-189: x1/y1/z1 are reserved function argument tokens (ERROR 3605); Task 10 must substitute safe ax1/ay1/az1/ax2/ay2/az2 names and use multiline command source.
+Task 7 callers must validate containment inputs and use defaults for omitted obstacle dimensions.
+Task 12 must label closed-tank fills as volume fractions. Zero-length cylinder drawing is safe; explicitly meshing its zero-width face remains refused by the existing mesher.
+Tank optimizer physics, new real-window routes/captures, full regression batch, protocol tests and packaging: NOT RUN in this foundation tranche; later plan checkpoints apply.
+No src, engine bridge or protocol edits. Pre-existing untracked plan/reference/task-53 evidence preserved.

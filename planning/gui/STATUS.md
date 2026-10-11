@@ -80,7 +80,12 @@ a time, windows off the desktop). Raw route output stays untracked under
 
 Next plan: [Propellant tanks in the Design workspace (PT1-PT4)](../fluid/2026-10-11-propellant-tank-plan.md),
 with [`fe/vanetank.fe`](../../fe/vanetank.fe) as the physics reference.
-Task 1 records decisions D-180 to D-188; Task 2 (Document model) is next.
+PT1 Tasks 1-6 are implemented and independently reviewed: document fields,
+containment, domed geometry and moments, convex pieces and plate obstacles.
+Decisions D-180 to D-189 apply; [PT1 evidence](../fluid/validation/PT1.txt)
+records the checks and remaining limitations. Task 7 (film-separated generation)
+is next. D-189 requires reference-vane geometry reconciliation before the PT2
+physics gate; tank physics and the new controls are not yet accepted.
 
 1. Review the D-179 additions (evidence and captures above).
 2. Run the final R7 branch check on the resulting binary, including the full
