@@ -23,17 +23,22 @@ int verifyDisplayEntry(Shell &shell,Engine &active,const QString &executable,con
 {
     // Pixel evidence is compared in the phase-17 Legacy picture (viewport design VD-5).
     shell.viewport->setPresentation(ViewPresentation::legacy());
+    auto wait=[&](auto condition) {
+        QElapsedTimer timer;
+        timer.start();
+        while(!condition() && timer.elapsed()<30000) QTest::qWait(20);
+        return condition();
+    };
     QDir().mkpath(directory);
     QFile checks(QDir(directory).filePath("checks.txt"));
-    if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) return 2;
+    if(!checks.open(QIODevice::WriteOnly|QIODevice::Text)) {
+        active.stop();
+        wait([&] { return active.finished; });
+        return 2;
+    }
     QTextStream log(&checks); bool passed=true; int count=0;
     auto check=[&](bool ok,const QString &name) {
         ++count; log<<(ok?"PASS ":"FAIL ")<<name<<'\n'; log.flush(); passed&=ok;
-    };
-    auto wait=[&](auto condition) {
-        QElapsedTimer timer; timer.start();
-        while(!condition() && timer.elapsed()<30000) QTest::qWait(20);
-        return condition();
     };
     auto settle=[&](Engine &e) { return wait([&] {
         return e.ready && !e.busy() && e.inputContext().isEmpty(); }) &&
@@ -186,7 +191,12 @@ int verifyDisplayEntry(Shell &shell,Engine &active,const QString &executable,con
     bool disabled=true;
     for(const auto &id : ids) disabled&=!shell.findChild<QPushButton *>("displayControl_"+id)->isEnabled();
     check(disabled,"all entry controls disabled at NO_MODEL");
-    second.stop(); wait([&] { return second.finished; });
+    active.stop();
+    wait([&] { return active.finished; });
+    second.stop();
+    wait([&] { return second.finished; });
+    check(active.finished && !active.failed,"active engine finished before verifier returns");
+    check(second.finished && !second.failed,"independent typed engine finished before verifier returns");
     log<<"RESULT "<<(passed?"PASS":"FAIL")<<" ("<<count<<" checks)\n";
     return passed?0:1;
 }

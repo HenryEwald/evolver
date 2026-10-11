@@ -1,0 +1,1778 @@
+﻿[
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\checks.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\checks.txt",
+        "Length":  6357,
+        "SourceSHA256":  "FCE339667591F3A16286C2E1CFAB6F756002F3234C41D6FECB712116BB2612F8",
+        "CopySHA256":  "FCE339667591F3A16286C2E1CFAB6F756002F3234C41D6FECB712116BB2612F8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\cli-input.cmd",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\cli-input.cmd",
+        "Length":  1598,
+        "SourceSHA256":  "20F7FFD6C60BE1732172781E0376A18B7C7F397341AD001BE44E3F0B98EB3553",
+        "CopySHA256":  "20F7FFD6C60BE1732172781E0376A18B7C7F397341AD001BE44E3F0B98EB3553",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\cli-shown-0.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\cli-shown-0.txt",
+        "Length":  18,
+        "SourceSHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "CopySHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\cli-shown-1.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\cli-shown-1.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\cli-shown-2.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\cli-shown-2.txt",
+        "Length":  237,
+        "SourceSHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "CopySHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\cli-shown-3.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\cli-shown-3.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\cli-shown-4.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\cli-shown-4.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\cli-shown-5.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\cli-shown-5.txt",
+        "Length":  231,
+        "SourceSHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "CopySHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\cli-stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\cli-stderr.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\cli-stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\cli-stdout.txt",
+        "Length":  1321,
+        "SourceSHA256":  "4EE777388EE95FC739B2BB897AAA4E85795222732700E7C1FB6B083AF31EB583",
+        "CopySHA256":  "4EE777388EE95FC739B2BB897AAA4E85795222732700E7C1FB6B083AF31EB583",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\shown-0.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\shown-0.txt",
+        "Length":  18,
+        "SourceSHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "CopySHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\shown-1.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\shown-1.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\shown-2.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\shown-2.txt",
+        "Length":  237,
+        "SourceSHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "CopySHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\shown-3.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\shown-3.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\shown-4.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\shown-4.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\shown-5.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\shown-5.txt",
+        "Length":  231,
+        "SourceSHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "CopySHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\stderr.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\stdout.txt",
+        "Length":  1008,
+        "SourceSHA256":  "E6312DB643CAB4C1898312B3F206A4A813C87033BCFC96ED697CFB3FEE3BF9C1",
+        "CopySHA256":  "E6312DB643CAB4C1898312B3F206A4A813C87033BCFC96ED697CFB3FEE3BF9C1",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\typed-shown-0.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\typed-shown-0.txt",
+        "Length":  18,
+        "SourceSHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "CopySHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\typed-shown-1.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\typed-shown-1.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\typed-shown-2.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\typed-shown-2.txt",
+        "Length":  237,
+        "SourceSHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "CopySHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\typed-shown-3.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\typed-shown-3.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\typed-shown-4.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\typed-shown-4.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\typed-shown-5.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\typed-shown-5.txt",
+        "Length":  231,
+        "SourceSHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "CopySHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\typed-stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\typed-stderr.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\typed-stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\typed-stdout.txt",
+        "Length":  1008,
+        "SourceSHA256":  "E6312DB643CAB4C1898312B3F206A4A813C87033BCFC96ED697CFB3FEE3BF9C1",
+        "CopySHA256":  "E6312DB643CAB4C1898312B3F206A4A813C87033BCFC96ED697CFB3FEE3BF9C1",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\viewport-0.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\viewport-0.png",
+        "Length":  12806,
+        "SourceSHA256":  "E543E7467882A21D4478057BF6548EF0665568DAF66C249BECCFDF9E019205A8",
+        "CopySHA256":  "E543E7467882A21D4478057BF6548EF0665568DAF66C249BECCFDF9E019205A8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\viewport-1.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\viewport-1.png",
+        "Length":  14682,
+        "SourceSHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "CopySHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\viewport-2.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\viewport-2.png",
+        "Length":  14682,
+        "SourceSHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "CopySHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\viewport-3.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\viewport-3.png",
+        "Length":  14682,
+        "SourceSHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "CopySHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\viewport-4.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\viewport-4.png",
+        "Length":  14682,
+        "SourceSHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "CopySHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\viewport-5.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\viewport-5.png",
+        "Length":  14682,
+        "SourceSHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "CopySHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-red\\display-entry\\window.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\red\\display-entry\\window.png",
+        "Length":  155145,
+        "SourceSHA256":  "8C89180DAF5C673078E7F9AC54FC18FFDDFC8B95A4C952F566E95B534B982951",
+        "CopySHA256":  "8C89180DAF5C673078E7F9AC54FC18FFDDFC8B95A4C952F566E95B534B982951",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\checks.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\checks.txt",
+        "Length":  6357,
+        "SourceSHA256":  "A54AD4CCFC8B5E8A2E248FE04251712B0B393C152037D5C1686D039DA0F33CBD",
+        "CopySHA256":  "A54AD4CCFC8B5E8A2E248FE04251712B0B393C152037D5C1686D039DA0F33CBD",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\cli-input.cmd",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\cli-input.cmd",
+        "Length":  1616,
+        "SourceSHA256":  "043DC486CD79D3E518012F7F9452DFB34FF9845A4D86FD14AA2069DA603819D7",
+        "CopySHA256":  "043DC486CD79D3E518012F7F9452DFB34FF9845A4D86FD14AA2069DA603819D7",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\cli-shown-0.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\cli-shown-0.txt",
+        "Length":  18,
+        "SourceSHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "CopySHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\cli-shown-1.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\cli-shown-1.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\cli-shown-2.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\cli-shown-2.txt",
+        "Length":  237,
+        "SourceSHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "CopySHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\cli-shown-3.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\cli-shown-3.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\cli-shown-4.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\cli-shown-4.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\cli-shown-5.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\cli-shown-5.txt",
+        "Length":  231,
+        "SourceSHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "CopySHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\cli-stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\cli-stderr.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\cli-stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\cli-stdout.txt",
+        "Length":  1321,
+        "SourceSHA256":  "4EE777388EE95FC739B2BB897AAA4E85795222732700E7C1FB6B083AF31EB583",
+        "CopySHA256":  "4EE777388EE95FC739B2BB897AAA4E85795222732700E7C1FB6B083AF31EB583",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\shown-0.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\shown-0.txt",
+        "Length":  18,
+        "SourceSHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "CopySHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\shown-1.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\shown-1.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\shown-2.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\shown-2.txt",
+        "Length":  237,
+        "SourceSHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "CopySHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\shown-3.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\shown-3.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\shown-4.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\shown-4.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\shown-5.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\shown-5.txt",
+        "Length":  231,
+        "SourceSHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "CopySHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\stderr.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\stdout.txt",
+        "Length":  1008,
+        "SourceSHA256":  "E6312DB643CAB4C1898312B3F206A4A813C87033BCFC96ED697CFB3FEE3BF9C1",
+        "CopySHA256":  "E6312DB643CAB4C1898312B3F206A4A813C87033BCFC96ED697CFB3FEE3BF9C1",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\typed-shown-0.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\typed-shown-0.txt",
+        "Length":  18,
+        "SourceSHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "CopySHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\typed-shown-1.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\typed-shown-1.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\typed-shown-2.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\typed-shown-2.txt",
+        "Length":  237,
+        "SourceSHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "CopySHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\typed-shown-3.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\typed-shown-3.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\typed-shown-4.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\typed-shown-4.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\typed-shown-5.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\typed-shown-5.txt",
+        "Length":  231,
+        "SourceSHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "CopySHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\typed-stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\typed-stderr.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\typed-stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\typed-stdout.txt",
+        "Length":  1008,
+        "SourceSHA256":  "E6312DB643CAB4C1898312B3F206A4A813C87033BCFC96ED697CFB3FEE3BF9C1",
+        "CopySHA256":  "E6312DB643CAB4C1898312B3F206A4A813C87033BCFC96ED697CFB3FEE3BF9C1",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\viewport-0.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\viewport-0.png",
+        "Length":  12806,
+        "SourceSHA256":  "E543E7467882A21D4478057BF6548EF0665568DAF66C249BECCFDF9E019205A8",
+        "CopySHA256":  "E543E7467882A21D4478057BF6548EF0665568DAF66C249BECCFDF9E019205A8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\viewport-1.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\viewport-1.png",
+        "Length":  14682,
+        "SourceSHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "CopySHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\viewport-2.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\viewport-2.png",
+        "Length":  14682,
+        "SourceSHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "CopySHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\viewport-3.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\viewport-3.png",
+        "Length":  14682,
+        "SourceSHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "CopySHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\viewport-4.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\viewport-4.png",
+        "Length":  14682,
+        "SourceSHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "CopySHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\viewport-5.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\viewport-5.png",
+        "Length":  14682,
+        "SourceSHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "CopySHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-serial\\display-entry\\window.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\serial\\display-entry\\window.png",
+        "Length":  155145,
+        "SourceSHA256":  "8C89180DAF5C673078E7F9AC54FC18FFDDFC8B95A4C952F566E95B534B982951",
+        "CopySHA256":  "8C89180DAF5C673078E7F9AC54FC18FFDDFC8B95A4C952F566E95B534B982951",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\camera-commands\\body-free.fe",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\camera-commands\\body-free.fe",
+        "Length":  524,
+        "SourceSHA256":  "96A190B2FAF5D6B0AA8FB4D9B6FAEC9B4C90462F98A9CBBA88771383673BCD91",
+        "CopySHA256":  "96A190B2FAF5D6B0AA8FB4D9B6FAEC9B4C90462F98A9CBBA88771383673BCD91",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\camera-commands\\checks.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\camera-commands\\checks.txt",
+        "Length":  10442,
+        "SourceSHA256":  "F16420ADAC83B1BCA8C3628786F4102E2604F44BB5C02B088E653FA693825C24",
+        "CopySHA256":  "F16420ADAC83B1BCA8C3628786F4102E2604F44BB5C02B088E653FA693825C24",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\camera-commands\\stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\camera-commands\\stderr.txt",
+        "Length":  125,
+        "SourceSHA256":  "A74213DE76F379074084FD40F45E0E4FA03ECEBCEEA9A3B9D459D21BB6DFBAA2",
+        "CopySHA256":  "A74213DE76F379074084FD40F45E0E4FA03ECEBCEEA9A3B9D459D21BB6DFBAA2",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\camera-commands\\stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\camera-commands\\stdout.txt",
+        "Length":  3051,
+        "SourceSHA256":  "7A42C0FCD98ABD97FD37C673613E8444259A0F33BC9B0579EAB8A7CDC7BA6E0D",
+        "CopySHA256":  "7A42C0FCD98ABD97FD37C673613E8444259A0F33BC9B0579EAB8A7CDC7BA6E0D",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\camera-commands\\typed-stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\camera-commands\\typed-stderr.txt",
+        "Length":  125,
+        "SourceSHA256":  "A74213DE76F379074084FD40F45E0E4FA03ECEBCEEA9A3B9D459D21BB6DFBAA2",
+        "CopySHA256":  "A74213DE76F379074084FD40F45E0E4FA03ECEBCEEA9A3B9D459D21BB6DFBAA2",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\camera-commands\\typed-stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\camera-commands\\typed-stdout.txt",
+        "Length":  2239,
+        "SourceSHA256":  "B41BC72D37CFC1E42AB443C022783E9298E8AD72774BC97B086D175F4619D3A5",
+        "CopySHA256":  "B41BC72D37CFC1E42AB443C022783E9298E8AD72774BC97B086D175F4619D3A5",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\camera-commands\\window.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\camera-commands\\window.png",
+        "Length":  167432,
+        "SourceSHA256":  "F56C07B4513182360B1D3BCCB6118929D7EA8F8A80AA0AD14AA41609D69998B9",
+        "CopySHA256":  "F56C07B4513182360B1D3BCCB6118929D7EA8F8A80AA0AD14AA41609D69998B9",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-backend\\checks.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-backend\\checks.txt",
+        "Length":  4466,
+        "SourceSHA256":  "7E90512709D4D027923611285159F29D1D1C64DA214FC8FB94FDDA9683D23254",
+        "CopySHA256":  "7E90512709D4D027923611285159F29D1D1C64DA214FC8FB94FDDA9683D23254",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-backend\\interpreter-values.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-backend\\interpreter-values.txt",
+        "Length":  54,
+        "SourceSHA256":  "65FEB54FCC2EF5CFB0969459619B1AE24FBFB1F29E0F52393DB966EC27500360",
+        "CopySHA256":  "65FEB54FCC2EF5CFB0969459619B1AE24FBFB1F29E0F52393DB966EC27500360",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-backend\\period-values.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-backend\\period-values.txt",
+        "Length":  36,
+        "SourceSHA256":  "FFA51B3139DB314404B26D37D0E9C7B15D12A3995ADC15D24B75EC5084A14C1E",
+        "CopySHA256":  "FFA51B3139DB314404B26D37D0E9C7B15D12A3995ADC15D24B75EC5084A14C1E",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-backend\\stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-backend\\stderr.txt",
+        "Length":  604,
+        "SourceSHA256":  "377FED6ED93C57D0323824D428CB8514EB02535D3736B1F14EB2C28195AA8D2D",
+        "CopySHA256":  "377FED6ED93C57D0323824D428CB8514EB02535D3736B1F14EB2C28195AA8D2D",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-backend\\stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-backend\\stdout.txt",
+        "Length":  3658,
+        "SourceSHA256":  "2E391452B23E36B65C4AF091E07F222B04BBA66AB66043267926C41E884BB599",
+        "CopySHA256":  "2E391452B23E36B65C4AF091E07F222B04BBA66AB66043267926C41E884BB599",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-backend\\transform-values.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-backend\\transform-values.txt",
+        "Length":  6,
+        "SourceSHA256":  "3C7DA9432BFAAFF4E7A04F01D5A9F027B011436A5FC4050D47649793666983F8",
+        "CopySHA256":  "3C7DA9432BFAAFF4E7A04F01D5A9F027B011436A5FC4050D47649793666983F8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-backend\\transforms.fe",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-backend\\transforms.fe",
+        "Length":  1376,
+        "SourceSHA256":  "7C15B1692508056AC5E30075FB94AF9FB49E7A1F16377466FD2D4C82B33CE521",
+        "CopySHA256":  "7C15B1692508056AC5E30075FB94AF9FB49E7A1F16377466FD2D4C82B33CE521",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-backend\\typed-stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-backend\\typed-stderr.txt",
+        "Length":  604,
+        "SourceSHA256":  "377FED6ED93C57D0323824D428CB8514EB02535D3736B1F14EB2C28195AA8D2D",
+        "CopySHA256":  "377FED6ED93C57D0323824D428CB8514EB02535D3736B1F14EB2C28195AA8D2D",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-backend\\typed-stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-backend\\typed-stdout.txt",
+        "Length":  2832,
+        "SourceSHA256":  "2451C9994F39CB0909BCCDC5A55B17345008AD1EFDB59B0979E9C955024D2E59",
+        "CopySHA256":  "2451C9994F39CB0909BCCDC5A55B17345008AD1EFDB59B0979E9C955024D2E59",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-backend\\window.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-backend\\window.png",
+        "Length":  167410,
+        "SourceSHA256":  "B47D626DC49A9D3E04B6D2871DBEB1A36F1D2CB46038F1DA30628C045DA5644B",
+        "CopySHA256":  "B47D626DC49A9D3E04B6D2871DBEB1A36F1D2CB46038F1DA30628C045DA5644B",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\checks.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\checks.txt",
+        "Length":  6357,
+        "SourceSHA256":  "A54AD4CCFC8B5E8A2E248FE04251712B0B393C152037D5C1686D039DA0F33CBD",
+        "CopySHA256":  "A54AD4CCFC8B5E8A2E248FE04251712B0B393C152037D5C1686D039DA0F33CBD",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\cli-input.cmd",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\cli-input.cmd",
+        "Length":  1652,
+        "SourceSHA256":  "58192DAA52C315CDC99D6DAFA898BD9A81BD9D95D8B90AB99187D961D393602A",
+        "CopySHA256":  "58192DAA52C315CDC99D6DAFA898BD9A81BD9D95D8B90AB99187D961D393602A",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\cli-shown-0.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\cli-shown-0.txt",
+        "Length":  18,
+        "SourceSHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "CopySHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\cli-shown-1.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\cli-shown-1.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\cli-shown-2.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\cli-shown-2.txt",
+        "Length":  237,
+        "SourceSHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "CopySHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\cli-shown-3.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\cli-shown-3.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\cli-shown-4.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\cli-shown-4.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\cli-shown-5.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\cli-shown-5.txt",
+        "Length":  231,
+        "SourceSHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "CopySHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\cli-stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\cli-stderr.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\cli-stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\cli-stdout.txt",
+        "Length":  1321,
+        "SourceSHA256":  "4EE777388EE95FC739B2BB897AAA4E85795222732700E7C1FB6B083AF31EB583",
+        "CopySHA256":  "4EE777388EE95FC739B2BB897AAA4E85795222732700E7C1FB6B083AF31EB583",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\shown-0.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\shown-0.txt",
+        "Length":  18,
+        "SourceSHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "CopySHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\shown-1.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\shown-1.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\shown-2.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\shown-2.txt",
+        "Length":  237,
+        "SourceSHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "CopySHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\shown-3.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\shown-3.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\shown-4.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\shown-4.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\shown-5.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\shown-5.txt",
+        "Length":  231,
+        "SourceSHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "CopySHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\stderr.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\stdout.txt",
+        "Length":  1008,
+        "SourceSHA256":  "E6312DB643CAB4C1898312B3F206A4A813C87033BCFC96ED697CFB3FEE3BF9C1",
+        "CopySHA256":  "E6312DB643CAB4C1898312B3F206A4A813C87033BCFC96ED697CFB3FEE3BF9C1",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\typed-shown-0.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\typed-shown-0.txt",
+        "Length":  18,
+        "SourceSHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "CopySHA256":  "D2836CA8A6C595B054371832038628F61F1A43FA1A43BDFB48BAEA808E4BAB50",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\typed-shown-1.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\typed-shown-1.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\typed-shown-2.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\typed-shown-2.txt",
+        "Length":  237,
+        "SourceSHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "CopySHA256":  "2E27A69D9B6719028142E4EB280DC5850B0576AB3A00856428050B9699AB5C82",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\typed-shown-3.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\typed-shown-3.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\typed-shown-4.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\typed-shown-4.txt",
+        "Length":  213,
+        "SourceSHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "CopySHA256":  "830C6A5A692543D3BD51AB998688EFDCC1B736D17242C520F9625F829195EC39",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\typed-shown-5.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\typed-shown-5.txt",
+        "Length":  231,
+        "SourceSHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "CopySHA256":  "9E7C1FA40133CB4FD9AE5285EFF54B095004E9612A7722A919370122FB34F5CE",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\typed-stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\typed-stderr.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\typed-stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\typed-stdout.txt",
+        "Length":  1008,
+        "SourceSHA256":  "E6312DB643CAB4C1898312B3F206A4A813C87033BCFC96ED697CFB3FEE3BF9C1",
+        "CopySHA256":  "E6312DB643CAB4C1898312B3F206A4A813C87033BCFC96ED697CFB3FEE3BF9C1",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\viewport-0.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\viewport-0.png",
+        "Length":  12806,
+        "SourceSHA256":  "E543E7467882A21D4478057BF6548EF0665568DAF66C249BECCFDF9E019205A8",
+        "CopySHA256":  "E543E7467882A21D4478057BF6548EF0665568DAF66C249BECCFDF9E019205A8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\viewport-1.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\viewport-1.png",
+        "Length":  14682,
+        "SourceSHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "CopySHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\viewport-2.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\viewport-2.png",
+        "Length":  14682,
+        "SourceSHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "CopySHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\viewport-3.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\viewport-3.png",
+        "Length":  14682,
+        "SourceSHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "CopySHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\viewport-4.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\viewport-4.png",
+        "Length":  14682,
+        "SourceSHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "CopySHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\viewport-5.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\viewport-5.png",
+        "Length":  14682,
+        "SourceSHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "CopySHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-entry\\window.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-entry\\window.png",
+        "Length":  155145,
+        "SourceSHA256":  "8C89180DAF5C673078E7F9AC54FC18FFDDFC8B95A4C952F566E95B534B982951",
+        "CopySHA256":  "8C89180DAF5C673078E7F9AC54FC18FFDDFC8B95A4C952F566E95B534B982951",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-text\\before.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-text\\before.png",
+        "Length":  14682,
+        "SourceSHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "CopySHA256":  "02C1CFCFBD4BA9837E901DE138BADA9C6CC5E3A85F210D236C0CA0635A544DE8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-text\\caption.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-text\\caption.png",
+        "Length":  21324,
+        "SourceSHA256":  "27BC03B336C297D1C07D9007E4996D012FB6988DE08B807DE54712C88132D7B9",
+        "CopySHA256":  "27BC03B336C297D1C07D9007E4996D012FB6988DE08B807DE54712C88132D7B9",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-text\\checks.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-text\\checks.txt",
+        "Length":  5657,
+        "SourceSHA256":  "D297F09D4A8C02B7932AC3A616C111A13829F0E312944125A92AC23B692EE13B",
+        "CopySHA256":  "D297F09D4A8C02B7932AC3A616C111A13829F0E312944125A92AC23B692EE13B",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-text\\deleted.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-text\\deleted.png",
+        "Length":  16172,
+        "SourceSHA256":  "68B38023A6D6F4B9B49A0AC514F5BDA550E3FFD22C2225A0F75DF8E3113DD9A2",
+        "CopySHA256":  "68B38023A6D6F4B9B49A0AC514F5BDA550E3FFD22C2225A0F75DF8E3113DD9A2",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-text\\green.map",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-text\\green.map",
+        "Length":  8,
+        "SourceSHA256":  "C599325DE6373B90181705169530B2A8F8C6EDEF9B23D6D8B4CE8BFD6417F77C",
+        "CopySHA256":  "C599325DE6373B90181705169530B2A8F8C6EDEF9B23D6D8B4CE8BFD6417F77C",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-text\\red.map",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-text\\red.map",
+        "Length":  8,
+        "SourceSHA256":  "5EF06E99A5FE8E0178DD8A13975736BA0EB6B0FC150A913D7816003D0E97B44E",
+        "CopySHA256":  "5EF06E99A5FE8E0178DD8A13975736BA0EB6B0FC150A913D7816003D0E97B44E",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-text\\rotated.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-text\\rotated.png",
+        "Length":  22975,
+        "SourceSHA256":  "8C3521CA78141D7C28C7CB8DE5284974EADAFCB33BD9B73D2AAC7FB202E65317",
+        "CopySHA256":  "8C3521CA78141D7C28C7CB8DE5284974EADAFCB33BD9B73D2AAC7FB202E65317",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-text\\stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-text\\stderr.txt",
+        "Length":  200,
+        "SourceSHA256":  "9CB58549FB41492759D3A30B28D0930A6DF56527D89C6329FBDE4D2290063E16",
+        "CopySHA256":  "9CB58549FB41492759D3A30B28D0930A6DF56527D89C6329FBDE4D2290063E16",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-text\\stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-text\\stdout.txt",
+        "Length":  1834,
+        "SourceSHA256":  "557FFB843DF162AFC6C9F411EA54E3B49EBAA0375BD80FE1A41EED112A6D3C82",
+        "CopySHA256":  "557FFB843DF162AFC6C9F411EA54E3B49EBAA0375BD80FE1A41EED112A6D3C82",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-text\\typed-stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-text\\typed-stderr.txt",
+        "Length":  200,
+        "SourceSHA256":  "9CB58549FB41492759D3A30B28D0930A6DF56527D89C6329FBDE4D2290063E16",
+        "CopySHA256":  "9CB58549FB41492759D3A30B28D0930A6DF56527D89C6329FBDE4D2290063E16",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-text\\typed-stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-text\\typed-stdout.txt",
+        "Length":  1834,
+        "SourceSHA256":  "557FFB843DF162AFC6C9F411EA54E3B49EBAA0375BD80FE1A41EED112A6D3C82",
+        "CopySHA256":  "557FFB843DF162AFC6C9F411EA54E3B49EBAA0375BD80FE1A41EED112A6D3C82",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\display-text\\window.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\display-text\\window.png",
+        "Length":  158043,
+        "SourceSHA256":  "0493235C7FEB78BC8561F9470C3125CF3F8AF0CF520DFE9BC3C232B40E44ABA5",
+        "CopySHA256":  "0493235C7FEB78BC8561F9470C3125CF3F8AF0CF520DFE9BC3C232B40E44ABA5",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\external-io\\checks.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\external-io\\checks.txt",
+        "Length":  3100,
+        "SourceSHA256":  "6FF79A47537EAF6119D7EC5E10C51A1420AF02FBD3B58BD5816F756528CCFAB9",
+        "CopySHA256":  "6FF79A47537EAF6119D7EC5E10C51A1420AF02FBD3B58BD5816F756528CCFAB9",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\external-io\\stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\external-io\\stderr.txt",
+        "Length":  19,
+        "SourceSHA256":  "488B0571CE9AE3AC9CC201E6121C80529AFA4244E9D211819E6D7B0A7B4A2F9C",
+        "CopySHA256":  "488B0571CE9AE3AC9CC201E6121C80529AFA4244E9D211819E6D7B0A7B4A2F9C",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\external-io\\stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\external-io\\stdout.txt",
+        "Length":  1895,
+        "SourceSHA256":  "A939D3BB1DC653BAC9FFC8D31D23A006B67CD3771A5364DFA79491C16440ACCC",
+        "CopySHA256":  "A939D3BB1DC653BAC9FFC8D31D23A006B67CD3771A5364DFA79491C16440ACCC",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\external-io\\typed-stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\external-io\\typed-stderr.txt",
+        "Length":  247,
+        "SourceSHA256":  "F1B76EA5C30C4EB22DBC664FAD79CC4CA27836F754EA905F12B50C6AEA1707D2",
+        "CopySHA256":  "F1B76EA5C30C4EB22DBC664FAD79CC4CA27836F754EA905F12B50C6AEA1707D2",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\external-io\\typed-stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\external-io\\typed-stdout.txt",
+        "Length":  1786,
+        "SourceSHA256":  "A4FE5008687A958FECF6C66E3B596DF4B1C8BC0496B38A412F7648F4E5556CC5",
+        "CopySHA256":  "A4FE5008687A958FECF6C66E3B596DF4B1C8BC0496B38A412F7648F4E5556CC5",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\external-io\\window.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\external-io\\window.png",
+        "Length":  156980,
+        "SourceSHA256":  "662FA4AB3BFCCA68515350F2666FFC1F329361D1BC4279CFA364413C626B5BD8",
+        "CopySHA256":  "662FA4AB3BFCCA68515350F2666FFC1F329361D1BC4279CFA364413C626B5BD8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\checks.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\checks.txt",
+        "Length":  8988,
+        "SourceSHA256":  "105FAF76BA5213BE89AAB000DF8C0CC2943BEE1B54A361A8A1A87F4B0B558718",
+        "CopySHA256":  "105FAF76BA5213BE89AAB000DF8C0CC2943BEE1B54A361A8A1A87F4B0B558718",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\corpus-geometry.csv",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\corpus-geometry.csv",
+        "Length":  776,
+        "SourceSHA256":  "14599323F1DD24D1C4A275D5C5AC9E8C75CB62B6587B804C62BDE7808172F94D",
+        "CopySHA256":  "14599323F1DD24D1C4A275D5C5AC9E8C75CB62B6587B804C62BDE7808172F94D",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\merges-engine-generated.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\merges-engine-generated.txt",
+        "Length":  407,
+        "SourceSHA256":  "E626DDC29C618C6B35239C0EE16136ACA9AACF01D286BB76B22F9CCEFD155EAB",
+        "CopySHA256":  "E626DDC29C618C6B35239C0EE16136ACA9AACF01D286BB76B22F9CCEFD155EAB",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\merges-engine-handwritten.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\merges-engine-handwritten.txt",
+        "Length":  407,
+        "SourceSHA256":  "E626DDC29C618C6B35239C0EE16136ACA9AACF01D286BB76B22F9CCEFD155EAB",
+        "CopySHA256":  "E626DDC29C618C6B35239C0EE16136ACA9AACF01D286BB76B22F9CCEFD155EAB",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\merges-generated.cmd",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\merges-generated.cmd",
+        "Length":  1503,
+        "SourceSHA256":  "7160FA48A067CA7E815B0215C9BA8586A830A8F0E1545B848000B101E33F5244",
+        "CopySHA256":  "7160FA48A067CA7E815B0215C9BA8586A830A8F0E1545B848000B101E33F5244",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\merges-generated.cmd-cli.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\merges-generated.cmd-cli.txt",
+        "Length":  2759,
+        "SourceSHA256":  "EEAD7149B7AA4EC87984CC324423E2209B2B2B44F62B94524C936E262A4A71BF",
+        "CopySHA256":  "EEAD7149B7AA4EC87984CC324423E2209B2B2B44F62B94524C936E262A4A71BF",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\merges.cmd",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\merges.cmd",
+        "Length":  579,
+        "SourceSHA256":  "57548CF72CB0F53F188D8AFF0361F867C07AD78CF63A748B1A84C50BF7109149",
+        "CopySHA256":  "57548CF72CB0F53F188D8AFF0361F867C07AD78CF63A748B1A84C50BF7109149",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\merges.cmd-cli.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\merges.cmd-cli.txt",
+        "Length":  1585,
+        "SourceSHA256":  "CC2C70300388B8637D4B3E7FBB59B32A4C48E32C0E408D42DFB92F15D892F177",
+        "CopySHA256":  "CC2C70300388B8637D4B3E7FBB59B32A4C48E32C0E408D42DFB92F15D892F177",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\plates.fe",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\plates.fe",
+        "Length":  472,
+        "SourceSHA256":  "3B525EA83CE187DF08B0B5C3E92018B4F9FDBF59188F803B26F4DE3EEB509121",
+        "CopySHA256":  "3B525EA83CE187DF08B0B5C3E92018B4F9FDBF59188F803B26F4DE3EEB509121",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\stderr.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\stdout.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\visual.cmd",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\visual.cmd",
+        "Length":  382,
+        "SourceSHA256":  "5E85AF1AA4E0A237D2463D622EF13A69F6D3673511887A8D003843134F54773C",
+        "CopySHA256":  "5E85AF1AA4E0A237D2463D622EF13A69F6D3673511887A8D003843134F54773C",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\wraps-engine-generated.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\wraps-engine-generated.txt",
+        "Length":  514,
+        "SourceSHA256":  "AC915DD6A1C85C349C3D735376BADBBA574EC575380A68F1BAFA6A6D5F0F4039",
+        "CopySHA256":  "AC915DD6A1C85C349C3D735376BADBBA574EC575380A68F1BAFA6A6D5F0F4039",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\wraps-engine-handwritten.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\wraps-engine-handwritten.txt",
+        "Length":  514,
+        "SourceSHA256":  "AC915DD6A1C85C349C3D735376BADBBA574EC575380A68F1BAFA6A6D5F0F4039",
+        "CopySHA256":  "AC915DD6A1C85C349C3D735376BADBBA574EC575380A68F1BAFA6A6D5F0F4039",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\wraps-generated.cmd",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\wraps-generated.cmd",
+        "Length":  2032,
+        "SourceSHA256":  "95A05E1ED64BBACE6398BB48F1F75E94591421A00BE65875496B1ECF32EA999A",
+        "CopySHA256":  "95A05E1ED64BBACE6398BB48F1F75E94591421A00BE65875496B1ECF32EA999A",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\wraps-generated.cmd-cli.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\wraps-generated.cmd-cli.txt",
+        "Length":  3647,
+        "SourceSHA256":  "099069B114E2D545E55CFC9CBD68B141EE0C2EFA1C9CAAF87140CACFC63C047F",
+        "CopySHA256":  "099069B114E2D545E55CFC9CBD68B141EE0C2EFA1C9CAAF87140CACFC63C047F",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\wraps.cmd",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\wraps.cmd",
+        "Length":  692,
+        "SourceSHA256":  "611FA886CE58A2A9613F7933D7F68F23CB12FE898ECE1FEA6DAC8A5D19FCC05D",
+        "CopySHA256":  "611FA886CE58A2A9613F7933D7F68F23CB12FE898ECE1FEA6DAC8A5D19FCC05D",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\geometry-calls\\wraps.cmd-cli.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\geometry-calls\\wraps.cmd-cli.txt",
+        "Length":  1983,
+        "SourceSHA256":  "0AD06896182B35C06B3BC150FA87E8CA7FA3BEF0963D8B253F25AFFD5D1DF1B6",
+        "CopySHA256":  "0AD06896182B35C06B3BC150FA87E8CA7FA3BEF0963D8B253F25AFFD5D1DF1B6",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\runtime-commands\\active-generated.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\runtime-commands\\active-generated.txt",
+        "Length":  260,
+        "SourceSHA256":  "1F0140FD69F0722A783D4E09FE704B4113EAE30B24FDC0AE16F05C804D37B3DB",
+        "CopySHA256":  "1F0140FD69F0722A783D4E09FE704B4113EAE30B24FDC0AE16F05C804D37B3DB",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\runtime-commands\\checks.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\runtime-commands\\checks.txt",
+        "Length":  4936,
+        "SourceSHA256":  "957D666B84EE8BAA93C1C2C136C66CD2D940A5432A5E9543F3CCC1024F69BF8A",
+        "CopySHA256":  "957D666B84EE8BAA93C1C2C136C66CD2D940A5432A5E9543F3CCC1024F69BF8A",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\runtime-commands\\corpus-runtime.csv",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\runtime-commands\\corpus-runtime.csv",
+        "Length":  910,
+        "SourceSHA256":  "B913B650080824DDD070BDD064EB8A1DF05680AF10AB773D8295FA2F9B099A3A",
+        "CopySHA256":  "B913B650080824DDD070BDD064EB8A1DF05680AF10AB773D8295FA2F9B099A3A",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\runtime-commands\\engine-handwritten.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\runtime-commands\\engine-handwritten.txt",
+        "Length":  260,
+        "SourceSHA256":  "1F0140FD69F0722A783D4E09FE704B4113EAE30B24FDC0AE16F05C804D37B3DB",
+        "CopySHA256":  "1F0140FD69F0722A783D4E09FE704B4113EAE30B24FDC0AE16F05C804D37B3DB",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\runtime-commands\\generated.cmd",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\runtime-commands\\generated.cmd",
+        "Length":  3382,
+        "SourceSHA256":  "915F5211CF662190096D23FFE3266EF1C8B2C2A1C628A69076A6E62FCB51BF36",
+        "CopySHA256":  "915F5211CF662190096D23FFE3266EF1C8B2C2A1C628A69076A6E62FCB51BF36",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\runtime-commands\\generated.cmd-cli.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\runtime-commands\\generated.cmd-cli.txt",
+        "Length":  6886,
+        "SourceSHA256":  "C360EFF563051D6AD5840C5C48B1268B15C34D234985C86D3FE72EA3C14E4ADC",
+        "CopySHA256":  "C360EFF563051D6AD5840C5C48B1268B15C34D234985C86D3FE72EA3C14E4ADC",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\runtime-commands\\handwritten.cmd",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\runtime-commands\\handwritten.cmd",
+        "Length":  1074,
+        "SourceSHA256":  "81E1971591952E8852B78F6F71144CD1561346AA5E697416B442962FA0E0EE6E",
+        "CopySHA256":  "81E1971591952E8852B78F6F71144CD1561346AA5E697416B442962FA0E0EE6E",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\runtime-commands\\handwritten.cmd-cli.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\runtime-commands\\handwritten.cmd-cli.txt",
+        "Length":  3996,
+        "SourceSHA256":  "BC142F6388C657609B47591C899EE6CC4A6C9EA34A00E838E9F53A8CEF8C8986",
+        "CopySHA256":  "BC142F6388C657609B47591C899EE6CC4A6C9EA34A00E838E9F53A8CEF8C8986",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\runtime-commands\\stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\runtime-commands\\stderr.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\runtime-commands\\stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\runtime-commands\\stdout.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\runtime-commands\\visual.cmd",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\runtime-commands\\visual.cmd",
+        "Length":  692,
+        "SourceSHA256":  "EA8CF53A7ECDEF26DA255E7BA01FECA5995C9B231004B3BE41AF3A1F59C8E45A",
+        "CopySHA256":  "EA8CF53A7ECDEF26DA255E7BA01FECA5995C9B231004B3BE41AF3A1F59C8E45A",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\transform-definitions\\checks.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\transform-definitions\\checks.txt",
+        "Length":  8493,
+        "SourceSHA256":  "3959A52EF435CD596949D12AEE1842439F5899029D980E89757D99F76A56B027",
+        "CopySHA256":  "3959A52EF435CD596949D12AEE1842439F5899029D980E89757D99F76A56B027",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\transform-definitions\\corpus-transforms.csv",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\transform-definitions\\corpus-transforms.csv",
+        "Length":  806,
+        "SourceSHA256":  "6D8A93013DA017C91200A354FD4E9276469EF850C868DA7C05F55AD1812B5733",
+        "CopySHA256":  "6D8A93013DA017C91200A354FD4E9276469EF850C868DA7C05F55AD1812B5733",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\transform-definitions\\engine-generated.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\transform-definitions\\engine-generated.txt",
+        "Length":  866,
+        "SourceSHA256":  "BD7955CEBC6EDAA4BC126E1CDAB513051E8087EE38474235D668D6D1C34AC1A2",
+        "CopySHA256":  "BD7955CEBC6EDAA4BC126E1CDAB513051E8087EE38474235D668D6D1C34AC1A2",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\transform-definitions\\engine-handwritten.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\transform-definitions\\engine-handwritten.txt",
+        "Length":  866,
+        "SourceSHA256":  "BD7955CEBC6EDAA4BC126E1CDAB513051E8087EE38474235D668D6D1C34AC1A2",
+        "CopySHA256":  "BD7955CEBC6EDAA4BC126E1CDAB513051E8087EE38474235D668D6D1C34AC1A2",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\transform-definitions\\engine-rules.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\transform-definitions\\engine-rules.txt",
+        "Length":  2407,
+        "SourceSHA256":  "820050ABA955E3C0971942855E25CBE3D312ADAE1070C6CBE9A886F5C88BFBB4",
+        "CopySHA256":  "820050ABA955E3C0971942855E25CBE3D312ADAE1070C6CBE9A886F5C88BFBB4",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\transform-definitions\\phelanc-read-generated.cmd",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\transform-definitions\\phelanc-read-generated.cmd",
+        "Length":  2593,
+        "SourceSHA256":  "6B4C1BE2465ACBFF300B6BB72B3BE7C5418F1BF60B01CFF16A9BBA6DDB65DDA2",
+        "CopySHA256":  "6B4C1BE2465ACBFF300B6BB72B3BE7C5418F1BF60B01CFF16A9BBA6DDB65DDA2",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\transform-definitions\\state-all.dmp",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\transform-definitions\\state-all.dmp",
+        "Length":  44909,
+        "SourceSHA256":  "D021F8B741E9AAB61EE9AD0DFC402B6A28F714850D876B3E7A23E3B996487DE9",
+        "CopySHA256":  "D021F8B741E9AAB61EE9AD0DFC402B6A28F714850D876B3E7A23E3B996487DE9",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\transform-definitions\\state-dodecs.dmp",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\transform-definitions\\state-dodecs.dmp",
+        "Length":  44975,
+        "SourceSHA256":  "C49FDD73EBA8DC4A2193B0C0F76F404F71DDE6D3F587AC0E502F35EB1AFC701B",
+        "CopySHA256":  "C49FDD73EBA8DC4A2193B0C0F76F404F71DDE6D3F587AC0E502F35EB1AFC701B",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\transform-definitions\\stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\transform-definitions\\stderr.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\transform-definitions\\stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\transform-definitions\\stdout.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\transform-definitions\\transforms-generated.cmd",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\transform-definitions\\transforms-generated.cmd",
+        "Length":  2262,
+        "SourceSHA256":  "30248AA119F252512D308938F33EBF7B5E0D75FDA1C98A95236DABDB7C62D60F",
+        "CopySHA256":  "30248AA119F252512D308938F33EBF7B5E0D75FDA1C98A95236DABDB7C62D60F",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\transform-definitions\\transforms-generated.cmd-cli.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\transform-definitions\\transforms-generated.cmd-cli.txt",
+        "Length":  4856,
+        "SourceSHA256":  "36146DD79DD0A7179BD97ACB61CC8909D9263F83496AA291D3FB97B5EBE8B9B2",
+        "CopySHA256":  "36146DD79DD0A7179BD97ACB61CC8909D9263F83496AA291D3FB97B5EBE8B9B2",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\transform-definitions\\transforms.cmd",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\transform-definitions\\transforms.cmd",
+        "Length":  948,
+        "SourceSHA256":  "84940BBC3FEB49A8B8F3DCE5D85B3557D1981BBB8024CA945F77C0FF7AE8244F",
+        "CopySHA256":  "84940BBC3FEB49A8B8F3DCE5D85B3557D1981BBB8024CA945F77C0FF7AE8244F",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\transform-definitions\\transforms.cmd-cli.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\transform-definitions\\transforms.cmd-cli.txt",
+        "Length":  3174,
+        "SourceSHA256":  "3F6CEBC44A9C79E18D5ED6F7992A8BCED0E070F5AC838407C15A7D6A4908AD23",
+        "CopySHA256":  "3F6CEBC44A9C79E18D5ED6F7992A8BCED0E070F5AC838407C15A7D6A4908AD23",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-neighborhood\\transform-definitions\\visual.cmd",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\neighborhood\\transform-definitions\\visual.cmd",
+        "Length":  624,
+        "SourceSHA256":  "DE418CB2DD0AE34C83BE9008A3D029974C946F1CEF15BFC490236A0AA9233DDF",
+        "CopySHA256":  "DE418CB2DD0AE34C83BE9008A3D029974C946F1CEF15BFC490236A0AA9233DDF",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\checks.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\checks.txt",
+        "Length":  6258,
+        "SourceSHA256":  "CFAC94C1DD33F32164B8B9A08FC1910BCAFF97043269EBB81EBED0BEF3CD194C",
+        "CopySHA256":  "CFAC94C1DD33F32164B8B9A08FC1910BCAFF97043269EBB81EBED0BEF3CD194C",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\cli-chdir.out",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\cli-chdir.out",
+        "Length":  1124,
+        "SourceSHA256":  "530016D7B3B4B23BDC9DC66FC2D60F1676C35FDCEB815488E755A1203CDCE67F",
+        "CopySHA256":  "530016D7B3B4B23BDC9DC66FC2D60F1676C35FDCEB815488E755A1203CDCE67F",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\engine-stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\engine-stderr.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\engine-stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\engine-stdout.txt",
+        "Length":  18500,
+        "SourceSHA256":  "6F71A2E2AAA10BBC4D1551D602FFCAF615EBDA6EDEEEC06AF12BAF0F61A5945F",
+        "CopySHA256":  "6F71A2E2AAA10BBC4D1551D602FFCAF615EBDA6EDEEEC06AF12BAF0F61A5945F",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\exit-transcript.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\exit-transcript.txt",
+        "Length":  22172,
+        "SourceSHA256":  "864ED425C92DE0A9F8611118C936E305D2496D94B0878439A2213557A8F8B400",
+        "CopySHA256":  "864ED425C92DE0A9F8611118C936E305D2496D94B0878439A2213557A8F8B400",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\help-chdir-dialog.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\help-chdir-dialog.txt",
+        "Length":  369,
+        "SourceSHA256":  "2A4B2CB692CAAD64EADB7C8749DD844DEB4D01B98AA16B1C46BC0D36E33ABBA6",
+        "CopySHA256":  "2A4B2CB692CAAD64EADB7C8749DD844DEB4D01B98AA16B1C46BC0D36E33ABBA6",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\help-chdir-typed.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\help-chdir-typed.txt",
+        "Length":  369,
+        "SourceSHA256":  "2A4B2CB692CAAD64EADB7C8749DD844DEB4D01B98AA16B1C46BC0D36E33ABBA6",
+        "CopySHA256":  "2A4B2CB692CAAD64EADB7C8749DD844DEB4D01B98AA16B1C46BC0D36E33ABBA6",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\help-dialog.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\help-dialog.png",
+        "Length":  72994,
+        "SourceSHA256":  "B4E21D4760389C6FE2CED2E0AECAABA770A561592E0D31DE10328E0EF0D72134",
+        "CopySHA256":  "B4E21D4760389C6FE2CED2E0AECAABA770A561592E0D31DE10328E0EF0D72134",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\help-overview-dialog.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\help-overview-dialog.txt",
+        "Length":  1510,
+        "SourceSHA256":  "B5799F15BA108E70989B5BEFDA21CFAFA870D3878B173497A60B15A21AF84E9A",
+        "CopySHA256":  "B5799F15BA108E70989B5BEFDA21CFAFA870D3878B173497A60B15A21AF84E9A",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\help-overview-typed-h.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\help-overview-typed-h.txt",
+        "Length":  1510,
+        "SourceSHA256":  "B5799F15BA108E70989B5BEFDA21CFAFA870D3878B173497A60B15A21AF84E9A",
+        "CopySHA256":  "B5799F15BA108E70989B5BEFDA21CFAFA870D3878B173497A60B15A21AF84E9A",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\help-quit-dialog.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\help-quit-dialog.txt",
+        "Length":  197,
+        "SourceSHA256":  "A259A323D2FF7FF0DCC13F444D1D7B8BEC29365CDA1701DA353B44BC6C060CB9",
+        "CopySHA256":  "A259A323D2FF7FF0DCC13F444D1D7B8BEC29365CDA1701DA353B44BC6C060CB9",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\help-quit-typed.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\help-quit-typed.txt",
+        "Length":  197,
+        "SourceSHA256":  "A259A323D2FF7FF0DCC13F444D1D7B8BEC29365CDA1701DA353B44BC6C060CB9",
+        "CopySHA256":  "A259A323D2FF7FF0DCC13F444D1D7B8BEC29365CDA1701DA353B44BC6C060CB9",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\help-refine-dialog.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\help-refine-dialog.txt",
+        "Length":  968,
+        "SourceSHA256":  "C4266F36D93A9A87F64D042BF81E3613E13641536CFA2960B7C689209EF7ADE2",
+        "CopySHA256":  "C4266F36D93A9A87F64D042BF81E3613E13641536CFA2960B7C689209EF7ADE2",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\help-refine-typed.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\help-refine-typed.txt",
+        "Length":  968,
+        "SourceSHA256":  "C4266F36D93A9A87F64D042BF81E3613E13641536CFA2960B7C689209EF7ADE2",
+        "CopySHA256":  "C4266F36D93A9A87F64D042BF81E3613E13641536CFA2960B7C689209EF7ADE2",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\state-bye.json",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\state-bye.json",
+        "Length":  6359,
+        "SourceSHA256":  "0AD8C3066CCBCE1D6538DEF7789AAC7E5E62ECEFE86262FF1EC6F8CBC0B9E941",
+        "CopySHA256":  "0AD8C3066CCBCE1D6538DEF7789AAC7E5E62ECEFE86262FF1EC6F8CBC0B9E941",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\state-close-model.json",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\state-close-model.json",
+        "Length":  6359,
+        "SourceSHA256":  "0AD8C3066CCBCE1D6538DEF7789AAC7E5E62ECEFE86262FF1EC6F8CBC0B9E941",
+        "CopySHA256":  "0AD8C3066CCBCE1D6538DEF7789AAC7E5E62ECEFE86262FF1EC6F8CBC0B9E941",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\state-exit.json",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\state-exit.json",
+        "Length":  6359,
+        "SourceSHA256":  "0AD8C3066CCBCE1D6538DEF7789AAC7E5E62ECEFE86262FF1EC6F8CBC0B9E941",
+        "CopySHA256":  "0AD8C3066CCBCE1D6538DEF7789AAC7E5E62ECEFE86262FF1EC6F8CBC0B9E941",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\state-q.json",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\state-q.json",
+        "Length":  6359,
+        "SourceSHA256":  "0AD8C3066CCBCE1D6538DEF7789AAC7E5E62ECEFE86262FF1EC6F8CBC0B9E941",
+        "CopySHA256":  "0AD8C3066CCBCE1D6538DEF7789AAC7E5E62ECEFE86262FF1EC6F8CBC0B9E941",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\state-quit.json",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\state-quit.json",
+        "Length":  6359,
+        "SourceSHA256":  "0AD8C3066CCBCE1D6538DEF7789AAC7E5E62ECEFE86262FF1EC6F8CBC0B9E941",
+        "CopySHA256":  "0AD8C3066CCBCE1D6538DEF7789AAC7E5E62ECEFE86262FF1EC6F8CBC0B9E941",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\state-x.json",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\state-x.json",
+        "Length":  6359,
+        "SourceSHA256":  "0AD8C3066CCBCE1D6538DEF7789AAC7E5E62ECEFE86262FF1EC6F8CBC0B9E941",
+        "CopySHA256":  "0AD8C3066CCBCE1D6538DEF7789AAC7E5E62ECEFE86262FF1EC6F8CBC0B9E941",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\stderr.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\stdout.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\transcript.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\transcript.txt",
+        "Length":  21608,
+        "SourceSHA256":  "76ABA7582194A469F015663584B5533717E749BFD267E2568CA7EB7440CEBC47",
+        "CopySHA256":  "76ABA7582194A469F015663584B5533717E749BFD267E2568CA7EB7440CEBC47",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\unsaved.cmd",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\unsaved.cmd",
+        "Length":  8,
+        "SourceSHA256":  "ED0617166B8F2E8AFC45212D4E60372383CCD5E63743D3A523673E0D0BA1833B",
+        "CopySHA256":  "ED0617166B8F2E8AFC45212D4E60372383CCD5E63743D3A523673E0D0BA1833B",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\working-directory-dialog.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\working-directory-dialog.png",
+        "Length":  45274,
+        "SourceSHA256":  "DBCE573215BAF3879B0DBF47B9B385FD2D77D68BEEB0403B14CC9288A04754CE",
+        "CopySHA256":  "DBCE573215BAF3879B0DBF47B9B385FD2D77D68BEEB0403B14CC9288A04754CE",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session\\wd-target\\wdprobe.cmd",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session\\wd-target\\wdprobe.cmd",
+        "Length":  23,
+        "SourceSHA256":  "E571D798C6C91F36D0B51B76ED4D7986274D05E07ED13F1A72D42FC73D28A135",
+        "CopySHA256":  "E571D798C6C91F36D0B51B76ED4D7986274D05E07ED13F1A72D42FC73D28A135",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\addload-state.json",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\addload-state.json",
+        "Length":  19215,
+        "SourceSHA256":  "88BA3EB1DE98021E84674E7A730223F15B34260FC208837B940177DE2B3F99B1",
+        "CopySHA256":  "88BA3EB1DE98021E84674E7A730223F15B34260FC208837B940177DE2B3F99B1",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\checks.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\checks.txt",
+        "Length":  3971,
+        "SourceSHA256":  "363C5AD7CA8B4220903A76BD98FEABB3B881AD4FA1D62E44ED3E281CC08CFD0A",
+        "CopySHA256":  "363C5AD7CA8B4220903A76BD98FEABB3B881AD4FA1D62E44ED3E281CC08CFD0A",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\cli-permload-stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\cli-permload-stderr.txt",
+        "Length":  174,
+        "SourceSHA256":  "34905B7DB27755AABFFDB09E68EF300410E4338E379D347F5A5064A5C4CDD6BF",
+        "CopySHA256":  "34905B7DB27755AABFFDB09E68EF300410E4338E379D347F5A5064A5C4CDD6BF",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\cli-permload.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\cli-permload.txt",
+        "Length":  1069,
+        "SourceSHA256":  "C8730DF222EB64947B1C372365710A73EC05199E7F93F1618F699C7CD500C83D",
+        "CopySHA256":  "C8730DF222EB64947B1C372365710A73EC05199E7F93F1618F699C7CD500C83D",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\cli-replay-stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\cli-replay-stderr.txt",
+        "Length":  0,
+        "SourceSHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "CopySHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\cli-replay.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\cli-replay.txt",
+        "Length":  2016,
+        "SourceSHA256":  "0FA357E378707BFADD666697A61E151C976010B8C0EAAF068D0D2FAEF9EFDC40",
+        "CopySHA256":  "0FA357E378707BFADD666697A61E151C976010B8C0EAAF068D0D2FAEF9EFDC40",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\gui-F.log",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\gui-F.log",
+        "Length":  10,
+        "SourceSHA256":  "249F3B28C478EDA0C1BC4EFCB2BB6DDFC4C569BEA17762AD27810AFF539AE637",
+        "CopySHA256":  "249F3B28C478EDA0C1BC4EFCB2BB6DDFC4C569BEA17762AD27810AFF539AE637",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\gui-keystrokes.log",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\gui-keystrokes.log",
+        "Length":  42,
+        "SourceSHA256":  "D83D11379903C83F2496296A2B818877535A41FBB0324112F18B997C5AF0D4DF",
+        "CopySHA256":  "D83D11379903C83F2496296A2B818877535A41FBB0324112F18B997C5AF0D4DF",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\gui-transcript.log",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\gui-transcript.log",
+        "Length":  995,
+        "SourceSHA256":  "875A145E629D35EC221F8AFE46C0EA23D24FC96B37A9FBDF2D2B6E4EECFF0A9D",
+        "CopySHA256":  "875A145E629D35EC221F8AFE46C0EA23D24FC96B37A9FBDF2D2B6E4EECFF0A9D",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\load-state.json",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\load-state.json",
+        "Length":  18938,
+        "SourceSHA256":  "72B71E69A7D30F1A26AD7A37EB8837366C6DA5FB47934223B4B9071D1EE89028",
+        "CopySHA256":  "72B71E69A7D30F1A26AD7A37EB8837366C6DA5FB47934223B4B9071D1EE89028",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\permload-state.json",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\permload-state.json",
+        "Length":  18938,
+        "SourceSHA256":  "72B71E69A7D30F1A26AD7A37EB8837366C6DA5FB47934223B4B9071D1EE89028",
+        "CopySHA256":  "72B71E69A7D30F1A26AD7A37EB8837366C6DA5FB47934223B4B9071D1EE89028",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\read-state.json",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\read-state.json",
+        "Length":  19816,
+        "SourceSHA256":  "D93DF7A32C68A446D4084B4833749E84EC0AEDB61AF4CBD533F7A46865D9C145",
+        "CopySHA256":  "D93DF7A32C68A446D4084B4833749E84EC0AEDB61AF4CBD533F7A46865D9C145",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\stderr.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\stderr.txt",
+        "Length":  146,
+        "SourceSHA256":  "322295E65352237D5F18854040EE0B9B545D4176BC021114275F0FAB8DA7E4F3",
+        "CopySHA256":  "322295E65352237D5F18854040EE0B9B545D4176BC021114275F0FAB8DA7E4F3",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\stdout.txt",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\stdout.txt",
+        "Length":  3968,
+        "SourceSHA256":  "68EED42C3791E930591D3FB3E00D43D46E2D3FF7D929F7658FC152A7A83C4FB6",
+        "CopySHA256":  "68EED42C3791E930591D3FB3E00D43D46E2D3FF7D929F7658FC152A7A83C4FB6",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\typed-F.log",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\typed-F.log",
+        "Length":  10,
+        "SourceSHA256":  "249F3B28C478EDA0C1BC4EFCB2BB6DDFC4C569BEA17762AD27810AFF539AE637",
+        "CopySHA256":  "249F3B28C478EDA0C1BC4EFCB2BB6DDFC4C569BEA17762AD27810AFF539AE637",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\typed-keystrokes.log",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\typed-keystrokes.log",
+        "Length":  42,
+        "SourceSHA256":  "D83D11379903C83F2496296A2B818877535A41FBB0324112F18B997C5AF0D4DF",
+        "CopySHA256":  "D83D11379903C83F2496296A2B818877535A41FBB0324112F18B997C5AF0D4DF",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\typed-transcript.log",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\typed-transcript.log",
+        "Length":  997,
+        "SourceSHA256":  "8C3FCD1277FE7BB92B4245054A3AB990B5BE02DE1EF0798E42C1FDB53A8DEDD8",
+        "CopySHA256":  "8C3FCD1277FE7BB92B4245054A3AB990B5BE02DE1EF0798E42C1FDB53A8DEDD8",
+        "Equal":  true
+    },
+    {
+        "Source":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\r7-task63c-source-fix-owners\\session-files\\window.png",
+        "Copy":  "planning\\fluid\\validation\\R7-fixes\\task63c\\source-fix\\raw\\owners\\session-files\\window.png",
+        "Length":  165121,
+        "SourceSHA256":  "5B56EADC56DE0409ECB8AD57EF0B79FC5BF53AFFC49D07BAE06F589ED89AD8C3",
+        "CopySHA256":  "5B56EADC56DE0409ECB8AD57EF0B79FC5BF53AFFC49D07BAE06F589ED89AD8C3",
+        "Equal":  true
+    }
+]

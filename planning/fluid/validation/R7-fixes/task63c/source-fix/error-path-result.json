@@ -1,0 +1,24 @@
+﻿{
+    "ExpectedExit":  2,
+    "ActualExit":  2,
+    "Completed":  true,
+    "Seconds":  1.9857029,
+    "OutputIsRegularFile":  true,
+    "BeforeSHA256":  "25D01B40EE6D9A07DF797062369C39FC7CAF3B96779AA0069CBDD49971326CB0",
+    "AfterSHA256":  "25D01B40EE6D9A07DF797062369C39FC7CAF3B96779AA0069CBDD49971326CB0",
+    "OutputUnchanged":  true,
+    "ChecksFileExists":  false,
+    "EnginePath":  "C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver-engine.exe",
+    "Arguments":  [
+                      "-qwindowgeometry",
+                      "1600x960+-4000+-4000",
+                      "--engine",
+                      "C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver-engine.exe",
+                      "--model",
+                      "fe/cube.fe",
+                      "--directory",
+                      ".",
+                      "--verify-display-entry",
+                      "build-21-gui/r7-task63c-source-fix-error-output.txt"
+                  ]
+}

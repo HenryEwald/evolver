@@ -1,0 +1,71 @@
+PASS real engine ready in the real window
+PASS real window exposed off desktop
+PASS temporary directory for all engine side effects
+PASS datafile fixture has a marked read section
+PASS nested read fixtures written
+PASS independent real engine for typed equivalence
+PASS session.read: reachable manual anchor
+PASS startup.load: reachable manual anchor
+PASS session.logfile: reachable manual anchor
+PASS session.logfile_off: reachable manual anchor
+PASS session.keylogfile: reachable manual anchor
+PASS session.keylogfile_off: reachable manual anchor
+PASS Files has all four named file scopes
+PASS read: preview and manual follow scope
+PASS read: form dispatches exact preview through History
+PASS read: typed command finishes in independent engine
+PASS read: element counts and energy equal typed engine, energy 6
+PASS read keeps the interpreter's relative nested-file resolution
+PASS load: preview and manual follow scope
+PASS load: form dispatches exact preview through History
+PASS load: typed command finishes in independent engine
+PASS load: element counts and energy equal typed engine, energy 6
+PASS load: new read section runs
+PASS permload: preview and manual follow scope
+PASS permload control unavailable with the engine's published capability reason
+PASS typed permload refuses with 3364, loading nothing and changing no energy or counts
+PASS permanent-defined permload is also engine error 3364
+PASS plain CLI refuses bare and permanent-defined permload with the same 3364
+PASS addload: preview and manual follow scope
+PASS addload: form dispatches exact preview through History
+PASS addload: typed command finishes in independent engine
+PASS addload: element counts and energy equal typed engine, energy 12
+PASS addload skips the incoming read section
+PASS combined model is not presented as a single saved generator
+PASS both engines reset to cube before logging
+PASS transcript: named file and manual controls
+PASS transcript: Start control finishes
+PASS transcript: typed Start finishes
+PASS transcript: visible state follows published active flag and path
+PASS keystrokes: named file and manual controls
+PASS keystrokes: Start control finishes
+PASS keystrokes: typed Start finishes
+PASS keystrokes: visible state follows published active flag and path
+PASS both logged engines run g 5; r; g 5
+PASS logged engines final energy equal: 4.9074902777848388
+PASS rendering log state sends no extra commands
+PASS transcript: Stop control and typed Stop finish
+PASS transcript: published and visible state stopped
+PASS keystrokes: Stop control and typed Stop finish
+PASS keystrokes: published and visible state stopped
+PASS transcript log equals independent typed session (log path normalized)
+PASS keystroke logs equal byte for byte
+PASS fresh CLI starts with the keystroke log as command file
+PASS fresh CLI replays all ten energies digit for digit
+PASS transcript: failed open remains stopped despite command outcome ok
+PASS transcript: typed start updates the same visible state
+PASS transcript: control stops a log started from typed input
+PASS keystrokes: failed open remains stopped despite command outcome ok
+PASS keystrokes: typed start updates the same visible state
+PASS keystrokes: control stops a log started from typed input
+PASS Unicode spaced path appends without replacing existing bytes
+PASS F has its own named control and single.htm#F manual link
+PASS F control answers only its planned filename prompt and publishes active
+PASS typed F session answers the same engine prompt
+PASS F logs a parsed evolution command in both engines
+PASS F control and typed F stop the separate parsed-command logs
+PASS F logs match byte for byte and contain commands without output
+PASS F control refuses an existing filename before the engine can replace it
+PASS close reaches NO_MODEL
+PASS log state published without model; controls disabled at file-name prompt
+RESULT PASS (70 checks)

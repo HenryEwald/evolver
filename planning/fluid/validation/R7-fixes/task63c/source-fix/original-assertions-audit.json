@@ -1,0 +1,26 @@
+﻿[
+    {
+        "File":  "raw/red/display-entry/checks.txt",
+        "OriginalCount":  89,
+        "TotalCount":  91,
+        "OriginalChecksIdentical":  true,
+        "ActiveLifecycle":  "FAIL active engine finished before verifier returns",
+        "SecondLifecycle":  "PASS independent typed engine finished before verifier returns"
+    },
+    {
+        "File":  "raw/serial/display-entry/checks.txt",
+        "OriginalCount":  89,
+        "TotalCount":  91,
+        "OriginalChecksIdentical":  true,
+        "ActiveLifecycle":  "PASS active engine finished before verifier returns",
+        "SecondLifecycle":  "PASS independent typed engine finished before verifier returns"
+    },
+    {
+        "File":  "raw/neighborhood/display-entry/checks.txt",
+        "OriginalCount":  89,
+        "TotalCount":  91,
+        "OriginalChecksIdentical":  true,
+        "ActiveLifecycle":  "PASS active engine finished before verifier returns",
+        "SecondLifecycle":  "PASS independent typed engine finished before verifier returns"
+    }
+]
