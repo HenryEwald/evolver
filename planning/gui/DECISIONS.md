@@ -3578,3 +3578,45 @@ CSV.
 
 Consequences: The generated Program gains a Sweep section; the GUI parses its
 output for tables, plots and CSV without changing the engine or protocol.
+
+## D-189 - Euclidean plate distances and exposed-boundary crossing depth (2026-10-11)
+
+The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+adopts D-183/D-184's thin-plate and convex-partition intent. Its supplied
+half-plane estimator is incompatible with that intent: the distance from
+(1.3, 1.4) to a unit square is 0.5, while the estimator gives 0.4. At the
+centre of a square partitioned along its diagonal, crossing depth is 0.5,
+while the estimator gives zero at the internal seam.
+
+Plate distance is zero inside any convex piece and otherwise uses the nearest
+Euclidean point-to-segment distance. Crossing depth uses union inclusion for
+its sign and distance to the exposed boundary for its magnitude. Reversed
+shared edges are cancelled after splitting partial collinear overlaps, so
+partition seams and T-junctions are not free edges. Pieces are a nonoverlapping
+CCW convex partition from `convexPieces`; arbitrary overlapping polygons are
+outside this representation's contract. Generated Evolver expressions use
+the same geometry as the C++ calculations.
+
+The hand reference `vanef` combines four vanes and remains the unsigned-distance
+reference inside its tank. Its `vane_depth` is an estimator: at (0.95, -0.6)
+it gives zero at the outflow/outer-strip seam, while the exposed notch corner
+(0.85, -0.6) is 0.1 away. Future crossing validation must use the corrected
+checker and independently audit reference crossings; this does not relax the
+energy, centroid or crossing gates.
+
+The prescribed eight-corner vane outline extends the outer strip to z=0.95;
+the hand reference ends that strip at z=0.6 and starts the vent cap at z=0.95.
+These are different obstacles inside the tank. The unsigned-distance reference
+test therefore uses the exact three rectangles represented by `vanef`, while
+retaining the prescribed outline as a separate geometry fixture. Tasks 11/15
+must reconcile this geometry before claiming a reference physics PASS.
+
+The CLI rejects `real x1` as a function parameter (ERROR 3605: "Expecting
+identifier after datatype"); `x1`/`y1`/`z1` are coordinate tokens. The public
+crossing expression retains its edge-end placeholders. Generated functions
+must use `ax1`/`ay1`/`az1`/`ax2`/`ay2`/`az2` and token-safe substitution into
+that expression, as verified by the separate CLI probes. Task 10 must preserve
+this naming rule.
+
+Consequences: D-183/D-184 remain adopted. The supplied Task 6 distance and depth
+implementation is corrected with corner, internal-seam and partial-seam tests.
