@@ -3,13 +3,186 @@
 #include "vecmath.h"
 #include "units.h"
 #include "profiles.h"
+#include "revolvedprofile.h"
+#include "containment.h"
+#include "tankvolume.h"
 #include <QJsonArray>
+#include <limits>
 namespace Fluid {
+namespace {
+// For each elliptic end, the nearest admissible sphere centre lies beyond
+// s + sqrt(r^2 - rho(s)^2) on every narrow cross-section (mirrored at high).
+double domeCentreOffset(double R, double h, double r)
+{
+    if (h == 0)
+        return r;
+    const double a = R * R / (h * h);
+    const double start = h * std::sqrt(std::max(0.0, 1 - r * r / (R * R)));
+    auto bound = [&](double t) {
+        return -t + std::sqrt(std::max(0.0, r * r - R * R + a * t * t));
+    };
+    double offset = std::max(bound(start), bound(h));
+    if (a < 1) {
+        const double critical = std::sqrt(std::max(0.0, (R * R - r * r) / (a * (1 - a))));
+        if (critical >= start && critical <= h)
+            offset = std::max(offset, bound(critical));
+    }
+    return offset;
+}
+bool sphereFits(const Containment &tank, double centre, double r)
+{
+    const double tolerance = 64 * std::numeric_limits<double>::epsilon() * tank.R * tank.R;
+    if (r > tank.R || centre - r < tank.pieces.first().sFrom - tolerance / tank.R
+        || centre + r > tank.pieces.last().sTo + tolerance / tank.R)
+        return false;
+    for (const auto &piece : tank.pieces) {
+        const double lo = std::max(piece.sFrom, centre - r);
+        const double hi = std::min(piece.sTo, centre + r);
+        if (lo > hi)
+            continue;
+        const double a = piece.r2.value(2) + 1;
+        const double b = piece.r2.value(1) - 2 * centre;
+        const double c = piece.r2.value(0) - r * r + centre * centre;
+        auto gap = [&](double s) { return (a * s + b) * s + c; };
+        double minimum = std::min(gap(lo), gap(hi));
+        if (a > 0) {
+            const double critical = -b / (2 * a);
+            if (critical > lo && critical < hi)
+                minimum = std::min(minimum, gap(critical));
+        }
+        if (minimum < -tolerance)
+            return false;
+    }
+    return true;
+}
+QString domeOffsetText(const QString &aspect, const QString &q)
+{
+    const QString a = "(" + aspect + ")";
+    const QString ratio = "(" + q + ")";
+    // The end or the clamped stationary point maximizes the centre bound.
+    // Positive floors only avoid the removable flat/hemisphere singularities.
+    const QString narrow = "sqrt(maximum(0,1-" + ratio + "^2))";
+    const QString critical = "sqrt(maximum(0,1-" + ratio + "^2)*" + a
+        + "^2/maximum(1e-30," + a + "^2-1))";
+    const QString u = "minimum(1,maximum(" + narrow + "," + critical + "))";
+    return "maximum(" + ratio + "-" + a + ",-" + a + "*" + u
+        + "+sqrt(maximum(0," + ratio + "^2-1+" + u + "^2)))";
+}
+std::optional<Feature> domedFill(const FluidDesign &d, const Feature &tank, const FluidSpec &material,
+                               const QString &fractionText, bool fraction, QString *error)
+{
+    auto refuse = [&](const QString &why) -> std::optional<Feature> {
+        if (error)
+            *error = why;
+        return {};
+    };
+    if (!fraction)
+        return refuse("A closed domed tank fill requires a volume fraction");
+    Evaluator e(d);
+    QString why;
+    const auto R = e.length(tank.dims.value("radius"), &why);
+    if (!R)
+        return refuse(why);
+    const auto L = e.length(tank.dims.value("length"), &why);
+    if (!L)
+        return refuse(why);
+    const auto la = e.value(tank.dims.value("low_aspect"), &why);
+    if (!la)
+        return refuse(why);
+    const auto ha = e.value(tank.dims.value("high_aspect"), &why);
+    if (!ha)
+        return refuse(why);
+    const auto fillFraction = e.value(fractionText, &why);
+    if (!fillFraction)
+        return refuse(why);
+    const auto moments = domedTankMoments(*R, *L, *la, *ha, {}, {0, 0, 1});
+    if (!moments || !(moments->volume > 0))
+        return refuse("Domed tank must have a finite positive inner volume");
+    if (!(*fillFraction > 0 && *fillFraction < 1))
+        return refuse("Fill volume fraction must be strictly between 0 and 1");
+    const double r = std::cbrt(moments->volume * *fillFraction * 3 / (4 * M_PI));
+    if (!std::isfinite(r) || r > *R)
+        return refuse("fill shape does not fit the domed tank");
+    const double low = -*L / 2 + domeCentreOffset(*R, *la * *R, r);
+    const double high = *L / 2 - domeCentreOffset(*R, *ha * *R, r);
+    const double centre = (low + high) / 2;
+    const auto containment = domedTank({}, {0, 0, 1}, *R, *L, *la, *ha);
+    if (!std::isfinite(r) || low > high + 64 * std::numeric_limits<double>::epsilon() * *R
+        || !sphereFits(containment, centre, r))
+        return refuse("fill shape does not fit the domed tank");
+    const auto density = e.value(material.density, &why);
+    if (!density)
+        return refuse(why);
+    const auto ambient = d.ambient();
+    const auto ambientDensity = ambient ? e.value(ambient->density, &why) : std::optional<double>{};
+    if (!density || !ambientDensity)
+        return refuse(why.isEmpty() ? "Choose an ambient fluid" : why);
+    const auto ax = e.value(tank.rotationAxis.x, &why);
+    if (!ax)
+        return refuse(why);
+    const auto ay = e.value(tank.rotationAxis.y, &why);
+    if (!ay)
+        return refuse(why);
+    const auto az = e.value(tank.rotationAxis.z, &why);
+    if (!az)
+        return refuse(why);
+    const Vec3 axis{*ax, *ay, *az};
+    const auto degrees = e.value(tank.rotationDegrees, &why);
+    const double axisLength = std::hypot(axis.x, axis.y, axis.z);
+    if (!degrees || !std::isfinite(axisLength) || !(axisLength > 0))
+        return refuse("Domed tank rotation must have a nonzero axis");
+    const QString radius = tank.dims.value("radius");
+    const QString volume = "pi*(" + radius + ")^2*((" + tank.dims.value("length")
+        + ")+(2/3)*(" + radius + ")*((" + tank.dims.value("low_aspect")
+        + ")+(" + tank.dims.value("high_aspect") + ")))*(" + fractionText + ")";
+    const QString q = "((3/4)*((" + tank.dims.value("length") + ")/(" + radius
+        + ")+(2/3)*((" + tank.dims.value("low_aspect") + ")+("
+        + tank.dims.value("high_aspect") + ")))*(" + fractionText + "))^(1/3)";
+    const QString sphereRadius = "(" + radius + ")*(" + q + ")";
+    const QString centreText = "(" + radius + ")*("
+        + domeOffsetText(tank.dims.value("low_aspect"), q) + "-"
+        + domeOffsetText(tank.dims.value("high_aspect"), q) + ")/2";
+    const QString axText = "(" + tank.rotationAxis.x + ")";
+    const QString ayText = "(" + tank.rotationAxis.y + ")";
+    const QString azText = "(" + tank.rotationAxis.z + ")";
+    const QString axisNorm = "sqrt(" + axText + "^2+" + ayText + "^2+" + azText + "^2)";
+    const QString nx = "(" + axText + "/" + axisNorm + ")";
+    const QString ny = "(" + ayText + "/" + axisNorm + ")";
+    const QString nz = "(" + azText + "/" + axisNorm + ")";
+    const QString angleText = "(" + tank.rotationDegrees + ")*pi/180";
+    const QString sine = "sin(" + angleText + ")";
+    const QString cosine = "cos(" + angleText + ")";
+    const QString dx = ny + "*" + sine + "+" + nx + "*" + nz + "*(1-" + cosine + ")";
+    const QString dy = "-" + nx + "*" + sine + "+" + ny + "*" + nz + "*(1-" + cosine + ")";
+    const QString dz = cosine + "+" + nz + "^2*(1-" + cosine + ")";
+    Feature fill = tank;
+    fill.id = Authoring::newAuthorId();
+    fill.name = tank.name + " fill";
+    fill.kind = FeatureKind::Sphere;
+    fill.role = *density < *ambientDensity ? Role::Gas : Role::Liquid;
+    fill.fluid = material.id;
+    fill.dims = {{"radius", sphereRadius}, {"target_volume", volume}};
+    fill.origin = {"(" + tank.origin.x + ")+(" + dx + ")*(" + centreText + ")",
+                   "(" + tank.origin.y + ")+(" + dy + ")*(" + centreText + ")",
+                   "(" + tank.origin.z + ")+(" + dz + ")*(" + centreText + ")"};
+    fill.convex = false;
+    fill.variableOffset.clear();
+    for (const QString &expression : {fill.dims.value("radius"), fill.origin.x, fill.origin.y, fill.origin.z}) {
+        if (!e.length(expression, &why))
+            return refuse(why);
+    }
+    if (!e.value(fill.dims.value("target_volume"), &why))
+        return refuse(why);
+    return fill;
+}
+}
 std::optional<Feature> tankFill(const FluidDesign &d,const Id &id,const Id &fluid,const QString &height,bool fraction,QString *error) {
     const auto tank=d.feature(id);const auto material=d.fluid(fluid);
     auto refuse=[&](QString why)->std::optional<Feature>{if(error)*error=why;return {};};
-    if(!tank||tank->suppressed||tank->role!=Role::Wall||(tank->kind!=FeatureKind::CylinderTank&&tank->kind!=FeatureKind::BoxTank))return refuse("Choose an unsuppressed tank wall");
+    if(!tank||tank->suppressed||tank->role!=Role::Wall||(tank->kind!=FeatureKind::CylinderTank&&tank->kind!=FeatureKind::BoxTank&&tank->kind!=FeatureKind::DomedTank))return refuse("Choose an unsuppressed tank wall");
     if(!material||material->ambient)return refuse("Choose a liquid fluid");
+    if (tank->kind == FeatureKind::DomedTank)
+        return domedFill(d, *tank, *material, height, fraction, error);
     Evaluator evaluator(d);QString why;const auto maximum=evaluator.length(tank->dims.value("height"),&why);
     const auto input=fraction?evaluator.value(height,&why):evaluator.length(height,&why);
     if(!maximum||!input)return refuse(why);
@@ -40,6 +213,53 @@ static QVector<Face> boxFaces(Id id,double w,double d,double bottom,double top) 
 static Face side(Id id,int index,double radius,double bottom,double top,bool away=true) {
     Face f;f.feature=id;f.index=index;f.surface={SurfaceType::Cylinder,{0,0,0},{0,0,1},radius,0,0,0};f.loops={circle(radius,bottom),circle(radius,top)};f.outward={away?1.0:-1.0,0,0};f.outwardAway=away;return f;
 }
+static Face domeFace(Id id, int index, double R, double join, double aspect, bool low, QStringList *errors)
+{
+    const double sign = low ? -1 : 1;
+    if (aspect == 0)
+        return disk(id, index, R, join, {0, 0, -sign});
+    Face face;
+    face.feature = id;
+    face.index = index;
+    face.outward = {0, 0, -sign};
+    face.outwardAway = false;
+    face.loops = {circle(R, join, low)};
+    if (aspect == 1) {
+        face.surface = {SurfaceType::Sphere, {0, 0, join}, {0, 0, sign}, R, 0, 0, 0};
+        return face;
+    }
+    const double h = aspect * R;
+    auto section = [=](double u) {
+        const double angle = (low ? 1 - u : u) * M_PI / 2;
+        const double rho = (low ? u == 0 : u == 1) ? 0 : R * std::cos(angle);
+        return QPointF(join + sign * h * std::sin(angle), rho);
+    };
+    QVector<ProfileSegment> chain;
+    for (int i = 0; i < 64; ++i) {
+        ProfileSegment segment;
+        segment.kind = EntityKind::Line;
+        segment.a = section(double(i) / 64);
+        segment.b = section(double(i + 1) / 64);
+        chain.append(segment);
+    }
+    const auto profile = RevolvedProfile::make(chain, errors);
+    face.surface.type = SurfaceType::Revolved;
+    face.surface.axis = {0, 0, 1};
+    if (profile)
+        face.surface.profile = std::make_shared<const RevolvedProfile>(*profile);
+    face.patch = [=](double u, double v) {
+        const auto p = section(u);
+        const double angle = 2 * M_PI * v;
+        return Vec3{p.y() * std::cos(angle), p.y() * std::sin(angle), p.x()};
+    };
+    // s increases with u at both ends: du cross dv points into the tank.
+    face.patchForward = true;
+    face.patchCols = 64;
+    face.patchRows = 64;
+    face.patchWidth = M_PI / 2 * std::max(R, h);
+    face.patchHeight = 2 * M_PI * R;
+    return face;
+}
 QVector<Solid> evaluate(const FluidDesign &d,QStringList *diagnostics) {
     QStringList errors;Evaluator e(d);errors=e.diagnostics();QVector<Solid> result;
     for(const auto &f:d.features) {
@@ -54,7 +274,13 @@ QVector<Solid> evaluate(const FluidDesign &d,QStringList *diagnostics) {
         const Vec3 o{val(f.origin.x,true),val(f.origin.y,true),val(f.origin.z,true)};
         Vec3 axis{val(f.rotationAxis.x),val(f.rotationAxis.y),val(f.rotationAxis.z)};
         const double angle=val(f.rotationDegrees)*M_PI/180;
-        if(norm(axis)==0)errors.append(f.name+": rotation axis must be nonzero");else axis=unit(axis);
+        if (f.kind == FeatureKind::DomedTank) {
+            const double axisLength = std::hypot(axis.x, axis.y, axis.z);
+            if (!std::isfinite(axisLength) || !(axisLength > 0))
+                errors.append(f.name + ": rotation axis must be finite and nonzero");
+            else
+                axis = {axis.x / axisLength, axis.y / axisLength, axis.z / axisLength};
+        } else if(norm(axis)==0)errors.append(f.name+": rotation axis must be nonzero");else axis=unit(axis);
         auto rotate=[=](Vec3 p){return p*std::cos(angle)+cross(axis,p)*std::sin(angle)+axis*(dot(axis,p)*(1-std::cos(angle)));};
         Solid s;s.feature=f.id;s.role=f.role;
         if(f.role==Role::PinnedEdge&&!f.sketch.isEmpty()) {
@@ -92,6 +318,33 @@ QVector<Solid> evaluate(const FluidDesign &d,QStringList *diagnostics) {
             s.faces={disk(f.id,0,r,0,{0,0,1}),side(f.id,1,r,0,h,false),disk(f.id,2,r+t,-t,{0,0,-1}),side(f.id,3,r+t,-t,h)};
             auto top=disk(f.id,4,r+t,h,{0,0,1});top.loops.append(circle(r,h,true));s.faces.append(top);
             s.volume=M_PI*((r+t)*(r+t)*(h+t)-r*r*h);break;
+        }
+        case FeatureKind::DomedTank: {
+            const double r = dim("radius");
+            const double length = val(f.dims.value("length"), true);
+            const double lowAspect = val(f.dims.value("low_aspect"));
+            const double highAspect = val(f.dims.value("high_aspect"));
+            const double wall = val(f.dims.value("wall"), true);
+            const auto moments = domedTankMoments(r, length, lowAspect, highAspect, {}, {0, 0, 1});
+            if (!moments || !(moments->volume > 0) || !(wall >= 0) || !std::isfinite(wall)) {
+                errors.append(f.name + ": radius must be positive; length, dome aspects and wall must be finite and nonnegative");
+                break;
+            }
+            s.faces = {domeFace(f.id, 0, r, -length / 2, lowAspect, true, &errors),
+                       side(f.id, 1, r, -length / 2, length / 2, false),
+                       domeFace(f.id, 2, r, length / 2, highAspect, false, &errors)};
+            if (length == 0) {
+                auto &cylinder = s.faces[1];
+                cylinder.patch = [=](double, double v) {
+                    const double angle = 2 * M_PI * v;
+                    return Vec3{r * std::cos(angle), r * std::sin(angle), 0};
+                };
+                cylinder.patchCols = 1;
+                cylinder.patchRows = 64;
+                cylinder.patchHeight = 2 * M_PI * r;
+            }
+            s.volume = moments->volume;
+            break;
         }
         case FeatureKind::Sphere: {
             const double r=dim("radius");Face a;a.feature=f.id;a.surface={SurfaceType::Sphere,{0,0,0},{0,0,1},r,0,0,0};a.outward={0,0,1};s.faces={a};s.volume=4*M_PI*r*r*r/3;break;

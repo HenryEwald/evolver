@@ -8,7 +8,7 @@
 #include <optional>
 namespace Fluid {
 enum class CommandKind { Extrude, Revolve, Box, Cylinder, Sphere, SphericalCap, Plate, Rod, Ring, CylinderTank, BoxTank,
-    Move, Rotate, PlaceOnFace, FillTank, OffsetPlane, Axis, Measure };
+    Move, Rotate, PlaceOnFace, FillTank, OffsetPlane, Axis, Measure, DomedTank };
 struct CommandField {
     enum Type { Expression, Choice, Check, Selection };
     QString key, label, value;

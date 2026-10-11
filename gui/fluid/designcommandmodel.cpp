@@ -28,6 +28,7 @@ QString kindLabel(CommandKind kind)
     case CommandKind::Ring: return "Ring";
     case CommandKind::CylinderTank: return "Cylindrical tank";
     case CommandKind::BoxTank: return "Box tank";
+    case CommandKind::DomedTank: return "Domed tank";
     case CommandKind::Move: return "Move";
     case CommandKind::Rotate: return "Rotate";
     case CommandKind::PlaceOnFace: return "Place on face";
@@ -40,10 +41,12 @@ QString kindLabel(CommandKind kind)
 }
 bool isFeatureKind(CommandKind kind)
 {
-    return kind <= CommandKind::BoxTank;
+    return kind <= CommandKind::BoxTank || kind == CommandKind::DomedTank;
 }
 FeatureKind featureKind(CommandKind kind)
 {
+    if (kind == CommandKind::DomedTank)
+        return FeatureKind::DomedTank;
     static const FeatureKind map[] = { FeatureKind::Extrude, FeatureKind::Revolve, FeatureKind::Box, FeatureKind::Cylinder,
         FeatureKind::Sphere, FeatureKind::SphericalCap, FeatureKind::Plate, FeatureKind::Rod, FeatureKind::Ring,
         FeatureKind::CylinderTank, FeatureKind::BoxTank };
@@ -66,6 +69,11 @@ QVector<DimSpec> dimSpecs(CommandKind kind)
     case CommandKind::Plate: return { width, depth, { "thickness", "Thickness", "0.1" } };
     case CommandKind::CylinderTank: return { radius, height, wall };
     case CommandKind::BoxTank: return { width, depth, height, wall };
+    case CommandKind::DomedTank:
+        return {{"radius", "Radius", "1"}, {"length", "Cylinder length", "1.2"},
+                {"low_aspect", "Low dome height / radius", "0.5"},
+                {"high_aspect", "High dome height / radius", "0.5"},
+                {"wall", "Wall thickness", "0.05"}};
     default: return {};
     }
 }
@@ -82,7 +90,8 @@ bool hasRoleChoice(CommandKind kind)
 Role fixedRole(CommandKind kind)
 {
     switch (kind) {
-    case CommandKind::Plate: case CommandKind::CylinderTank: case CommandKind::BoxTank: return Role::Wall;
+    case CommandKind::Plate: case CommandKind::CylinderTank: case CommandKind::BoxTank:
+    case CommandKind::DomedTank: return Role::Wall;
     case CommandKind::Ring: return Role::PinnedEdge;
     default: return Role::Liquid;
     }
@@ -140,7 +149,7 @@ void appendCommon(QVector<Field> &out, CommandKind kind, const FluidDesign &d, c
     }
     const QString fluid = e && !e->fluid.isEmpty() ? fluidNameFor(d, e->fluid) : defaultFluidName(d);
     if (kind != CommandKind::Plate && kind != CommandKind::CylinderTank && kind != CommandKind::BoxTank
-        && kind != CommandKind::Ring) {
+        && kind != CommandKind::Ring && kind != CommandKind::DomedTank) {
         out.append(field("fluid", "Fluid", fluid, Field::Choice, fluidNames(d)));
     }
 }
@@ -315,7 +324,7 @@ std::optional<FluidDesign> applyFeature(const FluidDesign &d, CommandKind kind, 
     const Evaluator evaluator(d);
     for (const auto &spec : dimSpecs(kind)) {
         const QString text = v.get(spec.key);
-        const bool length = spec.key != "contact_angle";
+        const bool length = spec.key != "contact_angle" && spec.key != "low_aspect" && spec.key != "high_aspect";
         if (!checkExpression(evaluator, spec.label, text, length, &reason)) {
             return refuse(why, reason);
         }

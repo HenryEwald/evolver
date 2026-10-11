@@ -229,6 +229,8 @@ target_sources(evolver-gui-unit PRIVATE fluid/paramwall.cpp tests/test_paramwall
 # PT1 exact closed-container level sets (D-181)
 target_sources(evolver-gui PRIVATE fluid/containment.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/containment.cpp tests/test_containment.cpp)
+target_sources(evolver-gui PRIVATE fluid/tankvolume.cpp)
+target_sources(evolver-gui-unit PRIVATE fluid/tankvolume.cpp tests/test_tankvolume.cpp)
 target_sources(evolver-gui-unit PRIVATE tests/test_wallrepresentation.cpp)
 target_sources(evolver-gui PRIVATE fluid/wallrepresentation.cpp)
 target_sources(evolver-gui-unit PRIVATE fluid/wallrepresentation.cpp)

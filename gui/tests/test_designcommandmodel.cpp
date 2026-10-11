@@ -64,7 +64,8 @@ UNIT_SUITE(designCommandModel) {
         { CommandKind::Sphere, FeatureKind::Sphere, Role::Liquid }, { CommandKind::SphericalCap, FeatureKind::SphericalCap, Role::Liquid },
         { CommandKind::Plate, FeatureKind::Plate, Role::Wall }, { CommandKind::Rod, FeatureKind::Rod, Role::Liquid },
         { CommandKind::Ring, FeatureKind::Ring, Role::PinnedEdge }, { CommandKind::CylinderTank, FeatureKind::CylinderTank, Role::Wall },
-        { CommandKind::BoxTank, FeatureKind::BoxTank, Role::Wall } };
+        { CommandKind::BoxTank, FeatureKind::BoxTank, Role::Wall },
+        { CommandKind::DomedTank, FeatureKind::DomedTank, Role::Wall } };
     for (const auto &p : primitives) {
         QString why;
         const auto after = applyCommand(base, p.kind, {}, {}, &why);
@@ -73,6 +74,22 @@ UNIT_SUITE(designCommandModel) {
         if (ok && p.role == Role::Liquid) {
             u.check(after->features[0].fluid == base.fluids[1].id, QString("kind %1 takes the first liquid").arg(int(p.kind)));
         }
+    }
+    {
+        u.check(commandLabel(CommandKind::DomedTank) == "Domed tank", "domed tank command label");
+        u.check(int(CommandKind::Measure) == 17 && int(CommandKind::DomedTank) == 18, "domed command appends without renumbering");
+        Values defaults;
+        for (const auto &field : commandFields(CommandKind::DomedTank, base, {}))
+            defaults[field.key] = field.value;
+        u.check(defaults["radius"] == "1" && defaults["length"] == "1.2"
+                && defaults["low_aspect"] == "0.5" && defaults["high_aspect"] == "0.5"
+                && defaults["wall"] == "0.05", "domed tank has required Create defaults");
+        u.check(!defaults.contains("fluid") && !defaults.contains("role"), "domed tank command fixes the wall role");
+        QString why;
+        u.check(applyCommand(base, CommandKind::DomedTank, {{"length", "0"}, {"low_aspect", "0"}, {"high_aspect", "2"}}, {}, &why).has_value(),
+                "domed command allows zero cylinder length, flat end and prolate dome: " + why);
+        u.check(!applyCommand(base, CommandKind::DomedTank, {{"low_aspect", "-0.5"}}, {}, &why) && why.contains("aspect"),
+                "negative dome aspect is refused");
     }
     {
         const auto after = applyCommand(base, CommandKind::Box, { { "width", "4" }, { "depth", "5" }, { "height", "6" }, { "origin_z", "1" }, { "name", "Slab" } }, {}, nullptr);
