@@ -1,0 +1,277 @@
+{
+    "angles": [
+    ],
+    "axes": [
+        {
+            "direction": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "id": "6c1d0bb5-fe70-4617-8e85-fe8fcd831681",
+            "name": "Spin",
+            "point": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            }
+        }
+    ],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "radius": "ring_radius"
+            },
+            "distance": "",
+            "fixed": true,
+            "fluid": "",
+            "gas_model": "fixed_volume",
+            "id": "8f2125e4-0205-41f8-8f13-ff894f690416",
+            "kind": "ring",
+            "mesh_length": "",
+            "name": "Lower ring",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "-half_gap"
+            },
+            "revolve_degrees": "360",
+            "role": "boundary_curve",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "radius": "ring_radius"
+            },
+            "distance": "",
+            "fixed": true,
+            "fluid": "",
+            "gas_model": "fixed_volume",
+            "id": "97843356-28b1-4456-b37f-2d3cff247386",
+            "kind": "ring",
+            "mesh_length": "",
+            "name": "Upper ring",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "half_gap"
+            },
+            "revolve_degrees": "360",
+            "role": "boundary_curve",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "axis_ref": "6c1d0bb5-fe70-4617-8e85-fe8fcd831681",
+            "convex": false,
+            "dims": {
+                "profile_index": "0"
+            },
+            "distance": "",
+            "fluid": "",
+            "gas_model": "fixed_volume",
+            "id": "2617c488-fba4-4736-b908-feea19b81d8b",
+            "kind": "revolve",
+            "mesh_length": "",
+            "name": "Film",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "profile_open": true,
+            "revolve_degrees": "360",
+            "role": "film",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "9ff21ca2-d17d-4a56-8865-4fe64ca23943",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "1.204",
+            "id": "0c70e93f-e0aa-43b6-a9a1-cecb6e0c3701",
+            "name": "Air",
+            "source": "CRC Handbook of Chemistry and Physics",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "998.21",
+            "id": "7a2039a5-b681-4028-ba5d-496d94d6e478",
+            "name": "Water",
+            "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+            "tension": "72.75"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": false,
+        "magnitude": "9.80665"
+    },
+    "id": "0b751b62-a9f7-4a80-a679-3ec9ae454bb5",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.25"
+    },
+    "name": "Catenoid film",
+    "parameters": [
+        {
+            "expression": "1",
+            "id": "b95b3186-45ef-4a16-bce0-c10abdb3e413",
+            "name": "ring_radius",
+            "runtime": false
+        },
+        {
+            "expression": "0.55",
+            "id": "2365ebc3-6b8d-4cc5-bf3a-bb47813e815a",
+            "name": "half_gap",
+            "runtime": false
+        }
+    ],
+    "sketches": [
+        {
+            "constraints": [
+                {
+                    "expression": "0,0",
+                    "id": 0,
+                    "kind": "fixed",
+                    "refs": [
+                        0
+                    ]
+                },
+                {
+                    "expression": "",
+                    "id": 1,
+                    "kind": "vertical",
+                    "refs": [
+                        0
+                    ]
+                },
+                {
+                    "expression": "ring_radius",
+                    "id": 2,
+                    "kind": "horizontal_distance",
+                    "label": [
+                        0.5,
+                        0.1
+                    ],
+                    "refs": [
+                        0,
+                        1
+                    ]
+                },
+                {
+                    "expression": "half_gap",
+                    "id": 3,
+                    "kind": "vertical_distance",
+                    "label": [
+                        1.1,
+                        -0.275
+                    ],
+                    "refs": [
+                        1,
+                        0
+                    ]
+                },
+                {
+                    "expression": "half_gap",
+                    "id": 4,
+                    "kind": "vertical_distance",
+                    "label": [
+                        1.1,
+                        0.275
+                    ],
+                    "refs": [
+                        0,
+                        2
+                    ]
+                }
+            ],
+            "entities": [
+                {
+                    "a": 1,
+                    "b": 2,
+                    "centre": -1,
+                    "construction": false,
+                    "id": 0,
+                    "kind": "line",
+                    "radius": 0
+                }
+            ],
+            "face_feature": "",
+            "face_index": -1,
+            "id": "9ff21ca2-d17d-4a56-8865-4fe64ca23943",
+            "name": "Sketch 1",
+            "offset": "0",
+            "plane": "xz",
+            "points": [
+                {
+                    "id": 0,
+                    "x": 0,
+                    "y": 0
+                },
+                {
+                    "id": 1,
+                    "x": 1,
+                    "y": -0.55
+                },
+                {
+                    "id": 2,
+                    "x": 1,
+                    "y": 0.55
+                }
+            ]
+        }
+    ],
+    "study": {
+        "iterations": 20,
+        "refinements": 1,
+        "tolerance": "1e-7"
+    },
+    "tensions": [
+    ],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m"
+    }
+}

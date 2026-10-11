@@ -1,0 +1,33 @@
+probe	author	engine	energy after g 5	note	first refusal
+none	author accepts	engine as measured	energy 4.0571327823713927	no integrand: the reference energy	
+base	author accepts	engine as measured	energy 2.1293923730427382		
+nocolon	author accepts	engine as measured	energy 2.1293923730427382	keyword and components in capitals, no colon	
+sameline	author accepts	engine as measured	energy 2.1293923730427382	e1 on the keyword line	
+cfirst	author accepts	engine as measured	energy 0.68269376958318162	content before energy	
+rank	author accepts	engine as measured	energy 4.0571327823713927		
+rankline	author accepts	engine as measured	energy 4.0571327823713927	content_rank on the line after the header	
+rank15	author accepts	engine as measured	energy 4.0571327823713927	accepted with a truncation warning	
+rankx	author refuses	engine as measured	energy 		Constraint 1 content_rank: 'x' is an element attribute: use it inside an aggregate or foreach, or of one element such as vertex[1].x (engine error 1896, missing
+c2	author refuses	engine as measured	energy 		Constraint 1 content has 2 components; without energy the engine reads 1 or 3 (engine error 1696)
+e0	author refuses	engine as measured	energy 		Constraint 1 energy: lists no e1 component (engine error 3228)
+c4	author refuses	engine as measured	energy 		Constraint 1 content has 4 components; the engine reads at most c3 in R^3 (engine error 1106, illegal token)
+e7	author refuses	engine as measured	energy 		Constraint 1 energy has 7 components; the engine reads at most e6 and stops at the next (engine error 1106, illegal token)
+e1only	author refuses	engine as measured	energy 4.0571327823713927	ignored	Constraint 1 energy has 1 component(s), but a soap film in R^3 integrates a vector field of 3 components over the edges on it; the engine ignores it (warning 11
+e4	author refuses	engine as measured	energy 4.0571327823713927	ignored	Constraint 1 energy has 4 component(s), but a soap film in R^3 integrates a vector field of 3 components over the edges on it; the engine ignores it (warning 11
+e3c1	author refuses	engine as measured	energy 4	null expressions	Constraint 1 has 3 energy and 1 content components; the engine warns (1695) and evaluates the missing ones as null expressions (warning 1253, measured)
+e2c3	author refuses	engine as measured	energy 4.0571327823713927		Constraint 1 energy has 2 component(s), but a soap film in R^3 integrates a vector field of 3 components over the edges on it; the engine ignores it (warning 11
+order	author refuses	engine as measured	energy 		Constraint 1 energy lists e2: where the engine reads e1; it stops at the first component out of order (engine errors 1106 / 3228, measured)
+twice	author refuses	engine as measured	energy -50.447825093166884	the engine keeps the last block	Constraint 1 has a second energy block; the engine keeps only the last one (measured). Remove one of them
+ep	author refuses	engine as measured	energy -3.8241713747844273	read silently as P1	Constraint 1 e1: 'p1' is a boundary parameter; only a parametric boundary's coordinate functions can use p1..p9
+eeq	author refuses	engine as measured	energy 0.68269376958318162	read silently as y	Constraint 1 e1: A formula equation belongs in a datafile constraint
+ex4	author refuses	engine as measured	energy 		Constraint 1 e1: 'x4' is coordinate 4, but the model has only 3 coordinates (x1..x3)
+column	author accepts	engine as measured	energy 11.755395807547815	fe/column.fe without its read section	
+bph	author accepts	engine as measured	energy 11.755395807547815		
+bflag	author accepts	engine as measured	energy 11.755395807547815	on the next line	
+bflag2	author refuses	engine as measured	energy 	flags before PARAMETERS: not read as a boundary	Vertex 1 references an unknown boundary
+bc2	author refuses	engine as measured	energy 		Boundary 1 has 3 energy and 2 content components; the engine warns (1381) and evaluates the missing ones as null expressions (warning 1253, measured)
+bep	author refuses	engine as measured	energy 12.069555072906786	read silently	Boundary 1 e1: 'p1' is a boundary parameter; only a parametric boundary's coordinate functions can use p1..p9
+bcontent1	author refuses	engine as measured	energy 	null expressions	Boundary 1 has 3 energy and 1 content components; the engine warns (1381) and evaluates the missing ones as null expressions (warning 1253, measured)
+brx	author refuses	engine as measured	energy 		Boundary 1 content_rank: 'p1' is a boundary parameter; only a parametric boundary's coordinate functions can use p1..p9
+slide	author accepts	engine as measured	energy 6.619529925446173	fe/slidestr.fe, a string	
+slidec2	author refuses	engine as measured	energy 6.4792683777615707	the content is not integrated, so the area differs from slide	Constraint 1 content has 2 component(s), but a string model evaluates one component on the vertices on it; the engine ignores it (measured)

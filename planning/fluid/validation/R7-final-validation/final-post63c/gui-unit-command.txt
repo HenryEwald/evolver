@@ -1,0 +1,1 @@
+--test-dir build-21-gui -R gui-unit -V --output-on-failure

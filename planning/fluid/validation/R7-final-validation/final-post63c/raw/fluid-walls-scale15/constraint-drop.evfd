@@ -1,0 +1,132 @@
+{
+    "angles": [
+    ],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "depth": "10",
+                "e1": "-cos(theta)*y",
+                "thickness": "1",
+                "width": "10"
+            },
+            "distance": "",
+            "fluid": "",
+            "gas_model": "fixed_volume",
+            "id": "4b35a104-7490-4515-8d94-42ff3690c9ca",
+            "kind": "plate",
+            "mesh_length": "",
+            "name": "Plate",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "constraint",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "depth": "1",
+                "height": "1",
+                "width": "1"
+            },
+            "distance": "",
+            "fluid": "6573bd00-3824-446c-b5d4-5683879ba168",
+            "gas_model": "fixed_volume",
+            "id": "984f3df0-c4fe-42aa-ad16-869247ff8af8",
+            "kind": "box",
+            "mesh_length": "",
+            "name": "Drop",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "1.204",
+            "id": "e7934b76-3890-4bb4-85c9-9db682aa01e9",
+            "name": "Air",
+            "source": "CRC Handbook of Chemistry and Physics",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "998.21",
+            "id": "6573bd00-3824-446c-b5d4-5683879ba168",
+            "name": "Water",
+            "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+            "tension": "72.75"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": false,
+        "magnitude": "9.80665"
+    },
+    "id": "task56-constraint-drop",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.2"
+    },
+    "name": "Untitled design",
+    "parameters": [
+        {
+            "expression": "1.0471975511965976",
+            "id": "theta-parameter",
+            "name": "theta",
+            "runtime": true
+        }
+    ],
+    "sketches": [
+    ],
+    "study": {
+        "iterations": 100,
+        "refinements": 2,
+        "tolerance": "1e-12"
+    },
+    "tensions": [
+    ],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m"
+    }
+}

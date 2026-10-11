@@ -1,0 +1,259 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Enter command: // iges.cmd
+Enter command: // Surface Evolver script to write IGES file for surface, using IGES
+Enter command: // finite element entity (type 136), which handles linear, quadratic,
+Enter command: // and cubic triangles (among many other types not of interest).
+Enter command: 
+Enter command: // Finite element type not official "geometry"????  Rhino says can't
+Enter command: // find any independent geometry, and http://www.iges5x.org/taxonomy/ has
+Enter command: // FEM types included under "non-geometry taxonomy'.
+Enter command: // Also not listed in Table 3 on p. 38 of IGES-6 documentation.
+Enter command: 
+Enter command: // So we try using parametric patches, type 114.
+Enter command: 
+Enter command: // Programmer: Ken Brakke, brakke@susqu.edu, http://www.susqu.edu/brakke
+Enter command: 
+Enter command: // usage: iges >>> "filename.igs"
+Enter command: 
+Enter command: // Set up color translation array
+Enter command: define iges_colors integer [16];
+Enter command: //iges_colors[black] := 1
+Enter command: iges_colors[red]   := 2
+Enter command: iges_colors[green] := 3
+Enter command: iges_colors[blue]  := 4
+Enter command: iges_colors[yellow] := 5
+Enter command: iges_colors[magenta] := 6
+Enter command: iges_colors[cyan]  := 7
+Enter command: iges_colors[white] := 8
+Enter command: iges_colors[brown]  := 2 // red
+Enter command: iges_colors[lightgray]  := 8 // white
+Enter command: iges_colors[darkgray]  := 1 // black
+Enter command: iges_colors[lightblue]  := 4 // blue
+Enter command: iges_colors[lightcyan]  := 7 // cyan
+Enter command: iges_colors[lightred]  := 2 // red
+Enter command: iges_colors[lightmagenta]  := 7
+Enter command: 
+Enter command: iges := { 
+more> 
+more>   local start_counter,global_counter,message,xmax,ymax,zmax;
+more>   local maxsize,entype,paramdata,structure,linefont,level,view;
+more>   local transmat,label,status,directory_counter,lineweight;
+more>   local colornum,paramcount,form,reserved,entlabel,entsubscr;
+more>   local parameter_counter,ctype,ptype,mvalue,nvalue,minu,maxu;
+more>   local minv,maxv,co00,co10,co01,co11,line,subcount;
+more> 
+more>   // Flag section
+more>   // Don't need this since not doing binary or compressed format.
+more> 
+more>   // Start section
+more>   start_counter := 0;
+more> 
+more>   start_counter += 1;
+more>   printf "%-72sS%07d\n","IGES version of Surface Evolver surface",start_counter;
+more>   start_counter += 1;
+more>   printf "   %-69sS%07d\n",datafilename,start_counter;
+more>   start_counter += 1;
+more>   printf "%-72sS%07d\n","Created using iges.cmd Evolver script.",
+more>      start_counter;
+more> 
+more>   // Global section
+more>   global_counter := 0;
+more> 
+more>   global_counter += 1;
+more>   printf "%-72sG%07d\n","1H,,1H;,",global_counter;
+more>   global_counter += 1;
+more>   printf "%02dH%-69sG%07d\n",sizeof("Surface Evolver"),"Surface Evolver,",
+more>      global_counter;
+more>   global_counter += 1;
+more>   message := sprintf "%s,",datafilename;
+more>   printf "%02dH%-69sG%07d\n",sizeof(datafilename),message,global_counter;
+more>   global_counter += 1;
+more>   printf "%02dH%-69sG%07d\n",sizeof("Surface Evolver"),"Surface Evolver,",
+more>      global_counter;
+more>   global_counter += 1;
+more>   printf "%02dH%-69sG%07d\n",sizeof("Surface Evolver"),"Surface Evolver,",
+more>      global_counter;
+more>   global_counter += 1;
+more>   printf "%-72sG%07d\n","32,75,6,75,15,,1.0,1,2HIN,32768,0.0394,",
+more>     global_counter;
+more>   global_counter += 1;
+more>   printf "%-72sG%07d\n","15H00000000.000000,", global_counter; // date
+more> 
+more>   xmax := max(vertex,abs(x));
+more>   ymax := max(vertex,abs(y));
+more>   zmax := max(vertex,abs(z));
+more>   maxsize := (xmax > ymax) ? xmax : ymax;
+more>   maxsize := (zmax > maxsize) ? zmax : maxsize;
+more>   message := sprintf "%g,%g,",maxsize/10000000,maxsize;
+more>   global_counter += 1;
+more>   printf "%-72sG%07d\n",message, global_counter; 
+more>   
+more>   global_counter += 1;
+more>   printf "%02dH%-69sG%07d\n",sizeof("Name of author"),"Name of author,", 
+more>        global_counter; 
+more>   global_counter += 1;
+more>   printf "%02dH%-69sG%07d\n",sizeof("Author's organization"),
+more>       "Author's organization,", global_counter;
+more>   global_counter += 1;
+more>   printf "%-72sG%07d\n","15H00000000.000000;", global_counter; // date
+more> 
+more>   // Directory entry section. Each entry 20 8-char fields on two lines.
+more>   // Fields with default values
+more>   entype := 0;      // 1 and 11
+more>   paramdata := 1;   // 2
+more>   structure := 0;   // 3
+more>   linefont  := 0;   // 4
+more>   level     := 0;   // 5
+more>   view      := 0;   // 6
+more>   transmat  := 0;   // 7
+more>   label     := 0;   // 8
+more>   status    := "00000000";   // 9; actually 4 two-digit numbers
+more>   directory_counter := 0;  // 10 and 20
+more>   lineweight := 0;   // 12
+more>   colornum   := 0;   // 13
+more>   paramcount := 0;   // 14
+more>   form       := 0;   // 15
+more>   reserved   := "        ";   // 16 and 17
+more>   entlabel   := "entity";  // 18
+more>   entsubscr  := 0;   // 19
+more>  
+more> 
+more>   // Facets as "parametric surface" types
+more>   entype := 114;
+more>   status := "00010001";
+more>   paramcount := 1;
+more>   entlabel := "   FACET";
+more>   define facet attribute fpdata integer;
+more>   define facet attribute fdir integer;
+more>   foreach facet ff do 
+more>   { ff.fpdata := paramdata;
+more>     entsubscr  := ff.id; 
+more>     directory_counter += 1;  ff.fdir := directory_counter;
+more>     printf "%8d%8d%8d%8d%8d%8d%8d%8d%8sD%7d\n",entype,paramdata,structure,
+more>       linefont,level,view,transmat,label,status,directory_counter;
+more>     directory_counter += 1;
+more>     printf "%8d%8d%8d%8d%8d%8s%8s%8s%8dD%7d\n",entype,lineweight,
+more>       iges_colors[ff.color],
+more>       paramcount,form,reserved,reserved,entlabel,entsubscr,directory_counter;
+more>     paramdata += 7;
+more>   }; 
+more>   // Geometry element
+more>   entype := 402;
+more>   status := "00000301";
+more>   paramcount := ceil(facet_count/10);
+more>   form := 7;
+more>   entlabel := " SURFACE";
+more>   entsubscr  := 1; 
+more>   directory_counter += 1;  
+more>   printf "%8d%8d%8d%8d%8d%8d%8d%8d%8sD%7d\n",entype,paramdata,structure,
+more>      linefont,level,view,transmat,label,status,directory_counter;
+more>   directory_counter += 1;
+more>   printf "%8d%8d%8d%8d%8d%8s%8s%8s%8dD%7d\n",entype,lineweight,colornum,
+more>      paramcount,form,reserved,reserved,entlabel,entsubscr,directory_counter;
+more> 
+more> 
+more>   // Parameter data section
+more>   parameter_counter := 0;
+more> 
+more>   // Facets
+more>   entype := 114;
+more>   ctype := 1;  // linear
+more>   ptype := 0;  // unspecified
+more>   mvalue := 1;  // number of u segments
+more>   nvalue := 1;  // number of v segments
+more>   minu := 0;
+more>   maxu := 1;
+more>   minv := 0;
+more>   maxv := 1;
+more>   foreach facet ff do
+more>   { parameter_counter += 1;
+more>     if ff.fpdata != parameter_counter then
+more>        errprintf
+more>      "ERROR: bad facet parameter line number, facet %d. Is %d, should be %d.\n",
+more>          ff.id,parameter_counter,ff.fpdata;
+more>     message := sprintf "%d,%d,%d,%d,%d,%g,%g,%g,%g,",entype,ctype,ptype,
+more>          mvalue,nvalue,minu,maxu,minv,maxv;
+more>     printf "%-64s%8dP%7d\n",message,ff.fdir,parameter_counter;
+more>     co00 := ff.vertex[1].x;
+more>     co10 := ff.vertex[2].x-ff.vertex[1].x;
+more>     co01 := ff.vertex[3].x-ff.vertex[1].x;
+more>     co11 := ff.vertex[1].x-ff.vertex[2].x;
+more>     message := sprintf "%10.7f,%10.7f,0,0,%10.7f,%10.7f,0,0,",
+more>        co00,co10,co01,co11;
+more>     parameter_counter += 1;
+more>     printf "%-64s%8dP%7d\n",message,ff.fdir,parameter_counter;
+more>     message :=  "0,0,0,0,0,0,0,0,";
+more>     parameter_counter += 1;
+more>     printf "%-64s%8dP%7d\n",message,ff.fdir,parameter_counter;
+more>     co00 := ff.vertex[1].y;
+more>     co10 := ff.vertex[2].y-ff.vertex[1].y;
+more>     co01 := ff.vertex[3].y-ff.vertex[1].y;
+more>     co11 := ff.vertex[1].y-ff.vertex[2].y;
+more>     message := sprintf "%10.7f,%10.7f,0,0,%10.7f,%10.7f,0,0,",
+more>        co00,co10,co01,co11;
+more>     parameter_counter += 1;
+more>     printf "%-64s%8dP%7d\n",message,ff.fdir,parameter_counter;
+more>     message :=  "0,0,0,0,0,0,0,0,";
+more>     parameter_counter += 1;
+more>     printf "%-64s%8dP%7d\n",message,ff.fdir,parameter_counter;
+more>     co00 := ff.vertex[1].z;
+more>     co10 := ff.vertex[2].z-ff.vertex[1].z;
+more>     co01 := ff.vertex[3].z-ff.vertex[1].z;
+more>     co11 := ff.vertex[1].z-ff.vertex[2].z;
+more>     message := sprintf "%10.7f,%10.7f,0,0,%10.7f,%10.7f,0,0,",
+more>        co00,co10,co01,co11;
+more>     parameter_counter += 1;
+more>     printf "%-64s%8dP%7d\n",message,ff.fdir,parameter_counter;
+more>     message :=  "0,0,0,0,0,0,0,0,";
+more>     parameter_counter += 1;
+more>     printf "%-64s%8dP%7d\n",message,ff.fdir,parameter_counter;
+more>   };
+more>   // Geometry element
+more>   line := sprintf "402,%d,",facet_count;
+more>   subcount := 0;
+more>   foreach facet ff do
+more>   { if subcount == 10 then
+more>     { 
+more>       parameter_counter += 1;
+more>       printf "%-64s%8dP%7d\n",line,directory_counter-1,parameter_counter;
+more>       line := "" ;
+more>       subcount := 0;
+more>     };
+more>     line := sprintf"%s%d,",line,ff.fdir;
+more>     subcount += 1;
+more>   };
+more>   line := sprintf "%s0,0;",line;  // sample files ended with 2 extra 0's
+more>   parameter_counter += 1;
+more>   printf "%-64s%8dP%7d\n",line,directory_counter-1,parameter_counter;
+more> 
+more>  
+more>   // Terminate section
+more>   printf "S%07dG%07dD%07dP%07d%40sT0000001\n",start_counter,global_counter,
+more>      directory_counter,parameter_counter," ";
+more> }
+Enter command: 
+Enter command: 
+Enter command: 21w-listing
+Enter command: // Procedures without arguments:
+procedure gogo
+procedure gogo2
+procedure iges
+Enter command: Enter new datafile name (none to continue, q to quit): 

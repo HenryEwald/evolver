@@ -1,0 +1,34 @@
+probe	author	engine	load	values read	warning list	note	emission	refusal or author warning
+base	author accepts	engine as measured	energy 6	constraint_tolerance=9.9999999999999998e-13 scale_limit=1	dump lists {}	the engine defaults	canonical emission prints the same	
+ct_plain	author accepts	engine as measured	energy 6	constraint_tolerance=1.0000000000000001e-09	dump lists {}		canonical emission prints the same	
+ct_expression	author accepts	engine as measured	energy 6	constraint_tolerance=2.0000000000000001e-09	dump lists {}	a constant expression over the parameters	canonical emission prints the same	
+ct_colon	author accepts	engine as measured	energy 6	constraint_tolerance=1.0000000000000001e-09	dump lists {}	the spelling dump writes	canonical emission prints the same	
+ct_negative	author refuses	engine as measured	energy 6	constraint_tolerance=9.9999999999999998e-13		replaced by the default with warning 2102		constraint_tolerance -1 must be positive: the engine replaces it with 1e-12 (warning 2102)
+ct_missing	author refuses	engine as measured	energy 6	constraint_tolerance=9.9999999999999998e-13				constraint_tolerance needs a value (engine warning 1099; the reader then misreads the next line)
+sl_plain	author accepts	engine as measured	energy 6	scale_limit=0.25	dump lists {}		canonical emission prints the same	
+sl_expression	author accepts	engine as measured	energy 6	scale_limit=0.5	dump lists {}		canonical emission prints the same	
+sl_colon	author accepts	engine as measured	energy 6	scale_limit=0.25	dump lists {}	the spelling dump writes	canonical emission prints the same	
+sl_negative	author accepts	engine as measured	energy 6	scale_limit=-0.5	dump lists {}	taken as written (a warning in the author)	canonical emission prints the same	scale_limit -0.5 is not positive: the engine takes it, and the iteration's scale factor can then not be positive
+sl_missing	author refuses	engine as measured	energy 6	scale_limit=1				scale_limit needs a value (engine warning 1089; the reader then misreads the next line)
+op_default	author accepts	engine as measured	energy 6	hh.pdelta=0.0001 hh.pscale=1 hh.fixed=0	dump lists {}	no pdelta: the engine's 0.0001 (21d refused this as missing_delta)	canonical emission prints the same	
+op_both	author accepts	engine as measured	energy 6	hh.pdelta=0.01 hh.pscale=3 hh.fixed=0	dump lists {}		canonical emission prints the same	
+op_order	author accepts	engine as measured	energy 6	hh.pdelta=0.02 hh.pscale=3 hh.fixed=0	dump lists {}	either order	canonical emission prints the same	
+op_expression	author accepts	engine as measured	energy 6	hh.pdelta=0.20000000000000001 hh.pscale=0.5 hh.fixed=0	dump lists {}	constant expressions, the parameter itself included	canonical emission prints the same	
+op_alias	author accepts	engine as measured	energy 6	hh.pdelta=0.02 hh.pscale=4 hh.fixed=0	dump lists {}	the alias and any case	canonical emission prints the same	
+op_words	author accepts	engine as measured	energy 6	hh.pdelta=0.5 hh.pscale=0.25 hh.fixed=0	dump lists {}	delta and scale are read too	canonical emission prints the same	
+op_joined	author accepts	engine as measured	energy 6	hh.pdelta=0.02 hh.pscale=4 hh.fixed=0	dump lists {}	no spaces around =	canonical emission prints the same	
+op_twice	author accepts	engine as measured	energy 6	hh.pdelta=0.029999999999999999 hh.pscale=1 hh.fixed=0	dump lists {}	the last is kept	canonical emission prints the same	
+op_zero_delta	author accepts	engine as measured	energy 6	hh.pdelta=0 hh.pscale=1 hh.fixed=0	dump lists {}	taken (a warning in the author)	canonical emission prints the same	Parameter hh pdelta 0 is not positive: the engine takes it, but its finite-difference gradient divides by it
+op_zero_scale	author accepts	engine as measured	energy 6	hh.pdelta=0.0001 hh.pscale=0 hh.fixed=0	dump lists {}	taken: the parameter never moves (a warning in the author)	canonical emission prints the same	Optimizing parameter hh has pscale 0: the engine takes it and never moves the parameter
+p_fixed	author accepts	engine as measured	energy 6	gg.pdelta=0.5 gg.pscale=2 gg.fixed=1	dump lists {}	any parameter may carry them	canonical emission prints the same	
+sw_none	author accepts	engine as measured	energy 6	 [WARNING 1639 printed]	dump lists {}	the control: the warning is printed	canonical emission prints the same	
+sw_one	author accepts	engine as measured	energy 6		dump lists {1639}		canonical emission prints the same	
+sw_colon	author accepts	engine as measured	energy 6		dump lists {1639}		canonical emission prints the same	
+sw_unsuppress	author accepts	engine as measured	energy 6	 [WARNING 1639 printed]	dump lists {}	printed again	canonical emission prints the same	
+sw_twice	author accepts	engine as measured	energy 6		dump lists {1639}	listed twice, one removed	canonical emission prints the same	suppress_warning 1639: the warning is already suppressed; the engine lists it twice
+sw_order	author accepts	engine as measured	energy 6		dump lists {1639}	an unsuppress before the suppress does nothing (a warning in the author)	canonical emission prints the same	unsuppress_warning 1639: the warning is not suppressed here, so the line has no effect
+sw_negative	author accepts	engine as measured	energy 6		dump lists {-3}	taken as written (a warning in the author)	canonical emission prints the same	suppress_warning -3: no engine warning has a number below 1; the engine takes it
+sw_missing	author refuses	engine as measured	energy 6					suppress_warning needs one integer warning number (engine warning 4531; other words are a syntax error)
+sw_fraction	author refuses	engine as measured	not loaded					suppress_warning needs one integer warning number (engine warning 4531; other words are a syntax error)
+sw_two	author refuses	engine as measured	not loaded			one number per line		suppress_warning needs one integer warning number (engine warning 4531; other words are a syntax error)
+tt_header	author refuses	engine as measured	not loaded			no header keyword: a source-only region in the author		source-only region

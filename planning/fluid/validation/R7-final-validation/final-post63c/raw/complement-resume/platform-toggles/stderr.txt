@@ -1,0 +1,326 @@
+Starting parse
+Entering state 0
+Reading a token: Next token is token COMMAND_START_ ()
+Shifting token COMMAND_START_ ()
+Entering state 2
+Reading a token: Next token is token PRINT_ ()
+Reducing stack by rule 2 (line 160), -> @1
+Stack now 0 2
+Entering state 5
+Next token is token PRINT_ ()
+Shifting token PRINT_ ()
+Entering state 185
+Reading a token: Next token is token INTEGER_ ()
+Reducing stack by rule 475 (line 1767), PRINT_ -> print
+Stack now 0 2 5
+Entering state 314
+Next token is token INTEGER_ ()
+Shifting token INTEGER_ ()
+Entering state 8
+Reducing stack by rule 730 (line 2612), INTEGER_ -> rexpr
+Stack now 0 2 5 314
+Entering state 752
+Reading a token: Next token is token '+' ()
+Shifting token '+' ()
+Entering state 391
+Reading a token: Next token is token INTEGER_ ()
+Shifting token INTEGER_ ()
+Entering state 8
+Reducing stack by rule 730 (line 2612), INTEGER_ -> rexpr
+Stack now 0 2 5 314 752 391
+Entering state 830
+Reading a token: Now at end of input.
+Reducing stack by rule 743 (line 2636), rexpr '+' rexpr -> rexpr
+Stack now 0 2 5 314
+Entering state 752
+Now at end of input.
+Reducing stack by rule 483 (line 1781), print rexpr -> vcommand
+Stack now 0 2 5
+Entering state 288
+Reducing stack by rule 5 (line 164), vcommand -> command
+Stack now 0 2 5
+Entering state 287
+Now at end of input.
+Reducing stack by rule 40 (line 273), command -> commandlist
+Stack now 0 2 5
+Entering state 293
+Reducing stack by rule 26 (line 239), commandlist -> commands
+Stack now 0 2 5
+Entering state 289
+Reducing stack by rule 4 (line 162), commands -> commandline
+Stack now 0 2 5
+Entering state 286
+Reducing stack by rule 3 (line 159), COMMAND_START_ @1 commandline -> whole
+Stack now 0
+Entering state 3
+Now at end of input.
+Cleanup: popping nterm whole ()
+Starting parse
+Entering state 0
+Reading a token: Next token is token COMMAND_START_ ()
+Shifting token COMMAND_START_ ()
+Entering state 2
+Reading a token: Next token is token TOGGLENAME_ ()
+Reducing stack by rule 2 (line 160), -> @1
+Stack now 0 2
+Entering state 5
+Next token is token TOGGLENAME_ ()
+Shifting token TOGGLENAME_ ()
+Entering state 148
+Reading a token: Next token is token OFF_ ()
+Shifting token OFF_ ()
+Entering state 420
+Reducing stack by rule 614 (line 2321), OFF_ -> toggle
+Stack now 0 2 5 148
+Entering state 483
+Reducing stack by rule 227 (line 693), TOGGLENAME_ toggle -> vcommand
+Stack now 0 2 5
+Entering state 288
+Reducing stack by rule 5 (line 164), vcommand -> command
+Stack now 0 2 5
+Entering state 287
+Reading a token: Now at end of input.
+Reducing stack by rule 40 (line 273), command -> commandlist
+Stack now 0 2 5
+Entering state 293
+Reducing stack by rule 26 (line 239), commandlist -> commands
+Stack now 0 2 5
+Entering state 289
+Reducing stack by rule 4 (line 162), commands -> commandline
+Stack now 0 2 5
+Entering state 286
+Reducing stack by rule 3 (line 159), COMMAND_START_ @1 commandline -> whole
+Stack now 0
+Entering state 3
+Now at end of input.
+Cleanup: popping nterm whole ()
+free 000001cfccbe2950 
+free 000001cfccba6200 
+free 000001cfcb318770 
+Entering temp_free_all
+mycalloc 30*176 = 5280 bytes at 000001cfccbe1440
+mycalloc 1*32 = 32 bytes at 000001cfcb318770
+mycalloc 8*200 = 1600 bytes at 000001cfccba6200
+temp_calloc        32 bytes at 000001cfcb318090 
+temp_calloc       720 bytes at 000001cfccc06b60 
+temp_calloc       720 bytes at 000001cfccbf3f40 
+temp_calloc        32 bytes at 000001cfccbf0120 
+temp_calloc        64 bytes at 000001cfccb9f930 
+temp_free 000001cfccbf0120 
+temp_calloc         8 bytes at 000001cfcb31e760 
+temp_calloc        16 bytes at 000001cfccbf1210 
+temp_calloc         8 bytes at 000001cfcb31e700 
+temp_calloc        16 bytes at 000001cfccbf1490 
+temp_free 000001cfccbf1210 
+temp_free 000001cfccb9f930 
+temp_calloc        96 bytes at 000001cfccbf0960 
+temp_calloc         4 bytes at 000001cfcb31e790 
+temp_calloc         4 bytes at 000001cfcb31e8b0 
+temp_realloc old 000001cfccbf0960 size        96 to size       112 at 000001cfccbf2520 
+temp_calloc         8 bytes at 000001cfcb31e820 
+temp_calloc         8 bytes at 000001cfcb31e7c0 
+temp_free 000001cfcb31e760 
+temp_free 000001cfcb31e700 
+temp_free 000001cfccbf1490 
+temp_free 000001cfcb31e790 
+temp_free 000001cfcb31e8b0 
+temp_free 000001cfccbf2520 
+temp_calloc        24 bytes at 000001cfccbf11d0 
+temp_calloc         8 bytes at 000001cfcb31e940 
+temp_calloc         0 bytes at 000001cfcb31e8b0 
+temp_calloc       448 bytes at 000001cfccbaec10 
+temp_calloc        24 bytes at 000001cfccbf1110 
+temp_calloc         8 bytes at 000001cfcb31e8e0 
+temp_calloc         0 bytes at 000001cfcb31e790 
+temp_calloc         8 bytes at 000001cfcb31e970 
+temp_calloc         8 bytes at 000001cfcb31e760 
+temp_calloc        32 bytes at 000001cfccb84690 
+temp_calloc        64 bytes at 000001cfccb9f930 
+temp_free 000001cfccb84690 
+temp_calloc         8 bytes at 000001cfcb31e670 
+temp_calloc        16 bytes at 000001cfccbf1390 
+temp_calloc         8 bytes at 000001cfcb31e6a0 
+temp_calloc        16 bytes at 000001cfccbf1210 
+temp_free 000001cfccbf1390 
+temp_free 000001cfccb9f930 
+temp_calloc        96 bytes at 000001cfccbeffd0 
+temp_calloc         4 bytes at 000001cfcb31e610 
+temp_calloc         4 bytes at 000001cfcb31e640 
+temp_realloc old 000001cfccbeffd0 size        96 to size       112 at 000001cfccbf2160 
+temp_free 000001cfcb31e670 
+temp_free 000001cfcb31e6a0 
+temp_free 000001cfccbf1210 
+temp_free 000001cfcb31e610 
+temp_free 000001cfcb31e640 
+temp_free 000001cfccbf2160 
+temp_free 000001cfcb31e970 
+temp_free 000001cfcb31e760 
+temp_free 000001cfccbaec10 
+temp_free 000001cfccbf1110 
+temp_free 000001cfcb31e790 
+temp_free 000001cfcb31e8e0 
+temp_calloc       448 bytes at 000001cfccbaec10 
+temp_calloc        24 bytes at 000001cfccbf1490 
+temp_calloc         8 bytes at 000001cfcb31e970 
+temp_calloc         0 bytes at 000001cfcb31e8e0 
+temp_calloc         8 bytes at 000001cfcb31e610 
+temp_calloc         8 bytes at 000001cfcb31e700 
+temp_calloc        32 bytes at 000001cfccb845a0 
+temp_calloc        64 bytes at 000001cfccb9f930 
+temp_free 000001cfccb845a0 
+temp_calloc         8 bytes at 000001cfcb31e640 
+temp_calloc        16 bytes at 000001cfccbf1110 
+temp_calloc         8 bytes at 000001cfcb31e670 
+temp_calloc        16 bytes at 000001cfccbf14d0 
+temp_free 000001cfccbf1110 
+temp_free 000001cfccb9f930 
+temp_calloc        96 bytes at 000001cfccbf0b10 
+temp_calloc         4 bytes at 000001cfcb31e6a0 
+temp_calloc         4 bytes at 000001cfcb31e760 
+temp_realloc old 000001cfccbf0b10 size        96 to size       112 at 000001cfccbf1f80 
+temp_free 000001cfcb31e640 
+temp_free 000001cfcb31e670 
+temp_free 000001cfccbf14d0 
+temp_free 000001cfcb31e6a0 
+temp_free 000001cfcb31e760 
+temp_free 000001cfccbf1f80 
+temp_free 000001cfcb31e610 
+temp_free 000001cfcb31e700 
+temp_free 000001cfccbaec10 
+temp_free 000001cfccbf1490 
+temp_free 000001cfcb31e8e0 
+temp_free 000001cfcb31e970 
+temp_calloc       448 bytes at 000001cfccbaec10 
+temp_calloc        24 bytes at 000001cfccbf1390 
+temp_calloc         8 bytes at 000001cfcb31e8e0 
+temp_calloc         0 bytes at 000001cfcb31e640 
+temp_calloc         8 bytes at 000001cfcb31e6a0 
+temp_calloc         8 bytes at 000001cfcb31e790 
+temp_calloc        32 bytes at 000001cfccb84230 
+temp_calloc        64 bytes at 000001cfccb9f930 
+temp_free 000001cfccb84230 
+temp_calloc         8 bytes at 000001cfcb31e610 
+temp_calloc        16 bytes at 000001cfccbf1310 
+temp_calloc         8 bytes at 000001cfcb31e970 
+temp_calloc        16 bytes at 000001cfccbf1210 
+temp_free 000001cfccbf1310 
+temp_free 000001cfccb9f930 
+temp_calloc        96 bytes at 000001cfccbf02a0 
+temp_calloc         4 bytes at 000001cfcb31e670 
+temp_calloc         4 bytes at 000001cfcb31e700 
+temp_realloc old 000001cfccbf02a0 size        96 to size       112 at 000001cfccbf22a0 
+temp_free 000001cfcb31e610 
+temp_free 000001cfcb31e970 
+temp_free 000001cfccbf1210 
+temp_free 000001cfcb31e670 
+temp_free 000001cfcb31e700 
+temp_free 000001cfccbf22a0 
+temp_free 000001cfcb31e6a0 
+temp_free 000001cfcb31e790 
+temp_free 000001cfccbaec10 
+temp_free 000001cfccbf1390 
+temp_free 000001cfcb31e640 
+temp_free 000001cfcb31e8e0 
+temp_calloc       448 bytes at 000001cfccbaec10 
+temp_calloc        24 bytes at 000001cfccbf1250 
+temp_calloc         8 bytes at 000001cfcb31e760 
+temp_calloc         0 bytes at 000001cfcb31e8e0 
+temp_calloc         8 bytes at 000001cfcb31e970 
+temp_calloc         8 bytes at 000001cfcb31e790 
+temp_calloc        32 bytes at 000001cfccb85090 
+temp_calloc        64 bytes at 000001cfccb9f930 
+temp_free 000001cfccb85090 
+temp_calloc         8 bytes at 000001cfcb31e610 
+temp_calloc        16 bytes at 000001cfccbf0f50 
+temp_calloc         8 bytes at 000001cfcb31e640 
+temp_calloc        16 bytes at 000001cfccbf14d0 
+temp_free 000001cfccbf0f50 
+temp_free 000001cfccb9f930 
+temp_calloc        96 bytes at 000001cfccbf04e0 
+temp_calloc         4 bytes at 000001cfcb31e670 
+temp_calloc         4 bytes at 000001cfcb31e6a0 
+temp_realloc old 000001cfccbf04e0 size        96 to size       112 at 000001cfccbf23e0 
+temp_free 000001cfcb31e610 
+temp_free 000001cfcb31e640 
+temp_free 000001cfccbf14d0 
+temp_free 000001cfcb31e670 
+temp_free 000001cfcb31e6a0 
+temp_free 000001cfccbf23e0 
+temp_free 000001cfcb31e970 
+temp_free 000001cfcb31e790 
+temp_free 000001cfccbaec10 
+temp_free 000001cfccbf1250 
+temp_free 000001cfcb31e8e0 
+temp_free 000001cfcb31e760 
+temp_free 000001cfccc06b60 
+temp_free 000001cfccbf3f40 
+temp_free 000001cfcb318090 
+temp_free 000001cfcb31e820 
+temp_free 000001cfcb31e7c0 
+temp_free 000001cfccbf11d0 
+temp_free 000001cfcb31e8b0 
+temp_free 000001cfcb31e940 
+free 000001cfccbe1440 
+free 000001cfccba6200 
+free 000001cfcb318770 
+Entering temp_free_all
+mycalloc 30*176 = 5280 bytes at 000001cfccbdff30
+mycalloc 1*32 = 32 bytes at 000001cfcb318770
+mycalloc 8*200 = 1600 bytes at 000001cfccba6200
+mycalloc 14*1 = 14 bytes at 000001cfccbf0fd0
+mycalloc 3*1 = 3 bytes at 000001cfcb31e820
+mycalloc 22*1 = 22 bytes at 000001cfccbf1190
+mycalloc 3*1 = 3 bytes at 000001cfcb31e970
+mycalloc 3*1 = 3 bytes at 000001cfcb31e760
+mycalloc 3*1 = 3 bytes at 000001cfcb31e640
+realloc old 000001cfccbdff30 size 5280 to size 40480 
+at 000001cfccc140e0
+mycalloc 3*1 = 3 bytes at 000001cfcb31e8e0
+mycalloc 110*1 = 110 bytes at 000001cfccbf1800
+temp_calloc      5456 bytes at 000001cfccbbed20 
+temp_free 000001cfccbbed20 
+temp_calloc      1000 bytes at 000001cfccbc1550 
+temp_free 000001cfccbc1550 
+temp_calloc      1000 bytes at 000001cfccbc1550 
+temp_free 000001cfccbc1550 
+temp_calloc      1000 bytes at 000001cfccbc1550 
+temp_free 000001cfccbc1550 
+temp_calloc      1000 bytes at 000001cfccbc1550 
+temp_free 000001cfccbc1550 
+temp_calloc      1000 bytes at 000001cfccbc1550 
+temp_free 000001cfccbc1550 
+temp_calloc      1000 bytes at 000001cfccbc1550 
+temp_free 000001cfccbc1550 
+temp_calloc      1000 bytes at 000001cfccbc1550 
+temp_free 000001cfccbc1550 
+temp_calloc      1000 bytes at 000001cfccbc1550 
+temp_free 000001cfccbc1550 
+temp_calloc      1000 bytes at 000001cfccbc1550 
+temp_free 000001cfccbc1550 
+temp_calloc      1000 bytes at 000001cfccbc1550 
+temp_free 000001cfccbc1550 
+temp_calloc      1000 bytes at 000001cfccbc1550 
+temp_free 000001cfccbc1550 
+temp_calloc      1000 bytes at 000001cfccbc1550 
+temp_free 000001cfccbc1550 
+temp_calloc      1000 bytes at 000001cfccbc1550 
+temp_free 000001cfccbc1550 
+temp_calloc      1000 bytes at 000001cfccbc1550 
+temp_free 000001cfccbc1550 
+temp_calloc      1000 bytes at 000001cfccbc1550 
+temp_free 000001cfccbc1550 
+free 000001cfccbf1800 
+free 000001cfccbf0fd0 
+free 000001cfcb31e820 
+free 000001cfccbf1190 
+free 000001cfcb31e970 
+free 000001cfcb31e760 
+free 000001cfcb31e640 
+free 000001cfcb31e8e0 
+free 000001cfccc140e0 
+free 000001cfccba6200 
+free 000001cfcb318770 
+Entering temp_free_all
+mycalloc 30*176 = 5280 bytes at 000001cfccc16b50
+mycalloc 1*32 = 32 bytes at 000001cfcb318770
+mycalloc 8*200 = 1600 bytes at 000001cfccba6200

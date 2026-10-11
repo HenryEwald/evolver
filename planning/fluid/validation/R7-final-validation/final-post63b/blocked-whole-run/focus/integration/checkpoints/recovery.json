@@ -1,0 +1,13 @@
+{
+    "clean_exit": false,
+    "engine_options": [
+        "-p1"
+    ],
+    "kind": "evolver-gui-recovery",
+    "model_path": "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-focus-post63b/integration/v13-model.fe",
+    "newest_valid_checkpoint": "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-focus-post63b/integration/checkpoints/cp-20261010-222245561-before-program-run.evc",
+    "origin_model": "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-focus-post63b/integration/v13-model.fe",
+    "recovery_version": 1,
+    "session": "8b4fb71d-2575-4568-b0f7-51bc2c2b77e6",
+    "updated_utc": "2026-10-10T22:22:45Z"
+}

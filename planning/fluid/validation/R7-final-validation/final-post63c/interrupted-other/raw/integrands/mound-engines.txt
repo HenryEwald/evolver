@@ -1,0 +1,12 @@
+value	generated (active engine)	fe/mound.fe (separate engine)	result
+a30 energy	1.1532685644396183	1.1532685644395997	within 1e-12
+a30 residual	0	0	identical
+a30 volume	1.0000000024524085	1.0000000024524085	identical
+a45 energy	1.9022368825636695	1.9022368825636722	within 1e-12
+a45 residual	0	0	identical
+a45 volume	1.0000000032184482	1.0000000032184484	within 1e-12
+g10 energy	3.8915064799379624	3.8915064799379642	within 1e-12
+g10 residual	0	0	identical
+g10 volume	0.9999999991657974	0.99999999916579752	within 1e-12
+load energy	5	5	identical
+load volume	1	1	identical

@@ -1,0 +1,222 @@
+PASS real engine ready
+PASS real Qt window exposed off desktop
+PASS real hardware GPU context active
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+PASS independent typed engine ready
+PASS u: same starting view
+PASS u: display modes ready
+PASS display.rotate_u: named usable control with reachable manual
+PASS u: GUI action completes
+PASS u: independent engine enters graphics prompt
+PASS u: typed graphics spelling returns to main
+PASS u: published matrices agree within 1e-12
+PASS u: drawn GUI camera agrees within 1e-12
+u maximum matrix difference 0
+PASS u: primitive counts and SHA-256 agree
+u hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS d: same starting view
+PASS d: display modes ready
+PASS display.rotate_d: named usable control with reachable manual
+PASS d: GUI action completes
+PASS d: independent engine enters graphics prompt
+PASS d: typed graphics spelling returns to main
+PASS d: published matrices agree within 1e-12
+PASS d: drawn GUI camera agrees within 1e-12
+d maximum matrix difference 0
+PASS d: primitive counts and SHA-256 agree
+d hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS r: same starting view
+PASS r: display modes ready
+PASS display.rotate_r: named usable control with reachable manual
+PASS r: GUI action completes
+PASS r: independent engine enters graphics prompt
+PASS r: typed graphics spelling returns to main
+PASS r: published matrices agree within 1e-12
+PASS r: drawn GUI camera agrees within 1e-12
+r maximum matrix difference 0
+PASS r: primitive counts and SHA-256 agree
+r hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS l: same starting view
+PASS l: display modes ready
+PASS display.rotate_l: named usable control with reachable manual
+PASS l: GUI action completes
+PASS l: independent engine enters graphics prompt
+PASS l: typed graphics spelling returns to main
+PASS l: published matrices agree within 1e-12
+PASS l: drawn GUI camera agrees within 1e-12
+l maximum matrix difference 0
+PASS l: primitive counts and SHA-256 agree
+l hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS c: same starting view
+PASS c: display modes ready
+PASS display.rotate_c: named usable control with reachable manual
+PASS c: GUI action completes
+PASS c: independent engine enters graphics prompt
+PASS c: typed graphics spelling returns to main
+PASS c: published matrices agree within 1e-12
+PASS c: drawn GUI camera agrees within 1e-12
+c maximum matrix difference 0
+PASS c: primitive counts and SHA-256 agree
+c hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS C: same starting view
+PASS C: display modes ready
+PASS display.rotate_C: named usable control with reachable manual
+PASS C: GUI action completes
+PASS C: independent engine enters graphics prompt
+PASS C: typed graphics spelling returns to main
+PASS C: published matrices agree within 1e-12
+PASS C: drawn GUI camera agrees within 1e-12
+C maximum matrix difference 0
+PASS C: primitive counts and SHA-256 agree
+C hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS z: same starting view
+PASS z: display modes ready
+PASS display.navigate: named usable control with reachable manual
+PASS display.navigate: opens production form
+PASS display.navigate: exact preview
+PASS z: GUI action completes
+PASS z: independent engine enters graphics prompt
+PASS z: typed graphics spelling returns to main
+PASS z: published matrices agree within 1e-12
+PASS z: drawn GUI camera agrees within 1e-12
+z maximum matrix difference 0
+PASS z: primitive counts and SHA-256 agree
+z hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS s: same starting view
+PASS s: display modes ready
+PASS display.navigate: named usable control with reachable manual
+PASS display.navigate: opens production form
+PASS display.navigate: exact preview
+PASS s: GUI action completes
+PASS s: independent engine enters graphics prompt
+PASS s: typed graphics spelling returns to main
+PASS s: published matrices agree within 1e-12
+PASS s: drawn GUI camera agrees within 1e-12
+s maximum matrix difference 0
+PASS s: primitive counts and SHA-256 agree
+s hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS R: same starting view
+PASS R: display modes ready
+PASS display.navigate: named usable control with reachable manual
+PASS display.navigate: opens production form
+PASS display.navigate: exact preview
+PASS R: GUI action completes
+PASS R: independent engine enters graphics prompt
+PASS R: typed graphics spelling returns to main
+PASS R: published matrices agree within 1e-12
+PASS R: drawn GUI camera agrees within 1e-12
+R maximum matrix difference 0
+PASS R: primitive counts and SHA-256 agree
+R hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS m: same starting view
+PASS m: display modes ready
+PASS display.navigate: named usable control with reachable manual
+PASS display.navigate: opens production form
+PASS display.navigate: exact preview
+PASS m: GUI action completes
+PASS m: independent engine enters graphics prompt
+PASS m: typed graphics spelling returns to main
+PASS m: published matrices agree within 1e-12
+PASS m: drawn GUI camera agrees within 1e-12
+m maximum matrix difference 0
+PASS m: primitive counts and SHA-256 agree
+m hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS up: same starting view
+PASS up: display modes ready
+PASS display.navigate: named usable control with reachable manual
+PASS display.navigate: opens production form
+PASS display.navigate: exact preview
+PASS up: GUI action completes
+PASS up: independent engine enters graphics prompt
+PASS up: typed graphics spelling returns to main
+PASS up: published matrices agree within 1e-12
+PASS up: drawn GUI camera agrees within 1e-12
+up maximum matrix difference 0
+PASS up: primitive counts and SHA-256 agree
+up hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS down: same starting view
+PASS down: display modes ready
+PASS display.navigate: named usable control with reachable manual
+PASS display.navigate: opens production form
+PASS display.navigate: exact preview
+PASS down: GUI action completes
+PASS down: independent engine enters graphics prompt
+PASS down: typed graphics spelling returns to main
+PASS down: published matrices agree within 1e-12
+PASS down: drawn GUI camera agrees within 1e-12
+down maximum matrix difference 0
+PASS down: primitive counts and SHA-256 agree
+down hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS right: same starting view
+PASS right: display modes ready
+PASS display.navigate: named usable control with reachable manual
+PASS display.navigate: opens production form
+PASS display.navigate: exact preview
+PASS right: GUI action completes
+PASS right: independent engine enters graphics prompt
+PASS right: typed graphics spelling returns to main
+PASS right: published matrices agree within 1e-12
+PASS right: drawn GUI camera agrees within 1e-12
+right maximum matrix difference 0
+PASS right: primitive counts and SHA-256 agree
+right hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS left: same starting view
+PASS left: display modes ready
+PASS display.navigate: named usable control with reachable manual
+PASS display.navigate: opens production form
+PASS display.navigate: exact preview
+PASS left: GUI action completes
+PASS left: independent engine enters graphics prompt
+PASS left: typed graphics spelling returns to main
+PASS left: published matrices agree within 1e-12
+PASS left: drawn GUI camera agrees within 1e-12
+left maximum matrix difference 0
+PASS left: primitive counts and SHA-256 agree
+left hash 3912cfa0f067ac657c950c31b922a73da6644f9e923590472f1eec9690804523
+PASS graphics navigation leaves energy and topology unchanged
+graphics energy before 6 after 6
+PASS autodisplay off in both engines
+PASS display.rotate_r: named usable control with reachable manual
+PASS camera action completes without redisplay
+PASS autodisplay off: published matrices agree within 1e-12
+PASS autodisplay off: drawn GUI camera agrees within 1e-12
+autodisplay off maximum matrix difference 0
+PASS owner view updates without a geometry capture
+PASS owner publication preserves an in-progress local camera preview
+PASS released preview reconciles the current owner camera
+PASS surface zoom is unavailable for soap films with bodies
+PASS body-free fixture loads
+PASS body-free fixture displays
+PASS display.surface_zoom: named usable control with reachable manual
+PASS display.surface_zoom: opens production form
+PASS display.surface_zoom: exact preview
+PASS surface isolation form previews and sends noninteractive zoom
+PASS independent built-in Z receives matching vertex and radius answers
+PASS zoom/Z surface isolation: published matrices agree within 1e-12
+PASS zoom/Z surface isolation: drawn GUI camera agrees within 1e-12
+zoom/Z surface isolation maximum matrix difference 0
+PASS zoom/Z surface isolation: primitive counts and SHA-256 agree
+zoom/Z surface isolation hash ef737c6962675fce13060ebc174269ad9a3c6a932664f3bcb4ca78cdbff8ab34
+PASS zoom/Z deletes the same geometry and publishes identical energy
+surface isolation energy GUI 1.5 typed 1.5
+PASS zoom 999999 1: recoverable refusal leaves topology intact
+PASS zoom recovery: published matrices agree within 1e-12
+PASS zoom recovery: drawn GUI camera agrees within 1e-12
+zoom recovery maximum matrix difference 0
+PASS zoom recovery: primitive counts and SHA-256 agree
+zoom recovery hash ef737c6962675fce13060ebc174269ad9a3c6a932664f3bcb4ca78cdbff8ab34
+PASS zoom 1 0: recoverable refusal leaves topology intact
+PASS zoom recovery: published matrices agree within 1e-12
+PASS zoom recovery: drawn GUI camera agrees within 1e-12
+zoom recovery maximum matrix difference 0
+PASS zoom recovery: primitive counts and SHA-256 agree
+zoom recovery hash ef737c6962675fce13060ebc174269ad9a3c6a932664f3bcb4ca78cdbff8ab34
+PASS reload replaces camera and cropped model
+PASS reload: published matrices agree within 1e-12
+PASS reload: drawn GUI camera agrees within 1e-12
+reload maximum matrix difference 0
+PASS NO_MODEL disables camera controls
+PASS model can reopen after camera session
+checks 180
+RESULT PASS

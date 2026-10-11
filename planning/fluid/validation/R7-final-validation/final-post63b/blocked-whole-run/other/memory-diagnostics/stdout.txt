@@ -1,0 +1,145 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Autodisplay ON. (was off)
+Autodisplay OFF. (was on)
+Vertices: 50  Edges: 144  Facets: 96  Bodies: 1  Facetedges: 288
+Element memory: 46864
+Total data memory: 339929 bytes.
+Edges switched in equiangulation: 0
+  3. area:  5.12110729535849 energy:  5.12110729535849  scale: 0.206120
+  2. area:  4.95268575512531 energy:  4.95268575512531  scale: 0.183894
+  1. area:  4.92797069278236 energy:  4.92797069278236  scale: 0.190886
+                 144
+
+Eternal memory blocks:
+    1.       8000 bytes at 000001b35ffa07a0
+    2.       1000 bytes at 000001b35ffa6810
+    3.         72 bytes at 000001b35e7d7f30
+    4.          8 bytes at 000001b35e7d1870
+    5.          8 bytes at 000001b35e7d1840
+    6.        200 bytes at 000001b35e7d21a0
+    7.       2000 bytes at 000001b35e7d87e0
+
+Permanent memory blocks:
+    1.       1600 bytes at 000001b35ffa61a0
+    2.         32 bytes at 000001b35e7d83e0
+    3.       5280 bytes at 000001b35ffe28f0
+    4.      37200 bytes at 000001b35fff9f40
+    5.        560 bytes at 000001b35fff0b80
+    6.        800 bytes at 000001b35ffa7480
+    7.        800 bytes at 000001b35ffa9020
+    8.        336 bytes at 000001b35ffaebb0
+    9.       3264 bytes at 000001b35ffefe90
+   10.      11440 bytes at 000001b35fff16b0
+   11.       1808 bytes at 000001b35ffa4530
+   12.       9960 bytes at 000001b35ffc3520
+   13.       2976 bytes at 000001b35ff881b0
+   14.       5568 bytes at 000001b35ff86bc0
+   15.       1400 bytes at 000001b35ffa3f90
+   16.         32 bytes at 000001b35e7d84d0
+   17.          5 bytes at 000001b35e7de470
+   18.          5 bytes at 000001b35e7de740
+   19.         26 bytes at 000001b35e7d8430
+   20.         16 bytes at 000001b35ffa4e50
+   21.      22528 bytes at 000001b35ffa9380
+   22.        450 bytes at 000001b35ffa7290
+   23.       1600 bytes at 000001b35ffa3920
+   24.         32 bytes at 000001b35e7d82a0
+   25.          0 bytes at 000001b35e7de6e0
+   26.         32 bytes at 000001b35e7d8390
+   27.       4576 bytes at 000001b35ffa2710
+   28.         44 bytes at 000001b35ffa00b0
+   29.       1600 bytes at 000001b35ffa6c20
+   30.         32 bytes at 000001b35e7d82f0
+   31.      65536 bytes at 000001b35ffcfe50
+   32.        136 bytes at 000001b35ff9f820
+   33.         96 bytes at 000001b35ffa0020
+   34.        728 bytes at 000001b35ff9f470
+   35.      13560 bytes at 000001b35ff9bf50
+   36.      17856 bytes at 000001b35ff97960
+   37.        128 bytes at 000001b35ff9ff70
+   38.         48 bytes at 000001b35ffa4ed0
+   39.       1304 bytes at 000001b35ffa5c60
+   40.      65200 bytes at 000001b35ffaede0
+   41.       1600 bytes at 000001b35ffa55f0
+   42.       4080 bytes at 000001b35ffa8000
+   43.       1600 bytes at 000001b35ffa7990
+   44.       1600 bytes at 000001b35ffa4f80
+   45.       1600 bytes at 000001b35ffa0130
+   46.       1488 bytes at 000001b35ff9f970
+   47.       1600 bytes at 000001b35ff972f0
+   48.      35200 bytes at 000001b35ff8dfa0
+   49.        576 bytes at 000001b35ff8db70
+   50.        296 bytes at 000001b35ff8da20
+   51.        288 bytes at 000001b35ff8d8d0
+   52.        104 bytes at 000001b35ff8d840
+   53.         32 bytes at 000001b35e7d8250
+   54.         24 bytes at 000001b35ff8d800
+   55.         32 bytes at 000001b35e7d8660
+   56.         24 bytes at 000001b35ff8d7c0
+   57.         16 bytes at 000001b35ff8d780
+   58.         16 bytes at 000001b35e7def60
+   59.        144 bytes at 000001b35ff8d6c0
+   60.         80 bytes at 000001b35ff8d640
+   61.        576 bytes at 000001b35ff8d3d0
+   62.        296 bytes at 000001b35ff8d280
+   63.        288 bytes at 000001b35ff8d130
+   64.        104 bytes at 000001b35ff8d0a0
+   65.        288 bytes at 000001b35ff8cf50
+   66.        104 bytes at 000001b35e7deed0
+   67.        392 bytes at 000001b35e7ded20
+   68.         32 bytes at 000001b35e7d8570
+   69.         40 bytes at 000001b35e7d8700
+   70.         32 bytes at 000001b35e7d8200
+   71.         40 bytes at 000001b35e7d80c0
+   72.         32 bytes at 000001b35e7d8110
+   73.         24 bytes at 000001b35e7dece0
+   74.         16 bytes at 000001b35e7deca0
+   75.         32 bytes at 000001b35e7d86b0
+   76.         24 bytes at 000001b35e7dd830
+   77.        224 bytes at 000001b35e7deb90
+   78.         47 bytes at 000001b35e7d2630
+   79.        128 bytes at 000001b35e7dea10
+   80.         40 bytes at 000001b35e7d8070
+   81.        128 bytes at 000001b35e7d2580
+   82.         48 bytes at 000001b35e7dd7d0
+   83.         96 bytes at 000001b35e7d20c0
+
+Temporary memory blocks:
+
+Graph memory blocks:
+Profiling not enabled on this system.
+Evaluation profiling not enabled; compile with PROF_EVALS.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }

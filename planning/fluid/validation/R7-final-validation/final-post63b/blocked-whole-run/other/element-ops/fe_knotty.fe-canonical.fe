@@ -1,0 +1,157 @@
+// knotty.fe
+// Evolver data for 3,2 torus knot (trefoil) with various knot energies.
+
+// You need to set one type of energy and one type of length constraint;
+// see the set_* commands in the "read" section of the datafile.
+// Not all combinations are workable.
+
+string  // this is a 1D surface
+parameter maj_r = 2   // torus major radius
+parameter min_r = 0.5 // torus minor radius
+
+boundary 1 parameter 1   // parametric curve around torus
+x1:  cos(2*p1)*(maj_r + min_r*cos(3*p1))
+x2:  sin(2*p1)*(maj_r + min_r*cos(3*p1))
+x3:  min_r*sin(3*p1)
+
+// Here follow six different types of energy.  Switch between them
+// with the set_* commands in the bottom section of this datafile.
+
+// elastic bending energy, i.e. squared curvature
+quantity bending_energy ENERGY modulus 0 method sqcurve_string global
+
+// conducting wire vertex energy 
+quantity conduct_energy ENERGY modulus 1  method knot_energy global
+
+// insulating wire vertex energy 
+quantity insul_energy ENERGY modulus 0  method edge_knot_energy global
+
+// Greg Buck's 1/(d1+d2+d3+d4-2(L1+L2)) energy 
+quantity buck_energy ENERGY modulus 0  method buck_knot_energy global
+// have to start with modulus 0 since edges too long at start */
+
+// Greg Buck's normal projection energy 
+quantity proj_energy ENERGY modulus 0  method proj_knot_energy global
+
+// Peter Doyle's conformal circle energy 
+quantity circle_energy ENERGY modulus 0  method circle_knot_energy global
+
+// Here follow three ways to control the length of edges.
+// Switch between them with the set_* commands below.
+
+// Elastic stretching energy to encourage edges to all have the same length.
+// Use "hooke_length := value" command to set hooke_length to desired
+// edge length 
+quantity hooke  ENERGY modulus 0 method hooke_energy global
+
+// Individually set edge equilibrium lengths.
+// Use "set edge hooke_size expr" to set desired edge lengths 
+// When used, the modulus needs to be set high, like 1000 or 10000, 
+// to provide decent stiffness.
+define edge attribute hooke_size real
+quantity hooke2  ENERGY modulus 0 method hooke2_energy global
+
+// to keep total length fixed 
+quantity knot_length FIXED = 24  modulus 1 method edge_tension global
+ 
+vertices
+1    0.0*pi  boundary 1   
+2    0.2*pi  boundary 1   
+3    0.4*pi  boundary 1   
+4    0.6*pi  boundary 1   
+5    0.8*pi  boundary 1   
+6    1.0*pi  boundary 1   
+7    1.2*pi  boundary 1   
+8    1.4*pi  boundary 1   
+9    1.6*pi  boundary 1   
+10   1.8*pi  boundary 1   
+edges
+1     1 2 boundary 1  
+2     2 3 boundary 1   
+3     3 4 boundary 1   
+4     4 5 boundary 1   
+5     5 6 boundary 1   
+6     6 7 boundary 1   
+7     7 8 boundary 1   
+8     8 9 boundary 1   
+9     9 10 boundary 1   
+10    10 1 boundary 1   
+
+read // some initialization commands 
+r 2  // @author 3dbe0ccb-7f65-4b6b-b06b-27288be802ca
+
+unset vertex boundary 1  // @author 4178d95d-ccef-4224-a1cb-da6808bf7bee
+
+unset edge boundary 1  // @author 8b6361ca-3439-4a82-ba19-adebe7e6a5fa
+
+set edge tension 0  // @author c5276467-5302-4c1f-abb0-7cd23b240b2f
+
+set edge color white where id <= edge_count/2  // @author 23572858-f76e-42ad-97ff-67c43528963d
+
+zero_moduli := {  // @author a3773b33-8824-4cae-b25d-38b793dd4763
+  bending_energy.modulus := 0;  // @author 2ec3ea77-f4ac-4719-9a19-826daf6a5139
+  conduct_energy.modulus := 0;  // @author ea1b1f96-b724-4d67-8cd0-0570e69bf935
+  insul_energy.modulus := 0;  // @author 43007bae-6cf6-49c1-b7c7-69416bd4a0f8
+  buck_energy.modulus := 0;  // @author 3e58b16f-ff6a-4815-8688-a0be04139277
+  proj_energy.modulus := 0;  // @author 0a841104-9db6-42ab-8458-82bda7f84064
+  circle_energy.modulus := 0;  // @author d9d7889e-d365-43b7-8f0c-d60d26b87e57
+}  // @author a3773b33-8824-4cae-b25d-38b793dd4763
+
+set_bending := {  // @author 7ea55cbb-96b3-4e55-bba0-d53de6e25fdd
+  zero_moduli;  // @author c4983f41-011e-4bab-bf80-7dececa9346a
+  bending_energy.modulus := 1;  // @author 7237c9a6-6bd5-4799-9919-fcf0cfe91132
+}  // @author 7ea55cbb-96b3-4e55-bba0-d53de6e25fdd
+
+set_conduct := {  // @author dc5cfb45-2d76-4f19-94a6-8c69f6636dd1
+  zero_moduli;  // @author 5f55891c-94aa-446b-a6a0-bd5c22a907a4
+  conduct_energy.modulus := 1;  // @author 50072d98-e420-404e-aece-8861aa71420f
+}  // @author dc5cfb45-2d76-4f19-94a6-8c69f6636dd1
+
+set_insul := {  // @author 1ea06a7a-a509-424f-96c9-63cd9b44c278
+  zero_moduli;  // @author d3bc4f2c-186c-4663-aab7-c4b5c3388b0b
+  insul_energy.modulus := 1;  // @author 016096b3-4c0a-4eb3-9c38-9ba87e9dba20
+}  // @author 1ea06a7a-a509-424f-96c9-63cd9b44c278
+
+set_buck := {  // @author 1fb77eef-83fd-4eea-a9a5-766ce17216e3
+  zero_moduli;  // @author 79283f14-c6e1-4ea9-92d6-2bb662c4bb39
+  buck_energy.modulus := 1;  // @author 4b99aebd-0cbe-4972-ab48-ed011c323e39
+}  // @author 1fb77eef-83fd-4eea-a9a5-766ce17216e3
+
+set_proj := {  // @author d7f8eb54-3469-483b-b3b1-1227b3393c39
+  zero_moduli;  // @author 21a5457d-0d7d-4e6e-a7bf-086c6a8b13d9
+  proj_energy.modulus := 1;  // @author ffb85974-9bb2-416b-8d34-be346d7fdfe0
+}  // @author d7f8eb54-3469-483b-b3b1-1227b3393c39
+
+set_circle := {  // @author c0a29042-35cd-4116-bd3e-4aeffcf0cf4c
+  zero_moduli;  // @author ecef049e-82e5-4872-b18e-c6f381f1f2dd
+  circle_energy.modulus := 1;  // @author ee3fbac3-ee1d-44c0-b641-4e2d4a4e18f2
+}  // @author c0a29042-35cd-4116-bd3e-4aeffcf0cf4c
+
+hooke_length := total_length/edge_count  // @author 4ea2abed-0c59-48b0-962c-75be10ce0790
+
+set edge hooke_size total_length/edge_count  // @author d3f5bf2a-f0c5-429f-9078-3673bf061df7
+
+set_length := {  // @author 4f4e94eb-c831-4e58-a232-452284200411
+  fix knot_length;  // @author 373b59e7-5b01-4af3-8c40-80905a891893
+  hooke.modulus := 0;  // @author 0d3f9c95-6b54-4842-a843-00daca8a7661
+  hooke2.modulus := 0;  // @author ebc0deff-a28f-4bea-9321-18ed7cc1c5ea
+}  // @author 4f4e94eb-c831-4e58-a232-452284200411
+
+set_hooke := {  // @author e0ccd743-5d3e-45c9-bfe2-e55e1e0220cd
+  unfix knot_length;  // @author 6c173093-9c8e-4e99-b7ef-24185e74b528
+  hooke.modulus := 1000;  // @author a9727e45-b3fa-4def-bff7-e394ad1569b4
+  hooke2.modulus := 0;  // @author d101f5a3-7f9d-49a2-8856-99c317a71fe1
+}  // @author e0ccd743-5d3e-45c9-bfe2-e55e1e0220cd
+
+set_hooke2 := {  // @author 4b660899-c419-4f14-8976-b424c3e049ba
+  unfix knot_length;  // @author 5191c561-690b-42e6-b750-8deff589f137
+  hooke.modulus := 0;  // @author ac33720d-a6c5-496b-bcd0-81e30b8bc1ed
+  hooke2.modulus := 1000;  // @author a76a2553-4f69-4b91-a5ed-ba994bf06d30
+}  // @author 4b660899-c419-4f14-8976-b424c3e049ba
+
+gogo := {  // @author d80d0a44-512e-4efb-ae38-d371e9838522
+  g 50;  // @author 9c9b45dc-32ce-48e3-9793-9d9a20e9e92c
+  U;  // @author e3aa8095-2820-497f-ab51-184d4fdce012
+  g 50;  // @author ead6b0dc-be07-46bb-a721-54d11b73b0bb
+}  // @author d80d0a44-512e-4efb-ae38-d371e9838522
+

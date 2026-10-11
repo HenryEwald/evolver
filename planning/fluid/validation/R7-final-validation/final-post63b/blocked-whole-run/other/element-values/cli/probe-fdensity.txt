@@ -1,0 +1,25 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 21k fcolor 15
+Enter command: 21k bcolor 15
+Enter command: 21k ecolor 0
+Enter command: 21k edensity 0
+Enter command: 21k fdensity 2.5
+Enter command: 21k vorig 1
+Enter command: 21k eorig 1
+Enter command: 21k forig 1
+Enter command: 21k borig 1
+Enter command: 21k pressure 0
+Enter command: 21k volconst 0
+Enter command: 21k bdensity 0
+Enter command: 21k volume 1
+Enter command: 21k energy 7.5
+Enter command:   5. area:  5.16746332693707 energy:  6.05440440410554  scale: 0.147324
+  4. area:  5.21700105781362 energy:  5.75870957164901  scale: 0.146682
+  3. area:  5.23277146154180 energy:  5.63999500989638  scale: 0.181017
+  2. area:  5.25350376546054 energy:  5.55246958980979  scale: 0.144214
+  1. area:  5.25943469168499 energy:  5.50192881648863  scale: 0.162546
+Enter command: 21k g5 5.5019288164886273
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

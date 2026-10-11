@@ -1,0 +1,46 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: printf "21ac2 start %.15g\n", total_energy
+21ac2 start 3.34807621135332
+Enter command: wrap_vertex(1,1)
+Enter command: foreach vertex vv where vv.id == 2 do wrap_vertex(vv.id,31)
+Enter command: foreach edge ee where ee.id == 3 do wrap_vertex(ee.vertex[2].id,wrap_inverse(ee.wrap))
+Enter command: foreach vertex vv where vv.id == 5 do wrap_vertex(vv.id,(2 imod 32)*64)
+Enter command: foreach vertex vv where vv.id <= 5 do printf "21ac2 vertex %d %.15g %.15g %.15g\n", vv.id, vv.x, vv.y, vv.z
+21ac2 vertex 1 1.5 0 0.75
+21ac2 vertex 2 -0.75 0 0.5
+21ac2 vertex 3 0 0.25 0.5
+21ac2 vertex 4 -0.25 0 0.5
+21ac2 vertex 5 0 2.5 0.75
+Enter command: foreach edge ee where ee.id <= 12 do printf "21ac2 edge %d %d %d %d\n", ee.id, ee.vertex[1].id, ee.vertex[2].id, ee.wrap
+21ac2 edge 1 1 2 2
+21ac2 edge 2 2 3 31
+21ac2 edge 3 1 4 2
+21ac2 edge 4 3 5 1920
+21ac2 edge 5 2 6 31
+21ac2 edge 6 2 7 2015
+21ac2 edge 7 1 8 4097
+21ac2 edge 8 4 6 31
+21ac2 edge 9 5 9 4224
+21ac2 edge 10 3 10 0
+21ac2 edge 11 3 4 0
+21ac2 edge 12 6 8 0
+Enter command: foreach body bb do printf "21ac2 body %d %.15g\n", bb.id, bb.volume
+21ac2 body 1 0.5
+21ac2 body 2 0.5
+Enter command: printf "21ac2 wrapped %.15g\n", total_energy
+21ac2 wrapped 3.34807621135332
+Enter command: g 3
+  3. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+  2. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+  1. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+Enter command: printf "21ac2 evolved %.15g\n", total_energy
+21ac2 evolved 3.34807621135332
+Enter command: printf "21ac2 done\n"
+21ac2 done
+Enter command: Enter new datafile name (none to continue, q to quit): 

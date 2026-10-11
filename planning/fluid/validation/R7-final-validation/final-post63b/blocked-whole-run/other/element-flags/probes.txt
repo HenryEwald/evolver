@@ -1,0 +1,30 @@
+probe	author	engine	energy at load	note	emission	first refusal
+base	author accepts	engine as measured	energy 6	the reference	canonical emission keeps the spelling and prints the same values	
+v_fixed	author accepts	engine as measured	energy 6		canonical emission keeps the spelling and prints the same values	
+v_bare	author accepts	engine as measured	energy 6		canonical emission keeps the spelling and prints the same values	
+v_hit_partner	author accepts	engine as measured	energy 6		canonical emission keeps the spelling and prints the same values	
+v_efixed	author refuses	engine as measured	energy 6	edges only		Vertex 1: the datafile reader does not take efixed on a vertex line; it ignores it with warning 2105
+v_no_refine	author refuses	engine as measured	energy 6			Vertex 1: the datafile reader does not take no_refine on a vertex line; it ignores it with warning 2105
+v_noncontent	author refuses	engine as measured	energy 6			Vertex 1: the datafile reader does not take noncontent on a vertex line; it ignores it with warning 2105
+v_nodisplay	author refuses	engine as measured	energy 6			Vertex 1: the datafile reader does not take no_display on a vertex line; it ignores it with warning 2105
+e_fixed	author accepts	engine as measured	energy 6		canonical emission keeps the spelling and prints the same values	
+e_efixed	author accepts	engine as measured	energy 6	the edge spelling of fixed	canonical emission keeps the spelling and prints the same values	
+e_no_refine	author accepts	engine as measured	energy 6		canonical emission keeps the spelling and prints the same values	
+e_bare	author accepts	engine as measured	energy 6		canonical emission keeps the spelling and prints the same values	
+e_noncontent	author accepts	engine as measured	energy 6		canonical emission keeps the spelling and prints the same values	
+e_hit_partner	author refuses	engine as measured	energy 6	vertices only		Edge 1: the datafile reader does not take hit_partner on a edge line; it ignores it with warning 2110
+e_no_display	author refuses	engine as measured	energy 6	facets only		Edge 1: the datafile reader does not take no_display on a edge line; it ignores it with warning 2110
+f_fixed	author accepts	engine as measured	energy 6		canonical emission keeps the spelling and prints the same values	
+f_no_refine	author accepts	engine as measured	energy 6		canonical emission keeps the spelling and prints the same values	
+f_noncontent	author accepts	engine as measured	energy 6		canonical emission keeps the spelling and prints the same values	
+f_no_display	author accepts	engine as measured	energy 6		canonical emission keeps the spelling and prints the same values	
+f_nodisplay	author accepts	engine as measured	energy 6	alias: reads as no_display	canonical emission keeps the spelling and prints the same values	
+f_bare	author refuses	engine as measured	energy 6	vertices and edges only		Facet 1: the datafile reader does not take bare on a facet line; it ignores it with warning 2115
+f_efixed	author refuses	engine as measured	energy 6			Facet 1: the datafile reader does not take efixed on a facet line; it ignores it with warning 2115
+f_hit_partner	author refuses	engine as measured	energy 6			Facet 1: the datafile reader does not take hit_partner on a facet line; it ignores it with warning 2115
+b_fixed	author refuses	engine as measured	energy 6	a body takes no flag		Body 1: the datafile reader does not take 'fixed' on a body line; it ignores it with warning 2119
+b_noncontent	author refuses	engine as measured	energy 6			Body 1: the datafile reader does not take 'noncontent' on a body line; it ignores it with warning 2119
+g_symmetric	author accepts	engine as measured	energy 6	read back from the engine's dump; the (x,y,z)/3 form sums to 1 - 1.1e-16	canonical emission keeps the spelling and prints the same values	
+g_area_fixed	author refuses	engine as measured	energy 	obsolete: invalid datafile		area_fixed is obsolete; the engine refuses the datafile (DATAFILE ERROR 2101: Area_fixed is obsolete. Replace with named quantity); declare a fixed quantity with the face
+g_fixed_area	author refuses	engine as measured	energy 	alias of area_fixed		fixed_area is obsolete; the engine refuses the datafile (DATAFILE ERROR 2101: Area_fixed is obsolete. Replace with named quantity); declare a fixed quantity with the face
+all	author accepts	engine as measured	energy 6	every flag on its element type	canonical emission keeps the spelling and prints the same values	

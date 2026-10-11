@@ -1,0 +1,10 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+
+C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/element-ops/fe_relaxed.fe-canonical.fe Line 4:
+ERROR 1061: Space dimension too high.  Recompile with -DMAXCOORD=5 as compiler option.
+
+Enter new datafile name (none to continue, q to quit): Cannot open datafile print.
+Enter new datafile name (none to continue, q to quit): Cannot open datafile list.
+Enter new datafile name (none to continue, q to quit): 

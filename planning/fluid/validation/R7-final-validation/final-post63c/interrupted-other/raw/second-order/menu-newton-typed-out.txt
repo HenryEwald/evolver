@@ -1,0 +1,4 @@
+RHS norm:   0.0015568113685593
+Motion found.  Pressures adjusted.
+1. area: 4.907396563470368 energy: 4.907396563470368 
+  1. area:  4.90739656347037 energy:  4.90739656347037 

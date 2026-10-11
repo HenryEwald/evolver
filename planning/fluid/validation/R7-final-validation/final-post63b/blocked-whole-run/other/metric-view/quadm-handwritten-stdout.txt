@@ -1,0 +1,85 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := {  r; g 12; U; r; g 12; r; g 12; r; g 20; }
+Enter command: 21u load 1.7320508075688772
+Enter command: Vertices: 9  Edges: 16  Facets: 8  Bodies: 0  Facetedges: 24
+Element memory: 5464
+Total data memory: 271290 bytes.
+ 12. area:  1.76065485966069 energy:  1.76065485966069  scale: 0.293119
+ 11. area:  1.76064975544486 energy:  1.76064975544486  scale: 1.00000
+ 10. area:  1.76064521548403 energy:  1.76064521548403  scale: 1.00000
+  9. area:  1.76064117677256 energy:  1.76064117677256  scale: 1.00000
+  8. area:  1.76063758353760 energy:  1.76063758353760  scale: 1.00000
+  7. area:  1.76063438718840 energy:  1.76063438718840  scale: 1.00000
+  6. area:  1.76063154904713 energy:  1.76063154904713  scale: 1.00000
+  5. area:  1.76062906290001 energy:  1.76062906290001  scale: 1.00000
+  4. area:  1.76062708710702 energy:  1.76062708710702  scale: 1.00000
+  3. area:  1.76062590009050 energy:  1.76062590009050  scale: 0.542158
+  2. area:  1.76062478823259 energy:  1.76062478823259  scale: 0.605278
+  1. area:  1.76062374714509 energy:  1.76062374714509  scale: 0.541699
+Vertices: 25  Edges: 56  Facets: 32  Bodies: 0  Facetedges: 96
+Element memory: 18520
+Total data memory: 276698 bytes.
+ 12. area:  1.75827256217710 energy:  1.75827256217710  scale: 0.273210
+ 11. area:  1.75781453308853 energy:  1.75781453308853  scale: 0.372874
+ 10. area:  1.75768145582048 energy:  1.75768145582048  scale: 0.373976
+  9. area:  1.75762890756173 energy:  1.75762890756173  scale: 0.399708
+  8. area:  1.75759961251396 energy:  1.75759961251396  scale: 0.427430
+  7. area:  1.75757679336041 energy:  1.75757679336041  scale: 0.459596
+  6. area:  1.75755621394922 energy:  1.75755621394922  scale: 0.445429
+  5. area:  1.75753685953418 energy:  1.75753685953418  scale: 0.466283
+  4. area:  1.75751856787271 energy:  1.75751856787271  scale: 0.442229
+  3. area:  1.75750127491365 energy:  1.75750127491365  scale: 0.463802
+  2. area:  1.75748496079702 energy:  1.75748496079702  scale: 0.435539
+  1. area:  1.75746960400188 energy:  1.75746960400188  scale: 0.456810
+Enter command: 21u evolved 1.7574696040018805
+Enter command: // datafilename: C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/metric-view/quadm-handwritten.fe
+// Total energy: 1.75746960400188
+SOAPFILM
+
+LINEAR
+
+SCALE: 0.456810423752467
+
+
+TOTAL_TIME 14.9991
+
+INTEGRAL_ORDER_1D: 13
+
+INTEGRAL_ORDER_2D: 7
+
+CONSTRAINT_TOLERANCE: 1e-12
+
+METRIC
+ 1 0 0
+ 0 1 0
+ 0 0 1
+
+VIEW_MATRIX 
+ 1.000000000000000   0.000000000000000   0.000000000000000  -0.500000000000000  
+ 0.000000000000000   1.000000000000000   0.000000000000000  -0.500000000000000  
+ 0.000000000000000   0.000000000000000   1.000000000000000   1.000000000000000  
+ 0.000000000000000   0.000000000000000   0.000000000000000   1.000000000000000  
+clip_coeff = {{ 1.00000, 0.00000, 0.00000, 0.00000}}
+
+slice_coeff = { 1.00000, 0.00000, 0.00000, 0.50000}
+
+
+CONSTRAINT 1  
+FUNCTION:  x
+
+CONSTRAINT 2  
+FUNCTION:  x = 1
+
+CONSTRAINT 3  
+FUNCTION:  y
+
+CONSTRAINT 4  
+FUNCTION:  y = 1
+
+CONSTRAINT 5  
+FUNCTION:  (x)^2 + (y)^2 + z
+Enter command: Enter new datafile name (none to continue, q to quit): 

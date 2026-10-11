@@ -1,0 +1,59 @@
+PASS prerequisite: the 21h gate evidence records RESULT PASS
+PASS active simulation reaches a ready boundary
+PASS the attribute catalog is every src/command.yac getattrib rule with its src/datafile.lex spellings (48 attributes, 44 grammar tokens; coordinates, boundary parameters, quantities and extra attributes separately; STAR_ has no spelling so no text reads it)
+PASS the quantity attributes are the grammar's QUANTITY_NAME_ '.' rules (target tolerance pressure energy volconst value modulus conserved info_only fixed), METHOD_NAME_ '.' rules (value modulus), the variable members IDENT_ '.' (pscale pdelta scale fixed) and TOTAL_ QUANTITY_NAME_
+PASS every attribute of every element type: the builder accepts exactly what the CLI prints and refuses the rest with the engine's error code: 240/240 (attributes-by-element.txt)
+PASS every indexed subelement pair (parent.type[1]) and the index rules: the builder agrees with the CLI (1418 same type, 1419-1423 unimplemented subtypes, 2229 index 0, 1287 a facet's third body): 29/29 (subelements.txt)
+PASS every quantity, method instance and variable attribute, total, extra and indexed attribute rule: the builder agrees with the CLI and cites its code (3819, 3907, 3817, 2385, 1896, 2333, 3268, 2238, 2568, 1498, 3678, 3574, 2381, 3573): 73/73 (quantities.txt); newx[1] with no element is refused because the engine silently reads element 1 (21i silent 10 10 80)
+PASS each form imports as typed nodes with its spelling and spacing kept, no opaque region, the same bytes emitted and no error: 43/43 (import-forms.txt)
+PASS canonical emission writes an element path with dots and without spaces and keeps each word's spelling: EDGE[1].VERTEX[2].ID + TOTAL qarea; edge[1].vertex[2].id
+PASS the dotless element paths the grammar accepts print what the dotted paths print in the CLI: 21i dotless 2 2 0 | 21i dotless 2 2 0 | 21i dotless 0.25 9 | 21i dotless 0.25 9
+engine quantities: qarea(qarea1_facet_area) qvol(qvol1_facet_vector_integral)
+PASS the measurement model opens in the Author document and loads in the active engine
+builder sources: 3 | total qarea | qarea.value / elen.modulus | qvol.target | s21.pdelta | s21.pscale | elen.value | facet[1].edge[1].vertex[2].id + edge[1].vertex[2].vertexnormal[1] | a21 | facet[1].qarea | edge[1].elen | vertex[1].newx[3] | body[1].facet[2].area | id == 1 | ff.vertex[2].x | ff.edge[1].vertex[2].id | ff.qarea
+PASS every value is built with picker and gesture widgets (quantity values and total from the picker, Of element[index], Of named element, Through subelement, Add attribute index, literals) and has no builder error: 3 | total qarea | qarea.value / elen.modulus | qvol.target | s21.pdelta | s21.pscale | elen.value | facet[1].edge[1].vertex[2].id + edge[1].vertex[2].vertexnormal[1] | a21 | facet[1].qarea | edge[1].elen | vertex[1].newx[3] | body[1].facet[2].area | id == 1 | ff.vertex[2].x | ff.edge[1].vertex[2].id | ff.qarea
+program blocks:
+  s21 := 3
+  printf "21i q %g %g %g %g %g %g\n", total qarea, qarea.value / elen.modulus, qvol.target, s21.pdelta, s21.pscale, elen.value
+  a21 := facet[1].edge[1].vertex[2].id + edge[1].vertex[2].vertexnormal[1]
+  printf "21i a %g %g %g %g %g\n", a21, facet[1].qarea, edge[1].elen, vertex[1].newx[3], body[1].facet[2].area
+  foreach facet ff where id == 1 do {
+  printf "21i ff %g %g %g\n", ff.vertex[2].x, ff.edge[1].vertex[2].id, ff.qarea
+PASS 6 blocks from dock widgets (two assignments, two printfs, a foreach and a printf inside it); no error
+PASS a separate real engine loads the measurement model
+gui run:      21i q 12 12 0 0 0 28.9706 | 21i a 5.57735 0.5 1 0 0.25 | 21i ff 0 5 0.5
+probe (hand): 21i q 12 12 0 0 0 28.9706 | 21i a 5.57735 0.5 1 0 0.25 | 21i ff 0 5 0.5
+cli (gen):    21i q 12 12 0 0 0 28.9706 | 21i a 5.57735 0.5 1 0 0.25 | 21i ff 0 5 0.5
+cli (hand):   21i q 12 12 0 0 0 28.9706 | 21i a 5.57735 0.5 1 0 0.25 | 21i ff 0 5 0.5
+PASS Run in the active engine, the handwritten file (other spellings and spacing) in a separate engine and both files in the CLI print the same values: 21i q 12 12 0 0 0 28.9706 | 21i a 5.57735 0.5 1 0 0.25 | 21i ff 0 5 0.5
+consent asked: The program has changes that are not saved; opening a new program would replace them.
+refusals:
+  qarea.foo: builder "'foo' is not a quantity attribute; a quantity has value, modulus, pressure, target, tolerance, volconst, fixed, energy, info_only, conserved (engine error 3819)", engine 2408,3819
+  elen.target: builder "'elen' is a method instance; it has only value and modulus (engine error 3907)", engine 2408,3907
+  side21.value: builder "'side21' is a variable; a variable has only pdelta and pscale (engine error 3817)", engine 2408,3817
+  total elen: builder "'total' takes a named quantity; 'elen' is a method instance: write elen.value (engine error 2385)", engine 2408,2385
+  qarea: builder "'qarea' is an element attribute: use it inside an aggregate or foreach, or of one element such as vertex[1].qarea (engine error 1896, missing element)", engine 1896
+  vertex[1].newx + 1: builder "'newx' is an array attribute: give its index, such as newx[1] (a whole array in an operation is engine SYNTAX ERROR 2333)", engine 2408,2333
+  vertex[1].newx[1][1]: builder "'newx' takes 1 index(es); this has 2 (engine error 3268)", engine 3268
+  vertex[1].newx[0]: builder "An attribute index starts at 1 (engine error 2238)", engine 2238
+  facet[1].vertex[0].id: builder "A subelement index starts at 1 (engine error 2229)", engine 2229
+  vertex[1].body[1].id: builder "A vertex's indexed subelements are its edge, facet; .body[i] is engine error 1419 (unimplemented subtype)", engine 1419
+  facet[1].facet[1].id: builder "A facet has no indexed facet of its own (engine error 1418)", engine 1418
+  vertex[1].x[1][1]: builder "A coordinate takes one index, as in x[2] (engine error 2568)", engine 2568
+  vertex[1].id[1]: builder "'id' is not an array attribute; it takes no index (engine error 1498, illegal subscript)", engine 1498
+  vertex[1].ebox[1][1]: builder "'ebox' is a edge extra attribute, not a vertex attribute (engine error 3678)", engine 3678
+  ff.vertex[1].x: builder "'ff' is not an element name bound by an enclosing foreach or aggregate here; the engine reads an unexpected new identifier (engine error 2381)", engine 2408,2381
+  vertex[1].sq_mean_curvature: builder "'sq_mean_curvature' is not a built-in attribute, a known extra attribute or a quantity; the engine checks the name (an unknown one is engine error 3573)", engine 3573
+  vertex[1].length: builder "'length' is not an attribute of a vertex; it applies to edge (engine error 1462)", engine 1462
+  facet[1].body[3].id: builder "A facet has bodies 1 (front) and 2 (back) only (engine error 1287)", engine 1287
+PASS the Expression builder refuses with the engine's error and a real engine gives the same code: 18/18
+PASS in a datafile value the builder refuses name.value (the CLI ends: exit code -1073741819) and total (engine 2381) and accepts name.modulus (the CLI prints 2); a constraint formula reading name.value is refused (measured: it never finishes)
+PASS mapped fixture fe/rewrap.cmd imports with its bytes kept and 0 source-only node of the rows; 27 attribute nodes; its canonical re-emission (8 fields rewritten) runs like the original on fe/twointor.fe: 21i rewrap 57 0 1 | 21i rewrap 57 0 1
+knotty gui: 21i knot bending_energy 0 0 0 | 21i knot conduct_energy 517.619876384378 1 517.619876384378 | 21i knot insul_energy 0 0 0 | 21i knot buck_energy 0 0 0 | 21i knot proj_energy 0 0 0 | 21i knot circle_energy 0 0 0 | 21i knot hooke 0 0 0 | 21i knot hooke2 0 0 0 | 21i knot knot_length 26.7419939920525 1 26.7419939920525
+knotty cli: 21i knot bending_energy 0 0 0 | 21i knot conduct_energy 517.619876384378 1 517.619876384378 | 21i knot insul_energy 0 0 0 | 21i knot buck_energy 0 0 0 | 21i knot proj_energy 0 0 0 | 21i knot circle_energy 0 0 0 | 21i knot hooke 0 0 0 | 21i knot hooke2 0 0 0 | 21i knot knot_length 26.7419939920525 1 26.7419939920525
+knotty state: bending_energy state 0 0 0 | conduct_energy state 517.619876384378 1 517.619876384378 | insul_energy state 0 0 0 | buck_energy state 0 0 0 | proj_energy state 0 0 0 | circle_energy state 0 0 0 | hooke state 0 0 0 | hooke2 state 0 0 0 | knot_length state 26.7419939920525 1 26.7419939920525
+PASS mapped fixture fe/knotty.fe: its read section has 0 source-only node of the rows; for its 9 quantities, dock-built reads of total, modulus and the first method instance's value print in the active engine what the handwritten reads print in the CLI, and equal the engine's published state (9/9)
+PASS the picker's Manual button reaches a local doc anchor for every attribute, extra attribute, quantity value, total and variable attribute entry: 88/88 (57 attributes, 29 values, 2 totals)
+PASS sample programs: 71 valid imports; 0 source-only node or block of expr.quantity_values or expr.attributes; 0 expression fields that do not parse; typed nodes attribute 1341, indexed attribute 259, subelement 679 (corpus-references.txt)
+checks 21
+RESULT PASS

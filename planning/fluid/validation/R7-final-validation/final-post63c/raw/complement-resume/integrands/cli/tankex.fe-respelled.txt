@@ -1,0 +1,32 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command:  10. area:  2.14563559751818 energy:  1.86087526279126  scale: 0.572768
+  9. area:  2.14902053799651 energy:  1.79660331442244  scale: 1.00000
+  8. area:  2.09175443174293 energy:  1.76903484854864  scale: 0.688733
+  7. area:  2.05649795293260 energy:  1.73475818111565  scale: 1.00000
+  6. area:  2.00608961547586 energy:  1.70869335859820  scale: 0.381340
+  5. area:  1.98061712377964 energy:  1.68234401792170  scale: 0.478469
+  4. area:  1.92975078161289 energy:  1.65361308500317  scale: 0.229433
+  3. area:  1.89415879470663 energy:  1.62530808350633  scale: 0.419965
+  2. area:  1.84552926126273 energy:  1.59480770893789  scale: 0.143270
+  1. area:  1.81339993115437 energy:  1.57103764324942  scale: 0.287764
+Enter command: Vertices: 24  Edges: 56  Facets: 32  Bodies: 1  Facetedges: 96
+Element memory: 20176
+Total data memory: 531614 bytes.
+Enter command:  10. area:  2.92263053539213 energy:  1.87705348687338  scale: 0.124933
+  9. area:  2.87361585174388 energy:  1.82391836677152  scale: 0.176236
+  8. area:  2.92090799049486 energy:  1.80178116934006  scale: 0.170230
+  7. area:  2.87821094453415 energy:  1.78660927661560  scale: 0.187360
+  6. area:  2.90052965552653 energy:  1.77518403515809  scale: 0.232991
+  5. area:  2.86120387246450 energy:  1.76582007761499  scale: 0.137817
+  4. area:  2.86724714692696 energy:  1.75680870056153  scale: 0.268926
+  3. area:  2.84191267984748 energy:  1.75131291502542  scale: 0.0813065
+  2. area:  2.84586515919881 energy:  1.74693170365414  scale: 0.197365
+  1. area:  2.82426157506932 energy:  1.74223805220694  scale: 0.0648035
+Enter command: 21j g10 energy 1.7422380522069412
+Enter command: 21j g10 volume 0.59999990036574502
+Enter command: 21j g10 residual 0
+Enter command: 21j g10 wall 2.2204460492503131e-16
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

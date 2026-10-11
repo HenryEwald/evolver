@@ -1,0 +1,33 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 21u load 3.1814618448956224
+Enter command:   5. length: 0.143978312402718 energy: 0.143978312402718  scale: 0.235416
+  4. length: 0.0165975784896404 energy: 0.0165975784896404  scale: 0.0200509
+  3. length: 0.00136746436728357 energy: 0.00136746436728357  scale: 0.00224560
+  2. length: 0.000157114610070077 energy: 0.000157114610070077  scale: 0.000190572
+  1. length: 1.31665567506307e-05 energy: 1.31665567506307e-05  scale: 2.12851e-05
+Enter command: 21u evolved 1.3166556750630703e-05
+Enter command: // datafilename: C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/metric-view/klein-handwritten.fe
+// Total energy: 1.31665567506307e-05
+SPACE_DIMENSION 2
+STRING
+
+LINEAR
+
+SCALE: 2.1285129774719e-05
+
+
+TOTAL_TIME 0.257925
+
+KLEIN_METRIC
+
+VIEW_MATRIX 
+ 2.000000000000000   0.000000000000000  -0.000000000000000  
+ 0.000000000000000   2.000000000000000  -0.000000000000000  
+ 0.000000000000000   0.000000000000000   1.000000000000000  
+clip_coeff = {{ 1.00000, 0.00000, 0.00000}}
+
+slice_coeff = { 1.00000, 0.00000, 0.00000}
+
+Enter command: Enter new datafile name (none to continue, q to quit): 

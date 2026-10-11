@@ -1,0 +1,9 @@
+21z report 3
+21z plain
+21z total 7
+5
+5
+6
+1
+21z sum 1
+21z end

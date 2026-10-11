@@ -1,0 +1,9 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Converting to all named quantities...Done.
+Enter command: ERROR 2804: Can pop_tri_to_edge only facets.
+  Input line so far: 
+pop_tri_to_edge edge where id == 1
+
+Enter command: Enter new datafile name (none to continue, q to quit): 

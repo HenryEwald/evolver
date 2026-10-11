@@ -1,0 +1,38 @@
+//Element attributes: 
+Extra attributes (and dynamically allocated internal attributes)
+vertex attributes:
+                             __x real[3]
+                          __oldx real[3]
+                             __p real[0]
+                         __force real[3]
+                      __velocity real[3]
+             __v_constraint_list integer[0]
+                 __v_method_list integer[0]
+                 __vertex_normal real[0]
+               v_partition_coord real
+               v_partition_stage integer
+                v_partition_proc integer
+                   report_scalar real
+edge attributes:
+                         density real
+                    __e_vertices element_id[2]
+                   __edge_vector real[0]
+                     __wrap_list integer[0]
+             __e_constraint_list integer[0]
+                 __e_method_list integer[0]
+               e_partition_stage integer
+                e_partition_proc integer
+                   report_vector real[2]
+facet attributes:
+             __f_constraint_list integer[0]
+                    __f_vertices element_id[3]
+                  __facet_normal real[0]
+                     __body_list element_id[2]
+              __next_vfacet_list element_id
+              __next_bfacet_list element_id[4]
+                 __f_method_list integer[0]
+               f_partition_stage integer
+                f_partition_proc integer
+body attributes:
+                 __b_method_list integer[0]
+facetedge attributes:

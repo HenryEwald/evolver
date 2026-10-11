@@ -1,0 +1,26 @@
+[
+  {
+    "path": "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\gui\\bin\\evolver-gui.exe",
+    "recorded_sha256": "8F267DA13F4362ED78BD46AB567BAB5459CA8E952767F304E3DE677A354AE73F",
+    "live_sha256": "8f267da13f4362ed78bd46ab567bab5459ca8e952767f304e3de677a354ae73f",
+    "equal": true
+  },
+  {
+    "path": "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\gui\\bin\\evolver-gui-unit.exe",
+    "recorded_sha256": "93C7DA72224CF022FD0D1089EFB144A9643B59405233BD0CE9422DD81E5F1809",
+    "live_sha256": "93c7da72224cf022fd0d1089efb144a9643b59405233bd0ce9422dd81e5f1809",
+    "equal": true
+  },
+  {
+    "path": "C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver-engine.exe",
+    "recorded_sha256": "AA0608CCA3EAEB00AA0C0B75DD958C0D7842D22C7BDA2ADFBED4B5F855E91FC3",
+    "live_sha256": "aa0608cca3eaeb00aa0c0b75dd958c0d7842d22c7bda2adfbed4b5f855e91fc3",
+    "equal": true
+  },
+  {
+    "path": "C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver.exe",
+    "recorded_sha256": "D1F94FFE25383B47891D5894B43EDB96521AE5DB01FD1656F654C4D4A91A44CA",
+    "live_sha256": "d1f94ffe25383b47891d5894b43edb96521ae5db01fd1656f654c4d4a91a44ca",
+    "equal": true
+  }
+]

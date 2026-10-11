@@ -1,0 +1,23 @@
+21ac2 start 3.34807621135332
+21ac2 vertex 1 1.5 0 0.75
+21ac2 vertex 2 -0.75 0 0.5
+21ac2 vertex 3 0 0.25 0.5
+21ac2 vertex 4 -0.25 0 0.5
+21ac2 vertex 5 0 2.5 0.75
+21ac2 edge 1 1 2 2
+21ac2 edge 2 2 3 31
+21ac2 edge 3 1 4 2
+21ac2 edge 4 3 5 1920
+21ac2 edge 5 2 6 31
+21ac2 edge 6 2 7 2015
+21ac2 edge 7 1 8 4097
+21ac2 edge 8 4 6 31
+21ac2 edge 9 5 9 4224
+21ac2 edge 10 3 10 0
+21ac2 edge 11 3 4 0
+21ac2 edge 12 6 8 0
+21ac2 body 1 0.5
+21ac2 body 2 0.5
+21ac2 wrapped 3.34807621135332
+21ac2 evolved 3.34807621135332
+21ac2 done

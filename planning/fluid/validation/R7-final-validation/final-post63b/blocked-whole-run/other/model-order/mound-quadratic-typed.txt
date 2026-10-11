@@ -1,0 +1,130 @@
+energy 5
+// Id               X                Y               Z
+  1                  0                 0                 0  constraints 1 
+  2                  1                 0                 0  constraints 1 
+  3                  1                 1                 0  constraints 1 
+  4                  0                 1                 0  constraints 1 
+  5                  0                 0                 1
+  6                  1                 0                 1
+  7                  1                 1                 1
+  8                  0                 1                 1
+  9                  2                 2                 0 fixed 
+ 10                  2                -1                 0 fixed 
+ 11                 -1                -1                 0 fixed 
+ 12                 -1                 2                 0 fixed 
+ 13                0.5                 0               0.5
+ 14                  1               0.5               0.5
+ 15                0.5                 1               0.5
+ 16                  0               0.5               0.5
+ 17                0.5               0.5                 1
+ 18                0.5               0.5                 0 fixed 
+ 19                0.5                 0                 0  constraints 1 
+ 20                  1               0.5                 0  constraints 1 
+ 21                0.5                 1                 0  constraints 1 
+ 22                  0               0.5                 0  constraints 1 
+ 23                0.5                 0                 1
+ 24                  1               0.5                 1
+ 25                0.5                 1                 1
+ 26                  0               0.5                 1
+ 27                  0                 0               0.5
+ 28                  1                 0               0.5
+ 29                  1                 1               0.5
+ 30                  0                 1               0.5
+ 31                  2               0.5                 0 fixed 
+ 32                0.5                -1                 0 fixed 
+ 33                 -1               0.5                 0 fixed 
+ 34                0.5                 2                 0 fixed 
+ 35               0.25                 0              0.25
+ 36               0.75                 0              0.25
+ 37               0.75                 0              0.75
+ 38               0.25                 0              0.75
+ 39                  1              0.25              0.25
+ 40                  1              0.75              0.25
+ 41                  1              0.75              0.75
+ 42                  1              0.25              0.75
+ 43               0.75                 1              0.25
+ 44               0.25                 1              0.25
+ 45               0.25                 1              0.75
+ 46               0.75                 1              0.75
+ 47                  0              0.75              0.25
+ 48                  0              0.25              0.25
+ 49                  0              0.25              0.75
+ 50                  0              0.75              0.75
+ 51               0.25              0.25                 1
+ 52               0.75              0.25                 1
+ 53               0.75              0.75                 1
+ 54               0.25              0.75                 1
+ 55               1.25              1.25                 0 fixed 
+ 56               1.25             -0.25                 0 fixed 
+ 57              -0.25             -0.25                 0 fixed 
+ 58              -0.25              1.25                 0 fixed 
+// Id    endpoints
+  1       1    2      /*midpt*/  19   constraints 1  /*length 1*/ 
+  2       2    3      /*midpt*/  20   constraints 1  /*length 1*/ 
+  3       3    4      /*midpt*/  21   constraints 1  /*length 1*/ 
+  4       4    1      /*midpt*/  22   constraints 1  /*length 1*/ 
+  5       5    6      /*midpt*/  23  /*length 1*/ 
+  6       6    7      /*midpt*/  24  /*length 1*/ 
+  7       7    8      /*midpt*/  25  /*length 1*/ 
+  8       8    5      /*midpt*/  26  /*length 1*/ 
+  9       1    5      /*midpt*/  27  /*length 1*/ 
+ 10       2    6      /*midpt*/  28  /*length 1*/ 
+ 11       3    7      /*midpt*/  29  /*length 1*/ 
+ 12       4    8      /*midpt*/  30  /*length 1*/ 
+ 13       9   10      /*midpt*/  31 fixed  no_refine  /*length 3*/ 
+ 14      10   11      /*midpt*/  32 fixed  no_refine  /*length 3*/ 
+ 15      11   12      /*midpt*/  33 fixed  no_refine  /*length 3*/ 
+ 16      12    9      /*midpt*/  34 fixed  no_refine  /*length 3*/ 
+ 17       1   13      /*midpt*/  35  /*length 0.707107*/ 
+ 18       2   13      /*midpt*/  36  /*length 0.707107*/ 
+ 19       6   13      /*midpt*/  37  /*length 0.707107*/ 
+ 20       5   13      /*midpt*/  38  /*length 0.707107*/ 
+ 21       2   14      /*midpt*/  39  /*length 0.707107*/ 
+ 22       3   14      /*midpt*/  40  /*length 0.707107*/ 
+ 23       7   14      /*midpt*/  41  /*length 0.707107*/ 
+ 24       6   14      /*midpt*/  42  /*length 0.707107*/ 
+ 25       3   15      /*midpt*/  43  /*length 0.707107*/ 
+ 26       4   15      /*midpt*/  44  /*length 0.707107*/ 
+ 27       8   15      /*midpt*/  45  /*length 0.707107*/ 
+ 28       7   15      /*midpt*/  46  /*length 0.707107*/ 
+ 29       4   16      /*midpt*/  47  /*length 0.707107*/ 
+ 30       1   16      /*midpt*/  48  /*length 0.707107*/ 
+ 31       5   16      /*midpt*/  49  /*length 0.707107*/ 
+ 32       8   16      /*midpt*/  50  /*length 0.707107*/ 
+ 33       5   17      /*midpt*/  51  /*length 0.707107*/ 
+ 34       6   17      /*midpt*/  52  /*length 0.707107*/ 
+ 35       7   17      /*midpt*/  53  /*length 0.707107*/ 
+ 36       8   17      /*midpt*/  54  /*length 0.707107*/ 
+ 37       9   18      /*midpt*/  55 fixed  no_refine  /*length 2.12132*/ 
+ 38      10   18      /*midpt*/  56 fixed  no_refine  /*length 2.12132*/ 
+ 39      11   18      /*midpt*/  57 fixed  no_refine  /*length 2.12132*/ 
+ 40      12   18      /*midpt*/  58 fixed  no_refine  /*length 2.12132*/ 
+// Id    edges
+  1   -20 -9 17 /*area 0.25*/
+  2   -24 -10 21 /*area 0.25*/
+  3   -28 -11 25 /*area 0.25*/
+  4   -32 -12 29 /*area 0.25*/
+  5   -36 8 33 /*area 0.25*/
+  6   -40 16 37  density 0  fixed  no_refine  /*area 2.25*/ original 7
+  7   1 18 -17 /*area 0.25*/ original 1
+  8   10 19 -18 /*area 0.25*/ original 1
+  9   -5 20 -19 /*area 0.25*/ original 1
+ 10   2 22 -21 /*area 0.25*/ original 2
+ 11   11 23 -22 /*area 0.25*/ original 2
+ 12   -6 24 -23 /*area 0.25*/ original 2
+ 13   3 26 -25 /*area 0.25*/ original 3
+ 14   12 27 -26 /*area 0.25*/ original 3
+ 15   -7 28 -27 /*area 0.25*/ original 3
+ 16   4 30 -29 /*area 0.25*/ original 4
+ 17   9 31 -30 /*area 0.25*/ original 4
+ 18   -8 32 -31 /*area 0.25*/ original 4
+ 19   5 34 -33 /*area 0.25*/ original 5
+ 20   6 35 -34 /*area 0.25*/ original 5
+ 21   7 36 -35 /*area 0.25*/ original 5
+ 22   13 38 -37  density 0  fixed  no_refine  /*area 2.25*/ original 7
+ 23   14 39 -38  density 0  fixed  no_refine  /*area 2.25*/ original 7
+ 24   15 40 -39  density 0  fixed  no_refine  /*area 2.25*/ original 7
+// Id    facets
+  1       1 2 3 4 5 7 8 9 10 11 \
+           12 13 14 15 16 17 18 19 20 21 \
+            volume 1  /*actual: 1*/ lagrange_multiplier 0   density 1 

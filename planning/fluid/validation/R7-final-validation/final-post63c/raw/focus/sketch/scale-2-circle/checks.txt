@@ -1,0 +1,40 @@
+PASS real engine ready
+PASS real window exposed off desktop
+PASS real graphics context
+PASS real hardware OpenGL
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 GL 4.6.0 NVIDIA 591.86
+PASS workspace control exists
+PASS new XY sketch
+activate start attempts 0 active 1 focus QOpenGLWidget ms 0
+PASS window active with focus at sketch start
+PASS new sketch has fixed origin zero
+PASS controller and viewport attached
+PASS HUD hidden while sketching
+PASS sketch click inside viewport
+PASS sketch move inside viewport
+PASS Tab focuses width
+PASS typed input targets value box
+PASS Tab focuses height
+PASS typed input targets value box
+PASS rectangle has four lines
+PASS rectangle fully constrained
+PASS rectangle far corner 40,20 within 1e-12
+input budget rectangle clicks 1/1 moves 1/1 keys 4/5 typed 4/4
+PASS rectangle input budget
+PASS full window rectangle capture
+PASS new XY sketch
+activate start attempts 0 active 1 focus QOpenGLWidget ms 0
+PASS window active with focus at sketch start
+PASS new sketch has fixed origin zero
+PASS controller and viewport attached
+PASS HUD hidden while sketching
+PASS sketch move inside viewport
+PASS natural circle diameter value box visible
+PASS natural circle has pending curve
+natural circle projected anchor 662,616 box 695,519,112,30 pointer 662,598 curve radius 5
+natural circle logical gaps right 18.000034689903259 above 18.999964594841003 scale 2
+PASS natural circle radius target clear with 18 logical pixel gaps
+PASS natural window hit routing creates circle
+PASS full window natural circle capture
+input budget natural circle clicks 2/2 moves 1/1 keys 1/1 typed 0/0
+PASS natural circle input budget

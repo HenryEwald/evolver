@@ -1,0 +1,4 @@
+113 unique routes: 109 PASS, 4 FAIL, 0 KNOWN, 0 null route exits; 13477/13478 recorded checks.
+Focus 27 PASS, 2708/2708; other 82 PASS/4 FAIL, 10769/10770.
+27+86 exact inventory union, disjoint; route checks counts verified against all 113 source checks.txt files.
+Focus outer process exit0 recorded in focus-exit.txt; its wrapper LASTEXITCODE was unset. Other exit1. Retry0, QT_SCALE_FACTOR1.

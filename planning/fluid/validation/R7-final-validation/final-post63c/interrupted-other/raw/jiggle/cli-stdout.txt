@@ -1,0 +1,65 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Autodisplay ON. (was off)
+Enter command: Enter command: more> Enter command: Enter temperature for jiggling (default 0.050000): One jiggle done.
+Enter command: more> Enter command:   1. area:  5.13917337443509 energy:  5.13917337443509  scale: 0.185729
+Enter command: more> Enter command: Enter wave vector (0.000000,0.000000,0.000000;r): Enter phase (0.000000;r): Enter amplitude (0.000000,0.000000,0.000000;r): One long jiggle done.
+Enter command: more> Enter command:   1. area:  5.11248583375274 energy:  5.11248583375274  scale: 0.219952
+Enter command: more> Enter command: Enter wave vector (1.000000,0.000000,0.000000;r): Enter wave vector (1.000000,0.000000,0.000000;r): Enter phase (0.250000;r): Enter amplitude (0.002000,0.000000,0.000000;r): One long jiggle done.
+Enter command:   1. area:  5.11249454323228 energy:  5.11249454323228  scale: 0.216362
+Enter command: more> Enter command: Enter temperature for jiggling (default 0.002000): One jiggle done.
+Enter command: Enter wave vector (-0.411120,-0.024638,-0.995982;r): Enter phase (5.515788;r): Enter amplitude (-0.000153,0.001553,0.000316;r): One long jiggle done.
+Enter command:   1. area:  5.11249582779183 energy:  5.11249582779183  scale: 0.331076
+Enter command: more> Enter command: jiggling ON. (was off)
+Enter command: One jiggle done.
+  1. area:  5.11249442819790 energy:  5.11249442819790  scale: 0.391844
+Enter command: jiggling OFF. (was on)
+Enter command: more> Enter command: Enter command: re := {refine edges where on_constraint 1 }
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: 
+Enter command: // Evolution with 45 degree contact angle
+Enter command: gogo2 := { angle := 45; re; g 5; V;V; r; g 5; V;V; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and high gravity
+Enter command: gogo3 := { angle := 90; G 5; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and negative gravity, i.e. pendant drop
+Enter command: gogo4 := { angle := 90; G -2; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Pendant drop falling off ceiling
+Enter command: gogo5 := { angle := 90; G -5; re; g 10; t .1; unset vertex constraint 1; g 3; }
+Enter command: 
+Enter command: Enter command: more> Enter command: Enter temperature for jiggling (default 0.050000): One jiggle done.
+Enter command: more> Enter command:   1. area:  13.3410492977993 energy:  4.34104929779931  scale: 0.204663
+Enter command: more> Enter command: Enter wave vector (-0.411120,-0.024638,-0.995982;r): Enter phase (5.515788;r): Enter amplitude (-0.000153,0.001553,0.000316;r): One long jiggle done.
+Enter command: more> Enter command:   1. area:  13.1869274163716 energy:  4.18692741637156  scale: 0.477076
+Enter command: more> Enter command: Enter wave vector (1.000000,0.000000,0.000000;r): Enter wave vector (1.000000,0.000000,0.000000;r): Enter phase (0.250000;r): Enter amplitude (0.002000,0.000000,0.000000;r): One long jiggle done.
+Enter command:   1. area:  13.1146771958619 energy:  4.11467719586192  scale: 0.260786
+Enter command: more> Enter command: Enter temperature for jiggling (default 0.002000): One jiggle done.
+Enter command: Enter wave vector (-0.137040,-0.008213,-0.331994;r): Enter phase (5.515788;r): Enter amplitude (-0.000460,0.004660,0.000947;r): One long jiggle done.
+Enter command:   1. area:  13.0762336936279 energy:  4.07623369362791  scale: 0.372093
+Enter command: more> Enter command: jiggling ON. (was off)
+Enter command: One jiggle done.
+  1. area:  13.0576023318237 energy:  4.05760233182367  scale: 0.261069
+Enter command: jiggling OFF. (was on)
+Enter command: more> Enter command: Enter new datafile name (none to continue, q to quit): 

@@ -1,0 +1,510 @@
+{
+    "camera": {
+        "dimension": 4,
+        "preview_uncommitted": false,
+        "source": "engine view_matrix at the current published owner state",
+        "view": [
+            "2",
+            "0",
+            "0",
+            "-1",
+            "0",
+            "2",
+            "0",
+            "-1",
+            "0",
+            "0",
+            "2",
+            "-1",
+            "0",
+            "0",
+            "0",
+            "1"
+        ]
+    },
+    "documents": [
+    ],
+    "engine": {
+        "element_id_bits": "32",
+        "max_coordinates": "4",
+        "metis_partitioning": false,
+        "options": [
+            "-p1"
+        ],
+        "real_kind": "double",
+        "screen_graphics": false,
+        "state_generation": "1",
+        "state_revision": "75",
+        "thread_count": "1",
+        "threads": true,
+        "working_directory": "C:/Users/Henry/Documents/evolver"
+    },
+    "files": {
+        "last_export": "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-focus-post63b/navigation/camera.eps",
+        "last_export_format": "postscript",
+        "last_image": "",
+        "last_script": "",
+        "last_snapshot": "",
+        "last_source_save": ""
+    },
+    "history": [
+        {
+            "command": "view_matrix[1][1] := -0.5831237718815222; view_matrix[1][2] := -0.5831237718815222; view_matrix[1][3] := -0.5831237718815222; view_matrix[1][4] := 0.022988506819567323; view_matrix[2][1] := 0.7141778489984133; view_matrix[2][2] := -0.7141778489984133; view_matrix[2][3] := 0; view_matrix[2][4] := -0.16519216678810986; view_matrix[3][1] := -0.41233077336850193; view_matrix[3][2] := -0.41233077336850193; view_matrix[3][3] := 0.82466154673700343; view_matrix[3][4] := 0.11134860127413471; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := -0.72124891681027847; view_matrix[1][2] := -0.72124891681027847; view_matrix[1][3] := 0; view_matrix[1][4] := 0.08506929190751622; view_matrix[2][1] := 0.72124891681027847; view_matrix[2][2] := -0.72124891681027847; view_matrix[2][3] := 0; view_matrix[2][4] := -0.13621427343178716; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 1.02; view_matrix[3][4] := 0.087512473988644812; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := -0.59467077726531459; view_matrix[1][2] := -0.59467077726531459; view_matrix[1][3] := 0.59467077726531459; view_matrix[1][4] := 0.11683578417255586; view_matrix[2][1] := 0.72831998462214409; view_matrix[2][2] := -0.72831998462214409; view_matrix[2][3] := 0; view_matrix[2][4] := -0.056154432934572007; view_matrix[3][1] := 0.4204957391777791; view_matrix[3][2] := 0.4204957391777791; view_matrix[3][3] := 0.84099147835555776; view_matrix[3][4] := 0.030754799211225703; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := -0.73539105243400937; view_matrix[1][2] := 0; view_matrix[1][3] := -0.73539105243400937; view_matrix[1][4] := 0.11670551052164102; view_matrix[2][1] := 0; view_matrix[2][2] := -1.04; view_matrix[2][3] := 0; view_matrix[2][4] := -0.12952734379927333; view_matrix[3][1] := -0.73539105243400937; view_matrix[3][2] := 0; view_matrix[3][3] := 0.73539105243400971; view_matrix[3][4] := 0.080885288437758995; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := -1.05; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := 0.18017025975829309; view_matrix[2][1] := 0; view_matrix[2][2] := -1.05; view_matrix[2][3] := 0; view_matrix[2][4] := -0.089703143299229682; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 1.05; view_matrix[3][4] := 0.049549820174790038; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := -0.7495331880577405; view_matrix[1][2] := 0; view_matrix[1][3] := 0.7495331880577405; view_matrix[1][4] := 0.19641569247919574; view_matrix[2][1] := 0; view_matrix[2][2] := -1.0600000000000003; view_matrix[2][3] := 0; view_matrix[2][4] := 0.0095377553878468468; view_matrix[3][1] := 0.7495331880577405; view_matrix[3][2] := 0; view_matrix[3][3] := 0.74953318805774083; view_matrix[3][4] := -0.019300397996107388; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := -0.6177647880328998; view_matrix[1][2] := 0.6177647880328998; view_matrix[1][3] := -0.6177647880328998; view_matrix[1][4] := 0.2064312853801811; view_matrix[2][1] := -0.75660425586960622; view_matrix[2][2] := -0.75660425586960622; view_matrix[2][3] := 0; view_matrix[2][4] := -0.044719515313740632; view_matrix[3][1] := -0.43682567079633372; view_matrix[3][2] := 0.43682567079633372; view_matrix[3][3] := 0.873651341592667; view_matrix[3][4] := 0.017111531992443307; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := -0.76367532368147129; view_matrix[1][2] := 0.76367532368147129; view_matrix[1][3] := 0; view_matrix[1][4] := 0.21301231304228946; view_matrix[2][1] := -0.76367532368147129; view_matrix[2][2] := -0.76367532368147129; view_matrix[2][3] := 0; view_matrix[2][4] := 0.013742921571714306; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 1.0800000000000001; view_matrix[3][4] := -0.023253305034020233; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := -0.6293117934166923; view_matrix[1][2] := 0.6293117934166923; view_matrix[1][3] := 0.6293117934166923; view_matrix[1][4] := 0.19375022831430289; view_matrix[2][1] := -0.77074639149333724; view_matrix[2][2] := -0.77074639149333724; view_matrix[2][3] := 0; view_matrix[2][4] := 0.073295735795704808; view_matrix[3][1] := 0.444990636605611; view_matrix[3][2] := -0.444990636605611; view_matrix[3][3] := 0.88998127321122156; view_matrix[3][4] := -0.062680821264181841; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0; view_matrix[1][2] := -0.7778174593052023; view_matrix[1][3] := -0.7778174593052023; view_matrix[1][4] := -0.082553291158515951; view_matrix[2][1] := 1.1000000000000001; view_matrix[2][2] := 0; view_matrix[2][3] := 0; view_matrix[2][4] := -0.15679541654331097; view_matrix[3][1] := 0; view_matrix[3][2] := -0.7778174593052023; view_matrix[3][3] := 0.77781745930520263; view_matrix[3][4] := 0.11248256440511105; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0; view_matrix[1][2] := -1.1100000000000003; view_matrix[1][3] := 0; view_matrix[1][4] := -0.017398761564984433; view_matrix[2][1] := 1.1100000000000003; view_matrix[2][2] := 0; view_matrix[2][3] := 0; view_matrix[2][4] := -0.11480433622187286; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 1.1100000000000003; view_matrix[3][4] := 0.0795568810987759; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0; view_matrix[1][2] := -0.7919595949289332; view_matrix[1][3] := 0.7919595949289332; view_matrix[1][4] := -0.0022035557087043967; view_matrix[2][1] := 1.1200000000000001; view_matrix[2][2] := 0; view_matrix[2][3] := 0; view_matrix[2][4] := -0.010077628334328681; view_matrix[3][1] := 0; view_matrix[3][2] := 0.7919595949289332; view_matrix[3][3] := 0.79195959492893364; view_matrix[3][4] := 0.0070275948831698409; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0; view_matrix[1][2] := 0; view_matrix[1][3] := -1.1299999999999999; view_matrix[1][4] := -0.017712252764353509; view_matrix[2][1] := 0; view_matrix[2][2] := 1.1299999999999999; view_matrix[2][3] := 0; view_matrix[2][4] := -0.11687288282046515; view_matrix[3][1] := 1.1299999999999999; view_matrix[3][2] := 0; view_matrix[3][3] := 0; view_matrix[3][4] := 0.080990338415870999; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0; view_matrix[1][2] := 0; view_matrix[1][3] := 1.1400000000000001; view_matrix[1][4] := -0.19561342488043254; view_matrix[2][1] := 0; view_matrix[2][2] := 1.1400000000000001; view_matrix[2][3] := 0; view_matrix[2][4] := 0.097391984153449407; view_matrix[3][1] := -1.1400000000000001; view_matrix[3][2] := 0; view_matrix[3][3] := 0; view_matrix[3][4] := -0.053796947618343527; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0; view_matrix[1][2] := 0.81317279836452949; view_matrix[1][3] := -0.81317279836452949; view_matrix[1][4] := 0.21309249655761797; view_matrix[2][1] := -1.1499999999999999; view_matrix[2][2] := 0; view_matrix[2][3] := 0; view_matrix[2][4] := 0.010347564807569598; view_matrix[3][1] := 0; view_matrix[3][2] := 0.81317279836452949; view_matrix[3][3] := 0.81317279836452994; view_matrix[3][4] := -0.020939111033512647; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0; view_matrix[1][2] := 1.1599999999999999; view_matrix[1][3] := 0; view_matrix[1][4] := 0.16855809500225316; view_matrix[2][1] := -1.1599999999999999; view_matrix[2][2] := 0; view_matrix[2][3] := 0; view_matrix[2][4] := 0.11997570271835356; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 1.1599999999999999; view_matrix[3][4] := -0.092928727682359491; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0; view_matrix[1][2] := 0.8273149339882605; view_matrix[1][3] := 0.8273149339882605; view_matrix[1][4] := 0.087806682414057868; view_matrix[2][1] := -1.1699999999999999; view_matrix[2][2] := 0; view_matrix[2][3] := 0; view_matrix[2][4] := 0.16677330668697621; view_matrix[3][1] := 0; view_matrix[3][2] := -0.8273149339882605; view_matrix[3][3] := 0.82731493398826084; view_matrix[3][4] := -0.11964054577634539; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0.68127331764375842; view_matrix[1][2] := -0.68127331764375842; view_matrix[1][3] := -0.68127331764375842; view_matrix[1][4] := -0.084849869207796857; view_matrix[2][1] := 0.83438600180012623; view_matrix[2][2] := 0.83438600180012623; view_matrix[2][3] := 0; view_matrix[2][4] := -0.07934767728342329; view_matrix[3][1] := 0.48173298274735854; view_matrix[3][2] := -0.48173298274735854; view_matrix[3][3] := 0.96346596549471653; view_matrix[3][4] := 0.059726473699993676; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0.84145706961199129; view_matrix[1][2] := -0.84145706961199129; view_matrix[1][3] := 0; view_matrix[1][4] := -0.080443381875456105; view_matrix[2][1] := 0.84145706961199129; view_matrix[2][2] := 0.84145706961199129; view_matrix[2][3] := 0; view_matrix[2][4] := -0.015142663583648019; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 1.1899999999999997; view_matrix[3][4] := 0.015580350734009096; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0.69282032302755114; view_matrix[1][2] := -0.69282032302755114; view_matrix[1][3] := 0.69282032302755114; view_matrix[1][4] := -0.10449672085712483; view_matrix[2][1] := 0.84852813742385735; view_matrix[2][2] := 0.84852813742385735; view_matrix[2][3] := 0; view_matrix[2][4] := 0.050152727454662371; view_matrix[3][1] := -0.48989794855663588; view_matrix[3][2] := 0.48989794855663588; view_matrix[3][3] := 0.97979589711327131; view_matrix[3][4] := -0.027458125086751883; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0.85559920523572242; view_matrix[1][2] := 0; view_matrix[1][3] := -0.85559920523572242; view_matrix[1][4] := -0.002380627149582315; view_matrix[2][1] := 0; view_matrix[2][2] := 1.21; view_matrix[2][3] := 0; view_matrix[2][4] := -0.010887437754051432; view_matrix[3][1] := 0.85559920523572242; view_matrix[3][2] := 0; view_matrix[3][3] := 0.85559920523572286; view_matrix[3][4] := 0.0075923123291390393; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 1.2200000000000002; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -0.051187028770750986; view_matrix[2][1] := 0; view_matrix[2][2] := 1.2200000000000002; view_matrix[2][3] := 0; view_matrix[2][4] := 0.10422650935720013; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 1.2200000000000002; view_matrix[3][4] := -0.067866661680571871; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0.86974134085945332; view_matrix[1][2] := 0; view_matrix[1][3] := 0.86974134085945332; view_matrix[1][4] := -0.13802670955924845; view_matrix[2][1] := 0; view_matrix[2][2] := 1.23; view_matrix[2][3] := 0; view_matrix[2][4] := 0.15319099314721762; view_matrix[3][1] := -0.86974134085945332; view_matrix[3][2] := 0; view_matrix[3][3] := 0.86974134085945376; view_matrix[3][4] := -0.095662408440811128; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0.71591433379513614; view_matrix[1][2] := 0.71591433379513614; view_matrix[1][3] := -0.71591433379513614; view_matrix[1][4] := 0.12184099665904846; view_matrix[2][1] := -0.87681240867131927; view_matrix[2][2] := 0.87681240867131927; view_matrix[2][3] := 0; view_matrix[2][4] := 0.067603394989193488; view_matrix[3][1] := 0.50622788017519038; view_matrix[3][2] := 0.50622788017519038; view_matrix[3][3] := 1.0124557603503803; view_matrix[3][4] := -0.054111613796735791; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0.88388347648318422; view_matrix[1][2] := 0.88388347648318422; view_matrix[1][3] := 0; view_matrix[1][4] := 0.05779109505462332; view_matrix[2][1] := -0.88388347648318422; view_matrix[2][2] := 0.88388347648318422; view_matrix[2][3] := 0; view_matrix[2][4] := 0.16692925665660191; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 1.2499999999999998; view_matrix[3][4] := -0.11779331176416774; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0.72746133917892875; view_matrix[1][2] := 0.72746133917892875; view_matrix[1][3] := 0.72746133917892875; view_matrix[1][4] := -0.028678731279856207; view_matrix[2][1] := -0.89095454429505028; view_matrix[2][2] := 0.89095454429505028; view_matrix[2][3] := 0; view_matrix[2][4] := 0.20608131698318652; view_matrix[3][1] := -0.51439284598446766; view_matrix[3][2] := -0.51439284598446766; view_matrix[3][3] := 1.0287856919689349; view_matrix[3][4] := -0.13891013624298004; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2.02; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1.01; view_matrix[2][1] := 0; view_matrix[2][2] := 2.02; view_matrix[2][3] := 0; view_matrix[2][4] := -1.01; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2.02; view_matrix[3][4] := -1.01; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0; view_matrix[1][2] := 2.0402; view_matrix[1][3] := 0; view_matrix[1][4] := -1.0201; view_matrix[2][1] := -2.0402; view_matrix[2][2] := 0; view_matrix[2][3] := 0; view_matrix[2][4] := 1.0201; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2.0402; view_matrix[3][4] := -1.0201; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0; view_matrix[1][2] := 0; view_matrix[1][3] := 2.0606019999999998; view_matrix[1][4] := -1.0303009999999999; view_matrix[2][1] := 0; view_matrix[2][2] := 2.0606019999999998; view_matrix[2][3] := 0; view_matrix[2][4] := -1.0303009999999999; view_matrix[3][1] := -2.0606019999999998; view_matrix[3][2] := 0; view_matrix[3][3] := 0; view_matrix[3][4] := 1.0303009999999999; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := -2.08120802; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := 1.04060401; view_matrix[2][1] := 0; view_matrix[2][2] := -2.08120802; view_matrix[2][3] := 0; view_matrix[2][4] := 1.04060401; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2.08120802; view_matrix[3][4] := -1.04060401; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0; view_matrix[1][2] := -2.1020201001999999; view_matrix[1][3] := 0; view_matrix[1][4] := 1.0510100500999999; view_matrix[2][1] := 2.1020201001999999; view_matrix[2][2] := 0; view_matrix[2][3] := 0; view_matrix[2][4] := -1.0510100500999999; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2.1020201001999999; view_matrix[3][4] := -1.0510100500999999; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0; view_matrix[1][2] := 0; view_matrix[1][3] := -2.1230403012019994; view_matrix[1][4] := 1.0615201506009997; view_matrix[2][1] := 0; view_matrix[2][2] := 2.1230403012019994; view_matrix[2][3] := 0; view_matrix[2][4] := -1.0615201506009997; view_matrix[3][1] := 2.1230403012019994; view_matrix[3][2] := 0; view_matrix[3][3] := 0; view_matrix[3][4] := -1.0615201506009997; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 1.2379952682933926; view_matrix[1][2] := 1.2379952682933926; view_matrix[1][3] := 1.2379952682933926; view_matrix[1][4] := -1.8569929024400891; view_matrix[2][1] := -1.516228355649387; view_matrix[2][2] := 1.516228355649387; view_matrix[2][3] := 0; view_matrix[2][4] := 0; view_matrix[3][1] := -0.87539484928711742; view_matrix[3][2] := -0.87539484928711742; view_matrix[3][3] := 1.7507896985742337; view_matrix[3][4] := 4.7612374136952056e-16; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 1.2246063538223773e-16; view_matrix[2][3] := -2; view_matrix[2][4] := 0.99999999999999989; view_matrix[3][1] := 0; view_matrix[3][2] := 2; view_matrix[3][3] := 1.2246063538223773e-16; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -0.99999999999999989; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "print view_matrix >>> \"C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-focus-post63b/navigation/active-view.txt\"",
+            "origin": "Navigation verification",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 1.8500755223127854; view_matrix[1][2] := -0.59263007626819197; view_matrix[1][3] := 0.47540525285426916; view_matrix[1][4] := -0.86642534944943128; view_matrix[2][1] := 0.610117272886887; view_matrix[2][2] := 1.9046671397714268; view_matrix[2][3] := 0; view_matrix[2][4] := -1.2573922063291569; view_matrix[3][1] := -0.45274438159312635; view_matrix[3][2] := 0.14502647819377382; view_matrix[3][3] := 1.9426759497040593; view_matrix[3][4] := -0.81747902315235343; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 1.4741246762691744; view_matrix[1][2] := -1.1865459139644299; view_matrix[1][3] := 0.6473524796188066; view_matrix[1][4] := -0.76442353980989453; view_matrix[2][1] := 1.2060857944505603; view_matrix[2][2] := 1.5871102326722633; view_matrix[2][3] := 0.16259817271899291; view_matrix[2][4] := -1.6366755534704902; view_matrix[3][1] := -0.6101749710032871; view_matrix[3][2] := 0.27053632547462186; view_matrix[3][3] := 1.885337264618675; view_matrix[3][4] := -0.71009438590458085; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 0.99452189536827329; view_matrix[1][2] := 0; view_matrix[1][3] := 0.10452846326765347; view_matrix[1][4] := -0.049525179317963408; view_matrix[2][1] := 0; view_matrix[2][2] := 1; view_matrix[2][3] := 0; view_matrix[2][4] := 0; view_matrix[3][1] := -0.10452846326765347; view_matrix[3][2] := 0; view_matrix[3][3] := 0.99452189536827329; view_matrix[3][4] := 0.055003283949690118; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2.3999999999999999; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1.2; view_matrix[2][1] := 0; view_matrix[2][2] := 2.3999999999999999; view_matrix[2][3] := 0; view_matrix[2][4] := -1.2295865237366002; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2.3999999999999999; view_matrix[3][4] := -1.2218683001531394; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "postscript \"C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-focus-post63b/navigation/camera.eps\"",
+            "origin": "Export postscript",
+            "outcome": "ok"
+        },
+        {
+            "command": "postscript \"C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-focus-post63b/navigation/camera.eps\"",
+            "origin": "Export postscript",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 1.4848077530122081; view_matrix[1][2] := -1.0396735814513689; view_matrix[1][3] := 0.84523652348139888; view_matrix[1][4] := -0.64518534752111911; view_matrix[2][1] := 1.1471528727020921; view_matrix[2][2] := 1.6383040885779836; view_matrix[2][3] := 0; view_matrix[2][4] := -1.392728480640038; view_matrix[3][1] := -0.69237722611750829; view_matrix[3][2] := 0.48480775301220802; view_matrix[3][3] := 1.8126155740732999; view_matrix[3][4] := -0.80252305048399974; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -0.71999999999999997; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1.2; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -0.71999999999999997; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1.2; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -0.71999999999999997; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1.2; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 1.4848077530122081; view_matrix[1][2] := -1.0396735814513689; view_matrix[1][3] := 0.84523652348139888; view_matrix[1][4] := -0.64518534752111911; view_matrix[2][1] := 1.1471528727020921; view_matrix[2][2] := 1.6383040885779836; view_matrix[2][3] := 0; view_matrix[2][4] := -1.392728480640038; view_matrix[3][1] := -0.69237722611750829; view_matrix[3][2] := 0.48480775301220802; view_matrix[3][3] := 1.8126155740732999; view_matrix[3][4] := -0.80252305048399974; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 1.4848077530122081; view_matrix[1][2] := -1.0396735814513689; view_matrix[1][3] := 0.84523652348139888; view_matrix[1][4] := -0.64518534752111911; view_matrix[2][1] := 1.1471528727020921; view_matrix[2][2] := 1.6383040885779836; view_matrix[2][3] := 0; view_matrix[2][4] := -1.392728480640038; view_matrix[3][1] := -0.69237722611750829; view_matrix[3][2] := 0.48480775301220802; view_matrix[3][3] := 1.8126155740732999; view_matrix[3][4] := -0.80252305048399974; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -0.71999999999999997; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1.2; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 1.853692999471096; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 1.853692999471096; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 1.853692999471096; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 18.3943661971831; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -9.1971830985915499; view_matrix[2][1] := 0; view_matrix[2][2] := 18.3943661971831; view_matrix[2][3] := 0; view_matrix[2][4] := 0.72112676056337899; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 18.3943661971831; view_matrix[3][4] := -19.549295774647888; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2.3999999999999999; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1.2; view_matrix[2][1] := 0; view_matrix[2][2] := 2.3999999999999999; view_matrix[2][3] := 0; view_matrix[2][4] := -1.1995712098009186; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2.3999999999999999; view_matrix[3][4] := -1.2004287901990811; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2.3999999999999999; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1.2; view_matrix[2][1] := 0; view_matrix[2][2] := 2.3999999999999999; view_matrix[2][3] := 0; view_matrix[2][4] := -1.1995712098009186; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2.3999999999999999; view_matrix[3][4] := -1.2004287901990811; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2.3999999999999999; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1.2; view_matrix[2][1] := 0; view_matrix[2][2] := 2.3999999999999999; view_matrix[2][3] := 0; view_matrix[2][4] := -1.1995712098009186; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2.3999999999999999; view_matrix[3][4] := -1.2004287901990811; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -2; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1.5; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        },
+        {
+            "command": "view_matrix[1][1] := 2; view_matrix[1][2] := 0; view_matrix[1][3] := 0; view_matrix[1][4] := -1; view_matrix[2][1] := 0; view_matrix[2][2] := 2; view_matrix[2][3] := 0; view_matrix[2][4] := -1; view_matrix[3][1] := 0; view_matrix[3][2] := 0; view_matrix[3][3] := 2; view_matrix[3][4] := -1; view_matrix[4][1] := 0; view_matrix[4][2] := 0; view_matrix[4][3] := 0; view_matrix[4][4] := 1",
+            "origin": "Camera",
+            "outcome": "ok"
+        }
+    ],
+    "kind": "evolver-gui-workspace",
+    "layout": "AAAA/wAAAAD9AAAAAwAAAAAAAADmAAADp/wCAAAAAfwAAABAAAADpwAAAGUA////+gAAAAACAAAAB/sAAAAKAG0AbwBkAGUAbAEAAAAA/////wAAAGUA////+wAAAAwAYQB1AHQAaABvAHIAAAAAAP////8AAAU2AP////sAAAAWAGUAeABwAHIAZQBzAHMAaQBvAG4AcwAAAAAA/////wAAArcA////+wAAABgAZABlAGMAbABhAHIAYQB0AGkAbwBuAHMAAAAAAP////8AAABlAP////sAAAAUAHEAdQBhAG4AdABpAHQAaQBlAHMAAAAAAP////8AAABlAP////sAAAAaAG0AbwBkAGUAbABTAGUAdAB0AGkAbgBnAHMAAAAAAP////8AAABlAP////sAAAAOAHAAcgBvAGcAcgBhAG0AAAAAAP////8AAABlAP///wAAAAEAAAGBAAADp/wCAAAAAvwAAABAAAAB9gAAAfYBAAAX+gAAAAACAAAACfsAAAASAGkAbgBzAHAAZQBjAHQAbwByAQAAAAD/////AAAAjQD////7AAAAEgBlAHYAbwBsAHUAdABpAG8AbgEAAAAA/////wAAAGUA////+wAAAAgAbQBlAHMAaAEAAAAA/////wAAAGUA////+wAAABQAbQBvAGQAZQBsAFAAYQBuAGUAbAEAAAAA/////wAAAGUA////+wAAACAAYQBkAHYAYQBuAGMAZQBkAEEAbgBhAGwAeQBzAGkAcwEAAAAA/////wAAAGUA////+wAAABgAZABpAHMAcABsAGEAeQBQAGEAbgBlAGwBAAAAAP////8AAABlAP////sAAAAMAHMAbwB1AHIAYwBlAQAAAAD/////AAAB3gD////7AAAACgBmAGkAbABlAHMBAAAAAP////8AAABlAP////sAAAAWAGMAaABlAGMAawBwAG8AaQBuAHQAcwEAAAAA/////wAAAGUA////+wAAABIAcwBlAGwAZQBjAHQAaQBvAG4BAAACPAAAAasAAAGrAP///wAAAAMAAAUAAAAAw/wBAAAAAfwAAAAAAAAFAAAAAIEA////+gAAAAABAAAAAvsAAAAOAGMAbwBuAHMAbwBsAGUBAAAAAP////8AAABpAP////sAAAAOAGgAaQBzAHQAbwByAHkBAAAAAP////8AAABaAP///wAAAo0AAAOnAAAABAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAIAAAASAHcAbwByAGsAcwBwAGEAYwBlAQAAAAD/////AAAAAAAAAAAAAAAQAHcAbwByAGsAZgBsAG8AdwEAAAFZ/////wAAAAAAAAAA",
+    "model": {
+        "counts": {
+            "bodies": "1",
+            "boundaries": "0",
+            "constraints": "0",
+            "edges": "36",
+            "facetedges": "72",
+            "facets": "24",
+            "parameters": "1",
+            "quantities": "0",
+            "vertices": "14"
+        },
+        "path": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+        "present": true,
+        "total_energy": "6"
+    },
+    "presentation": {
+        "animate": true,
+        "cube": true,
+        "edge_classes": false,
+        "gradient": true,
+        "grid": false,
+        "home": {
+            "dimension": 4,
+            "name": "Home",
+            "view": [
+                "2",
+                "0",
+                "0",
+                "-1",
+                "0",
+                "2",
+                "0",
+                "-1",
+                "0",
+                "0",
+                "2",
+                "-1",
+                "0",
+                "0",
+                "0",
+                "1"
+            ]
+        },
+        "lighting": "studio",
+        "orientation_tint": false,
+        "perspective": false,
+        "preset": "evolver",
+        "section_plane": 0,
+        "shrink": 0,
+        "style": "engine",
+        "triad": true,
+        "vertex_markers": false,
+        "views": [
+            {
+                "dimension": 4,
+                "name": "VP2 exact view",
+                "view": [
+                    "2",
+                    "0",
+                    "0",
+                    "-1",
+                    "0",
+                    "2",
+                    "0",
+                    "-1",
+                    "0",
+                    "0",
+                    "2",
+                    "-1",
+                    "0",
+                    "0",
+                    "0",
+                    "1"
+                ]
+            }
+        ],
+        "xray": false
+    },
+    "recent_models": [
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-focus-post63b/workflow/model files Ω/cube model.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-focus-post63b/design-datafile/cube-design.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-focus-post63b/binding/in/renumbered.fe",
+        "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+        "C:/Users/Henry/Documents/evolver/planning/gui/validation/V14-native/v14-model-final.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-focus-post63b/model-text/out/v14-blank.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-focus-post63b/model-text/out/cat.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-focus-post63b/model-text/out/cube.fe"
+    ],
+    "saved_utc": "2026-10-10T22:25:12Z",
+    "workspace_version": 1
+}

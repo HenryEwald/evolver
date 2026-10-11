@@ -1,0 +1,130 @@
+{
+    "angles": [
+        {
+            "degrees": "90",
+            "fluid": "5f91aafe-92f5-41f4-a3bc-e19c7f261674",
+            "wall": "84ef61c5-0ec4-4934-9f78-a63a020f612f"
+        }
+    ],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "depth": "10",
+                "thickness": "1",
+                "width": "10"
+            },
+            "distance": "",
+            "fluid": "",
+            "gas_model": "fixed_volume",
+            "id": "84ef61c5-0ec4-4934-9f78-a63a020f612f",
+            "kind": "plate",
+            "mesh_length": "",
+            "name": "Plate",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "depth": "6.0994724952116437",
+                "height": "6.0994724952116437",
+                "width": "6.0994724952116437"
+            },
+            "distance": "",
+            "fluid": "5f91aafe-92f5-41f4-a3bc-e19c7f261674",
+            "gas_model": "fixed_volume",
+            "id": "597011ea-3c9d-41dd-9a1d-8a7506f24521",
+            "kind": "box",
+            "mesh_length": "",
+            "name": "Drop",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "1.204",
+            "id": "3e0f40b6-821f-456d-ad72-40507716965f",
+            "name": "Air",
+            "source": "CRC Handbook of Chemistry and Physics",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "998.21",
+            "id": "5f91aafe-92f5-41f4-a3bc-e19c7f261674",
+            "name": "Water",
+            "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+            "tension": "72.75"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": true,
+        "magnitude": "9.80665"
+    },
+    "id": "8ec7111f-6b5b-494d-931c-b67268afe75f",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "1.5248681238029109"
+    },
+    "name": "Untitled design",
+    "parameters": [
+    ],
+    "sketches": [
+    ],
+    "study": {
+        "iterations": 20,
+        "refinements": 1,
+        "tolerance": "1e-7"
+    },
+    "tensions": [
+    ],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m"
+    }
+}

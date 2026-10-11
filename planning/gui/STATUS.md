@@ -1,23 +1,39 @@
 # Integrated GUI implementation status
 
-Updated: 2026-10-10
+Updated: 2026-10-11
 
 ## Current state
 
-**Redesign: Task 62b UI fixes implemented; six-route native gate passes; next Task 63.**
-The fixes cover command-dialog gizmo previews, source-sketch Revolve axis picking,
-failed spline Escape cleanup and Mirror axis exclusions. The pinned Windows kit
-passes 90 unit suites, 2805 checks. Native R4-R6 capture evidence and route results
-are retained under [Task 62b evidence](../fluid/validation/R7-fixes/task62b/).
-Task 63 presents captures and runs the full release regression, numerical batch
-and package restage.
+**Redesign: Task 63 native checkpoint prepared; checkpoint approval and final branch review pending.**
+The final pinned Windows binaries pass the exhaustive 113-route matrix:
+113 PASS, 13538/13538 checks, every actual GUI exit 0, no FAIL/KNOWN/null
+exits or retries. Original verified focus 27 plus fresh resumed complement 86
+form the exact disjoint inventory; the interrupted complement is retained
+as non-acceptance evidence. Final units pass 90 suites/2805 checks; protocol,
+nine exact native numerical fixtures, native CLI smoke and coverage pass.
+The latest staged package matches all 185 payload hashes and passes 22/22
+real-window developer-machine checks. Install/uninstall and clean-machine
+gates were NOT RUN because the user's per-user installation remains present.
+See [R7 checkpoint evidence](../fluid/validation/R7.txt).
 
-R4's 2026-10-08 approval used development captures. Native R4-R6 captures at
-requested scales 1, 1.5 and 2 still require Task 63 presentation and approval.
-D-178's labels remain authoritative: Boundary is experimental, Auto and Level-set
-are experimental for spline walls, and Generate warns. Task 62b does not tune
-physics or grant new family acceptance. See the
-[R4-R7 handoff](../fluid/validation/R4-R7-handoff.md) for the remaining rulings.
+[Native R4-R6 capture packet](../fluid/validation/R7-captures/index.md) includes
+unchanged originals and labelled composited counterparts at requested factors
+1/1.5/2, actual DPR 1.5/2.25/3 on this Windows 150-percent display. DPR 1 was
+NOT RUN. R6 shows actual Front, expanded Properties, pre-Apply authoring;
+its status bar belongs to the previously applied engine model. Post-Solve
+state/replay supplies results; capped catenoid/Constraint solves are unconverged.
+User capture approval remains pending. Standard design-layout checks establish
+window budgets independently of expanded role forms.
+
+D-178 remains binding: Boundary and Auto/Level-set spline walls are experimental
+and unaccepted; failed physics gates were not rerun or tuned. The pinned
+Constraint comparison is already recorded and cited. The verifier owner-shutdown
+correction is validated, but the original heap-corrupting writer is unidentified.
+The old RawCopies 1/222 aggregate audit issue and Fillet extra-Tab/spec 6.8
+sequence discrepancy remain deferred for final branch review. Earlier failed
+attempts and the interrupted packet remain labelled and byte-preserved.
+No release acceptance, merge, push or publishing is claimed. Next: independent
+Task 63 review, user capture/checkpoint approval, then final branch review.
 
 **Redesign history: R3 completed and approved.**
 The Design workspace redesign (D-174,

@@ -1,0 +1,3 @@
+refinement: 0  energy:   5.112493127727397  
+refinement: 1  energy:   4.907490277784839  
+refinement: 2  energy:   4.854584305682765  extrapolation:   4.836181285687832

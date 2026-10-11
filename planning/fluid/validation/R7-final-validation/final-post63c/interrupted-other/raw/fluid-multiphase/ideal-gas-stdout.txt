@@ -1,0 +1,45 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: fluid_solve := {  // @author 4180efb9-b4d1-4b67-8209-8f11d782b485
+more>   go 50;  // @author 161c13ea-dc52-4f31-92b3-59598ace48e0
+more>   'u';  // @author 4674ab4b-2678-4b2a-82c8-faa225738328
+more>   'V';  // @author 60eac531-f7d7-4dc1-b20a-03e620a6d210
+more>   go 50;  // @author bd873e10-a1f3-4363-9b3f-cb06f21ebf47
+more>   'r';  // @author 02e50f8c-a733-46fb-956c-4fb006ad92f7
+more>   go 40;  // @author f672a166-29cf-4f6a-abb8-6368b9fbc6d8
+more>   { gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < 2000 and abs(gui_converge_previous - total_energy) > 1e-7 and breakflag == 0) };  // @author 24ca3c28-b03c-4ad0-8708-56aee642c7c4
+more> }  // @author 4180efb9-b4d1-4b67-8209-8f11d782b485
+Enter command: 
+Enter command: procedure fluid_report ( ) {  // @author d232d91a-475f-4172-995e-9f9054434143
+more>   local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine;  // @author d7844f48-25ff-4dde-a48c-890e6a27e8c9
+more>   hmax := -1e300;  // @author 1285e121-9da3-480a-8b9c-04c6cb859454
+more>   hmin := 1e300;  // @author 86b198a3-b6e8-46b3-a0f4-1fe2fa3a099f
+more>   foreach body[1].facet ff do {  // @author 6c67b8af-6605-4b72-a484-d02006ae09d5
+more>     foreach ff.vertex vv do {  // @author e641b02f-9329-4b81-90ac-e9f284df485b
+more>       ht := -(gx*vv.x + gy*vv.y + gz*vv.z);  // @author e69d7a44-4e51-48fb-b688-fc00789fc363
+more>       if ht > hmax then {  // @author 088488d2-1c61-4079-87f7-f8de99fb9123
+more>         hmax := ht;  // @author 33ef56ee-e77b-4b80-b85b-929c5f3f2b45
+more>       };  // @author 088488d2-1c61-4079-87f7-f8de99fb9123
+more>       if ht < hmin then {  // @author 68e8e1c9-fb03-4367-8e45-ea0c2fd698de
+more>         hmin := ht;  // @author 407158e0-63e3-48d1-b14f-d7a2114ff7b2
+more>       };  // @author 68e8e1c9-fb03-4367-8e45-ea0c2fd698de
+more>     };  // @author e641b02f-9329-4b81-90ac-e9f284df485b
+more>   };  // @author 6c67b8af-6605-4b72-a484-d02006ae09d5
+more>   printf "fluid_report body 1 height %.17g\n", hmax-hmin;  // @author 06867229-92ed-486c-a117-7b5099e62029
+more>   hmax := -1e300;  // @author fd61a509-40d0-4db6-a1c7-1b122c677430
+more>   hmin := 1e300;  // @author 362d4f2d-0d2b-4d0c-9f11-cfdb003788ed
+more>   foreach body[2].facet ff do {  // @author 85fbf437-30cb-47d6-affe-f2b33a0fe6aa
+more>     foreach ff.vertex vv do {  // @author f8af9963-c890-4560-8df4-51bb57356119
+more>       ht := -(gx*vv.x + gy*vv.y + gz*vv.z);  // @author b179ed70-db74-486b-8af5-f9875f16d1a2
+more>       if ht > hmax then {  // @author 54c7ece0-6ae5-4260-8943-522aa48b2926
+more>         hmax := ht;  // @author 817de144-e8c1-445a-a779-f7972bfaa942
+more>       };  // @author 54c7ece0-6ae5-4260-8943-522aa48b2926
+more>       if ht < hmin then {  // @author 8714b17e-7ff8-4e28-9148-96bf0d6c4576
+more>         hmin := ht;  // @author ab1c9a33-ad6c-4707-8934-4b59e3ac23ba
+more>       };  // @author 8714b17e-7ff8-4e28-9148-96bf0d6c4576
+more>     };  // @author f8af9963-c890-4560-8df4-51bb57356119
+more>   };  // @author 85fbf437-30cb-47d6-affe-f2b33a0fe6aa
+more>   printf "fluid_report body 2 height %.17g\n", hmax-hmin;  // @author 15cfd297-b75c-41f7-9d2a-d9edd5b0ff1a
+more> }  // @author d232d91a-475f-4172-995e-9f9054434143
+Enter command: 

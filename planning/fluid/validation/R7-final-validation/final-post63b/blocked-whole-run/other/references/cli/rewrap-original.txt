@@ -1,0 +1,55 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: Enter command: // rewrap.cmd
+Enter command: 
+Enter command: // Commands to rewrap torus vertices and edges to get them nicely
+Enter command: // within unit cell.  This version does 3D; for 2D see rewrap2.cmd.
+Enter command: // Moves vertices at most one period at a time, so you may have to
+Enter command: // repeat if things are very bad to start with.
+Enter command: 
+Enter command: // Uses torus wrap representation and wrap_vertex builtin command.
+Enter command: 
+Enter command: // Usage: rewrap
+Enter command: 
+Enter command: // Programmer: Ken Brakke, brakke@susqu.edu, http://www.susqu.edu/brakke
+Enter command: 
+Enter command: rewrap := { 
+more>   if space_dimension != 3 then
+more>   { errprintf"rewrap is for space dimension 3; for 2D use rewrap2.cmd.\n";
+more>     return;
+more>   };
+more>   define body attribute old_volume real; // so can adjust volconst
+more>   set body old_volume volume;
+more>   foreach vertex vv where vv.x*inverse_periods[1][1]+vv.y*inverse_periods[1][2]
+more>       + vv.z*inverse_periods[1][3] < 0 do wrap_vertex(vv.id,1);
+more>   foreach vertex vv where vv.x*inverse_periods[1][1]+vv.y*inverse_periods[1][2]
+more>       + vv.z*inverse_periods[1][3] >= 1 do wrap_vertex(vv.id,31);
+more>   foreach vertex vv where vv.x*inverse_periods[2][1]+vv.y*inverse_periods[2][2]
+more>       + vv.z*inverse_periods[2][3] < 0 do wrap_vertex(vv.id,64);
+more>   foreach vertex vv where vv.x*inverse_periods[2][1]+vv.y*inverse_periods[2][2]
+more>       + vv.z*inverse_periods[2][3] >= 1 do wrap_vertex(vv.id,1984);
+more>   foreach vertex vv where vv.x*inverse_periods[3][1]+vv.y*inverse_periods[3][2]
+more>       + vv.z*inverse_periods[3][3] < 0 do wrap_vertex(vv.id,4096);
+more>   foreach vertex vv where vv.x*inverse_periods[3][1]+vv.y*inverse_periods[3][2]
+more>       + vv.z*inverse_periods[3][3] >= 1 do wrap_vertex(vv.id,126976);
+more>   recalc;
+more>   // Adjust volconst
+more>   local torvol;
+more>   torvol :=  abs((torus_periods[1][1]*torus_periods[2][2]
+more>                - torus_periods[1][2]*torus_periods[2][1])*torus_periods[3][3]
+more>           + (torus_periods[1][2]*torus_periods[2][3]
+more>                - torus_periods[1][3]*torus_periods[2][2])*torus_periods[3][1] 
+more>           + (torus_periods[1][3]*torus_periods[2][1]
+more>                - torus_periods[1][1]*torus_periods[2][3])*torus_periods[3][2]);
+more>   set body volconst floor((old_volume - volume - volconst)/torvol+.5)*torvol;
+more> 
+more> }
+Enter command: 
+Enter command: Enter command: 21i rewrap 57 0 1
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

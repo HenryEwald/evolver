@@ -1,0 +1,101 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: // some initialization commands 
+Enter command: r 2  // @author 3dbe0ccb-7f65-4b6b-b06b-27288be802ca
+Vertices: 20  Edges: 20  Facets: 0  Bodies: 0  Facetedges: 20
+Element memory: 7360
+Total data memory: 336526 bytes.
+Vertices: 40  Edges: 40  Facets: 0  Bodies: 0  Facetedges: 40
+Element memory: 14720
+Total data memory: 337446 bytes.
+Enter command: 
+Enter command: unset vertex boundary 1  // @author 4178d95d-ccef-4224-a1cb-da6808bf7bee
+Enter command: 
+Enter command: unset edge boundary 1  // @author 8b6361ca-3439-4a82-ba19-adebe7e6a5fa
+Enter command: 
+Enter command: set edge tension 0  // @author c5276467-5302-4c1f-abb0-7cd23b240b2f
+Enter command: 
+Enter command: set edge color white where id <= edge_count/2  // @author 23572858-f76e-42ad-97ff-67c43528963d
+Enter command: 
+Enter command: zero_moduli := {  // @author a3773b33-8824-4cae-b25d-38b793dd4763
+more>   bending_energy.modulus := 0;  // @author 2ec3ea77-f4ac-4719-9a19-826daf6a5139
+more>   conduct_energy.modulus := 0;  // @author ea1b1f96-b724-4d67-8cd0-0570e69bf935
+more>   insul_energy.modulus := 0;  // @author 43007bae-6cf6-49c1-b7c7-69416bd4a0f8
+more>   buck_energy.modulus := 0;  // @author 3e58b16f-ff6a-4815-8688-a0be04139277
+more>   proj_energy.modulus := 0;  // @author 0a841104-9db6-42ab-8458-82bda7f84064
+more>   circle_energy.modulus := 0;  // @author d9d7889e-d365-43b7-8f0c-d60d26b87e57
+more> }  // @author a3773b33-8824-4cae-b25d-38b793dd4763
+Enter command: 
+Enter command: set_bending := {  // @author 7ea55cbb-96b3-4e55-bba0-d53de6e25fdd
+more>   zero_moduli;  // @author c4983f41-011e-4bab-bf80-7dececa9346a
+more>   bending_energy.modulus := 1;  // @author 7237c9a6-6bd5-4799-9919-fcf0cfe91132
+more> }  // @author 7ea55cbb-96b3-4e55-bba0-d53de6e25fdd
+Enter command: 
+Enter command: set_conduct := {  // @author dc5cfb45-2d76-4f19-94a6-8c69f6636dd1
+more>   zero_moduli;  // @author 5f55891c-94aa-446b-a6a0-bd5c22a907a4
+more>   conduct_energy.modulus := 1;  // @author 50072d98-e420-404e-aece-8861aa71420f
+more> }  // @author dc5cfb45-2d76-4f19-94a6-8c69f6636dd1
+Enter command: 
+Enter command: set_insul := {  // @author 1ea06a7a-a509-424f-96c9-63cd9b44c278
+more>   zero_moduli;  // @author d3bc4f2c-186c-4663-aab7-c4b5c3388b0b
+more>   insul_energy.modulus := 1;  // @author 016096b3-4c0a-4eb3-9c38-9ba87e9dba20
+more> }  // @author 1ea06a7a-a509-424f-96c9-63cd9b44c278
+Enter command: 
+Enter command: set_buck := {  // @author 1fb77eef-83fd-4eea-a9a5-766ce17216e3
+more>   zero_moduli;  // @author 79283f14-c6e1-4ea9-92d6-2bb662c4bb39
+more>   buck_energy.modulus := 1;  // @author 4b99aebd-0cbe-4972-ab48-ed011c323e39
+more> }  // @author 1fb77eef-83fd-4eea-a9a5-766ce17216e3
+Enter command: 
+Enter command: set_proj := {  // @author d7f8eb54-3469-483b-b3b1-1227b3393c39
+more>   zero_moduli;  // @author 21a5457d-0d7d-4e6e-a7bf-086c6a8b13d9
+more>   proj_energy.modulus := 1;  // @author ffb85974-9bb2-416b-8d34-be346d7fdfe0
+more> }  // @author d7f8eb54-3469-483b-b3b1-1227b3393c39
+Enter command: 
+Enter command: set_circle := {  // @author c0a29042-35cd-4116-bd3e-4aeffcf0cf4c
+more>   zero_moduli;  // @author ecef049e-82e5-4872-b18e-c6f381f1f2dd
+more>   circle_energy.modulus := 1;  // @author ee3fbac3-ee1d-44c0-b641-4e2d4a4e18f2
+more> }  // @author c0a29042-35cd-4116-bd3e-4aeffcf0cf4c
+Enter command: 
+Enter command: hooke_length := total_length/edge_count  // @author 4ea2abed-0c59-48b0-962c-75be10ce0790
+Enter command: 
+Enter command: set edge hooke_size total_length/edge_count  // @author d3f5bf2a-f0c5-429f-9078-3673bf061df7
+Enter command: 
+Enter command: set_length := {  // @author 4f4e94eb-c831-4e58-a232-452284200411
+more>   fix knot_length;  // @author 373b59e7-5b01-4af3-8c40-80905a891893
+more>   hooke.modulus := 0;  // @author 0d3f9c95-6b54-4842-a843-00daca8a7661
+more>   hooke2.modulus := 0;  // @author ebc0deff-a28f-4bea-9321-18ed7cc1c5ea
+more> }  // @author 4f4e94eb-c831-4e58-a232-452284200411
+Enter command: 
+Enter command: set_hooke := {  // @author e0ccd743-5d3e-45c9-bfe2-e55e1e0220cd
+more>   unfix knot_length;  // @author 6c173093-9c8e-4e99-b7ef-24185e74b528
+more>   hooke.modulus := 1000;  // @author a9727e45-b3fa-4def-bff7-e394ad1569b4
+more>   hooke2.modulus := 0;  // @author d101f5a3-7f9d-49a2-8856-99c317a71fe1
+more> }  // @author e0ccd743-5d3e-45c9-bfe2-e55e1e0220cd
+Enter command: 
+Enter command: set_hooke2 := {  // @author 4b660899-c419-4f14-8976-b424c3e049ba
+more>   unfix knot_length;  // @author 5191c561-690b-42e6-b750-8deff589f137
+more>   hooke.modulus := 0;  // @author ac33720d-a6c5-496b-bcd0-81e30b8bc1ed
+more>   hooke2.modulus := 1000;  // @author a76a2553-4f69-4b91-a5ed-ba994bf06d30
+more> }  // @author 4b660899-c419-4f14-8976-b424c3e049ba
+Enter command: 
+Enter command: gogo := {  // @author d80d0a44-512e-4efb-ae38-d371e9838522
+more>   g 50;  // @author 9c9b45dc-32ce-48e3-9793-9d9a20e9e92c
+more>   U;  // @author e3aa8095-2820-497f-ab51-184d4fdce012
+more>   g 50;  // @author ead6b0dc-be07-46bb-a721-54d11b73b0bb
+more> }  // @author d80d0a44-512e-4efb-ae38-d371e9838522
+Enter command: 
+Enter command: 21w-listing
+Enter command: // Procedures without arguments:
+procedure zero_moduli
+procedure set_bending
+procedure set_conduct
+procedure set_insul
+procedure set_buck
+procedure set_proj
+procedure set_circle
+procedure set_length
+procedure set_hooke
+procedure set_hooke2
+procedure gogo
+Enter command: Enter new datafile name (none to continue, q to quit): 

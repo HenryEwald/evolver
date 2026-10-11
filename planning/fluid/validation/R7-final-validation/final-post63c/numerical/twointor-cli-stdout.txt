@@ -1,0 +1,58 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: autodisplay off
+Autodisplay OFF. (was off)
+Enter command: C
+Checks completed.
+Enter command: printf "RELEASE_STATE %.17g %d %d %d %d %d\n", total_energy, vertex_count, edge_count, facet_count, body_count, check_count
+RELEASE_STATE 3.3480762113533178 26 96 72 2 0
+Enter command: foreach body bb do printf "RELEASE_BODY %d %.17g %.17g %.17g\n", bb.id, bb.volume, bb.target, bb.pressure
+RELEASE_BODY 1 0.5 0.5 0
+RELEASE_BODY 2 0.5 0.5 0
+Enter command: g 5
+  5. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+  4. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+  3. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+  2. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+  1. area:  3.34807621135332 energy:  3.34807621135332  scale: 0.00000
+Enter command: C
+Checks completed.
+Enter command: printf "RELEASE_STATE %.17g %d %d %d %d %d\n", total_energy, vertex_count, edge_count, facet_count, body_count, check_count
+RELEASE_STATE 3.3480762113533178 26 96 72 2 0
+Enter command: foreach body bb do printf "RELEASE_BODY %d %.17g %.17g %.17g\n", bb.id, bb.volume, bb.target, bb.pressure
+RELEASE_BODY 1 0.5 0.5 0
+RELEASE_BODY 2 0.5 0.5 -4.2449703882726552e-17
+Enter command: foreach vertex vv do { printf "RELEASE_VERTEX %d", vv.id; for ( release_axis := 1; release_axis <= space_dimension; release_axis += 1 ) printf " %.17g", vv.x[release_axis]; printf "\n"; }
+RELEASE_VERTEX 1 0.5 0 0.75
+RELEASE_VERTEX 2 0.25 0 0.5
+RELEASE_VERTEX 3 0 0.25 0.5
+RELEASE_VERTEX 4 0.75 0 0.5
+RELEASE_VERTEX 5 0 0.5 0.75
+RELEASE_VERTEX 6 0.5 0 0.25
+RELEASE_VERTEX 7 0 0.75 0.5
+RELEASE_VERTEX 8 0.5 0.25 0
+RELEASE_VERTEX 9 0.25 0.5 0
+RELEASE_VERTEX 10 0 0.5 0.25
+RELEASE_VERTEX 11 0.5 0.75 0
+RELEASE_VERTEX 12 0.75 0.5 0
+RELEASE_VERTEX 13 0.25 0.25 0.75
+RELEASE_VERTEX 14 0.25 0.25 0.25
+RELEASE_VERTEX 15 0 0.5 0.5
+RELEASE_VERTEX 16 0.75 0.25 0.75
+RELEASE_VERTEX 17 0.5 0 0.5
+RELEASE_VERTEX 18 0 0 0.5
+RELEASE_VERTEX 19 0.25 -0.25 0.25
+RELEASE_VERTEX 20 0.5 0 0
+RELEASE_VERTEX 21 0.5 0.5 0
+RELEASE_VERTEX 22 -0.25 0.25 0.25
+RELEASE_VERTEX 23 0.25 0.75 0.75
+RELEASE_VERTEX 24 0.75 -0.25 0.25
+RELEASE_VERTEX 25 0 0.5 0
+RELEASE_VERTEX 26 0.75 -0.25 0.75
+Enter command: q
+Enter new datafile name (none to continue, q to quit): q

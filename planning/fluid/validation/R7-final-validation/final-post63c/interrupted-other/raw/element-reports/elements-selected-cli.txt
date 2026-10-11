@@ -1,0 +1,2 @@
+// Id               X                Y               Z
+  1                  0                 0                 0 report_scalar 0.1

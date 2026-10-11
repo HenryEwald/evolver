@@ -1,0 +1,312 @@
+{
+    "camera": {
+        "dimension": 4,
+        "preview_uncommitted": false,
+        "source": "engine view_matrix at the current published owner state",
+        "view": [
+            "2",
+            "0",
+            "0",
+            "-1",
+            "0",
+            "2",
+            "0",
+            "-1",
+            "0",
+            "0",
+            "2",
+            "-1",
+            "0",
+            "0",
+            "0",
+            "1"
+        ]
+    },
+    "documents": [
+        {
+            "kind": ".cmd",
+            "modified": false,
+            "path": "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/startup/scripts/error.cmd"
+        },
+        {
+            "kind": ".cmd",
+            "modified": false,
+            "path": "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/startup/scripts/warning.cmd"
+        },
+        {
+            "kind": ".fe",
+            "modified": false,
+            "path": "C:/Users/Henry/Documents/evolver/fe/cube.fe"
+        }
+    ],
+    "engine": {
+        "element_id_bits": "32",
+        "max_coordinates": "4",
+        "metis_partitioning": false,
+        "options": [
+            "-p1",
+            "-q",
+            "-x",
+            "-e",
+            "-f",
+            "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/startup/scripts/evolve.cmd"
+        ],
+        "real_kind": "double",
+        "screen_graphics": false,
+        "state_generation": "1",
+        "state_revision": "4",
+        "thread_count": "1",
+        "threads": true,
+        "working_directory": "C:/Users/Henry/Documents/evolver"
+    },
+    "files": {
+        "last_export": "",
+        "last_export_format": "",
+        "last_image": "",
+        "last_script": "",
+        "last_snapshot": "",
+        "last_source_save": ""
+    },
+    "history": [
+        {
+            "command": "g 5",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "r",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "g 5",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "printf \"STARTUP %.17g\\n\",total_energy",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "g 2",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "refine edge[100]",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "g 5",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "r",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "g 5",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "printf \"STARTUP %.17g\\n\",total_energy",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "show_all_quantities on",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "Q",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "g 5",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "printf \"STARTUP %.17g\\n\",total_energy",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "show_all_quantities on",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "Q",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "g 5",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "printf \"STARTUP %.17g\\n\",total_energy",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "lagrange 1",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "print 5",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "lagrange 1",
+            "origin": "21ad startup gate",
+            "outcome": "error"
+        },
+        {
+            "command": "print 5",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "list vertex where id < 4",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "print 5",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "g 2",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "print 5",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "g 5",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "r",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "g 5",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "printf \"STARTUP %.17g\\n\",total_energy",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "g 5",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "r",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "g 5",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "printf \"STARTUP %.17g\\n\",total_energy",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "show_all_quantities on",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        },
+        {
+            "command": "Q",
+            "origin": "21ad startup gate",
+            "outcome": "ok"
+        }
+    ],
+    "kind": "evolver-gui-workspace",
+    "layout": "AAAA/wAAAAD9AAAAAwAAAAAAAADmAAADp/wCAAAAAfwAAABAAAADpwAAAGUA////+gAAAAACAAAAB/sAAAAKAG0AbwBkAGUAbAEAAAAA/////wAAAGUA////+wAAAAwAYQB1AHQAaABvAHIAAAAAAP////8AAAU2AP////sAAAAWAGUAeABwAHIAZQBzAHMAaQBvAG4AcwAAAAAA/////wAAArcA////+wAAABgAZABlAGMAbABhAHIAYQB0AGkAbwBuAHMAAAAAAP////8AAABlAP////sAAAAUAHEAdQBhAG4AdABpAHQAaQBlAHMAAAAAAP////8AAABlAP////sAAAAaAG0AbwBkAGUAbABTAGUAdAB0AGkAbgBnAHMAAAAAAP////8AAABlAP////sAAAAOAHAAcgBvAGcAcgBhAG0AAAAAAP////8AAABlAP///wAAAAEAAALfAAADp/wCAAAAAvwAAABAAAAB9gAAAfYBAAAX+gAAAAYCAAAACfsAAAASAGkAbgBzAHAAZQBjAHQAbwByAQAAAAD/////AAAAjQD////7AAAAEgBlAHYAbwBsAHUAdABpAG8AbgEAAAAA/////wAAAGUA////+wAAAAgAbQBlAHMAaAEAAAAA/////wAAAGUA////+wAAABQAbQBvAGQAZQBsAFAAYQBuAGUAbAEAAAAA/////wAAAGUA////+wAAACAAYQBkAHYAYQBuAGMAZQBkAEEAbgBhAGwAeQBzAGkAcwEAAAAA/////wAAAGUA////+wAAABgAZABpAHMAcABsAGEAeQBQAGEAbgBlAGwBAAAAAP////8AAABlAP////sAAAAMAHMAbwB1AHIAYwBlAQAAAAD/////AAAB3gD////7AAAACgBmAGkAbABlAHMBAAAAAP////8AAABlAP////sAAAAWAGMAaABlAGMAawBwAG8AaQBuAHQAcwEAAAAA/////wAAAGUA////+wAAABIAcwBlAGwAZQBjAHQAaQBvAG4BAAACPAAAAasAAAGrAP///wAAAAMAAAUAAAAAw/wBAAAAAfwAAAAAAAAFAAAAAIEA////+gAAAAABAAAAAvsAAAAOAGMAbwBuAHMAbwBsAGUBAAAAAP////8AAABpAP////sAAAAOAGgAaQBzAHQAbwByAHkBAAAAAP////8AAABaAP///wAAAS8AAAOnAAAABAAAAAQAAAAIAAAACPwAAAABAAAAAgAAAAIAAAASAHcAbwByAGsAcwBwAGEAYwBlAQAAAAD/////AAAAAAAAAAAAAAAQAHcAbwByAGsAZgBsAG8AdwEAAAFZ/////wAAAAAAAAAA",
+    "model": {
+        "counts": {
+            "bodies": "1",
+            "boundaries": "0",
+            "constraints": "0",
+            "edges": "144",
+            "facetedges": "288",
+            "facets": "96",
+            "parameters": "1",
+            "quantities": "4",
+            "vertices": "50"
+        },
+        "path": "C:/Users/Henry/Documents/evolver/fe/cube.fe",
+        "present": true,
+        "total_energy": "4.9074902755865741"
+    },
+    "presentation": {
+        "animate": true,
+        "cube": true,
+        "edge_classes": false,
+        "gradient": true,
+        "grid": false,
+        "home": null,
+        "lighting": "studio",
+        "orientation_tint": false,
+        "perspective": false,
+        "preset": "evolver",
+        "section_plane": 0,
+        "shrink": 0,
+        "style": "engine",
+        "triad": true,
+        "vertex_markers": false,
+        "views": [
+        ],
+        "xray": false
+    },
+    "recent_models": [
+        "C:/Users/Henry/AppData/Local/Temp/evolver-gui-QZxYrE/authored-model.fe",
+        "C:/Users/Henry/AppData/Local/Temp/evolver-gui-TqZJzH/authored-model.fe",
+        "C:/Users/Henry/AppData/Local/Temp/evolver-gui-CHNBJU/authored-model.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/element-values/v14-cube-outward.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/references/q21i.fe",
+        "C:/Users/Henry/AppData/Local/Temp/evolver-gui-AkfIjY/authored-model.fe",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/checkpoints/store/cp-20261010-222936108-before-the-crash.dmp",
+        "C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/checkpoints/store/cp-20261010-222926246-evolved-and-refined.dmp"
+    ],
+    "saved_utc": "2026-10-10T22:30:56Z",
+    "workspace_version": 1
+}

@@ -1,0 +1,89 @@
+line 3 bytes 106-114 element representation = soapfilm
+line 4 bytes 115-121 element order = linear
+line 6 bytes 140-141 parameter RMAX value = 1
+line 7 bytes 208-216 parameter ZMAX value = RMAX / 2
+line 9 bytes 289-297 constraint 1 formula = z = ZMAX
+line 10 bytes 369-387 constraint 2 formula = x^2 + y^2 = RMAX^2
+line 13 bytes 517-531 boundary 1 component_formula:0 = RMAX * cos(p1)
+line 14 bytes 538-552 boundary 1 component_formula:1 = RMAX * sin(p1)
+line 15 bytes 559-564 boundary 1 component_formula:2 = -ZMAX
+line 18 bytes 578-589 vertex 1 coordinate:0 = RMAX*cos(0)
+line 18 bytes 591-602 vertex 1 coordinate:1 = RMAX*sin(0)
+line 18 bytes 604-608 vertex 1 coordinate:2 = ZMAX
+line 18 bytes 608-636 vertex 1 properties =   constraint 1  constraint 2
+line 19 bytes 689-703 vertex 2 coordinate:0 = RMAX*cos(pi/3)
+line 19 bytes 705-719 vertex 2 coordinate:1 = RMAX*sin(pi/3)
+line 19 bytes 721-725 vertex 2 coordinate:2 = ZMAX
+line 19 bytes 725-753 vertex 2 properties =   constraint 1  constraint 2
+line 20 bytes 806-822 vertex 3 coordinate:0 = RMAX*cos(2*pi/3)
+line 20 bytes 824-840 vertex 3 coordinate:1 = RMAX*sin(2*pi/3)
+line 20 bytes 842-846 vertex 3 coordinate:2 = ZMAX
+line 20 bytes 846-874 vertex 3 properties =   constraint 1  constraint 2
+line 21 bytes 927-939 vertex 4 coordinate:0 = RMAX*cos(pi)
+line 21 bytes 941-953 vertex 4 coordinate:1 = RMAX*sin(pi)
+line 21 bytes 955-959 vertex 4 coordinate:2 = ZMAX
+line 21 bytes 959-987 vertex 4 properties =   constraint 1  constraint 2
+line 22 bytes 1040-1056 vertex 5 coordinate:0 = RMAX*cos(4*pi/3)
+line 22 bytes 1058-1074 vertex 5 coordinate:1 = RMAX*sin(4*pi/3)
+line 22 bytes 1076-1080 vertex 5 coordinate:2 = ZMAX
+line 22 bytes 1080-1108 vertex 5 properties =   constraint 1  constraint 2
+line 23 bytes 1161-1177 vertex 6 coordinate:0 = RMAX*cos(5*pi/3)
+line 23 bytes 1179-1195 vertex 6 coordinate:1 = RMAX*sin(5*pi/3)
+line 23 bytes 1197-1201 vertex 6 coordinate:2 = ZMAX
+line 23 bytes 1201-1229 vertex 6 properties =   constraint 1  constraint 2
+line 24 bytes 1282-1283 vertex 7 boundary_parameter:0 = 0
+line 24 bytes 1283-1295 vertex 7 properties =   boundary 1
+line 25 bytes 1348-1352 vertex 8 boundary_parameter:0 = pi/3
+line 25 bytes 1352-1364 vertex 8 properties =   boundary 1
+line 26 bytes 1417-1423 vertex 9 boundary_parameter:0 = 2*pi/3
+line 26 bytes 1423-1435 vertex 9 properties =   boundary 1
+line 27 bytes 1489-1491 vertex 10 boundary_parameter:0 = pi
+line 27 bytes 1491-1503 vertex 10 properties =   boundary 1
+line 28 bytes 1557-1563 vertex 11 boundary_parameter:0 = 4*pi/3
+line 28 bytes 1563-1575 vertex 11 properties =   boundary 1
+line 29 bytes 1629-1635 vertex 12 boundary_parameter:0 = 5*pi/3
+line 29 bytes 1635-1647 vertex 12 properties =   boundary 1
+
+# handwritten import signature
+dimension 3 soapfilm
+parameter RMAX = 1
+parameter ZMAX = RMAX / 2
+constraint 1 000 : z = ZMAX
+constraint 2 000 : x ^ 2 + y ^ 2 = RMAX ^ 2
+boundary 1 k=1 : RMAX * cos(p1) | RMAX * sin(p1) | -ZMAX
+vertex 1 RMAX * cos(0) RMAX * sin(0) ZMAX [c1,c2]
+vertex 2 RMAX * cos(pi / 3) RMAX * sin(pi / 3) ZMAX [c1,c2]
+vertex 3 RMAX * cos(2 * pi / 3) RMAX * sin(2 * pi / 3) ZMAX [c1,c2]
+vertex 4 RMAX * cos(pi) RMAX * sin(pi) ZMAX [c1,c2]
+vertex 5 RMAX * cos(4 * pi / 3) RMAX * sin(4 * pi / 3) ZMAX [c1,c2]
+vertex 6 RMAX * cos(5 * pi / 3) RMAX * sin(5 * pi / 3) ZMAX [c1,c2]
+vertex 7 0 [b1]
+vertex 8 pi / 3 [b1]
+vertex 9 2 * pi / 3 [b1]
+vertex 10 pi [b1]
+vertex 11 4 * pi / 3 [b1]
+vertex 12 5 * pi / 3 [b1]
+edge 1 1 2 [c1,c2]
+edge 2 2 3 [c1,c2]
+edge 3 3 4 [c1,c2]
+edge 4 4 5 [c1,c2]
+edge 5 5 6 [c1,c2]
+edge 6 6 1 [c1,c2]
+edge 7 7 8 [b1]
+edge 8 8 9 [b1]
+edge 9 9 10 [b1]
+edge 10 10 11 [b1]
+edge 11 11 12 [b1]
+edge 12 12 7 [b1]
+edge 13 1 7 []
+edge 14 2 8 []
+edge 15 3 9 []
+edge 16 4 10 []
+edge 17 5 11 []
+edge 18 6 12 []
+facet 1 1 14 -7 -13 []
+facet 2 2 15 -8 -14 []
+facet 3 3 16 -9 -15 []
+facet 4 4 17 -10 -16 []
+facet 5 5 18 -11 -17 []
+facet 6 6 13 -12 -18 []

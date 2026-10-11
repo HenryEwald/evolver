@@ -1,0 +1,310 @@
+PASS real engine ready
+PASS real Qt window exposed off desktop
+PASS real GPU context
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+PASS independent engine ready at identical p1 thread count
+PASS model.reverse_orientation: Model menu registry action
+PASS model.reverse_orientation: local manual anchor exists (commands.htm#reverse_orientation)
+PASS model.reverse_orientation: closes the orientation and wrap coverage row
+PASS model.wrap_vertex: Model menu registry action
+PASS model.wrap_vertex: local manual anchor exists (commands.htm#wrap_vertex)
+PASS model.wrap_vertex: closes the orientation and wrap coverage row
+PASS model.frontbody: Model menu registry action
+PASS model.frontbody: local manual anchor exists (elements.htm#frontbody)
+PASS model.frontbody: closes the orientation and wrap coverage row
+PASS model.backbody: Model menu registry action
+PASS model.backbody: local manual anchor exists (elements.htm#backbody)
+PASS model.backbody: closes the orientation and wrap coverage row
+PASS model.bare: Model menu registry action
+PASS model.bare: local manual anchor exists (misc.htm#bare)
+PASS model.bare: closes the orientation and wrap coverage row
+PASS model.hit_partner: Model menu registry action
+PASS model.hit_partner: local manual anchor exists (elements.htm#hit_partner)
+PASS model.hit_partner: closes the orientation and wrap coverage row
+PASS model.no_refine: Model menu registry action
+PASS model.no_refine: local manual anchor exists (elements.htm#no_refine)
+PASS model.no_refine: closes the orientation and wrap coverage row
+PASS model.noncontent: Model menu registry action
+PASS model.noncontent: local manual anchor exists (elements.htm#noncontent)
+PASS model.noncontent: closes the orientation and wrap coverage row
+PASS model.nodisplay: Model menu registry action
+PASS model.nodisplay: local manual anchor exists (elements.htm#nodisplay)
+PASS model.nodisplay: closes the orientation and wrap coverage row
+PASS no_display synonym has its manual anchor
+PASS bare offers only vertices and edges (the engine sets a facet's bit silently)
+PASS cube in both engines
+PASS cube-before: complete lists and energy reported
+PASS cube-before: exact energy and complete list parity
+PASS cube-before: published counts equal
+PASS cube-before: published total_energy equal
+PASS cube-before: published bodies equal
+PASS bare form shows a current-value line
+PASS Set bare flag... operand: engine confirms the selection
+PASS Set bare flag... operand: production capture control enabled
+PASS bare: current published value shown (Current: vertex[1] bare no)
+PASS captured vertex bare: exact preview set vertex[1] bare (got set vertex[1] bare)
+PASS captured vertex bare: preview shown to the user
+PASS captured vertex bare: guided and typed command finish
+PASS captured vertex bare: no engine error
+PASS Set bare flag... operand: engine confirms the selection
+PASS Set bare flag... operand: production capture control enabled
+PASS bare: published value after the change
+PASS bare: both engines read back 1
+PASS Set hit_partner flag... operand: engine confirms the selection
+PASS Set hit_partner flag... operand: production capture control enabled
+PASS hit_partner: current published value shown
+PASS captured vertex hit_partner: exact preview set vertex[2] hit_partner (got set vertex[2] hit_partner)
+PASS captured vertex hit_partner: preview shown to the user
+PASS captured vertex hit_partner: guided and typed command finish
+PASS captured vertex hit_partner: no engine error
+PASS Set hit_partner flag... operand: engine confirms the selection
+PASS Set hit_partner flag... operand: production capture control enabled
+PASS hit_partner: published value after the change
+PASS whole-model scope says no single current value
+PASS edges 1-4 no_refine: exact preview set edges no_refine where id <= 4 (got set edges no_refine where id <= 4)
+PASS edges 1-4 no_refine: preview shown to the user
+PASS edges 1-4 no_refine: guided and typed command finish
+PASS edges 1-4 no_refine: no engine error
+PASS Set no_refine flag... operand: engine confirms the selection
+PASS Set no_refine flag... operand: production capture control enabled
+PASS facet no_refine: current published value shown
+PASS captured facet no_refine: exact preview set facet[1] no_refine (got set facet[1] no_refine)
+PASS captured facet no_refine: preview shown to the user
+PASS captured facet no_refine: guided and typed command finish
+PASS captured facet no_refine: no engine error
+PASS Set no_refine flag... operand: engine confirms the selection
+PASS Set no_refine flag... operand: production capture control enabled
+PASS edge 4 no_refine published
+PASS Set noncontent flag... operand: engine confirms the selection
+PASS Set noncontent flag... operand: production capture control enabled
+PASS noncontent: current published value shown
+PASS captured edge noncontent: exact preview set edge[5] noncontent (got set edge[5] noncontent)
+PASS captured edge noncontent: preview shown to the user
+PASS captured edge noncontent: guided and typed command finish
+PASS captured edge noncontent: no engine error
+PASS Set noncontent flag... operand: engine confirms the selection
+PASS Set noncontent flag... operand: production capture control enabled
+PASS noncontent published
+PASS facets 1-2 nodisplay: exact preview set facets nodisplay where id < 3 (got set facets nodisplay where id < 3)
+PASS facets 1-2 nodisplay: preview shown to the user
+PASS facets 1-2 nodisplay: guided and typed command finish
+PASS facets 1-2 nodisplay: no engine error
+PASS hidden facets leave the viewport (24 primitives before)
+PASS Set nodisplay flag... operand: engine confirms the selection
+PASS Set nodisplay flag... operand: production capture control enabled
+PASS nodisplay: current published value shown
+PASS clear facet 1 nodisplay; typed engine uses the no_display synonym: exact preview unset facet[1] nodisplay (got unset facet[1] nodisplay)
+PASS clear facet 1 nodisplay; typed engine uses the no_display synonym: preview shown to the user
+PASS clear facet 1 nodisplay; typed engine uses the no_display synonym: guided and typed command finish
+PASS clear facet 1 nodisplay; typed engine uses the no_display synonym: no engine error
+PASS Set nodisplay flag... operand: engine confirms the selection
+PASS Set nodisplay flag... operand: production capture control enabled
+PASS nodisplay cleared in published state
+PASS no_display reads the same flag as nodisplay
+PASS cube-flags: complete lists and energy reported
+PASS cube-flags: exact energy and complete list parity
+PASS cube-flags: published counts equal
+PASS cube-flags: published total_energy equal
+PASS cube-flags: published bodies equal
+PASS refine both
+PASS no_refine edge 1 keeps length 1 through refinement
+PASS cube-refined: complete lists and energy reported
+PASS cube-refined: exact energy and complete list parity
+PASS cube-refined: published counts equal
+PASS cube-refined: published total_energy equal
+PASS cube-refined: published bodies equal
+PASS body 2 in both engines
+PASS Set facet front body... operand: engine confirms the selection
+PASS Set facet front body... operand: production capture control enabled
+PASS frontbody: current published bodies shown (Current: facet[3] front body 1, back none)
+PASS a body the engine has not published is refused
+PASS dispatcher refuses the missing body
+PASS body 0 cannot be entered or sent
+PASS captured facet front body 2: exact preview set facet[3] frontbody 2 (got set facet[3] frontbody 2)
+PASS captured facet front body 2: preview shown to the user
+PASS captured facet front body 2: guided and typed command finish
+PASS captured facet front body 2: no engine error
+PASS Set facet front body... operand: engine confirms the selection
+PASS Set facet front body... operand: production capture control enabled
+PASS front body 2 published
+PASS facet 4 back body 2: exact preview set facets backbody 2 where id == 4 (got set facets backbody 2 where id == 4)
+PASS facet 4 back body 2: preview shown to the user
+PASS facet 4 back body 2: guided and typed command finish
+PASS facet 4 back body 2: no engine error
+PASS both engines read back body 2
+PASS cube-bodies-set: complete lists and energy reported
+PASS cube-bodies-set: exact energy and complete list parity
+PASS cube-bodies-set: published counts equal
+PASS cube-bodies-set: published total_energy equal
+PASS cube-bodies-set: published bodies equal
+PASS Set facet back body... operand: engine confirms the selection
+PASS Set facet back body... operand: production capture control enabled
+PASS backbody: current published bodies shown (Current: facet[4] front body 1, back body 2)
+PASS clear takes no body
+PASS clear facet 4 back body: exact preview unset facet[4] backbody (got unset facet[4] backbody)
+PASS clear facet 4 back body: preview shown to the user
+PASS clear facet 4 back body: guided and typed command finish
+PASS clear facet 4 back body: no engine error
+PASS back body cleared
+PASS Set facet front body... operand: engine confirms the selection
+PASS Set facet front body... operand: production capture control enabled
+PASS facet 3 back on body 1: exact preview set facet[3] frontbody 1 (got set facet[3] frontbody 1)
+PASS facet 3 back on body 1: preview shown to the user
+PASS facet 3 back on body 1: guided and typed command finish
+PASS facet 3 back on body 1: no engine error
+PASS cube-bodies: complete lists and energy reported
+PASS cube-bodies: exact energy and complete list parity
+PASS cube-bodies: published counts equal
+PASS cube-bodies: published total_energy equal
+PASS cube-bodies: published bodies equal
+PASS cube-bodies: engine connectivity and orientation check
+PASS cube-bodies: zero consistency count
+PASS Reverse orientation... operand: engine confirms the selection
+PASS Reverse orientation... operand: production capture control enabled
+PASS reverse: current facet sides shown (Current: facet[5] front body 1, back none, orientation 1)
+PASS captured facet reversed: exact preview reverse_orientation facet[5] (got reverse_orientation facet[5])
+PASS captured facet reversed: preview shown to the user
+PASS captured facet reversed: guided and typed command finish
+PASS captured facet reversed: no engine error
+PASS Reverse orientation... operand: engine confirms the selection
+PASS Reverse orientation... operand: production capture control enabled
+PASS facet 5 now bounds body 1 negatively
+PASS both engines: facet 5 moved from front to back of body 1
+PASS body 1 volume 1 kept: the oriented contribution changes sign with the facet (manual)
+PASS edge 6 reversed by where: exact preview reverse_orientation edges where id == 6 (got reverse_orientation edges where id == 6)
+PASS edge 6 reversed by where: preview shown to the user
+PASS edge 6 reversed by where: guided and typed command finish
+PASS edge 6 reversed by where: no engine error
+PASS Reverse orientation... operand: engine confirms the selection
+PASS Reverse orientation... operand: production capture control enabled
+PASS edge 7 endpoints shown (Current: edge[7] from vertex 7 to vertex 17, orientation 1)
+PASS captured edge reversed: exact preview reverse_orientation edge[7] (got reverse_orientation edge[7])
+PASS captured edge reversed: preview shown to the user
+PASS captured edge reversed: guided and typed command finish
+PASS captured edge reversed: no engine error
+PASS Reverse orientation... operand: engine confirms the selection
+PASS Reverse orientation... operand: production capture control enabled
+PASS edge 7 endpoints swapped (Current: edge[7] from vertex 17 to vertex 7, orientation -1)
+PASS cube-reversed: complete lists and energy reported
+PASS cube-reversed: exact energy and complete list parity
+PASS cube-reversed: published counts equal
+PASS cube-reversed: published total_energy equal
+PASS cube-reversed: published bodies equal
+PASS cube-reversed: engine connectivity and orientation check
+PASS cube-reversed: zero consistency count
+PASS evolve the cube
+PASS cube-evolved: complete lists and energy reported
+PASS cube-evolved: exact energy and complete list parity
+PASS cube-evolved: published counts equal
+PASS cube-evolved: published total_energy equal
+PASS cube-evolved: published bodies equal
+PASS cube-evolved: engine connectivity and orientation check
+PASS cube-evolved: zero consistency count
+PASS attribute function using self
+PASS self names the element being read (0.837197132698678)
+PASS self outside an attribute function: engine ERROR 2400 in both
+PASS wrap_vertex unavailable without a torus or symmetry group
+PASS twointor in both engines
+PASS torus-before: complete lists and energy reported
+PASS torus-before: exact energy and complete list parity
+PASS torus-before: published counts equal
+PASS torus-before: published total_energy equal
+PASS torus-before: published bodies equal
+PASS Wrap vertex... vertex: engine confirms the selection
+PASS Wrap vertex... vertex: production capture control enabled
+PASS wrap: current coordinates shown (Current: vertex[1] at (0.5, 0, 0.75))
+PASS all-zero shifts refused
+PASS one shift per period required
+PASS shift beyond the wrap field refused
+PASS vertex 1 shifted one period along x: exact preview wrap_vertex(1,1) (got wrap_vertex(1,1))
+PASS vertex 1 shifted one period along x: preview shown to the user
+PASS vertex 1 shifted one period along x: guided and typed command finish
+PASS vertex 1 shifted one period along x: no engine error
+PASS Wrap vertex... vertex: engine confirms the selection
+PASS Wrap vertex... vertex: production capture control enabled
+PASS wrapped coordinates published
+PASS edge 1 wrap published as 1 after the move
+PASS Wrap vertex... vertex: engine confirms the selection
+PASS Wrap vertex... vertex: production capture control enabled
+PASS vertex 1 shifted back (5-bit -1): exact preview wrap_vertex(1,31) (got wrap_vertex(1,31))
+PASS vertex 1 shifted back (5-bit -1): preview shown to the user
+PASS vertex 1 shifted back (5-bit -1): guided and typed command finish
+PASS vertex 1 shifted back (5-bit -1): no engine error
+PASS edge 1 wrap back to 0
+PASS Wrap vertex... vertex: engine confirms the selection
+PASS Wrap vertex... vertex: production capture control enabled
+PASS vertex 1 by group element code 64 (period 2): exact preview wrap_vertex(1,64) (got wrap_vertex(1,64))
+PASS vertex 1 by group element code 64 (period 2): preview shown to the user
+PASS vertex 1 by group element code 64 (period 2): guided and typed command finish
+PASS vertex 1 by group element code 64 (period 2): no engine error
+PASS Wrap vertex... vertex: engine confirms the selection
+PASS Wrap vertex... vertex: production capture control enabled
+PASS group element moved y by one period
+PASS a typed vertex ID cannot bypass capture
+PASS Lagrange model refused (ERROR 4323)
+PASS torus-wrapped: complete lists and energy reported
+PASS torus-wrapped: exact energy and complete list parity
+PASS torus-wrapped: published counts equal
+PASS torus-wrapped: published total_energy equal
+PASS torus-wrapped: published bodies equal
+PASS torus-wrapped: engine connectivity and orientation check
+PASS torus-wrapped: zero consistency count
+PASS evolve the torus
+PASS torus-evolved: complete lists and energy reported
+PASS torus-evolved: exact energy and complete list parity
+PASS torus-evolved: published counts equal
+PASS torus-evolved: published total_energy equal
+PASS torus-evolved: published bodies equal
+PASS torus-evolved: engine connectivity and orientation check
+PASS torus-evolved: zero consistency count
+PASS fresh p1 CLI started
+PASS fresh CLI replay successful
+PASS fresh CLI refuses only `print self`
+PASS cube-before: exact fresh CLI parity
+PASS v1-bare: exact fresh CLI parity
+PASS f2-nodisplay: exact fresh CLI parity
+PASS cube-flags: exact fresh CLI parity
+PASS e1-length: exact fresh CLI parity
+PASS cube-refined: exact fresh CLI parity
+PASS f4-backbody: exact fresh CLI parity
+PASS cube-bodies-set: exact fresh CLI parity
+PASS f4-cleared: exact fresh CLI parity
+PASS cube-bodies: exact fresh CLI parity
+PASS volume-before: exact fresh CLI parity
+PASS f5-front: exact fresh CLI parity
+PASS f5-back: exact fresh CLI parity
+PASS volume-after: exact fresh CLI parity
+PASS cube-reversed: exact fresh CLI parity
+PASS cube-evolved: exact fresh CLI parity
+PASS self-value: exact fresh CLI parity
+PASS self-length: exact fresh CLI parity
+PASS torus-before: exact fresh CLI parity
+PASS torus-wrapped: exact fresh CLI parity
+PASS torus-evolved: exact fresh CLI parity
+PASS reload cube
+PASS Set nodisplay flag... operand: engine confirms the selection
+PASS Set nodisplay flag... operand: production capture control enabled
+PASS fresh capture previews
+PASS evolution retires the captured revision
+PASS revision-stale capture sends nothing
+PASS reload reuses ordinals in a new generation
+PASS generation-stale capture refused
+PASS Reverse orientation... operand: engine confirms the selection
+PASS Reverse orientation... operand: production capture control enabled
+PASS an operand that is not the captured element is refused
+PASS a raw reference cannot bypass confirmation
+PASS whole-model flag can be a program block
+PASS a runtime capture cannot become a program block
+PASS close reaches NO_MODEL
+PASS model.reverse_orientation: NO_MODEL refusal
+PASS model.wrap_vertex: NO_MODEL refusal
+PASS model.frontbody: NO_MODEL refusal
+PASS model.backbody: NO_MODEL refusal
+PASS model.bare: NO_MODEL refusal
+PASS model.hit_partner: NO_MODEL refusal
+PASS model.no_refine: NO_MODEL refusal
+PASS model.noncontent: NO_MODEL refusal
+PASS model.nodisplay: NO_MODEL refusal
+checks 306
+RESULT PASS

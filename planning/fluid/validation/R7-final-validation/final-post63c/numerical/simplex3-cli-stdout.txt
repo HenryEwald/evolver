@@ -1,0 +1,28 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { r; g 5; U; g 10; r; g 10; r; g 20; r; g 20; }
+Enter command: autodisplay off
+Autodisplay OFF. (was off)
+Enter command: C
+Checks completed.
+Enter command: printf "RELEASE_STATE %.17g %d %d %d %d %d\n", total_energy, vertex_count, edge_count, facet_count, body_count, check_count
+RELEASE_STATE 0.99999999999999989 5 0 5 1 0
+Enter command: foreach body bb do printf "RELEASE_BODY %d %.17g %.17g %.17g\n", bb.id, bb.volume, bb.target, bb.pressure
+RELEASE_BODY 1 0.041666666666666664 0.040000000000000001 0
+Enter command: C
+Checks completed.
+Enter command: printf "RELEASE_STATE %.17g %d %d %d %d %d\n", total_energy, vertex_count, edge_count, facet_count, body_count, check_count
+RELEASE_STATE 0.99999999999999989 5 0 5 1 0
+Enter command: foreach body bb do printf "RELEASE_BODY %d %.17g %.17g %.17g\n", bb.id, bb.volume, bb.target, bb.pressure
+RELEASE_BODY 1 0.041666666666666664 0.040000000000000001 0
+Enter command: foreach vertex vv do { printf "RELEASE_VERTEX %d", vv.id; for ( release_axis := 1; release_axis <= space_dimension; release_axis += 1 ) printf " %.17g", vv.x[release_axis]; printf "\n"; }
+RELEASE_VERTEX 1 0 0 0 0
+RELEASE_VERTEX 2 1 0 0 0
+RELEASE_VERTEX 3 0 1 0 0
+RELEASE_VERTEX 4 0 0 1 0
+RELEASE_VERTEX 5 0 0 0 1
+Enter command: q
+Enter new datafile name (none to continue, q to quit): q

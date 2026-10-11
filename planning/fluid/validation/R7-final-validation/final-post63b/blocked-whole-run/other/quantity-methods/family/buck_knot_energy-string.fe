@@ -1,0 +1,26 @@
+string
+space_dimension 3
+define facet attribute poisson_ratio real
+define facet attribute form_factors real[3]
+define facet attribute elastic_coeff real[6]
+define facet attribute elastic_basis real[2][2]
+define facet attribute SVK_lambda real
+define facet attribute SVK_mu real
+define facet attribute SVK_alpha real
+define facet attribute SVK_theta real
+define facet attribute neo_lambda real
+define facet attribute neo_mu real
+define edge attribute sqcurve_string_mark integer
+quantity qq energy method buck_knot_energy global
+vertices
+1  1 0 0
+2  0 1 0.1
+3  -1 0 0
+4  0 -1 -0.1
+5  0.7 0.7 0.3
+edges
+1 1 5
+2 5 2
+3 2 3
+4 3 4
+5 4 1

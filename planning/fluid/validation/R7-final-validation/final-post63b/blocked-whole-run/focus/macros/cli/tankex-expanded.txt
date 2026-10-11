@@ -1,0 +1,11 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 21e counts 8 16 8 1 2.35723616632825
+Enter command:   5. area:  2.12134805032196 energy:  1.57745622076333  scale: 0.634731
+  4. area:  2.14993482068164 energy:  1.47245083265054  scale: 0.559179
+  3. area:  2.09748151120669 energy:  1.42361690785412  scale: 0.478841
+  2. area:  2.09112094814628 energy:  1.38252359955014  scale: 0.431087
+  1. area:  2.06863998771264 energy:  1.36532054720085  scale: 0.105027
+Enter command: 21e energy 1.36532054720085
+Enter command: Enter new datafile name (none to continue, q to quit): 

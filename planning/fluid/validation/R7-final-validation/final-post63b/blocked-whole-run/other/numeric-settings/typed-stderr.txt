@@ -1,0 +1,2 @@
+Void violation by 0.5
+Vertex 1 inside void of facet 1

@@ -1,0 +1,10 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+
+C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c/quantity-methods/family/dirichlet_elastic-string.fe Line 27:
+ERROR 4150: dirichlet_elastic method only for SOAPFILM model.
+
+Enter new datafile name (none to continue, q to quit): Cannot open datafile printf.
+Enter new datafile name (none to continue, q to quit): Cannot open datafile g.
+Enter new datafile name (none to continue, q to quit): 

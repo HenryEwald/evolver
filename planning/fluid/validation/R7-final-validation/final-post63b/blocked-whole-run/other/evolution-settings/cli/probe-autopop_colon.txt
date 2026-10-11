@@ -1,0 +1,18 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Number of vertices popped: 0
+Enter command: 21o scale 0.10000000000000001
+Enter command: 21o autopop 1
+Enter command: 21o autopop_quartic 0
+Enter command: 21o autochop 0
+Enter command: 21o autochop_length 0
+Enter command: 21o area_normalization 0
+Enter command: 21o effective_area 0
+Enter command: 21o runge_kutta 0
+Enter command: 21o diffusion 0
+Enter command: 21o diffusion_coeff 0
+Enter command: 21o energy 6
+Enter command: Dumping to C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/evolution-settings/dumps/probe-autopop_colon.dmp.
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

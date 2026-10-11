@@ -1,0 +1,4 @@
+options: -p1 -x
+autodisplay on
+g 2
+refine edge[100]

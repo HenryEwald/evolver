@@ -1,0 +1,4 @@
+options: -p1 -E
+
+autodisplay on
+print 5

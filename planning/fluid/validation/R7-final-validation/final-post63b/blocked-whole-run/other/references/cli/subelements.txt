@@ -1,0 +1,113 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: @@0
+Enter command: ERROR 1418: Cannot do same subtype as type of element.
+  Input line so far: 
+print vertex[1].vertex[1]
+
+Enter command: @@1
+Enter command:                    1
+Enter command: @@2
+Enter command:                    7
+Enter command: @@3
+Enter command: ERROR 1419: Unimplemented subtype of vertex.
+  Input line so far: 
+print vertex[1].body[1]
+
+Enter command: @@4
+Enter command: ERROR 1419: Unimplemented subtype of vertex.
+  Input line so far: 
+print vertex[1].facetedge[1]
+
+Enter command: @@5
+Enter command:                    1
+Enter command: @@6
+Enter command: ERROR 1418: Cannot do same subtype as type of element.
+  Input line so far: 
+print edge[1].edge[1]
+
+Enter command: @@7
+Enter command:                    7
+Enter command: @@8
+Enter command: ERROR 1420: Unimplemented subtype of edge.
+  Input line so far: 
+print edge[1].body[1]
+
+Enter command: @@9
+Enter command:                    1
+Enter command: @@10
+Enter command:                    9
+Enter command: @@11
+Enter command:                   16
+Enter command: @@12
+Enter command: ERROR 1418: Cannot do same subtype as type of element.
+  Input line so far: 
+print facet[1].facet[1]
+
+Enter command: @@13
+Enter command:                    1
+Enter command: @@14
+Enter command: ERROR 1421: Unimplemented subtype of facet.
+  Input line so far: 
+print facet[1].facetedge[1]
+
+Enter command: @@15
+Enter command: ERROR 1422: Unimplemented subtype of body.
+  Input line so far: 
+print body[1].vertex[1]
+
+Enter command: @@16
+Enter command: ERROR 1422: Unimplemented subtype of body.
+  Input line so far: 
+print body[1].edge[1]
+
+Enter command: @@17
+Enter command:                    1
+Enter command: @@18
+Enter command: ERROR 1418: Cannot do same subtype as type of element.
+  Input line so far: 
+print body[1].body[1]
+
+Enter command: @@19
+Enter command: ERROR 1422: Unimplemented subtype of body.
+  Input line so far: 
+print body[1].facetedge[1]
+
+Enter command: @@20
+Enter command: ERROR 1423: Unimplemented subtype of facet.
+  Input line so far: 
+print facetedge[1].vertex[1]
+
+Enter command: @@21
+Enter command:                    1
+Enter command: @@22
+Enter command:                    7
+Enter command: @@23
+Enter command: ERROR 1423: Unimplemented subtype of facet.
+  Input line so far: 
+print facetedge[1].body[1]
+
+Enter command: @@24
+Enter command: ERROR 1418: Cannot do same subtype as type of element.
+  Input line so far: 
+print facetedge[1].facetedge[1]
+
+Enter command: @@25
+Enter command: ERROR 2229: Element index must be positive.
+  Input line so far: 
+print facet[1].vertex[0]
+
+Enter command: @@26
+Enter command: ERROR 1287: Illegal facet body index 3; must be 1 or 2.
+(source file stdin, line 39)
+
+Enter command: @@27
+Enter command: ERROR 2070: Facet 1 does not have body of index 2.
+(source file stdin, line 41)
+
+Enter command: @@28
+Enter command:                   14
+Enter command: @@end
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

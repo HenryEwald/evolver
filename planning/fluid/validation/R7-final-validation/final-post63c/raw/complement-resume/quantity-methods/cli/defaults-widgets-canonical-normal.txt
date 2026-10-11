@@ -1,0 +1,19 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Converting to all named quantities...Done.
+Enter command: hessian_special_normal ON. (was off)
+Enter command: 21p v0 0.40824829046386307
+Enter command: 21p v1 0.40824829046386307
+Enter command: 21p v2 0.81649658092772615
+Enter command: Dumping to C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/quantity-methods/dumps/defaults-widgets-canonical-normal.dmp.
+Enter command:   5. area:  5.13907252918613 energy:  10.2781450583723  scale: 0.0928377
+  4. area:  5.11245608431459 energy:  10.2249121686292  scale: 0.109836
+  3. area:  5.11249312554369 energy:  10.2249862510874  scale: 0.102115
+  2. area:  5.11249312772740 energy:  10.2249862554548  scale: 0.101957
+  1. area:  5.11249312772740 energy:  10.2249862554548  scale: 0.0831625
+Enter command: WARNING 1825: Hessian not positive definite. Index: 1
+
+  1. area:  5.11249312772740 energy:  10.2249862554548
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

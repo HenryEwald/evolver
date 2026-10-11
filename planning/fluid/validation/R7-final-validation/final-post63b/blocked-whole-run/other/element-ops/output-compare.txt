@@ -1,0 +1,10 @@
+# generated program in the active engine || handwritten file in a separate engine
+= Fixed: 1  ||  Fixed: 1
+= 21w pfixed 1  ||  21w pfixed 1
+= 21w new 15 37 1.22474  ||  21w new 15 37 1.22474
+= 21w values 2 3 20 1 7 4 5 2 4  ||  21w values 2 3 20 1 7 4 5 2 4
+= 21w quantities 2 1 1 6.0124381172952592  ||  21w quantities 2 1 1 6.0124381172952592
+=   3. area:  5.15764062159169 energy:  5.31177606754595  scale: 0.184903  ||    3. area:  5.15764062159169 energy:  5.31177606754595  scale: 0.184903
+=   2. area:  5.13592187495881 energy:  5.22726692561409  scale: 0.251049  ||    2. area:  5.13592187495881 energy:  5.22726692561409  scale: 0.251049
+=   1. area:  5.14078975249153 energy:  5.20324978745951  scale: 0.257142  ||    1. area:  5.14078975249153 energy:  5.20324978745951  scale: 0.257142
+= 21w evolved 5.2032497874595105 0.90519017762554144  ||  21w evolved 5.2032497874595105 0.90519017762554144

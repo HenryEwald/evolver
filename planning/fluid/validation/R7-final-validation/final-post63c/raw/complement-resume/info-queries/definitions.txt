@@ -1,0 +1,52 @@
+
+read
+//Procedures and functions forward declarations:
+gogo := {}
+gogo2 := {}
+info_command := {}
+// Procedures without arguments:
+gogo := { g 5; 
+  r ; 
+  g 5; 
+  hessian ; 
+  r ; 
+  g 5; 
+  hessian 
+}
+gogo2 := { g 5; 
+  r ; 
+  g 5; 
+  hessian ; 
+  r ; 
+  g 5; 
+  hessian ; 
+  lagrange 2; 
+  g 5; 
+  hessian ; 
+  lagrange 4; 
+  g 5; 
+  hessian ; 
+  lagrange 6; 
+  g 5; 
+  hessian ; 
+  ideal_rad := (3*body[1].volume/4/pi)**0.333333333333333; 
+  printf "Area error: %g\n",total_area - 12.5663706143592*(ideal_rad)^2; 
+  printf "Vertex radius spread: %g\n" 
+  ,max(vertices ,sqrt((x - 0.5)^2 + (y - 0.5)^2 + (z - 0.5)^2)) -  
+    min(vertices ,sqrt((x - 0.5)^2 + (y - 0.5)^2 + (z - 0.5)^2))
+}
+info_command := { print 17
+}
+// Procedures and functions with argument lists:
+procedure info_proc (real arg)
+{ print arg
+}
+
+
+augmented_hessian on
+metric_conversion off
+autorecalc on
+gv_binary off
+gravity off
+
+

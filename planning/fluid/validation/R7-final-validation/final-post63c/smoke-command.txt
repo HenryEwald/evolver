@@ -1,0 +1,1 @@
+-DEVOLVER_EXECUTABLE=C:\Users\Henry\Documents\evolver/build-native/bin/evolver.exe -P scripts/smoke.cmake

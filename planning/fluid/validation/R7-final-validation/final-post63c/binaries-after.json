@@ -1,0 +1,26 @@
+[
+    {
+        "Path":  "build-21-gui/gui/bin/evolver-gui.exe",
+        "SHA256":  "833D38527B9DC34C92AAED1648B6E4E6C1BCA2B1A22FF5C07A3B2E5C73380858",
+        "Bytes":  22904397,
+        "MatchesBefore":  true
+    },
+    {
+        "Path":  "build-21-gui/gui/bin/evolver-gui-unit.exe",
+        "SHA256":  "FD420E960E0158820A8021050018B9F8693EC8D54ED05E557187D8A86602ACF7",
+        "Bytes":  11522671,
+        "MatchesBefore":  true
+    },
+    {
+        "Path":  "build-native/bin/evolver-engine.exe",
+        "SHA256":  "AA0608CCA3EAEB00AA0C0B75DD958C0D7842D22C7BDA2ADFBED4B5F855E91FC3",
+        "Bytes":  4081006,
+        "MatchesBefore":  true
+    },
+    {
+        "Path":  "build-native/bin/evolver.exe",
+        "SHA256":  "D1F94FFE25383B47891D5894B43EDB96521AE5DB01FD1656F654C4D4A91A44CA",
+        "Bytes":  3948619,
+        "MatchesBefore":  true
+    }
+]

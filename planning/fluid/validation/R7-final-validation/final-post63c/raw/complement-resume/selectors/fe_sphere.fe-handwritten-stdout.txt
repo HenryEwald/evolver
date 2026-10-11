@@ -1,0 +1,58 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical short evolution
+Enter command: gogo := { g 5; r; g 5; r; g 5; r; g 10; conj_grad; g 20; }
+Enter command: 
+Enter command: 
+Enter command: // Command to print out coordinates of points along cross-section
+Enter command: // of the surface.  This starts at vertex 3 and follows edges that
+Enter command: // point in the positive x direction.
+Enter command: section := {
+more>    thisv := 3;
+more>    nextv := thisv;
+more>    do
+more>    { printf "%9.6f %9.6f %9.6f\n",vertex[thisv].x,vertex[thisv].y,
+more>             vertex[thisv].z;
+more>      foreach vertex[thisv].edge ee do
+more>      { if ee.x > 10*abs(ee.y) then
+more>        { nextv := ee.vertex[2].id;
+more>          break;
+more>        }
+more>      };
+more>      if nextv == thisv then break; // done
+more>      thisv := nextv;
+more>    } while 1;
+more> }
+Enter command: 21v-listing
+Enter command: { g 5; 
+  r ; 
+  g 5; 
+  r ; 
+  g 5; 
+  r ; 
+  g 10; 
+  conj_grad ON ; 
+  g 20
+}
+
+Enter command: { thisv := 3; 
+  nextv := thisv; 
+  do 
+    { printf "%9.6f %9.6f %9.6f\n" 
+      ,vertex[thisv].x, vertex[thisv].y, vertex[thisv].z; 
+      foreach vertex[thisv].edges ee  do 
+        { if ( ee.x > 10*abs(ee.y) ) then 
+            { nextv := ee.vertex[2].id; 
+              break 
+            }
+        }; 
+      if ( nextv == thisv ) then 
+        break ; 
+      thisv := nextv
+    }
+   while (1) 
+}
+
+Enter command: Enter new datafile name (none to continue, q to quit): 

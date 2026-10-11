@@ -1,0 +1,64 @@
+tag	how	generated_source	handwritten_source	generated_value	handwritten_value	expected
+w1-parameter	widgets	(3 + 2) / 4	(3+2)/4	1.25	1.25	1.25
+w2-volume	widgets	side ^ 3 / 1.953125	side^3/1.953125	1	1	1
+w3-arith	widgets	sqrt(side ^ 2 + 1) * pi - atan2(side, 2)	sqrt(side^2+1)*pi-atan2(side,2)	4.4704027007418841	4.4704027007418841	
+w4-attributes	widgets	(vertex[7].x + edge[1].length) * side	(vertex[7].x+edge[1].length)*side	2.5	2.5	2.5
+w5-aggregate	widgets	sum(facets where area > 0.1, area)	sum(facets where area>0.1,area)	6	6	6
+w6-boolean	widgets	side >= 1 && !(side == 2) || 0	(side>=1 and not (side==2)) or 0	1	1	1
+t1-import	text import	max(vertices vv where vv.z > 0.5, vv.x + vv.y)	max(vertices vv where vv.z>0.5,vv.x+vv.y)	2	2	2
+a1-count	constructors	count(edges where length > side / 2, 1)	count(edges where length > side/2, 1)	36	36	
+a2-avg	constructors	avg(bodies, volume / target)	avg(bodies, volume/target)	1	1	1
+a3-binding	constructors	min(facets ff, ff.area * 2)	min(facets ff, ff.area*2)	0.5	0.5	0.5
+c1-conditional	builder	side > 1 ? side : 1 / side	side>1 ? side : (1/side)	1.25	1.25	1.25
+p1-neg-pow	constructors	-2 ^ 2	-(2^2)	-4	-4	-4
+p2-pow-neg	constructors	(-2) ^ 2	(-2)^2	4	4	4
+p3-cmp-right	constructors	1 < 2 < 3	1<(2<3)	0	0	0
+p4-cmp-left	constructors	(1 < 2) < 3	(1<2)<3	1	1	1
+p5-pow-left	constructors	2 ^ 3 ^ 2	(2^3)^2	64	64	64
+p6-pow-right	constructors	2 ^ (3 ^ 2)	2^(3^2)	512	512	512
+p7-not-eq	constructors	!(0 == 2)	!0 == 2	1	1	1
+p8-eq-not	constructors	(!0) == 2	(!0)==2	0	0	0
+p9-minus-neg	constructors	3 - -2	3-(-2)	5	5	5
+p10-sub-right	constructors	10 - (4 - 3)	10-(4-3)	9	9	9
+p11-neg-times	constructors	-side * 2	(-side)*2	-2.5	-2.5	-2.5
+p12-int-ops	constructors	7 idiv 2 + 7 imod 3 + 7 mod 4	7 idiv 2 + 7 imod 3 + 7 % 4	7	7	7
+p13-words	constructors	not 1 or 1 and 0	(!1) || (1 && 0)	0	0	0
+p14-cond-else	constructors	1 ? 2 : 0 ? 3 : 4	1 ? 2 : (0 ? 3 : 4)	2	2	2
+p15-cond-test	constructors	(1 ? 0 : 1) ? 5 : 6	(1 ? 0 : 1) ? 5 : 6	6	6	6
+p16-cond-in-sum	constructors	1 + (0 ? 10 : 20)	1 + (0 ? 10 : 20)	21	21	21
+l1-long	constructors	0.1000000000000000055511151231257827021181583404541015625	0.1	0.10000000000000001	0.10000000000000001	
+l2-hex-binary	constructors	0x1F + 101b	31+5	36	36	36
+l3-forms	constructors	2.5e-3 + .5 + 7.	0.0025+0.5+7	7.5024999999999995	7.5024999999999995	
+l4-d-exponent	constructors	1.5D+2	1.5d+2	150	150	
+l5-big-integer	constructors	123456789012345678901234567890	1.2345678901234568e29	1.2345678901234568e+29	1.2345678901234568e+29	
+l6-pi-digits	constructors	3.14159265358979323846264338327950288	pi	3.1415926535897931	3.1415926535897931	
+m-abs	constructors	abs(0.5)	ABS( 0.5 )	0.5	0.5	
+m-sqr	constructors	sqr(0.5)	SQR( 0.5 )	0.25	0.25	
+m-sqrt	constructors	sqrt(0.5)	SQRT( 0.5 )	0.70710678118654757	0.70710678118654757	
+m-sin	constructors	sin(0.5)	SIN( 0.5 )	0.47942553860420301	0.47942553860420301	
+m-cos	constructors	cos(0.5)	COS( 0.5 )	0.87758256189037276	0.87758256189037276	
+m-tan	constructors	tan(0.5)	TAN( 0.5 )	0.54630248984379048	0.54630248984379048	
+m-asin	constructors	asin(0.5)	ASIN( 0.5 )	0.52359877559829893	0.52359877559829893	
+m-acos	constructors	acos(0.5)	ACOS( 0.5 )	1.0471975511965979	1.0471975511965979	
+m-atan	constructors	atan(0.5)	ATAN( 0.5 )	0.46364760900080609	0.46364760900080609	
+m-sinh	constructors	sinh(0.5)	SINH( 0.5 )	0.52109530549374738	0.52109530549374738	
+m-cosh	constructors	cosh(0.5)	COSH( 0.5 )	1.1276259652063807	1.1276259652063807	
+m-tanh	constructors	tanh(0.5)	TANH( 0.5 )	0.46211715726000979	0.46211715726000979	
+m-asinh	constructors	asinh(0.5)	ASINH( 0.5 )	0.48121182505960347	0.48121182505960347	
+m-acosh	constructors	acosh(1.5)	ACOSH( 1.5 )	0.96242365011920705	0.96242365011920705	
+m-atanh	constructors	atanh(0.5)	ATANH( 0.5 )	0.54930614433405478	0.54930614433405478	
+m-log	constructors	log(0.5)	LOG( 0.5 )	-0.69314718055994529	-0.69314718055994529	
+m-exp	constructors	exp(0.5)	EXP( 0.5 )	1.6487212707001282	1.6487212707001282	
+m-ceil	constructors	ceil(0.5)	CEIL( 0.5 )	1	1	
+m-floor	constructors	floor(0.5)	FLOOR( 0.5 )	0	0	
+m-ellipticK	constructors	ellipticK(0.5)	ELLIPTICK( 0.5 )	1.8540746773013714	1.8540746773013714	
+m-ellipticE	constructors	ellipticE(0.5)	ELLIPTICE( 0.5 )	1.350643881047676	1.350643881047676	
+m-wrap_inverse	constructors	wrap_inverse(0.5)	WRAP_INVERSE( 0.5 )	0	0	
+m-atan2	constructors	atan2(0.5, 0.25)	ATAN2(0.5,0.25)	1.1071487177940904	1.1071487177940904	
+m-pow	constructors	pow(0.5, 0.25)	POW(0.5,0.25)	0.8408964152537145	0.8408964152537145	
+m-minimum	constructors	minimum(0.5, 0.25)	MINIMUM(0.5,0.25)	0.25	0.25	
+m-maximum	constructors	maximum(0.5, 0.25)	MAXIMUM(0.5,0.25)	0.5	0.5	
+m-incompleteEllipticF	constructors	incompleteEllipticF(0.5, 0.25)	INCOMPLETEELLIPTICF(0.5,0.25)	0.50508872757864809	0.50508872757864809	
+m-incompleteEllipticE	constructors	incompleteEllipticE(0.5, 0.25)	INCOMPLETEELLIPTICE(0.5,0.25)	0.49500170301641533	0.49500170301641533	
+m-wrap_compose	constructors	wrap_compose(0.5, 0.25)	WRAP_COMPOSE(0.5,0.25)	0	0	
+v1-internal	constructors	vertex_count + edge_count + pi * e	vertex_count+edge_count+PI*E	58.539734222673566	58.539734222673566	

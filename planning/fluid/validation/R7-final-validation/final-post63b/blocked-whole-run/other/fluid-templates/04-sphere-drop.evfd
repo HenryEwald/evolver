@@ -1,0 +1,153 @@
+{
+    "angles": [
+        {
+            "degrees": "theta",
+            "fluid": "6e7f76ec-29b8-4321-adab-caea30a6508f",
+            "wall": "e1ec25c1-3056-4912-b398-6c6fb4e94d24"
+        }
+    ],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "radius": "sphere_radius"
+            },
+            "distance": "",
+            "fluid": "6e7f76ec-29b8-4321-adab-caea30a6508f",
+            "gas_model": "fixed_volume",
+            "id": "e1ec25c1-3056-4912-b398-6c6fb4e94d24",
+            "kind": "sphere",
+            "mesh_length": "",
+            "name": "Sphere",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "-sqrt(sphere_radius^2-base_radius^2)"
+            },
+            "revolve_degrees": "360",
+            "role": "wall",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "contact_angle": "90",
+                "radius": "base_radius",
+                "support_radius": "sphere_radius",
+                "target_volume": "drop_volume"
+            },
+            "distance": "",
+            "fluid": "6e7f76ec-29b8-4321-adab-caea30a6508f",
+            "gas_model": "fixed_volume",
+            "id": "9045495b-8b6d-4a2c-b7f5-336b3ac90e60",
+            "kind": "spherical_cap",
+            "mesh_length": "",
+            "name": "Drop",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "liquid",
+            "rotation_axis": {
+                "x": "0",
+                "y": "0",
+                "z": "1"
+            },
+            "rotation_degrees": "0",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "1.204",
+            "id": "5512fbd3-b022-4e47-b07d-26ba518a25d7",
+            "name": "Air",
+            "source": "CRC Handbook of Chemistry and Physics",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "998.21",
+            "id": "6e7f76ec-29b8-4321-adab-caea30a6508f",
+            "name": "Water",
+            "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+            "tension": "72.75"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": false,
+        "magnitude": "9.80665"
+    },
+    "id": "2206ded8-b2ac-4c77-af81-332c6d0e6297",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.18"
+    },
+    "name": "Drop on a sphere",
+    "parameters": [
+        {
+            "expression": "2",
+            "id": "7c1ae944-b2ca-46d4-857f-3cdb0633476e",
+            "name": "sphere_radius",
+            "runtime": false
+        },
+        {
+            "expression": "1",
+            "id": "09bdffe1-2fd2-42a0-848d-507565a4a247",
+            "name": "base_radius",
+            "runtime": false
+        },
+        {
+            "expression": "2",
+            "id": "79fd8def-f70b-4f6c-8ef9-366e1c72c8ab",
+            "name": "drop_volume",
+            "runtime": false
+        },
+        {
+            "expression": "90",
+            "id": "0eec0a4e-0d3d-41f1-8158-e0f2bb17283f",
+            "name": "theta",
+            "runtime": false
+        }
+    ],
+    "sketches": [
+    ],
+    "study": {
+        "iterations": 20,
+        "refinements": 1,
+        "tolerance": "1e-7"
+    },
+    "tensions": [
+    ],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m"
+    }
+}

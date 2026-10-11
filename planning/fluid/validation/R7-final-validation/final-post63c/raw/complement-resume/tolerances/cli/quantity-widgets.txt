@@ -1,0 +1,14 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 21n tolerance 9.9999999999999995e-07
+Enter command: 21n target 1
+Enter command:   5. area:  5.13913883640314 energy:  5.13913883640314  scale: 0.185673
+  4. area:  5.11250193883981 energy:  5.11250193883981  scale: 0.219007
+  3. area:  5.11249312755957 energy:  5.11249312755957  scale: 0.204362
+  2. area:  5.11249312772741 energy:  5.11249312772741  scale: 0.204081
+  1. area:  5.11249312772741 energy:  5.11249312772741  scale: 0.0208246
+Enter command: 21n value 0.99999999999999944
+Enter command: 21n energy 5.1124931277274115
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

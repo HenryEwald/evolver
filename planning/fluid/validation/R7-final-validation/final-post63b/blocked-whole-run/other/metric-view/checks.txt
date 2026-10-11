@@ -1,0 +1,58 @@
+PASS 21t2 prerequisite gate recorded RESULT PASS
+PASS active simulation reaches a ready boundary
+PASS src/lexinit.c reads metric, conformal_metric, klein_metric, view_matrix, display_origin, clip_coeff, slice_coeff, interp_bdry_param, zoom_vertex and zoom_radius in the datafile header
+PASS high_boundary and high_constraint are datafile keyword-table words with no header reader
+PASS fe/metric.fe imports its METRIC as a typed 2 x 2 formula grid (G11 0 / 0 G11) with no source-only or opaque region (V14: 1 data.metric region and 2 roundtrip.opaque lines)
+PASS fe/quadm.fe imports its METRIC (rows after a /* */ comment) as a typed 3 x 3 grid with no source-only region (V14: 4 data.metric regions)
+PASS each quadm metric cell links to its own bytes of the text
+quadm generated 21u load 1.7320508075688772 | 21u evolved 1.7574696040018805; handwritten 21u load 1.7320508075688772 | 21u evolved 1.7574696040018805
+PASS quadm: the canonical emission and fe/quadm.fe print identical %.17g energies at load and after r; g 12; r; g 12, and dump the same METRIC block
+metric generated 21u load 15.572485339649759 | 21u evolved 12.647390944842279; handwritten 21u load 15.572485339649759 | 21u evolved 12.647390944842279
+PASS metric.fe: generated text whose cells hold the G11 formula prints the same %.17g energies at load and after g 5; r; g 5; r; g 5 as the handwritten macro file, and dumps the same METRIC block
+PASS the Model settings dock has the metric choice, metric grid, conformal factor, klein_metric, view matrix, display origin, clip and slice planes, interp_bdry_param and zoom controls
+manual links model.htm#metric, datafile.htm#metric decl, datafile.htm#conformal_metric, model.htm#Klein hyperbolic metric, datafile.htm#view_matrix, model.htm#display_origin, graphics.htm#clip_coeff, graphics.htm#slice_coeff, datafile.htm#interp_bdry decl, datafile.htm#zoom_vertex, datafile.htm#zoom_radius, syntax.htm#high_constraint
+PASS each of the 12 metric, view and display controls has a reachable local manual link (doc/model.htm, datafile.htm, graphics.htm, syntax.htm)
+PASS metric.fe opens in the Author with its text kept: 
+PASS the dock shows metric.fe's grid in a 2 x 2 table of formula cells
+PASS a metric cell edit is one Author entry that changes only that cell's bytes; the macro and the rest of metric.fe are byte-identical to the hand-edited copy
+metric edited generated 21u load 19.021789147821021 | 21u evolved 15.31390458621518; handwritten 21u load 19.021789147821021 | 21u evolved 15.31390458621518
+PASS the edited metric.fe loads and evolves with the same %.17g energies as the hand-edited file
+PASS quadm.fe opens in the Author
+PASS nine cell edits are one Author entry; each identity entry becomes its paraboloid formula in place and the comment above the rows stays: the text equals the hand-edited quadm byte for byte
+quadm paraboloid generated 21u load 1.2807675155331761 | 21u evolved 1.0909833001757194; handwritten 21u load 1.2807675155331761 | 21u evolved 1.0909833001757194
+PASS the paraboloid quadm gives the same %.17g energies and METRIC dump as the hand-edited file, and differs from the Euclidean run
+PASS choosing the conformal metric replaces the METRIC block (keyword through last row) with one conformal_metric line; the rest of quadm is unchanged
+quadm conformal generated 21u load 2.3094010767585029 | 21u evolved 2.3646838056082733; handwritten 21u load 2.3094010767585029 | 21u evolved 2.3646838056082733
+PASS the conformal quadm gives the same %.17g energies and CONFORMAL_METRIC dump as the hand-edited file
+PASS the conformal text imports back as the typed conformal factor
+PASS choosing the metric grid again restores quadm's identity metric
+PASS klein_metric with a metric grid (the engine ignores the grid) and a short metric row (engine error 1072) are refused
+PASS a handwritten klein_metric string imports the switch with no source-only region
+klein generated 21u load 3.1814618448956224 | 21u evolved 1.3166556750630703e-05; handwritten 21u load 3.1814618448956224 | 21u evolved 1.3166556750630703e-05
+PASS generated and handwritten klein strings print the same %.17g energies and dump KLEIN_METRIC
+PASS a Klein vertex outside the unit disk is refused, as the engine refuses it (error 2087)
+PASS a handwritten cube with every view and display default imports each as typed values with no source-only region
+PASS cube.fe opens in the Author
+PASS every view and display default entered in cells, a spin box, a check box and the zoom vertex choice is one Author entry; the text imports back as the handwritten file's values
+PASS the kept cube text gains the header lines and keeps its elements and read program
+cube view generated 21u energy 6 | 21u origin 0.10000000000000001 0.20000000000000001 0.29999999999999999 | 21u clip1 1 0 0 0.75 | 21u clip2 0 1 0 0.5 | 21u slice 0 0 1 0.5 | 21u interp 1 | zoom 3 2.500000
+  VIEW_MATRIX VIEW_MATRIX ;  0.500000000000000   0.000000000000000   0.000000000000000   0.250000000000000  ;  0.000000000000000   0.500000000000000   0.000000000000000  -0.125000000000000  ;  0.000000000000000   0.000000000000000   0.500000000000000   0.000000000000000  ;  0.000000000000000   0.000000000000000   0.000000000000000   1.000000000000000  ; clip_coeff = {{ 1.00000, 0.00000, 0.00000, 0.75000},{ 0.00000, 1.00000, 0.00000, 0.50000}}
+cube view handwritten 21u energy 6 | 21u origin 0.10000000000000001 0.20000000000000001 0.29999999999999999 | 21u clip1 1 0 0 0.75 | 21u clip2 0 1 0 0.5 | 21u slice 0 0 1 0.5 | 21u interp 1 | zoom 3 2.500000
+  VIEW_MATRIX VIEW_MATRIX ;  0.500000000000000   0.000000000000000   0.000000000000000   0.250000000000000  ;  0.000000000000000   0.500000000000000   0.000000000000000  -0.125000000000000  ;  0.000000000000000   0.000000000000000   0.500000000000000   0.000000000000000  ;  0.000000000000000   0.000000000000000   0.000000000000000   1.000000000000000  ; clip_coeff = {{ 1.00000, 0.00000, 0.00000, 0.75000},{ 0.00000, 1.00000, 0.00000, 0.50000}}
+PASS the native CLI prints the entered display origin, both clip planes, the slice plane and interp_bdry_param back unchanged from generated and handwritten text (energy 6 in both)
+PASS both dumps write the entered view matrix back unchanged
+PASS the zoom command offers vertex 3 and radius 2.5 as its defaults in both runs
+real engine generated clip_coeff {1,0,0,0.75},{0,1,0,0.5},{0,0,0,0},{0,0,0,0},{0,0,0,0},{0,0,0,0},{0,0,0,0},{0,0,0,0},{0,0,0,0},{0,0,0,0}
+  slice_coeff 0,0,1,0.5
+  view_matrix {0.5,0,0,0.25},{0,0.5,0,-0.125},{0,0,0.5,0},{0,0,0,1}
+real engine handwritten clip_coeff {1,0,0,0.75},{0,1,0,0.5},{0,0,0,0},{0,0,0,0},{0,0,0,0},{0,0,0,0},{0,0,0,0},{0,0,0,0},{0,0,0,0},{0,0,0,0}
+  slice_coeff 0,0,1,0.5
+  view_matrix {0.5,0,0,0.25},{0,0.5,0,-0.125},{0,0,0.5,0},{0,0,0,1}
+PASS a real engine publishes the entered clip and slice planes unchanged in the state snapshot, the same for generated and handwritten text
+PASS a real engine publishes the entered view matrix unchanged in its geometry snapshot, the same for generated and handwritten text
+PASS the canonical emission and Author JSON keep every metric, view and display value
+PASS zoom_vertex 99 on the cube warns: the engine loads it and its zoom command reports warning 1640
+PASS high_boundary in a datafile header is refused with guidance, as the engine refuses it (SYNTAX ERROR 1106)
+PASS high_constraint in a datafile header is refused with guidance, as the engine refuses it (SYNTAX ERROR 1106)
+checks 39
+RESULT PASS

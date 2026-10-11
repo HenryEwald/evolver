@@ -1,0 +1,17 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 21o scale 5.0000000000000004e-06
+Enter command: 21o autopop 0
+Enter command: 21o autopop_quartic 0
+Enter command: 21o autochop 0
+Enter command: 21o autochop_length 0
+Enter command: 21o area_normalization 0
+Enter command: 21o effective_area 0
+Enter command: 21o runge_kutta 0
+Enter command: 21o diffusion 0
+Enter command: 21o diffusion_coeff 0
+Enter command: 21o energy 6
+Enter command: Dumping to C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/evolution-settings/dumps/probe-scale_colon-canonical.dmp.
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

@@ -1,0 +1,76 @@
+PASS 21u prerequisite gate recorded RESULT PASS
+PASS active simulation reaches a ready boundary
+PASS the active simulation loaded fe/cube.fe
+PASS src/command.yac: element_gen is single or multiple with an optional name; single includes the indexed subelement singlep eltype[rexpr] (any depth), multiple the unindexed singlep eltype; facetedges are an eltype; histogram, loghistogram and the aggregates take an element_gen
+PASS the author's subelement, facetedge operation and facetedge attribute tables agree with every measured CLI line (104/104): pairs on fe/cube.fe as name.type and type[1].type, the simplex limits 1402/1404/1405/1407/1408 on fe/simplex3.fe, the 'not yet' pairs 1214-1217 the V10 table allowed, and the where-predicate membership tests on_constraint, hit_constraint, on_boundary and on_quantity for every element type (1272-1274; a facetedge on_quantity ends the CLI)
+fe/dirichlet_to_disk.cmd: valid 1 bytes kept 1 blocks 109 paths 14 origin aggregates 3 own source-only 0 canonical reads back 1 cli same 1 (5 definitions, 144 reprinted lines)
+fe/fourier.cmd: valid 1 bytes kept 1 blocks 35 paths 1 origin aggregates 0 own source-only 0 canonical reads back 1 cli same 1 (3 definitions, 72 reprinted lines)
+fe/gaussequi.cmd: valid 1 bytes kept 1 blocks 35 paths 2 origin aggregates 0 own source-only 0 canonical reads back 1 cli same 1 (3 definitions, 73 reprinted lines)
+fe/order.cmd: valid 1 bytes kept 1 blocks 20 paths 1 origin aggregates 0 own source-only 0 canonical reads back 1 cli same 1 (3 definitions, 56 reprinted lines)
+fe/orderdmp.cmd: valid 1 bytes kept 1 blocks 26 paths 1 origin aggregates 0 own source-only 0 canonical reads back 1 cli same 1 (3 definitions, 63 reprinted lines)
+fe/orderlis.cmd: valid 1 bytes kept 1 blocks 21 paths 1 origin aggregates 0 own source-only 0 canonical reads back 1 cli same 1 (3 definitions, 57 reprinted lines)
+fe/povrays.cmd: valid 1 bytes kept 1 blocks 106 paths 1 origin aggregates 0 own source-only 0 canonical reads back 1 cli same 1 (3 definitions, 150 reprinted lines)
+fe/slicer.cmd: valid 1 bytes kept 1 blocks 100 paths 9 origin aggregates 2 own source-only 0 canonical reads back 1 cli same 1 (6 definitions, 146 reprinted lines)
+fe/wetfoam2.cmd: valid 1 bytes kept 1 blocks 528 paths 8 origin aggregates 2 own source-only 0 canonical reads back 1 cli same 1 (16 definitions, 637 reprinted lines)
+fe/sphere.fe#read: valid 1 bytes kept 1 blocks 22 paths 1 origin aggregates 0 own source-only 0 canonical reads back 1 cli same 1 (2 definitions, 29 reprinted lines)
+PASS the ten sample programs V14 found refused at an indexed subelement generator import as valid text and keep their bytes (10/10 valid, 10 lossless)
+PASS none of them keeps a program.selectors or expr.aggregate block or node: 39 subelement paths and 7 aggregates over an element's subelements are typed (10/10 clean)
+PASS each one's canonical text reads back as the same program (10/10)
+PASS the native CLI defines the same commands and procedures from each canonical text as from the handwritten file and reprints each one identically up to the braces the canonical text puts around every body (list procedures, then print <name>: the engine's own parse), with no error (10/10)
+PASS fe/rotate.cmd and fe/slice2.cmd stay refused with the engine's own error 2624
+corpus: 73 sources, 71 valid; not valid: fe/rotate.cmd, fe/slice2.cmd
+PASS the sample corpus (73 command files and read sections, 71 valid; only rotate.cmd and slice2.cmd refused, as the engine refuses them) has no source-only block or node for program.selectors or expr.aggregate; 86 relative or path generators, 1 histograms
+PASS the V10a fixtures of both rows (fe/equi.cmd, fe/rewrap.cmd, v10-control-handwritten.cmd) import with no source-only block or node for these rows
+PASS the Program dock offers facetedge generators, a subelement path (a steps table of element and index), histogram and loghistogram operations and a manual link; the Expression dock an aggregate manual link
+built expressions: sum(edge[1].vertices, x) | max(edge[1].vertex[2].facets, area) | sum(ff2.vertex[1].edges, length)
+PASS built with dock widgets only (steps table, element and operation choices, Expression-dock gestures Of element[index], Of named element and Through subelement): foreach facetedge fe where fe.id <= 3 do { / foreach edge[1].vertex[2].edge ee do { / foreach ff.vertex[1].edge fe2 do { / foreach vertex[3] vv do { / edge[3].vertex[2].z := 1.02 / set edge[1].vertex fixed / print sum(edge[1].vertices, x) / print max(edge[1].vertex[2].facets, area) / print sum(ff2.vertex[1].edges, length) / histogram(edge[1].vertex[2].edge ee3, ee3.length) / loghistogram(facetedge where id < 5,id) / list facetedge where id == 2
+PASS the path blocks are typed: steps with their indexes, the relative one bound to block 3 by AuthorId, the assignment's path names one element, the histogram names its element ee3
+PASS the program validates with no errors and Run is enabled
+PASS renaming block 3's element to fa renames the path of block 3.1, which is bound to it by AuthorId
+PASS the generated text imports back as the same program with no source-only block or node
+PASS Author JSON keeps every path step, facetedge generator and histogram value (the reloaded program emits the same bytes)
+PASS Run sends the generated program to the active simulation and it finishes
+PASS a separate real engine loads fe/cube.fe
+output lines generated 66 handwritten 66
+  21v fe 1 1 7
+  21v fe 2 10 8
+  21v fe 3 5 9
+  21v path 1
+  21v path 36
+  21v path 17
+  21v path 14
+  21v path 10
+  21v path 2
+  21v rel 1 13
+  21v rel 1 16
+  21v rel 1 15
+  21v rel 1 14
+  21v rel 2 17
+  21v rel 2 20
+  21v rel 2 19
+  21v rel 2 18
+  21v single 1 1
+  21v fixed 2 1.02
+  21v end 5.3976103919165945
+PASS the generated program in the active engine and the handwritten file in a separate real engine print the same 66 lines in the same order (facetedges, paths, the named single element, the path assignment and set, the aggregates, both histograms and the facetedge list), with no engine error
+histogram bins seen: 1
+PASS effects: three facetedges with their edge and facet, the edges at vertex 2 of edge 1, the edges at vertex 1 of facets 1 and 2, the single vertex 3's x read bare and by name alike, the two vertices of edge 1 fixed and vertex 2 of edge 3 moved to z 1.02
+PASS the native CLI prints the same 74 lines for the generated and the handwritten file, with no error
+invalid vertex bodies: author 1 other model clean 1 engine 1216
+invalid body edges: author 1 other model clean 1 engine 1215
+invalid facetedges of a facet: author 1 other model clean 1 engine 3755
+invalid vertices of a facetedge: author 1 other model clean 1 engine 3914
+invalid simplex facet edges: author 1 other model clean 1 engine 1407
+invalid simplex edge facets: author 1 other model clean 1 engine 1404
+invalid simplex vertex edges: author 1 other model clean 1 engine 1402
+PASS invalid subelement generators are explained before any engine with the engine's own error, and the engine refuses each: vertex bodies 1216, body edges 1215, facetedges of a facet 3755, vertices of a facetedge 3914, and in the simplex model only facet edges 1407, edge facets 1404, vertex edges 1402 (7/7)
+PASS a path that goes on after a step without an index, or starts at an element type without one, is refused on import with the engine's error 3988, and the engine gives 3988 for both
+PASS a histogram without its value is refused on import (engine error 2402)
+order.cmd path edit: foreach edge[e_id].vertex vv do { -> foreach edge[e_id+0].vertex vv do { | rewrote only 2.6.2; every other byte is kept
+PASS fe/order.cmd opens in the Program dock with its path's steps in the table; editing the first step's index (edge[e_id].vertex to edge[e_id+0].vertex) is one Author entry that changes only that index's bytes: the text equals a hand-edited copy byte for byte
+PASS the edited text reads in the CLI like the hand-edited copy, with no error
+manual links file:///C:/Users/Henry/Documents/evolver/doc/commands.htm#generators | file:///C:/Users/Henry/Documents/evolver/doc/commands.htm#histogram | file:///C:/Users/Henry/Documents/evolver/doc/syntax.htm#aggregate functions
+PASS the Program dock's selector Manual opens doc/commands.htm#generators (#histogram for a histogram block) and the Expression dock's aggregate Manual doc/syntax.htm#aggregate functions; each anchor exists in the local manual
+PASS program.selectors and expr.aggregate are implemented_21v in gui/authoring/coverage.csv
+checks 31
+RESULT PASS

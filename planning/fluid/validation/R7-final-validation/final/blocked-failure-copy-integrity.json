@@ -1,0 +1,714 @@
+[
+  {
+    "source": "build-21-gui/r7-final-other-post63a/runtime-commands/checks.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/runtime-commands/checks.txt",
+    "bytes": 2762,
+    "sha256": "ef1089ba427d60bd8c7b549d06429596fb0380e4e6db233a444cf6120c5d0f34",
+    "copied_sha256": "ef1089ba427d60bd8c7b549d06429596fb0380e4e6db233a444cf6120c5d0f34",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/runtime-commands/corpus-runtime.csv",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/runtime-commands/corpus-runtime.csv",
+    "bytes": 910,
+    "sha256": "b913b650080824ddd070bdd064eb8a1df05680af10ab773d8295fa2f9b099a3a",
+    "copied_sha256": "b913b650080824ddd070bdd064eb8a1df05680af10ab773d8295fa2f9b099a3a",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/runtime-commands/generated.cmd",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/runtime-commands/generated.cmd",
+    "bytes": 3382,
+    "sha256": "1bc4756c20b6383ad1147a733493aae8339d35c1f15825a746730dfa4b8b3078",
+    "copied_sha256": "1bc4756c20b6383ad1147a733493aae8339d35c1f15825a746730dfa4b8b3078",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/runtime-commands/handwritten.cmd",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/runtime-commands/handwritten.cmd",
+    "bytes": 1074,
+    "sha256": "81e1971591952e8852b78f6f71144cd1561346aa5e697416b442962fa0e0ee6e",
+    "copied_sha256": "81e1971591952e8852b78f6f71144cd1561346aa5e697416b442962fa0e0ee6e",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/runtime-commands/stderr.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/runtime-commands/stderr.txt",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "copied_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/runtime-commands/stdout.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/runtime-commands/stdout.txt",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "copied_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/external-io/checks.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/external-io/checks.txt",
+    "bytes": 122,
+    "sha256": "2ac7fe9cc235a01602bd3f6cbc414893b864a84592f5aa469d37d5cdc5b38098",
+    "copied_sha256": "2ac7fe9cc235a01602bd3f6cbc414893b864a84592f5aa469d37d5cdc5b38098",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/external-io/stderr.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/external-io/stderr.txt",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "copied_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/external-io/stdout.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/external-io/stdout.txt",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "copied_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/checks.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/checks.txt",
+    "bytes": 6240,
+    "sha256": "dd67c8e2a6a569e687b1ac6b2a8418aa66f3f1c5561ccd3e97bc298a9f56d9f6",
+    "copied_sha256": "dd67c8e2a6a569e687b1ac6b2a8418aa66f3f1c5561ccd3e97bc298a9f56d9f6",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/cli-input.cmd",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/cli-input.cmd",
+    "bytes": 1580,
+    "sha256": "970f7617bd0a2cf12f207238d78472abb5ff6f98b0bbc74ae9d70190fa44a495",
+    "copied_sha256": "970f7617bd0a2cf12f207238d78472abb5ff6f98b0bbc74ae9d70190fa44a495",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/cli-shown-0.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/cli-shown-0.txt",
+    "bytes": 18,
+    "sha256": "d2836ca8a6c595b054371832038628f61f1a43fa1a43bdfb48baea808e4bab50",
+    "copied_sha256": "d2836ca8a6c595b054371832038628f61f1a43fa1a43bdfb48baea808e4bab50",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/cli-shown-1.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/cli-shown-1.txt",
+    "bytes": 213,
+    "sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "copied_sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/cli-shown-2.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/cli-shown-2.txt",
+    "bytes": 237,
+    "sha256": "2e27a69d9b6719028142e4eb280dc5850b0576ab3a00856428050b9699ab5c82",
+    "copied_sha256": "2e27a69d9b6719028142e4eb280dc5850b0576ab3a00856428050b9699ab5c82",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/cli-shown-3.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/cli-shown-3.txt",
+    "bytes": 213,
+    "sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "copied_sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/cli-shown-4.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/cli-shown-4.txt",
+    "bytes": 213,
+    "sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "copied_sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/cli-shown-5.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/cli-shown-5.txt",
+    "bytes": 231,
+    "sha256": "9e7c1fa40133cb4fd9ae5285eff54b095004e9612a7722a919370122fb34f5ce",
+    "copied_sha256": "9e7c1fa40133cb4fd9ae5285eff54b095004e9612a7722a919370122fb34f5ce",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/cli-stderr.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/cli-stderr.txt",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "copied_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/cli-stdout.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/cli-stdout.txt",
+    "bytes": 1321,
+    "sha256": "4ee777388ee95fc739b2bb897aaa4e85795222732700e7c1fb6b083af31eb583",
+    "copied_sha256": "4ee777388ee95fc739b2bb897aaa4e85795222732700e7c1fb6b083af31eb583",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/shown-0.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/shown-0.txt",
+    "bytes": 18,
+    "sha256": "d2836ca8a6c595b054371832038628f61f1a43fa1a43bdfb48baea808e4bab50",
+    "copied_sha256": "d2836ca8a6c595b054371832038628f61f1a43fa1a43bdfb48baea808e4bab50",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/shown-1.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/shown-1.txt",
+    "bytes": 213,
+    "sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "copied_sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/shown-2.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/shown-2.txt",
+    "bytes": 237,
+    "sha256": "2e27a69d9b6719028142e4eb280dc5850b0576ab3a00856428050b9699ab5c82",
+    "copied_sha256": "2e27a69d9b6719028142e4eb280dc5850b0576ab3a00856428050b9699ab5c82",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/shown-3.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/shown-3.txt",
+    "bytes": 213,
+    "sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "copied_sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/shown-4.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/shown-4.txt",
+    "bytes": 213,
+    "sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "copied_sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/shown-5.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/shown-5.txt",
+    "bytes": 231,
+    "sha256": "9e7c1fa40133cb4fd9ae5285eff54b095004e9612a7722a919370122fb34f5ce",
+    "copied_sha256": "9e7c1fa40133cb4fd9ae5285eff54b095004e9612a7722a919370122fb34f5ce",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/stderr.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/stderr.txt",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "copied_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/stdout.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/stdout.txt",
+    "bytes": 1008,
+    "sha256": "e6312db643cab4c1898312b3f206a4a813c87033bcfc96ed697cfb3fee3bf9c1",
+    "copied_sha256": "e6312db643cab4c1898312b3f206a4a813c87033bcfc96ed697cfb3fee3bf9c1",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/typed-shown-0.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/typed-shown-0.txt",
+    "bytes": 18,
+    "sha256": "d2836ca8a6c595b054371832038628f61f1a43fa1a43bdfb48baea808e4bab50",
+    "copied_sha256": "d2836ca8a6c595b054371832038628f61f1a43fa1a43bdfb48baea808e4bab50",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/typed-shown-1.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/typed-shown-1.txt",
+    "bytes": 213,
+    "sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "copied_sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/typed-shown-2.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/typed-shown-2.txt",
+    "bytes": 237,
+    "sha256": "2e27a69d9b6719028142e4eb280dc5850b0576ab3a00856428050b9699ab5c82",
+    "copied_sha256": "2e27a69d9b6719028142e4eb280dc5850b0576ab3a00856428050b9699ab5c82",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/typed-shown-3.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/typed-shown-3.txt",
+    "bytes": 213,
+    "sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "copied_sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/typed-shown-4.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/typed-shown-4.txt",
+    "bytes": 213,
+    "sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "copied_sha256": "830c6a5a692543d3bd51ab998688efdcc1b736d17242c520f9625f829195ec39",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/typed-shown-5.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/typed-shown-5.txt",
+    "bytes": 231,
+    "sha256": "9e7c1fa40133cb4fd9ae5285eff54b095004e9612a7722a919370122fb34f5ce",
+    "copied_sha256": "9e7c1fa40133cb4fd9ae5285eff54b095004e9612a7722a919370122fb34f5ce",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/typed-stderr.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/typed-stderr.txt",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "copied_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/typed-stdout.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/typed-stdout.txt",
+    "bytes": 1008,
+    "sha256": "e6312db643cab4c1898312b3f206a4a813c87033bcfc96ed697cfb3fee3bf9c1",
+    "copied_sha256": "e6312db643cab4c1898312b3f206a4a813c87033bcfc96ed697cfb3fee3bf9c1",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/viewport-0.png",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/viewport-0.png",
+    "bytes": 12806,
+    "sha256": "e543e7467882a21d4478057bf6548ef0665568daf66c249beccfdf9e019205a8",
+    "copied_sha256": "e543e7467882a21d4478057bf6548ef0665568daf66c249beccfdf9e019205a8",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/viewport-1.png",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/viewport-1.png",
+    "bytes": 14682,
+    "sha256": "02c1cfcfbd4ba9837e901de138bada9c6cc5e3a85f210d236c0ca0635a544de8",
+    "copied_sha256": "02c1cfcfbd4ba9837e901de138bada9c6cc5e3a85f210d236c0ca0635a544de8",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/viewport-2.png",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/viewport-2.png",
+    "bytes": 14682,
+    "sha256": "02c1cfcfbd4ba9837e901de138bada9c6cc5e3a85f210d236c0ca0635a544de8",
+    "copied_sha256": "02c1cfcfbd4ba9837e901de138bada9c6cc5e3a85f210d236c0ca0635a544de8",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/viewport-3.png",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/viewport-3.png",
+    "bytes": 14682,
+    "sha256": "02c1cfcfbd4ba9837e901de138bada9c6cc5e3a85f210d236c0ca0635a544de8",
+    "copied_sha256": "02c1cfcfbd4ba9837e901de138bada9c6cc5e3a85f210d236c0ca0635a544de8",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/viewport-4.png",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/viewport-4.png",
+    "bytes": 14682,
+    "sha256": "02c1cfcfbd4ba9837e901de138bada9c6cc5e3a85f210d236c0ca0635a544de8",
+    "copied_sha256": "02c1cfcfbd4ba9837e901de138bada9c6cc5e3a85f210d236c0ca0635a544de8",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/viewport-5.png",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/viewport-5.png",
+    "bytes": 14682,
+    "sha256": "02c1cfcfbd4ba9837e901de138bada9c6cc5e3a85f210d236c0ca0635a544de8",
+    "copied_sha256": "02c1cfcfbd4ba9837e901de138bada9c6cc5e3a85f210d236c0ca0635a544de8",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/display-entry/window.png",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/display-entry/window.png",
+    "bytes": 155145,
+    "sha256": "8c89180daf5c673078e7f9ac54fc18ffddfc8b95a4c952f566e95b534b982951",
+    "copied_sha256": "8c89180daf5c673078e7f9ac54fc18ffddfc8b95a4c952f566e95b534b982951",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/before-bridge-console.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/before-bridge-console.txt",
+    "bytes": 93969,
+    "sha256": "d25b7a3c1e935435edc98d10b657fe0fd917d307c21d6190f135812b87605cfe",
+    "copied_sha256": "d25b7a3c1e935435edc98d10b657fe0fd917d307c21d6190f135812b87605cfe",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/before-bridge-engine-stdout.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/before-bridge-engine-stdout.txt",
+    "bytes": 31847,
+    "sha256": "7fff1ea8d6c778b6a6310d100e1e7e91fd04cf844a7d9aab5a57c2f9278bc57c",
+    "copied_sha256": "7fff1ea8d6c778b6a6310d100e1e7e91fd04cf844a7d9aab5a57c2f9278bc57c",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/before-bridge-events.jsonl",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/before-bridge-events.jsonl",
+    "bytes": 139802,
+    "sha256": "083005e4fff78923878c06fdb1d277a98b44ae98d8ecc20cf00f4ba6d2838bcd",
+    "copied_sha256": "083005e4fff78923878c06fdb1d277a98b44ae98d8ecc20cf00f4ba6d2838bcd",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/before-inclined-console.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/before-inclined-console.txt",
+    "bytes": 62019,
+    "sha256": "11c0e445d9b4ff4cab5ad3f99a2bbfd416438f50964750a2d3c1ec72af402afc",
+    "copied_sha256": "11c0e445d9b4ff4cab5ad3f99a2bbfd416438f50964750a2d3c1ec72af402afc",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/before-inclined-engine-stdout.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/before-inclined-engine-stdout.txt",
+    "bytes": 29587,
+    "sha256": "fda5f30e94ea6f4f66a3f86317985d2c58ec941e581dbb2caa6e615af4a26c8b",
+    "copied_sha256": "fda5f30e94ea6f4f66a3f86317985d2c58ec941e581dbb2caa6e615af4a26c8b",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/before-inclined-events.jsonl",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/before-inclined-events.jsonl",
+    "bytes": 137997,
+    "sha256": "33037eb1801c884fe0331836e7144966e45e224dd1d6ed9e39a783e28ee57365",
+    "copied_sha256": "33037eb1801c884fe0331836e7144966e45e224dd1d6ed9e39a783e28ee57365",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/before-pendant-console.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/before-pendant-console.txt",
+    "bytes": 31979,
+    "sha256": "c7c570e4aa6a0e83212413bb16baad22fde928336e65b15aa804973c50c4700b",
+    "copied_sha256": "c7c570e4aa6a0e83212413bb16baad22fde928336e65b15aa804973c50c4700b",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/before-pendant-engine-stdout.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/before-pendant-engine-stdout.txt",
+    "bytes": 31553,
+    "sha256": "35f822ec035b85a2d6a9054544550d8c01437d404cd45109d3d66448d4f4657e",
+    "copied_sha256": "35f822ec035b85a2d6a9054544550d8c01437d404cd45109d3d66448d4f4657e",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/before-pendant-events.jsonl",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/before-pendant-events.jsonl",
+    "bytes": 159178,
+    "sha256": "664baa3cae76a54b349e1443bf28de678981498044d69d26a806b70754f38eb1",
+    "copied_sha256": "664baa3cae76a54b349e1443bf28de678981498044d69d26a806b70754f38eb1",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/before-unstable-console.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/before-unstable-console.txt",
+    "bytes": 126396,
+    "sha256": "bd53023eebad7a80fd6abd8de8a6e814a08466394371d5ad43f988d88170f632",
+    "copied_sha256": "bd53023eebad7a80fd6abd8de8a6e814a08466394371d5ad43f988d88170f632",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/before-unstable-engine-stdout.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/before-unstable-engine-stdout.txt",
+    "bytes": 36075,
+    "sha256": "856e664b133f5a1b0ffec3d9d107158d351c25748cf7f1aa40b11769eede9bf4",
+    "copied_sha256": "856e664b133f5a1b0ffec3d9d107158d351c25748cf7f1aa40b11769eede9bf4",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/before-unstable-events.jsonl",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/before-unstable-events.jsonl",
+    "bytes": 178396,
+    "sha256": "1414d8900dd158bb0a3f3c0a649e0f43ad93a969e9688d005b87a1b998727014",
+    "copied_sha256": "1414d8900dd158bb0a3f3c0a649e0f43ad93a969e9688d005b87a1b998727014",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/bridge-stability.csv",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/bridge-stability.csv",
+    "bytes": 1414,
+    "sha256": "0fa16d49a572413b04e238ea0e3743ac33210ece28c35c8a41d533053ad4f900",
+    "copied_sha256": "0fa16d49a572413b04e238ea0e3743ac33210ece28c35c8a41d533053ad4f900",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/bridge-state.json",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/bridge-state.json",
+    "bytes": 36716,
+    "sha256": "b8a60ee70ba28fdb75bf16f88987111ea15b729fbd1b655ae2a5e9536134795b",
+    "copied_sha256": "b8a60ee70ba28fdb75bf16f88987111ea15b729fbd1b655ae2a5e9536134795b",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/bridge.csv",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/bridge.csv",
+    "bytes": 1185,
+    "sha256": "6ec289ab23208668ebe0f0e24db6dce630012c2000a7d63fcfcb94defe1f757b",
+    "copied_sha256": "6ec289ab23208668ebe0f0e24db6dce630012c2000a7d63fcfcb94defe1f757b",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/bridge.evfd",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/bridge.evfd",
+    "bytes": 4177,
+    "sha256": "3a8137bad6c02e46bba4649681955787e4b41dad51493e3354d88695d0cb681a",
+    "copied_sha256": "3a8137bad6c02e46bba4649681955787e4b41dad51493e3354d88695d0cb681a",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/bridge.generated.fe",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/bridge.generated.fe",
+    "bytes": 337451,
+    "sha256": "843554536851f3fab1307220346380af7f735a8fbb92c03117ccfe31e8984527",
+    "copied_sha256": "843554536851f3fab1307220346380af7f735a8fbb92c03117ccfe31e8984527",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/checks.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/checks.txt",
+    "bytes": 6881,
+    "sha256": "61188f1b15dd05f48fee90c604a300f570cc37d20cf7146ac8f3bd079edfb950",
+    "copied_sha256": "61188f1b15dd05f48fee90c604a300f570cc37d20cf7146ac8f3bd079edfb950",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/cli-stderr.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/cli-stderr.txt",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "copied_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/cli-stdout.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/cli-stdout.txt",
+    "bytes": 23763,
+    "sha256": "14728a442f125580d3374b6b88aec27b22422ac1d5a90d9323be574deb859253",
+    "copied_sha256": "14728a442f125580d3374b6b88aec27b22422ac1d5a90d9323be574deb859253",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/console.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/console.txt",
+    "bytes": 125296,
+    "sha256": "62736d33bfed6fac2d583d51030851505e970a1d01b44dccc2385a484a2cb541",
+    "copied_sha256": "62736d33bfed6fac2d583d51030851505e970a1d01b44dccc2385a484a2cb541",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/engine-stderr.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/engine-stderr.txt",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "copied_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/engine-stdout.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/engine-stdout.txt",
+    "bytes": 18307,
+    "sha256": "bf53ffdda732af54f035743cbc6e77b59e00f6faab1e1f171557157c46eebbf1",
+    "copied_sha256": "bf53ffdda732af54f035743cbc6e77b59e00f6faab1e1f171557157c46eebbf1",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/events.jsonl",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/events.jsonl",
+    "bytes": 152786,
+    "sha256": "54a48ca8e6eced4c2a2b817ad473a1faf0340e5d0ad9a3724b8bec6daedec067",
+    "copied_sha256": "54a48ca8e6eced4c2a2b817ad473a1faf0340e5d0ad9a3724b8bec6daedec067",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/inclined-state.json",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/inclined-state.json",
+    "bytes": 31179,
+    "sha256": "ecd235ec584195afdb5ac5a7666cc3921618b89b256eae4ac4c4f7febea12880",
+    "copied_sha256": "ecd235ec584195afdb5ac5a7666cc3921618b89b256eae4ac4c4f7febea12880",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/inclined.csv",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/inclined.csv",
+    "bytes": 809,
+    "sha256": "2fcde229b7685b714e7a2f8cc1da6d047951a680d43335dd1c02cf5dd53ffa48",
+    "copied_sha256": "2fcde229b7685b714e7a2f8cc1da6d047951a680d43335dd1c02cf5dd53ffa48",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/inclined.evfd",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/inclined.evfd",
+    "bytes": 3451,
+    "sha256": "86d51866a4ab783e858d34be8c7e988d64e527bcb17d7dd25670190c656a1b8a",
+    "copied_sha256": "86d51866a4ab783e858d34be8c7e988d64e527bcb17d7dd25670190c656a1b8a",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/inclined.generated.fe",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/inclined.generated.fe",
+    "bytes": 231027,
+    "sha256": "d23fc0324b81bc5d7db477d1e2cee4b85d57b5c36e66f6b83d097fd1347a2d3c",
+    "copied_sha256": "d23fc0324b81bc5d7db477d1e2cee4b85d57b5c36e66f6b83d097fd1347a2d3c",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/independent-state.json",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/independent-state.json",
+    "bytes": 30147,
+    "sha256": "61150dd5c74d9d42c7179ff1e134b4169faa7d108fc89a1636d542ea15639cff",
+    "copied_sha256": "61150dd5c74d9d42c7179ff1e134b4169faa7d108fc89a1636d542ea15639cff",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/pendant-state.json",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/pendant-state.json",
+    "bytes": 30449,
+    "sha256": "a79c65ab36992bc9a9bca6a18467fddeefd0e32d97a1c766cf9b36cfb2055ff4",
+    "copied_sha256": "a79c65ab36992bc9a9bca6a18467fddeefd0e32d97a1c766cf9b36cfb2055ff4",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/pendant.csv",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/pendant.csv",
+    "bytes": 809,
+    "sha256": "d2dc8fcb6afbf7ad5fc2d8cde70e73fab5bc51ef5959aea0d9e1ae7d10a0ca6b",
+    "copied_sha256": "d2dc8fcb6afbf7ad5fc2d8cde70e73fab5bc51ef5959aea0d9e1ae7d10a0ca6b",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/pendant.evfd",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/pendant.evfd",
+    "bytes": 3448,
+    "sha256": "0254558c82615265c12f94dec9c099ba62b87811d542130d30095837da720d6f",
+    "copied_sha256": "0254558c82615265c12f94dec9c099ba62b87811d542130d30095837da720d6f",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/pendant.generated.fe",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/pendant.generated.fe",
+    "bytes": 229714,
+    "sha256": "81ff2ae3e8f06f775c1f7110a73f865a9bee8443e8390cc8747674cbb63c24f0",
+    "copied_sha256": "81ff2ae3e8f06f775c1f7110a73f865a9bee8443e8390cc8747674cbb63c24f0",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/results.png",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/results.png",
+    "bytes": 17006,
+    "sha256": "312d9b8d1c272e8ae1b2ee7cecd42f7fab1750ee9b053202a9367e46f242b3de",
+    "copied_sha256": "312d9b8d1c272e8ae1b2ee7cecd42f7fab1750ee9b053202a9367e46f242b3de",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/sessile-cli-report.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/sessile-cli-report.txt",
+    "bytes": 16763,
+    "sha256": "8cb9e2912abb030a63177f22b2f7ad1e47ef46b21755e49c3c1553591322d695",
+    "copied_sha256": "8cb9e2912abb030a63177f22b2f7ad1e47ef46b21755e49c3c1553591322d695",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/sessile-cli.cmd",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/sessile-cli.cmd",
+    "bytes": 188,
+    "sha256": "7608f4cf52c37500d492eb409b90fd3b01fd81e51e0e2e00bac4ff9cfa0fe695",
+    "copied_sha256": "7608f4cf52c37500d492eb409b90fd3b01fd81e51e0e2e00bac4ff9cfa0fe695",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/sessile-state.json",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/sessile-state.json",
+    "bytes": 30147,
+    "sha256": "61150dd5c74d9d42c7179ff1e134b4169faa7d108fc89a1636d542ea15639cff",
+    "copied_sha256": "61150dd5c74d9d42c7179ff1e134b4169faa7d108fc89a1636d542ea15639cff",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/sessile-typed-report.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/sessile-typed-report.txt",
+    "bytes": 16763,
+    "sha256": "8cb9e2912abb030a63177f22b2f7ad1e47ef46b21755e49c3c1553591322d695",
+    "copied_sha256": "8cb9e2912abb030a63177f22b2f7ad1e47ef46b21755e49c3c1553591322d695",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/sessile.csv",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/sessile.csv",
+    "bytes": 747,
+    "sha256": "a15fca3817ab5cb5a52953161dfea57e5e44ebc3f44dd008e0dceb570ee0c716",
+    "copied_sha256": "a15fca3817ab5cb5a52953161dfea57e5e44ebc3f44dd008e0dceb570ee0c716",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/sessile.evfd",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/sessile.evfd",
+    "bytes": 3450,
+    "sha256": "7f08432cf182593b753be51399af3a31b7a82cbf82bf9a65c1b01f38974f75a4",
+    "copied_sha256": "7f08432cf182593b753be51399af3a31b7a82cbf82bf9a65c1b01f38974f75a4",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/sessile.generated.fe",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/sessile.generated.fe",
+    "bytes": 62164,
+    "sha256": "529d4136c7ae2447b4147eef1612f78a5a9092655745ec521b463f4fa6bc0cfc",
+    "copied_sha256": "529d4136c7ae2447b4147eef1612f78a5a9092655745ec521b463f4fa6bc0cfc",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/stderr.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/stderr.txt",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "copied_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/stdout.txt",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/stdout.txt",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "copied_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/unstable-state.json",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/unstable-state.json",
+    "bytes": 36696,
+    "sha256": "d9fb0752be7ac705aa19b7333972fbab0ddc666dbbf2c9dcbc46dce22a640716",
+    "copied_sha256": "d9fb0752be7ac705aa19b7333972fbab0ddc666dbbf2c9dcbc46dce22a640716",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/unstable.csv",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/unstable.csv",
+    "bytes": 1185,
+    "sha256": "a681fb8e79c46d41817c3fb17c36bd2fe3924d72198d5f8316ad52d9cb22677b",
+    "copied_sha256": "a681fb8e79c46d41817c3fb17c36bd2fe3924d72198d5f8316ad52d9cb22677b",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/unstable.evfd",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/unstable.evfd",
+    "bytes": 4177,
+    "sha256": "bdc5ee3e4be117050a3b28f6611075d918d621697797b333a0dba2c2ac261cd8",
+    "copied_sha256": "bdc5ee3e4be117050a3b28f6611075d918d621697797b333a0dba2c2ac261cd8",
+    "equal": true
+  },
+  {
+    "source": "build-21-gui/r7-final-other-post63a/fluid-results/unstable.generated.fe",
+    "copied": "planning/fluid/validation/R7-final-validation/final/failures/fluid-results/unstable.generated.fe",
+    "bytes": 474611,
+    "sha256": "a503648e1f5e4d6a37ca3c3b48d7c0920cfc696f373c679a846ffe0ac0900ef6",
+    "copied_sha256": "a503648e1f5e4d6a37ca3c3b48d7c0920cfc696f373c679a846ffe0ac0900ef6",
+    "equal": true
+  }
+]

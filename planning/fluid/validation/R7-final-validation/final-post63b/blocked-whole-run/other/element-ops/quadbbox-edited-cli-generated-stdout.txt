@@ -1,0 +1,198 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Enter command: // quadbbox.cmd
+Enter command: // Finds bounding box for each facet in quadratic model.
+Enter command: // Not suitable for torus model.
+Enter command: 
+Enter command: // Programmer: Ken Brakke, brakke@susqu.edu, http://www.susqu.edu/brakke
+Enter command: 
+Enter command: // Usage: Run eboxes or fboxes.  Results left in the arrays ebox or fbox
+Enter command: // attributes.
+Enter command: 
+Enter command: define edge attribute ebox real [6]   // xmin,xmax,ymin,ymax,zmin,zmax     
+Enter command: define facet attribute fbox real [6]
+Enter command: 
+Enter command: eboxes := { 
+more>             local ii,v0,v1,v2,v4,uopt,denom;
+more>             if ( !quadratic ) then print "eboxes: Must be in quadratic mode.\n"
+more>             else foreach edge ee do 
+more>              { ii := 1;
+more>                while ( ii <= 3 ) do
+more>                {
+more>                 if ( ii == 1 ) then 
+more>                 { v0 := ee.vertex[1].x;
+more>                   v2 := ee.vertex[2].x;
+more>                   v1 := ee.vertex[3].x;
+more>                 } else if ( ii == 2 ) then
+more>                 { v0 := ee.vertex[1].y;
+more>                   v2 := ee.vertex[2].y;
+more>                   v1 := ee.vertex[3].y;
+more>                 } else
+more>                 { v0 := ee.vertex[1].z;
+more>                   v2 := ee.vertex[2].z;
+more>                   v1 := ee.vertex[3].z;
+more>                 } ;
+more>                  if ( v0 > v1 ) 
+more>                    then { set ee ebox[2*ii-1+0]  v1; set ee ebox[2*ii] v0; }
+more>                    else { set ee ebox[2*ii-1] v0; set ee ebox[2*ii] v1; };
+more>                  if ( v2 < ee.ebox[2*ii-1] ) then set ee ebox[2*ii-1] v2; 
+more>                  if ( v2 > ee.ebox[2*ii] ) then set ee ebox[2*ii] v2; 
+more>                  denom := v0 - 2*v1 + v2;
+more>                  if ( denom == 0.0 ) then { ii := ii+1; continue; };
+more>                  uopt := (-1.5*v0 + 2*v1 - .5*v2)/denom;
+more>                  if ( uopt <= 0.0 or uopt >= 1.0 )
+more>                     then { ii := ii+1;continue; };
+more>                  v4 := 0.5*(1-uopt)*(2-uopt)*v0 + uopt*(2-uopt)*v1
+more>                           + 0.5*uopt*(uopt-1)*v2;
+more>                  if ( v4 < ee.ebox[2*ii-1] ) then set ee ebox[2*ii-1] v4; 
+more>                  if ( v4 > ee.ebox[2*ii] ) then set ee ebox[2*ii] v4; 
+more>                  ii := ii + 1;
+more>                }
+more>           }
+more>       }
+Enter command: 
+Enter command: fboxes := {
+more>             local ii,v0,v1,v2,v3,v4,v5,uopt,denom;
+more>             local a11,a12,b1,a21,a22,b2,vopt,vcrit;
+more>             eboxes;
+more>             if ( ! quadratic ) then print "fboxes: Must be in quadratic mode.\n"
+more>             else foreach facet ff do
+more>             { 
+more>               ii := 0;  /* which coordinate */ 
+more>               while ( ii < 3 ) do
+more>               { ii := ii + 1;   // so can use continue
+more>                 /* first, edge boxes */
+more>                 set ff fbox[2*ii-1]  ff.edge[1].ebox[2*ii-1];
+more>                 set ff fbox[2*ii]  ff.edge[1].ebox[2*ii];
+more>                 if ( ff.edge[2].ebox[2*ii-1] < ff.fbox[2*ii-1] )
+more>                      then set ff fbox[2*ii-1] ff.edge[2].ebox[2*ii-1];
+more>                 if ( ff.edge[2].ebox[2*ii] > ff.fbox[2*ii] )
+more>                      then set ff fbox[2*ii] ff.edge[2].ebox[2*ii];
+more>                 if ( ff.edge[3].ebox[2*ii-1] < ff.fbox[2*ii-1] )
+more>                      then set ff fbox[2*ii-1] ff.edge[3].ebox[2*ii-1];
+more>                 if ( ff.edge[3].ebox[2*ii] > ff.fbox[2*ii] )
+more>                      then set ff fbox[2*ii] ff.edge[3].ebox[2*ii];
+more>                 if ( ii == 1 ) then
+more>                 { v0 := ff.edge[1].vertex[1].x;
+more>                   v1 := ff.edge[1].vertex[3].x;
+more>                   v2 := ff.edge[1].vertex[2].x;
+more>                   v3 := ff.edge[3].vertex[3].x;
+more>                   v4 := ff.edge[2].vertex[3].x;
+more>                   v5 := ff.edge[2].vertex[2].x;
+more>                 } else if ( ii == 2 ) then
+more>                 { v0 := ff.edge[1].vertex[1].y;
+more>                   v1 := ff.edge[1].vertex[3].y;
+more>                   v2 := ff.edge[1].vertex[2].y;
+more>                   v3 := ff.edge[3].vertex[3].y;
+more>                   v4 := ff.edge[2].vertex[3].y;
+more>                   v5 := ff.edge[2].vertex[2].y;
+more>                 } else 
+more>                 { v0 := ff.edge[1].vertex[1].z;
+more>                   v1 := ff.edge[1].vertex[3].z;
+more>                   v2 := ff.edge[1].vertex[2].z;
+more>                   v3 := ff.edge[3].vertex[3].z;
+more>                   v4 := ff.edge[2].vertex[3].z;
+more>                   v5 := ff.edge[2].vertex[2].z;
+more>                 };
+more>                 // x_u coeff of u
+more>                 a11 := v0 - 2*v1 + v2;
+more>                 // x_u coeff of v
+more>                 a12 := v0 - v1 - v3 + v4;
+more>                 // x_u rhs
+more>                 b1 := -(-1.5*v0 + 2*v1 - .5*v2);
+more>                 // x_v coeff of u
+more>                 a21 := v0 - v1 - v3 + v4;
+more>                 // x_v coeff of v
+more>                 a22 := v0 - 2*v3 + v5;
+more>                 // x_v rhs
+more>                 b2 := -(-1.5*v0 + 2*v3 - 0.5*v5);
+more>                 // solve for critical point
+more>                 denom := a11*a22 - a12*a21;
+more>                 
+more>                 if ( denom == 0.0 ) then continue;
+more>                 uopt := (b1*a22 - b2*a12)/denom;
+more>                 vopt := (a11*b2 - a21*b1)/denom;
+more>                 if ( uopt <= 0.0 ) then continue;
+more>                 if ( vopt <= 0.0 ) then continue;
+more>                 if ( uopt+vopt >= 2.0 ) then continue;
+more>                 vcrit := 0.5*(uopt+vopt-1)*(uopt+vopt-2)*v0
+more>                       + uopt*(2-uopt-vopt)*v1
+more>                       + 0.5*uopt*(uopt-1)*v2
+more>                       + vopt*(2-uopt-vopt)*v3
+more>                       + uopt*vopt*v4
+more>                       + 0.5*vopt*(vopt-1)*v5;
+more>                 if ( vcrit < ff.fbox[2*ii-1] ) then set ff fbox[2*ii-1] vcrit; 
+more>                 if ( vcrit > ff.fbox[2*ii] ) then set ff fbox[2*ii] vcrit; 
+more>                } 
+more>             } 
+more>         } 
+Enter command: { local ii,v0,v1,v2,v4,uopt,denom; 
+  if (  not (quadratic)  ) then 
+    print "eboxes: Must be in quadratic mode.\n" else 
+    foreach edges ee  do 
+      { ii := 1; 
+        while (ii <= 3)  do 
+          { if ( ii == 1 ) then 
+              { v0 := ee.vertex[1].x; 
+                v2 := ee.vertex[2].x; 
+                v1 := ee.vertex[3].x
+              } else 
+              if ( ii == 2 ) then 
+                { v0 := ee.vertex[1].y; 
+                  v2 := ee.vertex[2].y; 
+                  v1 := ee.vertex[3].y
+                } else 
+                { v0 := ee.vertex[1].z; 
+                  v2 := ee.vertex[2].z; 
+                  v1 := ee.vertex[3].z
+                }; 
+            if ( v0 > v1 ) then 
+              {  set ee ebox[2*ii - 1] (v1); 
+                 set ee ebox[2*ii] (v0)
+              } else 
+              {  set ee ebox[2*ii - 1] (v0); 
+                 set ee ebox[2*ii] (v1)
+              }; 
+            if ( v2 < ee.ebox[2*ii - 1] ) then 
+               set ee ebox[2*ii - 1] (v2); 
+            if ( v2 > ee.ebox[2*ii] ) then 
+               set ee ebox[2*ii] (v2); 
+            denom := v0 - 2*v1 + v2; 
+            if ( denom == 0 ) then 
+              { ii := ii + 1; 
+                continue 
+              }; 
+            uopt := (-1.5*v0 + 2*v1 - 0.5*v2)/denom; 
+            if ( uopt <= 0 || uopt >= 1 ) then 
+              { ii := ii + 1; 
+                continue 
+              }; 
+            v4 := 0.5*(1 - uopt)*(2 - uopt)*v0 + uopt*(2 - uopt)*v1 + 0.5*uopt*(uopt -  
+              1)*v2; 
+            if ( v4 < ee.ebox[2*ii - 1] ) then 
+               set ee ebox[2*ii - 1] (v4); 
+            if ( v4 > ee.ebox[2*ii] ) then 
+               set ee ebox[2*ii] (v4); 
+            ii := ii + 1
+          }
+      }
+}
+
+Enter command: Enter new datafile name (none to continue, q to quit): 

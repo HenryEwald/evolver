@@ -1,0 +1,186 @@
+PASS active engine ready
+PASS real window exposed off desktop
+PASS real hardware OpenGL
+renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2
+GL 4.6.0 NVIDIA 591.86
+PASS pinned native hardware graphics
+scale 1.5 display scale 1.5 device pixel ratio 2.25
+PASS device pixel ratio matches requested scale times display scale
+== tank-boundary
+PASS tank-boundary fixture copied
+PASS tank-boundary opened: 
+PASS Browser item Spline wall
+PASS tank-boundary feature selected
+PASS tank-boundary feature exists
+PASS tank-boundary role shown by the fixture
+PASS tank-boundary role combo shows Wall
+capture tank-boundary-properties logical window 1600x948 DPR 2.25
+PASS Properties role control exposed for capture
+PASS whole-window capture tank-boundary-properties
+PASS tank-boundary wall representation control
+tank-boundary representation Boundary (experimental)
+PASS combo designWallRepresentation
+PASS tank-boundary representation edit is one Design Undo entry
+PASS tank-boundary representation edit reaches the document
+PASS combo designWallRepresentation
+PASS tank-boundary controls restore the fixture
+PASS tank-boundary design.role_film runs
+PASS tank-boundary design.role_boundary_curve runs
+PASS tank-boundary design.role_constraint runs
+PASS tank-boundary design.role_wall runs
+PASS tank-boundary role actions apply the last role
+PASS tank-boundary role actions restore the fixture
+PASS tank-boundary Study panel shown
+PASS Study control designStudy_generate
+PASS tank-boundary Generate: Generated. Preview validates in a disposable engine; Apply loads explicitly.
+PASS Study control designStudy_preview
+PASS tank-boundary Preview: Validating in a disposable engine...
+PASS Study control designStudy_apply
+PASS tank-boundary Apply finishes
+PASS tank-boundary applied provenance matches the design
+PASS tank-boundary generated datafile written
+PASS Study control designStudy_solve
+PASS tank-boundary Solve: Solve submitted through Program; Stop requests safe cancellation.
+PASS tank-boundary Solve reaches the engine
+PASS tank-boundary Solve returns to a ready boundary
+tank-boundary fluid_solve steps 488 last energy change 9.9403818509813391e-13 tolerance 1e-12 cap 2000
+tank-boundary converged_before_cap yes
+PASS tank-boundary solved energy is finite
+PASS tank-boundary CLI replay exits cleanly
+tank-boundary engine energy against fresh CLI replay a 0.085183004093360548 b 0.085183004093360548 relative 0 tolerance 9.9999999999999998e-13
+PASS tank-boundary engine energy against fresh CLI replay
+== tank-levelset
+PASS tank-levelset fixture copied
+PASS tank-levelset opened: 
+PASS Browser item Spline wall
+PASS tank-levelset feature selected
+PASS tank-levelset feature exists
+PASS tank-levelset role shown by the fixture
+PASS tank-levelset role combo shows Wall
+capture tank-levelset-properties logical window 1600x960 DPR 2.25
+PASS Properties role control exposed for capture
+PASS whole-window capture tank-levelset-properties
+PASS tank-levelset wall representation control
+tank-levelset representation Level-set (experimental)
+PASS combo designWallRepresentation
+PASS tank-levelset representation edit is one Design Undo entry
+PASS tank-levelset representation edit reaches the document
+PASS combo designWallRepresentation
+PASS tank-levelset controls restore the fixture
+PASS tank-levelset design.role_film runs
+PASS tank-levelset design.role_boundary_curve runs
+PASS tank-levelset design.role_constraint runs
+PASS tank-levelset design.role_wall runs
+PASS tank-levelset role actions apply the last role
+PASS tank-levelset role actions restore the fixture
+PASS tank-levelset Study panel shown
+PASS Study control designStudy_generate
+PASS tank-levelset Generate: Generated. Preview validates in a disposable engine; Apply loads explicitly.
+PASS Study control designStudy_preview
+PASS tank-levelset Preview: Validating in a disposable engine...
+PASS Study control designStudy_apply
+PASS tank-levelset Apply finishes
+PASS tank-levelset applied provenance matches the design
+PASS tank-levelset generated datafile written
+PASS Study control designStudy_solve
+PASS tank-levelset Solve: Solve submitted through Program; Stop requests safe cancellation.
+PASS tank-levelset Solve reaches the engine
+PASS tank-levelset Solve returns to a ready boundary
+tank-levelset fluid_solve steps 975 last energy change 0 tolerance 1e-12 cap 2000
+tank-levelset converged_before_cap yes
+PASS tank-levelset solved energy is finite
+PASS tank-levelset CLI replay exits cleanly
+tank-levelset engine energy against fresh CLI replay a 0.084643826272609801 b 0.084643826272609801 relative 0 tolerance 9.9999999999999998e-13
+PASS tank-levelset engine energy against fresh CLI replay
+== catenoid
+PASS catenoid fixture copied
+PASS catenoid opened: 
+PASS Browser item Film
+PASS catenoid feature selected
+PASS catenoid feature exists
+PASS catenoid role shown by the fixture
+PASS catenoid role combo shows Film
+capture catenoid-properties logical window 1600x960 DPR 2.25
+PASS Properties role control exposed for capture
+PASS whole-window capture catenoid-properties
+PASS field designProperty_film_tension
+PASS catenoid film tension edit
+PASS field designProperty_film_tension
+PASS Browser item Lower ring
+PASS catenoid boundary fixed control
+PASS catenoid boundary fixed flag edit
+PASS Browser item Film
+PASS catenoid controls restore the fixture
+PASS catenoid design.role_film runs
+PASS catenoid design.role_boundary_curve runs
+PASS catenoid design.role_constraint runs
+PASS catenoid design.role_wall runs
+PASS catenoid role actions apply the last role
+PASS catenoid role actions restore the fixture
+PASS catenoid Study panel shown
+PASS Study control designStudy_generate
+PASS catenoid Generate: Generated. Preview validates in a disposable engine; Apply loads explicitly.
+PASS Study control designStudy_preview
+PASS catenoid Preview: Validating in a disposable engine...
+PASS Study control designStudy_apply
+PASS catenoid Apply finishes
+PASS catenoid applied provenance matches the design
+PASS catenoid generated datafile written
+PASS Study control designStudy_solve
+PASS catenoid Solve: Solve submitted through Program; Stop requests safe cancellation.
+PASS catenoid Solve reaches the engine
+PASS catenoid Solve returns to a ready boundary
+catenoid fluid_solve steps 2000 last energy change 1.7053825018820135e-10 tolerance 1e-10 cap 2000
+catenoid converged_before_cap no
+PASS catenoid solved energy is finite
+PASS catenoid CLI replay exits cleanly
+catenoid engine energy against fresh CLI replay a 6.5110195815971439 b 6.5110195815971439 relative 0 tolerance 9.9999999999999998e-13
+PASS catenoid engine energy against fresh CLI replay
+== constraint-drop
+PASS constraint-drop fixture copied
+PASS constraint-drop opened: 
+PASS Browser item Plate
+PASS constraint-drop feature selected
+PASS constraint-drop feature exists
+PASS constraint-drop role shown by the fixture
+PASS constraint-drop role combo shows Constraint
+capture constraint-drop-properties logical window 1600x960 DPR 2.25
+PASS Properties role control exposed for capture
+PASS whole-window capture constraint-drop-properties
+PASS constraint-drop wall representation control
+constraint-drop representation Auto
+PASS combo designWallRepresentation
+PASS constraint-drop representation edit is one Design Undo entry
+PASS constraint-drop representation edit reaches the document
+PASS combo designWallRepresentation
+PASS field designProperty_e2
+PASS constraint-drop integrand edit
+PASS field designProperty_e2
+PASS constraint-drop empty integrand removes the key
+PASS constraint-drop controls restore the fixture
+PASS constraint-drop design.role_film runs
+PASS constraint-drop design.role_boundary_curve runs
+PASS constraint-drop design.role_constraint runs
+PASS constraint-drop design.role_wall runs
+PASS constraint-drop role actions apply the last role
+PASS constraint-drop role actions restore the fixture
+PASS constraint-drop Study panel shown
+PASS Study control designStudy_generate
+PASS constraint-drop Generate: Generated. Preview validates in a disposable engine; Apply loads explicitly.
+PASS Study control designStudy_preview
+PASS constraint-drop Preview: Validating in a disposable engine...
+PASS Study control designStudy_apply
+PASS constraint-drop Apply finishes
+PASS constraint-drop applied provenance matches the design
+PASS constraint-drop generated datafile written
+PASS Study control designStudy_solve
+PASS constraint-drop Solve: Solve submitted through Program; Stop requests safe cancellation.
+PASS constraint-drop Solve reaches the engine
+PASS constraint-drop Solve returns to a ready boundary
+constraint-drop fluid_solve steps 2000 last energy change 7.693326820046309e-07 tolerance 1e-12 cap 2000
+constraint-drop converged_before_cap no
+PASS constraint-drop solved energy is finite
+PASS constraint-drop CLI replay exits cleanly
+constraint-drop engine energy against fresh CLI replay a 2.6059212133487506 b 2.6059212133487506 relative 0 tolerance 9.9999999999999998e-13
+PASS constraint-drop engine energy against fresh CLI replay
+RESULT PASS

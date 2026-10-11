@@ -1,0 +1,12 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+
+C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/metric-view/klein-outside.fe Line 23:
+ERROR 2087: Points outside unit disk in Klein model.
+
+Enter new datafile name (none to continue, q to quit): Cannot open datafile printf.
+Enter new datafile name (none to continue, q to quit): Cannot open datafile g.
+Enter new datafile name (none to continue, q to quit): Cannot open datafile printf.
+Enter new datafile name (none to continue, q to quit): Cannot open datafile list.
+Enter new datafile name (none to continue, q to quit): 

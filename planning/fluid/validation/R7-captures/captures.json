@@ -1,0 +1,2448 @@
+{
+  "approval": "pending user review",
+  "DPR1_100_percent_display": "NOT RUN",
+  "captures": [
+    {
+      "file": "R4/factor-1/create-tools-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/create-tools-composited.png",
+      "sha256": "acdae8458cd959de4b297413732d7b75d7e0362ee70caf216012ff81c7d5aecf",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1/create-tools.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/create-tools.png",
+      "sha256": "7c99badc44bb216ce7e8644e72aef6e3c5cb118245b140714b243cdcc01938f9",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1/fillet-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/fillet-composited.png",
+      "sha256": "3c4a9409a3253e7a650950c539d5fa7f5d44191534211812112708b89ff988e5",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1/fillet.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/fillet.png",
+      "sha256": "764e098c34c64117a37567e366726718f32530c2e8daa3ed9a5c39b1b326a8f7",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1/mirror-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/mirror-composited.png",
+      "sha256": "15f0b7497aa9cfee59d4a7426b9795aef401a83c21e1089f186aa520c2dbd086",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1/mirror.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/mirror.png",
+      "sha256": "7e9d485a8cba00d2f4f168ec5b70152e2f52496cfad2a5399526d8f87a3d0edf",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1/pattern-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/pattern-composited.png",
+      "sha256": "5bf637bae4c2661a0f68fa9c778920f5e947c3cf4d811505ddc7c2db5cf81b95",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1/pattern-inputs-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/pattern-inputs-composited.png",
+      "sha256": "d09ef374083cc1ae2b50ac63921dae9fd4780ba3396a902b2723676c35e7a7f9",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1/pattern-inputs.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/pattern-inputs.png",
+      "sha256": "1f6b192a62abb786d953feb360fcc8dd60a7a92c8b1fa70d4db2b2812b2460c8",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1/pattern.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/pattern.png",
+      "sha256": "0783a90c05145f103a6381ba42e68114f059645b4617065f8658462788f54db6",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1/polygon-sides-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/polygon-sides-composited.png",
+      "sha256": "da32dc44a26c2a4e54833a79353e063d79e6cfd07d9375c9c275c7b884d11159",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1/polygon-sides.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/polygon-sides.png",
+      "sha256": "350e055e3f69efbde0b6972893a9ecc4567e3a641b60939fcae28c1f6184027a",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1/project-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/project-composited.png",
+      "sha256": "f1bd451652c0f18b3516ca6c37d4aed65debd190929cad024824a3d8c657d91b",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1/project.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/project.png",
+      "sha256": "6b259e4e00e4fcb64a3c797c4679df66e6c0ae3748ad2ccd232bafc8966dd380",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1/ribbon-sketch-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/ribbon-sketch-composited.png",
+      "sha256": "bc52f3f65fe6729a4d1ede5a5a40a387fe0720cf58b8bc8ecab07cef4c229795",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1/ribbon-sketch.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/ribbon-sketch.png",
+      "sha256": "1e5d0ddfbb4747ef8440d380d83951bac0596847e7e01be1f5274681e7f796b4",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1/trim-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/trim-composited.png",
+      "sha256": "901a97f502fa0c102c326af76ae6559a0b31ac11b4f36d0fed7636295e1fd0a3",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1/trim.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/trim.png",
+      "sha256": "68778285319351bb1b7a7e43132cb362402019589ac850b549d8b52fcd03617d",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/create-tools-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/create-tools-composited.png",
+      "sha256": "a81088eacdacf7d2e704c34ce3232cbd443f056aa638bb55321cfbfedebd4142",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/create-tools.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/create-tools.png",
+      "sha256": "14b3dfc38a08d1412a11950ba2a3b541ac37f1b955a3e15c14f5ec0e42b2356b",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/fillet-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/fillet-composited.png",
+      "sha256": "b4a9a22a2f35c723f12bb139aa23589a0fa7ccfc50895e10e0a31fc872dab8f5",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/fillet.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/fillet.png",
+      "sha256": "3ce271c3dc8223e2852ddbcdb1b94a250ab9ee86cb9de887e609278b65c7f64f",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/mirror-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/mirror-composited.png",
+      "sha256": "2e9fb372dcf70aae3803fb4c9005150f510929f9dc9692683364b8a26bdf61e3",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/mirror.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/mirror.png",
+      "sha256": "d0d09ae14e0fdbf2171c996c802a4b051d558ecce09e3c6ef841315bde23401a",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/pattern-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/pattern-composited.png",
+      "sha256": "1d2f8771af8b7376b8a3faf8bdf2026f9fbcc6b232a6f9dc7d4c2722682cdc11",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/pattern-inputs-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/pattern-inputs-composited.png",
+      "sha256": "385b3a81cd4a5db8544e32103368ed7de503174ca8e1233f0893541e2fff3d78",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/pattern-inputs.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/pattern-inputs.png",
+      "sha256": "067038aeea3cbf131c3702b492d7835ba1ff3a905606a9369c1e464e84397950",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/pattern.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/pattern.png",
+      "sha256": "1d12cb8b074f455f681b5ae66b13e5b532754abd81dad02dc46e737d65bb2819",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/polygon-sides-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/polygon-sides-composited.png",
+      "sha256": "5df4494ef9b9059346bf3bf93cf60008b79db7c47b6249bd00d324405b962f3e",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/polygon-sides.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/polygon-sides.png",
+      "sha256": "c72ec3a2f7b585f9fce01eb22a1ce3984c9b06c63539ad1bff21bc8c30123022",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/project-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/project-composited.png",
+      "sha256": "8f9d9b25ea6465a863c060d2901f69f22a539cfd7f7f7fc5960aa96d25c6af62",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/project.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/project.png",
+      "sha256": "a429cbcd8873958a2624a5b25b94c7238823b57211fc9973282b71b79e8fd9dd",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/ribbon-sketch-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/ribbon-sketch-composited.png",
+      "sha256": "c4c23c06544501d2a08e995c70b0fb2121d9b8ac2d39aee840e529a7fa575b33",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/ribbon-sketch.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/ribbon-sketch.png",
+      "sha256": "061ba230b730933445be0b73fdec2589c15c81afb505abeba34e84341ee72629",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/trim-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/trim-composited.png",
+      "sha256": "23309cbd4d3c84e1878ac86b277c010fb73eb8d3dfab9a8edae474593dfcb694",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-1.5/trim.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-1.5/trim.png",
+      "sha256": "1724e77b15f920a6a66475d6d2c15f1b8cc163dccb23c2a1a1084d17179f9215",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/create-tools-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/create-tools-composited.png",
+      "sha256": "93bfea0d1bac144d76a31fc7c514e73b0fafa378d03b1a5da1a34d6e76579c1e",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/create-tools.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/create-tools.png",
+      "sha256": "34f6f3b77942eb8155d5f73ccac7d533f0fae4d08ae713aa70352672e5c54c30",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/fillet-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/fillet-composited.png",
+      "sha256": "11d76616ab6fb13beb6be8cbd0aac26321fd4deb697f552e2776158fd04054c1",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/fillet.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/fillet.png",
+      "sha256": "3643a383238843bcdb06afbc2d34ab91e1f1517653bbd0959527dc2b5e24fb77",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/mirror-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/mirror-composited.png",
+      "sha256": "e7bf0620a8e09ebc8f362eb88b66bc60e71484471b71a6c50515cf14b6f491fb",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/mirror.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/mirror.png",
+      "sha256": "f9e1131c37a7f34023da093620d113f2baaa75b6a84db66ead847c42cc0fd21d",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/pattern-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/pattern-composited.png",
+      "sha256": "33f0170a2630e4fbfa7fc954712295621621517e65aae8e4d7c318119424f911",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/pattern-inputs-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/pattern-inputs-composited.png",
+      "sha256": "c4b1562fc4e7c37eb6bbccfc6fa934377e691eadceda433f0f7a46e93c47c96e",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/pattern-inputs.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/pattern-inputs.png",
+      "sha256": "0f546194d8437100c7d7e2351433270667d7eff172aad3c02673bf3d6f5b9df1",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/pattern.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/pattern.png",
+      "sha256": "14f69721ceda98300e2e861c732530a27ead6aa4a4995a424bd35d2e62f13e0e",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/polygon-sides-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/polygon-sides-composited.png",
+      "sha256": "e502a4c40340f86e43f889bb3727a78f8b1084365938979b1e9fce65c6ad13b5",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/polygon-sides.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/polygon-sides.png",
+      "sha256": "5a6e2e5cfcef03337a59d8b60e927dfb8239945623eb9be12aee1c4d156e6eb0",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/project-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/project-composited.png",
+      "sha256": "53b6229eaf859302fe4859c727d2e6fb4e8b596e64a19f46a8ed03f93d8ac64d",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/project.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/project.png",
+      "sha256": "15124c185ea3b807bb1eee1c2bbb038f36c1285ca43f11b2e4d1f1df6f359c73",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/ribbon-sketch-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/ribbon-sketch-composited.png",
+      "sha256": "a7031f25812a2586d59a0489fc0c843c3adece5f1f5cbb9e24c93ff1d05bdd95",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/ribbon-sketch.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/ribbon-sketch.png",
+      "sha256": "13f5df9778313e1e15cf9ce829189583d138e088d482a0c75ee08ae74c6ea352",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/trim-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/trim-composited.png",
+      "sha256": "bd96daf081e041881d9cf3dbb2a90e767963bdf25d3c98f3bc044aa5ce9f2984",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R4/factor-2/trim.png",
+      "source": "build-21-gui/r7-final-focus-post63c/sketch-tools/scale-2/trim.png",
+      "sha256": "96132b123bd2732d6193f78b5eef26639b1e61aca471885b9bee1c180fc7eda9",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/box-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/box-preview-composited.png",
+      "sha256": "8947ef78453de2bfca6c1c3770ffd193aed1eac3a09eeef76aa5efbd27d47745",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/box-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/box-preview.png",
+      "sha256": "5bcc376a0eadc4d99c1a0677bb9c813b13eaee98b9dd59e81414af3b6bee1f1c",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/extrude-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/extrude-preview-composited.png",
+      "sha256": "314093efeb8a578b1cc94c2382f19eee4ede703779b5e005fb5276ad4e7aed6a",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/extrude-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/extrude-preview.png",
+      "sha256": "40ee0f5f7127441dcd0b7e203b3ba588938e017c02058e217b1054a247895b3d",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/fill-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/fill-preview-composited.png",
+      "sha256": "164974bd3947fa9a448ed2091b5170dcab18a103e32478435f3bc38195e78f10",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/fill-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/fill-preview.png",
+      "sha256": "3f6bb05147361ce8767b19d41834a8fa4638fcefb386f30a888c1f6f74df1be0",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/fixture-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/fixture-composited.png",
+      "sha256": "1b70f226efeaa85c1da735155fbeaa6cc545856df72ca7d8416b65c1cbb46fe0",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/fixture.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/fixture.png",
+      "sha256": "429e0fd4ae5c1fc5455e564549ed84fb9bbfaf12af42b1cba2a986af11e8a7fd",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/history-edit-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/history-edit-composited.png",
+      "sha256": "d1773c366075423e32b9563671a8196342bcc572cdc8b41799b88848931f848a",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/history-edit.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/history-edit.png",
+      "sha256": "5c0447b6da647dfb48b1da0e993cabc2360e49b662922e6dca63a362bf1aaea5",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/history-suppressed-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/history-suppressed-composited.png",
+      "sha256": "72e9a9405a71a51a22a9a9f851029463b04ec83ad2ed2f151c97556a6d090230",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/history-suppressed.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/history-suppressed.png",
+      "sha256": "e7b057ec98fc30c64db2052241d36797492b5d590c77ccaae73e2e3d8b5e4a4f",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/measure-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/measure-composited.png",
+      "sha256": "7021829b9ea9e78a3abc0162d676a67048e77d00a12bb754ffea6505ed51e476",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/measure.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/measure.png",
+      "sha256": "864c4255f7ffdb3bf4aa950c0d130c04792cc46453de1f06a4a9bf337629f64e",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/move-gizmo-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/move-gizmo-preview-composited.png",
+      "sha256": "d77a283631faba0cd3206bc8e45f8c7cb8be1dcf7ec4dead46c9227f25cfec65",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/move-gizmo-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/move-gizmo-preview.png",
+      "sha256": "f6c82aac0a120e72a0da05c36fa92554df7e07b245e837084f49af7e107a1b6f",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/revolve-axis-pick-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/revolve-axis-pick-composited.png",
+      "sha256": "7226be18befa8eeb4075ebb708a85fa6a30cc2d8a66d12f7e4979284b5026e40",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/revolve-axis-pick.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/revolve-axis-pick.png",
+      "sha256": "be8613fbd09f945c22c41df908cc8103aae173bce555ea4c22da007347841ac8",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/revolve-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/revolve-preview-composited.png",
+      "sha256": "f2b224e2e4df9362fcfb2f1fe005171f66642bb94b28e875a0867753b1691e49",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/revolve-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/revolve-preview.png",
+      "sha256": "74ce1b96f79376fedb9b508c7899ff9181112944c5c4d346bd2b8f10ff59a9e6",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/rotate-gizmo-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/rotate-gizmo-preview-composited.png",
+      "sha256": "eeec22000d059f282feede2119eb47080b2fc11fe570c154b68307a496f85a34",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/rotate-gizmo-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/rotate-gizmo-preview.png",
+      "sha256": "37ad2bfaecbbe1b03422c852f41395dbec64c1da1157799347f0fe14b9f6e3e1",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/section-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/section-composited.png",
+      "sha256": "2803e12cb0f455e69355f7debd05d630d1356bda0816b295658a49bd75f3afed",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1/section.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/section.png",
+      "sha256": "0181b5fae83156f0e7ea5174d66f1b82f3a1a1ba8cef76a791f41dd67a32d404",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1440
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/box-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/box-preview-composited.png",
+      "sha256": "6a3fc93ebf1c5cf9876c9525c0936007821e49893328dd689e7c4d56319fdcc9",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/box-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/box-preview.png",
+      "sha256": "ebb30d264d255c3bb5bf6364fa05d9e75986950ad6baefb941a6d148d7c7afc5",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/extrude-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/extrude-preview-composited.png",
+      "sha256": "5ceacc5ac0afe0ff6354e92465a0749d48a7ad4259fadf1a15ff921ae2da136c",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/extrude-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/extrude-preview.png",
+      "sha256": "c0dcb2e3e33d0b69bc62f465ec6df94e3306e17631bbbe672cf84db8a0f04159",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/fill-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/fill-preview-composited.png",
+      "sha256": "078452ff770011dafe19d107d217c80e21f858c3ff23e85bfb12afef07373060",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/fill-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/fill-preview.png",
+      "sha256": "3a16d8d4466c0b15430abb698c2e728f443128df26a1149528aa518aa027a5c9",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/fixture-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/fixture-composited.png",
+      "sha256": "5f7c6c445f1bfd26c29bd294221f73717d388c99e797bb076f4b202b550cb5f2",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/fixture.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/fixture.png",
+      "sha256": "80d9bcd234db22d71e9587486c7888832a21bbc1b5ff1bd6b029f27ea082cbd4",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/history-edit-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/history-edit-composited.png",
+      "sha256": "4798e893c84d356d0ed062f43f988c8c5ce0f570e89fa68f10cf12dc2b95b50a",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/history-edit.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/history-edit.png",
+      "sha256": "c3429423bf18c92de189d3edd0224f5e18c4c42ef4babfea0bf6c0fc4a9a4597",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/history-suppressed-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/history-suppressed-composited.png",
+      "sha256": "21fe79ca4d870f2d24782b78009122facf9f64ac9ac387c606ea15342aac84f4",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/history-suppressed.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/history-suppressed.png",
+      "sha256": "540d59d4bc4639b909dcc12b531b688b4d2ccef8d59bf5dd20947a0a0b1d4e09",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/measure-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/measure-composited.png",
+      "sha256": "db3e1873ac1b26b75bf94d020d7f9f30926307d3aa2c177f301397b746f9f17d",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/measure.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/measure.png",
+      "sha256": "461294e3813a379c9c29650a9b38a69abb954db4557339eaf209fb93aa920959",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/move-gizmo-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/move-gizmo-preview-composited.png",
+      "sha256": "d6f6cbcfca9656006d8880effe3d6373ecc7273a1dfa0ef2bba05f8990c4d59c",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/move-gizmo-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/move-gizmo-preview.png",
+      "sha256": "25eaa63325c485acfba645f0c89718879c195788500c1c7169493f4f25c1f179",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/revolve-axis-pick-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/revolve-axis-pick-composited.png",
+      "sha256": "120de52bcc250b93c195bd454c8e02e968bbb85b29860ca14c10ecf5aec59dce",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/revolve-axis-pick.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/revolve-axis-pick.png",
+      "sha256": "da148311d6330b646f2865042d342495859d7e5ca7a82ac5bed2817abf10286a",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/revolve-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/revolve-preview-composited.png",
+      "sha256": "f83a0f266a55d6488c46be41a1b4ad178504fac7b7d42b96301409358bd84a08",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/revolve-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/revolve-preview.png",
+      "sha256": "16bcdf6bc2e7c610af7b9dcf855a28e9cf9cfa1f4c16e899e1b161670e179530",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/rotate-gizmo-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/rotate-gizmo-preview-composited.png",
+      "sha256": "d054a8b48d019275a1784b07bae1e7067ec9250709f6e8aee47750bbe9b6a312",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/rotate-gizmo-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/rotate-gizmo-preview.png",
+      "sha256": "eb7a81da4d2d1fcddf5eb5b58c403cc50e689664d8fd894c2629a80a39543d2e",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/section-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/section-composited.png",
+      "sha256": "473863371dc19da5fc03df36b05884d91fa68ea2123b3ba7ed782db058425329",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-1.5/section.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-1.5/section.png",
+      "sha256": "ff6b9d83d00d731cb72be8e054574af85c5052e9c4e1fe2d5e57986ba5d8c7e0",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/box-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/box-preview-composited.png",
+      "sha256": "2f32d7c538f2b0fe5c2ae4b0fc9a055466ee551e94bcc81bc94014bca78f870a",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/box-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/box-preview.png",
+      "sha256": "0dc2ae56156325f925a376ad0fc6ea7bf76d4c31d53b6052a3af52d5af1b265e",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/extrude-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/extrude-preview-composited.png",
+      "sha256": "ab1c5deb9cd70f94f2da7e31c07b8e4be277ed90730dc3a9ef8bd300f1e6adf6",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/extrude-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/extrude-preview.png",
+      "sha256": "999a69cb29ea1aad62d4dee82be92632cd3cc711e1d61aac2ed4975170ca4183",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/fill-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/fill-preview-composited.png",
+      "sha256": "c059be05a69f0171063f47da7df8320e507057f86105b676c9168e33a037fc07",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/fill-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/fill-preview.png",
+      "sha256": "dbafaebf57034fe90fff5126363919e9d8c3455c449b986d72b5f5716a387d40",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/fixture-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/fixture-composited.png",
+      "sha256": "2f7b8ca9aafb143e9bf1de55a0d66569649ad227b516bb9c51e8bd8a03d3400c",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/fixture.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/fixture.png",
+      "sha256": "9268c415f3c26715f281399a089498a11c0c5cf417e0a54736af4cf832add5a4",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/history-edit-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/history-edit-composited.png",
+      "sha256": "61a09321b673df0945e0500d85a1b48af24732d45d6523fe2db3e0f31d048db7",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/history-edit.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/history-edit.png",
+      "sha256": "6a1d5d6e6e335bddf6d8e90cb75d0dcded62af44a2cba9a375ad85c30ae66ce5",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/history-suppressed-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/history-suppressed-composited.png",
+      "sha256": "4a0fc8eca08e25b4ae5d75ca2500c7be2417418a338316c6d03fedeafdd76319",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/history-suppressed.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/history-suppressed.png",
+      "sha256": "f5389bd0409dab12460b62b1aa97fe3689cd7606170e1143e75e090c964f0309",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/measure-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/measure-composited.png",
+      "sha256": "04cbaa756da2ffdab7e2c96807333a80ac9fe04a57ad741d4b6662d1b57c0a18",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/measure.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/measure.png",
+      "sha256": "3f1c1dba31b47a5c0fb6e0913e867388698f60a7a5514c7c36dcd5698676d13d",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/move-gizmo-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/move-gizmo-preview-composited.png",
+      "sha256": "6464158e9ba093aa2da06141788d234cac736834515bde8effaa6b54b1ce2b0b",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/move-gizmo-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/move-gizmo-preview.png",
+      "sha256": "60865aa98f08000644f47f34f01089f0bf23beaa5f8e243db1aec6e6723bdbcc",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/revolve-axis-pick-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/revolve-axis-pick-composited.png",
+      "sha256": "36feb1a98ddeff407701127297fd2f7e1efd7363603112778076e53dc9c8e280",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/revolve-axis-pick.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/revolve-axis-pick.png",
+      "sha256": "b2cdabb974ee88585bb2833afd8a8d65cac0357e2617e0d497d1a82c1ab74002",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/revolve-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/revolve-preview-composited.png",
+      "sha256": "3bfa9a5840193d3d12b86d64b654d984794e58ed1edd0a931699fb9e2ea35f8b",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/revolve-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/revolve-preview.png",
+      "sha256": "bbe0e5eade74f086c3c75668c56190076600ea95da9f773e6bca06d878a9b7c6",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/rotate-gizmo-preview-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/rotate-gizmo-preview-composited.png",
+      "sha256": "1d9b9a9e196b179f495877ffbdb7c342834ec8c3fa23935c17e31953215de22b",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/rotate-gizmo-preview.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/rotate-gizmo-preview.png",
+      "sha256": "add34e3924ad097bfa0f6f0f9c3579f9033a74982c0f82dac47ac3c539c6ed2e",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/section-composited.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/section-composited.png",
+      "sha256": "ffb58416554b3f1efb4fe793ecfd1ab145af8aa89feb1047ce7e203cc3ea547a",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R5/factor-2/section.png",
+      "source": "build-21-gui/r7-final-focus-post63c/design-commands/scale-2/section.png",
+      "sha256": "fdb507ddfd2f84ac0735357be12b89ae408c5747610437970fe31a1ac07c6f36",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0"
+    },
+    {
+      "file": "R6/factor-1/catenoid-properties-composited.png",
+      "source": "build-21-gui/r7-final-other-post63c-resume/fluid-walls/catenoid-properties-composited.png",
+      "sha256": "1f3c11ed2d2d046b3ef6f4fc132a1612bf2ad9fb1b3a0a7aefdf4a05efbaf8ff",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1844
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        1229
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-1/catenoid-properties.png",
+      "source": "build-21-gui/r7-final-other-post63c-resume/fluid-walls/catenoid-properties.png",
+      "sha256": "3a1ab7675453ff5a5971fe097c84f1d1708ce699a3ba4c6998b383c917c6fe3c",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1844
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        1229
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-1/constraint-drop-properties-composited.png",
+      "source": "build-21-gui/r7-final-other-post63c-resume/fluid-walls/constraint-drop-properties-composited.png",
+      "sha256": "4708f0263a4f6970540d6a3194762bf89f5b07cd56fe62e87b036158c36ff9c0",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1844
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        1229
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-1/constraint-drop-properties.png",
+      "source": "build-21-gui/r7-final-other-post63c-resume/fluid-walls/constraint-drop-properties.png",
+      "sha256": "d8d8361856ec4778d5f662ce48245005e90ec82cf5fd966a506ff9097adff0be",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1844
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        1229
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-1/tank-boundary-properties-composited.png",
+      "source": "build-21-gui/r7-final-other-post63c-resume/fluid-walls/tank-boundary-properties-composited.png",
+      "sha256": "41966b05860d548fdda1fbd9cfa19b06b4298735c59aa311d9c905f1012bf729",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1844
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        1229
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-1/tank-boundary-properties.png",
+      "source": "build-21-gui/r7-final-other-post63c-resume/fluid-walls/tank-boundary-properties.png",
+      "sha256": "4a30e4831c73b071ec23d1c195376d93c72789d0b9fa3d2c6d8e596d6f8c12a9",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1844
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        1229
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-1/tank-levelset-properties-composited.png",
+      "source": "build-21-gui/r7-final-other-post63c-resume/fluid-walls/tank-levelset-properties-composited.png",
+      "sha256": "1e7e87cf86a7a547d2d844b2e9955af62ba7a8f634fe9269fdecf2332dc0c934",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1844
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        1229
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-1/tank-levelset-properties.png",
+      "source": "build-21-gui/r7-final-other-post63c-resume/fluid-walls/tank-levelset-properties.png",
+      "sha256": "8166e114caabf0391a4c318cf9a091ed17d10fb3f015117f0d8b20d1f8be95b7",
+      "requested_qt_scale": 1,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 1.5,
+      "physical_pixels": [
+        2400,
+        1844
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        1229
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-1.5/catenoid-properties-composited.png",
+      "source": "build-21-gui/r7-final-fluid-walls-scale15-post63c/catenoid-properties-composited.png",
+      "sha256": "0eda2ec3187e00decbf6f3be004588e596b7a2534f9c88876a0c2e8c882ef537",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        960
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-1.5/catenoid-properties.png",
+      "source": "build-21-gui/r7-final-fluid-walls-scale15-post63c/catenoid-properties.png",
+      "sha256": "88f230c042283c1ee16219064b80c5fc9e642adebc82a94046d0f5c21523fad9",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        960
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-1.5/constraint-drop-properties-composited.png",
+      "source": "build-21-gui/r7-final-fluid-walls-scale15-post63c/constraint-drop-properties-composited.png",
+      "sha256": "ae2380d2bdebbbae65d8a41832951c514df02e5558f5d9352571a40c7bc10471",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        960
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-1.5/constraint-drop-properties.png",
+      "source": "build-21-gui/r7-final-fluid-walls-scale15-post63c/constraint-drop-properties.png",
+      "sha256": "622c5f1f3f66109ddb139a052b70e819d4d1a835e244009ec96a954a837aa9e9",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        960
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-1.5/tank-boundary-properties-composited.png",
+      "source": "build-21-gui/r7-final-fluid-walls-scale15-post63c/tank-boundary-properties-composited.png",
+      "sha256": "2528afcd1208f244a406a44286d9ff482f2a4078bcce15e3a233f527f7dc2140",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2133
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        948
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-1.5/tank-boundary-properties.png",
+      "source": "build-21-gui/r7-final-fluid-walls-scale15-post63c/tank-boundary-properties.png",
+      "sha256": "05aa76600e44f6de811bb7c31185e18ebbb244af5b8858d579811ba9f0b9f1f9",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2133
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        948
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-1.5/tank-levelset-properties-composited.png",
+      "source": "build-21-gui/r7-final-fluid-walls-scale15-post63c/tank-levelset-properties-composited.png",
+      "sha256": "db6493ab30b786741b040fad374f95b61d4661c9dac6a7a32a1f5670a5450500",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        960
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-1.5/tank-levelset-properties.png",
+      "source": "build-21-gui/r7-final-fluid-walls-scale15-post63c/tank-levelset-properties.png",
+      "sha256": "3b8a962b1bc9b7d671477c2896b568f56ec29cccd7b32b0d9ddaa0798568ba4a",
+      "requested_qt_scale": 1.5,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 2.25,
+      "physical_pixels": [
+        3600,
+        2160
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        960
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-2/catenoid-properties-composited.png",
+      "source": "build-21-gui/r7-final-fluid-walls-scale2-post63c/catenoid-properties-composited.png",
+      "sha256": "e9f427f117ccfbf1edc761c2caf51047f802724e1730d75767bbbc4d979d8cb8",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        960
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-2/catenoid-properties.png",
+      "source": "build-21-gui/r7-final-fluid-walls-scale2-post63c/catenoid-properties.png",
+      "sha256": "f3600a12dc0398f407be36a97a7cbd176e203db05de1acfe69c0c7c3645a313f",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        960
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-2/constraint-drop-properties-composited.png",
+      "source": "build-21-gui/r7-final-fluid-walls-scale2-post63c/constraint-drop-properties-composited.png",
+      "sha256": "e621f7d481dca9100ab58b3c7ba007d4d503b86035db2da7dc4f6ab478e01431",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        960
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-2/constraint-drop-properties.png",
+      "source": "build-21-gui/r7-final-fluid-walls-scale2-post63c/constraint-drop-properties.png",
+      "sha256": "f92da0ed970f2f75e0196d4e6d7a08fefba5d184c49e0b1c4d9128f587bf5e92",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        960
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-2/tank-boundary-properties-composited.png",
+      "source": "build-21-gui/r7-final-fluid-walls-scale2-post63c/tank-boundary-properties-composited.png",
+      "sha256": "bb451200141ddc169e51ec585d74f3712a480588c7fb7c518f9f5b64544b1d17",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2133
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        711
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-2/tank-boundary-properties.png",
+      "source": "build-21-gui/r7-final-fluid-walls-scale2-post63c/tank-boundary-properties.png",
+      "sha256": "af1bf479d324a272faf944e30dea7622c8b1c9fd84dcf5f0d702d0a3cd39e611",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2133
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        711
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-2/tank-levelset-properties-composited.png",
+      "source": "build-21-gui/r7-final-fluid-walls-scale2-post63c/tank-levelset-properties-composited.png",
+      "sha256": "948cbfa083a45c0d13d2161a0372d551f8bf9c880eeeaeb41d8706d9e1e76646",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "composited counterpart",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        960
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    },
+    {
+      "file": "R6/factor-2/tank-levelset-properties.png",
+      "source": "build-21-gui/r7-final-fluid-walls-scale2-post63c/tank-levelset-properties.png",
+      "sha256": "ee5d269da61d17ee7a1c11960c8390db28e8e8c0d39897397811e9528c25f1e0",
+      "requested_qt_scale": 2,
+      "windows_display_scale": 1.5,
+      "actual_dpr": 3.0,
+      "physical_pixels": [
+        4800,
+        2880
+      ],
+      "kind": "unchanged original full-window QWidget grab",
+      "hardware": "NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86",
+      "platform": "Windows 11 Home 10.0.26200; Qt 6.8.3; MinGW-w64 GCC 13.1.0",
+      "logged_logical_window": [
+        1600,
+        960
+      ],
+      "requested_window_geometry": "1600x960+-4000+-4000",
+      "requested_properties_dock_width": 700,
+      "actual_properties_dock_width": null,
+      "view_and_state": "Actual Front view, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring; status bar belongs to the previously applied engine model."
+    }
+  ]
+}

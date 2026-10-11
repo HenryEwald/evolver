@@ -1,0 +1,168 @@
+{
+    "angles": [
+    ],
+    "features": [
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "contact_angle": "2*atan(large_height/film_radius)*180/pi",
+                "radius": "(film_radius^2+large_height^2)/(2*large_height)",
+                "target_volume": "large_volume"
+            },
+            "distance": "",
+            "fluid": "bd5e278a-cb1e-40f2-b251-f1a956410b90",
+            "gas_model": "fixed_volume",
+            "id": "c96efd17-a805-4d7e-a894-4f3b57f8066f",
+            "kind": "spherical_cap",
+            "mesh_length": "",
+            "name": "Large bubble",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "gas",
+            "rotation_axis": {
+                "x": "0",
+                "y": "1",
+                "z": "0"
+            },
+            "rotation_degrees": "90",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        },
+        {
+            "axis_entity": -1,
+            "convex": false,
+            "dims": {
+                "contact_angle": "2*atan(small_height/film_radius)*180/pi",
+                "radius": "(film_radius^2+small_height^2)/(2*small_height)",
+                "target_volume": "small_volume"
+            },
+            "distance": "",
+            "fluid": "d2557f70-bff0-4c95-871d-a3e9f523ef29",
+            "gas_model": "fixed_volume",
+            "id": "54e651ee-e2a0-4740-b710-acdf6581039b",
+            "kind": "spherical_cap",
+            "mesh_length": "",
+            "name": "Small bubble",
+            "origin": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+            },
+            "revolve_degrees": "360",
+            "role": "gas",
+            "rotation_axis": {
+                "x": "0",
+                "y": "1",
+                "z": "0"
+            },
+            "rotation_degrees": "-90",
+            "sketch": "",
+            "suppressed": false,
+            "symmetric": false,
+            "variable_offset": ""
+        }
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "1.204",
+            "id": "e734d965-1e35-497c-a65d-fbf682a08d7f",
+            "name": "Air",
+            "source": "CRC Handbook of Chemistry and Physics",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "1.204",
+            "id": "bd5e278a-cb1e-40f2-b251-f1a956410b90",
+            "name": "Air A",
+            "source": "User supplied",
+            "tension": "50"
+        },
+        {
+            "ambient": false,
+            "density": "1.204",
+            "id": "d2557f70-bff0-4c95-871d-a3e9f523ef29",
+            "name": "Air B",
+            "source": "User supplied",
+            "tension": "50"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": false,
+        "magnitude": "9.80665"
+    },
+    "id": "31f99376-ad1b-4234-94a2-201c47e9f7dc",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.2"
+    },
+    "name": "Double bubble",
+    "parameters": [
+        {
+            "expression": "1",
+            "id": "1b9194b9-a46a-480c-9da4-719dbe120dc6",
+            "name": "large_volume",
+            "runtime": false
+        },
+        {
+            "expression": "0.6",
+            "id": "3dba890b-f49a-49f6-b625-92021cb6217b",
+            "name": "small_volume",
+            "runtime": false
+        },
+        {
+            "expression": "0.55",
+            "id": "cdf88309-adb4-417f-b3ba-f70b04469b84",
+            "name": "film_radius",
+            "runtime": false
+        },
+        {
+            "expression": "2*film_radius*sinh(asinh(3*large_volume/(pi*film_radius^3))/3)",
+            "id": "18a7abb8-b82e-4f94-8286-6a83e17e30ad",
+            "name": "large_height",
+            "runtime": false
+        },
+        {
+            "expression": "2*film_radius*sinh(asinh(3*small_volume/(pi*film_radius^3))/3)",
+            "id": "b666fc86-c591-4f47-9f7a-3c4ecbf409d8",
+            "name": "small_height",
+            "runtime": false
+        }
+    ],
+    "sketches": [
+    ],
+    "study": {
+        "iterations": 20,
+        "refinements": 1,
+        "tolerance": "1e-7"
+    },
+    "tensions": [
+        {
+            "a": "bd5e278a-cb1e-40f2-b251-f1a956410b90",
+            "b": "d2557f70-bff0-4c95-871d-a3e9f523ef29",
+            "tension": "50"
+        }
+    ],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m"
+    }
+}

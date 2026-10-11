@@ -1,0 +1,60 @@
+  3. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675
+  2. area:  5.11245608431459 energy:  5.11245608431459  scale: 0.219672
+  1. area:  5.11249312554369 energy:  5.11249312554369  scale: 0.204230
+Refining edge 1
+Refining edge 2
+Refining edge 3
+Refining edge 4
+Refining edge 5
+Refining edge 6
+Refining edge 7
+Refining edge 8
+Refining edge 9
+Refining edge 10
+Refining edge 11
+Refining edge 12
+Refining edge 13
+Refining edge 14
+Refining edge 15
+Refining edge 16
+Refining edge 17
+Refining edge 18
+Refining edge 19
+Refining edge 20
+Refining edge 21
+Refining edge 22
+Refining edge 23
+Refining edge 24
+Refining edge 25
+Refining edge 26
+Refining edge 27
+Refining edge 28
+Refining edge 29
+Refining edge 30
+Refining edge 31
+Refining edge 32
+Refining edge 33
+Refining edge 34
+Refining edge 35
+Refining edge 36
+Vertices: 50  Edges: 144  Facets: 96  Bodies: 1  Facetedges: 288
+Element memory: 47264
+    vertex size:  200 bytes;  number allocated: 186
+      edge size:   96 bytes;  number allocated: 244
+     facet size:  120 bytes;  number allocated: 196
+      body size:  400 bytes;  number allocated: 163
+ facetedge size:   40 bytes;  number allocated: 388
+quantity size:    384 bytes;  number allocated:    0
+instance size:    656 bytes;  number allocated:    0
+
+blocks in use: <n> memory in use: <n> 
+blocks free: <n> memory free: <n> 
+Heap top: <address>
+Heap size: <size>
+Physical memory size: -948535296 bytes   Virtual memory top: FFFE0000
+Session:       7 blocks,      11288 bytes 
+Permanent:    83 blocks,     330129 bytes 
+Temporary:     0 blocks,          0 bytes
+Total data memory: 90 blocks, 341417 bytes.
+  2. area:  4.92170119376928 energy:  4.92170119376928  scale: 0.257682
+  1. area:  4.91067102585045 energy:  4.91067102585045  scale: 0.197915

@@ -1,0 +1,100 @@
+// sphere.fe
+
+// Spherical tank partially filled with liquid with contact angle.
+
+SYMMETRIC_CONTENT   // natural for a sphere 
+
+parameter rad = 1.00    // sphere radius
+parameter angle = 45    // contact angle, in degrees
+
+// cosine of contact angle 
+#define  WALLT  cos(angle*pi/180)
+
+// density of body  
+#define RHO   1.0
+
+// Various expressions used in constraints
+#define wstuff (rad^2*z/(x^2 + y^2)/sqrt(x^2+y^2+z^2))
+#define gstuff (G*RHO/8*rad^4*z^4/(x^2 + y^2)*(x^2+y^2+z^2)^2)
+#define gapstuff (G*RHO*rad^4/8*z^2/(x^2+y^2+z^2)^2)
+
+constraint 1 convex   // the sphere, as wall for liquid 
+formula:    sqrt(x^2 + y^2 + z^2) = rad
+energy:
+e1:  WALLT*wstuff*y - gstuff*y + G*RHO/8*y*z^2 - gapstuff*y
+e2: -WALLT*wstuff*x + gstuff*x - G*RHO/8*x*z^2 + gapstuff*x
+e3:  0
+content:
+c1:  -rad*wstuff*y/3
+c2:   rad*wstuff*x/3
+c3:   0
+
+constraint 2    // the sphere, for display only
+formula:    sqrt(x^2 + y^2 + z^2) = rad
+
+vertices:
+1   rad  0   0   constraint 1
+2    0  rad  0   constraint 1
+3  -rad  0   0   constraint 1
+4    0 -rad  0   constraint 1
+5    0   0  rad  constraint 2 FIXED   // to show back hemisphere
+6    0   0 -rad  constraint 2 FIXED
+7    0  rad  0   constraint 2 FIXED
+8  -rad  0   0   constraint 2 FIXED
+9    0 -rad  0   constraint 2 FIXED
+
+edges:
+1    1  2     constraint 1
+2    2  3     constraint 1
+3    3  4     constraint 1
+4    4  1     constraint 1
+5    5  9     constraint 2  FIXED // to show back hemisphere
+6    9  6     constraint 2  FIXED
+7    6  7     constraint 2  FIXED
+8    7  5     constraint 2  FIXED
+9    5  8     constraint 2  FIXED
+10   9  8     constraint 2  FIXED
+11   6  8     constraint 2  FIXED
+12   7  8     constraint 2  FIXED
+
+faces:
+1    1 2 3 4
+2    5 10 -9  constraint 2 density 0 FIXED   // to show back hemisphere
+3   -10 6 11  constraint 2 density 0 FIXED
+4   -11 7 12  constraint 2 density 0 FIXED
+5    8 9 -12  constraint 2 density 0 FIXED
+
+bodies:  // start with sphere half full
+1    1    volume 2*pi*rad^3/3  volconst 2*pi*rad^3/3  density RHO
+
+read
+gogo := {  // @author 7e80b077-1b0a-4df9-944e-acf1d54e8dc8
+  g 5;  // @author ae3e9edb-bd63-4d0b-8803-6d737fc99c35
+  r;  // @author 8d9b09ef-2d98-4d4c-b6d6-927525db0824
+  g 5;  // @author 8938e76d-916d-45df-a495-10755eaf2221
+  r;  // @author 433afd13-fc69-405a-ab4b-dea10b23833c
+  g 5;  // @author 9cc86fbb-7ed3-4b5e-827b-4b9db18f704e
+  r;  // @author 11e46062-56b2-4a41-ac00-4b067bbcd3fd
+  g 10;  // @author 4b8d354c-01f2-4c12-a037-9c9e251797f4
+  conj_grad;  // @author cdbf1835-b782-4ddb-b686-61bd49bf4309
+  g 20;  // @author c429e30e-7b5d-4348-b9ab-debdb520d3a9
+}  // @author 7e80b077-1b0a-4df9-944e-acf1d54e8dc8
+
+section := {  // @author 343dcc2f-60d7-43f7-8120-47ff6916e9aa
+  thisv := 3;  // @author c852cf9f-0f65-4582-9fe8-26a95afb14a4
+  nextv := thisv;  // @author 9efb0f46-0553-4e6e-9b68-3086f9320cff
+  do {  // @author cb3a948f-a601-46ee-864e-288532ee01e4
+    printf "%9.6f %9.6f %9.6f\n", vertex[thisv].x, vertex[thisv].y, vertex[thisv].z;  // @author ed20f1dd-b4a2-4fad-8de7-3c6d61a00ee0
+    foreach vertex[thisv].edge ee do {  // @author c97cbdf9-8aa8-4185-bd24-e796314cd08c
+      if ee.x > 10*abs(ee.y) then {  // @author 5aecb73c-9585-420b-af01-3077d4a9c680
+        nextv := ee.vertex[2].id;  // @author 64d3339b-803b-4f39-837a-4149118a6bc6
+        break;  // @author ded88528-5b73-45d6-a513-8d5b8378afd1
+      };  // @author 5aecb73c-9585-420b-af01-3077d4a9c680
+    };  // @author c97cbdf9-8aa8-4185-bd24-e796314cd08c
+    if nextv == thisv then {  // @author dae947d5-ecd0-4dd3-8143-b06e3ac4e886
+      break;  // @author f82e52a2-0a7a-48f1-9e8e-247ccf504185
+    };  // @author dae947d5-ecd0-4dd3-8143-b06e3ac4e886
+    thisv := nextv;  // @author 64f4ba61-7946-41c5-83a6-072d8ccc02b7
+  } while 1;  // @author cb3a948f-a601-46ee-864e-288532ee01e4
+}  // @author 343dcc2f-60d7-43f7-8120-47ff6916e9aa
+

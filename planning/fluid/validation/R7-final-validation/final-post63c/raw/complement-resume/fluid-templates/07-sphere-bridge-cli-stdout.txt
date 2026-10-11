@@ -1,0 +1,616 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: fluid_solve := {  // @author 17aeb562-ed9a-4233-aea1-d5a8e38f1e93
+more>   refine edge where on_constraint 1;  // @author 62c47c41-4ae5-4b81-b47d-0024f13353c4
+more>   refine edge where on_constraint 3;  // @author bb7949d8-1561-43e8-bb3e-b4ae0466aa1f
+more>   go 20;  // @author 0c73fb24-5d66-4c18-b717-0865389176a2
+more>   'u';  // @author c752d143-58c7-461d-ba21-3af028858ac2
+more>   'V';  // @author 1ef628f2-cb6e-4883-8dfd-1e8452c36b4a
+more>   go 20;  // @author da27608b-e547-4323-8bf5-c48bb9d7e406
+more>   'r';  // @author 97ea704b-7723-4d95-ad33-3b8a189535ec
+more>   go 40;  // @author 18e246bb-4813-43f0-a735-2c32347b7375
+more>   { gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < 2000 and abs(gui_converge_previous - total_energy) > 1e-7 and breakflag == 0) };  // @author 333be24e-3876-4286-9fe9-a1686551dedc
+more> }  // @author 17aeb562-ed9a-4233-aea1-d5a8e38f1e93
+Enter command: 
+Enter command: procedure fluid_report ( ) {  // @author 5dd0b546-8da7-4620-b129-4f2828273e48
+more>   local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine;  // @author 1a9acffd-e157-4566-b4cf-7d682dc2dc50
+more>   contacttotal := 0;  // @author 567e1c42-9873-4cc1-acdb-f791e5fd753f
+more>   weighted := 0;  // @author 9445a539-af85-449d-8d83-e5a0b8a99e2f
+more>   sinsum := 0;  // @author b02021b9-870b-4835-a3d4-d6cee7c62c3f
+more>   amin := 180;  // @author 6a9ebb54-0bf5-42b0-b24d-22fd010837d0
+more>   amax := 0;  // @author b1b76163-5dd0-42ba-a961-31b37d2fa4ed
+more>   foreach edge ee where on_constraint 1 do {  // @author 45dc34f9-dfcd-41b1-af89-543d24e47714
+more>     foreach ee.facet ff where ff.frontbody == 1 or ff.backbody == 1 do {  // @author ec597a3c-a703-4f67-8a82-14906bf33f52
+more>       nn := sqrt(ff.x^2 + ff.y^2 + ff.z^2);  // @author 2ebd8b25-38d7-49cc-a0d8-d2ad13cae02b
+more>       if nn > 0 then {  // @author 1f7ddb1e-d653-4193-8e3c-3dbf9ed37d69
+more>         cosine := (ff.frontbody == 1 ? 1 : -1)*(ff.x*(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0)))/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))))^2+(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))))^2+(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(1.441875824822052))))^2)) + ff.y*(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(0)))/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))))^2+(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))))^2+(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(1.441875824822052))))^2)) + ff.z*(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(1.441875824822052)))/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))))^2+(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))))^2+(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(1.441875824822052))))^2)))/nn;  // @author 89f95ad3-6b43-4b4a-9719-5d3b64524a10
+more>         if cosine > 1 then {  // @author 43332468-2032-4920-a0fc-b6aceb6b9193
+more>           cosine := 1;  // @author 53972369-b0ac-4ae6-9d0e-df4d738c8d83
+more>         };  // @author 43332468-2032-4920-a0fc-b6aceb6b9193
+more>         if cosine < -1 then {  // @author 5965595a-ae5d-4321-9f13-313128a3f032
+more>           cosine := -1;  // @author 70ebde5a-f6ad-4ec2-a342-eeecaee003f9
+more>         };  // @author 5965595a-ae5d-4321-9f13-313128a3f032
+more>         ang := acos(cosine)*180/pi;  // @author a04fbaed-f061-444d-b6e0-674081845ef3
+more>         weighted += ang*ee.length;  // @author 57397069-d274-4f54-82c5-d0b8d3edb1bc
+more>         contacttotal += ee.length;  // @author 7f140847-f884-4c86-9c13-790a8fd4a4f1
+more>         sinsum += sin(ang*pi/180)*ee.length;  // @author c09dcbd6-08d2-4a7a-a32f-a7aca0881d56
+more>         if ang < amin then {  // @author 10f3629f-3787-40d3-a80d-7075419b8c61
+more>           amin := ang;  // @author f60d05a8-635b-4f22-8a30-7bda6dcc1ace
+more>         };  // @author 10f3629f-3787-40d3-a80d-7075419b8c61
+more>         if ang > amax then {  // @author 1a09766c-94ac-4640-bd08-175cb6d91d23
+more>           amax := ang;  // @author b00f4300-e430-4951-b8b3-3d98732c2182
+more>         };  // @author 1a09766c-94ac-4640-bd08-175cb6d91d23
+more>       };  // @author 1f7ddb1e-d653-4193-8e3c-3dbf9ed37d69
+more>     };  // @author ec597a3c-a703-4f67-8a82-14906bf33f52
+more>   };  // @author 45dc34f9-dfcd-41b1-af89-543d24e47714
+more>   if contacttotal > 0 then {  // @author 883631d6-4e09-4de2-98a8-b618647f48ba
+more>     printf "fluid_report wall 1 body 1 mean %.17g min %.17g max %.17g length %.17g sinlength %.17g\n", weighted/contacttotal, amin, amax, contacttotal, sinsum;  // @author 084a41ec-41e8-4269-a98d-40ca7887debc
+more>   };  // @author 883631d6-4e09-4de2-98a8-b618647f48ba
+more>   foreach vertex vv where on_constraint 1 do {  // @author 43e7bb87-dd2b-4430-9254-f99343c8dba5
+more>     printf "fluid_report vertex 1 body 1 %.17g %.17g %.17g\n", vv.x, vv.y, vv.z;  // @author 92170775-8dbc-4404-a36d-4e7c1b81bb0a
+more>   };  // @author 43e7bb87-dd2b-4430-9254-f99343c8dba5
+more>   printf "fluid_report guard 1 count %d\n", count(vertex where hit_constraint 2,1);  // @author 6aca426e-435b-4629-a924-c97041fc3246
+more>   printf "fluid_report quantity wetted_area_Water_Upper_sphere_0 %.17g\n", wetted_area_Water_Upper_sphere_0.value;  // @author 0293ef0b-e034-4959-8cb9-f46375dd7731
+more>   printf "fluid_report quantity contact_length_Water_Upper_sphere_0 %.17g\n", contact_length_Water_Upper_sphere_0.value;  // @author b1e07cb8-17b8-4cb9-af54-81188e8e0612
+more>   contacttotal := 0;  // @author 27be5637-4d68-4e41-967a-4a0d1523af6c
+more>   weighted := 0;  // @author 1641b397-e5c0-4fc0-94c0-35d4346d26e5
+more>   sinsum := 0;  // @author 0352cc0d-c43f-4acc-827c-b40e473f434e
+more>   amin := 180;  // @author 657b2dea-96eb-4cea-be67-0cd210618236
+more>   amax := 0;  // @author e63a0ddc-f4fe-4554-8825-d2bc760993d8
+more>   foreach edge ee where on_constraint 3 do {  // @author 5534bd47-2057-4227-bca0-c7953745afd6
+more>     foreach ee.facet ff where ff.frontbody == 1 or ff.backbody == 1 do {  // @author 2f9d3596-0bec-46de-899e-e835046dc862
+more>       nn := sqrt(ff.x^2 + ff.y^2 + ff.z^2);  // @author 9c1e3c36-6e9b-41cb-9eea-5ba5126da835
+more>       if nn > 0 then {  // @author 4102e2f3-cfcb-4146-baf8-cc548845f376
+more>         cosine := (ff.frontbody == 1 ? 1 : -1)*(ff.x*(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0)))/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))))^2+(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))))^2+(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(-1.441875824822052))))^2)) + ff.y*(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(0)))/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))))^2+(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))))^2+(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(-1.441875824822052))))^2)) + ff.z*(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(-1.441875824822052)))/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(0))))^2+(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(0))))^2+(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(-1.441875824822052))))^2)))/nn;  // @author 3ecea671-06c4-4660-b59f-001be679ca33
+more>         if cosine > 1 then {  // @author 0d42e3f6-9486-4661-8a45-b1a2907b0452
+more>           cosine := 1;  // @author 1029f360-f663-40ae-94c7-b407aa1307d9
+more>         };  // @author 0d42e3f6-9486-4661-8a45-b1a2907b0452
+more>         if cosine < -1 then {  // @author cc4f0eb4-2a53-4e6e-accd-32247100e295
+more>           cosine := -1;  // @author 6aa7fd82-f9c6-472a-96eb-5e73234f483f
+more>         };  // @author cc4f0eb4-2a53-4e6e-accd-32247100e295
+more>         ang := acos(cosine)*180/pi;  // @author d3761920-5484-427f-8dae-2a34d077c6b1
+more>         weighted += ang*ee.length;  // @author daaa88d4-04e1-424d-b217-a9f6daadd18b
+more>         contacttotal += ee.length;  // @author 55a7bccf-2398-47be-8af1-b45f70046692
+more>         sinsum += sin(ang*pi/180)*ee.length;  // @author 1fcc1b17-c127-4e8e-b9db-fc7719a8e730
+more>         if ang < amin then {  // @author c916bbf9-ad16-451f-8b2f-8b47b55459ab
+more>           amin := ang;  // @author eeab6e60-6ad8-49e1-8b86-c4ffefed9ada
+more>         };  // @author c916bbf9-ad16-451f-8b2f-8b47b55459ab
+more>         if ang > amax then {  // @author 4bbdefaf-c8ea-494b-a74a-0ad4bd1e90f8
+more>           amax := ang;  // @author aba0a47a-6314-4e50-82ce-6e7ae8486669
+more>         };  // @author 4bbdefaf-c8ea-494b-a74a-0ad4bd1e90f8
+more>       };  // @author 4102e2f3-cfcb-4146-baf8-cc548845f376
+more>     };  // @author 2f9d3596-0bec-46de-899e-e835046dc862
+more>   };  // @author 5534bd47-2057-4227-bca0-c7953745afd6
+more>   if contacttotal > 0 then {  // @author ae54e900-c29f-4db7-b576-ef0e7f024214
+more>     printf "fluid_report wall 3 body 1 mean %.17g min %.17g max %.17g length %.17g sinlength %.17g\n", weighted/contacttotal, amin, amax, contacttotal, sinsum;  // @author 0720265e-1c8f-4332-b699-9d095eb3e536
+more>   };  // @author ae54e900-c29f-4db7-b576-ef0e7f024214
+more>   foreach vertex vv where on_constraint 3 do {  // @author 2316dd81-f853-44d6-abe8-bfa650e5547d
+more>     printf "fluid_report vertex 3 body 1 %.17g %.17g %.17g\n", vv.x, vv.y, vv.z;  // @author 6421a753-90bb-4632-90dd-24f8d447eca7
+more>   };  // @author 2316dd81-f853-44d6-abe8-bfa650e5547d
+more>   printf "fluid_report guard 3 count %d\n", count(vertex where hit_constraint 4,1);  // @author 7955c147-8ac9-4e7d-9d82-531c7c0ea000
+more>   printf "fluid_report quantity wetted_area_Water_Lower_sphere_0 %.17g\n", wetted_area_Water_Lower_sphere_0.value;  // @author 074254db-5fd4-4d0e-8c41-1e7ff672c2b2
+more>   printf "fluid_report quantity contact_length_Water_Lower_sphere_0 %.17g\n", contact_length_Water_Lower_sphere_0.value;  // @author 6283d410-dff0-4ba4-b6df-e8f453b7d577
+more>   hmax := -1e300;  // @author 1a07f72a-bbf3-4d55-97be-7893bf7aa292
+more>   hmin := 1e300;  // @author 58546535-c8db-45dd-8f92-d6f769291fff
+more>   foreach body[1].facet ff do {  // @author 3314acd7-c70b-458c-9442-5433c0955803
+more>     foreach ff.vertex vv do {  // @author 105bc80d-d604-4014-a594-6754c06322ae
+more>       ht := -(gx*vv.x + gy*vv.y + gz*vv.z);  // @author 8efa455d-e290-4660-9fac-3acaac4ac8eb
+more>       if ht > hmax then {  // @author 6f7c41ee-fe2c-456a-9f46-d7951c268261
+more>         hmax := ht;  // @author 01e4da43-9b3b-424e-ba58-d5f4234ffcf2
+more>       };  // @author 6f7c41ee-fe2c-456a-9f46-d7951c268261
+more>       if ht < hmin then {  // @author b9bcdc9f-fb7d-415d-b68e-12b13a5da344
+more>         hmin := ht;  // @author 2934de8b-a712-4de1-91a8-2797c6e6b013
+more>       };  // @author b9bcdc9f-fb7d-415d-b68e-12b13a5da344
+more>     };  // @author 105bc80d-d604-4014-a594-6754c06322ae
+more>   };  // @author 3314acd7-c70b-458c-9442-5433c0955803
+more>   printf "fluid_report body 1 height %.17g\n", hmax-hmin;  // @author d1cda95f-eedb-4220-8eed-ef2f1f8cc04a
+more> }  // @author 5dd0b546-8da7-4620-b129-4f2828273e48
+Enter command: 
+Enter command: // <<< design read
+Enter command: /* evolver-design 1
+more> {
+more>     "angles": [
+more>         {
+more>             "degrees": "theta",
+more>             "fluid": "ff94e5cc-1ebc-44fa-bff3-3bb1fee14265",
+more>             "wall": "05fe92f4-d24d-4bf1-a6c4-cd78f3bec60a"
+more>         },
+more>         {
+more>             "degrees": "theta",
+more>             "fluid": "ff94e5cc-1ebc-44fa-bff3-3bb1fee14265",
+more>             "wall": "5b7600b0-895e-4a9e-b32a-c943d7f29651"
+more>         }
+more>     ],
+more>     "features": [
+more>         {
+more>             "axis_entity": 4,
+more>             "convex": false,
+more>             "dims": {
+more>                 "profile_index": "0"
+more>             },
+more>             "distance": "",
+more>             "fluid": "ff94e5cc-1ebc-44fa-bff3-3bb1fee14265",
+more>             "gas_model": "fixed_volume",
+more>             "id": "fa8df36a-565a-4c00-ad55-5d11105445b8",
+more>             "kind": "revolve",
+more>             "mesh_length": "",
+more>             "name": "Bridge",
+more>             "origin": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "0"
+more>             },
+more>             "revolve_degrees": "360",
+more>             "role": "liquid",
+more>             "rotation_axis": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "1"
+more>             },
+more>             "rotation_degrees": "0",
+more>             "sketch": "58fcea23-31d1-4b4e-b86a-aa8232d82972",
+more>             "suppressed": false,
+more>             "symmetric": false,
+more>             "variable_offset": ""
+more>         },
+more>         {
+more>             "axis_entity": -1,
+more>             "convex": false,
+more>             "dims": {
+more>                 "radius": "sphere_radius"
+more>             },
+more>             "distance": "",
+more>             "fluid": "ff94e5cc-1ebc-44fa-bff3-3bb1fee14265",
+more>             "gas_model": "fixed_volume",
+more>             "id": "05fe92f4-d24d-4bf1-a6c4-cd78f3bec60a",
+more>             "kind": "sphere",
+more>             "mesh_length": "",
+more>             "name": "Lower sphere",
+more>             "origin": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "-(sphere_radius+gap/2)"
+more>             },
+more>             "revolve_degrees": "360",
+more>             "role": "wall",
+more>             "rotation_axis": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "1"
+more>             },
+more>             "rotation_degrees": "0",
+more>             "sketch": "",
+more>             "suppressed": false,
+more>             "symmetric": false,
+more>             "variable_offset": ""
+more>         },
+more>         {
+more>             "axis_entity": -1,
+more>             "convex": false,
+more>             "dims": {
+more>                 "radius": "sphere_radius"
+more>             },
+more>             "distance": "",
+more>             "fluid": "ff94e5cc-1ebc-44fa-bff3-3bb1fee14265",
+more>             "gas_model": "fixed_volume",
+more>             "id": "5b7600b0-895e-4a9e-b32a-c943d7f29651",
+more>             "kind": "sphere",
+more>             "mesh_length": "",
+more>             "name": "Upper sphere",
+more>             "origin": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "sphere_radius+gap/2"
+more>             },
+more>             "revolve_degrees": "360",
+more>             "role": "wall",
+more>             "rotation_axis": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "1"
+more>             },
+more>             "rotation_degrees": "0",
+more>             "sketch": "",
+more>             "suppressed": false,
+more>             "symmetric": false,
+more>             "variable_offset": ""
+more>         }
+more>     ],
+more>     "fluids": [
+more>         {
+more>             "ambient": true,
+more>             "density": "1.204",
+more>             "id": "e1c5af26-8a80-4e6f-ac1c-b1c38b07244e",
+more>             "name": "Air",
+more>             "source": "CRC Handbook of Chemistry and Physics",
+more>             "tension": "0"
+more>         },
+more>         {
+more>             "ambient": false,
+more>             "density": "998.21",
+more>             "id": "ff94e5cc-1ebc-44fa-bff3-3bb1fee14265",
+more>             "name": "Water",
+more>             "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+more>             "tension": "72.75"
+more>         }
+more>     ],
+more>     "format_version": 1,
+more>     "gravity": {
+more>         "direction": {
+more>             "x": "0",
+more>             "y": "0",
+more>             "z": "-1"
+more>         },
+more>         "enabled": false,
+more>         "magnitude": "9.80665"
+more>     },
+more>     "id": "27771cfb-445a-4e9a-994a-79f0c121acd9",
+more>     "kind": "evolver-fluid-design",
+more>     "mesh": {
+more>         "order": "linear",
+more>         "target_length": "0.1"
+more>     },
+more>     "name": "Liquid bridge between two spheres",
+more>     "parameters": [
+more>         {
+more>             "expression": "1",
+more>             "id": "adac6b47-133d-4c03-acce-6d1aa681deb3",
+more>             "name": "sphere_radius",
+more>             "runtime": false
+more>         },
+more>         {
+more>             "expression": "0.2",
+more>             "id": "8c1ad3ad-e0ad-4a07-878b-2d59bc8198dc",
+more>             "name": "gap",
+more>             "runtime": false
+more>         },
+more>         {
+more>             "expression": "0.6",
+more>             "id": "45bb3f41-5734-427d-be73-9143e8f989be",
+more>             "name": "neck",
+more>             "runtime": false
+more>         },
+more>         {
+more>             "expression": "45",
+more>             "id": "6fa5e6c6-d84f-45c4-b9ed-768dd85c1553",
+more>             "name": "theta",
+more>             "runtime": false
+more>         }
+more>     ],
+more>     "sketches": [
+more>         {
+more>             "constraints": [
+more>                 {
+more>                     "expression": "0,0",
+more>                     "id": 0,
+more>                     "kind": "fixed",
+more>                     "refs": [
+more>                         0
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "",
+more>                     "id": 1,
+more>                     "kind": "vertical",
+more>                     "refs": [
+more>                         1
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "",
+more>                     "id": 2,
+more>                     "kind": "vertical",
+more>                     "refs": [
+more>                         3
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "",
+more>                     "id": 3,
+more>                     "kind": "vertical",
+more>                     "refs": [
+more>                         4
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "0",
+more>                     "id": 4,
+more>                     "kind": "horizontal_distance",
+more>                     "label": [
+more>                         0,
+more>                         0.15
+more>                     ],
+more>                     "refs": [
+more>                         0,
+more>                         1
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "sphere_radius+gap/2",
+more>                     "id": 5,
+more>                     "kind": "vertical_distance",
+more>                     "label": [
+more>                         0.15,
+more>                         -0.55
+more>                     ],
+more>                     "refs": [
+more>                         1,
+more>                         0
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "neck",
+more>                     "id": 6,
+more>                     "kind": "horizontal_distance",
+more>                     "label": [
+more>                         0.3,
+more>                         0.15
+more>                     ],
+more>                     "refs": [
+more>                         0,
+more>                         2
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "sphere_radius+gap/2-sqrt(sphere_radius^2-neck^2)",
+more>                     "id": 7,
+more>                     "kind": "vertical_distance",
+more>                     "label": [
+more>                         0.75,
+more>                         -0.15
+more>                     ],
+more>                     "refs": [
+more>                         2,
+more>                         0
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "0",
+more>                     "id": 8,
+more>                     "kind": "horizontal_distance",
+more>                     "label": [
+more>                         0,
+more>                         0.15
+more>                     ],
+more>                     "refs": [
+more>                         0,
+more>                         3
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "gap/2",
+more>                     "id": 9,
+more>                     "kind": "vertical_distance",
+more>                     "label": [
+more>                         0.15,
+more>                         0.05
+more>                     ],
+more>                     "refs": [
+more>                         0,
+more>                         4
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "sphere_radius+gap/2",
+more>                     "id": 10,
+more>                     "kind": "vertical_distance",
+more>                     "label": [
+more>                         0.15,
+more>                         0.55
+more>                     ],
+more>                     "refs": [
+more>                         0,
+more>                         5
+more>                     ]
+more>                 }
+more>             ],
+more>             "entities": [
+more>                 {
+more>                     "a": 2,
+more>                     "b": 3,
+more>                     "centre": 1,
+more>                     "construction": false,
+more>                     "id": 0,
+more>                     "kind": "arc",
+more>                     "radius": 1
+more>                 },
+more>                 {
+more>                     "a": 3,
+more>                     "b": 4,
+more>                     "centre": -1,
+more>                     "construction": false,
+more>                     "id": 1,
+more>                     "kind": "line",
+more>                     "radius": 0
+more>                 },
+more>                 {
+more>                     "a": 4,
+more>                     "b": 6,
+more>                     "centre": 5,
+more>                     "construction": false,
+more>                     "id": 2,
+more>                     "kind": "arc",
+more>                     "radius": 1
+more>                 },
+more>                 {
+more>                     "a": 6,
+more>                     "b": 2,
+more>                     "centre": -1,
+more>                     "construction": false,
+more>                     "id": 3,
+more>                     "kind": "line",
+more>                     "radius": 0
+more>                 },
+more>                 {
+more>                     "a": 1,
+more>                     "b": 5,
+more>                     "centre": -1,
+more>                     "construction": true,
+more>                     "id": 4,
+more>                     "kind": "line",
+more>                     "radius": 0
+more>                 }
+more>             ],
+more>             "face_feature": "",
+more>             "face_index": -1,
+more>             "id": "58fcea23-31d1-4b4e-b86a-aa8232d82972",
+more>             "name": "Sketch 1",
+more>             "offset": "0",
+more>             "plane": "xz",
+more>             "points": [
+more>                 {
+more>                     "id": 0,
+more>                     "x": 0,
+more>                     "y": 0
+more>                 },
+more>                 {
+more>                     "id": 1,
+more>                     "x": 0,
+more>                     "y": -1.1
+more>                 },
+more>                 {
+more>                     "id": 2,
+more>                     "x": 0.6,
+more>                     "y": -0.3
+more>                 },
+more>                 {
+more>                     "id": 3,
+more>                     "x": 0,
+more>                     "y": -0.10000000000000009
+more>                 },
+more>                 {
+more>                     "id": 4,
+more>                     "x": 0,
+more>                     "y": 0.1
+more>                 },
+more>                 {
+more>                     "id": 5,
+more>                     "x": 0,
+more>                     "y": 1.1
+more>                 },
+more>                 {
+more>                     "id": 6,
+more>                     "x": 0.6,
+more>                     "y": 0.30000000000000004
+more>                 }
+more>             ]
+more>         }
+more>     ],
+more>     "study": {
+more>         "iterations": 20,
+more>         "refinements": 1,
+more>         "tolerance": "1e-7"
+more>     },
+more>     "tensions": [
+more>     ],
+more>     "units": {
+more>         "density": "kg/m^3",
+more>         "force": "uN",
+more>         "length": "mm",
+more>         "pressure": "Pa",
+more>         "tension": "mN/m"
+more>     }
+more> }
+more> */
+Enter command: fluid_solve
+ 20. area:  3.91488152264820 energy: 0.832591584417832  scale: 1.00000
+ 19. area:  3.93451351406632 energy: 0.830166862692804  scale: 1.00000
+ 18. area:  3.94863055991749 energy: 0.829076450749330  scale: 0.736656
+ 17. area:  3.95393475032850 energy: 0.828234480668567  scale: 0.448423
+ 16. area:  3.96390922585316 energy: 0.827611502098445  scale: 0.681898
+ 15. area:  3.96840782214015 energy: 0.827112547841611  scale: 0.431436
+ 14. area:  3.97640002858823 energy: 0.826717621008159  scale: 0.671440
+ 13. area:  3.98009450694196 energy: 0.826398991224291  scale: 0.427016
+ 12. area:  3.98661786717348 energy: 0.826142306571843  scale: 0.670414
+ 11. area:  3.98966320639584 energy: 0.825934418894312  scale: 0.426035
+ 10. area:  3.99500482119430 energy: 0.825766021996265  scale: 0.671953
+  9. area:  3.99751272129042 energy: 0.825629376230498  scale: 0.425777
+  8. area:  4.00188605699817 energy: 0.825518446741150  scale: 0.673727
+  7. area:  4.00394716927273 energy: 0.825428307134370  scale: 0.425662
+  6. area:  4.00752546105823 energy: 0.825355022937490  scale: 0.675301
+  5. area:  4.00921642614937 energy: 0.825295396648134  scale: 0.425593
+  4. area:  4.01214250697205 energy: 0.825246853217588  scale: 0.676654
+  3. area:  4.01352783734780 energy: 0.825207305076521  scale: 0.425538
+  2. area:  4.01591825386169 energy: 0.825175073326999  scale: 0.677478
+  1. area:  4.01704918247747 energy: 0.825148816220879  scale: 0.424405
+Edges switched in equiangulation: 216
+Vertex averaging done.
+ 20. area:  4.01768121157926 energy: 0.824820689593611  scale: 0.407848
+ 19. area:  4.01931872808701 energy: 0.824802285238516  scale: 0.720241
+ 18. area:  4.02005554935176 energy: 0.824788989154999  scale: 0.312172
+ 17. area:  4.02074376209050 energy: 0.824781727881278  scale: 0.336759
+ 16. area:  4.02128309726299 energy: 0.824775359041617  scale: 0.276332
+ 15. area:  4.02189205421863 energy: 0.824769711849721  scale: 0.327637
+ 14. area:  4.02236628865278 energy: 0.824764673313283  scale: 0.270736
+ 13. area:  4.02289963996983 energy: 0.824760196852633  scale: 0.318731
+ 12. area:  4.02331612036133 energy: 0.824756198622999  scale: 0.263778
+ 11. area:  4.02378063316344 energy: 0.824752645829835  scale: 0.307769
+ 10. area:  4.02414549297275 energy: 0.824749464458605  scale: 0.255738
+  9. area:  4.02455081617839 energy: 0.824746623999638  scale: 0.296894
+  8. area:  4.02487275995320 energy: 0.824744062543526  scale: 0.248983
+  7. area:  4.02523115080559 energy: 0.824741752033483  scale: 0.289381
+  6. area:  4.02551892796559 energy: 0.824739650667378  scale: 0.244994
+  5. area:  4.02584029105401 energy: 0.824737737028521  scale: 0.285490
+  4. area:  4.02610001157039 energy: 0.824735985757905  scale: 0.243089
+  3. area:  4.02639054454833 energy: 0.824734381173156  scale: 0.283704
+  2. area:  4.02662607788735 energy: 0.824732906836770  scale: 0.242232
+  1. area:  4.02688972764182 energy: 0.824731550722849  scale: 0.282879
+Vertices: 2376  Edges: 6696  Facets: 4320  Bodies: 1  Facetedges: 12960
+Element memory: 2709904
+Total data memory: 5946923 bytes.
+ 40. area:  4.02530644342875 energy: 0.822443134311882  scale: 0.247186
+ 39. area:  4.02551072565018 energy: 0.822417256581072  scale: 0.180289
+ 38. area:  4.02585914953452 energy: 0.822411055524075  scale: 0.330151
+ 37. area:  4.02602654692883 energy: 0.822408366178779  scale: 0.201287
+ 36. area:  4.02628328352818 energy: 0.822406728899794  scale: 0.343136
+ 35. area:  4.02641439203651 energy: 0.822405595143403  scale: 0.204782
+ 34. area:  4.02661848240135 energy: 0.822404722433757  scale: 0.345016
+ 33. area:  4.02672677340000 energy: 0.822404005955970  scale: 0.203940
+ 32. area:  4.02689708274718 energy: 0.822403393901671  scale: 0.340858
+ 31. area:  4.02699054368099 energy: 0.822402851879002  scale: 0.202473
+ 30. area:  4.02713889247329 energy: 0.822402363698946  scale: 0.337575
+ 29. area:  4.02722215416297 energy: 0.822401915525154  scale: 0.201666
+ 28. area:  4.02735533285737 energy: 0.822401500385660  scale: 0.336181
+ 27. area:  4.02743106003985 energy: 0.822401112101470  scale: 0.201386
+ 26. area:  4.02755288564525 energy: 0.822400746959429  scale: 0.335788
+ 25. area:  4.02762268335182 energy: 0.822400401824904  scale: 0.201323
+ 24. area:  4.02773544011982 energy: 0.822400074462596  scale: 0.335717
+ 23. area:  4.02780035012482 energy: 0.822399763023868  scale: 0.201306
+ 22. area:  4.02790552444052 energy: 0.822399466070382  scale: 0.335639
+ 21. area:  4.02796627004631 energy: 0.822399182342453  scale: 0.201253
+ 20. area:  4.02806489533073 energy: 0.822398910894777  scale: 0.335394
+ 19. area:  4.02812200377524 energy: 0.822398650754118  scale: 0.201120
+ 18. area:  4.02821482842254 energy: 0.822398401322219  scale: 0.334869
+ 17. area:  4.02826869641954 energy: 0.822398161760334  scale: 0.200865
+ 16. area:  4.02835627334426 energy: 0.822397931745567  scale: 0.333946
+ 15. area:  4.02840720569531 energy: 0.822397710481979  scale: 0.200445
+ 14. area:  4.02848994813467 energy: 0.822397497883157  scale: 0.332506
+ 13. area:  4.02853818413781 energy: 0.822397293133560  scale: 0.199818
+ 12. area:  4.02861641129819 energy: 0.822397096349029  scale: 0.330463
+ 11. area:  4.02866214722927 energy: 0.822396906656882  scale: 0.198967
+ 10. area:  4.02873613233914 energy: 0.822396724323440  scale: 0.327835
+  9. area:  4.02877954345019 energy: 0.822396548415661  scale: 0.197925
+  8. area:  4.02884956285518 energy: 0.822396379273027  scale: 0.324821
+  7. area:  4.02889082206120 energy: 0.822396215942867  scale: 0.196795
+  6. area:  4.02895718755778 energy: 0.822396058751572  scale: 0.321772
+  5. area:  4.02899647340688 energy: 0.822395906801138  scale: 0.195718
+  4. area:  4.02905952906593 energy: 0.822395760341500  scale: 0.319061
+  3. area:  4.02909701973663 energy: 0.822395618601483  scale: 0.194813
+  2. area:  4.02915710889952 energy: 0.822395481732703  scale: 0.316919
+  1. area:  4.02919296927442 energy: 0.822395349125931  scale: 0.194135
+  1. area:  4.02925039931639 energy: 0.822395220845752  scale: 0.315387
+  1. area:  4.02928477151933 energy: 0.822395096437257  scale: 0.193671
+  1. area:  4.02933979679677 energy: 0.822394975902596  scale: 0.314374
+  1. area:  4.02937279822705 energy: 0.822394858909518  scale: 0.193379
+  1. area:  4.02942562130346 energy: 0.822394745421398  scale: 0.313745
+  1. area:  4.02945734786495 energy: 0.822394635193088  scale: 0.193207
+  1. area:  4.02950812953544 energy: 0.822394528166740  scale: 0.313377
+  1. area:  4.02953866049724 energy: 0.822394424155411  scale: 0.193116
+  1. area:  4.02958753091933 energy: 0.822394323091172  scale: 0.313178
+  1. area:  4.02961693331203 energy: 0.822394224825196  scale: 0.193076
+Edges refined: 108
+Enter command: printf "FM7_ENERGY %.17g\n",total_energy
+FM7_ENERGY 0.82239422482519586
+Enter command: q
+Enter new datafile name (none to continue, q to quit): q

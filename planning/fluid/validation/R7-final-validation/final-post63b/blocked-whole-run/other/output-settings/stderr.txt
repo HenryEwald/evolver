@@ -1,0 +1,8 @@
+WARNING 1825: Hessian not positive definite. Index: 3
+
+ERROR 3109: Command aborted due to break_after_warning.
+
+WARNING 1825: Hessian not positive definite. Index: 3
+
+WARNING 1825: Hessian not positive definite. Index: 3
+

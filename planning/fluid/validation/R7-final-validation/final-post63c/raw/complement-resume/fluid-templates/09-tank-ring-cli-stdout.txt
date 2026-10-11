@@ -1,0 +1,2525 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: fluid_solve := {  // @author 59ef593c-8dd7-4ba6-99ba-28e19a79bbf4
+more>   conj_grad off;  // @author b3b0fe14-23d7-40ff-be79-98f9a0d7e24d
+more>   refine edge where on_constraint 1;  // @author 9c52c0f4-fc16-4ec7-a183-6bc37344e056
+more>   refine edge where on_constraint 3;  // @author 097b263f-097d-4162-88b0-0782978574a7
+more>   go 20;  // @author 9b294902-cb9c-47ac-b7e5-26e864185dcd
+more>   'u';  // @author 387a8088-d20d-4ae8-8a66-6b46cf18316c
+more>   'V';  // @author 787b6bb1-996d-4add-add5-41ee065b9371
+more>   go 20;  // @author 5dc440f6-aace-4909-822d-3c7191cb796d
+more>   'r';  // @author 9cdd3088-729e-4f46-89f8-bdcd6ea9d575
+more>   go 40;  // @author 7829a05d-f802-4f25-82aa-56d840ab5b86
+more>   { gui_converge_previous := 0; gui_converge_steps := 0; do { gui_converge_previous := total_energy; g; gui_converge_steps := gui_converge_steps + 1 } while (gui_converge_steps < 2000 and abs(gui_converge_previous - total_energy) > 1e-7 and breakflag == 0) };  // @author 6f29fdf7-c113-410f-a453-d0f52e421670
+more> }  // @author 59ef593c-8dd7-4ba6-99ba-28e19a79bbf4
+Enter command: 
+Enter command: procedure fluid_report ( ) {  // @author 96470e31-5077-44e9-8030-e87ae626a75f
+more>   local contacttotal, weighted, amin, amax, ang, nn, sinsum, hmax, hmin, ht, cosine;  // @author e2432bb2-69aa-48d1-bd5f-f91bf3a23a24
+more>   contacttotal := 0;  // @author 5d82f881-8e2f-4715-bb15-cf0872910c21
+more>   weighted := 0;  // @author 8f53a521-ba82-4684-9471-cc62b4229394
+more>   sinsum := 0;  // @author 17260102-8227-41ee-877c-085c8fd92844
+more>   amin := 180;  // @author 8a2870a5-d5c4-4c9a-9b70-e24a9f80d9af
+more>   amax := 0;  // @author 3a8d1146-bb1d-4baa-b4ad-2faa64cd6d4e
+more>   foreach edge ee where on_constraint 1 do {  // @author 62868480-205a-4297-af3d-ceaa9bae36d3
+more>     foreach ee.facet ff where ff.frontbody == 1 or ff.backbody == 1 do {  // @author 1b5b6a63-7c45-46ab-ad3c-aa74fe5ba20e
+more>       nn := sqrt(ff.x^2 + ff.y^2 + ff.z^2);  // @author c9744547-8b0c-46a4-9c53-151d162b5e56
+more>       if nn > 0 then {  // @author 27177ef9-6ebc-4b07-8e5a-30b243a577a2
+more>         cosine := (ff.frontbody == 1 ? 1 : -1)*(ff.x*(5.3921453365866416e-18) + ff.y*(1) + ff.z*(0))/nn;  // @author 93fc6fe1-2f04-4158-aa76-f1111c450e09
+more>         if cosine > 1 then {  // @author b0e54b3f-c056-4720-8fdb-1ed965fcf1c8
+more>           cosine := 1;  // @author bd2f6e27-a8da-4935-921c-61e51f869342
+more>         };  // @author b0e54b3f-c056-4720-8fdb-1ed965fcf1c8
+more>         if cosine < -1 then {  // @author b8a60861-8038-424a-ac50-941c212eadb5
+more>           cosine := -1;  // @author c07b3308-2557-4faa-8f91-4d8469b61d60
+more>         };  // @author b8a60861-8038-424a-ac50-941c212eadb5
+more>         ang := acos(cosine)*180/pi;  // @author 36b67ea8-0e95-42e3-985f-e22132068cbc
+more>         weighted += ang*ee.length;  // @author ed641197-e9bb-47e5-9485-062e8d9b3182
+more>         contacttotal += ee.length;  // @author 5e6a3c7d-8345-4c3b-9be8-bbf48fb8e77b
+more>         sinsum += sin(ang*pi/180)*ee.length;  // @author ca79aa90-1a76-4d51-8300-1a25085624e3
+more>         if ang < amin then {  // @author 890f77c4-d6af-4ca6-b083-f62adb6ae972
+more>           amin := ang;  // @author 49011f22-c326-47af-a291-25239753aa00
+more>         };  // @author 890f77c4-d6af-4ca6-b083-f62adb6ae972
+more>         if ang > amax then {  // @author fded66d6-e1b1-40f4-b4b0-c9c9bedd87c7
+more>           amax := ang;  // @author 13a2539d-49fc-475a-a337-eb446929b61d
+more>         };  // @author fded66d6-e1b1-40f4-b4b0-c9c9bedd87c7
+more>       };  // @author 27177ef9-6ebc-4b07-8e5a-30b243a577a2
+more>     };  // @author 1b5b6a63-7c45-46ab-ad3c-aa74fe5ba20e
+more>   };  // @author 62868480-205a-4297-af3d-ceaa9bae36d3
+more>   if contacttotal > 0 then {  // @author 8aab17ec-4a2e-405a-bae2-a74649eec0f5
+more>     printf "fluid_report wall 1 body 1 mean %.17g min %.17g max %.17g length %.17g sinlength %.17g\n", weighted/contacttotal, amin, amax, contacttotal, sinsum;  // @author b8c6b739-e6df-4931-9227-676f2fcb038a
+more>   };  // @author 8aab17ec-4a2e-405a-bae2-a74649eec0f5
+more>   foreach vertex vv where on_constraint 1 do {  // @author f32056ab-cf4b-4bdb-89d6-f9a2af4ee36d
+more>     printf "fluid_report vertex 1 body 1 %.17g %.17g %.17g\n", vv.x, vv.y, vv.z;  // @author fd2828b7-54b6-4d84-87e7-2dff3447da52
+more>   };  // @author f32056ab-cf4b-4bdb-89d6-f9a2af4ee36d
+more>   printf "fluid_report guard 1 count %d\n", count(vertex where hit_constraint 2,1);  // @author 2b520717-f4af-4e09-af5f-a7797aebf208
+more>   printf "fluid_report quantity wetted_area_Water_Tank_0 %.17g\n", wetted_area_Water_Tank_0.value;  // @author 53662009-2abe-4eb0-bd3e-28c9572cc5a9
+more>   printf "fluid_report quantity contact_length_Water_Tank_0 %.17g\n", contact_length_Water_Tank_0.value;  // @author 0e75358d-35aa-4058-82f9-71464ac649bb
+more>   printf "fluid_report quantity pressure_height_Water_Tank_0 %.17g\n", pressure_height_Water_Tank_0.value;  // @author d1b95a24-a24e-4b6e-ab9f-2f3305ba5eac
+more>   contacttotal := 0;  // @author ce04ba6b-8895-4538-a387-0d27dae47131
+more>   weighted := 0;  // @author 3f6aeb7f-d677-4d80-bc72-84be22fe17fe
+more>   sinsum := 0;  // @author d429401c-d128-411a-a461-02b5218b451e
+more>   amin := 180;  // @author 6371e56e-54a2-4dd9-bc1b-71cf083f4a87
+more>   amax := 0;  // @author dd45edf2-deba-4249-8456-e48ebc3be500
+more>   foreach edge ee where on_constraint 3 do {  // @author a447e2df-c42e-4b92-acd0-be34b42cce31
+more>     foreach ee.facet ff where ff.frontbody == 1 or ff.backbody == 1 do {  // @author fd1b775e-a82b-4f58-aa9b-e908ae92e53f
+more>       nn := sqrt(ff.x^2 + ff.y^2 + ff.z^2);  // @author 3829829b-957b-4f1a-b45e-7d38f5858235
+more>       if nn > 0 then {  // @author bdb277ba-02e4-45b5-826c-b730cda7cdcc
+more>         cosine := (ff.frontbody == 1 ? 1 : -1)*(ff.x*(-((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*-2.4891844484930406e-46)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*-2.4891844484930406e-46))^2+(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*1))^2+(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*0))^2)) + ff.y*(-((((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*1)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*-2.4891844484930406e-46))^2+(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*1))^2+(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*0))^2)) + ff.z*(-((((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*0)/sqrt((((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*-2.4891844484930406e-46))^2+(((((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*1))^2+(((((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))-(((((ee.vertex[1].x+ee.vertex[2].x)/2)-(-2.0219816272526372e-45))*-2.4891844484930406e-46+(((ee.vertex[1].y+ee.vertex[2].y)/2)-(-1.0906052151560499e-17))*1+(((ee.vertex[1].z+ee.vertex[2].z)/2)-(0))*0))*0))^2)))/nn;  // @author d7418ff3-c250-4391-b6f6-41fa299af61d
+more>         if cosine > 1 then {  // @author 7f218c80-c7ad-431e-ae15-aadfac0a36e8
+more>           cosine := 1;  // @author 8e76c994-5720-40e9-87a0-0c5d459fea3d
+more>         };  // @author 7f218c80-c7ad-431e-ae15-aadfac0a36e8
+more>         if cosine < -1 then {  // @author fa327a4c-0bfd-4f4e-86d5-f540f47ff088
+more>           cosine := -1;  // @author 40c93b9a-1cd6-408b-82b7-169cde24e9a5
+more>         };  // @author fa327a4c-0bfd-4f4e-86d5-f540f47ff088
+more>         ang := acos(cosine)*180/pi;  // @author b0483784-ea96-40dc-a2a4-708e48278108
+more>         weighted += ang*ee.length;  // @author 41204374-1690-4173-9fb8-b803688eeed4
+more>         contacttotal += ee.length;  // @author ade13077-454d-4e5a-8cfe-018bcc90d63c
+more>         sinsum += sin(ang*pi/180)*ee.length;  // @author ecff8126-e470-4e7a-ab93-26f94936d643
+more>         if ang < amin then {  // @author c23880bc-a08a-4ef4-bb64-277a4aa372b5
+more>           amin := ang;  // @author 962161ff-99ee-4635-8a68-a99ecdf7f2b1
+more>         };  // @author c23880bc-a08a-4ef4-bb64-277a4aa372b5
+more>         if ang > amax then {  // @author 2efda198-c81a-40e5-b447-0fd8bd98539c
+more>           amax := ang;  // @author f5586333-6ca1-4e46-8247-b870a3af3978
+more>         };  // @author 2efda198-c81a-40e5-b447-0fd8bd98539c
+more>       };  // @author bdb277ba-02e4-45b5-826c-b730cda7cdcc
+more>     };  // @author fd1b775e-a82b-4f58-aa9b-e908ae92e53f
+more>   };  // @author a447e2df-c42e-4b92-acd0-be34b42cce31
+more>   if contacttotal > 0 then {  // @author 15c7d6e0-11a7-4015-9a40-37668696d45f
+more>     printf "fluid_report wall 3 body 1 mean %.17g min %.17g max %.17g length %.17g sinlength %.17g\n", weighted/contacttotal, amin, amax, contacttotal, sinsum;  // @author 7e831ea2-150e-4d73-b91b-c6dfb046a270
+more>   };  // @author 15c7d6e0-11a7-4015-9a40-37668696d45f
+more>   foreach vertex vv where on_constraint 3 do {  // @author 0cc26545-eecb-4370-9d57-b5390bffd2c6
+more>     printf "fluid_report vertex 3 body 1 %.17g %.17g %.17g\n", vv.x, vv.y, vv.z;  // @author ab32f4af-7d0d-42e2-9e1f-4657b09f248b
+more>   };  // @author 0cc26545-eecb-4370-9d57-b5390bffd2c6
+more>   printf "fluid_report guard 3 count %d\n", count(vertex where hit_constraint 4,1);  // @author 42fcf182-bc6a-4217-9761-81e4bd386814
+more>   printf "fluid_report quantity wetted_area_Water_Tank_1 %.17g\n", wetted_area_Water_Tank_1.value;  // @author 5be59d86-a80b-4fcc-a9a7-249a10a842ba
+more>   printf "fluid_report quantity contact_length_Water_Tank_1 %.17g\n", contact_length_Water_Tank_1.value;  // @author 68c85c1f-9076-4a67-862f-9e6c8806a68c
+more>   hmax := -1e300;  // @author bebed3f9-1c00-4431-b8d8-00d516fc68fc
+more>   hmin := 1e300;  // @author 2c4a9b5d-64b0-4d13-bb84-a8625939a22b
+more>   foreach body[1].facet ff do {  // @author 23f6313f-2a28-493c-8b9b-6692261c0994
+more>     foreach ff.vertex vv do {  // @author 33a618a6-4279-4844-989e-f4d1686b0407
+more>       ht := -(gx*vv.x + gy*vv.y + gz*vv.z);  // @author 9cd4a3c9-271a-490a-a867-9d6ae1d1bc0d
+more>       if ht > hmax then {  // @author 5897fd45-2fd9-49e9-959f-b00c0279d0d1
+more>         hmax := ht;  // @author 143604a2-befc-4ba3-97ab-252ec704e006
+more>       };  // @author 5897fd45-2fd9-49e9-959f-b00c0279d0d1
+more>       if ht < hmin then {  // @author f54c2aa2-aef2-462e-9f47-88645e721591
+more>         hmin := ht;  // @author 7312bd5a-c9b9-41bb-9516-016901d8a2b8
+more>       };  // @author f54c2aa2-aef2-462e-9f47-88645e721591
+more>     };  // @author 33a618a6-4279-4844-989e-f4d1686b0407
+more>   };  // @author 23f6313f-2a28-493c-8b9b-6692261c0994
+more>   printf "fluid_report body 1 height %.17g\n", hmax-hmin;  // @author 12724844-3ef3-4c04-9dda-8bb1b7fc15d8
+more> }  // @author 96470e31-5077-44e9-8030-e87ae626a75f
+Enter command: 
+Enter command: // <<< design read
+Enter command: /* evolver-design 1
+more> {
+more>     "angles": [
+more>         {
+more>             "degrees": "theta",
+more>             "fluid": "746d114a-f0d2-4024-a1d4-71cdf3bb31a3",
+more>             "wall": "47d497c6-0404-4187-a436-21062fb79849"
+more>         }
+more>     ],
+more>     "features": [
+more>         {
+more>             "axis_entity": 3,
+more>             "convex": false,
+more>             "dims": {
+more>                 "profile_index": "0",
+more>                 "target_volume": "ring_volume"
+more>             },
+more>             "distance": "",
+more>             "fluid": "746d114a-f0d2-4024-a1d4-71cdf3bb31a3",
+more>             "gas_model": "fixed_volume",
+more>             "id": "2d20d9cc-ad94-4a4a-859a-85a3d880865d",
+more>             "kind": "revolve",
+more>             "mesh_length": "",
+more>             "name": "Ring liquid",
+more>             "origin": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "0"
+more>             },
+more>             "revolve_degrees": "360",
+more>             "role": "liquid",
+more>             "rotation_axis": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "1"
+more>             },
+more>             "rotation_degrees": "0",
+more>             "sketch": "70d4c48c-df8d-4a36-a38b-161851b095ea",
+more>             "suppressed": false,
+more>             "symmetric": false,
+more>             "variable_offset": ""
+more>         },
+more>         {
+more>             "axis_entity": -1,
+more>             "convex": true,
+more>             "dims": {
+more>                 "height": "2*tank_radius",
+more>                 "radius": "tank_radius",
+more>                 "wall": "0.1*tank_radius"
+more>             },
+more>             "distance": "",
+more>             "fluid": "",
+more>             "gas_model": "fixed_volume",
+more>             "id": "47d497c6-0404-4187-a436-21062fb79849",
+more>             "kind": "cylinder_tank",
+more>             "mesh_length": "",
+more>             "name": "Tank",
+more>             "origin": {
+more>                 "x": "0",
+more>                 "y": "0",
+more>                 "z": "0"
+more>             },
+more>             "revolve_degrees": "360",
+more>             "role": "wall",
+more>             "rotation_axis": {
+more>                 "x": "1",
+more>                 "y": "0",
+more>                 "z": "0"
+more>             },
+more>             "rotation_degrees": "-90",
+more>             "sketch": "",
+more>             "suppressed": false,
+more>             "symmetric": false,
+more>             "variable_offset": ""
+more>         }
+more>     ],
+more>     "fluids": [
+more>         {
+more>             "ambient": true,
+more>             "density": "1.204",
+more>             "id": "35bf64a2-6d25-47b1-bdaa-85a7c056a0f3",
+more>             "name": "Air",
+more>             "source": "CRC Handbook of Chemistry and Physics",
+more>             "tension": "0"
+more>         },
+more>         {
+more>             "ambient": false,
+more>             "density": "998.21",
+more>             "id": "746d114a-f0d2-4024-a1d4-71cdf3bb31a3",
+more>             "name": "Water",
+more>             "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+more>             "tension": "72.75"
+more>         }
+more>     ],
+more>     "format_version": 1,
+more>     "gravity": {
+more>         "direction": {
+more>             "x": "0",
+more>             "y": "0",
+more>             "z": "-1"
+more>         },
+more>         "enabled": true,
+more>         "magnitude": "9.80665"
+more>     },
+more>     "id": "eb345aab-63d4-4e81-aed9-9d505350475a",
+more>     "kind": "evolver-fluid-design",
+more>     "mesh": {
+more>         "order": "linear",
+more>         "target_length": "0.39"
+more>     },
+more>     "name": "Liquid ring in a cylindrical tank",
+more>     "parameters": [
+more>         {
+more>             "expression": "1000*sqrt(0.07275/((998.21-1.204)*9.80665))",
+more>             "id": "df1d422a-cf0f-4c83-a092-724a7899717b",
+more>             "name": "tank_radius",
+more>             "runtime": false
+more>         },
+more>         {
+more>             "expression": "0.6*tank_radius^3",
+more>             "id": "6673bf18-8dcb-480b-a52a-4363930000e0",
+more>             "name": "ring_volume",
+more>             "runtime": false
+more>         },
+more>         {
+more>             "expression": "45",
+more>             "id": "01f3f37b-3468-47f9-8be4-c5bb24c7b844",
+more>             "name": "theta",
+more>             "runtime": false
+more>         }
+more>     ],
+more>     "sketches": [
+more>         {
+more>             "constraints": [
+more>                 {
+more>                     "expression": "0,0",
+more>                     "id": 0,
+more>                     "kind": "fixed",
+more>                     "refs": [
+more>                         0
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "",
+more>                     "id": 1,
+more>                     "kind": "horizontal",
+more>                     "refs": [
+more>                         0
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "",
+more>                     "id": 2,
+more>                     "kind": "vertical",
+more>                     "refs": [
+more>                         1
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "",
+more>                     "id": 3,
+more>                     "kind": "vertical",
+more>                     "refs": [
+more>                         3
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "tank_radius*sqrt(0.5)",
+more>                     "id": 4,
+more>                     "kind": "horizontal_distance",
+more>                     "label": [
+more>                         0.95,
+more>                         0.2
+more>                     ],
+more>                     "refs": [
+more>                         0,
+more>                         1
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "0",
+more>                     "id": 5,
+more>                     "kind": "vertical_distance",
+more>                     "label": [
+more>                         2.1,
+more>                         0
+more>                     ],
+more>                     "refs": [
+more>                         0,
+more>                         1
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "tank_radius",
+more>                     "id": 6,
+more>                     "kind": "horizontal_distance",
+more>                     "label": [
+more>                         1.35,
+more>                         0.2
+more>                     ],
+more>                     "refs": [
+more>                         0,
+more>                         2
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "tank_radius/2",
+more>                     "id": 7,
+more>                     "kind": "vertical_distance",
+more>                     "label": [
+more>                         2.9000000000000004,
+more>                         0.7
+more>                     ],
+more>                     "refs": [
+more>                         0,
+more>                         3
+more>                     ]
+more>                 },
+more>                 {
+more>                     "expression": "tank_radius",
+more>                     "id": 8,
+more>                     "kind": "vertical_distance",
+more>                     "label": [
+more>                         0.2,
+more>                         1.35
+more>                     ],
+more>                     "refs": [
+more>                         0,
+more>                         4
+more>                     ]
+more>                 }
+more>             ],
+more>             "entities": [
+more>                 {
+more>                     "a": 1,
+more>                     "b": 2,
+more>                     "centre": -1,
+more>                     "construction": false,
+more>                     "id": 0,
+more>                     "kind": "line",
+more>                     "radius": 0
+more>                 },
+more>                 {
+more>                     "a": 2,
+more>                     "b": 3,
+more>                     "centre": -1,
+more>                     "construction": false,
+more>                     "id": 1,
+more>                     "kind": "line",
+more>                     "radius": 0
+more>                 },
+more>                 {
+more>                     "a": 3,
+more>                     "b": 1,
+more>                     "centre": -1,
+more>                     "construction": false,
+more>                     "id": 2,
+more>                     "kind": "line",
+more>                     "radius": 0
+more>                 },
+more>                 {
+more>                     "a": 0,
+more>                     "b": 4,
+more>                     "centre": -1,
+more>                     "construction": true,
+more>                     "id": 3,
+more>                     "kind": "line",
+more>                     "radius": 0
+more>                 }
+more>             ],
+more>             "face_feature": "",
+more>             "face_index": -1,
+more>             "id": "70d4c48c-df8d-4a36-a38b-161851b095ea",
+more>             "name": "Sketch 1",
+more>             "offset": "0",
+more>             "plane": "xy",
+more>             "points": [
+more>                 {
+more>                     "id": 0,
+more>                     "x": -5.515494808454186e-45,
+more>                     "y": -2.974916943453848e-17
+more>                 },
+more>                 {
+more>                     "id": 1,
+more>                     "x": 1.9288225610419263,
+more>                     "y": -4.190534952237783e-17
+more>                 },
+more>                 {
+more>                     "id": 2,
+more>                     "x": 2.727767025236699,
+more>                     "y": -4.621337418896717e-17
+more>                 },
+more>                 {
+more>                     "id": 3,
+more>                     "x": 2.727767025236699,
+more>                     "y": 1.3638835126183495
+more>                 },
+more>                 {
+more>                     "id": 4,
+more>                     "x": -6.194486334287318e-45,
+more>                     "y": 2.727767025236699
+more>                 }
+more>             ]
+more>         }
+more>     ],
+more>     "study": {
+more>         "iterations": 20,
+more>         "refinements": 1,
+more>         "tolerance": "1e-7"
+more>     },
+more>     "tensions": [
+more>     ],
+more>     "units": {
+more>         "density": "kg/m^3",
+more>         "force": "uN",
+more>         "length": "mm",
+more>         "pressure": "Pa",
+more>         "tension": "mN/m"
+more>     }
+more> }
+more> */
+Enter command: fluid_solve
+Conjugate gradient now OFF. (was off)
+ 20. area:  3.18662213619079 energy:  1.99352831079584  scale: 1.00000
+ 19. area:  3.17114335552318 energy:  1.92445993628036  scale: 0.313664
+ 18. area:  3.15785028578798 energy:  1.88657016752135  scale: 0.211166
+ 17. area:  3.16925402252953 energy:  1.86680078887000  scale: 0.303127
+ 16. area:  3.17391597865459 energy:  1.85134110252928  scale: 0.239593
+ 15. area:  3.18406379358528 energy:  1.83895353378879  scale: 0.294059
+ 14. area:  3.18955168106620 energy:  1.82788939578540  scale: 0.248461
+ 13. area:  3.19783746147217 energy:  1.81834419581451  scale: 0.287031
+ 12. area:  3.20290771209454 energy:  1.80955500827543  scale: 0.249614
+ 11. area:  3.20986795735333 energy:  1.80180166959910  scale: 0.281409
+ 10. area:  3.21440118370192 energy:  1.79456924256722  scale: 0.248148
+  9. area:  3.22035026018724 energy:  1.78810745183820  scale: 0.276966
+  8. area:  3.22433734611424 energy:  1.78201997526435  scale: 0.245703
+  7. area:  3.22945088163879 energy:  1.77652567605399  scale: 0.273462
+  6. area:  3.23290691272101 energy:  1.77130531902561  scale: 0.242903
+  5. area:  3.23730021775560 energy:  1.76655233665176  scale: 0.270626
+  4. area:  3.24025447586688 energy:  1.76200297329333  scale: 0.239997
+  3. area:  3.24401468882130 energy:  1.75782939874486  scale: 0.268201
+  2. area:  3.24650501766235 energy:  1.75380925229380  scale: 0.237083
+  1. area:  3.24970425800028 energy:  1.75009677039494  scale: 0.266008
+Edges switched in equiangulation: 273
+Vertex averaging done.
+ 20. area:  3.25211236358908 energy:  1.74589227670188  scale: 0.287290
+ 19. area:  3.25412143312353 energy:  1.74222341192631  scale: 0.249108
+ 18. area:  3.25682483748179 energy:  1.73883846044181  scale: 0.283913
+ 17. area:  3.25843002341525 energy:  1.73554511272862  scale: 0.245872
+ 16. area:  3.26061933914351 energy:  1.73248497127080  scale: 0.280165
+ 15. area:  3.26186612471935 energy:  1.72949299599538  scale: 0.242615
+ 14. area:  3.26362039050097 energy:  1.72669827436152  scale: 0.276870
+ 13. area:  3.26455247314948 energy:  1.72395509739667  scale: 0.239365
+ 12. area:  3.26593312571880 energy:  1.72138144343906  scale: 0.273846
+ 11. area:  3.26659051614064 energy:  1.71884691421807  scale: 0.236173
+ 10. area:  3.26764808767012 energy:  1.71645996238277  scale: 0.271001
+  9. area:  3.26806668060522 energy:  1.71410270584815  scale: 0.233066
+  8. area:  3.26884404291340 energy:  1.71187536371708  scale: 0.268283
+  7. area:  3.26905568537120 energy:  1.70967048555757  scale: 0.230056
+  6. area:  3.26958976971894 energy:  1.70758110057765  scale: 0.265664
+  5. area:  3.26962252746968 energy:  1.70550858939882  scale: 0.227149
+  4. area:  3.26994538959883 energy:  1.70353964408413  scale: 0.263127
+  3. area:  3.26982389212997 energy:  1.70158322223690  scale: 0.224344
+  2. area:  3.26996346557990 energy:  1.69972038414178  scale: 0.260661
+  1. area:  3.26970926962782 energy:  1.69786666529432  scale: 0.221638
+Vertices: 2016  Edges: 5544  Facets: 3528  Bodies: 1  Facetedges: 10584
+Element memory: 2330896
+Total data memory: 4278327 bytes.
+ 40. area:  3.26970113634594 energy:  1.69679473259957  scale: 0.105395
+ 39. area:  3.26939399806160 energy:  1.69632833579707  scale: 0.100458
+ 38. area:  3.26923353947341 energy:  1.69596376048051  scale: 0.120937
+ 37. area:  3.26908322194044 energy:  1.69563228272801  scale: 0.107500
+ 36. area:  3.26897754382873 energy:  1.69531199191097  scale: 0.122058
+ 35. area:  3.26885339556913 energy:  1.69499709173325  scale: 0.109279
+ 34. area:  3.26876018503803 energy:  1.69468579918255  scale: 0.121167
+ 33. area:  3.26864774160990 energy:  1.69437712022137  scale: 0.110387
+ 32. area:  3.26856015567883 energy:  1.69407076601513  scale: 0.120241
+ 31. area:  3.26845516265660 energy:  1.69376645332035  scale: 0.111293
+ 30. area:  3.26837052312011 energy:  1.69346398728261  scale: 0.119427
+ 29. area:  3.26827062040472 energy:  1.69316335087938  scale: 0.112059
+ 28. area:  3.26818739880863 energy:  1.69286429400460  scale: 0.118718
+ 27. area:  3.26809099365605 energy:  1.69256696226421  scale: 0.112705
+ 26. area:  3.26800821191857 energy:  1.69227103721106  scale: 0.118094
+ 25. area:  3.26791415961222 energy:  1.69197678043825  scale: 0.113244
+ 24. area:  3.26783116556779 energy:  1.69168381487844  scale: 0.117531
+ 23. area:  3.26773862321616 energy:  1.69139248990949  scale: 0.113682
+ 22. area:  3.26765497698626 energy:  1.69110238518004  scale: 0.117006
+ 21. area:  3.26756332144341 energy:  1.69081392084982  scale: 0.114018
+ 20. area:  3.26747873250939 energy:  1.69052665269467  scale: 0.116489
+ 19. area:  3.26738751375951 energy:  1.69024106622617  scale: 0.114236
+ 18. area:  3.26730181056370 energy:  1.68995672113305  scale: 0.115930
+ 17. area:  3.26721073420872 energy:  1.68967417961291  scale: 0.114285
+ 16. area:  3.26712386467148 energy:  1.68939305043120  scale: 0.115236
+ 15. area:  3.26703280874511 energy:  1.68911400878235  scale: 0.114044
+ 14. area:  3.26694488042195 energy:  1.68883678208244  scale: 0.114231
+ 13. area:  3.26685395399811 energy:  1.68856221278102  scale: 0.113283
+ 12. area:  3.26676531486735 energy:  1.68829020664465  scale: 0.112636
+ 11. area:  3.26667492376652 energy:  1.68802175312852  scale: 0.111697
+ 10. area:  3.26658620185534 energy:  1.68775682776054  scale: 0.110237
+  9. area:  3.26649694045480 energy:  1.68749625779082  scale: 0.109247
+  8. area:  3.26640879586779 energy:  1.68723969364380  scale: 0.107354
+  7. area:  3.26632094841817 energy:  1.68698734177801  scale: 0.106608
+  6. area:  3.26623351440664 energy:  1.68673838311193  scale: 0.104903
+  5. area:  3.26614661629390 energy:  1.68649252383871  scale: 0.104670
+  4. area:  3.26605938571878 energy:  1.68624894159215  scale: 0.103432
+  3. area:  3.26597258664020 energy:  1.68600731774370  scale: 0.103606
+  2. area:  3.26588495219767 energy:  1.68576714573746  scale: 0.102751
+  1. area:  3.26579759054539 energy:  1.68552824166845  scale: 0.103100
+  1. area:  3.26570917783285 energy:  1.68529036937615  scale: 0.102489
+  1. area:  3.26562089845950 energy:  1.68505343249889  scale: 0.102860
+  1. area:  3.26553153510773 energy:  1.68481734745785  scale: 0.102408
+  1. area:  3.26544218190274 energy:  1.68458205227031  scale: 0.102729
+  1. area:  3.26535180127002 energy:  1.68434754037110  scale: 0.102392
+  1. area:  3.26526132065113 energy:  1.68411375991857  scale: 0.102638
+  1. area:  3.26516990508132 energy:  1.68388074280652  scale: 0.102388
+  1. area:  3.26507829431832 energy:  1.68364843981067  scale: 0.102552
+  1. area:  3.26498585022938 energy:  1.68341690183484  scale: 0.102370
+  1. area:  3.26489313272056 energy:  1.68318608110900  scale: 0.102458
+  1. area:  3.26479968026658 energy:  1.68295603707892  scale: 0.102328
+  1. area:  3.26470589341165 energy:  1.68272672396718  scale: 0.102345
+  1. area:  3.26461146171089 energy:  1.68249820375629  scale: 0.102255
+  1. area:  3.26451665043491 energy:  1.68227043324165  scale: 0.102210
+  1. area:  3.26442127479026 energy:  1.68204347343764  scale: 0.102150
+  1. area:  3.26432548775443 energy:  1.68181728389806  scale: 0.102051
+  1. area:  3.26422920762817 energy:  1.68159192270689  scale: 0.102012
+  1. area:  3.26413249485879 energy:  1.68136735196699  scale: 0.101866
+  1. area:  3.26403535219749 energy:  1.68114362582890  scale: 0.101845
+  1. area:  3.26393776351686 energy:  1.68092070846378  scale: 0.101658
+  1. area:  3.26383980126987 energy:  1.68069864962348  scale: 0.101649
+  1. area:  3.26374138515655 energy:  1.68047741492380  scale: 0.101426
+  1. area:  3.26364264588473 energy:  1.68025704948127  scale: 0.101427
+  1. area:  3.26354344849931 energy:  1.68003751969165  scale: 0.101174
+  1. area:  3.26344397299717 energy:  1.67981886583887  scale: 0.101185
+  1. area:  3.26334403720894 energy:  1.67960105447366  scale: 0.100906
+  1. area:  3.26324386312049 energy:  1.67938412082721  scale: 0.100927
+  1. area:  3.26314322749766 energy:  1.67916803110150  scale: 0.100627
+  1. area:  3.26304238800818 energy:  1.67895281528118  scale: 0.100657
+  1. area:  3.26294108587691 energy:  1.67873843892441  scale: 0.100342
+  1. area:  3.26283960866560 energy:  1.67852492671692  scale: 0.100383
+  1. area:  3.26273766745103 energy:  1.67831224356402  scale: 0.100057
+  1. area:  3.26263557413574 energy:  1.67810040904960  scale: 0.100109
+  1. area:  3.26253301520604 energy:  1.67788938773651  scale: 0.0997764
+  1. area:  3.26243032145618 energy:  1.67767919459788  scale: 0.0998399
+  1. area:  3.26232716059259 energy:  1.67746979444336  scale: 0.0995061
+  1. area:  3.26222387693739 energy:  1.67726119837525  scale: 0.0995809
+  1. area:  3.26212012538206 energy:  1.67705337220496  scale: 0.0992491
+  1. area:  3.26201625856293 energy:  1.67684632404015  scale: 0.0993341
+  1. area:  3.26191192444288 energy:  1.67664002146367  scale: 0.0990073
+  1. area:  3.26180747903621 energy:  1.67643447046855  scale: 0.0991008
+  1. area:  3.26170256888736 energy:  1.67622964104939  scale: 0.0987809
+  1. area:  3.26159754889497 energy:  1.67602553786244  scale: 0.0988808
+  1. area:  3.26149206903345 energy:  1.67582213372897  scale: 0.0985690
+  1. area:  3.26138647920307 energy:  1.67561943258478  scale: 0.0986731
+  1. area:  3.26128043677742 energy:  1.67541741023238  scale: 0.0983699
+  1. area:  3.26117428352245 energy:  1.67521607032922  scale: 0.0984759
+  1. area:  3.26106768718371 energy:  1.67501539157193  scale: 0.0981811
+  1. area:  3.26096097907597 energy:  1.67481537762341  scale: 0.0982871
+  1. area:  3.26085383928313 energy:  1.67461600979951  scale: 0.0980004
+  1. area:  3.26074658716570 energy:  1.67441729192149  scale: 0.0981046
+  1. area:  3.26063891618994 energy:  1.67421920752983  scale: 0.0978253
+  1. area:  3.26053113299392 energy:  1.67402176065300  scale: 0.0979265
+  1. area:  3.26042294469916 energy:  1.67382493660723  scale: 0.0976539
+  1. area:  3.26031464505478 energy:  1.67362873959630  scale: 0.0977514
+  1. area:  3.26020595452861 energy:  1.67343315626245  scale: 0.0974848
+  1. area:  3.26009715425236 energy:  1.67323819089038  scale: 0.0975782
+  1. area:  3.25998797734713 energy:  1.67304383103539  scale: 0.0973168
+  1. area:  3.25987869287137 energy:  1.67285008092479  scale: 0.0974062
+  1. area:  3.25976904570447 energy:  1.67265692867258  scale: 0.0971497
+  1. area:  3.25965929350185 energy:  1.67246437828598  scale: 0.0972351
+  1. area:  3.25954919195384 energy:  1.67227241815076  scale: 0.0969834
+  1. area:  3.25943898799668 energy:  1.67208105188863  scale: 0.0970653
+  1. area:  3.25932844724139 energy:  1.67189026793893  scale: 0.0968183
+  1. area:  3.25921780653019 energy:  1.67170006939230  scale: 0.0968973
+  1. area:  3.25910684062855 energy:  1.67151044458763  scale: 0.0966553
+  1. area:  3.25899577681587 energy:  1.67132139597879  scale: 0.0967320
+  1. area:  3.25888439840128 energy:  1.67113291170944  scale: 0.0964953
+  1. area:  3.25877292353308 energy:  1.67094499354541  scale: 0.0965703
+  1. area:  3.25866114361102 energy:  1.67075762939329  scale: 0.0963395
+  1. area:  3.25854926799801 energy:  1.67057082034097  scale: 0.0964134
+  1. area:  3.25843709587341 energy:  1.67038455406328  scale: 0.0961891
+  1. area:  3.25832482809540 energy:  1.67019883103886  scale: 0.0962624
+  1. area:  3.25821227142926 energy:  1.67001363875761  scale: 0.0960449
+  1. area:  3.25809961846440 energy:  1.66982897720487  scale: 0.0961180
+  1. area:  3.25798668344706 energy:  1.66964483376652  scale: 0.0959080
+  1. area:  3.25787365090578 energy:  1.66946120808203  scale: 0.0959812
+  1. area:  3.25776034252392 energy:  1.66927808753883  scale: 0.0957789
+  1. area:  3.25764693495893 energy:  1.66909547159065  scale: 0.0958523
+  1. area:  3.25753325732431 energy:  1.66891334774696  scale: 0.0956580
+  1. area:  3.25741947858318 energy:  1.66873171543044  scale: 0.0957316
+  1. area:  3.25730543528783 energy:  1.66855056239709  scale: 0.0955452
+  1. area:  3.25719128887436 energy:  1.66836988817445  scale: 0.0956188
+  1. area:  3.25707688334015 energy:  1.66818968088325  scale: 0.0954404
+  1. area:  3.25696237275497 energy:  1.66800994026386  scale: 0.0955138
+  1. area:  3.25684760855039 energy:  1.66783065490517  scale: 0.0953431
+  1. area:  3.25673273758770 energy:  1.66765182483652  scale: 0.0954159
+  1. area:  3.25661761869328 energy:  1.66747343919797  scale: 0.0952525
+  1. area:  3.25650239168013 energy:  1.66729549835269  scale: 0.0953244
+  1. area:  3.25638692269267 energy:  1.66711799205085  scale: 0.0951680
+  1. area:  3.25627134466402 energy:  1.66694092100679  scale: 0.0952385
+  1. area:  3.25615553093786 energy:  1.66676427561538  scale: 0.0950886
+  1. area:  3.25603960774851 energy:  1.66658805693656  scale: 0.0951573
+  1. area:  3.25592345547682 energy:  1.66641225602204  scale: 0.0950134
+  1. area:  3.25580719385622 energy:  1.66623687425487  scale: 0.0950799
+  1. area:  3.25569071010049 energy:  1.66606190333592  scale: 0.0949414
+  1. area:  3.25557411765876 energy:  1.66588734493739  scale: 0.0950054
+  1. area:  3.25545731033587 energy:  1.66571319138592  scale: 0.0948719
+  1. area:  3.25534039553139 energy:  1.66553944460188  scale: 0.0949331
+  1. area:  3.25522327336798 energy:  1.66536609750275  scale: 0.0948039
+  1. area:  3.25510604544654 energy:  1.66519315221277  scale: 0.0948620
+  1. area:  3.25498861790995 energy:  1.66502060219744  scale: 0.0947368
+  1. area:  3.25487108682437 energy:  1.66484844974025  scale: 0.0947916
+  1. area:  3.25475336403888 energy:  1.66467668880772  scale: 0.0946699
+  1. area:  3.25463554035742 energy:  1.66450532179923  scale: 0.0947212
+  1. area:  3.25451753301165 energy:  1.66433434313342  scale: 0.0946025
+  1. area:  3.25439942782092 energy:  1.66416375528562  scale: 0.0946503
+  1. area:  3.25428114707245 energy:  1.66399355307739  scale: 0.0945342
+  1. area:  3.25416277187931 energy:  1.66382373902388  scale: 0.0945785
+  1. area:  3.25404422925999 energy:  1.66365430830236  scale: 0.0944645
+  1. area:  3.25392559589705 energy:  1.66348526343598  scale: 0.0945053
+  1. area:  3.25380680322185 energy:  1.66331659991239  scale: 0.0943933
+  1. area:  3.25368792375717 energy:  1.66314832023561  scale: 0.0944305
+  1. area:  3.25356889303844 energy:  1.66298042016142  scale: 0.0943201
+  1. area:  3.25344977969247 energy:  1.66281290215224  scale: 0.0943539
+  1. area:  3.25333052306089 energy:  1.66264576219236  scale: 0.0942448
+  1. area:  3.25321118812995 energy:  1.66247900268456  scale: 0.0942752
+  1. area:  3.25309171776233 energy:  1.66231261980515  scale: 0.0941672
+  1. area:  3.25297217355004 energy:  1.66214661588347  scale: 0.0941944
+  1. area:  3.25285250160456 energy:  1.66198098725414  scale: 0.0940873
+  1. area:  3.25273276036026 energy:  1.66181573616281  scale: 0.0941115
+  1. area:  3.25261289891864 energy:  1.66165085907178  scale: 0.0940051
+  1. area:  3.25249297278338 energy:  1.66148635813610  scale: 0.0940263
+  1. area:  3.25237293379996 energy:  1.66132222991748  scale: 0.0939205
+  1. area:  3.25225283475870 energy:  1.66115847647648  scale: 0.0939389
+  1. area:  3.25213263001603 energy:  1.66099509444858  scale: 0.0938335
+  1. area:  3.25201236985664 energy:  1.66083208579831  scale: 0.0938494
+  1. area:  3.25189201092734 energy:  1.66066944721198  scale: 0.0937443
+  1. area:  3.25177160120535 energy:  1.66050718055805  scale: 0.0937579
+  1. area:  3.25165109941912 energy:  1.66034528255313  scale: 0.0936530
+  1. area:  3.25153055142829 energy:  1.66018375497170  scale: 0.0936643
+  1. area:  3.25140991784509 energy:  1.66002259454221  scale: 0.0935595
+  1. area:  3.25128924259338 energy:  1.65986180294840  scale: 0.0935689
+  1. area:  3.25116848798149 energy:  1.65970137691452  scale: 0.0934642
+  1. area:  3.25104769617246 energy:  1.65954131803790  scale: 0.0934718
+  1. area:  3.25092683099190 energy:  1.65938162302448  scale: 0.0933671
+  1. area:  3.25080593301159 energy:  1.65922229339078  scale: 0.0933731
+  1. area:  3.25068496740306 energy:  1.65906332581233  scale: 0.0932683
+  1. area:  3.25056397331267 energy:  1.65890472173129  scale: 0.0932730
+  1. area:  3.25044291709218 energy:  1.65874647778264  scale: 0.0931682
+  1. area:  3.25032183662703 energy:  1.65858859534148  scale: 0.0931716
+  1. area:  3.25020069928673 energy:  1.65843107099398  scale: 0.0930667
+  1. area:  3.25007954186248 energy:  1.65827390605662  scale: 0.0930691
+  1. area:  3.24995833257921 energy:  1.65811709706027  scale: 0.0929641
+  1. area:  3.24983710730668 energy:  1.65796064527195  scale: 0.0929658
+  1. area:  3.24971583495918 energy:  1.65780454716306  scale: 0.0928606
+  1. area:  3.24959455067072 energy:  1.65764880396114  scale: 0.0928617
+  1. area:  3.24947322386825 energy:  1.65749341207610  scale: 0.0927563
+  1. area:  3.24935188915954 energy:  1.65733837270703  scale: 0.0927570
+  1. area:  3.24923051628608 energy:  1.65718368220305  scale: 0.0926515
+  1. area:  3.24910913958100 energy:  1.65702934174705  scale: 0.0926519
+  1. area:  3.24898772886173 energy:  1.65687534763156  scale: 0.0925462
+  1. area:  3.24886631851440 energy:  1.65672170103744  scale: 0.0925466
+  1. area:  3.24874487811587 energy:  1.65656839820939  scale: 0.0924407
+  1. area:  3.24862344257745 energy:  1.65641544034413  scale: 0.0924412
+  1. area:  3.24850198076059 energy:  1.65626282365443  scale: 0.0923350
+  1. area:  3.24838052887097 energy:  1.65611054937815  scale: 0.0923357
+  1. area:  3.24825905422457 energy:  1.65595861372396  scale: 0.0922293
+  1. area:  3.24813759577592 energy:  1.65580701801113  scale: 0.0922304
+  1. area:  3.24801611754223 energy:  1.65565575849606  scale: 0.0921238
+  1. area:  3.24789466455492 energy:  1.65550483665345  scale: 0.0921254
+  1. area:  3.24777319282026 energy:  1.65535424889209  scale: 0.0920185
+  1. area:  3.24765176329134 energy:  1.65520399699868  scale: 0.0920206
+  1. area:  3.24753030658813 energy:  1.65505407777500  scale: 0.0919134
+  1. area:  3.24740894140989 energy:  1.65490449371501  scale: 0.0919161
+  1. area:  3.24728747481383 energy:  1.65475524276124  scale: 0.0918082
+  1. area:  3.24716638116949 energy:  1.65460633061693  scale: 0.0918100
+  1. area:  3.24704436441518 energy:  1.65445778649107  scale: 0.0916717
+  1. area:  3.24692732254694 energy:  1.65431054880881  scale: 0.0909048
+  1. area:  3.24681851878578 energy:  1.65419073953784  scale: 0.0768406
+  1. area:  3.24686661351320 energy:  1.65413502439658  scale: 0.0638977
+  1. area:  3.24675044374064 energy:  1.65401739101153  scale: 0.0606225
+  1. area:  3.24680835380223 energy:  1.65395019136041  scale: 0.0715408
+  1. area:  3.24665021612586 energy:  1.65379069720010  scale: 0.0819927
+  1. area:  3.24665853322693 energy:  1.65367213279353  scale: 0.103456
+  1. area:  3.24655635231394 energy:  1.65350679730967  scale: 0.111146
+  1. area:  3.24643758828753 energy:  1.65332163840586  scale: 0.108277
+  1. area:  3.24635137113869 energy:  1.65318914693554  scale: 0.0891121
+  1. area:  3.24625691239502 energy:  1.65302753828896  scale: 0.0906408
+  1. area:  3.24621340618793 energy:  1.65288699616333  scale: 0.120073
+  1. area:  3.24604745546492 energy:  1.65268645326229  scale: 0.111433
+  1. area:  3.24590625830613 energy:  1.65253099344056  scale: 0.0859233
+  1. area:  3.24590139477193 energy:  1.65240920724404  scale: 0.101733
+  1. area:  3.24567430804995 energy:  1.65220593454267  scale: 0.110923
+  1. area:  3.24565194601350 energy:  1.65206580492810  scale: 0.110989
+  1. area:  3.24543217889079 energy:  1.65188465575420  scale: 0.0823934
+  1. area:  3.24539163323617 energy:  1.65176255028770  scale: 0.0975174
+  1. area:  3.24522924951607 energy:  1.65161386247756  scale: 0.0799801
+  1. area:  3.24515476634143 energy:  1.65148578745636  scale: 0.0897636
+  1. area:  3.24504041004436 energy:  1.65135185689034  scale: 0.0869653
+  1. area:  3.24492408718694 energy:  1.65121425611829  scale: 0.0812092
+  1. area:  3.24483918562329 energy:  1.65109333275453  scale: 0.0858966
+  1. area:  3.24472345272047 energy:  1.65096313141822  scale: 0.0764932
+  1. area:  3.24463570297928 energy:  1.65084603291065  scale: 0.0797124
+  1. area:  3.24454346500015 energy:  1.65072844914514  scale: 0.0776856
+  1. area:  3.24444461668504 energy:  1.65061100487911  scale: 0.0729624
+  1. area:  3.24436124685791 energy:  1.65049999509809  scale: 0.0746066
+  1. area:  3.24427453084451 energy:  1.65039360770779  scale: 0.0716019
+  1. area:  3.24419057855593 energy:  1.65028133506146  scale: 0.0722311
+  1. area:  3.24409961262748 energy:  1.65017581969240  scale: 0.0670021
+  1. area:  3.24402415251089 energy:  1.65007896183376  scale: 0.0631701
+  1. area:  3.24395905141243 energy:  1.64999315429042  scale: 0.0607181
+  1. area:  3.24388766609749 energy:  1.64990116992305  scale: 0.0588591
+  1. area:  3.24382062629391 energy:  1.64981092589063  scale: 0.0602971
+  1. area:  3.24374292529762 energy:  1.64971983279317  scale: 0.0584278
+  1. area:  3.24367599255699 energy:  1.64963361979183  scale: 0.0538670
+  1. area:  3.24360050819730 energy:  1.64955299924516  scale: 0.0532501
+  1. area:  3.24355424376794 energy:  1.64947695800959  scale: 0.0530059
+  1. area:  3.24347240437739 energy:  1.64939702783069  scale: 0.0481850
+  1. area:  3.24343161412893 energy:  1.64932703574191  scale: 0.0521645
+  1. area:  3.24335824448784 energy:  1.64925188151203  scale: 0.0436533
+  1. area:  3.24330847325650 energy:  1.64918550169201  scale: 0.0481128
+  1. area:  3.24326091432302 energy:  1.64912032285280  scale: 0.0430638
+  1. area:  3.24319517331306 energy:  1.64905412498055  scale: 0.0402386
+  1. area:  3.24316058931288 energy:  1.64899501281460  scale: 0.0439330
+  1. area:  3.24309829129475 energy:  1.64893285192179  scale: 0.0362065
+  1. area:  3.24306086999242 energy:  1.64887838434546  scale: 0.0400697
+  1. area:  3.24301724046030 energy:  1.64882474771370  scale: 0.0344589
+  1. area:  3.24296938332501 energy:  1.64876983685865  scale: 0.0356971
+  1. area:  3.24293178030474 energy:  1.64871923780792  scale: 0.0341671
+  1. area:  3.24288800641488 energy:  1.64866954271775  scale: 0.0322040
+  1. area:  3.24285032455338 energy:  1.64862211849058  scale: 0.0318447
+  1. area:  3.24281345069498 energy:  1.64857698449932  scale: 0.0304647
+  1. area:  3.24277656040225 energy:  1.64853348794298  scale: 0.0282851
+  1. area:  3.24274692054071 energy:  1.64849284800573  scale: 0.0299749
+  1. area:  3.24271175735403 energy:  1.64844835350106  scale: 0.0276794
+  1. area:  3.24267439961495 energy:  1.64840821631985  scale: 0.0263709
+  1. area:  3.24264775925679 energy:  1.64836983652106  scale: 0.0260880
+  1. area:  3.24261186720211 energy:  1.64833270489690  scale: 0.0240779
+  1. area:  3.24259104861629 energy:  1.64829855472210  scale: 0.0245485
+  1. area:  3.24255575178212 energy:  1.64826378245999  scale: 0.0215398
+  1. area:  3.24253774439249 energy:  1.64823188465478  scale: 0.0243465
+  1. area:  3.24250382376012 energy:  1.64819676849695  scale: 0.0209169
+  1. area:  3.24248111099537 energy:  1.64816524473428  scale: 0.0218310
+  1. area:  3.24245397966596 energy:  1.64813502821651  scale: 0.0197102
+  1. area:  3.24243330590335 energy:  1.64810625307801  scale: 0.0198443
+  1. area:  3.24240789999920 energy:  1.64807815769598  scale: 0.0186108
+  1. area:  3.24238915223044 energy:  1.64805118770634  scale: 0.0183990
+  1. area:  3.24236485780280 energy:  1.64802472710564  scale: 0.0177320
+  1. area:  3.24234781181225 energy:  1.64799913545606  scale: 0.0174389
+  1. area:  3.24232402381239 energy:  1.64797398041296  scale: 0.0165630
+  1. area:  3.24230821446492 energy:  1.64795016258899  scale: 0.0166014
+  1. area:  3.24228715905543 energy:  1.64792671065969  scale: 0.0154942
+  1. area:  3.24227073862600 energy:  1.64790432621133  scale: 0.0151796
+  1. area:  3.24225435238098 energy:  1.64788371862604  scale: 0.0146175
+  1. area:  3.24223772368876 energy:  1.64786191029919  scale: 0.0143972
+  1. area:  3.24222056498427 energy:  1.64784123572611  scale: 0.0138963
+  1. area:  3.24220606478340 energy:  1.64782121873404  scale: 0.0136161
+  1. area:  3.24218957481341 energy:  1.64780186830182  scale: 0.0131816
+  1. area:  3.24217658920460 energy:  1.64778301378954  scale: 0.0128302
+  1. area:  3.24216024879741 energy:  1.64776448584004  scale: 0.0124276
+  1. area:  3.24214845266857 energy:  1.64774675912964  scale: 0.0123631
+  1. area:  3.24213311813304 energy:  1.64772910136650  scale: 0.0117838
+  1. area:  3.24212135574689 energy:  1.64771205887033  scale: 0.0118284
+  1. area:  3.24210734884107 energy:  1.64769528768017  scale: 0.0112954
+  1. area:  3.24209576071383 energy:  1.64767898208130  scale: 0.0112391
+  1. area:  3.24208286027563 energy:  1.64766308758201  scale: 0.0107957
+  1. area:  3.24207173809767 energy:  1.64764769686662  scale: 0.0106005
+  1. area:  3.24206035362620 energy:  1.64763278168743  scale: 0.0104211
+  1. area:  3.24204915449405 energy:  1.64761751447748  scale: 0.0102223
+  1. area:  3.24203733113699 energy:  1.64760282832752  scale: 0.0100398
+  1. area:  3.24202758594238 energy:  1.64758859533599  scale: 0.00987399
+  1. area:  3.24201598215697 energy:  1.64757446429117  scale: 0.00954777
+  1. area:  3.24200656879416 energy:  1.64756074471226  scale: 0.00955366
+  1. area:  3.24199565822858 energy:  1.64754715939294  scale: 0.00923601
+  1. area:  3.24198639695954 energy:  1.64753385176297  scale: 0.00921499
+  1. area:  3.24197593542040 energy:  1.64752073339617  scale: 0.00894616
+  1. area:  3.24196711643809 energy:  1.64750793133179  scale: 0.00890802
+  1. area:  3.24195707516254 energy:  1.64749523867529  scale: 0.00861646
+  1. area:  3.24194836954702 energy:  1.64748287594648  scale: 0.00858874
+  1. area:  3.24193914941141 energy:  1.64747071974738  scale: 0.00841487
+  1. area:  3.24193050279434 energy:  1.64745855427473  scale: 0.00832425
+  1. area:  3.24192124018760 energy:  1.64744665154710  scale: 0.00817907
+  1. area:  3.24191325647015 energy:  1.64743499676324  scale: 0.00811106
+  1. area:  3.24190416137867 energy:  1.64742340592152  scale: 0.00792322
+  1. area:  3.24189638667378 energy:  1.64741203745455  scale: 0.00791288
+  1. area:  3.24188756097303 energy:  1.64740074304281  scale: 0.00774029
+  1. area:  3.24188001802003 energy:  1.64738966113158  scale: 0.00773443
+  1. area:  3.24187142223517 energy:  1.64737861892174  scale: 0.00753101
+  1. area:  3.24186396849201 energy:  1.64736782427705  scale: 0.00753719
+  1. area:  3.24185587821832 energy:  1.64735712909224  scale: 0.00737264
+  1. area:  3.24184841873762 energy:  1.64734652232069  scale: 0.00733238
+  1. area:  3.24184052149818 energy:  1.64733605823506  scale: 0.00722967
+  1. area:  3.24183337215521 energy:  1.64732571864336  scale: 0.00719624
+  1. area:  3.24182554055361 energy:  1.64731545238496  scale: 0.00706578
+  1. area:  3.24181863813291 energy:  1.64730534606444  scale: 0.00705105
+  1. area:  3.24181092618164 energy:  1.64729526878885  scale: 0.00693423
+  1. area:  3.24180419118058 energy:  1.64728535049344  scale: 0.00693884
+  1. area:  3.24179662474126 energy:  1.64727544125981  scale: 0.00679862
+  1. area:  3.24178995407432 energy:  1.64726570520770  scale: 0.00681023
+  1. area:  3.24178267653147 energy:  1.64725601433367  scale: 0.00667971
+  1. area:  3.24177601545282 energy:  1.64724643089521  scale: 0.00667529
+  1. area:  3.24176894828523 energy:  1.64723692674135  scale: 0.00658075
+  1. area:  3.24176244454182 energy:  1.64722750459220  scale: 0.00657348
+  1. area:  3.24175542146727 energy:  1.64721813191628  scale: 0.00647695
+  1. area:  3.24174912449855 energy:  1.64720888168473  scale: 0.00647553
+  1. area:  3.24174216022668 energy:  1.64719963137441  scale: 0.00638025
+  1. area:  3.24173596967987 energy:  1.64719051067486  scale: 0.00639465
+  1. area:  3.24172912663788 energy:  1.64718138580628  scale: 0.00629003
+  1. area:  3.24172297124691 energy:  1.64717238634551  scale: 0.00630252
+  1. area:  3.24171631480534 energy:  1.64716341150976  scale: 0.00620500
+  1. area:  3.24171018758969 energy:  1.64715452709114  scale: 0.00621267
+  1. area:  3.24170367919969 energy:  1.64714568613981  scale: 0.00613019
+  1. area:  3.24169765961376 energy:  1.64713691668927  scale: 0.00613958
+  1. area:  3.24169119168079 energy:  1.64712817002706  scale: 0.00605793
+  1. area:  3.24168531618901 energy:  1.64711951966827  scale: 0.00607171
+  1. area:  3.24167888563119 energy:  1.64711085699836  scale: 0.00598984
+  1. area:  3.24167308292847 energy:  1.64710229912375  scale: 0.00600993
+  1. area:  3.24166674113505 energy:  1.64709372927715  scale: 0.00592738
+  1. area:  3.24166096423572 energy:  1.64708525809518  scale: 0.00594336
+  1. area:  3.24165475103645 energy:  1.64707679531801  scale: 0.00586567
+  1. area:  3.24164899991501 energy:  1.64706840850351  scale: 0.00588052
+  1. area:  3.24164288949212 energy:  1.64706004209961  scale: 0.00580921
+  1. area:  3.24163721445802 energy:  1.64705174047361  scale: 0.00582723
+  1. area:  3.24163113906822 energy:  1.64704344437376  scale: 0.00575597
+  1. area:  3.24162556074723 energy:  1.64703522694841  scale: 0.00577786
+  1. area:  3.24161951240409 energy:  1.64702699242280  scale: 0.00570682
+  1. area:  3.24161398651428 energy:  1.64701884369260  scale: 0.00573109
+  1. area:  3.24160800171600 energy:  1.64701067862466  scale: 0.00566065
+  1. area:  3.24160249450924 energy:  1.64700259378278  scale: 0.00568239
+  1. area:  3.24159659921930 energy:  1.64699450727787  scale: 0.00561513
+  1. area:  3.24159111596167 energy:  1.64698648580531  scale: 0.00563697
+  1. area:  3.24158528834655 energy:  1.64697846920819  scale: 0.00557218
+  1. area:  3.24157986219464 energy:  1.64697051230011  scale: 0.00559675
+  1. area:  3.24157406040221 energy:  1.64696254898271  scale: 0.00553238
+  1. area:  3.24156870040563 energy:  1.64695465391327  scale: 0.00555921
+  1. area:  3.24156292105258 energy:  1.64694673842574  scale: 0.00549557
+  1. area:  3.24155759705526 energy:  1.64693889570585  scale: 0.00552325
+  1. area:  3.24155186713812 energy:  1.64693103438426  scale: 0.00546015
+  1. area:  3.24154655642007 energy:  1.64692324033881  scale: 0.00548681
+  1. area:  3.24154089063133 energy:  1.64691543826927  scale: 0.00542537
+  1. area:  3.24153560138226 energy:  1.64690769326877  scale: 0.00545238
+  1. area:  3.24152998028542 energy:  1.64689994332547  scale: 0.00539243
+  1. area:  3.24152473495344 energy:  1.64689224883924  scale: 0.00542089
+  1. area:  3.24151913653367 energy:  1.64688454043502  scale: 0.00536158
+  1. area:  3.24151392450256 energy:  1.64687689396917  scale: 0.00539077
+  1. area:  3.24150840221986 energy:  1.64686923354110  scale: 0.00532250
+  1. area:  3.24150314365793 energy:  1.64686183794907  scale: 0.00519830
+  1. area:  3.24149965795550 energy:  1.64685505193908  scale: 0.00513165
+  1. area:  3.24149297611158 energy:  1.64684675461084  scale: 0.00559742
+  1. area:  3.24148835883657 energy:  1.64683945892810  scale: 0.00510589
+  1. area:  3.24148279944557 energy:  1.64683187604207  scale: 0.00513939
+  1. area:  3.24147727331028 energy:  1.64682443085833  scale: 0.00524507
+  1. area:  3.24147280219082 energy:  1.64681717134155  scale: 0.00524115
+  1. area:  3.24146691808393 energy:  1.64680960463045  scale: 0.00511161
+  1. area:  3.24146206056537 energy:  1.64680227936156  scale: 0.00524079
+  1. area:  3.24145682203487 energy:  1.64679491692787  scale: 0.00514205
+  1. area:  3.24145156575910 energy:  1.64678751109725  scale: 0.00516539
+  1. area:  3.24144644328465 energy:  1.64678020756968  scale: 0.00515486
+  1. area:  3.24144139094747 energy:  1.64677287168031  scale: 0.00514915
+  1. area:  3.24143600811355 energy:  1.64676552141144  scale: 0.00511734
+  1. area:  3.24143116155781 energy:  1.64675826681270  scale: 0.00515737
+  1. area:  3.24142579463884 energy:  1.64675092653557  scale: 0.00507940
+  1. area:  3.24142076114133 energy:  1.64674375084029  scale: 0.00505769
+  1. area:  3.24141695655212 energy:  1.64673710088863  scale: 0.00492269
+  1. area:  3.24141067267559 energy:  1.64672938312450  scale: 0.00514386
+  1. area:  3.24140627204414 energy:  1.64672236525531  scale: 0.00499844
+  1. area:  3.24140109042120 energy:  1.64671525562773  scale: 0.00494550
+  1. area:  3.24139599148771 energy:  1.64670815244141  scale: 0.00495446
+  1. area:  3.24139131811465 energy:  1.64670118666371  scale: 0.00498517
+  1. area:  3.24138617189234 energy:  1.64669408001254  scale: 0.00489782
+  1. area:  3.24138122854241 energy:  1.64668708256022  scale: 0.00495403
+  1. area:  3.24137649056210 energy:  1.64668011161113  scale: 0.00488612
+  1. area:  3.24137127662150 energy:  1.64667314471301  scale: 0.00484591
+  1. area:  3.24136692419298 energy:  1.64666636387443  scale: 0.00485865
+  1. area:  3.24136164253184 energy:  1.64665940171747  scale: 0.00479437
+  1. area:  3.24135713676353 energy:  1.64665259729784  scale: 0.00482147
+  1. area:  3.24135216943946 energy:  1.64664578751829  scale: 0.00478265
+  1. area:  3.24134757576669 energy:  1.64663901732550  scale: 0.00475334
+  1. area:  3.24134266354784 energy:  1.64663226143730  scale: 0.00475052
+  1. area:  3.24133814144613 energy:  1.64662554595834  scale: 0.00472909
+  1. area:  3.24133322277049 energy:  1.64661880819571  scale: 0.00472394
+  1. area:  3.24132871298063 energy:  1.64661212485364  scale: 0.00470240
+  1. area:  3.24132381635638 energy:  1.64660546854921  scale: 0.00466431
+  1. area:  3.24131962801310 energy:  1.64659894090490  scale: 0.00460736
+  1. area:  3.24131449246692 energy:  1.64659246031409  scale: 0.00452141
+  1. area:  3.24131114608778 energy:  1.64658616460167  scale: 0.00457315
+  1. area:  3.24130566658806 energy:  1.64657941650484  scale: 0.00462667
+  1. area:  3.24130170391382 energy:  1.64657308965548  scale: 0.00448506
+  1. area:  3.24129683603302 energy:  1.64656664579016  scale: 0.00447471
+  1. area:  3.24129258925399 energy:  1.64656029024249  scale: 0.00450755
+  1. area:  3.24128803402703 energy:  1.64655392867351  scale: 0.00448751
+  1. area:  3.24128362739840 energy:  1.64654754238555  scale: 0.00446507
+  1. area:  3.24127904303167 energy:  1.64654120200504  scale: 0.00447452
+  1. area:  3.24127481908121 energy:  1.64653488888862  scale: 0.00445148
+  1. area:  3.24127009513205 energy:  1.64652854559851  scale: 0.00444431
+  1. area:  3.24126601431394 energy:  1.64652228870484  scale: 0.00443961
+  1. area:  3.24126127799391 energy:  1.64651598312999  scale: 0.00441100
+  1. area:  3.24125734042466 energy:  1.64650980173115  scale: 0.00437894
+  1. area:  3.24125252854100 energy:  1.64650363019064  scale: 0.00430935
+  1. area:  3.24124907822528 energy:  1.64649759904405  scale: 0.00433944
+  1. area:  3.24124403389928 energy:  1.64649126009149  scale: 0.00439031
+  1. area:  3.24124024164391 energy:  1.64648521244568  scale: 0.00429832
+  1. area:  3.24123557070063 energy:  1.64647907269223  scale: 0.00427143
+  1. area:  3.24123160716354 energy:  1.64647301818680  scale: 0.00430283
+  1. area:  3.24122711873938 energy:  1.64646692810734  scale: 0.00428508
+  1. area:  3.24122306374368 energy:  1.64646086208214  scale: 0.00427682
+  1. area:  3.24121859290130 energy:  1.64645478995511  scale: 0.00427921
+  1. area:  3.24121460999130 energy:  1.64644875246481  scale: 0.00426451
+  1. area:  3.24121005318652 energy:  1.64644271003453  scale: 0.00423251
+  1. area:  3.24120636396713 energy:  1.64643679013961  scale: 0.00421213
+  1. area:  3.24120159245640 energy:  1.64643076086487  scale: 0.00419222
+  1. area:  3.24119810602520 energy:  1.64642489748631  scale: 0.00420226
+  1. area:  3.24119338335494 energy:  1.64641888874961  scale: 0.00418363
+  1. area:  3.24118968343564 energy:  1.64641302912699  scale: 0.00417370
+  1. area:  3.24118520335736 energy:  1.64640712134394  scale: 0.00413914
+  1. area:  3.24118140747209 energy:  1.64640126347161  scale: 0.00415566
+  1. area:  3.24117696710747 energy:  1.64639537028062  scale: 0.00413883
+  1. area:  3.24117319293407 energy:  1.64638953165920  scale: 0.00414117
+  1. area:  3.24116872579562 energy:  1.64638366039731  scale: 0.00410944
+  1. area:  3.24116506682182 energy:  1.64637787809710  scale: 0.00411468
+  1. area:  3.24116053731373 energy:  1.64637203787479  scale: 0.00407746
+  1. area:  3.24115700564938 energy:  1.64636631058425  scale: 0.00409188
+  1. area:  3.24115246939634 energy:  1.64636048424388  scale: 0.00406933
+  1. area:  3.24114888404616 energy:  1.64635477382257  scale: 0.00407411
+  1. area:  3.24114446172462 energy:  1.64634900494595  scale: 0.00403828
+  1. area:  3.24114082143415 energy:  1.64634330480633  scale: 0.00405767
+  1. area:  3.24113643971887 energy:  1.64633755738796  scale: 0.00402848
+  1. area:  3.24113281211150 energy:  1.64633187602925  scale: 0.00404268
+  1. area:  3.24112841954755 energy:  1.64632614916935  scale: 0.00400709
+  1. area:  3.24112486363002 energy:  1.64632050803576  scale: 0.00402314
+  1. area:  3.24112044785381 energy:  1.64631480118905  scale: 0.00398930
+  1. area:  3.24111693889817 energy:  1.64630919321865  scale: 0.00400561
+  1. area:  3.24111255086893 energy:  1.64630351227760  scale: 0.00397493
+  1. area:  3.24110901508443 energy:  1.64629792101807  scale: 0.00398947
+  1. area:  3.24110468616001 energy:  1.64629227316289  scale: 0.00395763
+  1. area:  3.24110113253195 energy:  1.64628669557888  scale: 0.00397534
+  1. area:  3.24109682016336 energy:  1.64628106641644  scale: 0.00394454
+  1. area:  3.24109329239276 energy:  1.64627551041794  scale: 0.00396223
+  1. area:  3.24108897009722 energy:  1.64626989761140  scale: 0.00392877
+  1. area:  3.24108548626085 energy:  1.64626437042082  scale: 0.00394756
+  1. area:  3.24108116457816 energy:  1.64625877534312  scale: 0.00391580
+  1. area:  3.24107769230317 energy:  1.64625326954846  scale: 0.00393353
+  1. area:  3.24107340391004 energy:  1.64624769843429  scale: 0.00390284
+  1. area:  3.24106991578023 energy:  1.64624220693595  scale: 0.00391999
+  1. area:  3.24106566031210 energy:  1.64623665853416  scale: 0.00389011
+  1. area:  3.24106217322731 energy:  1.64623118236161  scale: 0.00390767
+  1. area:  3.24105792397289 energy:  1.64622564996211  scale: 0.00387797
+  1. area:  3.24105446247467 energy:  1.64622019419678  scale: 0.00389601
+  1. area:  3.24105020986843 energy:  1.64621467647202  scale: 0.00386562
+  1. area:  3.24104677285215 energy:  1.64620924179265  scale: 0.00388431
+  1. area:  3.24104253060608 energy:  1.64620374077855  scale: 0.00385444
+  1. area:  3.24103909607884 energy:  1.64619832225499  scale: 0.00387274
+  1. area:  3.24103487914369 energy:  1.64619284064250  scale: 0.00384328
+  1. area:  3.24103143922121 energy:  1.64618743572994  scale: 0.00386123
+  1. area:  3.24102724152089 energy:  1.64618197159823  scale: 0.00383255
+  1. area:  3.24102380893879 energy:  1.64617658203495  scale: 0.00385020
+  1. area:  3.24101961728076 energy:  1.64617113267364  scale: 0.00382188
+  1. area:  3.24101620287153 energy:  1.64616576074172  scale: 0.00383966
+  1. area:  3.24101201531749 energy:  1.64616032575101  scale: 0.00381139
+  1. area:  3.24100861457462 energy:  1.64615497049330  scale: 0.00382951
+  1. area:  3.24100443907049 energy:  1.64614955088614  scale: 0.00380127
+  1. area:  3.24100104163325 energy:  1.64614420978760  scale: 0.00381947
+  1. area:  3.24099688284991 energy:  1.64613880597900  scale: 0.00379135
+  1. area:  3.24099348744493 energy:  1.64613347836242  scale: 0.00380939
+  1. area:  3.24098934162590 energy:  1.64612808933494  scale: 0.00378171
+  1. area:  3.24098595421439 energy:  1.64612277628795  scale: 0.00379939
+  1. area:  3.24098181728494 energy:  1.64611740139844  scale: 0.00377215
+  1. area:  3.24097844082134 energy:  1.64611210357973  scale: 0.00378966
+  1. area:  3.24097431377118 energy:  1.64610674291037  scale: 0.00376267
+  1. area:  3.24097094500030 energy:  1.64610145953752  scale: 0.00378026
+  1. area:  3.24096683149501 energy:  1.64609611321479  scale: 0.00375326
+  1. area:  3.24096346592102 energy:  1.64609084342066  scale: 0.00377099
+  1. area:  3.24095936961524 energy:  1.64608551115212  scale: 0.00374392
+  1. area:  3.24095600163650 energy:  1.64608025522687  scale: 0.00376139
+  1. area:  3.24095193635391 energy:  1.64607493772995  scale: 0.00373352
+  1. area:  3.24094853464170 energy:  1.64606970081021  scale: 0.00374489
+  1. area:  3.24094460970177 energy:  1.64606443062440  scale: 0.00369581
+  1. area:  3.24094102607309 energy:  1.64605935143896  scale: 0.00358824
+  1. area:  3.24093810498420 energy:  1.64605454597785  scale: 0.00367557
+  1. area:  3.24093399987108 energy:  1.64604898430696  scale: 0.00373867
+  1. area:  3.24093031216820 energy:  1.64604388180340  scale: 0.00360473
+  1. area:  3.24092686595399 energy:  1.64603876734918  scale: 0.00360368
+  1. area:  3.24092302855539 energy:  1.64603364967998  scale: 0.00363053
+  1. area:  3.24091978362779 energy:  1.64602858397792  scale: 0.00362809
+  1. area:  3.24091580742673 energy:  1.64602342886743  scale: 0.00360590
+  1. area:  3.24091258448016 energy:  1.64601837853974  scale: 0.00363545
+  1. area:  3.24090867691367 energy:  1.64601324092644  scale: 0.00360085
+  1. area:  3.24090535379277 energy:  1.64600818069694  scale: 0.00362553
+  1. area:  3.24090156901792 energy:  1.64600307474706  scale: 0.00359608
+  1. area:  3.24089813593133 energy:  1.64599804168400  scale: 0.00357590
+  1. area:  3.24089464313342 energy:  1.64599306960698  scale: 0.00355408
+  1. area:  3.24089097664036 energy:  1.64598809342027  scale: 0.00346178
+  1. area:  3.24088776787591 energy:  1.64598322773004  scale: 0.00357336
+  1. area:  3.24088419490593 energy:  1.64597816432733  scale: 0.00352378
+  1. area:  3.24088059186843 energy:  1.64597323186975  scale: 0.00348649
+  1. area:  3.24087729265008 energy:  1.64596833845982  scale: 0.00348316
+  1. area:  3.24087370994232 energy:  1.64596342506617  scale: 0.00348916
+  1. area:  3.24087042937175 energy:  1.64595852119367  scale: 0.00349181
+  1. area:  3.24086673926914 energy:  1.64595357965914  scale: 0.00348654
+  1. area:  3.24086355586792 energy:  1.64594870813086  scale: 0.00349689
+  1. area:  3.24085983356359 energy:  1.64594375229613  scale: 0.00347236
+  1. area:  3.24085657591684 energy:  1.64593890079870  scale: 0.00347980
+  1. area:  3.24085308910404 energy:  1.64593402486931  scale: 0.00343599
+  1. area:  3.24084957533156 energy:  1.64592921418642  scale: 0.00339265
+  1. area:  3.24084649211940 energy:  1.64592450976494  scale: 0.00344895
+  1. area:  3.24084292750062 energy:  1.64591959742183  scale: 0.00340091
+  1. area:  3.24083949193362 energy:  1.64591480927338  scale: 0.00341142
+  1. area:  3.24083630345258 energy:  1.64591007697446  scale: 0.00337860
+  1. area:  3.24083280176111 energy:  1.64590528908878  scale: 0.00338487
+  1. area:  3.24082959500645 energy:  1.64590054661773  scale: 0.00339191
+  1. area:  3.24082611916102 energy:  1.64589576459306  scale: 0.00337971
+  1. area:  3.24082288841168 energy:  1.64589102794519  scale: 0.00338285
+  1. area:  3.24081943348406 energy:  1.64588625665262  scale: 0.00336561
+  1. area:  3.24081616126979 energy:  1.64588156101815  scale: 0.00334516
+  1. area:  3.24081287333381 energy:  1.64587686808515  scale: 0.00334295
+  1. area:  3.24080948644663 energy:  1.64587217859237  scale: 0.00330671
+  1. area:  3.24080628453061 energy:  1.64586753146735  scale: 0.00332666
+  1. area:  3.24080296119823 energy:  1.64586287245456  scale: 0.00330136
+  1. area:  3.24079970084601 energy:  1.64585823916361  scale: 0.00330495
+  1. area:  3.24079651435032 energy:  1.64585362772953  scale: 0.00328185
+  1. area:  3.24079316542515 energy:  1.64584898630381  scale: 0.00329146
+  1. area:  3.24079003988105 energy:  1.64584439393363  scale: 0.00328547
+  1. area:  3.24078667879959 energy:  1.64583975199037  scale: 0.00327839
+  1. area:  3.24078351671760 energy:  1.64583517327293  scale: 0.00327214
+  1. area:  3.24078024954469 energy:  1.64583056816038  scale: 0.00326240
+  1. area:  3.24077700248842 energy:  1.64582600599936  scale: 0.00324189
+  1. area:  3.24077385277014 energy:  1.64582145693744  scale: 0.00324687
+  1. area:  3.24077058626718 energy:  1.64581690747560  scale: 0.00322424
+  1. area:  3.24076743319768 energy:  1.64581237908629  scale: 0.00323538
+  1. area:  3.24076426780901 energy:  1.64580786817432  scale: 0.00320760
+  1. area:  3.24076104815985 energy:  1.64580334156834  scale: 0.00321995
+  1. area:  3.24075795170444 energy:  1.64579885460252  scale: 0.00320452
+  1. area:  3.24075471454261 energy:  1.64579433144684  scale: 0.00320751
+  1. area:  3.24075161172051 energy:  1.64578985339476  scale: 0.00319877
+  1. area:  3.24074840953559 energy:  1.64578534711579  scale: 0.00319720
+  1. area:  3.24074527281157 energy:  1.64578088312862  scale: 0.00318108
+  1. area:  3.24074213285582 energy:  1.64577640825770  scale: 0.00318486
+  1. area:  3.24073897048672 energy:  1.64577195959857  scale: 0.00316340
+  1. area:  3.24073587057060 energy:  1.64576751240734  scale: 0.00317357
+  1. area:  3.24073273182306 energy:  1.64576308260821  scale: 0.00315048
+  1. area:  3.24072961938242 energy:  1.64575864849714  scale: 0.00316225
+  1. area:  3.24072653270745 energy:  1.64575424014351  scale: 0.00314172
+  1. area:  3.24072339342724 energy:  1.64574981085093  scale: 0.00315163
+  1. area:  3.24072033537285 energy:  1.64574541696857  scale: 0.00313682
+  1. area:  3.24071719524881 energy:  1.64574099529797  scale: 0.00314210
+  1. area:  3.24071413043397 energy:  1.64573661336199  scale: 0.00312745
+  1. area:  3.24071102573875 energy:  1.64573221065966  scale: 0.00313206
+  1. area:  3.24070793707907 energy:  1.64572784019954  scale: 0.00311415
+  1. area:  3.24070487455258 energy:  1.64572346130758  scale: 0.00312246
+  1. area:  3.24070178358599 energy:  1.64571910376188  scale: 0.00310201
+  1. area:  3.24069873048188 energy:  1.64571474071944  scale: 0.00311364
+  1. area:  3.24069566988180 energy:  1.64571040019124  scale: 0.00309244
+  1. area:  3.24069260208024 energy:  1.64570604510616  scale: 0.00310453
+  1. area:  3.24068957047962 energy:  1.64570171928393  scale: 0.00308641
+  1. area:  3.24068649658210 energy:  1.64569737140399  scale: 0.00309568
+  1. area:  3.24068347128138 energy:  1.64569305656426  scale: 0.00307997
+  1. area:  3.24068041281923 energy:  1.64568872095200  scale: 0.00308719
+  1. area:  3.24067737840191 energy:  1.64568441650040  scale: 0.00307047
+  1. area:  3.24067434655124 energy:  1.64568009764669  scale: 0.00307899
+  1. area:  3.24067130675537 energy:  1.64567580422494  scale: 0.00306019
+  1. area:  3.24066829204771 energy:  1.64567150059361  scale: 0.00307125
+  1. area:  3.24066526329920 energy:  1.64566721979522  scale: 0.00305120
+  1. area:  3.24066224942824 energy:  1.64566292684528  scale: 0.00306345
+  1. area:  3.24065923972749 energy:  1.64565865875998  scale: 0.00304427
+  1. area:  3.24065622221006 energy:  1.64565437394786  scale: 0.00305562
+  1. area:  3.24065322491758 energy:  1.64565011699131  scale: 0.00303819
+  1. area:  3.24065021207238 energy:  1.64564584148357  scale: 0.00304799
+  1. area:  3.24064721619471 energy:  1.64564159467301  scale: 0.00303090
+  1. area:  3.24064421870346 energy:  1.64563733155162  scale: 0.00304058
+  1. area:  3.24064121975913 energy:  1.64563309451984  scale: 0.00302256
+  1. area:  3.24063823865815 energy:  1.64562884468160  scale: 0.00303354
+  1. area:  3.24063524287951 energy:  1.64562461792212  scale: 0.00301446
+  1. area:  3.24063226923178 energy:  1.64562037917698  scale: 0.00302665
+  1. area:  3.24062928479671 energy:  1.64561616340719  scale: 0.00300739
+  1. area:  3.24062631176399 energy:  1.64561193346967  scale: 0.00301966
+  1. area:  3.24062333876331 energy:  1.64560772828940  scale: 0.00300119
+  1. area:  3.24062036846697 energy:  1.64560350703117  scale: 0.00301266
+  1. area:  3.24061740073681 energy:  1.64559931159049  scale: 0.00299479
+  1. area:  3.24061443980328 energy:  1.64559510060097  scale: 0.00300580
+  1. area:  3.24061147270793 energy:  1.64559091440938  scale: 0.00298769
+  1. area:  3.24060852407200 energy:  1.64558671471209  scale: 0.00299922
+  1. area:  3.24060555908084 energy:  1.64558253784865  scale: 0.00298045
+  1. area:  3.24060261925914 energy:  1.64557834867146  scale: 0.00299283
+  1. area:  3.24059966103960 energy:  1.64557418153594  scale: 0.00297368
+  1. area:  3.24059672530409 energy:  1.64557000147122  scale: 0.00298641
+  1. area:  3.24059377564780 energy:  1.64556584406376  scale: 0.00296749
+  1. area:  3.24059084335060 energy:  1.64556167258912  scale: 0.00297995
+  1. area:  3.24058789989367 energy:  1.64555752451294  scale: 0.00296139
+  1. area:  3.24058497411295 energy:  1.64555336224771  scale: 0.00297354
+  1. area:  3.24058203370636 energy:  1.64554922313594  scale: 0.00295498
+  1. area:  3.24057911714771 energy:  1.64554507085120  scale: 0.00296727
+  1. area:  3.24057617927199 energy:  1.64554094057005  scale: 0.00294838
+  1. area:  3.24057327120917 energy:  1.64553679815642  scale: 0.00296117
+  1. area:  3.24057033807972 energy:  1.64553267684120  scale: 0.00294196
+  1. area:  3.24056743565602 energy:  1.64552854348533  scale: 0.00295511
+  1. area:  3.24056450914896 energy:  1.64552443124609  scale: 0.00293588
+  1. area:  3.24056161095415 energy:  1.64552030638571  scale: 0.00294904
+  1. area:  3.24055869045394 energy:  1.64551620307345  scale: 0.00292997
+  1. area:  3.24055579777695 energy:  1.64551208689353  scale: 0.00294297
+  1. area:  3.24055288128758 energy:  1.64550799224373  scale: 0.00292394
+  1. area:  3.24054999610141 energy:  1.64550388525592  scale: 0.00293697
+  1. area:  3.24054708269553 energy:  1.64549979911132  scale: 0.00291776
+  1. area:  3.24054420519863 energy:  1.64549570141732  scale: 0.00293108
+  1. area:  3.24054129586915 energy:  1.64549162381433  scale: 0.00291163
+  1. area:  3.24053842448938 energy:  1.64548753497786  scale: 0.00292526
+  1. area:  3.24053552061782 energy:  1.64548346599911  scale: 0.00290571
+  1. area:  3.24053265409824 energy:  1.64547938557399  scale: 0.00291944
+  1. area:  3.24052975573217 energy:  1.64547532515894  scale: 0.00289994
+  1. area:  3.24052689444561 energy:  1.64547125312300  scale: 0.00291362
+  1. area:  3.24052400046517 energy:  1.64546720110339  scale: 0.00289415
+  1. area:  3.24052114562634 energy:  1.64546313774049  scale: 0.00290784
+  1. area:  3.24051825519367 energy:  1.64545909398919  scale: 0.00288826
+  1. area:  3.24051540728075 energy:  1.64545503944994  scale: 0.00290213
+  1. area:  3.24051252070698 energy:  1.64545100395443  scale: 0.00288236
+  1. area:  3.24050967899638 energy:  1.64544695804717  scale: 0.00289647
+  1. area:  3.24050679716025 energy:  1.64544293084949  scale: 0.00287659
+  1. area:  3.24050396071587 energy:  1.64543889326136  scale: 0.00289084
+  1. area:  3.24050108392955 energy:  1.64543487434209  scale: 0.00287093
+  1. area:  3.24049825265960 energy:  1.64543084495789  scale: 0.00288521
+  1. area:  3.24049538038697 energy:  1.64542683421572  scale: 0.00286530
+  1. area:  3.24049255495377 energy:  1.64542281316013  scale: 0.00287960
+  1. area:  3.24048968654236 energy:  1.64541881049247  scale: 0.00285962
+  1. area:  3.24048686743880 energy:  1.64541479789742  scale: 0.00287404
+  1. area:  3.24048400285889 energy:  1.64541080326905  scale: 0.00285391
+  1. area:  3.24048118983606 energy:  1.64540679907350  scale: 0.00286851
+  1. area:  3.24047832958919 energy:  1.64540281250132  scale: 0.00284827
+  1. area:  3.24047552203239 energy:  1.64539881650819  scale: 0.00286301
+  1. area:  3.24047266646433 energy:  1.64539483798726  scale: 0.00284271
+  1. area:  3.24046986412341 energy:  1.64539085006675  scale: 0.00285753
+  1. area:  3.24046701303822 energy:  1.64538687953558  scale: 0.00283720
+  1. area:  3.24046421620857 energy:  1.64538289971565  scale: 0.00285206
+  1. area:  3.24046136917395 energy:  1.64537893709651  scale: 0.00283167
+  1. area:  3.24045857822686 energy:  1.64537496546044  scale: 0.00284662
+  1. area:  3.24045573509132 energy:  1.64537101071148  scale: 0.00282612
+  1. area:  3.24045295000812 energy:  1.64536704725336  scale: 0.00284120
+  1. area:  3.24045011100561 energy:  1.64536310037188  scale: 0.00282060
+  1. area:  3.24044733144073 energy:  1.64535914498104  scale: 0.00283582
+  1. area:  3.24044449683915 energy:  1.64535520596249  scale: 0.00281513
+  1. area:  3.24044172254231 energy:  1.64535125853068  scale: 0.00283045
+  1. area:  3.24043889232135 energy:  1.64534732733816  scale: 0.00280971
+  1. area:  3.24043612337125 energy:  1.64534338784403  scale: 0.00282509
+  1. area:  3.24043329728854 energy:  1.64533946442207  scale: 0.00280429
+  1. area:  3.24043053391299 energy:  1.64533553290308  scale: 0.00281975
+  1. area:  3.24042771180816 energy:  1.64533161721062  scale: 0.00279887
+  1. area:  3.24042495407126 energy:  1.64532769367461  scale: 0.00281444
+  1. area:  3.24042213601986 energy:  1.64532378569604  scale: 0.00279346
+  1. area:  3.24041938375439 energy:  1.64531987008442  scale: 0.00280914
+  1. area:  3.24041656992664 energy:  1.64531596981079  scale: 0.00278808
+  1. area:  3.24041382294152 energy:  1.64531206204439  scale: 0.00280387
+  1. area:  3.24041101338143 energy:  1.64530816945143  scale: 0.00278274
+  1. area:  3.24040827165666 energy:  1.64530426949191  scale: 0.00279861
+  1. area:  3.24040546624828 energy:  1.64530038454042  scale: 0.00277742
+  1. area:  3.24040272989905 energy:  1.64529649239430  scale: 0.00279336
+  1. area:  3.24039992852058 energy:  1.64529261504826  scale: 0.00277210
+  1. area:  3.24039719761603 energy:  1.64528873071938  scale: 0.00278813
+  1. area:  3.24039440026994 energy:  1.64528486095705  scale: 0.00276679
+  1. area:  3.24039167474022 energy:  1.64528098441249  scale: 0.00278292
+  1. area:  3.24038888151775 energy:  1.64527712222010  scale: 0.00276150
+  1. area:  3.24038616123770 energy:  1.64527325340515  scale: 0.00277773
+  1. area:  3.24038337218986 energy:  1.64526939876326  scale: 0.00275624
+  1. area:  3.24038065710885 energy:  1.64526553763846  scale: 0.00277255
+  1. area:  3.24037787218960 energy:  1.64526169051810  scale: 0.00275099
+  1. area:  3.24037516235167 energy:  1.64525783707262  scale: 0.00276739
+  1. area:  3.24037238148305 energy:  1.64525399744365  scale: 0.00274576
+  1. area:  3.24036967693629 energy:  1.64525015167366  scale: 0.00276224
+  1. area:  3.24036690009636 energy:  1.64524631951279  scale: 0.00274053
+  1. area:  3.24036420081561 energy:  1.64524248139637  scale: 0.00275711
+  1. area:  3.24036142804576 energy:  1.64523865668649  scale: 0.00273532
+  1. area:  3.24035873395450 energy:  1.64523482618479  scale: 0.00275199
+  1. area:  3.24035596529366 energy:  1.64523100890803  scale: 0.00273014
+  1. area:  3.24035327634079 energy:  1.64522718598615  scale: 0.00274689
+  1. area:  3.24035051177511 energy:  1.64522337611909  scale: 0.00272497
+  1. area:  3.24034782796779 energy:  1.64521956075839  scale: 0.00274180
+  1. area:  3.24034506745143 energy:  1.64521575827550  scale: 0.00271981
+  1. area:  3.24034238881503 energy:  1.64521195046549  scale: 0.00273672
+  1. area:  3.24033963232341 energy:  1.64520815534408  scale: 0.00271466
+  1. area:  3.24033695884861 energy:  1.64520435506674  scale: 0.00273166
+  1. area:  3.24033420639723 energy:  1.64520056728854  scale: 0.00270953
+  1. area:  3.24033153803794 energy:  1.64519677451473  scale: 0.00272661
+  1. area:  3.24032878965106 energy:  1.64519299406182  scale: 0.00270441
+  1. area:  3.24032612636509 energy:  1.64518920876147  scale: 0.00272158
+  1. area:  3.24032338204103 energy:  1.64518543561347  scale: 0.00269931
+  1. area:  3.24032072381895 energy:  1.64518165776537  scale: 0.00271656
+  1. area:  3.24031798353215 energy:  1.64517789189992  scale: 0.00269422
+  1. area:  3.24031533038245 energy:  1.64517412148937  scale: 0.00271155
+  1. area:  3.24031259411278 energy:  1.64517036288519  scale: 0.00268915
+  1. area:  3.24030994603003 energy:  1.64516659989511  scale: 0.00270655
+  1. area:  3.24030721378011 energy:  1.64516284853336  scale: 0.00268409
+  1. area:  3.24030457073527 energy:  1.64515909294000  scale: 0.00270157
+  1. area:  3.24030184251860 energy:  1.64515534880311  scale: 0.00267904
+  1. area:  3.24029920447879 energy:  1.64515160058044  scale: 0.00269660
+  1. area:  3.24029648029724 energy:  1.64514786364948  scale: 0.00267400
+  1. area:  3.24029384724647 energy:  1.64514412277586  scale: 0.00269165
+  1. area:  3.24029112708589 energy:  1.64514039303053  scale: 0.00266898
+  1. area:  3.24028849902250 energy:  1.64513665948920  scale: 0.00268670
+  1. area:  3.24028578286786 energy:  1.64513293690957  scale: 0.00266397
+  1. area:  3.24028315978585 energy:  1.64512921068344  scale: 0.00268177
+  1. area:  3.24028044763454 energy:  1.64512549525103  scale: 0.00265898
+  1. area:  3.24027782951381 energy:  1.64512177631920  scale: 0.00267685
+  1. area:  3.24027512137192 energy:  1.64511806801634  scale: 0.00265399
+  1. area:  3.24027250818684 energy:  1.64511435635576  scale: 0.00267195
+  1. area:  3.24026980405629 energy:  1.64511065516448  scale: 0.00264903
+  1. area:  3.24026719578970 energy:  1.64510695075438  scale: 0.00266705
+  1. area:  3.24026449566256 energy:  1.64510325665582  scale: 0.00264407
+  1. area:  3.24026189230656 energy:  1.64509955947804  scale: 0.00266217
+  1. area:  3.24025919617195 energy:  1.64509587245318  scale: 0.00263912
+  1. area:  3.24025659771874 energy:  1.64509218249052  scale: 0.00265730
+  1. area:  3.24025390557219 energy:  1.64508850252146  scale: 0.00263419
+  1. area:  3.24025131200621 energy:  1.64508481975462  scale: 0.00265244
+  1. area:  3.24024862384937 energy:  1.64508114682405  scale: 0.00262927
+  1. area:  3.24024603515071 energy:  1.64507747123244  scale: 0.00264759
+  1. area:  3.24024335098440 energy:  1.64507380532287  scale: 0.00262436
+  1. area:  3.24024076713596 energy:  1.64507013688624  scale: 0.00264275
+  1. area:  3.24023808695535 energy:  1.64506647797964  scale: 0.00261947
+  1. area:  3.24023550794605 energy:  1.64506281667963  scale: 0.00263793
+  1. area:  3.24023283174348 energy:  1.64505916475810  scale: 0.00261459
+  1. area:  3.24023025756404 energy:  1.64505551057734  scale: 0.00263312
+  1. area:  3.24022758533445 energy:  1.64505186562329  scale: 0.00260971
+  1. area:  3.24022501597174 energy:  1.64504821854353  scale: 0.00262831
+  1. area:  3.24022234771410 energy:  1.64504458053982  scale: 0.00260485
+  1. area:  3.24021978315132 energy:  1.64504094054170  scale: 0.00262352
+  1. area:  3.24021711886536 energy:  1.64503730947144  scale: 0.00260001
+  1. area:  3.24021455908670 energy:  1.64503367653575  scale: 0.00261875
+  1. area:  3.24021189876899 energy:  1.64503005238163  scale: 0.00259517
+  1. area:  3.24020934376214 energy:  1.64502642649011  scale: 0.00261398
+  1. area:  3.24020668740684 energy:  1.64502280923465  scale: 0.00259035
+  1. area:  3.24020413716124 energy:  1.64501919036989  scale: 0.00260922
+  1. area:  3.24020148476362 energy:  1.64501557999613  scale: 0.00258554
+  1. area:  3.24019893926706 energy:  1.64501196814040  scale: 0.00260448
+  1. area:  3.24019629082484 energy:  1.64500836463158  scale: 0.00258074
+  1. area:  3.24019375006271 energy:  1.64500475976650  scale: 0.00259974
+  1. area:  3.24019110557437 energy:  1.64500116310592  scale: 0.00257595
+  1. area:  3.24018856953223 energy:  1.64499756521311  scale: 0.00259502
+  1. area:  3.24018592899472 energy:  1.64499397538403  scale: 0.00257117
+  1. area:  3.24018339765997 energy:  1.64499038444558  scale: 0.00259031
+  1. area:  3.24018076106889 energy:  1.64498680143116  scale: 0.00256640
+  1. area:  3.24017823443003 energy:  1.64498321742968  scale: 0.00258561
+  1. area:  3.24017560178104 energy:  1.64497964121325  scale: 0.00256165
+  1. area:  3.24017307982639 energy:  1.64497606413140  scale: 0.00258092
+  1. area:  3.24017045111626 energy:  1.64497249469649  scale: 0.00255691
+  1. area:  3.24016793383273 energy:  1.64496892451659  scale: 0.00257624
+  1. area:  3.24016530905919 energy:  1.64496536184684  scale: 0.00255217
+  1. area:  3.24016279643324 energy:  1.64496179855111  scale: 0.00257157
+  1. area:  3.24016017559359 energy:  1.64495824263022  scale: 0.00254745
+  1. area:  3.24015766761257 energy:  1.64495468620109  scale: 0.00256691
+  1. area:  3.24015505070271 energy:  1.64495113701254  scale: 0.00254274
+  1. area:  3.24015254735525 energy:  1.64494758743296  scale: 0.00256226
+  1. area:  3.24014993437122 energy:  1.64494404496055  scale: 0.00253805
+  1. area:  3.24014743564565 energy:  1.64494050221342  scale: 0.00255763
+  1. area:  3.24014482658411 energy:  1.64493696644097  scale: 0.00253336
+  1. area:  3.24014233246812 energy:  1.64493343050911  scale: 0.00255300
+  1. area:  3.24013972732619 energy:  1.64492990142049  scale: 0.00252868
+  1. area:  3.24013723780723 energy:  1.64492637228665  scale: 0.00254839
+  1. area:  3.24013463658177 energy:  1.64492284986573  scale: 0.00252402
+  1. area:  3.24013215164760 energy:  1.64491932751272  scale: 0.00254378
+  1. area:  3.24012955433510 energy:  1.64491581174354  scale: 0.00251937
+  1. area:  3.24012707397405 energy:  1.64491229615446  scale: 0.00253919
+  1. area:  3.24012448057075 energy:  1.64490878702104  scale: 0.00251472
+  1. area:  3.24012200477144 energy:  1.64490527817909  scale: 0.00253460
+  1. area:  3.24011941527366 energy:  1.64490177566542  scale: 0.00251009
+  1. area:  3.24011694402439 energy:  1.64489827355384  scale: 0.00253003
+  1. area:  3.24011435842904 energy:  1.64489477764420  scale: 0.00250547
+  1. area:  3.24011189171782 energy:  1.64489128224613  scale: 0.00252547
+  1. area:  3.24010931002166 energy:  1.64488779292469  scale: 0.00250086
+  1. area:  3.24010684783663 energy:  1.64488430422334  scale: 0.00252091
+  1. area:  3.24010427003625 energy:  1.64488082147439  scale: 0.00249626
+  1. area:  3.24010181236598 energy:  1.64487733945310  scale: 0.00251637
+  1. area:  3.24009923845754 energy:  1.64487386326084  scale: 0.00249167
+  1. area:  3.24009678529085 energy:  1.64487038790309  scale: 0.00251184
+  1. area:  3.24009421527069 energy:  1.64486691825187  scale: 0.00248709
+  1. area:  3.24009176659618 energy:  1.64486344954117  scale: 0.00250732
+  1. area:  3.24008920046099 energy:  1.64485998641538  scale: 0.00248253
+  1. area:  3.24008675626711 energy:  1.64485652433520  scale: 0.00250281
+  1. area:  3.24008419401350 energy:  1.64485306771940  scale: 0.00247797
+  1. area:  3.24008175428900 energy:  1.64484961225331  scale: 0.00249830
+  1. area:  3.24007919591337 energy:  1.64484616213186  scale: 0.00247343
+  1. area:  3.24007676064678 energy:  1.64484271326340  scale: 0.00249381
+  1. area:  3.24007420614548 energy:  1.64483926962083  scale: 0.00246889
+  1. area:  3.24007177532593 energy:  1.64483582733385  scale: 0.00248933
+  1. area:  3.24006922469534 energy:  1.64483239015483  scale: 0.00246437
+  1. area:  3.24006679831186 energy:  1.64482895443309  scale: 0.00248486
+  1. area:  3.24006425154829 energy:  1.64482552370211  scale: 0.00245985
+  1. area:  3.24006182958964 energy:  1.64482209452931  scale: 0.00248040
+  1. area:  3.24005928668956 energy:  1.64481867023103  scale: 0.00245535
+  1. area:  3.24005686914463 energy:  1.64481524759103  scale: 0.00247595
+  1. area:  3.24005433010460 energy:  1.64481182971029  scale: 0.00245086
+  1. area:  3.24005191696252 energy:  1.64480841358701  scale: 0.00247151
+  1. area:  3.24004938177870 energy:  1.64480500210844  scale: 0.00244638
+  1. area:  3.24004697302863 energy:  1.64480159248580  scale: 0.00246708
+  1. area:  3.24004444169729 energy:  1.64479818739417  scale: 0.00244190
+  1. area:  3.24004203732844 energy:  1.64479478425620  scale: 0.00246266
+  1. area:  3.24003950984595 energy:  1.64479138553639  scale: 0.00243744
+  1. area:  3.24003710984749 energy:  1.64478798886703  scale: 0.00245825
+  1. area:  3.24003458621010 energy:  1.64478459650384  scale: 0.00243299
+  1. area:  3.24003219057130 energy:  1.64478120628732  scale: 0.00245385
+  1. area:  3.24002967077540 energy:  1.64477782026568  scale: 0.00242855
+  1. area:  3.24002727948554 energy:  1.64477443648602  scale: 0.00244946
+  1. area:  3.24002476352731 energy:  1.64477105679085  scale: 0.00242412
+  1. area:  3.24002237657583 energy:  1.64476767943231  scale: 0.00244508
+  1. area:  3.24001986445156 energy:  1.64476430604859  scale: 0.00241970
+  1. area:  3.24001748182778 energy:  1.64476093509533  scale: 0.00244071
+  1. area:  3.24001497353362 energy:  1.64475756800806  scale: 0.00241529
+  1. area:  3.24001259522732 energy:  1.64475420344455  scale: 0.00243634
+  1. area:  3.24001009075947 energy:  1.64475084263878  scale: 0.00241090
+  1. area:  3.24000771676002 energy:  1.64474748444917  scale: 0.00243199
+  1. area:  3.24000521611470 energy:  1.64474412990995  scale: 0.00240651
+  1. area:  3.24000284641158 energy:  1.64474077807859  scale: 0.00242765
+  1. area:  3.24000034958503 energy:  1.64473742979104  scale: 0.00240213
+  1. area:  3.23999798416778 energy:  1.64473408430234  scale: 0.00242332
+  1. area:  3.23999549115623 energy:  1.64473074225165  scale: 0.00239776
+  1. area:  3.23999313001470 energy:  1.64472740309011  scale: 0.00241900
+  1. area:  3.23999064081401 energy:  1.64472406726135  scale: 0.00239340
+  1. area:  3.23998828393794 energy:  1.64472073441144  scale: 0.00241469
+  1. area:  3.23998579854439 energy:  1.64471740478994  scale: 0.00238905
+  1. area:  3.23998344592348 energy:  1.64471407823621  scale: 0.00241039
+  1. area:  3.23998096433331 energy:  1.64471075480719  scale: 0.00238472
+  1. area:  3.23997861595727 energy:  1.64470743453420  scale: 0.00240609
+  1. area:  3.23997613816645 energy:  1.64470411728291  scale: 0.00238039
+  1. area:  3.23997379402521 energy:  1.64470080327528  scale: 0.00240181
+  1. area:  3.23997132002985 energy:  1.64469749218711  scale: 0.00237607
+  1. area:  3.23996898011347 energy:  1.64469418442960  scale: 0.00239754
+  1. area:  3.23996650990963 energy:  1.64469087948986  scale: 0.00237176
+  1. area:  3.23996417420795 energy:  1.64468757796704  scale: 0.00239327
+  1. area:  3.23996170779166 energy:  1.64468427916105  scale: 0.00236747
+  1. area:  3.23995937629449 energy:  1.64468098385762  scale: 0.00238902
+  1. area:  3.23995691366184 energy:  1.64467769117080  scale: 0.00236318
+  1. area:  3.23995458635932 energy:  1.64467440207163  scale: 0.00238478
+  1. area:  3.23995212750638 energy:  1.64467111548953  scale: 0.00235890
+  1. area:  3.23994980438863 energy:  1.64466783257938  scale: 0.00238054
+  1. area:  3.23994734931131 energy:  1.64466455208736  scale: 0.00235464
+  1. area:  3.23994503036828 energy:  1.64466127535104  scale: 0.00237632
+  1. area:  3.23994257906267 energy:  1.64465800093469  scale: 0.00235038
+  1. area:  3.23994026428467 energy:  1.64465473035724  scale: 0.00237210
+  1. area:  3.23993781674677 energy:  1.64465146200213  scale: 0.00234613
+  1. area:  3.23993550612401 energy:  1.64464819756839  scale: 0.00236790
+  1. area:  3.23993306234967 energy:  1.64464493526000  scale: 0.00234189
+  1. area:  3.23993075587230 energy:  1.64464167695495  scale: 0.00236370
+  1. area:  3.23992831585766 energy:  1.64463842067891  scale: 0.00233767
+  1. area:  3.23992601351586 energy:  1.64463516848755  scale: 0.00235951
+  1. area:  3.23992357725684 energy:  1.64463191822950  scale: 0.00233345
+  1. area:  3.23992127904101 energy:  1.64462867213684  scale: 0.00235534
+  1. area:  3.23991884653346 energy:  1.64462542788245  scale: 0.00232924
+  1. area:  3.23991655243404 energy:  1.64462218787363  scale: 0.00235117
+  1. area:  3.23991412367389 energy:  1.64461894960855  scale: 0.00232504
+  1. area:  3.23991183368114 energy:  1.64461571566863  scale: 0.00234701
+  1. area:  3.23990940866444 energy:  1.64461248337862  scale: 0.00232085
+  1. area:  3.23990712276864 energy:  1.64460925549268  scale: 0.00234286
+  1. area:  3.23990470149121 energy:  1.64460602916342  scale: 0.00231668
+  1. area:  3.23990241968301 energy:  1.64460280731681  scale: 0.00233872
+  1. area:  3.23990000214083 energy:  1.64459958693422  scale: 0.00231251
+  1. area:  3.23989772441065 energy:  1.64459637111206  scale: 0.00233459
+  1. area:  3.23989531059955 energy:  1.64459315666188  scale: 0.00230835
+  1. area:  3.23989303693799 energy:  1.64458994684950  scale: 0.00233047
+  1. area:  3.23989062685383 energy:  1.64458673831758  scale: 0.00230420
+  1. area:  3.23988835725153 energy:  1.64458353450033  scale: 0.00232636
+  1. area:  3.23988595089032 energy:  1.64458033187256  scale: 0.00230006
+  1. area:  3.23988368533763 energy:  1.64457713403557  scale: 0.00232226
+  1. area:  3.23988128269515 energy:  1.64457393729779  scale: 0.00229593
+  1. area:  3.23987902118274 energy:  1.64457074542647  scale: 0.00231817
+  1. area:  3.23987662225482 energy:  1.64456755456469  scale: 0.00229181
+  1. area:  3.23987436477356 energy:  1.64456436864455  scale: 0.00231409
+  1. area:  3.23987196955606 energy:  1.64456118364464  scale: 0.00228770
+  1. area:  3.23986971609650 energy:  1.64455800366106  scale: 0.00231001
+  1. area:  3.23986732458534 energy:  1.64455482450907  scale: 0.00228360
+  1. area:  3.23986507513816 energy:  1.64455165044747  scale: 0.00230595
+  1. area:  3.23986268732912 energy:  1.64454847712939  scale: 0.00227951
+  1. area:  3.23986044188519 energy:  1.64454530897536  scale: 0.00230189
+  1. area:  3.23985805777402 energy:  1.64454214147721  scale: 0.00227543
+  1. area:  3.23985581632422 energy:  1.64453897921630  scale: 0.00229785
+  1. area:  3.23985343590688 energy:  1.64453581752424  scale: 0.00227136
+  1. area:  3.23985119844189 energy:  1.64453266114195  scale: 0.00229381
+  1. area:  3.23984882171416 energy:  1.64452950524198  scale: 0.00226730
+  1. area:  3.23984658822481 energy:  1.64452635472389  scale: 0.00228978
+  1. area:  3.23984421518258 energy:  1.64452320460227  scale: 0.00226324
+  1. area:  3.23984198565980 energy:  1.64452005993401  scale: 0.00228577
+  1. area:  3.23983961629864 energy:  1.64451691557670  scale: 0.00225920
+  1. area:  3.23983739073339 energy:  1.64451377674395  scale: 0.00228176
+  1. area:  3.23983502504915 energy:  1.64451063813725  scale: 0.00225517
+  1. area:  3.23983280343242 energy:  1.64450750512581  scale: 0.00227776
+  1. area:  3.23983044142109 energy:  1.64450437225595  scale: 0.00225115
+  1. area:  3.23982822374370 energy:  1.64450124505150  scale: 0.00227377
+  1. area:  3.23982586540104 energy:  1.64449811790473  scale: 0.00224713
+  1. area:  3.23982365165408 energy:  1.64449499649295  scale: 0.00226979
+  1. area:  3.23982129697562 energy:  1.64449187505546  scale: 0.00224313
+  1. area:  3.23981908715022 energy:  1.64448875942228  scale: 0.00226581
+  1. area:  3.23981673613192 energy:  1.64448564368043  scale: 0.00223913
+  1. area:  3.23981453021904 energy:  1.64448253381166  scale: 0.00226185
+  1. area:  3.23981218285677 energy:  1.64447942375179  scale: 0.00223514
+  1. area:  3.23980998084742 energy:  1.64447631963320  scale: 0.00225790
+  1. area:  3.23980763713678 energy:  1.64447321524161  scale: 0.00223117
+  1. area:  3.23980543902224 energy:  1.64447011685918  scale: 0.00225395
+  1. area:  3.23980309895899 energy:  1.64446701812228  scale: 0.00222720
+  1. area:  3.23980090473038 energy:  1.64446392546190  scale: 0.00225002
+  1. area:  3.23979856831031 energy:  1.64446083236604  scale: 0.00222324
+  1. area:  3.23979637795859 energy:  1.64445774541359  scale: 0.00224609
+  1. area:  3.23979404517754 energy:  1.64445465794522  scale: 0.00221929
+  1. area:  3.23979185869393 energy:  1.64445157668673  scale: 0.00224217
+  1. area:  3.23978952954758 energy:  1.64444849483233  scale: 0.00221536
+  1. area:  3.23978734692346 energy:  1.64444541925387  scale: 0.00223826
+  1. area:  3.23978502140744 energy:  1.64444234299991  scale: 0.00221143
+  1. area:  3.23978284263405 energy:  1.64443927308748  scale: 0.00223437
+  1. area:  3.23978052074413 energy:  1.64443620242041  scale: 0.00220751
+  1. area:  3.23977834581253 energy:  1.64443313816009  scale: 0.00223047
+  1. area:  3.23977602754462 energy:  1.64443007306649  scale: 0.00220359
+  1. area:  3.23977385644606 energy:  1.64442701444437  scale: 0.00222659
+  1. area:  3.23977154179582 energy:  1.64442395491087  scale: 0.00219969
+  1. area:  3.23976937452181 energy:  1.64442090191314  scale: 0.00222272
+  1. area:  3.23976706348478 energy:  1.64441784792625  scale: 0.00219580
+  1. area:  3.23976490002662 energy:  1.64441480053908  scale: 0.00221886
+  1. area:  3.23976259259869 energy:  1.64441175208541  scale: 0.00219192
+  1. area:  3.23976043294758 energy:  1.64440871029498  scale: 0.00221500
+  1. area:  3.23975812912452 energy:  1.64440566736113  scale: 0.00218804
+  1. area:  3.23975597327166 energy:  1.64440263115353  scale: 0.00221116
+  1. area:  3.23975367304906 energy:  1.64439959372621  scale: 0.00218418
+  1. area:  3.23975152098606 energy:  1.64439656308780  scale: 0.00220732
+  1. area:  3.23974922435956 energy:  1.64439353115367  scale: 0.00218032
+  1. area:  3.23974707607781 energy:  1.64439050607076  scale: 0.00220349
+  1. area:  3.23974478304321 energy:  1.64438747961653  scale: 0.00217648
+  1. area:  3.23974263853403 energy:  1.64438446007542  scale: 0.00219967
+  1. area:  3.23974034908699 energy:  1.64438143908778  scale: 0.00217264
+  1. area:  3.23973820834176 energy:  1.64437842507474  scale: 0.00219586
+  1. area:  3.23973592247798 energy:  1.64437540954047  scale: 0.00216881
+  1. area:  3.23973378548804 energy:  1.64437240104180  scale: 0.00219206
+  1. area:  3.23973150320317 energy:  1.64436939094769  scale: 0.00216499
+  1. area:  3.23972936996001 energy:  1.64436638794985  scale: 0.00218827
+  1. area:  3.23972709124982 energy:  1.64436338328277  scale: 0.00216118
+  1. area:  3.23972496174501 energy:  1.64436038577223  scale: 0.00218449
+  1. area:  3.23972268660505 energy:  1.64435738651885  scale: 0.00215738
+  1. area:  3.23972056082984 energy:  1.64435439448196  scale: 0.00218071
+  1. area:  3.23971828925588 energy:  1.64435140062926  scale: 0.00215359
+  1. area:  3.23971616720188 energy:  1.64434841405249  scale: 0.00217694
+  1. area:  3.23971389918944 energy:  1.64434542558726  scale: 0.00214980
+  1. area:  3.23971178084806 energy:  1.64434244445708  scale: 0.00217319
+  1. area:  3.23970951639281 energy:  1.64433946136617  scale: 0.00214603
+  1. area:  3.23970740175547 energy:  1.64433648566913  scale: 0.00216944
+  1. area:  3.23970514085315 energy:  1.64433350793951  scale: 0.00214227
+  1. area:  3.23970302991142 energy:  1.64433053766220  scale: 0.00216570
+  1. area:  3.23970077255758 energy:  1.64432756528077  scale: 0.00213851
+  1. area:  3.23969866530287 energy:  1.64432460040962  scale: 0.00216197
+  1. area:  3.23969641149313 energy:  1.64432163336336  scale: 0.00213476
+  1. area:  3.23969430791691 energy:  1.64431867388502  scale: 0.00215825
+  1. area:  3.23969205764692 energy:  1.64431571216087  scale: 0.00213103
+  1. area:  3.23968995774074 energy:  1.64431275806198  scale: 0.00215453
+  1. area:  3.23968771100605 energy:  1.64430980164694  scale: 0.00212730
+  1. area:  3.23968561476133 energy:  1.64430685291407  scale: 0.00215083
+  1. area:  3.23968337155760 energy:  1.64430390179518  scale: 0.00212358
+  1. area:  3.23968127896591 energy:  1.64430095841508  scale: 0.00214713
+  1. area:  3.23967903928870 energy:  1.64429801257939  scale: 0.00211987
+  1. area:  3.23967695034145 energy:  1.64429507453860  scale: 0.00214344
+  1. area:  3.23967471418627 energy:  1.64429213397307  scale: 0.00211616
+  1. area:  3.23967262887500 energy:  1.64428920125845  scale: 0.00213976
+  1. area:  3.23967039623749 energy:  1.64428626595019  scale: 0.00211247
+  1. area:  3.23966831455353 energy:  1.64428333854830  scale: 0.00213609
+  1. area:  3.23966608542925 energy:  1.64428040848444  scale: 0.00210879
+  1. area:  3.23966400736422 energy:  1.64427748638214  scale: 0.00213243
+  1. area:  3.23966178174862 energy:  1.64427456154976  scale: 0.00210511
+  1. area:  3.23965970729405 energy:  1.64427164473381  scale: 0.00212878
+  1. area:  3.23965748518273 energy:  1.64426872512001  scale: 0.00210145
+  1. area:  3.23965541432975 energy:  1.64426581357705  scale: 0.00212514
+  1. area:  3.23965319571822 energy:  1.64426289916893  scale: 0.00209779
+  1. area:  3.23965112845846 energy:  1.64425999288591  scale: 0.00212150
+  1. area:  3.23964891334212 energy:  1.64425708367066  scale: 0.00209414
+  1. area:  3.23964684966709 energy:  1.64425418263434  scale: 0.00211787
+  1. area:  3.23964463804142 energy:  1.64425127859921  scale: 0.00209050
+  1. area:  3.23964257794252 energy:  1.64424838279652  scale: 0.00211425
+  1. area:  3.23964036980318 energy:  1.64424548392862  scale: 0.00208687
+  1. area:  3.23963831327146 energy:  1.64424259334621  scale: 0.00211064
+  1. area:  3.23963610861382 energy:  1.64423969963276  scale: 0.00208325
+  1. area:  3.23963405564100 energy:  1.64423681425779  scale: 0.00210704
+  1. area:  3.23963185446046 energy:  1.64423392568608  scale: 0.00207963
+  1. area:  3.23962980503798 energy:  1.64423104550538  scale: 0.00210345
+  1. area:  3.23962760732995 energy:  1.64422816206258  scale: 0.00207603
+  1. area:  3.23962556144891 energy:  1.64422528706294  scale: 0.00209986
+  1. area:  3.23962336720881 energy:  1.64422240873628  scale: 0.00207243
+  1. area:  3.23962132486058 energy:  1.64421953890472  scale: 0.00209629
+  1. area:  3.23961913408386 energy:  1.64421666568155  scale: 0.00206884
+  1. area:  3.23961709525975 energy:  1.64421380100499  scale: 0.00209272
+  1. area:  3.23961490794172 energy:  1.64421093287254  scale: 0.00206526
+  1. area:  3.23961287263299 energy:  1.64420807333801  scale: 0.00208916
+  1. area:  3.23961068876906 energy:  1.64420521028360  scale: 0.00206169
+  1. area:  3.23960865696694 energy:  1.64420235587806  scale: 0.00208561
+  1. area:  3.23960647655246 energy:  1.64419949788907  scale: 0.00205813
+  1. area:  3.23960444824829 energy:  1.64419664859962  scale: 0.00208207
+  1. area:  3.23960227127854 energy:  1.64419379566328  scale: 0.00205458
+  1. area:  3.23960024646333 energy:  1.64419095147680  scale: 0.00207854
+  1. area:  3.23959807293367 energy:  1.64418810358055  scale: 0.00205104
+  1. area:  3.23959605159864 energy:  1.64418526448420  scale: 0.00207501
+  1. area:  3.23959388150434 energy:  1.64418242161537  scale: 0.00204750
+  1. area:  3.23959186364066 energy:  1.64417958759619  scale: 0.00207150
+  1. area:  3.23958969697699 energy:  1.64417674974220  scale: 0.00204398
+  1. area:  3.23958768257575 energy:  1.64417392078729  scale: 0.00206799
+  1. area:  3.23958551933797 energy:  1.64417108793549  scale: 0.00204046
+  1. area:  3.23958350839023 energy:  1.64416826403198  scale: 0.00206449
+  1. area:  3.23958134857367 energy:  1.64416543616984  scale: 0.00203695
+  1. area:  3.23957934107030 energy:  1.64416261730473  scale: 0.00206100
+  1. area:  3.23957718467013 energy:  1.64415979441962  scale: 0.00203345
+  1. area:  3.23957518060221 energy:  1.64415698058013  scale: 0.00205751
+  1. area:  3.23957302761355 energy:  1.64415416265952  scale: 0.00202996
+  1. area:  3.23957102697217 energy:  1.64415135383289  scale: 0.00205404
+  1. area:  3.23956887739026 energy:  1.64414854086421  scale: 0.00202647
+  1. area:  3.23956688016610 energy:  1.64414573703750  scale: 0.00205057
+  1. area:  3.23956473398620 energy:  1.64414292900829  scale: 0.00202300
+  1. area:  3.23956274017026 energy:  1.64414013016881  scale: 0.00204711
+  1. area:  3.23956059738753 energy:  1.64413732706656  scale: 0.00201953
+  1. area:  3.23955860697061 energy:  1.64413453320149  scale: 0.00204367
+  1. area:  3.23955646758001 energy:  1.64413173501359  scale: 0.00201607
+  1. area:  3.23955448055287 energy:  1.64412894611017  scale: 0.00204022
+  1. area:  3.23955234454978 energy:  1.64412615282437  scale: 0.00201262
+  1. area:  3.23955036090314 energy:  1.64412336886985  scale: 0.00203679
+  1. area:  3.23954822828260 energy:  1.64412058047357  scale: 0.00200918
+  1. area:  3.23954624800714 energy:  1.64411780145526  scale: 0.00203337
+  1. area:  3.23954411876428 energy:  1.64411501793611  scale: 0.00200575
+  1. area:  3.23954214185066 energy:  1.64411224384131  scale: 0.00202995
+  1. area:  3.23954001598054 energy:  1.64410946518686  scale: 0.00200233
+  1. area:  3.23953804241935 energy:  1.64410669600287  scale: 0.00202654
+  1. area:  3.23953591991712 energy:  1.64410392220077  scale: 0.00199891
+  1. area:  3.23953394969882 energy:  1.64410115791493  scale: 0.00202314
+  1. area:  3.23953183055957 energy:  1.64409838895277  scale: 0.00199551
+  1. area:  3.23952986367463 energy:  1.64409562955248  scale: 0.00201975
+  1. area:  3.23952774789345 energy:  1.64409286541797  scale: 0.00199211
+  1. area:  3.23952578433255 energy:  1.64409011089072  scale: 0.00201637
+  1. area:  3.23952367190446 energy:  1.64408735157153  scale: 0.00198872
+  1. area:  3.23952171165774 energy:  1.64408460190456  scale: 0.00201299
+  1. area:  3.23951960257782 energy:  1.64408184738833  scale: 0.00198534
+  1. area:  3.23951764563567 energy:  1.64407910256926  scale: 0.00200963
+  1. area:  3.23951553989912 energy:  1.64407635284382  scale: 0.00198196
+  1. area:  3.23951358625186 energy:  1.64407361286012  scale: 0.00200627
+  1. area:  3.23951148385367 energy:  1.64407086791319  scale: 0.00197860
+  1. area:  3.23950953349155 energy:  1.64406813275237  scale: 0.00200292
+  1. area:  3.23950743442690 energy:  1.64406539257179  scale: 0.00197524
+  1. area:  3.23950548734004 energy:  1.64406266222139  scale: 0.00199958
+  1. area:  3.23950339160397 energy:  1.64405992679490  scale: 0.00197189
+  1. area:  3.23950144778257 energy:  1.64405720124252  scale: 0.00199624
+  1. area:  3.23949935537011 energy:  1.64405447055798  scale: 0.00196855
+  1. area:  3.23949741480419 energy:  1.64405174979119  scale: 0.00199291
+  1. area:  3.23949532571053 energy:  1.64404902383648  scale: 0.00196522
+  1. area:  3.23949338839001 energy:  1.64404630784294  scale: 0.00198960
+  1. area:  3.23949130261043 energy:  1.64404358660607  scale: 0.00196190
+  1. area:  3.23948936852528 energy:  1.64404087537348  scale: 0.00198629
+  1. area:  3.23948728605485 energy:  1.64403815884237  scale: 0.00195858
+  1. area:  3.23948535519512 energy:  1.64403545235854  scale: 0.00198299
+  1. area:  3.23948327602898 energy:  1.64403274052118  scale: 0.00195528
+  1. area:  3.23948134838453 energy:  1.64403003877388  scale: 0.00197969
+  1. area:  3.23947927251797 energy:  1.64402733161830  scale: 0.00195198
+  1. area:  3.23947734807842 energy:  1.64402463459522  scale: 0.00197641
+  1. area:  3.23947527550668 energy:  1.64402193210951  scale: 0.00194869
+  1. area:  3.23947335426182 energy:  1.64401923979862  scale: 0.00197313
+  1. area:  3.23947128498022 energy:  1.64401654197090  scale: 0.00194541
+  1. area:  3.23946936691976 energy:  1.64401385436010  scale: 0.00196986
+  1. area:  3.23946730092364 energy:  1.64401116117862  scale: 0.00194213
+  1. area:  3.23946538603725 energy:  1.64400847825589  scale: 0.00196659
+  1. area:  3.23946332332206 energy:  1.64400578970887  scale: 0.00193887
+  1. area:  3.23946141159924 energy:  1.64400311146219  scale: 0.00196334
+  1. area:  3.23945935216036 energy:  1.64400042753783  scale: 0.00193561
+  1. area:  3.23945744359065 energy:  1.64399775395528  scale: 0.00196009
+  1. area:  3.23945538742351 energy:  1.64399507464195  scale: 0.00193236
+  1. area:  3.23945348199644 energy:  1.64399240571171  scale: 0.00195686
+  1. area:  3.23945142909676 energy:  1.64398973099786  scale: 0.00192911
+  1. area:  3.23944952680164 energy:  1.64398706670810  scale: 0.00195362
+  1. area:  3.23944747716500 energy:  1.64398439658214  scale: 0.00192588
+  1. area:  3.23944557799133 energy:  1.64398173692117  scale: 0.00195040
+  1. area:  3.23944353161343 energy:  1.64397907137164  scale: 0.00192265
+  1. area:  3.23944163555046 energy:  1.64397641632772  scale: 0.00194719
+  1. area:  3.23943959242709 energy:  1.64397375534323  scale: 0.00191943
+  1. area:  3.23943769946406 energy:  1.64397110490478  scale: 0.00194398
+  1. area:  3.23943565959122 energy:  1.64396844847407  scale: 0.00191622
+  1. area:  3.23943376971742 energy:  1.64396580262966  scale: 0.00194078
+  1. area:  3.23943173309113 energy:  1.64396315074141  scale: 0.00191302
+  1. area:  3.23942984629563 energy:  1.64396050947948  scale: 0.00193758
+  1. area:  3.23942781291188 energy:  1.64395786212252  scale: 0.00190982
+  1. area:  3.23942592918390 energy:  1.64395522543182  scale: 0.00193440
+  1. area:  3.23942389903905 energy:  1.64395258259513  scale: 0.00190664
+  1. area:  3.23942201836763 energy:  1.64394995046437  scale: 0.00193122
+  1. area:  3.23941999145799 energy:  1.64394731213695  scale: 0.00190346
+  1. area:  3.23941811383222 energy:  1.64394468455497  scale: 0.00192805
+  1. area:  3.23941609015420 energy:  1.64394205072585  scale: 0.00190028
+  1. area:  3.23941421556312 energy:  1.64393942768160  scale: 0.00192488
+  1. area:  3.23941219511345 energy:  1.64393679834011  scale: 0.00189712
+  1. area:  3.23941032354590 energy:  1.64393417982255  scale: 0.00192173
+  1. area:  3.23940830632147 energy:  1.64393155495795  scale: 0.00189396
+  1. area:  3.23940643776632 energy:  1.64392894095623  scale: 0.00191858
+  1. area:  3.23940442376394 energy:  1.64392632055792  scale: 0.00189081
+  1. area:  3.23940255821029 energy:  1.64392371106137  scale: 0.00191544
+  1. area:  3.23940054742711 energy:  1.64392109511892  scale: 0.00188766
+  1. area:  3.23939868486376 energy:  1.64391849011684  scale: 0.00191230
+  1. area:  3.23939667729706 energy:  1.64391587861985  scale: 0.00188453
+  1. area:  3.23939481771277 energy:  1.64391327810174  scale: 0.00190917
+  1. area:  3.23939281336012 energy:  1.64391067104000  scale: 0.00188140
+  1. area:  3.23939095674355 energy:  1.64390807499540  scale: 0.00190605
+  1. area:  3.23938895560272 energy:  1.64390547235888  scale: 0.00187827
+  1. area:  3.23938710194277 energy:  1.64390288077767  scale: 0.00190294
+  1. area:  3.23938510401166 energy:  1.64390028255645  scale: 0.00187516
+  1. area:  3.23938325329711 energy:  1.64389769542847  scale: 0.00189983
+  1. area:  3.23938125857388 energy:  1.64389510161274  scale: 0.00187205
+  1. area:  3.23937941079339 energy:  1.64389251892804  scale: 0.00189672
+  1. area:  3.23937741927648 energy:  1.64388992950814  scale: 0.00186895
+  1. area:  3.23937557441864 energy:  1.64388735125686  scale: 0.00189363
+  1. area:  3.23937358610679 energy:  1.64388476622337  scale: 0.00186585
+  1. area:  3.23937174416039 energy:  1.64388219239605  scale: 0.00189054
+  1. area:  3.23936975905260 energy:  1.64387961173967  scale: 0.00186276
+  1. area:  3.23936792000637 energy:  1.64387704232679  scale: 0.00188746
+  1. area:  3.23936593810178 energy:  1.64387446603839  scale: 0.00185968
+  1. area:  3.23936410194429 energy:  1.64387190103064  scale: 0.00188438
+  1. area:  3.23936212324258 energy:  1.64386932910133  scale: 0.00185660
+  1. area:  3.23936028996255 energy:  1.64386676848970  scale: 0.00188131
+  1. area:  3.23935831446364 energy:  1.64386420091078  scale: 0.00185353
+  1. area:  3.23935648404965 energy:  1.64386164468631  scale: 0.00187824
+  1. area:  3.23935451175376 energy:  1.64385908144923  scale: 0.00185046
+  1. area:  3.23935268419458 energy:  1.64385652960332  scale: 0.00187518
+  1. area:  3.23935071510222 energy:  1.64385397069975  scale: 0.00184740
+  1. area:  3.23934889038647 energy:  1.64385142322393  scale: 0.00187213
+  1. area:  3.23934692449872 energy:  1.64384886864587  scale: 0.00184435
+  1. area:  3.23934510261509 energy:  1.64384632553193  scale: 0.00186908
+  1. area:  3.23934313993334 energy:  1.64384377527155  scale: 0.00184130
+  1. area:  3.23934132087056 energy:  1.64384123651151  scale: 0.00186603
+  1. area:  3.23933936139658 energy:  1.64383869056125  scale: 0.00183826
+  1. area:  3.23933754514339 energy:  1.64383615614733  scale: 0.00186300
+  1. area:  3.23933558887931 energy:  1.64383361449985  scale: 0.00183522
+  1. area:  3.23933377542462 energy:  1.64383108442471  scale: 0.00185996
+  1. area:  3.23933182237317 energy:  1.64382854707306  scale: 0.00183219
+  1. area:  3.23933001170570 energy:  1.64382602132948  scale: 0.00185693
+  1. area:  3.23932806187021 energy:  1.64382348826697  scale: 0.00182916
+  1. area:  3.23932625397885 energy:  1.64382096684809  scale: 0.00185391
+  1. area:  3.23932430736291 energy:  1.64381843806832  scale: 0.00182613
+  1. area:  3.23932250223673 energy:  1.64381592096757  scale: 0.00185088
+  1. area:  3.23932055884445 energy:  1.64381339646444  scale: 0.00182311
+  1. area:  3.23931875647255 energy:  1.64381088367563  scale: 0.00184787
+  1. area:  3.23931681630870 energy:  1.64380836344345  scale: 0.00182010
+  1. area:  3.23931501668028 energy:  1.64380585496071  scale: 0.00184485
+  1. area:  3.23931307975020 energy:  1.64380333899410  scale: 0.00181709
+  1. area:  3.23931128285453 energy:  1.64380083481189  scale: 0.00184184
+  1. area:  3.23930934916821 energy:  1.64379832310732  scale: 0.00181409
+  1. area:  3.23930755500922 energy:  1.64379582321835  scale: 0.00183883
+  1. area:  3.23930562454530 energy:  1.64379331576177  scale: 0.00181109
+  1. area:  3.23930383311646 energy:  1.64379082016124  scale: 0.00183582
+  1. area:  3.23930190589485 energy:  1.64378831694877  scale: 0.00180811
+  1. area:  3.23930011716148 energy:  1.64378582562398  scale: 0.00183282
+  1. area:  3.23929819320322 energy:  1.64378332665356  scale: 0.00180512
+  1. area:  3.23929640715226 energy:  1.64378083959719  scale: 0.00182982
+  1. area:  3.23929448645492 energy:  1.64377834486071  scale: 0.00180215
+  1. area:  3.23929270308451 energy:  1.64377586206955  scale: 0.00182682
+  1. area:  3.23929078564994 energy:  1.64377337155982  scale: 0.00179917
+  1. area:  3.23928900494633 energy:  1.64377089302839  scale: 0.00182383
+  1. area:  3.23928709078812 energy:  1.64376840674234  scale: 0.00179620
+  1. area:  3.23928531273632 energy:  1.64376593246506  scale: 0.00182084
+  1. area:  3.23928340186404 energy:  1.64376345039943  scale: 0.00179323
+  1. area:  3.23928162645657 energy:  1.64376098037320  scale: 0.00181785
+  1. area:  3.23927971887749 energy:  1.64375850252421  scale: 0.00179026
+  1. area:  3.23927794610463 energy:  1.64375603674640  scale: 0.00181487
+  1. area:  3.23927604183253 energy:  1.64375356311218  scale: 0.00178730
+  1. area:  3.23927427168066 energy:  1.64375110157958  scale: 0.00181188
+  1. area:  3.23927237073021 energy:  1.64374863215930  scale: 0.00178433
+  1. area:  3.23927060319066 energy:  1.64374617487036  scale: 0.00180890
+  1. area:  3.23926870557237 energy:  1.64374370966275  scale: 0.00178137
+  1. area:  3.23926694063946 energy:  1.64374125661728  scale: 0.00180591
+  1. area:  3.23926504636610 energy:  1.64373879562204  scale: 0.00177841
+  1. area:  3.23926328403106 energy:  1.64373634681996  scale: 0.00180293
+  1. area:  3.23926139312030 energy:  1.64373389003859  scale: 0.00177545
+  1. area:  3.23925963337374 energy:  1.64373144548015  scale: 0.00179994
+  1. area:  3.23925774584288 energy:  1.64372899291463  scale: 0.00177248
+  1. area:  3.23925598867883 energy:  1.64372655260139  scale: 0.00179696
+  1. area:  3.23925410454371 energy:  1.64372410425385  scale: 0.00176952
+  1. area:  3.23925234995745 energy:  1.64372166818832  scale: 0.00179397
+  1. area:  3.23925046923599 energy:  1.64371922406200  scale: 0.00176655
+  1. area:  3.23924871722213 energy:  1.64371679224721  scale: 0.00179098
+  1. area:  3.23924683993451 energy:  1.64371435234662  scale: 0.00176358
+  1. area:  3.23924509048867 energy:  1.64371192478638  scale: 0.00178798
+  1. area:  3.23924321665513 energy:  1.64370948911655  scale: 0.00176061
+  1. area:  3.23924146977479 energy:  1.64370706581568  scale: 0.00178498
+  1. area:  3.23923959941612 energy:  1.64370463438232  scale: 0.00175763
+  1. area:  3.23923785509944 energy:  1.64370221534636  scale: 0.00178198
+  1. area:  3.23923598823808 energy:  1.64369978815632  scale: 0.00175465
+  1. area:  3.23923424648397 energy:  1.64369737339150  scale: 0.00177897
+  1. area:  3.23923238314324 energy:  1.64369495045240  scale: 0.00175166
+  1. area:  3.23923064395227 energy:  1.64369253996579  scale: 0.00177596
+  1. area:  3.23922878415557 energy:  1.64369012128579  scale: 0.00174867
+  1. area:  3.23922704752993 energy:  1.64368771508543  scale: 0.00177294
+  1. area:  3.23922519130191 energy:  1.64368530067376  scale: 0.00174568
+  1. area:  3.23922345724455 energy:  1.64368289876819  scale: 0.00176991
+  1. area:  3.23922160461094 energy:  1.64368048863481  scale: 0.00174267
+  1. area:  3.23921987312618 energy:  1.64367809103327  scale: 0.00176687
+  1. area:  3.23921802411304 energy:  1.64367568518881  scale: 0.00173966
+  1. area:  3.23921629520717 energy:  1.64367329190140  scale: 0.00176383
+  1. area:  3.23921444984091 energy:  1.64367089035707  scale: 0.00173665
+  1. area:  3.23921272352159 energy:  1.64366850139436  scale: 0.00176078
+  1. area:  3.23921088182928 energy:  1.64366610416207  scale: 0.00173362
+  1. area:  3.23920915810553 energy:  1.64366371953520  scale: 0.00175772
+  1. area:  3.23920732011462 energy:  1.64366132662730  scale: 0.00173059
+  1. area:  3.23920559899711 energy:  1.64365894634790  scale: 0.00175465
+  1. area:  3.23920376473514 energy:  1.64365655777727  scale: 0.00172755
+  1. area:  3.23920204623614 energy:  1.64365418185727  scale: 0.00175158
+  1. area:  3.23920021573063 energy:  1.64365179763701  scale: 0.00172450
+  1. area:  3.23919849986372 energy:  1.64364942608870  scale: 0.00174849
+  1. area:  3.23919667314236 energy:  1.64364704623230  scale: 0.00172144
+  1. area:  3.23919495992260 energy:  1.64364467906811  scale: 0.00174539
+  1. area:  3.23919313701249 energy:  1.64364230358909  scale: 0.00171837
+  1. area:  3.23919142645648 energy:  1.64363994082156  scale: 0.00174228
+  1. area:  3.23918960738409 energy:  1.64363756973334  scale: 0.00171529
+  1. area:  3.23918789950931 energy:  1.64363521137478  scale: 0.00173917
+  1. area:  3.23918608430055 energy:  1.64363284469064  scale: 0.00171220
+  1. area:  3.23918437912537 energy:  1.64363049075321  scale: 0.00173604
+  1. area:  3.23918256780513 energy:  1.64362812848617  scale: 0.00170911
+  1. area:  3.23918086534871 energy:  1.64362577898159  scale: 0.00173290
+  1. area:  3.23917905794047 energy:  1.64362342114420  scale: 0.00170600
+  1. area:  3.23917735822259 energy:  1.64362107608380  scale: 0.00172975
+  1. area:  3.23917555474825 energy:  1.64361872268792  scale: 0.00170289
+  1. area:  3.23917385778863 energy:  1.64361638208226  scale: 0.00172660
+  1. area:  3.23917205826821 energy:  1.64361403313897  scale: 0.00169977
+  1. area:  3.23917036408628 energy:  1.64361169699784  scale: 0.00172343
+  1. area:  3.23916856853784 energy:  1.64360935251744  scale: 0.00169664
+  1. area:  3.23916687715238 energy:  1.64360702084964  scale: 0.00172026
+  1. area:  3.23916508559124 energy:  1.64360468084125  scale: 0.00169350
+  1. area:  3.23916339702014 energy:  1.64360235365464  scale: 0.00171708
+  1. area:  3.23916160945904 energy:  1.64360001812640  scale: 0.00169036
+  1. area:  3.23915992371874 energy:  1.64359769542769  scale: 0.00171389
+  1. area:  3.23915814016741 energy:  1.64359536438647  scale: 0.00168721
+  1. area:  3.23915645727238 energy:  1.64359304618116  scale: 0.00171069
+  1. area:  3.23915467773749 energy:  1.64359071963269  scale: 0.00168406
+  1. area:  3.23915299770021 energy:  1.64358840592514  scale: 0.00170749
+  1. area:  3.23915122218500 energy:  1.64358608387382  scale: 0.00168090
+  1. area:  3.23914954501544 energy:  1.64358377466712  scale: 0.00170429
+  1. area:  3.23914777351976 energy:  1.64358145711613  scale: 0.00167773
+  1. area:  3.23914609922523 energy:  1.64357915241226  scale: 0.00170108
+  1. area:  3.23914433174554 energy:  1.64357683936360  scale: 0.00167457
+  1. area:  3.23914266033051 energy:  1.64357453916336  scale: 0.00169787
+  1. area:  3.23914089685989 energy:  1.64357223061793  scale: 0.00167140
+  1. area:  3.23913922832616 energy:  1.64356993492119  scale: 0.00169465
+  1. area:  3.23913746885458 energy:  1.64356763087889  scale: 0.00166823
+  1. area:  3.23913580320087 energy:  1.64356533968436  scale: 0.00169143
+  1. area:  3.23913404771534 energy:  1.64356304014409  scale: 0.00166506
+  1. area:  3.23913238493778 energy:  1.64356075344976  scale: 0.00168822
+  1. area:  3.23913063342265 energy:  1.64355845840973  scale: 0.00166189
+  1. area:  3.23912897351519 energy:  1.64355617621289  scale: 0.00168500
+  1. area:  3.23912722595241 energy:  1.64355388567049  scale: 0.00165872
+  1. area:  3.23912556890663 energy:  1.64355160796769  scale: 0.00168178
+  1. area:  3.23912382527633 energy:  1.64354932191974  scale: 0.00165555
+  1. area:  3.23912217108201 energy:  1.64354704870704  scale: 0.00167857
+  1. area:  3.23912043136284 energy:  1.64354476714997  scale: 0.00165238
+  1. area:  3.23911878000850 energy:  1.64354249842301  scale: 0.00167535
+  1. area:  3.23911704417782 energy:  1.64354022135269  scale: 0.00164922
+  1. area:  3.23911539565090 energy:  1.64353795710675  scale: 0.00167214
+  1. area:  3.23911366368543 energy:  1.64353568451882  scale: 0.00164605
+  1. area:  3.23911201797269 energy:  1.64353342474888  scale: 0.00166892
+  1. area:  3.23911028984886 energy:  1.64353115663875  scale: 0.00164289
+  1. area:  3.23910864693669 energy:  1.64352890133956  scale: 0.00166571
+  1. area:  3.23910692263085 energy:  1.64352663770246  scale: 0.00163974
+  1. area:  3.23910528250577 energy:  1.64352438686861  scale: 0.00166251
+  1. area:  3.23910356199445 energy:  1.64352212769952  scale: 0.00163658
+  1. area:  3.23910192464314 energy:  1.64351988132545  scale: 0.00165930
+  1. area:  3.23910020790329 energy:  1.64351762661922  scale: 0.00163343
+  1. area:  3.23909857331295 energy:  1.64351538469929  scale: 0.00165610
+  1. area:  3.23909686032212 energy:  1.64351313445064  scale: 0.00163028
+  1. area:  3.23909522848054 energy:  1.64351089697900  scale: 0.00165290
+  1. area:  3.23909351921708 energy:  1.64350865118258  scale: 0.00162713
+  1. area:  3.23909189011262 energy:  1.64350641815330  scale: 0.00164971
+  1. area:  3.23909018455583 energy:  1.64350417680360  scale: 0.00162399
+  1. area:  3.23908855817762 energy:  1.64350194821072  scale: 0.00164652
+  1. area:  3.23908685630770 energy:  1.64349971130218  scale: 0.00162086
+  1. area:  3.23908523264570 energy:  1.64349748713953  scale: 0.00164333
+  1. area:  3.23908353444367 energy:  1.64349525466639  scale: 0.00161772
+  1. area:  3.23908191348844 energy:  1.64349303492782  scale: 0.00164014
+  1. area:  3.23908021893682 energy:  1.64349080688432  scale: 0.00161459
+  1. area:  3.23907860067922 energy:  1.64348859156348  scale: 0.00163696
+  1. area:  3.23907690976161 energy:  1.64348636794369  scale: 0.00161147
+  1. area:  3.23907529419308 energy:  1.64348415703424  scale: 0.00163378
+  1. area:  3.23907360689452 energy:  1.64348193783213  scale: 0.00160835
+  1. area:  3.23907199400619 energy:  1.64347973132745  scale: 0.00163061
+  1. area:  3.23907031031358 energy:  1.64347751653677  scale: 0.00160523
+  1. area:  3.23906870009569 energy:  1.64347531443025  scale: 0.00162744
+  1. area:  3.23906701999893 energy:  1.64347310404478  scale: 0.00160212
+  1. area:  3.23906541243960 energy:  1.64347090632968  scale: 0.00162428
+  1. area:  3.23906373593290 energy:  1.64346870034295  scale: 0.00159901
+  1. area:  3.23906213101529 energy:  1.64346650701236  scale: 0.00162112
+  1. area:  3.23906045810137 energy:  1.64346430541790  scale: 0.00159591
+  1. area:  3.23905885579796 energy:  1.64346211646496  scale: 0.00161796
+  1. area:  3.23905718649693 energy:  1.64345991925615  scale: 0.00159281
+  1. area:  3.23905558675503 energy:  1.64345773467387  scale: 0.00161481
+  1. area:  3.23905392112695 energy:  1.64345554184413  scale: 0.00158971
+  1. area:  3.23905232383225 energy:  1.64345336162574  scale: 0.00161166
+  1. area:  3.23905066203882 energy:  1.64345117316921  scale: 0.00158662
+  1. area:  3.23904906691180 energy:  1.64344899730985  scale: 0.00160851
+  1. area:  3.23904740940297 energy:  1.64344681322523  scale: 0.00158353
+  1. area:  3.23904581567719 energy:  1.64344464173155  scale: 0.00160535
+  1. area:  3.23904416382452 energy:  1.64344246205278  scale: 0.00158039
+  1. area:  3.23904256917543 energy:  1.64344029503016  scale: 0.00160204
+  1. area:  3.23904092777099 energy:  1.64343812014318  scale: 0.00157683
+  1. area:  3.23903932490273 energy:  1.64343595867160  scale: 0.00159709
+  1. area:  3.23903771351526 energy:  1.64343379278427  scale: 0.00157006
+  1. area:  3.23903608643978 energy:  1.64343164204201  scale: 0.00158492
+  1. area:  3.23903454254168 energy:  1.64342949557067  scale: 0.00156035
+  1. area:  3.23903288997466 energy:  1.64342734435755  scale: 0.00158277
+  1. area:  3.23903133471587 energy:  1.64342520650647  scale: 0.00155700
+  1. area:  3.23902972755433 energy:  1.64342307460189  scale: 0.00157215
+  1. area:  3.23902813011240 energy:  1.64342093874873  scale: 0.00155030
+  1. area:  3.23902655228059 energy:  1.64341881561425  scale: 0.00157051
+  1. area:  3.23902494502547 energy:  1.64341668343100  scale: 0.00154609
+  1. area:  3.23902337308401 energy:  1.64341456317701  scale: 0.00156779
+  1. area:  3.23902176793920 energy:  1.64341243529923  scale: 0.00154394
+  1. area:  3.23902020063216 energy:  1.64341031848047  scale: 0.00156564
+  1. area:  3.23901859858178 energy:  1.64340819298429  scale: 0.00154181
+  1. area:  3.23901702999587 energy:  1.64340607989078  scale: 0.00156325
+  1. area:  3.23901544086790 energy:  1.64340395839330  scale: 0.00153847
+  1. area:  3.23901385952069 energy:  1.64340184993048  scale: 0.00155762
+  1. area:  3.23901230111188 energy:  1.64339973812382  scale: 0.00153281
+  1. area:  3.23901070321218 energy:  1.64339763609280  scale: 0.00154955
+  1. area:  3.23900917329722 energy:  1.64339553575303  scale: 0.00152752
+  1. area:  3.23900757777285 energy:  1.64339344096886  scale: 0.00154456
+  1. area:  3.23900603961043 energy:  1.64339134788618  scale: 0.00152247
+  1. area:  3.23900446664581 energy:  1.64338926353438  scale: 0.00153921
+  1. area:  3.23900291320532 energy:  1.64338717502100  scale: 0.00151719
+  1. area:  3.23900135438615 energy:  1.64338509663590  scale: 0.00153637
+  1. area:  3.23899979650380 energy:  1.64338301205640  scale: 0.00151353
+  1. area:  3.23899824422502 energy:  1.64338093796649  scale: 0.00153338
+  1. area:  3.23899668907691 energy:  1.64337885698253  scale: 0.00151055
+  1. area:  3.23899513716289 energy:  1.64337678757472  scale: 0.00152986
+  1. area:  3.23899359565864 energy:  1.64337471208557  scale: 0.00150670
+  1. area:  3.23899203553379 energy:  1.64337264791321  scale: 0.00152452
+  1. area:  3.23899051695779 energy:  1.64337058136340  scale: 0.00150189
+  1. area:  3.23898895036859 energy:  1.64336852273990  scale: 0.00151890
+  1. area:  3.23898744204629 energy:  1.64336646434784  scale: 0.00149751
+  1. area:  3.23898588449945 energy:  1.64336441317740  scale: 0.00151392
+  1. area:  3.23898436900242 energy:  1.64336236025235  scale: 0.00149295
+  1. area:  3.23898282544546 energy:  1.64336031613491  scale: 0.00151016
+  1. area:  3.23898130400384 energy:  1.64335826744591  scale: 0.00148880
+  1. area:  3.23897976807595 energy:  1.64335622841649  scale: 0.00150716
+  1. area:  3.23897824831886 energy:  1.64335418408146  scale: 0.00148520
+  1. area:  3.23897671461391 energy:  1.64335214993066  scale: 0.00150348
+  1. area:  3.23897520415915 energy:  1.64335011091725  scale: 0.00148149
+  1. area:  3.23897366796277 energy:  1.64334808192926  scale: 0.00149889
+  1. area:  3.23897217227177 energy:  1.64334604991000  scale: 0.00147739
+  1. area:  3.23897063323421 energy:  1.64334402604080  scale: 0.00149422
+  1. area:  3.23896914633330 energy:  1.64334200098329  scale: 0.00147335
+  1. area:  3.23896761234568 energy:  1.64333998317060  scale: 0.00148983
+  1. area:  3.23896612354833 energy:  1.64333796353494  scale: 0.00146927
+  1. area:  3.23896459943650 energy:  1.64333595206321  scale: 0.00148602
+  1. area:  3.23896310781416 energy:  1.64333393685148  scale: 0.00146535
+  1. area:  3.23896159022653 energy:  1.64333193066177  scale: 0.00148271
+  1. area:  3.23896010158869 energy:  1.64332992008911  scale: 0.00146168
+  1. area:  3.23895858566427 energy:  1.64332791869047  scale: 0.00147902
+  1. area:  3.23895710568476 energy:  1.64332591363485  scale: 0.00145799
+  1. area:  3.23895558898167 energy:  1.64332391718329  scale: 0.00147481
+  1. area:  3.23895411897597 energy:  1.64332191833222  scale: 0.00145419
+  1. area:  3.23895260310281 energy:  1.64331992705011  scale: 0.00147064
+  1. area:  3.23895113799958 energy:  1.64331793405844  scale: 0.00145040
+  1. area:  3.23894962733871 energy:  1.64331594836325  scale: 0.00146671
+  1. area:  3.23894816207576 energy:  1.64331396035015  scale: 0.00144662
+  1. area:  3.23894665817634 energy:  1.64331198013999  scale: 0.00146316
+  1. area:  3.23894519334534 energy:  1.64330999663426  scale: 0.00144298
+  1. area:  3.23894369385484 energy:  1.64330802145210  scale: 0.00145970
+  1. area:  3.23894223366210 energy:  1.64330604280065  scale: 0.00143939
+  1. area:  3.23894073549651 energy:  1.64330407241552  scale: 0.00145597
+  1. area:  3.23893928321315 energy:  1.64330209930073  scale: 0.00143577
+  1. area:  3.23893778564432 energy:  1.64330013371680  scale: 0.00145208
+  1. area:  3.23893633987338 energy:  1.64329816622126  scale: 0.00143218
+  1. area:  3.23893484533330 energy:  1.64329620570217  scale: 0.00144828
+  1. area:  3.23893340192129 energy:  1.64329424325531  scale: 0.00142861
+  1. area:  3.23893191264549 energy:  1.64329228797174  scale: 0.00144469
+  1. area:  3.23893047023671 energy:  1.64329033012710  scale: 0.00142506
+  1. area:  3.23892898557287 energy:  1.64328837983375  scale: 0.00144126
+  1. area:  3.23892754635324 energy:  1.64328642667220  scale: 0.00142156
+  1. area:  3.23892606428880 energy:  1.64328448112881  scale: 0.00143775
+  1. area:  3.23892463085044 energy:  1.64328253302994  scale: 0.00141808
+  1. area:  3.23892315030938 energy:  1.64328059218148  scale: 0.00143410
+  1. area:  3.23892172284213 energy:  1.64327864931886  scale: 0.00141462
+  1. area:  3.23892024465426 energy:  1.64327671324088  scale: 0.00143049
+  1. area:  3.23891882087690 energy:  1.64327477535878  scale: 0.00141119
+  1. area:  3.23891734665286 energy:  1.64327284418244  scale: 0.00142697
+  1. area:  3.23891592486040 energy:  1.64327091092678  scale: 0.00140778
+  1. area:  3.23891445489035 energy:  1.64326898460856  scale: 0.00142357
+  1. area:  3.23891303584996 energy:  1.64326705592057  scale: 0.00140438
+  1. area:  3.23891156897827 energy:  1.64326513429651  scale: 0.00142017
+  1. area:  3.23891015457528 energy:  1.64326321041064  scale: 0.00140100
+  1. area:  3.23890868977004 energy:  1.64326129337241  scale: 0.00141670
+  1. area:  3.23890728061032 energy:  1.64325937444811  scale: 0.00139764
+  1. area:  3.23890581814565 energy:  1.64325746200802  scale: 0.00141324
+  1. area:  3.23890441290753 energy:  1.64325554789393  scale: 0.00139433
+  1. area:  3.23890295384561 energy:  1.64325364014082  scale: 0.00140983
+  1. area:  3.23890155119348 energy:  1.64325173058463  scale: 0.00139103
+  1. area:  3.23890009589042 energy:  1.64324982751436  scale: 0.00140649
+  1. area:  3.23889869610868 energy:  1.64324792245864  scale: 0.00138773
+  1. area:  3.23889724390562 energy:  1.64324602396701  scale: 0.00140317
+  1. area:  3.23889584820742 energy:  1.64324412355083  scale: 0.00138445
+  1. area:  3.23889439841138 energy:  1.64324222955357  scale: 0.00139983
+  1. area:  3.23889300728941 energy:  1.64324033387396  scale: 0.00138119
+  1. area:  3.23889155998374 energy:  1.64323844435862  scale: 0.00139648
+  1. area:  3.23889017267090 energy:  1.64323655331889  scale: 0.00137796
+  1. area:  3.23888872848156 energy:  1.64323466832474  scale: 0.00139318
+  1. area:  3.23888734408192 energy:  1.64323278175548  scale: 0.00137476
+  1. area:  3.23888590328196 energy:  1.64323090128469  scale: 0.00138992
+  1. area:  3.23888452190385 energy:  1.64322901913902  scale: 0.00137155
+  1. area:  3.23888308411091 energy:  1.64322714312966  scale: 0.00138667
+  1. area:  3.23888170653241 energy:  1.64322526549468  scale: 0.00136836
+  1. area:  3.23888027128981 energy:  1.64322339388129  scale: 0.00138342
+  1. area:  3.23887889783470 energy:  1.64322152081283  scale: 0.00136518
+  1. area:  3.23887746519140 energy:  1.64321965357633  scale: 0.00138018
+  1. area:  3.23887609534215 energy:  1.64321778499539  scale: 0.00136204
+  1. area:  3.23887466569729 energy:  1.64321592215434  scale: 0.00137697
+  1. area:  3.23887329888088 energy:  1.64321405794250  scale: 0.00135892
+  1. area:  3.23887187237858 energy:  1.64321219949091  scale: 0.00137379
+  1. area:  3.23887050870635 energy:  1.64321033962478  scale: 0.00135579
+  1. area:  3.23886908507794 energy:  1.64320848551613  scale: 0.00137062
+  1. area:  3.23886772505065 energy:  1.64320663005328  scale: 0.00135268
+  1. area:  3.23886630403286 energy:  1.64320478024286  scale: 0.00136745
+  1. area:  3.23886494778828 energy:  1.64320292920126  scale: 0.00134959
+  1. area:  3.23886352945289 energy:  1.64320108367463  scale: 0.00136430
+  1. area:  3.23886217661716 energy:  1.64319923698527  scale: 0.00134652
+  1. area:  3.23886076120079 energy:  1.64319739574451  scale: 0.00136116
+  1. area:  3.23885941145022 energy:  1.64319555333026  scale: 0.00134346
+  1. area:  3.23885799899358 energy:  1.64319371636030  scale: 0.00135805
+  1. area:  3.23885665245291 energy:  1.64319187821316  scale: 0.00134042
+  1. area:  3.23885524277100 energy:  1.64319004547965  scale: 0.00135495
+  1. area:  3.23885389974225 energy:  1.64318821163270  scale: 0.00133738
+  1. area:  3.23885249270036 energy:  1.64318638310526  scale: 0.00135186
+  1. area:  3.23885115320169 energy:  1.64318455355328  scale: 0.00133436
+  1. area:  3.23884974887526 energy:  1.64318272921876  scale: 0.00134879
+  1. area:  3.23884841263730 energy:  1.64318090390339  scale: 0.00133136
+  1. area:  3.23884701116016 energy:  1.64317908375485  scale: 0.00134573
+  1. area:  3.23884567801870 energy:  1.64317726262635  scale: 0.00132837
+  1. area:  3.23884427937488 energy:  1.64317544664525  scale: 0.00134268
+  1. area:  3.23884294945519 energy:  1.64317362970367  scale: 0.00132539
+  1. area:  3.23884155351472 energy:  1.64317181786226  scale: 0.00133965
+  1. area:  3.23884022698549 energy:  1.64317000512321  scale: 0.00132242
+  1. area:  3.23883883369317 energy:  1.64316819739957  scale: 0.00133663
+  1. area:  3.23883751050084 energy:  1.64316638884335  scale: 0.00131947
+  1. area:  3.23883611992877 energy:  1.64316458522570  scale: 0.00133362
+  1. area:  3.23883479988530 energy:  1.64316278080410  scale: 0.00131653
+  1. area:  3.23883341209717 energy:  1.64316098128051  scale: 0.00133063
+  1. area:  3.23883209514382 energy:  1.64315918096374  scale: 0.00131361
+  1. area:  3.23883071009338 energy:  1.64315738551363  scale: 0.00132765
+  1. area:  3.23882939633810 energy:  1.64315558930415  scale: 0.00131069
+  1. area:  3.23882801394239 energy:  1.64315379790493  scale: 0.00132468
+  1. area:  3.23882670345608 energy:  1.64315200580364  scale: 0.00130779
+  1. area:  3.23882532370863 energy:  1.64315021843908  scale: 0.00132172
+  1. area:  3.23882401640802 energy:  1.64314843041921  scale: 0.00130490
+  1. area:  3.23882263936392 energy:  1.64314664707750  scale: 0.00131878
+  1. area:  3.23882133513347 energy:  1.64314486310226  scale: 0.00130202
+  1. area:  3.23881996080811 energy:  1.64314308376799  scale: 0.00131585
+  1. area:  3.23881865964849 energy:  1.64314130382044  scale: 0.00129915
+  1. area:  3.23881728799028 energy:  1.64313952847348  scale: 0.00131293
+  1. area:  3.23881598997573 energy:  1.64313775255347  scale: 0.00129630
+  1. area:  3.23881462094078 energy:  1.64313598117550  scale: 0.00131002
+  1. area:  3.23881332607797 energy:  1.64313420927319  scale: 0.00129345
+  1. area:  3.23881195968194 energy:  1.64313244185083  scale: 0.00130713
+  1. area:  3.23881066788975 energy:  1.64313067393842  scale: 0.00129062
+  1. area:  3.23880930416456 energy:  1.64312891045886  scale: 0.00130424
+  1. area:  3.23880801538498 energy:  1.64312714651012  scale: 0.00128780
+  1. area:  3.23880665431824 energy:  1.64312538695641  scale: 0.00130137
+  1. area:  3.23880536857556 energy:  1.64312362696100  scale: 0.00128499
+  1. area:  3.23880401012504 energy:  1.64312187131479  scale: 0.00129851
+  1. area:  3.23880272745540 energy:  1.64312011526756  scale: 0.00128219
+  1. area:  3.23880137160530 energy:  1.64311836351362  scale: 0.00129566
+  1. area:  3.23880009198086 energy:  1.64311661139827  scale: 0.00127940
+  1. area:  3.23879873875071 energy:  1.64311486352435  scale: 0.00129282
+  1. area:  3.23879746211046 energy:  1.64311311531616  scale: 0.00127662
+  1. area:  3.23879611151009 energy:  1.64311137130820  scale: 0.00128999
+  1. area:  3.23879483783468 energy:  1.64310962698896  scale: 0.00127386
+  1. area:  3.23879348984065 energy:  1.64310788682995  scale: 0.00128717
+  1. area:  3.23879221915342 energy:  1.64310614639110  scale: 0.00127110
+  1. area:  3.23879087373882 energy:  1.64310441006479  scale: 0.00128436
+  1. area:  3.23878960604373 energy:  1.64310267349612  scale: 0.00126835
+  1. area:  3.23878826320867 energy:  1.64310094098942  scale: 0.00128157
+  1. area:  3.23878699846770 energy:  1.64309920827229  scale: 0.00126562
+  1. area:  3.23878565822474 energy:  1.64309747957275  scale: 0.00127878
+  1. area:  3.23878439640170 energy:  1.64309575068709  scale: 0.00126289
+  1. area:  3.23878305874514 energy:  1.64309402577994  scale: 0.00127601
+  1. area:  3.23878179983952 energy:  1.64309230071238  scale: 0.00126017
+  1. area:  3.23878046474686 energy:  1.64309057958157  scale: 0.00127324
+  1. area:  3.23877920876877 energy:  1.64308885832239  scale: 0.00125747
+  1. area:  3.23877787622721 energy:  1.64308714095369  scale: 0.00127049
+  1. area:  3.23877662316104 energy:  1.64308542348924  scale: 0.00125477
+  1. area:  3.23877529317529 energy:  1.64308370987037  scale: 0.00126774
+  1. area:  3.23877404298838 energy:  1.64308199618272  scale: 0.00125209
+  1. area:  3.23877271556101 energy:  1.64308028630075  scale: 0.00126501
+  1. area:  3.23877146823662 energy:  1.64307857637402  scale: 0.00124941
+  1. area:  3.23877014335498 energy:  1.64307687021422  scale: 0.00126228
+  1. area:  3.23876889889566 energy:  1.64307516403689  scale: 0.00124675
+  1. area:  3.23876757654392 energy:  1.64307346158460  scale: 0.00125957
+  1. area:  3.23876633494538 energy:  1.64307175914497  scale: 0.00124409
+  1. area:  3.23876501511926 energy:  1.64307006038733  scale: 0.00125686
+  1. area:  3.23876377635956 energy:  1.64306836167049  scale: 0.00124144
+  1. area:  3.23876245906136 energy:  1.64306666659531  scale: 0.00125417
+  1. area:  3.23876122311874 energy:  1.64306497158542  scale: 0.00123880
+  1. area:  3.23875990834339 energy:  1.64306328017950  scale: 0.00125148
+  1. area:  3.23875867521101 energy:  1.64306158886341  scale: 0.00123618
+  1. area:  3.23875736294569 energy:  1.64305990111260  scale: 0.00124881
+  1. area:  3.23875613262096 energy:  1.64305821347871  scale: 0.00123356
+  1. area:  3.23875482285668 energy:  1.64305652936973  scale: 0.00124614
+  1. area:  3.23875359532624 energy:  1.64305484540495  scale: 0.00123095
+  1. area:  3.23875228806152 energy:  1.64305316492565  scale: 0.00124348
+  1. area:  3.23875106330577 energy:  1.64305148461543  scale: 0.00122835
+  1. area:  3.23874975853824 energy:  1.64304980775344  scale: 0.00124084
+  1. area:  3.23874853654472 energy:  1.64304813108411  scale: 0.00122576
+  1. area:  3.23874723426574 energy:  1.64304645782621  scale: 0.00123820
+  1. area:  3.23874601502907 energy:  1.64304478478565  scale: 0.00122317
+  1. area:  3.23874471522915 energy:  1.64304311511875  scale: 0.00123557
+  1. area:  3.23874349874036 energy:  1.64304144569475  scale: 0.00122060
+  1. area:  3.23874220141472 energy:  1.64303977960654  scale: 0.00123295
+  1. area:  3.23874098765821 energy:  1.64303811378575  scale: 0.00121804
+  1. area:  3.23873969280410 energy:  1.64303645126423  scale: 0.00123034
+  1. area:  3.23873848176572 energy:  1.64303478903317  scale: 0.00121548
+  1. area:  3.23873718937720 energy:  1.64303313006589  scale: 0.00122774
+  1. area:  3.23873598104864 energy:  1.64303147141226  scale: 0.00121293
+  1. area:  3.23873469111751 energy:  1.64302981598659  scale: 0.00122514
+  1. area:  3.23873348549082 energy:  1.64302816089842  scale: 0.00121040
+  1. area:  3.23873219801078 energy:  1.64302650900208  scale: 0.00122256
+  1. area:  3.23873099507357 energy:  1.64302485746677  scale: 0.00120787
+  1. area:  3.23872971004066 energy:  1.64302320908789  scale: 0.00121998
+  1. area:  3.23872850977933 energy:  1.64302156109256  scale: 0.00120535
+  1. area:  3.23872722718867 energy:  1.64301991621919  scale: 0.00121742
+  1. area:  3.23872602959311 energy:  1.64301827175154  scale: 0.00120283
+  1. area:  3.23872474943781 energy:  1.64301663037156  scale: 0.00121486
+  1. area:  3.23872355449981 energy:  1.64301498941973  scale: 0.00120033
+  1. area:  3.23872227677327 energy:  1.64301335152109  scale: 0.00121231
+  1. area:  3.23872108448231 energy:  1.64301171407303  scale: 0.00119783
+  1. area:  3.23871980917984 energy:  1.64301007964407  scale: 0.00120977
+  1. area:  3.23871861952346 energy:  1.64300844568739  scale: 0.00119535
+  1. area:  3.23871734664034 energy:  1.64300681471643  scale: 0.00120724
+  1. area:  3.23871615960770 energy:  1.64300518423895  scale: 0.00119287
+  1. area:  3.23871488913783 energy:  1.64300355671427  scale: 0.00120472
+  1. area:  3.23871370472034 energy:  1.64300192970439  scale: 0.00119040
+  1. area:  3.23871243665726 energy:  1.64300030561416  scale: 0.00120220
+  1. area:  3.23871125484527 energy:  1.64299868206011  scale: 0.00118794
+  1. area:  3.23870998918381 energy:  1.64299706139289  scale: 0.00119970
+  1. area:  3.23870880996598 energy:  1.64299544128273  scale: 0.00118548
+  1. area:  3.23870754670155 energy:  1.64299382402720  scale: 0.00119720
+  1. area:  3.23870637006705 energy:  1.64299220734910  scale: 0.00118304
+  1. area:  3.23870510919402 energy:  1.64299059349380  scale: 0.00119471
+  1. area:  3.23870393513369 energy:  1.64298898023614  scale: 0.00118060
+  1. area:  3.23870267664587 energy:  1.64298736976959  scale: 0.00119223
+  1. area:  3.23870150515071 energy:  1.64298575992103  scale: 0.00117817
+  1. area:  3.23870024904267 energy:  1.64298415283195  scale: 0.00118976
+  1. area:  3.23869908010221 energy:  1.64298254638085  scale: 0.00117575
+  1. area:  3.23869782636918 energy:  1.64298094265809  scale: 0.00118729
+  1. area:  3.23869665997280 energy:  1.64297933959289  scale: 0.00117334
+  1. area:  3.23869540860965 energy:  1.64297773922537  scale: 0.00118484
+  1. area:  3.23869424474801 energy:  1.64297613953470  scale: 0.00117093
+  1. area:  3.23869299574871 energy:  1.64297454251113  scale: 0.00118239
+  1. area:  3.23869183441300 energy:  1.64297294618380  scale: 0.00116854
+  1. area:  3.23869058777205 energy:  1.64297135249315  scale: 0.00117995
+  1. area:  3.23868942895251 energy:  1.64296975951789  scale: 0.00116615
+  1. area:  3.23868818466505 energy:  1.64296816914919  scale: 0.00117751
+  1. area:  3.23868702835144 energy:  1.64296657951467  scale: 0.00116377
+  1. area:  3.23868578641247 energy:  1.64296499245712  scale: 0.00117509
+  1. area:  3.23868463259541 energy:  1.64296340615214  scale: 0.00116139
+  1. area:  3.23868339299927 energy:  1.64296182239470  scale: 0.00117267
+  1. area:  3.23868224166993 energy:  1.64296023940831  scale: 0.00115903
+  1. area:  3.23868100441119 energy:  1.64295865894019  scale: 0.00117027
+  1. area:  3.23867985556036 energy:  1.64295707926134  scale: 0.00115667
+  1. area:  3.23867862063388 energy:  1.64295550207174  scale: 0.00116787
+  1. area:  3.23867747425195 energy:  1.64295392568944  scale: 0.00115432
+  1. area:  3.23867624165280 energy:  1.64295235176769  scale: 0.00116547
+  1. area:  3.23867509773030 energy:  1.64295077867091  scale: 0.00115197
+  1. area:  3.23867386745326 energy:  1.64294920800636  scale: 0.00116309
+  1. area:  3.23867272598140 energy:  1.64294763818429  scale: 0.00114964
+  1. area:  3.23867149802097 energy:  1.64294607076619  scale: 0.00116071
+  1. area:  3.23867035899082 energy:  1.64294450420801  scale: 0.00114731
+  1. area:  3.23866913334190 energy:  1.64294294002587  scale: 0.00115834
+  1. area:  3.23866799674439 energy:  1.64294137672088  scale: 0.00114499
+  1. area:  3.23866677340194 energy:  1.64293981576416  scale: 0.00115598
+  1. area:  3.23866563922784 energy:  1.64293825570155  scale: 0.00114268
+  1. area:  3.23866441818685 energy:  1.64293669795981  scale: 0.00115363
+  1. area:  3.23866328642727 energy:  1.64293514112887  scale: 0.00114037
+  1. area:  3.23866206768247 energy:  1.64293358659163  scale: 0.00115128
+  1. area:  3.23866093832882 energy:  1.64293203298180  scale: 0.00113808
+  1. area:  3.23865972187494 energy:  1.64293048163864  scale: 0.00114894
+  1. area:  3.23865859491840 energy:  1.64292893123933  scale: 0.00113579
+  1. area:  3.23865738075048 energy:  1.64292738307995  scale: 0.00114661
+  1. area:  3.23865625618209 energy:  1.64292583588060  scale: 0.00113350
+  1. area:  3.23865504429515 energy:  1.64292429089471  scale: 0.00114429
+  1. area:  3.23865392210627 energy:  1.64292274688487  scale: 0.00113123
+  1. area:  3.23865271249519 energy:  1.64292120506221  scale: 0.00114197
+  1. area:  3.23865159267721 energy:  1.64291966423137  scale: 0.00112896
+  1. area:  3.23865038533682 energy:  1.64291812556168  scale: 0.00113966
+  1. area:  3.23864926788122 energy:  1.64291658789949  scale: 0.00112670
+  1. area:  3.23864806280647 energy:  1.64291505237260  scale: 0.00113736
+  1. area:  3.23864694770461 energy:  1.64291351786870  scale: 0.00112444
+  1. area:  3.23864574489059 energy:  1.64291198547454  scale: 0.00113507
+  1. area:  3.23864463213394 energy:  1.64291045411863  scale: 0.00112220
+  1. area:  3.23864343157563 energy:  1.64290892484708  scale: 0.00113278
+  1. area:  3.23864232115577 energy:  1.64290739662883  scale: 0.00111996
+  1. area:  3.23864112284805 energy:  1.64290587046982  scale: 0.00113050
+  1. area:  3.23864001475660 energy:  1.64290434537901  scale: 0.00111773
+  1. area:  3.23863881869448 energy:  1.64290282232251  scale: 0.00112823
+  1. area:  3.23863771292306 energy:  1.64290130034898  scale: 0.00111550
+  1. area:  3.23863651910152 energy:  1.64289978038497  scale: 0.00112597
+  1. area:  3.23863541564170 energy:  1.64289826151850  scale: 0.00111328
+  1. area:  3.23863422405586 energy:  1.64289674463717  scale: 0.00112371
+  1. area:  3.23863312289948 energy:  1.64289522886772  scale: 0.00111107
+  1. area:  3.23863193354438 energy:  1.64289371505914  scale: 0.00112146
+  1. area:  3.23863083468316 energy:  1.64289220237657  scale: 0.00110887
+  1. area:  3.23862964755376 energy:  1.64289069163083  scale: 0.00111922
+  1. area:  3.23862855097945 energy:  1.64288918202508  scale: 0.00110667
+  1. area:  3.23862736607081 energy:  1.64288767433235  scale: 0.00111698
+  1. area:  3.23862627177528 energy:  1.64288616779345  scale: 0.00110448
+  1. area:  3.23862508908244 energy:  1.64288466314393  scale: 0.00111475
+  1. area:  3.23862399705761 energy:  1.64288315966191  scale: 0.00110230
+  1. area:  3.23862281657564 energy:  1.64288165804585  scale: 0.00111253
+  1. area:  3.23862172681342 energy:  1.64288015761075  scale: 0.00110012
+  1. area:  3.23862054853731 energy:  1.64287865901834  scale: 0.00111032
+  1. area:  3.23861946102960 energy:  1.64287716162023  scale: 0.00109795
+  1. area:  3.23861828495450 energy:  1.64287566604187  scale: 0.00110811
+  1. area:  3.23861719969333 energy:  1.64287417167091  scale: 0.00109579
+  1. area:  3.23861602581428 energy:  1.64287267909687  scale: 0.00110591
+  1. area:  3.23861494279166 energy:  1.64287118774321  scale: 0.00109364
+  1. area:  3.23861377110373 energy:  1.64286969816386  scale: 0.00110372
+  1. area:  3.23861269031173 energy:  1.64286820981765  scale: 0.00109149
+  1. area:  3.23861152080999 energy:  1.64286672322338  scale: 0.00110153
+  1. area:  3.23861044224068 energy:  1.64286523787487  scale: 0.00108935
+  1. area:  3.23860927492023 energy:  1.64286375425610  scale: 0.00109936
+  1. area:  3.23860819856579 energy:  1.64286227189555  scale: 0.00108721
+  1. area:  3.23860703342175 energy:  1.64286079124276  scale: 0.00109718
+  1. area:  3.23860595927426 energy:  1.64285931186042  scale: 0.00108508
+  1. area:  3.23860479630171 energy:  1.64285783416403  scale: 0.00109502
+  1. area:  3.23860372435338 energy:  1.64285635775020  scale: 0.00108296
+  1. area:  3.23860256354735 energy:  1.64285488300074  scale: 0.00109286
+  1. area:  3.23860149379053 energy:  1.64285340954581  scale: 0.00108085
+  1. area:  3.23860033514610 energy:  1.64285193773379  scale: 0.00109071
+  1. area:  3.23859926757291 energy:  1.64285046722807  scale: 0.00107874
+  1. area:  3.23859811108529 energy:  1.64284899834409  scale: 0.00108857
+  1. area:  3.23859704568798 energy:  1.64284753077799  scale: 0.00107664
+  1. area:  3.23859589135228 energy:  1.64284606481265  scale: 0.00108643
+  1. area:  3.23859482812328 energy:  1.64284460017661  scale: 0.00107455
+  1. area:  3.23859367593446 energy:  1.64284313712048  scale: 0.00108430
+  1. area:  3.23859261486614 energy:  1.64284167540493  scale: 0.00107246
+  1. area:  3.23859146481936 energy:  1.64284021524863  scale: 0.00108218
+  1. area:  3.23859040590393 energy:  1.64283875644400  scale: 0.00107038
+  1. area:  3.23858925799435 energy:  1.64283729917820  scale: 0.00108006
+  1. area:  3.23858820122419 energy:  1.64283584327498  scale: 0.00106830
+  1. area:  3.23858705544688 energy:  1.64283438889037  scale: 0.00107795
+  1. area:  3.23858600081450 energy:  1.64283293587909  scale: 0.00106624
+  1. area:  3.23858485716446 energy:  1.64283148436636  scale: 0.00107585
+  1. area:  3.23858380466235 energy:  1.64283003423758  scale: 0.00106418
+  1. area:  3.23858266313472 energy:  1.64282858558745  scale: 0.00107375
+  1. area:  3.23858161275523 energy:  1.64282713833168  scale: 0.00106212
+  1. area:  3.23858047334514 energy:  1.64282569253491  scale: 0.00107166
+  1. area:  3.23857942508074 energy:  1.64282424814273  scale: 0.00106008
+  1. area:  3.23857828778325 energy:  1.64282280519008  scale: 0.00106958
+  1. area:  3.23857724162652 energy:  1.64282136365216  scale: 0.00105803
+  1. area:  3.23857610643668 energy:  1.64281992353442  scale: 0.00106751
+  1. area:  3.23857506238015 energy:  1.64281848484130  scale: 0.00105600
+  1. area:  3.23857392929299 energy:  1.64281704754923  scale: 0.00106544
+  1. area:  3.23857288732915 energy:  1.64281561169160  scale: 0.00105397
+  1. area:  3.23857175633985 energy:  1.64281417721612  scale: 0.00106337
+  1. area:  3.23857071646132 energy:  1.64281274418467  scale: 0.00105195
+  1. area:  3.23856958756488 energy:  1.64281131251656  scale: 0.00106132
+  1. area:  3.23856854976424 energy:  1.64280988230193  scale: 0.00104994
+  1. area:  3.23856742295567 energy:  1.64280845343205  scale: 0.00105927
+  1. area:  3.23856638722553 energy:  1.64280702602495  scale: 0.00104793
+  1. area:  3.23856526249991 energy:  1.64280559994420  scale: 0.00105723
+  1. area:  3.23856422883284 energy:  1.64280417533536  scale: 0.00104593
+  1. area:  3.23856310618530 energy:  1.64280275203469  scale: 0.00105519
+  1. area:  3.23856207457396 energy:  1.64280133021484  scale: 0.00104393
+  1. area:  3.23856095399941 energy:  1.64279990968509  scale: 0.00105316
+  1. area:  3.23855992443654 energy:  1.64279849064499  scale: 0.00104194
+  1. area:  3.23855880592998 energy:  1.64279707287712  scale: 0.00105114
+  1. area:  3.23855777840817 energy:  1.64279565660754  scale: 0.00103996
+  1. area:  3.23855666196471 energy:  1.64279424159251  scale: 0.00104913
+  1. area:  3.23855563647663 energy:  1.64279282808424  scale: 0.00103798
+  1. area:  3.23855452209123 energy:  1.64279141581303  scale: 0.00104712
+  1. area:  3.23855349862964 energy:  1.64279000505687  scale: 0.00103601
+  1. area:  3.23855238629728 energy:  1.64278859552045  scale: 0.00104512
+  1. area:  3.23855136485483 energy:  1.64278718750721  scale: 0.00103405
+  1. area:  3.23855025457050 energy:  1.64278578069655  scale: 0.00104312
+  1. area:  3.23854923513994 energy:  1.64278437541708  scale: 0.00103209
+  1. area:  3.23854812689861 energy:  1.64278297132324  scale: 0.00104113
+  1. area:  3.23854710947266 energy:  1.64278156876835  scale: 0.00103014
+  1. area:  3.23854600326924 energy:  1.64278016738232  scale: 0.00103915
+  1. area:  3.23854498784072 energy:  1.64277876754296  scale: 0.00102820
+  1. area:  3.23854388367019 energy:  1.64277736885580  scale: 0.00103717
+  1. area:  3.23854287023179 energy:  1.64277597172280  scale: 0.00102626
+  1. area:  3.23854176808907 energy:  1.64277457572556  scale: 0.00103520
+  1. area:  3.23854075663358 energy:  1.64277318128982  scale: 0.00102433
+  1. area:  3.23853965651358 energy:  1.64277178797355  scale: 0.00103324
+  1. area:  3.23853864703381 energy:  1.64277039622600  scale: 0.00102241
+  1. area:  3.23853754893138 energy:  1.64276900558177  scale: 0.00103128
+  1. area:  3.23853654142015 energy:  1.64276761651333  scale: 0.00102049
+  1. area:  3.23853544533018 energy:  1.64276622853227  scale: 0.00102933
+  1. area:  3.23853443978025 energy:  1.64276484213387  scale: 0.00101858
+  1. area:  3.23853334569767 energy:  1.64276345680708  scale: 0.00102739
+  1. area:  3.23853234210180 energy:  1.64276207306963  scale: 0.00101667
+  1. area:  3.23853125002143 energy:  1.64276069038821  scale: 0.00102545
+  1. area:  3.23853024837248 energy:  1.64275930930272  scale: 0.00101477
+  1. area:  3.23852915828912 energy:  1.64275792925783  scale: 0.00102352
+  1. area:  3.23852815857997 energy:  1.64275655081527  scale: 0.00101288
+  1. area:  3.23852707048842 energy:  1.64275517339804  scale: 0.00102160
+  1. area:  3.23852607271189 energy:  1.64275379758942  scale: 0.00101099
+  1. area:  3.23852498660703 energy:  1.64275242279102  scale: 0.00101968
+  1. area:  3.23852399075592 energy:  1.64275104960730  scale: 0.00100911
+  1. area:  3.23852290663248 energy:  1.64274967741888  scale: 0.00101777
+  1. area:  3.23852191269971 energy:  1.64274830685113  scale: 0.00100724
+  1. area:  3.23852083055240 energy:  1.64274693726383  scale: 0.00101587
+  1. area:  3.23851983853069 energy:  1.64274556930296  scale: 0.00100537
+  1. area:  3.23851875835434 energy:  1.64274420230803  scale: 0.00101397
+  1. area:  3.23851776823666 energy:  1.64274283694522  scale: 0.00100351
+  1. area:  3.23851669002596 energy:  1.64274147253386  scale: 0.00101208
+  1. area:  3.23851570180522 energy:  1.64274010976014  scale: 0.00100165
+  1. area:  3.23851462555483 energy:  1.64273874792354  scale: 0.00101019
+  1. area:  3.23851363922387 energy:  1.64273738772996  scale: 0.000999801
+  1. area:  3.23851256492856 energy:  1.64273602845937  scale: 0.00100831
+  1. area:  3.23851158048026 energy:  1.64273467083703  scale: 0.000997958
+  1. area:  3.23851050813469 energy:  1.64273331412371  scale: 0.00100644
+  1. area:  3.23850952556189 energy:  1.64273195906362  scale: 0.000996121
+  1. area:  3.23850845516070 energy:  1.64273060489879  scale: 0.00100458
+  1. area:  3.23850747445630 energy:  1.64272925239213  scale: 0.000994291
+  1. area:  3.23850640599415 energy:  1.64272790076710  scale: 0.00100272
+  1. area:  3.23850542715116 energy:  1.64272655080501  scale: 0.000992466
+  1. area:  3.23850436062258 energy:  1.64272520171100  scale: 0.00100086
+  1. area:  3.23850338363386 energy:  1.64272385428455  scale: 0.000990648
+  1. area:  3.23850231903341 energy:  1.64272250771279  scale: 0.000999016
+  1. area:  3.23850134389182 energy:  1.64272116281315  scale: 0.000988836
+  1. area:  3.23850028121418 energy:  1.64271981875506  scale: 0.000997176
+  1. area:  3.23849930791271 energy:  1.64271847637344  scale: 0.000987030
+  1. area:  3.23849824715241 energy:  1.64271713482032  scale: 0.000995341
+  1. area:  3.23849727568396 energy:  1.64271579494785  scale: 0.000985230
+  1. area:  3.23849621683554 energy:  1.64271445589099  scale: 0.000993514
+  1. area:  3.23849524719305 energy:  1.64271311851888  scale: 0.000983437
+  1. area:  3.23849419025099 energy:  1.64271178194965  scale: 0.000991692
+  1. area:  3.23849322242743 energy:  1.64271044706908  scale: 0.000981649
+  1. area:  3.23849216738626 energy:  1.64270911297883  scale: 0.000989877
+  1. area:  3.23849120137450 energy:  1.64270778058102  scale: 0.000979868
+  1. area:  3.23849014822873 energy:  1.64270644896112  scale: 0.000988068
+  1. area:  3.23848918402177 energy:  1.64270511903733  scale: 0.000978093
+  1. area:  3.23848813276578 energy:  1.64270378987914  scale: 0.000986265
+  1. area:  3.23848717035665 energy:  1.64270246242065  scale: 0.000976324
+  1. area:  3.23848612098492 energy:  1.64270113571560  scale: 0.000984469
+  1. area:  3.23848516036658 energy:  1.64269981071366  scale: 0.000974561
+  1. area:  3.23848411287356 energy:  1.64269848645318  scale: 0.000982679
+  1. area:  3.23848315403895 energy:  1.64269716389905  scale: 0.000972804
+  1. area:  3.23848210841903 energy:  1.64269584207455  scale: 0.000980895
+  1. area:  3.23848115136116 energy:  1.64269452195956  scale: 0.000971053
+  1. area:  3.23848010760876 energy:  1.64269320256248  scale: 0.000979118
+  1. area:  3.23847915232058 energy:  1.64269188487790  scale: 0.000969308
+  1. area:  3.23847811043004 energy:  1.64269056789971  scale: 0.000977346
+  1. area:  3.23847715690463 energy:  1.64268925263695  scale: 0.000967569
+  1. area:  3.23847611687034 energy:  1.64268793806913  scale: 0.000975581
+  1. area:  3.23847516510071 energy:  1.64268662521950  scale: 0.000965837
+  1. area:  3.23847412691696 energy:  1.64268531305352  scale: 0.000973822
+  1. area:  3.23847317689615 energy:  1.64268400260841  scale: 0.000964110
+  1. area:  3.23847214055726 energy:  1.64268269283578  scale: 0.000972069
+  1. area:  3.23847119227831 energy:  1.64268138478660  scale: 0.000962389
+  1. area:  3.23847015777870 energy:  1.64268007739892  scale: 0.000970323
+  1. area:  3.23846921123464 energy:  1.64267877173706  scale: 0.000960675
+  1. area:  3.23846817856854 energy:  1.64267746672582  scale: 0.000968583
+  1. area:  3.23846723375246 energy:  1.64267616344272  scale: 0.000958966
+  1. area:  3.23846620291416 energy:  1.64267486079950  scale: 0.000966848
+  1. area:  3.23846525981910 energy:  1.64267355988662  scale: 0.000957263
+  1. area:  3.23846423080293 energy:  1.64267225960305  scale: 0.000965120
+  1. area:  3.23846328942210 energy:  1.64267096105191  scale: 0.000955567
+  1. area:  3.23846226222223 energy:  1.64266966311954  scale: 0.000963398
+  1. area:  3.23846132254869 energy:  1.64266836692162  scale: 0.000953876
+  1. area:  3.23846029715943 energy:  1.64266707133212  scale: 0.000961682
+  1. area:  3.23845935918630 energy:  1.64266577747897  scale: 0.000952191
+  1. area:  3.23845833560195 energy:  1.64266448422400  scale: 0.000959972
+  1. area:  3.23845739932234 energy:  1.64266319270710  scale: 0.000950512
+  1. area:  3.23845637753704 energy:  1.64266190177830  scale: 0.000958269
+  1. area:  3.23845544294418 energy:  1.64266061258931  scale: 0.000948839
+  1. area:  3.23845442295219 energy:  1.64265932397840  scale: 0.000956571
+  1. area:  3.23845349003923 energy:  1.64265803710885  scale: 0.000947172
+  1. area:  3.23845247183479 energy:  1.64265675080761  scale: 0.000954879
+  1. area:  3.23845154059498 energy:  1.64265546624920  scale: 0.000945510
+  1. area:  3.23845052417233 energy:  1.64265418224932  scale: 0.000953194
+  1. area:  3.23844959459881 energy:  1.64265289999367  scale: 0.000943855
+  1. area:  3.23844857995215 energy:  1.64265161828695  scale: 0.000951514
+  1. area:  3.23844765203829 energy:  1.64265033832577  scale: 0.000942205
+  1. area:  3.23844663916172 energy:  1.64264905890394  scale: 0.000949840
+  1. area:  3.23844571290068 energy:  1.64264778122888  scale: 0.000940562
+  1. area:  3.23844470178851 energy:  1.64264650408383  scale: 0.000948172
+  1. area:  3.23844377717356 energy:  1.64264522868666  scale: 0.000938923
+  1. area:  3.23844276781998 energy:  1.64264395381026  scale: 0.000946511
+  1. area:  3.23844184484453 energy:  1.64264268068277  scale: 0.000937291
+  1. area:  3.23844083724370 energy:  1.64264140806685  scale: 0.000944855
+  1. area:  3.23843991590103 energy:  1.64264013720083  scale: 0.000935665
+  1. area:  3.23843891004719 energy:  1.64263886683732  scale: 0.000943205
+  1. area:  3.23843799033066 energy:  1.64263759822459  scale: 0.000934044
+  1. area:  3.23843698621797 energy:  1.64263633010540  scale: 0.000941561
+  1. area:  3.23843606812092 energy:  1.64263506373775  scale: 0.000932429
+  1. area:  3.23843506574357 energy:  1.64263379785487  scale: 0.000939922
+  1. area:  3.23843414925948 energy:  1.64263253372428  scale: 0.000930819
+  1. area:  3.23843314861171 energy:  1.64263127006970  scale: 0.000938290
+  1. area:  3.23843223373392 energy:  1.64263000816800  scale: 0.000929216
+  1. area:  3.23843123480986 energy:  1.64262874673371  scale: 0.000936663
+  1. area:  3.23843032153196 energy:  1.64262748705297  scale: 0.000927617
+  1. area:  3.23842932432588 energy:  1.64262622783107  scale: 0.000935043
+  1. area:  3.23842841264130 energy:  1.64262497036323  scale: 0.000926025
+  1. area:  3.23842741714742 energy:  1.64262371334579  scale: 0.000933428
+  1. area:  3.23842650704968 energy:  1.64262245808286  scale: 0.000924438
+  1. area:  3.23842551326217 energy:  1.64262120326198  scale: 0.000931818
+  1. area:  3.23842460474486 energy:  1.64261995019601  scale: 0.000922857
+  1. area:  3.23842361265792 energy:  1.64261869756386  scale: 0.000930215
+  1. area:  3.23842270571460 energy:  1.64261744668695  scale: 0.000921281
+  1. area:  3.23842171532252 energy:  1.64261619623571  scale: 0.000928617
+  1. area:  3.23842080994677 energy:  1.64261494753999  scale: 0.000919711
+  1. area:  3.23841982124382 energy:  1.64261369926192  scale: 0.000927025
+  1. area:  3.23841891742932 energy:  1.64261245273954  scale: 0.000918146
+  1. area:  3.23841793040972 energy:  1.64261120662684  scale: 0.000925438
+  1. area:  3.23841702815015 energy:  1.64260996227003  scale: 0.000916587
+  1. area:  3.23841604280812 energy:  1.64260871831497  scale: 0.000923857
+  1. area:  3.23841514209725 energy:  1.64260747611595  scale: 0.000915033
+  1. area:  3.23841415842703 energy:  1.64260623431086  scale: 0.000922282
+  1. area:  3.23841325925855 energy:  1.64260499426188  scale: 0.000913485
+  1. area:  3.23841227725452 energy:  1.64260375459913  scale: 0.000920712
+  1. area:  3.23841137962217 energy:  1.64260251669251  scale: 0.000911942
+  1. area:  3.23841039927859 energy:  1.64260127916448  scale: 0.000919148
+  1. area:  3.23840950317624 energy:  1.64260004339255  scale: 0.000910405
+  1. area:  3.23840852448740 energy:  1.64259880799170  scale: 0.000917589
+  1. area:  3.23840762990895 energy:  1.64259757434688  scale: 0.000908873
+  1. area:  3.23840665286917 energy:  1.64259634106562  scale: 0.000916036
+  1. area:  3.23840575980843 energy:  1.64259510954030  scale: 0.000907346
+  1. area:  3.23840478441208 energy:  1.64259387837118  scale: 0.000914488
+  1. area:  3.23840389286303 energy:  1.64259264895786  scale: 0.000905824
+  1. area:  3.23840291910445 energy:  1.64259141989338  scale: 0.000912946
+  1. area:  3.23840202906103 energy:  1.64259019258454  scale: 0.000904308
+  1. area:  3.23840105693461 energy:  1.64258896561729  scale: 0.000911409
+  1. area:  3.23840016839084 energy:  1.64258774040549  scale: 0.000902797
+  1. area:  3.23839919789099 energy:  1.64258651552811  scale: 0.000909878
+  1. area:  3.23839831084093 energy:  1.64258529240595  scale: 0.000901291
+  1. area:  3.23839734196205 energy:  1.64258406961104  scale: 0.000908352
+  1. area:  3.23839645639971 energy:  1.64258284857105  scale: 0.000899791
+  1. area:  3.23839548913618 energy:  1.64258162785132  scale: 0.000906831
+  1. area:  3.23839460505574 energy:  1.64258040888625  scale: 0.000898296
+  1. area:  3.23839363940204 energy:  1.64257919023441  scale: 0.000905315
+  1. area:  3.23839275679765 energy:  1.64257797333694  scale: 0.000896805
+  1. area:  3.23839179274826 energy:  1.64257675674578  scale: 0.000903805
+  1. area:  3.23839091161412 energy:  1.64257554190866  scale: 0.000895320
+  1. area:  3.23838994916354 energy:  1.64257432737099  scale: 0.000902300
+  1. area:  3.23838906949388 energy:  1.64257311458697  scale: 0.000893840
+  1. area:  3.23838810863660 energy:  1.64257190209560  scale: 0.000900800
+  1. area:  3.23838723042569 energy:  1.64257069135752  scale: 0.000892365
+  1. area:  3.23838627115623 energy:  1.64256948090531  scale: 0.000899306
+  1. area:  3.23838539439835 energy:  1.64256827220599  scale: 0.000890896
+  1. area:  3.23838443671128 energy:  1.64256706378590  scale: 0.000897817
+  1. area:  3.23838356140083 energy:  1.64256585711831  scale: 0.000889431
+  1. area:  3.23838260529075 energy:  1.64256465072329  scale: 0.000896332
+  1. area:  3.23838173142214 energy:  1.64256344608036  scale: 0.000887971
+  1. area:  3.23838077688363 energy:  1.64256224170342  scale: 0.000894853
+  1. area:  3.23837990445130 energy:  1.64256103907812  scale: 0.000886516
+  1. area:  3.23837895147899 energy:  1.64255983671227  scale: 0.000893379
+  1. area:  3.23837808047737 energy:  1.64255863609763  scale: 0.000885066
+  1. area:  3.23837712906593 energy:  1.64255743573596  scale: 0.000891910
+  1. area:  3.23837625948959 energy:  1.64255623712507  scale: 0.000883621
+  1. area:  3.23837530963367 energy:  1.64255503876068  scale: 0.000890446
+  1. area:  3.23837444147714 energy:  1.64255384214660  scale: 0.000882181
+  1. area:  3.23837349317145 energy:  1.64255264577264  scale: 0.000888987
+  1. area:  3.23837262642932 energy:  1.64255145114853  scale: 0.000880746
+  1. area:  3.23837167966854 energy:  1.64255025675819  scale: 0.000887533
+  1. area:  3.23837081433546 energy:  1.64254906411724  scale: 0.000879315
+  1. area:  3.23836986911434 energy:  1.64254787170374  scale: 0.000886084
+  1. area:  3.23836900518503 energy:  1.64254668103923  scale: 0.000877889
+  1. area:  3.23836806149848 energy:  1.64254549059592  scale: 0.000884640
+  1. area:  3.23836719896760 energy:  1.64254430190109  scale: 0.000876468
+  1. area:  3.23836625681036 energy:  1.64254311342123  scale: 0.000883200
+  1. area:  3.23836539567269 energy:  1.64254192668935  scale: 0.000875052
+  1. area:  3.23836445503953 energy:  1.64254074016627  scale: 0.000881766
+  1. area:  3.23836359528993 energy:  1.64253955539074  scale: 0.000873641
+  1. area:  3.23836265617570 energy:  1.64253837081784  scale: 0.000880336
+  1. area:  3.23836179780902 energy:  1.64253718799208  scale: 0.000872234
+  1. area:  3.23836086020864 energy:  1.64253600536278  scale: 0.000878912
+  1. area:  3.23836000321971 energy:  1.64253482448017  scale: 0.000870832
+  1. area:  3.23835906712809 energy:  1.64253364378794  scale: 0.000877491
+  1. area:  3.23835821151182 energy:  1.64253246484195  scale: 0.000869434
+  1. area:  3.23835727692391 energy:  1.64253128608029  scale: 0.000876076
+  1. area:  3.23835642267529 energy:  1.64253010906446  scale: 0.000868041
+  1. area:  3.23835548958604 energy:  1.64252893222690  scale: 0.000874665
+  1. area:  3.23835463670009 energy:  1.64252775713478  scale: 0.000866653
+  1. area:  3.23835370510445 energy:  1.64252658221491  scale: 0.000873260
+  1. area:  3.23835285357625 energy:  1.64252540904007  scale: 0.000865269
+  1. area:  3.23835192346925 energy:  1.64252423603150  scale: 0.000871858
+  1. area:  3.23835107329381 energy:  1.64252306476759  scale: 0.000863890
+  1. area:  3.23835014467058 energy:  1.64252189366401  scale: 0.000870462
+  1. area:  3.23834929584300 energy:  1.64252072430464  scale: 0.000862515
+  1. area:  3.23834836869856 energy:  1.64251955509972  scale: 0.000869069
+  1. area:  3.23834752121405 energy:  1.64251838763865  scale: 0.000861145
+  1. area:  3.23834659554348 energy:  1.64251722032610  scale: 0.000867682
+  1. area:  3.23834574939723 energy:  1.64251605475704  scale: 0.000859779
+  1. area:  3.23834482519564 energy:  1.64251488933062  scale: 0.000866299
+  1. area:  3.23834398038288 energy:  1.64251372564736  scale: 0.000858417
+  1. area:  3.23834305764551 energy:  1.64251256210094  scale: 0.000864921
+  1. area:  3.23834221416149 energy:  1.64251140029730  scale: 0.000857060
+  1. area:  3.23834129288346 energy:  1.64251023862465  scale: 0.000863547
+  1. area:  3.23834045072351 energy:  1.64250907869445  scale: 0.000855708
+  1. area:  3.23833953090001 energy:  1.64250791888947  scale: 0.000862177
+  1. area:  3.23833869005949 energy:  1.64250676082666  scale: 0.000854359
+  1. area:  3.23833777168581 energy:  1.64250560288324  scale: 0.000860812
+  1. area:  3.23833693216009 energy:  1.64250444668175  scale: 0.000853015
+  1. area:  3.23833601523146 energy:  1.64250329059384  scale: 0.000859452
+  1. area:  3.23833517701599 energy:  1.64250213624760  scale: 0.000851676
+  1. area:  3.23833426152767 energy:  1.64250098200919  scale: 0.000858095
+  1. area:  3.23833342461787 energy:  1.64249982951218  scale: 0.000850340
+  1. area:  3.23833251056526 energy:  1.64249867711729  scale: 0.000856744
+  1. area:  3.23833167495656 energy:  1.64249752646356  scale: 0.000849009
+  1. area:  3.23833076233499 energy:  1.64249637590624  scale: 0.000855396
+  1. area:  3.23832992802296 energy:  1.64249522708986  scale: 0.000847682
+  1. area:  3.23832901682771 energy:  1.64249407836417  scale: 0.000854053
+  1. area:  3.23832818380803 energy:  1.64249293137930  scale: 0.000846359
+  1. area:  3.23832727403454 energy:  1.64249178447938  scale: 0.000852714
+  1. area:  3.23832644230266 energy:  1.64249063932007  scale: 0.000845040
+  1. area:  3.23832553394639 energy:  1.64248949424008  scale: 0.000851379
+  1. area:  3.23832470349797 energy:  1.64248835090057  scale: 0.000843726
+  1. area:  3.23832379655437 energy:  1.64248720763471  scale: 0.000850049
+  1. area:  3.23832296738510 energy:  1.64248606610918  scale: 0.000842415
+  1. area:  3.23832206184957 energy:  1.64248492465157  scale: 0.000848723
+  1. area:  3.23832123395514 energy:  1.64248378493430  scale: 0.000841109
+  1. area:  3.23832032982325 energy:  1.64248264527930  scale: 0.000847401
+  1. area:  3.23831950319939 energy:  1.64248150736450  scale: 0.000839807
+  1. area:  3.23831860046663 energy:  1.64248036950635  scale: 0.000846083
+  1. area:  3.23831777510904 energy:  1.64247923338835  scale: 0.000838509
+  1. area:  3.23831687377103 energy:  1.64247809732140  scale: 0.000844769
+  1. area:  3.23831604967555 energy:  1.64247696299454  scale: 0.000837215
+  1. area:  3.23831514972779 energy:  1.64247582871311  scale: 0.000843460
+  1. area:  3.23831432689026 energy:  1.64247469617179  scale: 0.000835924
+  1. area:  3.23831342832839 energy:  1.64247356367024  scale: 0.000842154
+  1. area:  3.23831260674463 energy:  1.64247243290885  scale: 0.000834638
+  1. area:  3.23831170956428 energy:  1.64247130218164  scale: 0.000840853
+  1. area:  3.23831088923019 energy:  1.64247017319459  scale: 0.000833356
+  1. area:  3.23830999342698 energy:  1.64246904423612  scale: 0.000839555
+  1. area:  3.23830917433851 energy:  1.64246791701793  scale: 0.000832078
+  1. area:  3.23830827990815 energy:  1.64246678982268  scale: 0.000838262
+  1. area:  3.23830746206117 energy:  1.64246566436778  scale: 0.000830804
+  1. area:  3.23830656899936 energy:  1.64246453893026  scale: 0.000836973
+  1. area:  3.23830575238985 energy:  1.64246341523319  scale: 0.000829533
+  1. area:  3.23830486069229 energy:  1.64246229154793  scale: 0.000835687
+  1. area:  3.23830404531631 energy:  1.64246116960328  scale: 0.000828267
+  1. area:  3.23830315497876 energy:  1.64246004766486  scale: 0.000834406
+  1. area:  3.23830234083235 energy:  1.64245892746724  scale: 0.000827004
+  1. area:  3.23830145185061 energy:  1.64245780727023  scale: 0.000833129
+  1. area:  3.23830063892976 energy:  1.64245668881420  scale: 0.000825745
+  1. area:  3.23829975129961 energy:  1.64245557035322  scale: 0.000831855
+  1. area:  3.23829893960042 energy:  1.64245445363344  scale: 0.000824490
+  1. area:  3.23829805331768 energy:  1.64245333690314  scale: 0.000830586
+  1. area:  3.23829724283632 energy:  1.64245222191431  scale: 0.000823239
+  1. area:  3.23829635789681 energy:  1.64245110690938  scale: 0.000829320
+  1. area:  3.23829554862940 energy:  1.64244999364616  scale: 0.000821991
+  1. area:  3.23829466502899 energy:  1.64244888036130  scale: 0.000828058
+  1. area:  3.23829385697161 energy:  1.64244776881840  scale: 0.000820748
+  1. area:  3.23829297470625 energy:  1.64244665724833  scale: 0.000826800
+  1. area:  3.23829216785514 energy:  1.64244554742056  scale: 0.000819508
+  1. area:  3.23829128692067 energy:  1.64244443756002  scale: 0.000825546
+  1. area:  3.23829048127213 energy:  1.64244332944217  scale: 0.000818271
+  1. area:  3.23828960166441 energy:  1.64244222128595  scale: 0.000824295
+  1. area:  3.23828879721469 energy:  1.64244111487283  scale: 0.000817039
+  1. area:  3.23828791892982 energy:  1.64244000841579  scale: 0.000823049
+  1. area:  3.23828711567502 energy:  1.64243890370218  scale: 0.000815810
+  1. area:  3.23828623870893 energy:  1.64243779893910  scale: 0.000821806
+  1. area:  3.23828543664543 energy:  1.64243669591991  scale: 0.000814585
+  1. area:  3.23828456099410 energy:  1.64243559284571  scale: 0.000820567
+  1. area:  3.23828376011830 energy:  1.64243449151582  scale: 0.000813363
+  1. area:  3.23828288577770 energy:  1.64243339012535  scale: 0.000819332
+  1. area:  3.23828208608583 energy:  1.64243229047966  scale: 0.000812145
+  1. area:  3.23828121305209 energy:  1.64243119076786  scale: 0.000818100
+  1. area:  3.23828041454052 energy:  1.64243009280132  scale: 0.000810931
+  1. area:  3.23827954280965 energy:  1.64242899476312  scale: 0.000816872
+  1. area:  3.23827874547484 energy:  1.64242789847069  scale: 0.000809720
+  1. area:  3.23827787504286 energy:  1.64242680210106  scale: 0.000815648
+  1. area:  3.23827707888119 energy:  1.64242570747775  scale: 0.000808513
+  1. area:  3.23827620974430 energy:  1.64242461277166  scale: 0.000814427
+  1. area:  3.23827541475214 energy:  1.64242351981247  scale: 0.000807310
+  1. area:  3.23827454690641 energy:  1.64242242676495  scale: 0.000813210
+  1. area:  3.23827375308030 energy:  1.64242133546492  scale: 0.000806110
+  1. area:  3.23827288652180 energy:  1.64242024407098  scale: 0.000811997
+  1. area:  3.23827209385821 energy:  1.64241915442517  scale: 0.000804913
+  1. area:  3.23827122858317 energy:  1.64241806467993  scale: 0.000810787
+  1. area:  3.23827043707854 energy:  1.64241697668342  scale: 0.000803720
+  1. area:  3.23826957308319 energy:  1.64241588858195  scale: 0.000809581
+  1. area:  3.23826878273399 energy:  1.64241480222982  scale: 0.000802531
+  1. area:  3.23826792001446 energy:  1.64241371576721  scale: 0.000808378
+  1. area:  3.23826713081735 energy:  1.64241263105463  scale: 0.000801344
+  1. area:  3.23826626936976 energy:  1.64241154622596  scale: 0.000807179
+  1. area:  3.23826548132124 energy:  1.64241046314809  scale: 0.000800162
+  1. area:  3.23826462114195 energy:  1.64240937994859  scale: 0.000805984
+  1. area:  3.23826383423860 energy:  1.64240829850059  scale: 0.000798983
+  1. area:  3.23826297532381 energy:  1.64240721692540  scale: 0.000804792
+  1. area:  3.23826218956223 energy:  1.64240613710246  scale: 0.000797807
+  1. area:  3.23826133190819 energy:  1.64240505714678  scale: 0.000803603
+  1. area:  3.23826054728500 energy:  1.64240397894414  scale: 0.000796635
+  1. area:  3.23825969088804 energy:  1.64240290060320  scale: 0.000802418
+  1. area:  3.23825890739980 energy:  1.64240182401606  scale: 0.000795466
+  1. area:  3.23825805225622 energy:  1.64240074728511  scale: 0.000801237
+  1. area:  3.23825726989970 energy:  1.64239967230878  scale: 0.000794300
+  1. area:  3.23825641600577 energy:  1.64239859718307  scale: 0.000800058
+  1. area:  3.23825563477762 energy:  1.64239752381282  scale: 0.000793138
+  1. area:  3.23825478212968 energy:  1.64239645028761  scale: 0.000798884
+  1. area:  3.23825400202653 energy:  1.64239537851874  scale: 0.000791979
+  1. area:  3.23825315062098 energy:  1.64239430658935  scale: 0.000797713
+  1. area:  3.23825237163954 energy:  1.64239323641717  scale: 0.000790824
+  1. area:  3.23825152147272 energy:  1.64239216607893  scale: 0.000796545
+  1. area:  3.23825074360975 energy:  1.64239109749878  scale: 0.000789672
+  1. area:  3.23824989467803 energy:  1.64239002874703  scale: 0.000795380
+  1. area:  3.23824911793028 energy:  1.64238896175429  scale: 0.000788523
+  1. area:  3.23824827023005 energy:  1.64238789458435  scale: 0.000794219
+  1. area:  3.23824749459423 energy:  1.64238682917440  scale: 0.000787377
+  1. area:  3.23824664812198 energy:  1.64238576358174  scale: 0.000793062
+  1. area:  3.23824587359487 energy:  1.64238469974993  scale: 0.000786235
+  1. area:  3.23824502834695 energy:  1.64238363572990  scale: 0.000791907
+  1. area:  3.23824425492534 energy:  1.64238257347171  scale: 0.000785096
+  1. area:  3.23824341089826 energy:  1.64238151101973  scale: 0.000790756
+  1. area:  3.23824263857900 energy:  1.64238045033061  scale: 0.000783960
+  1. area:  3.23824179576918 energy:  1.64237938944213  scale: 0.000789609
+  1. area:  3.23824102454906 energy:  1.64237833031751  scale: 0.000782828
+  1. area:  3.23824018295300 energy:  1.64237727098798  scale: 0.000788464
+  1. area:  3.23823941282886 energy:  1.64237621342334  scale: 0.000781699
+  1. area:  3.23823857244305 energy:  1.64237515564823  scale: 0.000787323
+  1. area:  3.23823780341171 energy:  1.64237409963906  scale: 0.000780573
+  1. area:  3.23823696423264 energy:  1.64237304341389  scale: 0.000786186
+  1. area:  3.23823619629101 energy:  1.64237198895571  scale: 0.000779450
+  1. area:  3.23823535831523 energy:  1.64237093427598  scale: 0.000785051
+  1. area:  3.23823459146017 energy:  1.64236988136432  scale: 0.000778330
+  1. area:  3.23823375468422 energy:  1.64236882822558  scale: 0.000783920
+  1. area:  3.23823298891265 energy:  1.64236777685599  scale: 0.000777214
+  1. area:  3.23823215333303 energy:  1.64236672525375  scale: 0.000782792
+Edges refined: 126
+Enter command: printf "FM7_ENERGY %.17g\n",total_energy
+FM7_ENERGY 1.6423667252537528
+Enter command: q
+Enter new datafile name (none to continue, q to quit): q

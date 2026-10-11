@@ -1,0 +1,98 @@
+# quadratic cube settings and generated midpoints
+line 16 bytes 638-647 midpoint_coordinate:0 = (0 + 1)/2
+line 16 bytes 649-658 midpoint_coordinate:1 = (0 + 0)/2
+line 16 bytes 660-669 midpoint_coordinate:2 = (0 + 0)/2
+line 17 bytes 742-751 midpoint_coordinate:0 = (1 + 1)/2
+line 17 bytes 753-762 midpoint_coordinate:1 = (0 + 1)/2
+line 17 bytes 764-773 midpoint_coordinate:2 = (0 + 0)/2
+line 18 bytes 846-855 midpoint_coordinate:0 = (1 + 0)/2
+line 18 bytes 857-866 midpoint_coordinate:1 = (1 + 1)/2
+line 18 bytes 868-877 midpoint_coordinate:2 = (0 + 0)/2
+line 19 bytes 950-959 midpoint_coordinate:0 = (0 + 0)/2
+line 19 bytes 961-970 midpoint_coordinate:1 = (1 + 0)/2
+line 19 bytes 972-981 midpoint_coordinate:2 = (0 + 0)/2
+line 20 bytes 1054-1063 midpoint_coordinate:0 = (0 + 1)/2
+line 20 bytes 1065-1074 midpoint_coordinate:1 = (0 + 0)/2
+line 20 bytes 1076-1085 midpoint_coordinate:2 = (1 + 1)/2
+line 21 bytes 1158-1167 midpoint_coordinate:0 = (1 + 1)/2
+line 21 bytes 1169-1178 midpoint_coordinate:1 = (0 + 1)/2
+line 21 bytes 1180-1189 midpoint_coordinate:2 = (1 + 1)/2
+line 22 bytes 1262-1271 midpoint_coordinate:0 = (1 + 0)/2
+line 22 bytes 1273-1282 midpoint_coordinate:1 = (1 + 1)/2
+line 22 bytes 1284-1293 midpoint_coordinate:2 = (1 + 1)/2
+line 23 bytes 1366-1375 midpoint_coordinate:0 = (0 + 0)/2
+line 23 bytes 1377-1386 midpoint_coordinate:1 = (1 + 0)/2
+line 23 bytes 1388-1397 midpoint_coordinate:2 = (1 + 1)/2
+line 24 bytes 1470-1479 midpoint_coordinate:0 = (0 + 0)/2
+line 24 bytes 1481-1490 midpoint_coordinate:1 = (0 + 0)/2
+line 24 bytes 1492-1501 midpoint_coordinate:2 = (0 + 1)/2
+line 25 bytes 1574-1583 midpoint_coordinate:0 = (1 + 1)/2
+line 25 bytes 1585-1594 midpoint_coordinate:1 = (0 + 0)/2
+line 25 bytes 1596-1605 midpoint_coordinate:2 = (0 + 1)/2
+line 26 bytes 1679-1688 midpoint_coordinate:0 = (1 + 1)/2
+line 26 bytes 1690-1699 midpoint_coordinate:1 = (1 + 1)/2
+line 26 bytes 1701-1710 midpoint_coordinate:2 = (0 + 1)/2
+line 27 bytes 1784-1793 midpoint_coordinate:0 = (0 + 0)/2
+line 27 bytes 1795-1804 midpoint_coordinate:1 = (1 + 1)/2
+line 27 bytes 1806-1815 midpoint_coordinate:2 = (0 + 1)/2
+
+# handwritten quadratic cube import signature
+settings soapfilm quadratic lagrange=0 dim=3 io= io1= io2=6
+vertex 1 0 0 0
+vertex 2 1 0 0
+vertex 3 1 1 0
+vertex 4 0 1 0
+vertex 5 0 0 1
+vertex 6 1 0 1
+vertex 7 1 1 1
+vertex 8 0 1 1
+midpoint 9 0.5 0 0
+midpoint 10 1 0.5 0
+midpoint 11 0.5 1 0
+midpoint 12 0 0.5 0
+midpoint 13 0.5 0 1
+midpoint 14 1 0.5 1
+midpoint 15 0.5 1 1
+midpoint 16 0 0.5 1
+midpoint 17 0 0 0.5
+midpoint 18 1 0 0.5
+midpoint 19 1 1 0.5
+midpoint 20 0 1 0.5
+edge 1 1 2 mid 9
+edge 2 2 3 mid 10
+edge 3 3 4 mid 11
+edge 4 4 1 mid 12
+edge 5 5 6 mid 13
+edge 6 6 7 mid 14
+edge 7 7 8 mid 15
+edge 8 8 5 mid 16
+edge 9 1 5 mid 17
+edge 10 2 6 mid 18
+edge 11 3 7 mid 19
+edge 12 4 8 mid 20
+facet 1 -4 -3 -2 -1
+facet 2 5 6 7 8
+facet 3 1 10 -5 -9
+facet 4 2 11 -6 -10
+facet 5 3 12 -7 -11
+facet 6 4 9 -8 -12
+body 1 1 2 3 4 5 6 volume=1
+
+# fe/slidestr.fe import signature
+settings string linear lagrange=0 dim=2 io= io1= io2=
+parameter STEEP = 0.5
+parameter SHARP = 0.1
+vertex 1 0.0 2.2
+vertex 2 0.0 0.8
+vertex 3 0.5 2.2
+vertex 4 0.5 0.8
+vertex 5 0.0 2.5 fixed
+vertex 6 0.3 0.2 fixed
+vertex 7 1.5 .0 fixed
+edge 1 2 4
+edge 2 4 3
+edge 3 3 1
+edge 4 5 6
+edge 5 6 7
+facet 1 1 2 3
+body 1 1 volume=0.7

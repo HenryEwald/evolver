@@ -1,0 +1,170 @@
+PASS the real engine reaches a ready boundary in the real window
+PASS the real window is exposed
+PASS the plain CLI bin/evolver.exe is present
+PASS command files evolve.cmd, error.cmd (ERROR 1200 on line 2) and warning.cmd (WARNING 3455 on line 2) written
+PASS the workspace toolbar has a Startup options action
+PASS Startup options opens the engine restart dialog
+PASS the dialog shows the running engine's options and process id
+PASS the Files dock's launch profile has a Startup options button
+PASS the Files dock button opens the same dialog
+PASS startupCommandFile: Manual opens doc/general.htm#file option (anchor exists) and the measured effect is stated
+PASS startupExitOnError: Manual opens doc/general.htm#exit error option (anchor exists) and the measured effect is stated
+PASS startupExitOnWarning: Manual opens doc/general.htm#exit warning option (anchor exists) and the measured effect is stated
+PASS startupEcho: Manual opens doc/general.htm#echo option (anchor exists) and the measured effect is stated
+PASS startupPreserveIds: Manual opens doc/general.htm#no renumbering option (anchor exists) and the measured effect is stated
+PASS startupThreads: Manual opens doc/general.htm#multiprocessor option (anchor exists) and the measured effect is stated
+PASS startupParserDebug: Manual opens doc/general.htm#debug option (anchor exists) and the measured effect is stated
+PASS startupMemoryDebug: Manual opens doc/general.htm#memory debug option (anchor exists) and the measured effect is stated
+PASS startupErrorToken: Manual opens doc/general.htm#error token option (anchor exists) and the measured effect is stated
+PASS startupLexFlag: Manual opens doc/general.htm#lex option (anchor exists) and the measured effect is stated
+PASS startupPause: Manual opens doc/general.htm#pause option (anchor exists) and the measured effect is stated
+PASS named quantities choice 'Default: convert when needed' (no option): Manual opens doc/general.htm#named quantities option
+PASS named quantities choice 'Auto convert when needed (-a)' (-a): Manual opens doc/general.htm#autoconvert option
+PASS named quantities choice 'Never auto convert (-a-)' (-a-): Manual opens doc/general.htm#no autoconvert option
+PASS named quantities choice 'Convert everything at load (-q)' (-q): Manual opens doc/general.htm#named quantities option
+PASS every developer flag is composable: each was measured to behave the same under the bridge as in the CLI (-Z's pause arrives as a console prompt)
+PASS parse reads options as src/tmain.c does: -w sets -x too, -f takes the next argument, -Q (no control) is kept
+PASS compose gives back the recorded list exactly
+PASS -ffile (attached) and -a- are read like the engine reads them
+PASS a missing command file is refused before any restart, with the reason
+PASS no options beyond -p1: the controls compose -p1 (got -p1)
+PASS no options beyond -p1: the preview shows the composed list and the plain CLI equivalent
+PASS no options beyond -p1: Restart starts a new isolated engine with exactly those options
+PASS no options beyond -p1: GUI engine and plain CLI print the same 31 standard output lines (case01-*.out)
+PASS no options beyond -p1: the same 0 standard error lines
+PASS no options beyond -p1: the GUI engine is still running and the CLI finishes normally
+PASS baseline: g 5; r; g 5 gives STARTUP 4.9074902777848388
+PASS -f command file: the controls compose -p1 -f C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/startup/scripts/evolve.cmd (got -p1 -f C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/startup/scripts/evolve.cmd)
+PASS -f command file: the preview shows the composed list and the plain CLI equivalent
+PASS -f command file: Restart starts a new isolated engine with exactly those options
+PASS -f command file: GUI engine and plain CLI print the same 35 standard output lines (case02-*.out)
+PASS -f command file: the same 0 standard error lines
+PASS -f command file: the GUI engine is still running and the CLI finishes normally
+PASS -f: the file's commands run before the console and print the same energy digit for digit (STARTUP 4.9074902777848388)
+PASS -x with an error in the command file: the controls compose -p1 -x -f C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/startup/scripts/error.cmd (got -p1 -x -f C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/startup/scripts/error.cmd)
+PASS -x with an error in the command file: the preview shows the composed list and the plain CLI equivalent
+PASS -x with an error in the command file: Restart starts a new isolated engine with exactly those options
+PASS -x with an error in the command file: GUI engine and plain CLI print the same 20 standard output lines (case03-*.out)
+PASS -x with an error in the command file: the same 3 standard error lines
+PASS -x with an error in the command file: both processes end themselves with exit code 1200 (GUI engine 1200)
+PASS -x: both stop at the same first error, ERROR 1200 on line 2 of error.cmd
+PASS -x: the window reports why the engine ended (ENDED: the startup option -x stopped the engine at error or warning 1200; Restart engine starts it again with the same options)
+PASS -x with an error typed in the console: the controls compose -p1 -x (got -p1 -x)
+PASS -x with an error typed in the console: the preview shows the composed list and the plain CLI equivalent
+PASS -x with an error typed in the console: Restart starts a new isolated engine with exactly those options
+PASS -x with an error typed in the console: GUI engine and plain CLI print the same 19 standard output lines (case04-*.out)
+PASS -x with an error typed in the console: the same 2 standard error lines
+PASS -x with an error typed in the console: both processes end themselves with exit code 1200 (GUI engine 1200)
+PASS -w with a warning in the command file: the controls compose -p1 -w -f C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/startup/scripts/warning.cmd (got -p1 -w -f C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/startup/scripts/warning.cmd)
+PASS -w with a warning in the command file: the preview shows the composed list and the plain CLI equivalent
+PASS -w with a warning in the command file: Restart starts a new isolated engine with exactly those options
+PASS -w with a warning in the command file: GUI engine and plain CLI print the same 20 standard output lines (case05-*.out)
+PASS -w with a warning in the command file: the same 3 standard error lines
+PASS -w with a warning in the command file: both processes end themselves with exit code 3455 (GUI engine 3455)
+PASS -w: both stop at the same first warning, WARNING 3455 on line 2 of warning.cmd
+PASS -w checks and locks -x, because the engine sets exit_after_error with it
+PASS -x does not stop at a warning: the controls compose -p1 -x -f C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/startup/scripts/warning.cmd (got -p1 -x -f C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/startup/scripts/warning.cmd)
+PASS -x does not stop at a warning: the preview shows the composed list and the plain CLI equivalent
+PASS -x does not stop at a warning: Restart starts a new isolated engine with exactly those options
+PASS -x does not stop at a warning: GUI engine and plain CLI print the same 27 standard output lines (case06-*.out)
+PASS -x does not stop at a warning: the same 3 standard error lines
+PASS -x does not stop at a warning: the GUI engine is still running and the CLI finishes normally
+PASS -x alone runs past WARNING 3455 to the end of the file in both (AFTER 5.1124931277273973)
+PASS -e echo: the controls compose -p1 -e (got -p1 -e)
+PASS -e echo: the preview shows the composed list and the plain CLI equivalent
+PASS -e echo: Restart starts a new isolated engine with exactly those options
+PASS -e echo: GUI engine and plain CLI print the same 36 standard output lines (case07-*.out)
+PASS -e echo: the same 0 standard error lines
+PASS -e echo: the GUI engine is still running and the CLI finishes normally
+PASS -e: every input line, including the window's autodisplay on, is echoed; energy unchanged
+PASS -q convert to named quantities: the controls compose -p1 -q (got -p1 -q)
+PASS -q convert to named quantities: the preview shows the composed list and the plain CLI equivalent
+PASS -q convert to named quantities: Restart starts a new isolated engine with exactly those options
+PASS -q convert to named quantities: GUI engine and plain CLI print the same 38 standard output lines (case08-*.out)
+PASS -q convert to named quantities: the same 0 standard error lines
+PASS -q convert to named quantities: the GUI engine is still running and the CLI finishes normally
+PASS -q: show_all_quantities on; Q lists default_area and body_1_vol in both (`list quantities` is SYNTAX ERROR 1899 in both, so Q is the listing)
+PASS default quantities: the controls compose -p1 (got -p1)
+PASS default quantities: the preview shows the composed list and the plain CLI equivalent
+PASS default quantities: Restart starts a new isolated engine with exactly those options
+PASS default quantities: GUI engine and plain CLI print the same 25 standard output lines (case09-*.out)
+PASS default quantities: the same 0 standard error lines
+PASS default quantities: the GUI engine is still running and the CLI finishes normally
+PASS without -q the same Q lists no converted quantity
+PASS -a auto convert (the default made explicit): the controls compose -p1 -a (got -p1 -a)
+PASS -a auto convert (the default made explicit): the preview shows the composed list and the plain CLI equivalent
+PASS -a auto convert (the default made explicit): Restart starts a new isolated engine with exactly those options
+PASS -a auto convert (the default made explicit): GUI engine and plain CLI print the same 19 standard output lines (case10-*.out)
+PASS -a auto convert (the default made explicit): the same 0 standard error lines
+PASS -a auto convert (the default made explicit): the GUI engine is still running and the CLI finishes normally
+PASS -a- never auto convert: the controls compose -p1 -a- (got -p1 -a-)
+PASS -a- never auto convert: the preview shows the composed list and the plain CLI equivalent
+PASS -a- never auto convert: Restart starts a new isolated engine with exactly those options
+PASS -a- never auto convert: GUI engine and plain CLI print the same 18 standard output lines (case11-*.out)
+PASS -a- never auto convert: the same 1 standard error lines
+PASS -a- never auto convert: the GUI engine is still running and the CLI finishes normally
+PASS -a-: lagrange 1 is ERROR 1797 (no automatic conversion) in both
+PASS -i keep datafile element numbers: the controls compose -p1 -i (got -p1 -i)
+PASS -i keep datafile element numbers: the preview shows the composed list and the plain CLI equivalent
+PASS -i keep datafile element numbers: Restart starts a new isolated engine with exactly those options
+PASS -i keep datafile element numbers: GUI engine and plain CLI print the same 21 standard output lines (case12-*.out)
+PASS -i keep datafile element numbers: the same 0 standard error lines
+PASS -i keep datafile element numbers: the GUI engine is still running and the CLI finishes normally
+PASS -d parser trace: the controls compose -p1 -d (got -p1 -d)
+PASS -d parser trace: the preview shows the composed list and the plain CLI equivalent
+PASS -d parser trace: Restart starts a new isolated engine with exactly those options
+PASS -d parser trace: GUI engine and plain CLI print the same 18 standard output lines (case13-*.out)
+PASS -d parser trace: the same 2035 standard error lines
+PASS -d parser trace: the GUI engine is still running and the CLI finishes normally
+PASS -m memory debugging: the controls compose -p1 -m (got -p1 -m)
+PASS -m memory debugging: the preview shows the composed list and the plain CLI equivalent
+PASS -m memory debugging: Restart starts a new isolated engine with exactly those options
+PASS -m memory debugging: GUI engine and plain CLI print the same 25 standard output lines (case14-*.out)
+PASS -m memory debugging: the same 791 standard error lines (heap addresses masked)
+PASS -m memory debugging: the GUI engine is still running and the CLI finishes normally
+PASS -E generated error token: the controls compose -p1 -E (got -p1 -E)
+PASS -E generated error token: the preview shows the composed list and the plain CLI equivalent
+PASS -E generated error token: Restart starts a new isolated engine with exactly those options
+PASS -E generated error token: GUI engine and plain CLI print the same 5 standard output lines (case15-*.out)
+PASS -E generated error token: the same 4 standard error lines
+PASS -E generated error token: the GUI engine is still running and the CLI finishes normally
+PASS -E: the datafile load fails at the generated token in both
+PASS -l lexer flag: the controls compose -p1 -l (got -p1 -l)
+PASS -l lexer flag: the preview shows the composed list and the plain CLI equivalent
+PASS -l lexer flag: Restart starts a new isolated engine with exactly those options
+PASS -l lexer flag: GUI engine and plain CLI print the same 31 standard output lines (case16-*.out)
+PASS -l lexer flag: the same 0 standard error lines
+PASS -l lexer flag: the GUI engine is still running and the CLI finishes normally
+PASS -l: the transcript equals the one without -l (just_lex_flag is never read)
+PASS -Z: the engine's pause is published as a console prompt (Hit ENTER to continue., input context other)
+PASS -Z: the Files dock shows the process id a debugger attaches to
+PASS -Z pause for a debugger: the controls compose -p1 -Z (got -p1 -Z)
+PASS -Z pause for a debugger: the preview shows the composed list and the plain CLI equivalent
+PASS -Z pause for a debugger: Restart starts a new isolated engine with exactly those options
+PASS -Z pause for a debugger: GUI engine and plain CLI print the same 31 standard output lines (case17-*.out)
+PASS -Z pause for a debugger: the same 0 standard error lines
+PASS -Z pause for a debugger: the GUI engine is still running and the CLI finishes normally
+PASS -Z: after the reply the session runs as without -Z (STARTUP 4.9074902777848388)
+PASS workspace profile -q -x -e -f: the controls compose -p1 -q -x -e -f C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/startup/scripts/evolve.cmd (got -p1 -q -x -e -f C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/startup/scripts/evolve.cmd)
+PASS workspace profile -q -x -e -f: the preview shows the composed list and the plain CLI equivalent
+PASS workspace profile -q -x -e -f: Restart starts a new isolated engine with exactly those options
+PASS workspace profile -q -x -e -f: GUI engine and plain CLI print the same 53 standard output lines (case18-*.out)
+PASS workspace profile -q -x -e -f: the same 0 standard error lines
+PASS workspace profile -q -x -e -f: the GUI engine is still running and the CLI finishes normally
+PASS the workspace is saved with the composed profile
+PASS the workspace file records the option list
+PASS the engine is restarted with a different profile (-p1)
+PASS the workspace loads
+PASS loading it restarts the engine with the recorded profile -p1 -q -x -e -f C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/startup/scripts/evolve.cmd
+PASS the reopened dialog shows the restored profile in its controls
+PASS the same restart and script give the same transcript (53 lines; 0 echoed camera assignments from the workspace restore set aside)
+PASS and the same standard error
+PASS -x ends the engine for Restart engine: the controls compose -p1 -x -f C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/startup/scripts/error.cmd (got -p1 -x -f C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/startup/scripts/error.cmd)
+PASS -x ends the engine for Restart engine: the preview shows the composed list and the plain CLI equivalent
+PASS -x ends the engine for Restart engine: Restart starts a new isolated engine with exactly those options
+PASS -x ends the engine for Restart engine: GUI engine and plain CLI print the same 20 standard output lines (case19-*.out)
+PASS -x ends the engine for Restart engine: the same 3 standard error lines
+PASS -x ends the engine for Restart engine: both processes end themselves with exit code 1200 (GUI engine 1200)
+PASS Restart engine after -x ended the engine starts it again with the same profile
+PASS the gate leaves a -p1 engine running
+RESULT PASS 169 checks

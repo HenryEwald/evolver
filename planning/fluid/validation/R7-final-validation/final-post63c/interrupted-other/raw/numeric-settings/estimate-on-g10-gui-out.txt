@@ -1,0 +1,30 @@
+Estimated energy change:    -2.22810592095587
+Actual energy change   :   -0.860927470813864
+ 10. area:  5.13907252918614 energy:  5.13907252918614  scale: 0.185675
+Estimated energy change:  -0.0509257084994202
+Actual energy change   :  -0.0266164448715429
+  9. area:  5.11245608431459 energy:  5.11245608431459  scale: 0.219672
+Estimated energy change: -1.25339002068572e-05
+Actual energy change   : 3.70412290999766e-05
+  8. area:  5.11249312554369 energy:  5.11249312554369  scale: 0.204230
+Estimated energy change: -8.71555090928467e-13
+Actual energy change   : 2.18370388438416e-09
+  7. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.204099
+Estimated energy change: 3.54574084966091e-17
+Actual energy change   :     0.00000000000000
+  6. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.0104141
+Estimated energy change: 2.51827684967550e-18
+Actual energy change   :     0.00000000000000
+  5. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.000650880
+Estimated energy change: -2.49058622329495e-19
+Actual energy change   :     0.00000000000000
+  4. area:  5.11249312772740 energy:  5.11249312772740  scale: 7.23021e-05
+Estimated energy change:    -0.00000000000000
+Actual energy change   :     0.00000000000000
+  3. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+Estimated energy change:    -0.00000000000000
+Actual energy change   :     0.00000000000000
+  2. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000
+Estimated energy change:    -0.00000000000000
+Actual energy change   :     0.00000000000000
+  1. area:  5.11249312772740 energy:  5.11249312772740  scale: 0.00000

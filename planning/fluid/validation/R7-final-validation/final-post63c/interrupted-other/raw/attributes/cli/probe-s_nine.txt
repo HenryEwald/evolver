@@ -1,0 +1,10 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+
+C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c/attributes/probes/s_nine.fe Line 2:
+ERROR 2566: Extra attribute a9 has more dimensions than the allowed 8.
+
+Enter new datafile name (none to continue, q to quit): Cannot open datafile printf.
+Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

@@ -1,0 +1,40 @@
+PASS prerequisite: the V14 gate evidence records RESULT PASS
+PASS prerequisite: the 21a gate evidence records RESULT PASS
+PASS active simulation reaches a ready boundary
+v14 program: opened 1  blocks 18 ids from comments 16
+PASS the V14 program as V14 saved it opens with 16 of 18 AuthorIds from its comments (its for header names only the loop)
+PASS Format keeps every AuthorId and writes the initializer and increment ids on the for header comment
+v14 program reload: exported 1 reopened 1 kept 18/18 same 1 
+PASS the saved V14 program reopens as the same program with 18 of 18 AuthorIds, the for loop's initializer and increment included
+repeated comment: Applied the text as one Program history entry: 19 block(s). Identity changed: a repeated // @author comment gives a new AuthorId to 7 (its comment repeats 44522ae1-64f1-4c40-8b0a-d3036fc54144). Selections and bindings to those blocks no longer apply.
+PASS a repeated // @author comment keeps the first block's AuthorId, gives the copy a new one and the Program dock names it: : a repeated // @author comment gives a new AuthorId to 7 (its comment repeats 44522ae1-64f1-4c40-8b0a-d3036fc54144). Selections and bindings to those blocks no
+PASS an unambiguous text edit (one assignment's value) keeps all 3 AuthorIds and reports no identity change
+ambiguous: Applied the text as one Program history entry: 4 block(s). Identity changed: the previous program has block(s) 1, 2 against 3 of the same kind in the text; blocks 1, 2, 3 get new AuthorIds. Selections and bindings to those blocks no longer apply.
+PASS two assignments edited into three is ambiguous: they get new AuthorIds, `print xx` keeps its own, and the Program dock names the changed blocks
+PASS Open .fe of the V14 blank-document cube: 
+PASS before Apply the dock says the author elements are not bound: Not bound: after Apply, each author vertex, edge, facet and body is bound to the engine element made from it.
+apply: enabled 1 loaded 1 binding Bound to generation 2 (revision 1): 8 of 8 vertices, 12 of 12 edges, 6 of 6 facets (24 engine facets), 1 of 1 bodies; edge ends agree 12 of 12, facet vertices 6 of 6. Selecting one author element selects its engine element.
+PASS Apply binds 8 of 8 vertices, 12 of 12 edges, 6 of 6 facets (24 engine triangles) and 1 of 1 body, and every bound edge and facet has the engine vertices its author vertices are bound to: Bound to generation 2 (revision 1): 8 of 8 vertices, 12 of 12 edges, 6 of 6 facets (24 engine facets), 1 of 1 bodies; edge ends agree 12 of 12, facet vertices 6 of 6. Selecting one author element selects its engine element.
+PASS the binding names the document and the generation the Apply load made
+facet 3: row 2 engine facets 4 packed 1342177282 ordinal 3 corners 3 of the author facet 2 other author vertices 0
+selection facet[3]  (packed id 1342177282, generation 2, confirmed at revision 1)
+status Selected in the simulation: facet[3] (the engine made 4 facets from this author element: facet[3], facet[13], facet[14], facet[15])
+PASS author facet 3, selected with Ctrl+Home and Down in the facet table, selects and highlights the first of the 4 engine triangles made from it (two of its corners are author facet 3's vertices, the third is the centre the load added), and the dock names all 4: Selected in the simulation: facet[3] (the engine made 4 facets from this author element: facet[3], facet[13], facet[14], facet[15])
+facet 3 vertices: author 1 2 5 6 engine 1 2 5 6
+PASS the engine's foreach over the facets whose original is 3 prints exactly the author facet's vertex numbers (1 2 5 6; the centre vertices have no original)
+PASS `g 5` moves vertices, not topology: the binding stays bound
+PASS `r` invalidates the whole binding and the dock says so: Binding invalid: the engine's topology changed at revision 4 (element counts or mesh operation counters moved: refine, delete, pop, equiangulation or similar); elements it made have no AuthorId. Apply again to bind the author elements.
+PASS an author selection after `r` selects nothing in the simulation and says why
+apply again: enabled 1 loaded 1 binding Bound to generation 3 (revision 1): 8 of 8 vertices, 12 of 12 edges, 6 of 6 facets (24 engine facets), 1 of 1 bodies; edge ends agree 12 of 12, facet vertices 6 of 6. Selecting one author element selects its engine element.
+PASS a second Apply binds again: Bound to generation 3 (revision 1): 8 of 8 vertices, 12 of 12 edges, 6 of 6 facets (24 engine facets), 1 of 1 bodies; edge ends agree 12 of 12, facet vertices 6 of 6. Selecting one author element selects its engine element.
+PASS loading another datafile invalidates the binding and the dock says so: Binding invalid: the model was replaced (generation 3 to 4); author elements are bound only to the model Apply loaded. Apply again to bind the author elements.
+PASS Open .fe of a datafile labelled 1 3 7 / 2 5 9 / 4: 
+renumbered: enabled 1 loaded 1 binding Bound to generation 5 (revision 1): 3 of 3 vertices, 3 of 3 edges, 1 of 1 facets, 0 of 0 bodies; edge ends agree 3 of 3, facet vertices 1 of 1. Selecting one author element selects its engine element.
+renumbered: vertex 7 ordinal 3 edge 9 ordinal 3
+PASS the load renumbers vertex 7 and edge 9 to ordinal 3, and the binding still finds them by their datafile numbers: Bound to generation 5 (revision 1): 3 of 3 vertices, 3 of 3 edges, 1 of 1 facets, 0 of 0 bodies; edge ends agree 3 of 3, facet vertices 1 of 1. Selecting one author element selects its engine element.
+PASS reopen the V14 cube for a model text edit: 
+model repeated comment: applied 1  status Identity changed: vertex 9 (its // @author comment repeats another line's) could not be matched to one previous node and got a new AuthorId. Selections and bindings to it no longer apply. Valid author topology - ready to preview V/E/F/B 9/12/6/1 - modified, not saved. Simulation is separate; Preview/Apply is explicit.
+PASS model text with a repeated // @author comment keeps vertex 8's AuthorId, gives vertex 9 a new one and the Author dock names it
+PASS the Author dock's Element identity manual button opens doc/elements.htm#original: file:///C:/Users/Henry/Documents/evolver/doc/elements.htm#original
+checks 25
+RESULT PASS

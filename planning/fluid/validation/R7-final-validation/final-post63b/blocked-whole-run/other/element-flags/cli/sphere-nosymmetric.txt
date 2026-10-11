@@ -1,0 +1,47 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical short evolution
+Enter command: gogo := { g 5; r; g 5; r; g 5; r; g 10; conj_grad; g 20; }
+Enter command: 
+Enter command: 
+Enter command: // Command to print out coordinates of points along cross-section
+Enter command: // of the surface.  This starts at vertex 3 and follows edges that
+Enter command: // point in the positive x direction.
+Enter command: section := {
+more>    thisv := 3;
+more>    nextv := thisv;
+more>    do
+more>    { printf "%9.6f %9.6f %9.6f\n",vertex[thisv].x,vertex[thisv].y,
+more>             vertex[thisv].z;
+more>      foreach vertex[thisv].edge ee do
+more>      { if ee.x > 10*abs(ee.y) then
+more>        { nextv := ee.vertex[2].id;
+more>          break;
+more>        }
+more>      };
+more>      if nextv == thisv then break; // done
+more>      thisv := nextv;
+more>    } while 1;
+more> }
+Enter command: 21l load 2.9428090415820636
+Enter command: 21l volume 2.0943951023931953
+Enter command:   5. area:  5.54484516798164 energy:  2.86678598355499  scale: 0.214354
+  4. area:  5.54010423998893 energy:  2.86671523217436  scale: 0.224237
+  3. area:  5.54009948591326 energy:  2.86671523210279  scale: 0.223687
+  2. area:  5.54009948572984 energy:  2.86671523210278  scale: 0.100072
+  1. area:  5.54009948568927 energy:  2.86671523210279  scale: 0.0400573
+Enter command: 21l g5 2.8667152321027851
+Enter command: 21l g5volume 2.0943951023931953
+Enter command: Vertices: 26  Edges: 56  Facets: 32  Bodies: 1  Facetedges: 96
+Element memory: 21392
+Total data memory: 394423 bytes.
+Enter command:   5. area:  8.14102416474719 energy:  2.99940710730048  scale: 0.195625
+  4. area:  8.15884190331432 energy:  2.99676045593354  scale: 0.369460
+  3. area:  8.16551126360840 energy:  2.99642825528286  scale: 0.197271
+  2. area:  8.16757089195720 energy:  2.99638302886196  scale: 0.388720
+  1. area:  8.16840157559191 energy:  2.99637615634211  scale: 0.205105
+Enter command: 21l rg5 2.9963761563421087
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

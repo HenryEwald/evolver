@@ -1,0 +1,2 @@
+options: -p1 -f C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/startup/scripts/evolve.cmd
+autodisplay on

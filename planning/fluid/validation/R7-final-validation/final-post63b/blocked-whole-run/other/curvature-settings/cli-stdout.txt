@@ -1,0 +1,478 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Autodisplay OFF. (was off)
+Enter command: Scale fixed at 0.1.
+Enter command: Enter command: Boundary curvature ON. (was off)
+Enter command: more> Enter command:   5. area:  5.99998764004456 energy:  6.11998726924551  scale: 1.00000e-06
+  4. area:  5.99997528026660 energy:  6.11997453867308  scale: 1.00000e-06
+  3. area:  5.99996292066614 energy:  6.11996180828268  scale: 1.00000e-06
+  2. area:  5.99995056124315 energy:  6.11994907807434  scale: 1.00000e-06
+  1. area:  5.99993820199765 energy:  6.11993634804803  scale: 1.00000e-06
+Enter command: more> Enter command: Enter command: Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Autodisplay OFF. (was off)
+Enter command: Scale fixed at 0.1.
+Enter command: Enter command: Boundary curvature ON. (was off)
+Enter command: Boundary curvature OFF. (was on)
+Enter command: more> Enter command:   5. area:  5.99998764004456 energy:  6.11998726924551  scale: 1.00000e-06
+  4. area:  5.99997528026660 energy:  6.11997453867308  scale: 1.00000e-06
+  3. area:  5.99996292066614 energy:  6.11996180828268  scale: 1.00000e-06
+  2. area:  5.99995056124315 energy:  6.11994907807434  scale: 1.00000e-06
+  1. area:  5.99993820199765 energy:  6.11993634804803  scale: 1.00000e-06
+Enter command: more> Enter command: Enter command: Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Autodisplay OFF. (was off)
+Enter command: Scale fixed at 0.1.
+Enter command: Enter command: normal_curvature ON. (was off)
+Enter command: more> Enter command:   5. area:  5.99998476006774 energy:  6.35998064529387  scale: 1.00000e-06
+  4. area:  5.99996952041879 energy:  6.35996129096322  scale: 1.00000e-06
+  3. area:  5.99995428105314 energy:  6.35994193700804  scale: 1.00000e-06
+  2. area:  5.99993904197080 energy:  6.35992258342833  scale: 1.00000e-06
+  1. area:  5.99992380317174 energy:  6.35990323022406  scale: 1.00000e-06
+Enter command: more> Enter command: Enter command: Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Autodisplay OFF. (was off)
+Enter command: Scale fixed at 0.1.
+Enter command: Enter command: normal_curvature ON. (was off)
+Enter command: normal_curvature OFF. (was on)
+Enter command: more> Enter command:   5. area:  5.99998764004456 energy:  6.11998726924551  scale: 1.00000e-06
+  4. area:  5.99997528026660 energy:  6.11997453867308  scale: 1.00000e-06
+  3. area:  5.99996292066614 energy:  6.11996180828268  scale: 1.00000e-06
+  2. area:  5.99995056124315 energy:  6.11994907807434  scale: 1.00000e-06
+  1. area:  5.99993820199765 energy:  6.11993634804803  scale: 1.00000e-06
+Enter command: more> Enter command: Enter command: Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Autodisplay OFF. (was off)
+Enter command: Scale fixed at 0.1.
+Enter command: Enter command: Mean curvature integral ON. (was on)
+Enter command: more> Enter command:   5. area:  5.99998789323295 energy:  6.06926993239118  scale: 1.00000e-06
+  4. area:  5.99997590023941 energy:  6.06925794618888  scale: 1.00000e-06
+  3. area:  5.99996390741387 energy:  6.06924596015466  scale: 1.00000e-06
+  2. area:  5.99995191475632 energy:  6.06923397428854  scale: 1.00000e-06
+  1. area:  5.99993992226676 energy:  6.06922198859050  scale: 1.00000e-06
+Enter command: more> Enter command: Enter command: Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Autodisplay OFF. (was off)
+Enter command: Scale fixed at 0.1.
+Enter command: Enter command: Mean curvature integral ON. (was on)
+Enter command: Mean curvature integral OFF. (was on)
+Enter command: more> Enter command:   5. area:  5.99998764004456 energy:  6.11998726924551  scale: 1.00000e-06
+  4. area:  5.99997528026660 energy:  6.11997453867308  scale: 1.00000e-06
+  3. area:  5.99996292066614 energy:  6.11996180828268  scale: 1.00000e-06
+  2. area:  5.99995056124315 energy:  6.11994907807434  scale: 1.00000e-06
+  1. area:  5.99993820199765 energy:  6.11993634804803  scale: 1.00000e-06
+Enter command: more> Enter command: Enter command: Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Autodisplay OFF. (was off)
+Enter command: Scale fixed at 0.1.
+Enter command: Enter command: Squared Gaussian curvature ON. (was on)
+Enter command: more> Enter command:   5. area:  5.99998807899828 energy:  6.03946657503917  scale: 1.00000e-06
+  4. area:  5.99997615816133 energy:  6.03945473263664  scale: 1.00000e-06
+  3. area:  5.99996423748914 energy:  6.03944289039676  scale: 1.00000e-06
+  2. area:  5.99995231698170 energy:  6.03943104831952  scale: 1.00000e-06
+  1. area:  5.99994039663901 energy:  6.03941920640492  scale: 1.00000e-06
+Enter command: more> Enter command: Enter command: Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Autodisplay OFF. (was off)
+Enter command: Scale fixed at 0.1.
+Enter command: Enter command: Squared Gaussian curvature ON. (was on)
+Enter command: Squared Gaussian curvature OFF. (was on)
+Enter command: more> Enter command:   5. area:  5.99998800004200 energy:  5.99998800004200  scale: 1.00000e-06
+  4. area:  5.99997600025200 energy:  5.99997600025200  scale: 1.00000e-06
+  3. area:  5.99996400062999 energy:  5.99996400062999  scale: 1.00000e-06
+  2. area:  5.99995200117599 energy:  5.99995200117599  scale: 1.00000e-06
+  1. area:  5.99994000188997 energy:  5.99994000188997  scale: 1.00000e-06
+Enter command: more> Enter command: Enter command: Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Autodisplay OFF. (was off)
+Enter command: Scale fixed at 0.1.
+Enter command: Enter command: Conformal edge square curvature ON. (was off)
+Enter command: more> Enter command:   5. area:  5.99998800004200 energy:  6.07998800004380  scale: 1.00000e-06
+  4. area:  5.99997600025560 energy:  6.07997600026280  scale: 1.00000e-06
+  3. area:  5.99996400064079 energy:  6.07996400065699  scale: 1.00000e-06
+  2. area:  5.99995200119758 energy:  6.07995200122638  scale: 1.00000e-06
+  1. area:  5.99994000192597 energy:  6.07994000197096  scale: 1.00000e-06
+Enter command: more> Enter command: Enter command: Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Autodisplay OFF. (was off)
+Enter command: Scale fixed at 0.1.
+Enter command: Enter command: Conformal edge square curvature ON. (was off)
+Enter command: Conformal edge square curvature OFF. (was on)
+Enter command: more> Enter command:   5. area:  5.99998764004456 energy:  6.11998726924551  scale: 1.00000e-06
+  4. area:  5.99997528026660 energy:  6.11997453867308  scale: 1.00000e-06
+  3. area:  5.99996292066614 energy:  6.11996180828268  scale: 1.00000e-06
+  2. area:  5.99995056124315 energy:  6.11994907807434  scale: 1.00000e-06
+  1. area:  5.99993820199765 energy:  6.11993634804803  scale: 1.00000e-06
+Enter command: more> Enter command: Enter command: Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Autodisplay OFF. (was off)
+Enter command: Scale fixed at 0.1.
+Enter command: Enter command: Edge square curvature ON. (was off)
+Enter command: more> Enter command:   5. area:  5.99998584005848 energy:  6.35998329125698  scale: 1.00000e-06
+  4. area:  5.99997168033049 energy:  6.35996658274186  scale: 1.00000e-06
+  3. area:  5.99995752081603 energy:  6.35994987445465  scale: 1.00000e-06
+  2. area:  5.99994336151510 energy:  6.35993316639534  scale: 1.00000e-06
+  1. area:  5.99992920242769 energy:  6.35991645856393  scale: 1.00000e-06
+Enter command: more> Enter command: Enter command: Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Autodisplay OFF. (was off)
+Enter command: Scale fixed at 0.1.
+Enter command: Enter command: Edge square curvature ON. (was off)
+Enter command: Edge square curvature OFF. (was on)
+Enter command: more> Enter command:   5. area:  5.99998764004456 energy:  6.11998726924551  scale: 1.00000e-06
+  4. area:  5.99997528026660 energy:  6.11997453867308  scale: 1.00000e-06
+  3. area:  5.99996292066614 energy:  6.11996180828268  scale: 1.00000e-06
+  2. area:  5.99995056124315 energy:  6.11994907807434  scale: 1.00000e-06
+  1. area:  5.99993820199765 energy:  6.11993634804803  scale: 1.00000e-06
+Enter command: more> Enter command: Enter command: Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Autodisplay OFF. (was off)
+Enter command: Scale fixed at 0.1.
+Enter command: Enter command: effective_area ON. (was off)
+Enter command: more> Enter command:   5. area:  5.99995099816283 energy:  6.35993776774783  scale: 1.00000e-06
+  4. area:  5.99990199917615 energy:  6.35987553927785  scale: 1.00000e-06
+  3. area:  5.99985300303979 energy:  6.35981331458981  scale: 1.00000e-06
+  2. area:  5.99980400975359 energy:  6.35975109368347  scale: 1.00000e-06
+  1. area:  5.99975501931736 energy:  6.35968887655857  scale: 1.00000e-06
+Enter command: more> Enter command: Enter command: Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Autodisplay OFF. (was off)
+Enter command: Scale fixed at 0.1.
+Enter command: Enter command: effective_area ON. (was off)
+Enter command: effective_area OFF. (was on)
+Enter command: more> Enter command:   5. area:  5.99997033624565 energy:  6.11996944633082  scale: 1.00000e-06
+  4. area:  5.99994067332299 energy:  6.11993889351388  scale: 1.00000e-06
+  3. area:  5.99991101123199 energy:  6.11990834154915  scale: 1.00000e-06
+  2. area:  5.99988134997264 energy:  6.11987779043663  scale: 1.00000e-06
+  1. area:  5.99985168954494 energy:  6.11984724017631  scale: 1.00000e-06
+Enter command: more> Enter command: Enter command: Enter command: re := {refine edges where on_constraint 1 }
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: 
+Enter command: // Evolution with 45 degree contact angle
+Enter command: gogo2 := { angle := 45; re; g 5; V;V; r; g 5; V;V; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and high gravity
+Enter command: gogo3 := { angle := 90; G 5; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and negative gravity, i.e. pendant drop
+Enter command: gogo4 := { angle := 90; G -2; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Pendant drop falling off ceiling
+Enter command: gogo5 := { angle := 90; G -5; re; g 10; t .1; unset vertex constraint 1; g 3; }
+Enter command: 
+Enter command: Autodisplay OFF. (was off)
+Enter command: Scale fixed at 0.1.
+Enter command: Enter command: Boundary curvature ON. (was off)
+Enter command:   5. area:  13.9999921932731 energy:  5.07499197973436  scale: 1.00000e-06
+  4. area:  13.9999843866380 energy:  5.07498395956305  scale: 1.00000e-06
+  3. area:  13.9999765800948 energy:  5.07497593948608  scale: 1.00000e-06
+  2. area:  13.9999687736436 energy:  5.07496791950342  scale: 1.00000e-06
+  1. area:  13.9999609672842 energy:  5.07495989961510  scale: 1.00000e-06
+Enter command: more> Enter command: Enter command: re := {refine edges where on_constraint 1 }
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: 
+Enter command: // Evolution with 45 degree contact angle
+Enter command: gogo2 := { angle := 45; re; g 5; V;V; r; g 5; V;V; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and high gravity
+Enter command: gogo3 := { angle := 90; G 5; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and negative gravity, i.e. pendant drop
+Enter command: gogo4 := { angle := 90; G -2; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Pendant drop falling off ceiling
+Enter command: gogo5 := { angle := 90; G -5; re; g 10; t .1; unset vertex constraint 1; g 3; }
+Enter command: 
+Enter command: Autodisplay OFF. (was off)
+Enter command: Scale fixed at 0.1.
+Enter command: Enter command: Boundary curvature OFF. (was off)
+Enter command:   5. area:  13.9999921932731 energy:  5.07499197973436  scale: 1.00000e-06
+  4. area:  13.9999843866380 energy:  5.07498395956305  scale: 1.00000e-06
+  3. area:  13.9999765800948 energy:  5.07497593948608  scale: 1.00000e-06
+  2. area:  13.9999687736436 energy:  5.07496791950342  scale: 1.00000e-06
+  1. area:  13.9999609672842 energy:  5.07495989961510  scale: 1.00000e-06
+Enter command: more> Enter command: Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Edge square curvature ON. (was off)
+Enter command: Conformal edge square curvature ON. (was off)
+Enter command: Edge square curvature OFF. (was off)
+Enter command: effective_area ON. (was off)
+Enter command: effective_area OFF. (was on)
+Enter command: more> Enter command: Enter command: Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Converting to all named quantities...Done.
+Enter command: Boundary curvature ON. (was off)
+Enter command:   5. area:  5.14316537287512 energy:  5.24458090121571  scale: 0.182499
+  4. area:  5.11243980280967 energy:  5.21120040476883  scale: 0.217643
+  3. area:  5.11252926862212 energy:  5.21124998439957  scale: 0.199188
+  2. area:  5.11252929137822 energy:  5.21124998832714  scale: 0.199041
+  1. area:  5.11252929137822 energy:  5.21124998832714  scale: 0.00000
+Enter command: more> Enter command: Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { r; g 5; U; g 10; r; g 10; r; g 20; r; g 20; }
+Enter command: Enter new datafile name (none to continue, q to quit): 

@@ -1,0 +1,147 @@
+R7 - Native checkpoint evidence (Task 63), 2026-10-11
+Checkpoint approval pending. Final branch review pending. User capture approval pending.
+Validated final source HEAD e06407af60cb4bb1dde0a0fb873d48a939c94268; branch claude/modeling-fusion-visual-editing-286m6z.
+No product code, src, bridge, protocol v1, CLAUDE.md or configuration changed.
+No merge, push, publishing, installer execution or install/uninstall selftest occurred.
+
+Host and pinned builds
+ Windows 11 Home 10.0.26200; NVIDIA GeForce RTX 4080 SUPER, driver 32.0.15.9186.
+ Real renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2; OpenGL 4.6.0 NVIDIA 591.86.
+ GUI: Qt 6.8.3 win64_mingw, MinGW-w64 GCC 13.1.0, C++17, build-21-gui.
+ Native engine/CLI: TDM-GCC 10.3.0, build-native; separate task-local kit PATH.
+ cmake --build build-21-gui --parallel 2 -> actual exit 0.
+ cmake --build build-native --parallel 2 -> actual exit 0.
+ Requested QT_SCALE_FACTOR 1/1.5/2 on Windows 150-percent display maps to DPR 1.5/2.25/3.
+ DPR 1 / 100-percent-display coverage NOT RUN. PATH/QT_SCALE_FACTOR/EVOLVERPATH restored.
+
+All four before/after gate SHA256 hashes match exactly
+ build-21-gui/gui/bin/evolver-gui.exe 833D38527B9DC34C92AAED1648B6E4E6C1BCA2B1A22FF5C07A3B2E5C73380858 (22904397 bytes)
+ build-21-gui/gui/bin/evolver-gui-unit.exe FD420E960E0158820A8021050018B9F8693EC8D54ED05E557187D8A86602ACF7 (11522671 bytes)
+ build-native/bin/evolver-engine.exe AA0608CCA3EAEB00AA0C0B75DD958C0D7842D22C7BDA2ADFBED4B5F855E91FC3 (4081006 bytes)
+ build-native/bin/evolver.exe D1F94FFE25383B47891D5894B43EDB96521AE5DB01FD1656F654C4D4A91A44CA (3948619 bytes)
+
+Full fresh matrix: 113 unique routes, 113 PASS, 0 FAIL, 0 KNOWN,
+ 13538/13538 assertions; every actual GUI exit 0; no null exits or retries.
+ Original verified focus27: Parallel 1, Retry 0, 27 PASS, 489 seconds.
+ Resumed fresh complement86: Parallel 4, Retry 0, 86 PASS, 1829 seconds.
+ Exact disjoint inventory union 113, overlap 0; the two segments did not overlap in time.
+ Both select --engine build-native/bin/evolver-engine.exe, same four validated binaries.
+ Off-desktop windows: -qwindowgeometry 1600x960+-4000+-4000; real hardware graphics.
+ Runner: planning/gui/validation/regressions.ps1 -Build build-21-gui -Parallel 1/4
+  -Engine build-native/bin/evolver-engine.exe -Retry 0 -Routes <exact saved lists>
+  -Out build-21-gui/r7-final-focus-post63c or build-21-gui/r7-final-other-post63c-resume
+  -Summary <final-post63c/focus-summary.txt or resume-other/summary.txt>.
+ Complete commands/lists, actual exit fields and counts: R7-final-validation/final-post63c/
+  focus-command.txt, focus-routes.txt, resume-other/command.txt, resume-other/routes.txt,
+  inventory.txt, matrix-results.json and matrix-summary.txt.
+ Focus actual route exits and observed external launcher exit are 0. Its original
+  wrapper fallback focus-exit.txt is bookkeeping, not an observed child-runner exit;
+  focus-exit-note.txt preserves that limitation. Resumed child and observed outer exits are 0.
+ Current authoritative route counts include display-entry 91 and fluid-results 115.
+
+Interrupted/non-acceptance and failed attempts preserved
+ Interrupted complement86: all checks present, zero FAIL assertions, fluid-walls stops
+  at 155/159 during final Constraint solve; no durable summary/actual GUI exits survived.
+  No exit was inferred from PASS checks. Controller authorized one distinct fresh
+  complement run, retaining verified focus27; interrupted attempt is excluded from acceptance.
+  Whole original 5042 files / 468137981 bytes remain unchanged locally in
+  build-21-gui/r7-final-other-post63c. Compact committed 2994 files / 21050984 bytes
+  preserve text logs and incomplete fluid-walls captures/state/replay; 2048 omitted
+  generated/non-text artifacts remain local. Full per-file inventory/copy SHA audit:
+  final-post63c/interrupted-other/. Compact packet cannot reproduce every fixture independently.
+ Earlier final/ blocked packet 109 PASS / 4 FAIL and final-post63b 112 PASS / 1 FAIL remain FAILED
+  evidence. The latter display-entry had 89/89 assertions but actual exit -1073740940
+  (0xC0000374). Existing source-copy audits and unchanged raw attempts are retained.
+ Task 63c corrects a verified owner-shutdown defect. The original heap-corrupting writer
+  remains unidentified; no writer attribution is claimed. Fresh full 113 result is separate
+  from targeted Task 63c green checks. No abnormal exit occurred in the fresh acceptance matrix.
+ Prior source-fix AuditOnly RawCopies 1 rather than 222 aggregate is deferred/unreliable;
+  it was not reused. Fresh per-file source-copy and staged-blob audits are independent.
+
+Final remaining gates: every actual command/process exit 0
+ ctest --test-dir build-21-gui -R gui-unit -V --output-on-failure:
+  exactly one final run; 1/1 test, 90 suites, 2805 checks, zero failures (26.28 seconds).
+ ctest --test-dir build-protocol --output-on-failure: 2/2 tests.
+ py -3 gui/protocol/test_protocol.py build-protocol/bin/protocol-mock-engine.exe -v: 22 tests, OK.
+ py -3 gui/protocol/test_real_engine.py build-native/bin/evolver-engine.exe: 50/50 PASS.
+ py -3 planning/fluid/validation/R7-final-validation/final-post63c/numerical/run-24-numerical.py:
+ 9/9 native CLI/bridge fixtures, identical -p1 schedules, exact report bytes at 17 digits,
+  tolerance 0. Energy/counts/consistency, body volume/target/pressure and every coordinate.
+ Wrapper loads original 24-numerical.py, keeps original __file__, and asserts exactly
+  'bin/evolver-engine.exe' -> 'build-native/bin/evolver-engine.exe',
+  'bin/evolver.exe' -> 'build-native/bin/evolver.exe', and
+  'planning/gui/validation/24-native/numerical' ->
+  'planning/fluid/validation/R7-final-validation/final-post63c/numerical'.
+ Numerical settings/transcripts/numbers/tolerances are unchanged; no bin/ binary replacements.
+ cube: 6 -> 4.9046537626615123; check_count 0/0; CLI/bridge exact, tolerance 0 at 17 digits
+ mound: 5 -> 3.8915064799379642; check_count 0/0; CLI/bridge exact, tolerance 0 at 17 digits
+ knotty: 517.61987638437756 -> 579.73167823579206; check_count 0/0; CLI/bridge exact, tolerance 0 at 17 digits
+ twointor: 3.3480762113533178 -> 3.3480762113533178; check_count 0/0; CLI/bridge exact, tolerance 0 at 17 digits
+ quad: 4.4721359549995796 -> 4.4721359549995796; check_count 0/0; CLI/bridge exact, tolerance 0 at 17 digits
+ qmound: 5.5 -> 4.3395292244158297; check_count 0/0; CLI/bridge exact, tolerance 0 at 17 digits
+ simplex3: 0.99999999999999989 -> 0.99999999999999989; check_count 0/0; CLI/bridge exact, tolerance 0 at 17 digits
+ 100grain: 19.783469931165158 -> 19.780131102449239; check_count 0/0; CLI/bridge exact, tolerance 0 at 17 digits
+ lagrange2: 6 -> 4.8538042955013943; check_count 0/0; CLI/bridge exact, tolerance 0 at 17 digits
+ cmake "-DEVOLVER_EXECUTABLE=$PWD/build-native/bin/evolver.exe" -P scripts/smoke.cmake:
+  native default-thread smoke energy 6 -> 4.90465376266204, EVOLVER_SMOKE_OK; exit 0.
+  This endpoint is separate from the numerical -p1 cube endpoint 4.9046537626615123.
+ py -3 planning/gui/validation/V14-coverage.py --tally
+  planning/fluid/validation/R7-final-validation/final-post63c/source-only-tally.csv:
+  operational 202/202, authoring 80/80; disjoint inventories PASS. Fresh acceptance tally retained.
+
+Latest package / developer-machine pre-check
+ packaging/windows/stage.ps1 -Out build-package-r7-final-post63c -> exit 0.
+ Resolved output and stage were verified within the explicitly named workspace output
+  before any recursive operation; other package directories/installation were untouched.
+ Installer build-package-r7-final-post63c/SurfaceEvolver-2.30c-win64-setup.exe, 23350640 bytes.
+ Installer SHA256 3a96f637b58ea17cb73fb4387825d44b37577c6afb89cf961631d8141110dcf2
+ MANIFEST.sha256 9f14013b81f6e421184408036eac68f0b46310b3d1c7a1ed93565066596896c9; 185/185 payload files match; zero extras.
+ Staged GUI/engine/CLI SHA256 exactly match validated source hashes above.
+ Build/manifest/per-entry audit: final-post63c/package/.
+ From stage directory with EVOLVERPATH removed and Windows-only PATH:
+  evolver-gui.exe -qwindowgeometry 1400x900+-4000+-4000 --verify-package <staged-package>
+  -> actual cached-handle exit 0; 22/22 checks, RESULT PASS. stdout/stderr retained.
+ This is a staged DEVELOPER-MACHINE PRE-CHECK, not install/uninstall or clean-machine PASS.
+ Installer/selftest.ps1 NOT RUN: existing per-user Surface Evolver installation guard.
+  User installation remains at C:/Users/Henry/AppData/Local/Programs/Surface Evolver/.
+ Clean-machine gate NOT RUN; prior release acceptance does not certify this candidate.
+
+Final native capture packet / physics limitations
+ R7-captures/ contains 150 unchanged full-window images/counterparts
+  from fresh final sketch-tools/design-commands/fluid-walls, including R4/R5 scale children.
+ Additional sequential fluid-walls requested factors 1.5 and 2: each 159/159, actual exit 0.
+  Fresh Out build-21-gui/r7-final-fluid-walls-scale15-post63c and -scale2-post63c.
+  Same GUI/native engine; off desktop; requested factors map to actual DPR 2.25 and 3.
+ R7-captures/README.md, index.md, captures.json record original source paths, SHA256,
+  actual dimensions/hardware/scale and logged window geometry; original/composited labelled.
+ R6 images show actual Front, expanded Properties, pre-Generate/pre-Apply/pre-Solve authoring.
+  Status bar belongs to the prior applied engine model, not displayed fixture solved endpoint.
+  Post-Solve state JSON/replay evidence supplies energies. Catenoid/Constraint reach 2000-step
+  cap and are explicitly unconverged. Replay tolerance 1e-12 is consistency, not family acceptance.
+ Requested R6 window 1600x960 and Properties width 700 logical px; actual whole-window geometry
+  logged. Actual dock width not logged/inferred. Wide role forms imply no standard-window ratio.
+ Fresh separate design-layout 163/163 and scale children establish standard-window budgets.
+ D-178 binding: Boundary and Auto/Level-set spline walls remain experimental/unaccepted.
+  Failed Boundary/spline-family gates were not rerun, tuned, overwritten or widened.
+  Analytic Exact/Level-set recorded gate 2.17e-10 vs 1e-6 stays validated; Boundary gates fail
+  3.29e-2 vs 1e-6, confined spline 6.37e-3 vs 5e-3, spike 2.56e-4 vs 1e-6.
+  Task 62a Level-set spline failures 7.8e-3/no gravity and 1.9e-1/gravity remain deferred.
+ Pinned Constraint gate already recorded under R7-fixes/i6-constraint/compare.txt:
+  relative checkpoint differences 3.095e-12, 1.578e-12, 1.346e-11 vs fixed 1e-6;
+  all fresh replay differences 0 vs fixed 1e-12. Cited only; not rerun.
+ Deferred Minor: Fillet extra Tab before typing radius differs from exact spec 6.8 sequence.
+ No new accepted decision; D-178 preserved. No user approval claimed.
+
+Evidence integrity and completion
+ Fresh acceptance inventory: 5844 source files; compact raw copies 3737 files /
+  136616289 bytes, every source/copy SHA256 equal. The other 2107 generated artifacts
+  remain locally retained, not committed; source-inventory.json records all source paths,
+  sizes and hashes. Complete capture PNG sets and all R6 artifacts are committed.
+  Compact evidence cannot reproduce every omitted generated fixture independently.
+ Native copied bytes stay unchanged. Fresh source inventories and per-file SHA equality audits
+  cover committed raw copies and capture metadata; exact staged blobs audited independently.
+ Command-local core.autocrlf=false only; no repository/user configuration change.
+ Product/document diff check and local links/path checks PASS. Default raw-evidence whitespace
+  findings are retained/reported separately; no raw trailing whitespace was normalized.
+ Full report remains local .sdd/redesign/task-63-report.md; .sdd and stopped diagnostics excluded.
+ Checkpoint approval pending. User capture approval pending. Final branch review pending.

@@ -1,0 +1,7 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+
+C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/quantity-methods/family/sq_gauss_curvature-string.fe Line 27:
+ERROR 1573: Vertex 2 does not have a complete star (as needed by some method instance).
+

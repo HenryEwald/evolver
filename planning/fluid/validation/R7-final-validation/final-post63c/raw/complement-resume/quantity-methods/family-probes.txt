@@ -1,0 +1,234 @@
+method	family	model	engine	author	agree	engine errors	author refusal
+sqcurve_string	curvature	film	takes	takes	yes		
+sqcurve_string	curvature	string	takes	takes	yes		
+sqcurve_string	curvature	quadratic	refuses	refuses	yes	ERROR 2864	Quantity qq method 1: sqcurve_string is only for the linear model; the engine refuses it in the quadratic model (engine error 2864, measured with M 2)
+sqcurve_string_marked	curvature	film	takes	takes	yes		
+sqcurve_string_marked	curvature	string	takes	takes	yes		
+sqcurve_string_marked	curvature	quadratic	refuses	refuses	yes	ERROR 2865	Quantity qq method 1: sqcurve_string_marked is only for the linear model; the engine refuses it in the quadratic model (engine error 2865, measured with M 2)
+sqcurve_string_marked	curvature	film-bare	refuses	refuses	yes	ERROR 2184	Quantity qq method 1: sqcurve_string_marked needs the edge extra attribute sqcurve_string_mark; declare it (engine error 2184, measured)
+sqcurve2_string	curvature	film	takes	takes	yes		
+sqcurve2_string	curvature	string	takes	takes	yes		
+sqcurve2_string	curvature	quadratic	refuses	refuses	yes	ERROR 3211	Quantity qq method 1: sqcurve2_string is only for the linear model; the engine refuses it in the quadratic model (engine error 3211, measured with M 2)
+sqcurve3_string	curvature	film	takes	takes	yes		
+sqcurve3_string	curvature	string	takes	takes	yes		
+sqcurve3_string	curvature	quadratic	refuses	refuses	yes	ERROR 4864	Quantity qq method 1: sqcurve3_string is only for the linear model; the engine refuses it in the quadratic model (engine error 4864, measured with M 2)
+sq_mean_curv_cyl	curvature	film	takes	takes	yes	ERROR 3005	
+sq_mean_curv_cyl	curvature	string	takes	takes	yes	WARNING 1863	
+sq_mean_curv_cyl	curvature	quadratic	refuses	refuses	yes	ERROR 2486	Quantity qq method 1: sq_mean_curv_cyl is only for the linear model; the engine refuses it in the quadratic model (engine error 2486, measured with M 2)
+sq_gaussian_curv_cyl	curvature	film	takes	takes	yes		
+sq_gaussian_curv_cyl	curvature	string	takes	takes	yes		
+sq_gaussian_curv_cyl	curvature	quadratic	refuses	refuses	yes	ERROR 4486	Quantity qq method 1: sq_gaussian_curv_cyl is only for the linear model; the engine refuses it in the quadratic model (engine error 4486, measured with M 2)
+mean_curvature_integral	curvature	film	takes	takes	yes		
+mean_curvature_integral	curvature	string	refuses	refuses	yes	ERROR 1594	Quantity qq method 1: mean_curvature_integral needs 2-D facets; the engine refuses it in a string model (engine error 1594, measured)
+mean_curvature_integral	curvature	quadratic	refuses	refuses	yes	ERROR 1595	Quantity qq method 1: mean_curvature_integral is only for the linear model; the engine refuses it in the quadratic model (engine error 1595, measured with M 2)
+mean_curvature_integral_A	curvature	film	takes	takes	yes	ERROR 3005	
+mean_curvature_integral_A	curvature	string	refuses	refuses	yes	ERROR 4594	Quantity qq method 1: mean_curvature_integral_A needs 2-D facets; the engine refuses it in a string model (engine error 4594, measured)
+mean_curvature_integral_A	curvature	quadratic	refuses	refuses	yes	ERROR 4595	Quantity qq method 1: mean_curvature_integral_A is only for the linear model; the engine refuses it in the quadratic model (engine error 4595, measured with M 2)
+gauss_curvature_integral	curvature	film	takes	takes	yes		
+gauss_curvature_integral	curvature	string	refuses	refuses	yes	ERROR 1590	Quantity qq method 1: gauss_curvature_integral needs 2-D facets; the engine refuses it in a string model (engine error 1590, measured)
+gauss_curvature_integral	curvature	quadratic	refuses	refuses	yes	ERROR 1592	Quantity qq method 1: gauss_curvature_integral is only for the linear model; the engine refuses it in the quadratic model (engine error 1592, measured with M 2)
+levine_energy	curvature	film	takes	takes	yes	WARNING 2586 ERROR 3005	
+levine_energy	curvature	string	refuses	refuses	yes	ERROR 1573	Quantity qq method 1: levine_energy needs 2-D facets; the engine refuses it in a string model (engine error 1573, measured)
+levine_energy	curvature	quadratic	takes	takes	yes	WARNING 2586	
+star_gauss_curvature	curvature	film	takes	takes	yes		
+star_gauss_curvature	curvature	string	takes	takes	yes		
+star_gauss_curvature	curvature	quadratic	refuses	refuses	yes	ERROR 2869	Quantity qq method 1: star_gauss_curvature is only for the linear model; the engine refuses it in the quadratic model (engine error 2869, measured with M 2)
+sq_gauss_curvature	curvature	film	takes	takes	yes		
+sq_gauss_curvature	curvature	string	refuses	refuses	yes	ERROR 1573	Quantity qq method 1: sq_gauss_curvature needs 2-D facets; the engine refuses it in a string model (engine error 1573, measured)
+sq_gauss_curvature	curvature	quadratic	refuses	refuses	yes	ERROR 2867	Quantity qq method 1: sq_gauss_curvature is only for the linear model; the engine refuses it in the quadratic model (engine error 2867, measured with M 2)
+sq_mean_curvature	curvature	film	takes	takes	yes		
+sq_mean_curvature	curvature	string	takes	takes	yes		
+sq_mean_curvature	curvature	quadratic	refuses	refuses	yes	ERROR 1758	Quantity qq method 1: sq_mean_curvature is only for the linear model; the engine refuses it in the quadratic model (engine error 1758, measured with M 2)
+eff_area_sq_mean_curvature	curvature	film	takes	takes	yes		
+eff_area_sq_mean_curvature	curvature	string	takes	takes	yes		
+eff_area_sq_mean_curvature	curvature	quadratic	refuses	refuses	yes	ERROR 1758	Quantity qq method 1: eff_area_sq_mean_curvature is only for the linear model; the engine refuses it in the quadratic model (engine error 1758, measured with M 2)
+normal_sq_mean_curvature	curvature	film	takes	takes	yes		
+normal_sq_mean_curvature	curvature	string	takes	takes	yes		
+normal_sq_mean_curvature	curvature	quadratic	refuses	refuses	yes	ERROR 1758	Quantity qq method 1: normal_sq_mean_curvature is only for the linear model; the engine refuses it in the quadratic model (engine error 1758, measured with M 2)
+star_sq_mean_curvature	curvature	film	takes	takes	yes		
+star_sq_mean_curvature	curvature	string	refuses	refuses	yes	ERROR 1610	Quantity qq method 1: star_sq_mean_curvature needs 2-D facets; the engine refuses it in a string model (engine error 1610, measured)
+star_sq_mean_curvature	curvature	quadratic	refuses	refuses	yes	ERROR 1611	Quantity qq method 1: star_sq_mean_curvature is only for the linear model; the engine refuses it in the quadratic model (engine error 1611, measured with M 2)
+star_eff_area_sq_mean_curvature	curvature	film	takes	takes	yes		
+star_eff_area_sq_mean_curvature	curvature	string	refuses	refuses	yes	ERROR 1610	Quantity qq method 1: star_eff_area_sq_mean_curvature needs 2-D facets; the engine refuses it in a string model (engine error 1610, measured)
+star_eff_area_sq_mean_curvature	curvature	quadratic	refuses	refuses	yes	ERROR 1611	Quantity qq method 1: star_eff_area_sq_mean_curvature is only for the linear model; the engine refuses it in the quadratic model (engine error 1611, measured with M 2)
+star_normal_sq_mean_curvature	curvature	film	takes	takes	yes		
+star_normal_sq_mean_curvature	curvature	string	refuses	refuses	yes	ERROR 1610	Quantity qq method 1: star_normal_sq_mean_curvature needs 2-D facets; the engine refuses it in a string model (engine error 1610, measured)
+star_normal_sq_mean_curvature	curvature	quadratic	refuses	refuses	yes	ERROR 1611	Quantity qq method 1: star_normal_sq_mean_curvature is only for the linear model; the engine refuses it in the quadratic model (engine error 1611, measured with M 2)
+star_perp_sq_mean_curvature	curvature	film	takes	takes	yes		
+star_perp_sq_mean_curvature	curvature	string	refuses	refuses	yes	ERROR 1610	Quantity qq method 1: star_perp_sq_mean_curvature needs 2-D facets; the engine refuses it in a string model (engine error 1610, measured)
+star_perp_sq_mean_curvature	curvature	quadratic	refuses	refuses	yes	ERROR 1611	Quantity qq method 1: star_perp_sq_mean_curvature is only for the linear model; the engine refuses it in the quadratic model (engine error 1611, measured with M 2)
+circle_willmore	curvature	film	takes	takes	yes		
+circle_willmore	curvature	string	refuses	refuses	yes	ERROR 3222	Quantity qq method 1: circle_willmore needs 2-D facets; the engine refuses it in a string model (engine error 3222, measured)
+circle_willmore	curvature	quadratic	refuses	refuses	yes	ERROR 4007	Quantity qq method 1: circle_willmore is only for the linear model; the engine refuses it in the quadratic model (engine error 4007, measured with M 2)
+laplacian_mean_curvature	curvature	film	takes	takes	yes		
+laplacian_mean_curvature	curvature	string	takes	takes	yes		
+laplacian_mean_curvature	curvature	quadratic	refuses	refuses	yes	ERROR 3745	Quantity qq method 1: laplacian_mean_curvature is only for the linear model; the engine refuses it in the quadratic model (engine error 3745, measured with M 2)
+hooke_energy	elastic	film	takes	takes	yes		
+hooke_energy	elastic	string	takes	takes	yes		
+hooke_energy	elastic	quadratic	refuses	refuses	yes	ERROR 1766	Quantity qq method 1: hooke_energy is only for the linear model; the engine refuses it in the quadratic model (engine error 1766, measured with M 2)
+hooke2_energy	elastic	film	takes	takes	yes		
+hooke2_energy	elastic	string	takes	takes	yes		
+hooke2_energy	elastic	quadratic	refuses	refuses	yes	ERROR 1451	Quantity qq method 1: hooke2_energy is only for the linear model; the engine refuses it in the quadratic model (engine error 1451, measured with M 2)
+hooke3_energy	elastic	film	takes	takes	yes		
+hooke3_energy	elastic	string	takes	takes	yes		
+hooke3_energy	elastic	quadratic	refuses	refuses	yes	ERROR 1767	Quantity qq method 1: hooke3_energy is only for the linear model; the engine refuses it in the quadratic model (engine error 1767, measured with M 2)
+local_hooke_energy	elastic	film	takes	takes	yes		
+local_hooke_energy	elastic	string	takes	takes	yes		
+local_hooke_energy	elastic	quadratic	takes	takes	yes		
+dihedral_hooke	elastic	film	takes	takes	yes		
+dihedral_hooke	elastic	string	takes	takes	yes	WARNING 1863	
+dihedral_hooke	elastic	quadratic	refuses	refuses	yes	ERROR 1575	Quantity qq method 1: dihedral_hooke is only for the linear model; the engine refuses it in the quadratic model (engine error 1575, measured with M 2)
+linear_elastic	elastic	film	takes	takes	yes	ERROR 2154	
+linear_elastic	elastic	string	refuses	refuses	yes	ERROR 2150	Quantity qq method 1: linear_elastic needs 2-D facets; the engine refuses it in a string model (engine error 2150, measured)
+linear_elastic	elastic	quadratic	refuses	refuses	yes	ERROR 2529	Quantity qq method 1: linear_elastic is only for the linear model; the engine refuses it in the quadratic model (engine error 2529, measured with M 2)
+linear_elastic	elastic	film-bare	refuses	refuses	yes	ERROR 3200	Quantity qq method 1: linear_elastic needs the facet extra attribute poisson_ratio real; declare it (engine error 3200, measured)
+general_linear_elastic	elastic	film	takes	takes	yes	ERROR 3206	
+general_linear_elastic	elastic	string	refuses	refuses	yes	ERROR 4022	Quantity qq method 1: general_linear_elastic needs 2-D facets; the engine refuses it in a string model (engine error 4022, measured)
+general_linear_elastic	elastic	quadratic	refuses	refuses	yes	ERROR 4015	Quantity qq method 1: general_linear_elastic is only for the linear model; the engine refuses it in the quadratic model (engine error 4015, measured with M 2)
+general_linear_elastic	elastic	film-bare	refuses	refuses	yes	ERROR 3201	Quantity qq method 1: general_linear_elastic needs the facet extra attribute elastic_coeff real[6]; declare it (engine error 3201, measured)
+linear_elastic_B	elastic	film	takes	takes	yes	ERROR 2158	
+linear_elastic_B	elastic	string	refuses	refuses	yes	ERROR 2157	Quantity qq method 1: linear_elastic_B needs 2-D facets; the engine refuses it in a string model (engine error 2157, measured)
+linear_elastic_B	elastic	quadratic	refuses	refuses	yes	ERROR 2155	Quantity qq method 1: linear_elastic_B is only for the linear model; the engine refuses it in the quadratic model (engine error 2155, measured with M 2)
+linear_elastic_B	elastic	film-bare	refuses	refuses	yes	ERROR 2156	Quantity qq method 1: linear_elastic_B needs the facet extra attribute poisson_ratio real; declare it (engine error 2156, measured)
+relaxed_elastic	elastic	film	takes	takes	yes	ERROR 2162	
+relaxed_elastic	elastic	string	refuses	refuses	yes	ERROR 2160	Quantity qq method 1: relaxed_elastic needs 2-D facets; the engine refuses it in a string model (engine error 2160, measured)
+relaxed_elastic	elastic	quadratic	refuses	refuses	yes	ERROR 2159	Quantity qq method 1: relaxed_elastic is only for the linear model; the engine refuses it in the quadratic model (engine error 2159, measured with M 2)
+relaxed_elastic	elastic	film-bare	refuses	refuses	yes	ERROR 2161	Quantity qq method 1: relaxed_elastic needs the facet extra attribute poisson_ratio real; declare it (engine error 2161, measured)
+relaxed_elastic1	elastic	film	takes	takes	yes	ERROR 2162	
+relaxed_elastic1	elastic	string	refuses	refuses	yes	ERROR 2160	Quantity qq method 1: relaxed_elastic1 needs 2-D facets; the engine refuses it in a string model (engine error 2160, measured)
+relaxed_elastic1	elastic	quadratic	refuses	refuses	yes	ERROR 2159	Quantity qq method 1: relaxed_elastic1 is only for the linear model; the engine refuses it in the quadratic model (engine error 2159, measured with M 2)
+relaxed_elastic1	elastic	film-bare	refuses	refuses	yes	ERROR 2161	Quantity qq method 1: relaxed_elastic1 needs the facet extra attribute poisson_ratio real; declare it (engine error 2161, measured)
+relaxed_elastic2	elastic	film	takes	takes	yes	ERROR 2162	
+relaxed_elastic2	elastic	string	refuses	refuses	yes	ERROR 2160	Quantity qq method 1: relaxed_elastic2 needs 2-D facets; the engine refuses it in a string model (engine error 2160, measured)
+relaxed_elastic2	elastic	quadratic	refuses	refuses	yes	ERROR 2159	Quantity qq method 1: relaxed_elastic2 is only for the linear model; the engine refuses it in the quadratic model (engine error 2159, measured with M 2)
+relaxed_elastic2	elastic	film-bare	refuses	refuses	yes	ERROR 2161	Quantity qq method 1: relaxed_elastic2 needs the facet extra attribute poisson_ratio real; declare it (engine error 2161, measured)
+relaxed_elastic_A	elastic	film	takes	takes	yes	ERROR 2168	
+relaxed_elastic_A	elastic	string	refuses	refuses	yes	ERROR 2164	Quantity qq method 1: relaxed_elastic_A needs 2-D facets; the engine refuses it in a string model (engine error 2164, measured)
+relaxed_elastic_A	elastic	quadratic	refuses	refuses	yes	ERROR 2163	Quantity qq method 1: relaxed_elastic_A is only for the linear model; the engine refuses it in the quadratic model (engine error 2163, measured with M 2)
+relaxed_elastic_A	elastic	film-bare	refuses	refuses	yes	ERROR 2165	Quantity qq method 1: relaxed_elastic_A needs the facet extra attribute poisson_ratio real; declare it (engine error 2165, measured)
+relaxed_elastic1_A	elastic	film	takes	takes	yes	ERROR 2168	
+relaxed_elastic1_A	elastic	string	refuses	refuses	yes	ERROR 2164	Quantity qq method 1: relaxed_elastic1_A needs 2-D facets; the engine refuses it in a string model (engine error 2164, measured)
+relaxed_elastic1_A	elastic	quadratic	refuses	refuses	yes	ERROR 2163	Quantity qq method 1: relaxed_elastic1_A is only for the linear model; the engine refuses it in the quadratic model (engine error 2163, measured with M 2)
+relaxed_elastic1_A	elastic	film-bare	refuses	refuses	yes	ERROR 2165	Quantity qq method 1: relaxed_elastic1_A needs the facet extra attribute poisson_ratio real; declare it (engine error 2165, measured)
+relaxed_elastic2_A	elastic	film	takes	takes	yes	ERROR 2168	
+relaxed_elastic2_A	elastic	string	refuses	refuses	yes	ERROR 2164	Quantity qq method 1: relaxed_elastic2_A needs 2-D facets; the engine refuses it in a string model (engine error 2164, measured)
+relaxed_elastic2_A	elastic	quadratic	refuses	refuses	yes	ERROR 2163	Quantity qq method 1: relaxed_elastic2_A is only for the linear model; the engine refuses it in the quadratic model (engine error 2163, measured with M 2)
+relaxed_elastic2_A	elastic	film-bare	refuses	refuses	yes	ERROR 2165	Quantity qq method 1: relaxed_elastic2_A needs the facet extra attribute poisson_ratio real; declare it (engine error 2165, measured)
+dirichlet_elastic	elastic	film	takes	takes	yes	ERROR 4154	
+dirichlet_elastic	elastic	string	refuses	refuses	yes	ERROR 4150	Quantity qq method 1: dirichlet_elastic needs 2-D facets; the engine refuses it in a string model (engine error 4150, measured)
+dirichlet_elastic	elastic	quadratic	refuses	refuses	yes	ERROR 4529	Quantity qq method 1: dirichlet_elastic is only for the linear model; the engine refuses it in the quadratic model (engine error 4529, measured with M 2)
+dirichlet_elastic	elastic	film-bare	refuses	refuses	yes	ERROR 4152	Quantity qq method 1: dirichlet_elastic needs the facet extra attribute form_factors real[3]; declare it (engine error 4152, measured)
+SVK_elastic	elastic	film	takes	takes	yes	ERROR 2895	
+SVK_elastic	elastic	string	refuses	refuses	yes	ERROR 2812	Quantity qq method 1: SVK_elastic needs 2-D facets; the engine refuses it in a string model (engine error 2812, measured)
+SVK_elastic	elastic	quadratic	refuses	refuses	yes	ERROR 2811	Quantity qq method 1: SVK_elastic is only for the linear model; the engine refuses it in the quadratic model (engine error 2811, measured with M 2)
+SVK_elastic	elastic	film-bare	refuses	refuses	yes	ERROR 2813	Quantity qq method 1: SVK_elastic needs the facet extra attribute SVK_lambda real; declare it (engine error 2813, measured)
+neo_hookean	elastic	film	takes	takes	yes	ERROR 2852	
+neo_hookean	elastic	string	refuses	refuses	yes	ERROR 2829	Quantity qq method 1: neo_hookean needs 2-D facets; the engine refuses it in a string model (engine error 2829, measured)
+neo_hookean	elastic	quadratic	refuses	refuses	yes	ERROR 2819	Quantity qq method 1: neo_hookean is only for the linear model; the engine refuses it in the quadratic model (engine error 2819, measured with M 2)
+neo_hookean	elastic	film-bare	refuses	refuses	yes	ERROR 2837	Quantity qq method 1: neo_hookean needs the facet extra attribute neo_lambda real; declare it (engine error 2837, measured)
+knot_energy	knot	film	takes	takes	yes		
+knot_energy	knot	string	takes	takes	yes		
+knot_energy	knot	quadratic	takes	takes	yes		
+charge_gradient	knot	film	takes	takes	yes		
+charge_gradient	knot	string	takes	takes	yes		
+charge_gradient	knot	quadratic	takes	takes	yes		
+uniform_knot_energy	knot	film	takes	takes	yes		
+uniform_knot_energy	knot	string	takes	takes	yes		
+uniform_knot_energy	knot	quadratic	takes	takes	yes		
+uniform_knot_energy_normalizer	knot	film	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but uniform_knot_energy_normalizer has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+uniform_knot_energy_normalizer	knot	string	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but uniform_knot_energy_normalizer has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+uniform_knot_energy_normalizer	knot	quadratic	takes	takes	yes	 (killed after 20 s)	
+uniform_knot_normalizer1	knot	film	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but uniform_knot_normalizer1 has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+uniform_knot_normalizer1	knot	string	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but uniform_knot_normalizer1 has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+uniform_knot_normalizer1	knot	quadratic	takes	takes	yes	 (killed after 20 s)	
+uniform_knot_normalizer2	knot	film	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but uniform_knot_normalizer2 has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+uniform_knot_normalizer2	knot	string	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but uniform_knot_normalizer2 has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+uniform_knot_normalizer2	knot	quadratic	takes	takes	yes	 (killed after 20 s)	
+edge_knot_energy_normalizer	knot	film	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but edge_knot_energy_normalizer has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+edge_knot_energy_normalizer	knot	string	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but edge_knot_energy_normalizer has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+edge_knot_energy_normalizer	knot	quadratic	takes	takes	yes		
+simon_knot_energy_normalizer	knot	film	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but simon_knot_energy_normalizer has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+simon_knot_energy_normalizer	knot	string	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but simon_knot_energy_normalizer has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+simon_knot_energy_normalizer	knot	quadratic	takes	takes	yes		
+edge_min_knot_energy	knot	film	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but edge_min_knot_energy has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+edge_min_knot_energy	knot	string	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but edge_min_knot_energy has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+edge_min_knot_energy	knot	quadratic	takes	takes	yes		
+edge_knot_energy	knot	film	takes	takes	yes		
+edge_knot_energy	knot	string	takes	takes	yes		
+edge_knot_energy	knot	quadratic	takes	takes	yes		
+edge_edge_knot_energy	knot	film	takes	takes	yes		
+edge_edge_knot_energy	knot	string	takes	takes	yes		
+edge_edge_knot_energy	knot	quadratic	takes	takes	yes		
+facet_knot_energy	knot	film	takes	takes	yes		
+facet_knot_energy	knot	string	takes	takes	yes	WARNING 1863	
+facet_knot_energy	knot	quadratic	takes	takes	yes		
+facet_knot_energy_fix	knot	film	takes	takes	yes		
+facet_knot_energy_fix	knot	string	takes	takes	yes	WARNING 1863	
+facet_knot_energy_fix	knot	quadratic	takes	takes	yes		
+bi_surface	knot	film	refuses	refuses	yes	ERROR 1725 ERROR 1325	Quantity qq method 1: bi_surface needs a scalar_integrand (engine error 1725)
+bi_surface	knot	string	refuses	refuses	yes	ERROR 1725 ERROR 1325	Quantity qq method 1: bi_surface needs a scalar_integrand (engine error 1725)
+buck_knot_energy	knot	film	takes	takes	yes	ERROR 1543	
+buck_knot_energy	knot	string	takes	takes	yes	ERROR 1543	
+buck_knot_energy	knot	quadratic	takes	takes	yes		
+proj_knot_energy	knot	film	takes	takes	yes		
+proj_knot_energy	knot	string	takes	takes	yes		
+proj_knot_energy	knot	quadratic	takes	takes	yes		
+sin_knot_energy	knot	film	takes	takes	yes	WARNING 1055	
+sin_knot_energy	knot	string	takes	takes	yes		
+sin_knot_energy	knot	quadratic	takes	takes	yes		
+circle_knot_energy	knot	film	takes	takes	yes		
+circle_knot_energy	knot	string	takes	takes	yes		
+circle_knot_energy	knot	quadratic	takes	takes	yes		
+twist	knot	film	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but twist has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+twist	knot	string	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but twist has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+twist	knot	quadratic	takes	takes	yes		
+writhe	knot	film	takes	takes	yes		
+writhe	knot	string	takes	takes	yes		
+writhe	knot	quadratic	takes	takes	yes		
+average_crossings	knot	film	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but average_crossings has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+average_crossings	knot	string	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but average_crossings has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+average_crossings	knot	quadratic	takes	takes	yes		
+sphere_knot_energy	knot	film	takes	takes	yes		
+sphere_knot_energy	knot	string	takes	takes	yes		
+sphere_knot_energy	knot	quadratic	takes	takes	yes		
+knot_thickness_0	knot	film	takes	takes	yes		
+knot_thickness_0	knot	string	takes	takes	yes		
+knot_thickness_0	knot	quadratic	takes	takes	yes		
+knot_thickness	knot	film	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but knot_thickness has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+knot_thickness	knot	string	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but knot_thickness has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+knot_thickness	knot	quadratic	takes	takes	yes		
+knot_thickness_p	knot	film	takes	takes	yes		
+knot_thickness_p	knot	string	takes	takes	yes		
+knot_thickness_p	knot	quadratic	takes	takes	yes		
+knot_thickness_p2	knot	film	takes	takes	yes		
+knot_thickness_p2	knot	string	takes	takes	yes		
+knot_thickness_p2	knot	quadratic	takes	takes	yes		
+knot_thickness2	knot	film	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but knot_thickness2 has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+knot_thickness2	knot	string	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but knot_thickness2 has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+knot_thickness2	knot	quadratic	takes	takes	yes		
+knot_local_thickness	knot	film	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but knot_local_thickness has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+knot_local_thickness	knot	string	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but knot_local_thickness has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+knot_local_thickness	knot	quadratic	takes	takes	yes		
+curvature_function	curvature	film	takes	takes	yes		
+curvature_function	curvature	string	takes	takes	yes	WARNING 1863	
+curvature_function	curvature	quadratic	takes	takes	yes		
+johndust	knot	film	takes	takes	yes		
+johndust	knot	string	takes	takes	yes		
+johndust	knot	quadratic	takes	takes	yes		
+true_writhe	knot	film	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but true_writhe has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+true_writhe	knot	string	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but true_writhe has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+true_writhe	knot	quadratic	takes	takes	yes		
+true_average_crossings	knot	film	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but true_average_crossings has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+true_average_crossings	knot	string	refuses	refuses	yes	ERROR 1578	Quantity qq is energy, but true_average_crossings has no gradient: the first iteration stops with engine error 1578 (measured). Make the quantity info_only
+true_average_crossings	knot	quadratic	takes	takes	yes		
+ackerman	knot	film	refuses	refuses	yes	ERROR 1580	Quantity qq method 1: ackerman works in phase space of 2N coordinates, at most MAXCOORD 4, so R^3 is too high (engine error 1580, measured)
+ackerman	knot	string	refuses	refuses	yes	ERROR 1580	Quantity qq method 1: ackerman works in phase space of 2N coordinates, at most MAXCOORD 4, so R^3 is too high (engine error 1580, measured)
+carter_energy	knot	film	takes	takes	yes		
+carter_energy	knot	string	takes	takes	yes		
+carter_energy	knot	quadratic	takes	takes	yes		
+curvature_binormal	curvature	film	takes	takes	yes		
+curvature_binormal	curvature	string	takes	takes	yes		
+curvature_binormal	curvature	quadratic	takes	takes	yes		
+ddd_gamma_sq	knot	film	takes	takes	yes		
+ddd_gamma_sq	knot	string	takes	takes	yes		
+ddd_gamma_sq	knot	quadratic	takes	takes	yes		

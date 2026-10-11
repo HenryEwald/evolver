@@ -1,0 +1,18 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+CONSTRAINT 1  
+FUNCTION:  z
+ENERGY 
+E1: -(-cos(angle*pi/180)*y)
+E2: 0
+E3: 0
+Enter command:   5. area:  4.26056995360101 energy:  3.37682177538513  scale: 0.264885
+  4. area:  4.34797677313161 energy:  2.69311579850579  scale: 0.468914
+  3. area:  4.13532945920805 energy:  2.38493372377292  scale: 0.220510
+  2. area:  4.34788872236171 energy:  2.21566052930951  scale: 0.328211
+  1. area:  4.35286463581173 energy:  2.12939237304274  scale: 0.212747
+Enter command: 21j probe energy 2.1293923730427382
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

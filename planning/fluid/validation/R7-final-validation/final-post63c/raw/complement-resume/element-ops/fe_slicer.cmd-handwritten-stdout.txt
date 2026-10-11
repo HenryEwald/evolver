@@ -1,0 +1,361 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 
+Enter command: // Typical evolution to sphere
+Enter command: gogo := { g 5; r; g 5; hessian; r; g 5; hessian; }
+Enter command: 
+Enter command: // Evolution to very high accuracy, using higher-order Lagrange elements.
+Enter command: // To be run on original datafile.
+Enter command: gogo2 := { g 5; r; g 5; hessian; r; g 5; hessian;
+more>            lagrange 2; g 5; hessian; 
+more>            lagrange 4; g 5; hessian; 
+more>            lagrange 6; g 5; hessian; 
+more>            ideal_rad := (3*body[1].volume/4/pi)^(1/3);
+more>            printf "Area error: %g\n",total_area - 4*pi*ideal_rad^2;
+more>            printf "Vertex radius spread: %g\n",
+more>              max(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2))
+more>                - min(vertex,sqrt((x-.5)^2+(y-.5)^2+(z-.5)^2));
+more> }
+Enter command: Enter command: // slicer.cmd --- create intersection of surface with plane
+Enter command: // plane eq: a*x + b*y + c*z = d
+Enter command: 
+Enter command: // Programmer: Ken Brakke, brakke@susqu.edu, http://www.susqu.edu/brakke
+Enter command: 
+Enter command: // Commands included: 
+Enter command: //   drawslice - make new edges across facets along plane.
+Enter command: //   slicer - make slice and dissolve all facets, edges, and vertices
+Enter command: //            on negative side of the plane. Calls drawslice.
+Enter command: //   slice_list - print coordinates of vertices along a slice.
+Enter command: 
+Enter command: // "slicer" usage: 
+Enter command: // Set slice_a,slice_b,slice_c,slice_d coefficients so
+Enter command: // slice_a*x + slice_b*y + slice_c*z >= slice_d
+Enter command: // is the side you want, and do "slicer".
+Enter command: // output: truncated surface on positive side of plane
+Enter command: // Try not to slice exactly through vertices!!
+Enter command: // Default plane is slice_a := 0, slice_b := 0, slice_c := 1, slice_d := .1
+Enter command: 
+Enter command: // To mark the vertices and edges created by the current slicing,
+Enter command: // there are a vertex attribute v_timestamp and an edge attribute 
+Enter command: // e_timestamp that are set to slice_timestamp, which is incremented
+Enter command: // each time slicer is called.
+Enter command: 
+Enter command: // Works in torus by rewrapping wrapped edges that would be cut
+Enter command: // so unwrapped part is on positive side of cut plane.
+Enter command: 
+Enter command: // Slice_list:
+Enter command: // Listing of vertices along the slice, beginning at user-designated vertex.
+Enter command: // If the slice has multiple components, you will have to run separately
+Enter command: // for each component.
+Enter command: // Usage: set startv to the first vertex on the slice and call slice_list
+Enter command: // Output is to stdout, so will usually be redirected, e.g.
+Enter command: //    slice_list >>> "slice.dat"
+Enter command: 
+Enter command: //Set these coefficients for the slicing plane
+Enter command: slice_a := 0; 
+Enter command: slice_b := 0; 
+Enter command: slice_c := 1; 
+Enter command: slice_d := .1; 
+Enter command: 
+Enter command: // Attributes for marking vertices and edges on slice with timestamp
+Enter command: slice_timestamp := 0
+Enter command: define vertex attribute v_timestamp integer
+Enter command: define edge attribute e_timestamp integer
+Enter command: 
+Enter command: // First put in new edges along slicing plane
+Enter command: drawslice := { 
+more>         local lambda;
+more>         local denom;
+more>         local xx1;
+more>         local yy1;
+more>         local zz1;
+more>         local xx2;
+more>         local yy2;
+more>         local zz2;
+more> 
+more>         slice_timestamp += 1;  // marker for this slice
+more>         foreach edge ee do 
+more>         {
+more>           xx1 := ee.vertex[1].x; 
+more>           yy1 := ee.vertex[1].y; 
+more>           zz1 := ee.vertex[1].z; 
+more>           xx2 := xx1 + ee.x;  // using edge vector in case of torus wrap
+more>           yy2 := yy1 + ee.y; 
+more>           zz2 := zz1 + ee.z;
+more>           denom := slice_a*(xx1-xx2)+slice_b*(yy1-yy2)+slice_c*(zz1-zz2);
+more>           if ( denom != 0.0 ) then 
+more>           { 
+more>             lambda := (slice_d-slice_a*xx2-slice_b*yy2-slice_c*zz2)/denom; 
+more>             if ( (lambda >= 0) and (lambda <= 1) ) then 
+more>             { 
+more>               if torus then 
+more>                 if ee.wrap then
+more>                 { if denom > 0 then // tail on positive side
+more>                     wrap_vertex(ee.vertex[2].id,ee.wrap)
+more>                   else  // head on positive side
+more>                     wrap_vertex(ee.vertex[1].id,wrap_inverse(ee.wrap));
+more>                 }; 
+more>          
+more>               xb := lambda*xx1+(1-lambda)*xx2; 
+more>               yb := lambda*yy1+(1-lambda)*yy2;
+more>               zb := lambda*zz1+(1-lambda)*zz2; 
+more>               refine ee;
+more>               ee.vertex[2].v_timestamp := slice_timestamp;
+more>               ee.vertex[2].x := xb;
+more>               ee.vertex[2].y := yb;
+more>               ee.vertex[2].z := zb;
+more>             } 
+more>             else if torus and ee.wrap then
+more>             { // try wrapping from head
+more>               xx2 := ee.vertex[2].x; 
+more>               yy2 := ee.vertex[2].y; 
+more>               zz2 := ee.vertex[2].z; 
+more>               xx1 := xx2 - ee.x;  // using edge vector in case of torus wrap
+more>               yy1 := yy2 - ee.y; 
+more>               zz1 := zz2 - ee.z;
+more>               denom := slice_a*(xx1-xx2)+slice_b*(yy1-yy2)+slice_c*(zz1-zz2);
+more>               if ( denom != 0.0 ) then 
+more>               { 
+more>                 lambda := (slice_d-slice_a*xx2-slice_b*yy2-slice_c*zz2)/denom; 
+more>                 if ( (lambda >= 0) and (lambda <= 1) ) then 
+more>                 { 
+more>                   if torus then 
+more>                     if ee.wrap then
+more>                     { if denom > 0 then // tail on positive side
+more>                         wrap_vertex(ee.vertex[2].id,ee.wrap)
+more>                       else  // head on positive side
+more>                         wrap_vertex(ee.vertex[1].id,wrap_inverse(ee.wrap));
+more>                     };
+more>              
+more>                   xb := lambda*xx1+(1-lambda)*xx2; 
+more>                   yb := lambda*yy1+(1-lambda)*yy2;
+more>                   zb := lambda*zz1+(1-lambda)*zz2; 
+more>                   refine ee;
+more>                   ee.vertex[2].v_timestamp := slice_timestamp;
+more>                   ee.vertex[2].x := xb;
+more>                   ee.vertex[2].y := yb;
+more>                   ee.vertex[2].z := zb;
+more>                 }
+more>               } 
+more>           }
+more>         } ; 
+more>       } ; 
+more> 
+more>      // mark edges created by slicing
+more>      set edge ee e_timestamp min(ee.vertex,v_timestamp); 
+more>    }
+Enter command: 
+Enter command: slicer := {
+more>     drawslice;
+more>     former_autodisplay := (autodisplay);
+more>     autodisplay off; // prevent display while dissolving
+more>     foreach facet ff where   // again, careful of torus wraps
+more>       slice_a*(ff.vertex[1].x+ff.edge[1].x/3-ff.edge[3].x/3) +
+more>       slice_b*(ff.vertex[1].y+ff.edge[1].y/3-ff.edge[3].y/3) +
+more>       slice_c*(ff.vertex[1].z+ff.edge[1].z/3-ff.edge[3].z/3)  < slice_d do
+more>     { unset ff frontbody;
+more>       unset ff backbody;
+more>       dissolve ff;
+more>     };
+more>     dissolve bodies bbb where sum(bbb.facets,1) == 0;
+more>     dissolve edges;  // just does bare edges
+more>     dissolve vertices; // just does bare vertices
+more>     if former_autodisplay then autodisplay on;
+more> }
+Enter command: 
+Enter command: color_slice := {
+more>     foreach facet ff where   // again, careful of torus wraps
+more>       slice_a*(ff.vertex[1].x+ff.edge[1].x/3-ff.edge[3].x/3) +
+more>       slice_b*(ff.vertex[1].y+ff.edge[1].y/3-ff.edge[3].y/3) +
+more>       slice_c*(ff.vertex[1].z+ff.edge[1].z/3-ff.edge[3].z/3)  < slice_d do
+more>        set ff color magenta;      
+more> 
+more> }
+Enter command: 
+Enter command: // Listing of vertices along the slice, beginning at user-designated vertex.
+Enter command: // If the slice has multiple components, you will have to run separately
+Enter command: // for each component.
+Enter command: // Usage: set startv to the first vertex on the slice and call slice_list
+Enter command: // Output is to stdout, so will usually be redirected, e.g.
+Enter command: //    slice_list >>> "slice.dat"
+Enter command: 
+Enter command: startv := 1
+Enter command: slice_list := {
+more>    if vertex[startv].v_timestamp != slice_timestamp then
+more>    { errprintf "slice_list: starting vertex startv is %d, not on latest slice.\n",
+more>         startv;
+more>      return;
+more>    };
+more>    thisv := startv;
+more>    thisedge := 0;
+more>    do
+more>    { // print current vertex coordinates
+more>      printf "%20.15f %20.15f %20.15f\n",vertex[thisv].x,vertex[thisv].y,
+more>        vertex[thisv].z;
+more>      nextedge := 0;
+more>      foreach vertex[thisv].edge ee where ee.e_timestamp == slice_timestamp
+more>      do { if ee.oid != -thisedge then { nextedge := ee.oid; break; }};
+more>      if nextedge == 0 then break; /* done */ 
+more>      thisv := edge[nextedge].vertex[2].id;
+more>      thisedge := nextedge;
+more>    } while thisv != startv; // done
+more> }
+Enter command: 
+Enter command: // "slicer" usage: 
+Enter command: // Set slice_a,slice_b,slice_c,slice_d coefficients so
+Enter command: // slice_a*x + slice_b*y + slice_c*z >= slice_d
+Enter command: // is the side you want, and do "slicer".
+Enter command: // Default plane is slice_a := 0, slice_b := 0, slice_c := 1, slice_d := .1
+Enter command: 21w-listing
+Enter command: { g 5; 
+  r ; 
+  g 5; 
+  hessian ; 
+  r ; 
+  g 5; 
+  hessian 
+}
+
+Enter command: { g 5; 
+  r ; 
+  g 5; 
+  hessian ; 
+  r ; 
+  g 5; 
+  hessian ; 
+  lagrange 2; 
+  g 5; 
+  hessian ; 
+  lagrange 4; 
+  g 5; 
+  hessian ; 
+  lagrange 6; 
+  g 5; 
+  hessian ; 
+  ideal_rad := (3*body[1].volume/4/pi)**0.333333333333333; 
+  printf "Area error: %g\n",total_area - 12.5663706143592*(ideal_rad)^2; 
+  printf "Vertex radius spread: %g\n" 
+  ,max(vertices ,sqrt((x - 0.5)^2 + (y - 0.5)^2 + (z - 0.5)^2)) -  
+    min(vertices ,sqrt((x - 0.5)^2 + (y - 0.5)^2 + (z - 0.5)^2))
+}
+
+Enter command: { local lambda; 
+  local denom; 
+  local xx1; 
+  local yy1; 
+  local zz1; 
+  local xx2; 
+  local yy2; 
+  local zz2; 
+  slice_timestamp += 1; 
+  foreach edges ee  do 
+    { xx1 := ee.vertex[1].x; 
+      yy1 := ee.vertex[1].y; 
+      zz1 := ee.vertex[1].z; 
+      xx2 := xx1 + ee.x; 
+      yy2 := yy1 + ee.y; 
+      zz2 := zz1 + ee.z; 
+      denom := slice_a*(xx1 - xx2) + slice_b*(yy1 - yy2) + slice_c*(zz1 - zz2); 
+      if ( denom != 0 ) then 
+        { lambda := (slice_d - slice_a*xx2 - slice_b*yy2 - slice_c*zz2)/denom; 
+          if ( lambda >= 0 && lambda <= 1 ) then 
+            { if ( torus ) then 
+                if ( ee.wrap ) then 
+                  { if ( denom > 0 ) then 
+                      wrap_vertex(ee.vertex[2].id,ee.wrap) else 
+                      wrap_vertex(ee.vertex[1].id,wrap_inverse(ee.wrap))
+                  }; 
+              xb := lambda*xx1 + (1 - lambda)*xx2; 
+              yb := lambda*yy1 + (1 - lambda)*yy2; 
+              zb := lambda*zz1 + (1 - lambda)*zz2; 
+              refine ee; 
+              ee.vertex[2].v_timestamp :=  (slice_timestamp); 
+              ee.vertex[2].X1 :=  (xb); 
+              ee.vertex[2].X2 :=  (yb); 
+              ee.vertex[2].X3 :=  (zb)
+            } else 
+            if ( torus && ee.wrap ) then 
+              { xx2 := ee.vertex[2].x; 
+                yy2 := ee.vertex[2].y; 
+                zz2 := ee.vertex[2].z; 
+                xx1 := xx2 - ee.x; 
+                yy1 := yy2 - ee.y; 
+                zz1 := zz2 - ee.z; 
+                denom := slice_a*(xx1 - xx2) + slice_b*(yy1 - yy2) + slice_c*(zz1 - zz2); 
+                if ( denom != 0 ) then 
+                  { lambda := (slice_d - slice_a*xx2 - slice_b*yy2 - slice_c*zz2)/denom; 
+                    if ( lambda >= 0 && lambda <= 1 ) then 
+                      { if ( torus ) then 
+                          if ( ee.wrap ) then 
+                            { if ( denom > 0 ) then 
+                                wrap_vertex(ee.vertex[2].id,ee.wrap) else 
+                                wrap_vertex(ee.vertex[1].id,wrap_inverse(ee.wrap))
+                            }; 
+                        xb := lambda*xx1 + (1 - lambda)*xx2; 
+                        yb := lambda*yy1 + (1 - lambda)*yy2; 
+                        zb := lambda*zz1 + (1 - lambda)*zz2; 
+                        refine ee; 
+                        ee.vertex[2].v_timestamp :=  (slice_timestamp); 
+                        ee.vertex[2].X1 :=  (xb); 
+                        ee.vertex[2].X2 :=  (yb); 
+                        ee.vertex[2].X3 :=  (zb)
+                      }
+                  }
+              }
+        }
+    }; 
+   set edges ee  e_timestamp (min(ee.vertices ,v_timestamp))
+}
+
+Enter command: { drawslice ; 
+  former_autodisplay := (autodisplay) ; 
+  autodisplay OFF ; 
+  foreach facets ff  where slice_a*(ff.vertex[1].x + ff.edge[1].x/3 -  
+    ff.edge[3].x/3) + slice_b*(ff.vertex[1].y + ff.edge[1].y/3 -  
+    ff.edge[3].y/3) + slice_c*(ff.vertex[1].z + ff.edge[1].z/3 -  
+    ff.edge[3].z/3) < slice_d do 
+    { unset ff frontbody ; 
+      unset ff backbody ; 
+      dissolve ff
+    }; 
+  dissolve bodies bbb  where sum(bbb.facets ,1) == 0; 
+  dissolve edges ; 
+  dissolve vertices ; 
+  if ( former_autodisplay ) then 
+    autodisplay ON 
+}
+
+Enter command: { foreach facets ff  where slice_a*(ff.vertex[1].x + ff.edge[1].x/3 -  
+    ff.edge[3].x/3) + slice_b*(ff.vertex[1].y + ff.edge[1].y/3 -  
+    ff.edge[3].y/3) + slice_c*(ff.vertex[1].z + ff.edge[1].z/3 -  
+    ff.edge[3].z/3) < slice_d do 
+     set ff color (5)
+}
+
+Enter command: { if ( vertex[startv].v_timestamp != slice_timestamp ) then 
+    { printf "slice_list: starting vertex startv is %d, not on latest slice.\n" 
+      ,startv; 
+      return 
+    }; 
+  thisv := startv; 
+  thisedge := 0; 
+  do 
+    { printf "%20.15f %20.15f %20.15f\n" 
+      ,vertex[thisv].x, vertex[thisv].y, vertex[thisv].z; 
+      nextedge := 0; 
+      foreach vertex[thisv].edges ee  where ee.e_timestamp == slice_timestamp do 
+        { if ( ee.oid != -thisedge ) then 
+            { nextedge := ee.oid; 
+              break 
+            }
+        }; 
+      if ( nextedge == 0 ) then 
+        break ; 
+      thisv := edge[nextedge].vertex[2].id; 
+      thisedge := nextedge
+    }
+   while (thisv != startv) 
+}
+
+Enter command: Enter new datafile name (none to continue, q to quit): 

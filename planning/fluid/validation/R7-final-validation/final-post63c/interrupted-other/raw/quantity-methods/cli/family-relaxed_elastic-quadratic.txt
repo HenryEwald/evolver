@@ -1,0 +1,7 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: Changing to QUADRATIC model. (was LINEAR)
+Enter command: ERROR 2159: relaxed_elastic method only for LINEAR model.
+
+Enter command: Enter new datafile name (none to continue, q to quit): 

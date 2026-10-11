@@ -1,0 +1,26 @@
+[
+    {
+        "file":  "C:\\Users\\Henry\\Documents\\evolver\\planning\\fluid\\validation\\R7-final-validation\\final-post63b\\blocked-whole-run\\other\\display-entry\\checks.txt",
+        "command":  "git diff --no-index --check -- \u003cempty\u003e \u003cunchanged raw failure log\u003e",
+        "exit":  1,
+        "whitespace_findings":  0,
+        "output":  "C:\\Users\\Henry\\Documents\\evolver\\.sdd\\redesign\\task-63-blocked-checks-whitespace.txt",
+        "stderr":  "C:\\Users\\Henry\\Documents\\evolver\\.sdd\\redesign\\task-63-blocked-checks-whitespace-stderr.txt"
+    },
+    {
+        "file":  "C:\\Users\\Henry\\Documents\\evolver\\planning\\fluid\\validation\\R7-final-validation\\final-post63b\\blocked-whole-run\\other\\display-entry\\stdout.txt",
+        "command":  "git diff --no-index --check -- \u003cempty\u003e \u003cunchanged raw failure log\u003e",
+        "exit":  3,
+        "whitespace_findings":  5,
+        "output":  "C:\\Users\\Henry\\Documents\\evolver\\.sdd\\redesign\\task-63-blocked-stdout-whitespace.txt",
+        "stderr":  "C:\\Users\\Henry\\Documents\\evolver\\.sdd\\redesign\\task-63-blocked-stdout-whitespace-stderr.txt"
+    },
+    {
+        "file":  "C:\\Users\\Henry\\Documents\\evolver\\planning\\fluid\\validation\\R7-final-validation\\final-post63b\\blocked-whole-run\\other\\display-entry\\stderr.txt",
+        "command":  "git diff --no-index --check -- \u003cempty\u003e \u003cunchanged raw failure log\u003e",
+        "exit":  0,
+        "whitespace_findings":  0,
+        "output":  "C:\\Users\\Henry\\Documents\\evolver\\.sdd\\redesign\\task-63-blocked-stderr-whitespace.txt",
+        "stderr":  "C:\\Users\\Henry\\Documents\\evolver\\.sdd\\redesign\\task-63-blocked-stderr-whitespace-stderr.txt"
+    }
+]

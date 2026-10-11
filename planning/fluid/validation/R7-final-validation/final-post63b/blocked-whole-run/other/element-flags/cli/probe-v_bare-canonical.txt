@@ -1,0 +1,19 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: 21l vfixed 0
+Enter command: 21l vbare 1
+Enter command: 21l vhit 0
+Enter command: 21l efixed 0
+Enter command: 21l ebare 0
+Enter command: 21l enoncontent 0
+Enter command: 21l enorefine 0
+Enter command: 21l ffixed 0
+Enter command: 21l fnorefine 0
+Enter command: 21l fnoncontent 0
+Enter command: 21l fnodisplay 0
+Enter command: 21l volume 1
+Enter command: 21l energy 6
+Enter command: Dumping to C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63b/element-flags/dumps/probe-v_bare-canonical.dmp.
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

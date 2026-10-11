@@ -1,5 +1,8 @@
 # Desktop release audit
 
+Current redesign checkpoint: **R7 approval pending; final branch review pending.**
+The phase-24 distribution below is historical; it does not accept the current R7 candidate.
+
 Phase 24, 2026-10-04. **Final local distribution complete for the selected
 matrix.** The runtime and
 performance defects from the first audit are fixed; three isolated repeats and
@@ -181,3 +184,31 @@ so this is not a release candidate. The package was staged locally in
 `18d7e6be2553d72b255faa4915d98b47b83a50ab7c069aa17651df78748b2323`, 185 files);
 `selftest.ps1` was not run because a per-user install is present on the host.
 Nothing was published. [R7 checks](../fluid/validation/R7-validation/summary.txt).
+
+## R7 native checkpoint prepared (2026-10-11; approval pending)
+
+Validated source `e06407af60cb4bb1dde0a0fb873d48a939c94268` on the pinned Windows/NVIDIA kit. The fresh exhaustive
+matrix is 113 PASS / 13538 checks, every actual GUI exit 0, no retries/KNOWN/null
+exits. Original verified focus 27 and resumed complement 86 are disjoint;
+the interrupted complement and earlier failed packets remain non-acceptance
+provenance. Final units: 90 suites/2805 checks; protocol 2/2 + 22 + 50;
+24-numerical 9/9 exact at 17 digits/tolerance 0; exact native smoke energy
+6 -> 4.90465376266204; coverage 202/202 operational and 80/80 authoring.
+
+Latest local stage: `build-package-r7-final-post63c/`; installer
+23350640 bytes, SHA256 `3a96f637b58ea17cb73fb4387825d44b37577c6afb89cf961631d8141110dcf2`.
+All 185 payload entries match the manifest; staged GUI/engine/CLI match the
+validated hashes. Real-window staged package pre-check: 22/22, actual exit 0,
+Windows-only PATH and no EVOLVERPATH. Installer/install/uninstall selftest and
+clean-machine gate were **NOT RUN** because the user's per-user installation
+remains present. This is a developer-machine pre-check only.
+
+[Fresh R7 results, hashes, copy/staged audits and limitations](../fluid/validation/R7.txt).
+[Native capture packet](../fluid/validation/R7-captures/index.md): requested
+factors 1/1.5/2, actual DPR 1.5/2.25/3; DPR 1 NOT RUN. R6 is actual Front,
+expanded Properties, pre-Apply authoring with prior-engine status; state/replay
+is numerical evidence and capped solves are unconverged. D-178 failed Boundary
+and spline-wall families stay experimental/unaccepted. The original heap writer
+is unidentified; the prior aggregate audit issue and Fillet extra-Tab/spec 6.8
+discrepancy remain deferred. Checkpoint/user capture approval and final branch
+review are pending. Nothing was merged, pushed or published.

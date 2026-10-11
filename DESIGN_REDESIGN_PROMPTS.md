@@ -302,8 +302,9 @@ If no agent runs the loop, a person can:
 
 ## 11. Where the work stands
 
-Updated 2026-10-09. Next is Task 59. Branch `claude/modeling-fusion-visual-editing-286m6z`
-(continues `design-redesign`).
+Updated 2026-10-11. Task 63 native checkpoint evidence is prepared;
+checkpoint approval, user capture approval and final branch review are pending.
+Branch `claude/modeling-fusion-visual-editing-286m6z`; validated final product source `e06407af60cb4bb1dde0a0fb873d48a939c94268`.
 
 | Task | State | Commit |
 | --- | --- | --- |
@@ -338,20 +339,34 @@ Updated 2026-10-09. Next is Task 59. Branch `claude/modeling-fusion-visual-editi
 | 56 Constraint role | complete, reviewed clean; Constraint vs Wall drop PASS about 1e-11 vs 1e-6 | 357a867, 574345a |
 | 57 UI for roles and wall representations | complete, reviewed clean; fluid-walls route 149 PASS (development check) | d75fa89 |
 | 58 Checkpoint R6 | evidence and development captures recorded; approved 2026-10-09, no changes | 3482c4e |
-| 59-63 | open; next is Task 59 (R7) | |
+| 59-62b | implementation/fixes complete; final native validation in R7 | see R7.txt |
+| 63 Checkpoint R7 | native evidence/captures prepared; independent review and approval pending | this checkpoint commit |
 
-Tasks 36-39 were implemented by a session on the pinned Windows kit after this
-section was first written, and Tasks 32-40a have since been reviewed in the
-ledger loop (all clean, fix rounds recorded in R4.txt). The ledger now lives in
-`.sdd/redesign/progress.md` on this machine; it is never committed. Unit suites
-pass on the Linux development build (60 suites, 2154 checks). The sketch-tools
-route has run only as a development check on Linux Xvfb; the Windows
-real-window run and the regression batch are still to run. A Linux exit abort
-`malloc_consolidate(): unaligned fastbin chunk detected` also occurs on the
-base commit; it is not known whether it happens on Windows.
+The fresh exhaustive matrix passes 113 unique routes/13538 checks, every actual
+GUI exit 0, no retries/KNOWN/null exits. Verified focus 27 plus fresh resumed
+complement 86 form the exact disjoint inventory. Interrupted and earlier failed
+attempts remain labelled, byte-preserved and excluded. Final units pass 90 suites,
+2805 checks. Protocol 2/2 + 22 + 50, numerical 9/9 exact at 17 digits/tolerance 0,
+exact native smoke and coverage 202/202 + 80/80 pass. Latest staged package
+matches all 185 payload entries and validated binaries; its 22/22 real-window
+result is a developer-machine pre-check. Installer/install/uninstall selftest and
+clean-machine gate were NOT RUN because the user's per-user install remains.
 
-The controller stopped after Task 52 on 2026-10-09. The environment setup, the
-open rulings and the list of pinned-kit items are in
-[R4-R7-handoff.md](planning/fluid/validation/R4-R7-handoff.md), and the full
-ledger is in [R4-R7-ledger.md](planning/fluid/validation/R4-R7-ledger.md); the
-ledger must be restored to `.sdd/redesign/progress.md` before resuming.
+[Native capture packet](planning/fluid/validation/R7-captures/index.md) records
+requested factors 1/1.5/2 and actual DPR 1.5/2.25/3 on the Windows 150-percent
+display; DPR 1 was NOT RUN. Original QWidget grabs and optional composited
+counterparts remain unchanged. R6 shows actual Front, expanded Properties,
+pre-Generate/pre-Apply/pre-Solve authoring with prior-engine status; state/replay
+supplies numerical endpoints and capped catenoid/Constraint cases are unconverged.
+Fresh standard-window layout checks establish the budgets separately.
+
+D-178 failed Boundary and spline-wall families stay experimental/unaccepted;
+no gate/tolerance retuning or failed-family rerun occurred. The pinned Constraint
+gate is cited. The verified owner-shutdown correction does not identify the
+original heap-corrupting writer. The old aggregate copy-audit issue and Fillet
+extra-Tab/spec 6.8 sequence remain deferred for final branch review. No new
+accepted decision, release acceptance, merge, push or publishing is claimed.
+[Complete native R7 evidence](planning/fluid/validation/R7.txt).
+
+Next: independent Task 63 review, user capture/checkpoint approval, then final
+branch review. User approval is not granted by this checkpoint preparation.

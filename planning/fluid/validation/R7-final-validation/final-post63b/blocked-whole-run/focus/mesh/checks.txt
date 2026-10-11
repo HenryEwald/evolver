@@ -1,0 +1,124 @@
+PASS real native Windows window exposed
+PASS actual OpenGL widget drawing
+GL renderer NVIDIA GeForce RTX 4080 SUPER/PCIe/SSE2 version 4.6.0 NVIDIA 591.86
+PASS hardware GL context, not a rasterizer
+PASS the Mesh dock exists in the real window
+PASS engine reached a boundary or its file-name prompt
+PASS every whole-model mesh action carries no element generator
+PASS every selection-scoped mesh action carries exactly one generator
+PASS every phase-14 action id is an inventory row in coverage.csv
+PASS every phase-14 action links a manual page and anchor that exist
+PASS the two refine spellings are different commands, not one with a default
+PASS a scoped action with no generator previews nothing and says why
+scoped refusal reason: Elements: Enter an element generator, for example `edges`.
+PASS cube.fe loads and publishes a model
+PASS the cube publishes its documented element counts
+baseline counts: v 14 e 36 f 24 b 1 fe 72
+PASS the engine's own consistency check finds nothing
+PASS the engine publishes a mesh_counts block
+mesh_counts keys: body_dissolves edge_deletes edge_dissolves edge_pops edge_refines edgeswaps equiangulations facet_deletes facet_dissolves facet_refines notches pop_edge_to_tri pop_quad_to_quad pop_tri_to_edge t1_edgeswaps vertex_dissolves vertex_pops
+PASS mesh_counts carries the refine, equiangulate and pop counters
+PASS a safe-boundary query_state is answered without moving the revision
+PASS the counters repeat exactly: reading them is not an operation
+PASS the whole-model Refine button is enabled for a loaded model
+PASS the whole-model button sent the built-in whole-model spelling
+PASS exactly one command was sent
+PASS one refinement of the cube gives the documented 50/144/96 mesh
+after whole refine: v 50 e 144 f 96 b 1 fe 288
+area 6 -> 6  volume 1 -> 1
+PASS refinement preserved the area to 0 (threshold 1e-12)
+PASS refinement preserved the oriented volume to 0 (threshold 1e-12)
+PASS the refined surface passes the consistency check
+PASS the whole-model refine letter keeps no counter, and none is invented for it
+counters after refine: edge_refines 0 facet_refines 0
+PASS the panel reports what the operation changed, between two snapshots
+outcome: 'r'  [whole model]  vertices 14 -> 50, edges 36 -> 144, facets 24 -> 96, facetedges 72 -> 288
+PASS the refined surface evolves five iterations
+panel route energy after 'r'; g 5: 4.9208850831278861
+PASS the whole-model Equiangulate button sent 'u'
+PASS equiangulation changed no element count: it rearranges the mesh
+PASS the equiangulated surface is still consistent
+equiangulations counter: 0
+PASS the whole-model edge_divide control has a field
+PASS the Apply button sent the non-interactive edge_divide spelling
+PASS edge_divide grew the mesh and the engine counted it: edges 144 -> 504, edge_refines 120
+PASS the divided surface is consistent
+PASS cube.fe reloads for the typed comparison
+PASS the typed whole-model refine ran
+PASS the typed route evolves the same five iterations
+PASS the typed route reaches the same counts and the same energy string
+panel 4.9208850831278861  typed 4.9208850831278861
+PASS cube.fe reloads for the scoped operations
+PASS an edge is selected and confirmed at the current revision
+selected edge[1] packed 805306368
+PASS the panel shows the exact scoped command it would send
+PASS the scoped Refine button is enabled while a selection is confirmed
+PASS the scoped button sent exactly the generator the panel previewed
+PASS the scoped refinement completed at a boundary
+PASS only part of the mesh was refined: edges 36 -> 39, not the 144 a whole-model refinement gives
+after scoped refine: v 15 e 39 f 26 b 1 fe 78 (was v 14 e 36 f 24 b 1 fe 72)
+PASS the partially refined surface passes the consistency check
+PASS the selection refreshed against the new revision after the topology change
+selection after scoped refine: dropped - the element it named was replaced: its storage slot now holds a different element
+PASS the partially refined surface evolves five iterations
+scoped panel energy after refine edge[1]; g 5: 5.097746270417848
+PASS cube.fe reloads for the scoped typed comparison
+PASS the typed scoped refinement ran
+PASS the typed scoped route evolves the same five iterations
+PASS the typed scoped command reaches the same counts and the same energy string
+scoped panel 5.097746270417848  typed 5.097746270417848
+PASS with no selection the scoped button is disabled and says why
+PASS a scoped action with no generator is refused rather than sent
+PASS the refusal sent no command and changed no element count
+PASS the refusal is stated in the console
+PASS the panel says no scoped operation can be sent
+PASS the whole-model operations are unaffected by the missing selection
+PASS cube.fe reloads for the deletion check
+PASS an edge is selected to delete
+PASS the Delete button sent the scoped delete command
+PASS the deletion completed at a boundary
+PASS deleting an edge removed the facets on it: edges 36 -> 33, facets 24 -> 22
+PASS the surface is still a consistent complex after the deletion
+PASS the selection was dropped, with a stated reason, rather than retargeted
+selection after delete: the element it named no longer exists; its storage slot was freed
+PASS the engine's own delete counter moved
+PASS cube.fe reloads for the dissolve check
+PASS a facet is selected
+PASS the Dissolve button sent the scoped dissolve command
+PASS the dissolve completed at a boundary
+PASS dissolving a facet kept every edge on its boundary
+PASS the dissolved surface is still consistent
+after dissolve: v 14 e 36 f 23 b 1 fe 69
+PASS cube.fe reloads for the swap check
+PASS the surface is refined so a swap has two facets to work with
+PASS an edge is selected to swap
+PASS the swap control offers exactly the engine's two swap commands
+PASS the swap button sent the mode it shows plus the selection's generator
+PASS the swap completed at a boundary
+PASS a swap changed no element count: it is a topology rearrangement
+PASS the swapped surface is still consistent
+edgeswaps counter: 1
+PASS the directed pop control offers the engine's three directed pops
+PASS the directed pop previews the mode it shows with the selection's generator
+PASS cube.fe reloads for the model-order check
+PASS the surface is a quadratic model
+PASS the quadratic model refines from the same control
+PASS refinement kept the quadratic model order and grew the mesh
+PASS the refined quadratic surface is consistent
+quadratic after refine: v 194 e 144 f 96 b 1 fe 288
+PASS the surface returns to the linear model
+PASS equiangulation is available for the soapfilm cube
+PASS a string model loads
+PASS the engine publishes it as a string model
+PASS equiangulation is reported unavailable for the string model, naming the key
+string model equiangulation: The engine reports the capability "equiangulation" as unavailable for this build and model.
+PASS the panel's Equiangulate button is disabled for it, not offered and refused
+PASS refinement is still offered for the string model
+PASS the string model refines
+PASS the string mesh grew
+PASS the refined string model is consistent
+string after refine: v 12 e 10 f 1 b 1 fe 10
+PASS cube.fe loads again after every operation
+PASS the solver still runs after the mesh work
+PASS and the surface is still consistent
+ALL PASS

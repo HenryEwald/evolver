@@ -1,0 +1,18 @@
+PASS real engine ready
+PASS real Qt window exposed off desktop
+scale 1 devicePixelRatio 1.5 window 1280x1229
+PASS reset restores every dock's original area, tabs and visibility
+PASS reset returns to Explore / Evolve
+PASS reset restores the workflow toolbar
+PASS reset exposes the command terminal instead of the History tab
+PASS repeated reset keeps the terminal visible
+visible text buttons 4 clipped 0
+PASS no visible button text is clipped
+dock tabs 12 elided 0
+PASS no dock tab title is elided
+PASS console input shows a full text line
+PASS menu bar fits every menu
+PASS viewport keeps a usable size
+PASS layout screenshot saved
+checks 13
+RESULT PASS

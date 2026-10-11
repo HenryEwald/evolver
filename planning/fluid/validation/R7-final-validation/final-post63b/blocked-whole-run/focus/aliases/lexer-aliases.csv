@@ -1,0 +1,59 @@
+spelling,lexer_token,canonical,coverage_row,source
+approximate_curvature,APPROX_CURV_,approximate_curvature,data.legacy_energy_aliases,datafile_keywords
+approx_curvature,APPROX_CURV_,approximate_curvature,data.legacy_energy_aliases,datafile_keywords
+area_fixed,AREA_FIXED_,area_fixed,data.aliases,datafile_keywords
+fixed_area,AREA_FIXED_,area_fixed,data.aliases,datafile_keywords
+bodies,BODIES_,bodies,data.aliases,datafile_keywords
+body,BODIES_,bodies,data.aliases,datafile_keywords
+boundary,BOUNDARY_,boundary,data.aliases,datafile_keywords
+boundaries,BOUNDARY_,boundary,data.aliases,datafile_keywords
+constraint,CONSTRAINT_,constraint,data.aliases,datafile_keywords
+constraints,CONSTRAINT_,constraint,data.aliases,datafile_keywords
+density,DENSITY_,density,data.integrand_aliases,datafile_keywords
+tension,DENSITY_,density,data.integrand_aliases,datafile_keywords
+edges,EDGES_,edges,data.aliases,datafile_keywords
+edge,EDGES_,edges,data.aliases,datafile_keywords
+faces,FACES_,faces,data.aliases,datafile_keywords
+face,FACES_,faces,data.aliases,datafile_keywords
+facets,FACES_,faces,data.aliases,datafile_keywords
+facet,FACES_,faces,data.aliases,datafile_keywords
+facet_edges,FACETEDGES_,facet_edges,data.aliases,datafile_keywords
+facet_edge,FACETEDGES_,facet_edges,data.aliases,datafile_keywords
+facetedges,FACETEDGES_,facet_edges,data.aliases,datafile_keywords
+facetedge,FACETEDGES_,facet_edges,data.aliases,datafile_keywords
+formula,FUNCTION_,formula,data.aliases,datafile_keywords
+function,FUNCTION_,formula,data.aliases,datafile_keywords
+no_display,NODISPLAY_,no_display,data.aliases,datafile_keywords
+nodisplay,NODISPLAY_,no_display,data.aliases,datafile_keywords
+optimizing_parameter,OPTIMIZING_PARAMETER_,optimizing_parameter,data.integrand_aliases,datafile_keywords
+optimising_parameter,OPTIMIZING_PARAMETER_,optimizing_parameter,data.integrand_aliases,datafile_keywords
+parameter,PARAMETERS_,parameter,data.aliases,datafile_keywords
+parameters,PARAMETERS_,parameter,data.aliases,datafile_keywords
+scale,SCALE_,scale,data.aliases,datafile_keywords
+pscale,SCALE_,scale,data.aliases,datafile_keywords
+square_gaussian_curvature,SQGAUSS_,square_gaussian_curvature,data.legacy_energy_aliases,datafile_keywords
+squared_gaussian_curvature,SQGAUSS_,square_gaussian_curvature,data.legacy_energy_aliases,datafile_keywords
+square_curvature,SQUARE_CURVATURE_,square_curvature,data.legacy_energy_aliases,datafile_keywords
+squared_curvature,SQUARE_CURVATURE_,square_curvature,data.legacy_energy_aliases,datafile_keywords
+vertices,VERTICES_,vertices,data.aliases,datafile_keywords
+vertex,VERTICES_,vertices,data.aliases,datafile_keywords
+integral_order,V_INTEGRAL_ORDER,integral_order,data.integrand_aliases,datafile_keywords
+integration_order,V_INTEGRAL_ORDER,integral_order,data.integrand_aliases,datafile_keywords
+integral_order_1d,V_INTEGRAL_ORDER_1D,integral_order_1d,data.integrand_aliases,datafile_keywords
+integration_order_1d,V_INTEGRAL_ORDER_1D,integral_order_1d,data.integrand_aliases,datafile_keywords
+integral_order_2d,V_INTEGRAL_ORDER_2D,integral_order_2d,data.integrand_aliases,datafile_keywords
+integration_order_2d,V_INTEGRAL_ORDER_2D,integral_order_2d,data.integrand_aliases,datafile_keywords
+spring_constant,SPRING_CONSTANT_,gap_constant,data.aliases,src/lexinit.c case SPRING_CONSTANT_/GAP_CONSTANT_; doc/datafile.htm synonym
+vertices:,(colon is whitespace),vertices,data.aliases,datafile.lex whitespace
+vertex:,(colon is whitespace),vertices,data.aliases,datafile.lex whitespace
+edges:,(colon is whitespace),edges,data.aliases,datafile.lex whitespace
+edge:,(colon is whitespace),edges,data.aliases,datafile.lex whitespace
+faces:,(colon is whitespace),faces,data.aliases,datafile.lex whitespace
+face:,(colon is whitespace),faces,data.aliases,datafile.lex whitespace
+facets:,(colon is whitespace),faces,data.aliases,datafile.lex whitespace
+facet:,(colon is whitespace),faces,data.aliases,datafile.lex whitespace
+bodies:,(colon is whitespace),bodies,data.aliases,datafile.lex whitespace
+body:,(colon is whitespace),bodies,data.aliases,datafile.lex whitespace
+function:,(colon kept before a value),formula:,data.aliases,datafile.lex whitespace
+formula:,(colon kept before a value),formula:,data.aliases,datafile.lex whitespace
+scalar_integrand:,(colon kept before a value),scalar_integrand:,data.integrand_aliases,datafile.lex whitespace

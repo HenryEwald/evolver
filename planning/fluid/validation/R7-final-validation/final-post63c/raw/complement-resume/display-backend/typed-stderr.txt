@@ -1,0 +1,26 @@
+syntax error
+
+ERROR 2381: Syntax error: Unexpected new identifier 'view_transform_parity'.
+  Input line so far: 
+print view_transform_parity[
+
+syntax error
+
+ERROR 2381: Syntax error: Unexpected new identifier 'view_transform_parity'.
+  Input line so far: 
+print view_transform_parity[
+
+syntax error
+
+ERROR 2380: Syntax: variable := rexpr | {command} 
+  Input line so far: 
+view_transform_parity[
+
+ERROR 2238: Index 1 must be positive.
+  Input line so far: 
+print view_transform_swap_colors[0]
+
+ERROR 2238: Index 1 must be positive.
+  Input line so far: 
+print torus_periods[0]
+

@@ -1,0 +1,10 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: hessian_special_normal ON. (was off)
+Enter command: 21p v0 0.57735026918962584
+Enter command: 21p v1 0.57735026918962584
+Enter command: 21p v2 0.57735026918962584
+Enter command: Dumping to C:/Users/Henry/Documents/evolver/build-21-gui/r7-final-other-post63c-resume/quantity-methods/dumps/probe-normal_no_colon-after.dmp.
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

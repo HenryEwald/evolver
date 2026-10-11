@@ -1,0 +1,183 @@
+PASS 21t prerequisite gate recorded RESULT PASS
+PASS active simulation reaches a ready boundary
+PASS the direct fixture imports its three matrices, color red on the first and swap_colors on the second, with no source-only region
+PASS the generator fixture imports two generators, swap_colors on the first, with no source-only region
+PASS both re-emissions import to the same kind, matrices, colors and swaps
+direct-handwritten transform_count/energy 4 6 g5 5.1124931277273973
+  VIEW_TRANSFORMS 3
+  color red
+  -1 0 0 0
+  0 1 0 0
+  0 0 1 0
+  0 0 0 1
+  swap_colors
+  1 0 0 0
+  0 -1 0 0
+  0 0 1 0
+  0 0 0 1
+  1 0 0 2
+  0 1 0 0
+  0 0 1 0
+  0 0 0 1
+direct-canonical transform_count/energy 4 6 g5 5.1124931277273973
+  VIEW_TRANSFORMS 3
+  color red
+  -1 0 0 0
+  0 1 0 0
+  0 0 1 0
+  0 0 0 1
+  swap_colors
+  1 0 0 0
+  0 -1 0 0
+  0 0 1 0
+  0 0 0 1
+  1 0 0 2
+  0 1 0 0
+  0 0 1 0
+  0 0 0 1
+PASS direct: handwritten and generated files dump the same three matrices, color red and swap_colors, transform_count 4 and identical load and g 5 energies (%.17g)
+generators-handwritten transform_count/energy 1 6 g5 5.1124931277273973
+  VIEW_TRANSFORM_GENERATORS 2
+  swap_colors
+  -1 0 0 0
+  0 1 0 0
+  0 0 1 0
+  0 0 0 1
+  1 0 0 0
+  0 -1 0 0
+  0 0 1 0
+  0 0 0 1
+generators-canonical transform_count/energy 1 6 g5 5.1124931277273973
+  VIEW_TRANSFORM_GENERATORS 2
+  swap_colors
+  -1 0 0 0
+  0 1 0 0
+  0 0 1 0
+  0 0 0 1
+  1 0 0 0
+  0 -1 0 0
+  0 0 1 0
+  0 0 0 1
+PASS generators: handwritten and generated files dump the same two generators with swap_colors on the first, the same transform_count and identical energies
+engine direct-handwritten.fe transforms 1 transform_count 4 generators 0 swap_colors 1
+engine direct-canonical.fe transforms 1 transform_count 4 generators 0 swap_colors 1
+PASS direct: both files publish the same real-engine display state: 4 transforms (identity + 3), colors on
+engine generators-handwritten.fe transforms 1 transform_count 1 generators 2 swap_colors 0
+engine generators-canonical.fe transforms 1 transform_count 1 generators 2 swap_colors 0
+PASS generators: both files publish the same real-engine state with 2 generators
+color-markers-handwritten transform_count/energy 4 6 g5 5.1124931277273973
+  VIEW_TRANSFORMS 3
+  swap_colors
+  -1 0 0 0
+  0 1 0 0
+  0 0 1 0
+  0 0 0 1
+  1 0 0 0
+  0 -1 0 0
+  0 0 1 0
+  0 0 0 1
+  1 0 0 2
+  0 1 0 0
+  0 0 1 0
+  0 0 0 1
+PASS measured: the engine reads color blue (1) as swap_colors and color black (0) as no color
+PASS the author imports both and warns with the engine's reading of each
+PASS the direct fixture opens in the Author with its text kept
+PASS the dock's matrix table shows the three imported matrices with their color, swap and values
+edit status: Periodic settings applied as one Author entry
+PASS a color value, a dropped swap, an added swap and a matrix value set in the dock are one Author entry; the kept text equals the fixture edited by hand, byte for byte
+PASS the edited text imports with magenta, no swap, swap and no source-only region
+direct-edited-generated transform_count/energy 4 6 g5 5.1124931277273973
+  VIEW_TRANSFORMS 3
+  color magenta
+  -1 0 0 0
+  0 1 0 0
+  0 0 1 0
+  0 0 0 1
+  1 0 0 0
+  0 -1 0 0
+  0 0 1 0
+  0 0 0 1
+  swap_colors
+  1 0 0 3
+  0 1 0 0
+  0 0 1 0
+  0 0 0 1
+direct-edited-handwritten transform_count/energy 4 6 g5 5.1124931277273973
+  VIEW_TRANSFORMS 3
+  color magenta
+  -1 0 0 0
+  0 1 0 0
+  0 0 1 0
+  0 0 0 1
+  1 0 0 0
+  0 -1 0 0
+  0 0 1 0
+  0 0 0 1
+  swap_colors
+  1 0 0 3
+  0 1 0 0
+  0 0 1 0
+  0 0 0 1
+PASS the edited generated and handwritten files dump the same matrices and colors with identical energies
+PASS a fourth matrix adds four identity rows to the table
+grow status: Periodic settings applied as one Author entry
+PASS a fourth matrix with color green regenerates only the declaration; the comment above and the cube below are kept
+direct-grown-generated transform_count/energy 5 6 g5 5.1124931277273973
+  VIEW_TRANSFORMS 4
+  color magenta
+  -1 0 0 0
+  0 1 0 0
+  0 0 1 0
+  0 0 0 1
+  1 0 0 0
+  0 -1 0 0
+  0 0 1 0
+  0 0 0 1
+  swap_colors
+  1 0 0 3
+  0 1 0 0
+  0 0 1 0
+  0 0 0 1
+  color green
+  1 0 0 0
+  0 1 0 2
+  0 0 1 0
+  0 0 0 1
+direct-grown-handwritten transform_count/energy 5 6 g5 5.1124931277273973
+  VIEW_TRANSFORMS 4
+  color magenta
+  -1 0 0 0
+  0 1 0 0
+  0 0 1 0
+  0 0 0 1
+  1 0 0 0
+  0 -1 0 0
+  0 0 1 0
+  0 0 0 1
+  swap_colors
+  1 0 0 3
+  0 1 0 0
+  0 0 1 0
+  0 0 0 1
+  color green
+  1 0 0 0
+  0 1 0 2
+  0 0 1 0
+  0 0 0 1
+PASS the four-matrix generated and handwritten files dump the same matrices and colors, transform_count 5 and identical energies
+engine direct-grown-generated.fe transforms 1 transform_count 5 generators 0 swap_colors 1
+engine direct-grown-handwritten.fe transforms 1 transform_count 5 generators 0 swap_colors 1
+PASS both four-matrix files publish transform_count 5 in the real engine
+PASS a color mode with no color and a color on a generator are refused; the text is unchanged
+PASS the view transform manual link opens the local doc/datafile.htm, which documents view_transforms, swap_colors and the generators
+double_axial_point: WARNING 2105: Unexpected token: double_axial_point; vertex[1].axial_point vertex[2].axial_point = 0 0
+axial_point: vertex[1].axial_point vertex[2].axial_point = 1 0
+PASS doc/model.htm names double_axial_point; src/datafile.lex has only axial_point
+PASS measured: the engine skips double_axial_point with warning 2105 and the vertex has no axial flag; axial_point loads with the flag set
+PASS the importer reads double_axial_point as the engine does: the word alone is kept source with the 2105 guidance to use axial_point, and the rest of the line (fixed) is read
+double_axial_point flag refusal: The datafile reader does not take double_axial_point on vertex 1 (warning 2105); it ignores it with that warning. Select elements that take it. double_axial_point is named in doc/model.htm (flip_rotate) but src/datafile.lex has no such keyword: the engine skips it with warning 2105 and the vertex loads without an axial flag (measured). Use axial_point, the vertex flag src/check.c tests for points on a symmetry axis
+PASS the element flag editor refuses double_axial_point with the same guidance and sets axial_point
+PASS Model settings dock screenshot saved as evidence
+checks 27
+RESULT PASS

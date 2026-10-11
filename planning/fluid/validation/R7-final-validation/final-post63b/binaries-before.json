@@ -1,0 +1,18 @@
+[
+    {
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\gui\\bin\\evolver-gui.exe",
+        "Hash":  "8CB7A195EDF7462DCA88E00E1B5D8D4AFBC6A924A487714DA779DAFE79517BBF"
+    },
+    {
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\build-21-gui\\gui\\bin\\evolver-gui-unit.exe",
+        "Hash":  "FD420E960E0158820A8021050018B9F8693EC8D54ED05E557187D8A86602ACF7"
+    },
+    {
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver-engine.exe",
+        "Hash":  "AA0608CCA3EAEB00AA0C0B75DD958C0D7842D22C7BDA2ADFBED4B5F855E91FC3"
+    },
+    {
+        "Path":  "C:\\Users\\Henry\\Documents\\evolver\\build-native\\bin\\evolver.exe",
+        "Hash":  "D1F94FFE25383B47891D5894B43EDB96521AE5DB01FD1656F654C4D4A91A44CA"
+    }
+]

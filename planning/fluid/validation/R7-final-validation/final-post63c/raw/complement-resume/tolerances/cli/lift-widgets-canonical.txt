@@ -1,0 +1,37 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Converting to all named quantities...Done.
+Enter command: 21n r1 1.2
+Enter command: 21n r2 0.001
+Enter command: 21n r3 0.5
+Enter command: 21n r4 0
+Enter command: 21n r5 1e-10
+Enter command: 21n r6 0.20000000000000001
+Enter command: 21n energy 6.799999999999998
+Enter command: Vertices: 50  Edges: 144  Facets: 96  Bodies: 1  Facetedges: 288
+Element memory: 55360
+Total data memory: 452908 bytes.
+Enter command:  10. area:  6.24467476246023 energy:  6.24467476246023  scale: 0.00000
+  9. area:  5.58976770895571 energy:  5.58976770895571  scale: 0.200000
+  8. area:  5.38699606733910 energy:  5.38699606733910  scale: 0.169225
+  7. area:  5.31593500827728 energy:  5.31593500827729  scale: 0.200000
+  6. area:  5.28204380930708 energy:  5.28204380930709  scale: 0.200000
+  5. area:  5.26444588881260 energy:  5.26444588881260  scale: 0.200000
+  4. area:  5.25424836181304 energy:  5.25424836181304  scale: 0.200000
+  3. area:  5.24761254410388 energy:  5.24761254410388  scale: 0.200000
+  2. area:  5.24296528025780 energy:  5.24296528025780  scale: 0.200000
+  1. area:  5.23944687035250 energy:  5.23944687035250  scale: 0.200000
+Enter command: 21n g10hh 0.92654846719273209
+Enter command: 21n g10energy 5.2394468703525021
+Enter command:   5. area:  5.23662748210599 energy:  5.23662748210599  scale: 0.200000
+  4. area:  5.23425792028764 energy:  5.23425792028764  scale: 0.200000
+  3. area:  5.23220046658839 energy:  5.23220046658839  scale: 0.200000
+  2. area:  5.23037529463062 energy:  5.23037529463062  scale: 0.200000
+  1. area:  5.22873372031582 energy:  5.22873372031582  scale: 0.200000
+Enter command: 21n g15hh 0.93766054716454728
+Enter command: 21n g15energy 5.2287337203158151
+Enter command: Scale fixed at 0.1.
+Enter command: Conjugate gradient now ON. (was off)
+Enter command: Enter new datafile name (none to continue, q to quit): 
+[exit code 0]

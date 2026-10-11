@@ -1,0 +1,62 @@
+Surface Evolver Version 2.30c, January 15, 2008; Windows 64-bit, headless
+
+Created 1 worker threads on 32 processor machine.
+Enter command: re := {refine edges where on_constraint 1 }
+Enter command: 
+Enter command: // Typical evolution
+Enter command: gogo := { re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: 
+Enter command: // Evolution with 45 degree contact angle
+Enter command: gogo2 := { angle := 45; re; g 5; V;V; r; g 5; V;V; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and high gravity
+Enter command: gogo3 := { angle := 90; G 5; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Evolution with  90 contact and negative gravity, i.e. pendant drop
+Enter command: gogo4 := { angle := 90; G -2; re; g 5; r; g 5; r; g 5; hessian; hessian; }
+Enter command: 
+Enter command: // Pendant drop falling off ceiling
+Enter command: gogo5 := { angle := 90; G -5; re; g 10; t .1; unset vertex constraint 1; g 3; }
+Enter command: 
+Enter command: autodisplay off
+Autodisplay OFF. (was off)
+Enter command: C
+Checks completed.
+Enter command: printf "RELEASE_STATE %.17g %d %d %d %d %d\n", total_energy, vertex_count, edge_count, facet_count, body_count, check_count
+RELEASE_STATE 5.5 18 40 24 1 0
+Enter command: foreach body bb do printf "RELEASE_BODY %d %.17g %.17g %.17g\n", bb.id, bb.volume, bb.target, bb.pressure
+RELEASE_BODY 1 1 0 0
+Enter command: g 5
+  5. area:  13.3220003699435 energy:  4.75646838127908  scale: 0.214734
+  4. area:  13.1388498818361 energy:  4.50213633846937  scale: 0.465275
+  3. area:  13.0729893882165 energy:  4.40581910753910  scale: 0.245935
+  2. area:  13.0471003812635 energy:  4.35919099823065  scale: 0.358307
+  1. area:  13.0399995221202 energy:  4.33952922441583  scale: 0.239959
+Enter command: C
+Checks completed.
+Enter command: printf "RELEASE_STATE %.17g %d %d %d %d %d\n", total_energy, vertex_count, edge_count, facet_count, body_count, check_count
+RELEASE_STATE 4.3395292244158297 18 40 24 1 0
+Enter command: foreach body bb do printf "RELEASE_BODY %d %.17g %.17g %.17g\n", bb.id, bb.volume, bb.target, bb.pressure
+RELEASE_BODY 1 0.99999697745065075 0 0
+Enter command: foreach vertex vv do { printf "RELEASE_VERTEX %d", vv.id; for ( release_axis := 1; release_axis <= space_dimension; release_axis += 1 ) printf " %.17g", vv.x[release_axis]; printf "\n"; }
+RELEASE_VERTEX 1 -0.19494699548060954 -0.19494699548060956 0
+RELEASE_VERTEX 2 1.1949469954806093 -0.19494699548060956 0
+RELEASE_VERTEX 3 1.1949469954806091 1.1949469954806093 0
+RELEASE_VERTEX 4 -0.19494699548060951 1.1949469954806093 0
+RELEASE_VERTEX 5 0.19354375896324802 0.19354375896324813 0.72864405365306839
+RELEASE_VERTEX 6 0.80645624103675195 0.19354375896324819 0.72864405365306828
+RELEASE_VERTEX 7 0.80645624103675173 0.80645624103675195 0.72864405365306839
+RELEASE_VERTEX 8 0.19354375896324802 0.80645624103675184 0.72864405365306839
+RELEASE_VERTEX 9 2 2 0
+RELEASE_VERTEX 10 2 -1 0
+RELEASE_VERTEX 11 -1 -1 0
+RELEASE_VERTEX 12 -1 2 0
+RELEASE_VERTEX 13 0.5 -0.16537543696343257 0.47618869589336293
+RELEASE_VERTEX 14 1.1653754369634324 0.49999999999999994 0.47618869589336299
+RELEASE_VERTEX 15 0.49999999999999994 1.1653754369634326 0.47618869589336293
+RELEASE_VERTEX 16 -0.16537543696343254 0.5 0.47618869589336299
+RELEASE_VERTEX 17 0.49999999999999989 0.49999999999999989 0.84374913045408684
+RELEASE_VERTEX 18 0.5 0.5 0
+Enter command: q
+Enter new datafile name (none to continue, q to quit): q

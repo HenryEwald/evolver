@@ -1,0 +1,1 @@
+-NoProfile -ExecutionPolicy Bypass -File packaging/windows/stage.ps1 -Out build-package-r7-final-post63c
