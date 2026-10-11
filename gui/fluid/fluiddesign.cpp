@@ -5,8 +5,8 @@
 #include <QCryptographicHash>
 
 namespace Fluid {
-static const QStringList roles{"liquid", "gas", "wall", "pinned_edge", "ghost", "film", "boundary_curve", "constraint"};
-static const QStringList kinds{"box", "cylinder", "sphere", "spherical_cap", "plate", "rod", "ring", "cylinder_tank", "box_tank", "extrude", "revolve"};
+static const QStringList roles{"liquid", "gas", "wall", "pinned_edge", "ghost", "film", "boundary_curve", "constraint", "obstacle"};
+static const QStringList kinds{"box", "cylinder", "sphere", "spherical_cap", "plate", "rod", "ring", "cylinder_tank", "box_tank", "extrude", "revolve", "domed_tank"};
 static QJsonObject vec(const Vec3Expr &v) { return {{"x",v.x},{"y",v.y},{"z",v.z}}; }
 static Vec3Expr readVec(const QJsonValue &v) {
     auto o=v.toObject(); return {o["x"].toString("0"),o["y"].toString("0"),o["z"].toString("0")};
@@ -31,6 +31,13 @@ QJsonObject FluidDesign::toJson() const {
         for (auto i = f.dims.cbegin(); i != f.dims.cend(); ++i) {
             if (f.role == Role::Film && i.key() == "tension" && i.value() == "1")
                 continue;
+            if (f.role == Role::Obstacle) {
+                const QMap<QString, QString> defaults{
+                    {"half_thickness", units.system == "dimensionless" ? "0.02*L" : "0.5"},
+                    {"copies", "1"}, {"copy_axis_point", "0,0,0"}, {"copy_axis_dir", "0,0,1"}};
+                if (defaults.contains(i.key()) && i.value() == defaults.value(i.key()))
+                    continue;
+            }
             dims[i.key()] = i.value();
         }
         QJsonObject feature{{"id",f.id},{"name",f.name},{"kind",kinds[int(f.kind)]},{"role",roles[int(f.role)]},
@@ -55,6 +62,44 @@ QJsonObject FluidDesign::toJson() const {
       {"gravity",QJsonObject{{"enabled",gravity.enabled},{"magnitude",gravity.magnitude},{"direction",vec(gravity.direction)}}},
       {"mesh",QJsonObject{{"target_length",mesh.targetLength},{"order",mesh.order}}},
       {"study",QJsonObject{{"refinements",study.refinements},{"iterations",study.iterations},{"tolerance",study.tolerance}}}};
+    // D-186/D-188: defaults add no keys to existing documents or design blocks.
+    QJsonObject unitsJson = out["units"].toObject();
+    if (units.system != "si")
+        unitsJson["system"] = units.system;
+    if (units.lengthScale != "1")
+        unitsJson["length_scale"] = units.lengthScale;
+    out["units"] = unitsJson;
+    if (!gravity.bond.isEmpty()) {
+        QJsonObject gravityJson = out["gravity"].toObject();
+        gravityJson["bond"] = gravity.bond;
+        out["gravity"] = gravityJson;
+    }
+    const SweepSettings defaults;
+    QJsonObject sweepJson;
+    if (sweep.body != defaults.body)
+        sweepJson["body"] = sweep.body;
+    if (sweep.variable != defaults.variable)
+        sweepJson["variable"] = sweep.variable;
+    if (sweep.from != defaults.from)
+        sweepJson["from"] = sweep.from;
+    if (sweep.to != defaults.to)
+        sweepJson["to"] = sweep.to;
+    if (sweep.step != defaults.step)
+        sweepJson["step"] = sweep.step;
+    if (!sweep.pushes.isEmpty()) {
+        QJsonArray pushes;
+        for (const auto &push : sweep.pushes)
+            pushes.append(vec(push));
+        sweepJson["pushes"] = pushes;
+    }
+    if (sweep.pushBond != defaults.pushBond)
+        sweepJson["push_bond"] = sweep.pushBond;
+    if (sweep.maxIterations != defaults.maxIterations)
+        sweepJson["max_iterations"] = sweep.maxIterations;
+    if (sweep.tolerance != defaults.tolerance)
+        sweepJson["tolerance"] = sweep.tolerance;
+    if (!sweepJson.isEmpty())
+        out["sweep"] = sweepJson;
     if(!planes.isEmpty()){
         QJsonArray array;
         for(const auto &p:planes)array.append(QJsonObject{{"id",p.id},{"name",p.name},{"base",p.base},{"offset",p.offset}});
@@ -88,6 +133,12 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
     FluidDesign d; d.id=o["id"].toString(); d.name=o["name"].toString();
     auto un=o["units"].toObject();
     d.units={un["length"].toString("mm"),un["tension"].toString("mN/m"),un["density"].toString("kg/m^3"),un["pressure"].toString("Pa"),un["force"].toString("uN")};
+    if (un.contains("system") && !un["system"].isString())
+        return fail("Malformed units.system: expected a string");
+    d.units.system = un["system"].toString("si");
+    if (d.units.system != "si" && d.units.system != "dimensionless")
+        return fail("Unknown units.system: " + d.units.system);
+    d.units.lengthScale = un["length_scale"].toString("1");
     for(const auto &v:o["parameters"].toArray()) {auto p=v.toObject(); d.parameters.append({p["id"].toString(),p["name"].toString(),p["expression"].toString(),p["runtime"].toBool()});}
     for(const auto &v:o["fluids"].toArray()) {auto f=v.toObject(); d.fluids.append({f["id"].toString(),f["name"].toString(),f["tension"].toString(),f["density"].toString(),f["source"].toString(),f["ambient"].toBool()});}
     for(const auto &v:o["tensions"].toArray()) {auto t=v.toObject();d.tensions.append({t["a"].toString(),t["b"].toString(),t["tension"].toString()});}
@@ -154,8 +205,32 @@ std::optional<FluidDesign> FluidDesign::fromJson(const QJsonObject &o,QString *e
         d.axes.append(axis);
     }
     auto g=o["gravity"].toObject();d.gravity.enabled=g["enabled"].toBool(true);d.gravity.magnitude=g["magnitude"].toString("9.80665");if(g.contains("direction"))d.gravity.direction=readVec(g["direction"]);
+    d.gravity.bond = g["bond"].toString();
     auto m=o["mesh"].toObject();d.mesh={m["target_length"].toString("0.25"),m["order"].toString("linear")};
     auto s=o["study"].toObject();d.study={s["refinements"].toInt(3),s["iterations"].toInt(20),s["tolerance"].toString("1e-7")};
+    if (o.contains("sweep") && !o["sweep"].isObject())
+        return fail("Malformed sweep: expected an object");
+    const auto sweepJson = o["sweep"].toObject();
+    d.sweep.body = sweepJson["body"].toString();
+    d.sweep.variable = sweepJson["variable"].toString("fill");
+    d.sweep.from = sweepJson["from"].toString("0.8");
+    d.sweep.to = sweepJson["to"].toString("0.2");
+    d.sweep.step = sweepJson["step"].toString("0.05");
+    d.sweep.pushBond = sweepJson["push_bond"].toString("1");
+    d.sweep.maxIterations = sweepJson["max_iterations"].toInt(600);
+    d.sweep.tolerance = sweepJson["tolerance"].toString("1e-7");
+    if (sweepJson.contains("pushes") && !sweepJson["pushes"].isArray())
+        return fail("Malformed sweep.pushes: expected an array");
+    for (const auto &push : sweepJson["pushes"].toArray()) {
+        if (!push.isObject())
+            return fail("Malformed sweep.pushes: expected vector objects");
+        const auto pushJson = push.toObject();
+        for (const QString key : {"x", "y", "z"}) {
+            if (!pushJson[key].isString())
+                return fail("Malformed sweep.pushes: expected expression strings");
+        }
+        d.sweep.pushes.append(readVec(push));
+    }
     return d;
 }
 QByteArray FluidDesign::serialize() const {return QJsonDocument(toJson()).toJson(QJsonDocument::Indented);}

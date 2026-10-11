@@ -1,6 +1,10 @@
 #include "unit.h"
 #include "fluid/fluiddesign.h"
+#include "fluid/datafiledoc.h"
 #include <QJsonArray>
+#include <QJsonDocument>
+#include <QDir>
+#include <QFile>
 using namespace Fluid;
 UNIT_SUITE(fluidDesignJson)
 {
@@ -61,4 +65,205 @@ UNIT_SUITE(constructionJson)
     planes[0] = first;
     bad["planes"] = planes;
     u.check(!FluidDesign::fromJson(bad, &error) && error.contains("base"), "unknown plane base refused");
+}
+UNIT_SUITE(tankDocumentJson)
+{
+    // Captured from the pre-PT document writer with only random IDs fixed.
+    const QByteArray emptyBefore = R"json({
+    "angles": [
+    ],
+    "features": [
+    ],
+    "fluids": [
+        {
+            "ambient": true,
+            "density": "1.204",
+            "id": "ambient-air",
+            "name": "Air",
+            "source": "CRC Handbook of Chemistry and Physics",
+            "tension": "0"
+        },
+        {
+            "ambient": false,
+            "density": "998.21",
+            "id": "liquid-water",
+            "name": "Water",
+            "source": "CRC Handbook of Chemistry and Physics, 84th ed., Properties of Water, p. 6-3",
+            "tension": "72.75"
+        }
+    ],
+    "format_version": 1,
+    "gravity": {
+        "direction": {
+            "x": "0",
+            "y": "0",
+            "z": "-1"
+        },
+        "enabled": true,
+        "magnitude": "9.80665"
+    },
+    "id": "empty-design",
+    "kind": "evolver-fluid-design",
+    "mesh": {
+        "order": "linear",
+        "target_length": "0.25"
+    },
+    "name": "Untitled design",
+    "parameters": [
+    ],
+    "sketches": [
+    ],
+    "study": {
+        "iterations": 20,
+        "refinements": 3,
+        "tolerance": "1e-7"
+    },
+    "tensions": [
+    ],
+    "units": {
+        "density": "kg/m^3",
+        "force": "uN",
+        "length": "mm",
+        "pressure": "Pa",
+        "tension": "mN/m"
+    }
+}
+)json";
+    auto empty = FluidDesign::empty();
+    empty.id = "empty-design";
+    empty.fluids[0].id = "ambient-air";
+    empty.fluids[1].id = "liquid-water";
+    u.check(empty.serialize() == emptyBefore, "empty design retains fixed prechange bytes");
+    const auto emptyJson = empty.toJson();
+    u.check(!emptyJson["units"].toObject().contains("system"), "default SI system is omitted");
+    u.check(!emptyJson["units"].toObject().contains("length_scale"), "default length scale is omitted");
+    u.check(!emptyJson["gravity"].toObject().contains("bond"), "unset Bond is omitted");
+    u.check(!emptyJson.contains("sweep"), "default sweep is omitted");
+    QString error;
+    const auto emptyBack = FluidDesign::fromJson(QJsonDocument::fromJson(emptyBefore).object(), &error);
+    u.check(emptyBack && emptyBack->serialize() == emptyBefore, "prechange empty fixture reads without new keys");
+    u.check(emptyBack && emptyBack->units.system == "si" && emptyBack->units.lengthScale == "1"
+            && emptyBack->gravity.bond.isEmpty(), "absent units and Bond keys retain defaults");
+    u.check(emptyBack && emptyBack->sweep.variable == "fill" && emptyBack->sweep.from == "0.8"
+            && emptyBack->sweep.to == "0.2" && emptyBack->sweep.step == "0.05"
+            && emptyBack->sweep.pushBond == "1" && emptyBack->sweep.maxIterations == 600
+            && emptyBack->sweep.tolerance == "1e-7" && emptyBack->sweep.pushes.isEmpty(),
+            "absent sweep retains all defaults");
+    const Units aggregate{"m", "N/m", "kg/m^3", "Pa", "N"};
+    u.check(aggregate.system == "si" && aggregate.lengthScale == "1", "legacy Units aggregate retains appended defaults");
+    u.check(int(Role::Obstacle) == 8 && int(FeatureKind::DomedTank) == 11, "new enums append to existing values");
+
+    // Read actual resource metadata, preserving its IDs rather than loadTemplate's fresh ID.
+    // Git checks out CRLF here; the unchanged Qt JSON writer emits repository LF bytes.
+    const QDir templates(":/fluid/templates");
+    const auto names = templates.entryList({"*.fe", "*.evfd"}, QDir::Files, QDir::Name);
+    u.check(names.size() == 14, "all fourteen actual template documents are present");
+    for (const auto &name : names) {
+        QFile file(templates.filePath(name));
+        u.check(file.open(QIODevice::ReadOnly), name + " template bytes open");
+        const auto bytes = file.readAll().replace("\r\n", "\n");
+        QByteArray metadata = bytes;
+        if (name.endsWith(".fe")) {
+            const QByteArray marker = "/* evolver-design 1\n";
+            const auto begin = bytes.lastIndexOf(marker);
+            const auto end = bytes.indexOf("*/", begin);
+            u.check(begin >= 0 && end > begin, name + " has original design metadata");
+            if (begin < 0 || end <= begin)
+                continue;
+            metadata = bytes.mid(begin + marker.size(), end - begin - marker.size());
+        }
+        const auto doc = QJsonDocument::fromJson(metadata);
+        const auto back = FluidDesign::fromJson(doc.object(), &error);
+        u.check(back && error.isEmpty(), name + " original metadata parses: " + error);
+        u.check(back && back->serialize() == metadata, name + " retains original metadata bytes and IDs");
+        if (name.endsWith(".fe")) {
+            const auto imported = readDesignFile(bytes);
+            u.check(imported.design && imported.design->serialize() == metadata,
+                    name + " real datafile import retains metadata bytes");
+        }
+    }
+    const QDir oldTemplates(":/old-templates");
+    const auto oldNames = oldTemplates.entryList({"*.evfd"}, QDir::Files, QDir::Name);
+    u.check(oldNames.size() == 12, "all twelve historical JSON templates are present");
+    for (const auto &name : oldNames) {
+        QFile file(oldTemplates.filePath(name));
+        u.check(file.open(QIODevice::ReadOnly), name + " historical bytes open");
+        const auto bytes = file.readAll().replace("\r\n", "\n");
+        const auto back = FluidDesign::fromJson(QJsonDocument::fromJson(bytes).object(), &error);
+        u.check(back && back->serialize() == bytes, name + " historical JSON round-trips byte for byte");
+    }
+
+    FluidDesign d = empty;
+    d.units.system = "dimensionless";
+    d.units.lengthScale = "RD";
+    d.gravity.bond = "0.3*scale";
+    Feature tank;
+    tank.id = "tank";
+    tank.kind = FeatureKind::DomedTank;
+    tank.role = Role::Wall;
+    tank.dims = {{"radius", "RD"}, {"length", "1.2*RD"}, {"low_aspect", "0.5"},
+                 {"high_aspect", "1"}, {"wall", "0.03"}};
+    Feature obstacle;
+    obstacle.id = "vane";
+    obstacle.kind = FeatureKind::Plate;
+    obstacle.role = Role::Obstacle;
+    obstacle.dims = {{"half_thickness", "0.03*L"}, {"copies", "4"},
+                     {"copy_axis_point", "cx,cy,cz"}, {"copy_axis_dir", "0,1,0"}};
+    d.features = {tank, obstacle};
+    d.sweep.body = "bubble";
+    d.sweep.variable = "bond_water";
+    d.sweep.from = "0.1";
+    d.sweep.to = "0.9";
+    d.sweep.step = "0.1";
+    d.sweep.pushes = {{"1", "0", "0"}, {"0", "-1", "0"}};
+    d.sweep.pushBond = "2*Bo";
+    d.sweep.maxIterations = 1234;
+    d.sweep.tolerance = "2e-8";
+    const auto json = d.toJson();
+    const auto features = json["features"].toArray();
+    u.check(features[0].toObject()["kind"] == "domed_tank", "DomedTank JSON name");
+    u.check(features[1].toObject()["role"] == "obstacle", "Obstacle JSON name");
+    u.check(json["units"].toObject()["system"] == "dimensionless"
+            && json["units"].toObject()["length_scale"] == "RD", "dimensionless unit keys use specified names");
+    u.check(json["gravity"].toObject()["bond"] == "0.3*scale", "gravity Bond expression is written");
+    u.check(json["sweep"].toObject().size() == 9, "all nondefault sweep fields are written");
+    const auto back = FluidDesign::fromJson(json, &error);
+    u.check(back && back->serialize() == d.serialize(), "all new document keys round-trip byte for byte");
+    u.check(back && back->features[0].dims == tank.dims && back->features[1].dims == obstacle.dims,
+            "tank and obstacle expressions retain every dimension");
+    u.check(back && back->sweep.pushes.size() == 2 && back->sweep.pushes[1].y == "-1"
+            && back->sweep.maxIterations == 1234, "push vectors and iteration limit read back");
+
+    auto bad = json;
+    auto units = bad["units"].toObject();
+    units["system"] = "furlongs";
+    bad["units"] = units;
+    u.check(!FluidDesign::fromJson(bad, &error) && error.contains("furlongs"), "unknown units system error names its value");
+    units["system"] = 1;
+    bad["units"] = units;
+    u.check(!FluidDesign::fromJson(bad, &error) && error.contains("units.system"), "nonstring units system is refused");
+    bad = json;
+    bad["sweep"] = QJsonArray{};
+    u.check(!FluidDesign::fromJson(bad, &error) && error.contains("sweep"), "nonobject sweep is refused");
+    auto sweep = json["sweep"].toObject();
+    sweep["pushes"] = QJsonArray{QJsonObject{{"x", "1"}, {"y", 0}, {"z", "0"}}};
+    bad["sweep"] = sweep;
+    u.check(!FluidDesign::fromJson(bad, &error) && error.contains("pushes"), "nonexpression push coordinate is refused");
+
+    d.sweep = {};
+    d.sweep.body = "bubble";
+    u.check(d.toJson()["sweep"].toObject() == QJsonObject{{"body", "bubble"}}, "partial sweep writes only its nondefault body");
+    const auto partial = FluidDesign::fromJson(d.toJson(), &error);
+    u.check(partial && partial->sweep.step == "0.05" && partial->sweep.maxIterations == 600,
+            "partial sweep fills omitted fields from defaults");
+    for (const QString system : {"si", "dimensionless"}) {
+        d.units.system = system;
+        d.features[1].dims = {{"half_thickness", system == "si" ? "0.5" : "0.02*L"},
+                             {"copies", "1"}, {"copy_axis_point", "0,0,0"}, {"copy_axis_dir", "0,0,1"}};
+        const auto defaultJson = d.toJson();
+        u.check(defaultJson["features"].toArray()[1].toObject()["dims"].toObject().isEmpty(),
+                system + " obstacle dimension defaults are omitted");
+        const auto defaultsBack = FluidDesign::fromJson(defaultJson, &error);
+        u.check(defaultsBack && defaultsBack->serialize() == d.serialize(), system + " omitted obstacle defaults round-trip");
+    }
 }

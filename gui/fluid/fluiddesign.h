@@ -4,12 +4,16 @@
 namespace Fluid {
 using Id = Authoring::AuthorId;
 struct Vec3Expr { QString x = "0", y = "0", z = "0"; };
-struct Units { QString length = "mm", tension = "mN/m", density = "kg/m^3", pressure = "Pa", force = "uN"; };
+struct Units {
+    QString length = "mm", tension = "mN/m", density = "kg/m^3", pressure = "Pa", force = "uN";
+    QString system = "si";                    // si | dimensionless (D-186)
+    QString lengthScale = "1";                // dimensionless L0 expression
+};
 struct DesignParameter { Id id; QString name, expression; bool runtime = false; };
 struct FluidSpec { Id id; QString name, tension, density, source; bool ambient = false; };   // expressions in design units
 struct InterfaceTension { Id a, b; QString tension; };
-enum class Role { Liquid, Gas, Wall, PinnedEdge, Ghost, Film, BoundaryCurve, Constraint };
-enum class FeatureKind { Box, Cylinder, Sphere, SphericalCap, Plate, Rod, Ring, CylinderTank, BoxTank, Extrude, Revolve };
+enum class Role { Liquid, Gas, Wall, PinnedEdge, Ghost, Film, BoundaryCurve, Constraint, Obstacle };
+enum class FeatureKind { Box, Cylinder, Sphere, SphericalCap, Plate, Rod, Ring, CylinderTank, BoxTank, Extrude, Revolve, DomedTank };
 struct Feature {
     Id id; QString name; FeatureKind kind = FeatureKind::Box; Role role = Role::Liquid;
     Id fluid;                                  // Liquid and Gas
@@ -30,9 +34,23 @@ struct Feature {
 struct ConstructionPlane { Id id; QString name; QString base = "xy"; QString offset = "0"; };   // base: xy | xz | yz
 struct ConstructionAxis { Id id; QString name; Vec3Expr point; Vec3Expr direction{"0", "0", "1"}; };
 struct ContactAngle { Id fluid, wall; QString degrees; };
-struct Gravity { bool enabled = true; QString magnitude = "9.80665"; Vec3Expr direction{"0", "0", "-1"}; };
+struct Gravity {
+    bool enabled = true;
+    QString magnitude = "9.80665";
+    Vec3Expr direction{"0", "0", "-1"};
+    QString bond;                             // dimensionless Bond expression (D-186)
+};
 struct MeshSettings { QString targetLength = "0.25"; QString order = "linear"; };
 struct StudySettings { int refinements = 3; int iterations = 20; QString tolerance = "1e-7"; };
+struct SweepSettings {
+    Id body;
+    QString variable = "fill";
+    QString from = "0.8", to = "0.2", step = "0.05";
+    QVector<Vec3Expr> pushes;
+    QString pushBond = "1";
+    int maxIterations = 600;
+    QString tolerance = "1e-7";
+};
 class FluidDesign {
 public:
     static constexpr int FormatVersion = 1;
@@ -47,6 +65,7 @@ public:
     QVector<ConstructionAxis> axes;            // R5; JSON "axes" only when non-empty
     QVector<ContactAngle> angles;
     Gravity gravity; MeshSettings mesh; StudySettings study;
+    SweepSettings sweep;
     QByteArray userText;                       // the datafile text the user owns; never part of toJson()
     static FluidDesign empty();                // air ambient + water liquid, units mm
     QJsonObject toJson() const;
