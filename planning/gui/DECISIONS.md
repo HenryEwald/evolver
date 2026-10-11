@@ -3435,3 +3435,146 @@ The new real-window route is `design-interaction`; affected Design/sketch
 routes and units are required again. Evidence and the updated package are
 recorded under `planning/gui/validation/design-interaction/`. These additions
 do not claim the pending final R7 branch/release check has passed.
+
+## D-180 - Film-separated bodies (2026-10-11)
+
+The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+requires PT-1 for the Design workspace tank workflow.
+
+A contact angle of exactly 0 between a body and a wall means a liquid film
+always separates them. That pair has no contact line, wetting instance, wall
+content or gravity correction. The body is closed and fully meshed, and the
+wall acts on it only through a one-sided constraint. Angles strictly between 0
+and 180 keep the MD-1 contact-line method. 180 stays refused.
+
+Consequences: The generator emits a closed, fully meshed body and one-sided
+wall constraints for zero-angle pairs; existing nonzero contact-line
+generation stays in place.
+
+## D-181 - Containment constraints (2026-10-11)
+
+The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+requires PT-2 for the Design workspace tank workflow.
+
+A closed container (a Domed tank, or a closed full revolve whose profile is
+single-valued in s) emits one NONNEGATIVE level set
+`f = (r2(s) - rho^2)/R^2 >= 0`. Here `r2 = rho^2` is a piecewise polynomial in
+the axial coordinate s, so f is exact for cylinders, cones, spheres and
+ellipsoids. Flat ends add `minimum(f, 2(s - s_end)/R)`. Each body inside the
+container gets the constraint, whether or not it wets the container.
+
+Consequences: Containment applies to every body inside a closed container,
+including bodies without wall wetting; the generated guard follows the finite
+container geometry.
+
+## D-182 - Domed tank primitive (2026-10-11)
+
+The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+requires PT-3 for the Design workspace tank workflow.
+
+New `FeatureKind::DomedTank` with dims `radius`, `length` (cylinder),
+`low_aspect`, `high_aspect` (dome height / radius; 0 = flat, 0.5 = 2:1
+ellipse, 1 = hemisphere) and `wall` (thickness, drawing only). The origin is
+the centre of the cylinder and the axis is local z. Faces: cylinder side; each
+end is a Plane disk (aspect 0), a Sphere (aspect 1) or a Revolved face with an
+exact ellipse profile.
+
+Consequences: The Design document and geometry builder gain a tank primitive
+with exact end profiles and drawing-only wall thickness.
+
+## D-183 - Plate obstacle role (2026-10-11)
+
+The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+requires PT-4 for the Design workspace tank workflow.
+
+New `Role::Obstacle` on a planar feature (a Plate primitive or a Sketch
+profile, closed and simple). It emits a NONNEGATIVE constraint
+`distance(x, region) - halfThickness >= 0`. The region is a union of convex
+pieces (PT-5), and the distance is exact to each piece's half-planes, with
+rounded free edges. `copies` and `copy_axis` repeat the plate about an axis.
+Every vertex of every non-wall body gets every obstacle constraint. A body
+never wets an obstacle.
+
+Consequences: The generator emits finite plate obstacle constraints on all
+non-wall bodies and excludes obstacles from wetting generation.
+
+## D-184 - Convex pieces (2026-10-11)
+
+The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+requires PT-5 for the Design workspace tank workflow.
+
+A non-convex plate outline is triangulated with the vendored earcut and merged
+by Hertel-Mehlhorn into convex pieces. The distance to the union is the
+minimum over the pieces.
+
+Consequences: Obstacle distance uses convex pieces from the existing earcut
+dependency, with no new third-party dependency.
+
+## D-185 - Leak-proof thin plates (2026-10-11)
+
+The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+requires PT-6 for the Design workspace tank workflow.
+
+The default `half_thickness` is 0.02 of the design's length scale. Before
+every solve step the generated program refines edges near an obstacle that are
+longer than 1.8 x half-thickness (`fluid_obstacle_refine`). An edge that
+crosses a plate within half-thickness of a free edge is refined, so its
+midpoint is projected onto the rounded edge and the surface wraps around it.
+An edge that crosses deeper is never refined, because halving it cannot remove
+the crossing. Gravity or Bond number is ramped in 10 steps after meshing
+(`fluid_set_bond`), never applied to the coarse starting mesh: in
+`fe/vanetank.fe` a bubble pushed at Bo 0.3 during the first refinements
+straddled a vane at once. `fluid_obstacle_check` counts edges that cross any
+plate deeper than half_thickness and prints them, and Results shows the count
+as an error. A facet budget (default 40000) stops refinement with a warning.
+
+Consequences: Generated solve procedures refine near obstacles, ramp gravity
+after meshing, and report deep crossings and facet-budget limits in Results.
+
+## D-186 - Dimensionless designs (2026-10-11)
+
+The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+requires PT-7 for the Design workspace tank workflow.
+
+`Units.system` is `si` (default, unchanged) or `dimensionless`. Dimensionless
+designs take lengths, tensions and densities as pure numbers, with σ0 = 1 and
+L0 = `Units.lengthScale` (default "1"). Gravity is given as a Bond number:
+`bond_<fluid> = Bo * (rho_f - rho_ambient)/rho_ref`, where rho_ref is the
+largest fluid density. A gas bubble in a liquid ambient gets `bond = -Bo`.
+Gravity direction keeps its meaning (the direction the liquid settles), so a
+tank accelerating toward +y has gravity direction -y.
+
+Consequences: The document adds a dimensionless units system and Bond input
+while preserving SI defaults and existing gravity-direction semantics.
+
+## D-187 - Centroids and complements (2026-10-11)
+
+The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+requires PT-8 for the Design workspace tank workflow.
+
+Each body with unshared facets gets three info_only quantities
+`moment_<body>_x/y/z` (`facet_vector_integral`, `x^2/2` etc.). Results shows
+each body's centroid. For a body inside a closed container, Results also shows
+"Liquid in <container>": volume `V_c - sum V_bodies` and centroid
+`(M_c - sum M_bodies)/V_liquid`. The GUI computes `V_c` and `M_c` exactly from
+the container geometry. Obstacle volume is ignored and said so.
+
+Consequences: Results gains body centroids and exact container-complement
+volume and centroid, with the ignored obstacle volume disclosed.
+
+## D-188 - Sweeps (2026-10-11)
+
+The [propellant-tank plan](../fluid/2026-10-11-propellant-tank-plan.md)
+requires PT-9 for the Design workspace tank workflow.
+
+Study › Sweep generates procedures into the Program (no engine change). It
+steps a body's target volume by liquid fill fraction, or any runtime
+parameter, from a start to an end value. Each step moves in 10 sub-steps with
+continuation from the previous equilibrium. For each optional starting push (a
+temporary Bond number along a direction) it relaxes to a tolerance, runs the
+obstacle check and prints one `FLUID_SWEEP` line. The GUI parses those lines
+into a table, a plot (one series per push, plus a min-max band per value) and
+CSV.
+
+Consequences: The generated Program gains a Sweep section; the GUI parses its
+output for tables, plots and CSV without changing the engine or protocol.
